@@ -1,0 +1,189 @@
+package com.cerouno.ng_api.dto.custom;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Story mode, built like ooc.ai: requests, responses, the Memories panel, and the memory keeper's JSON reply.
+ */
+public final class StoryDtos {
+
+    private StoryDtos() {
+    }
+
+    // ----- Requests -----
+
+    /**
+     * preset picks a ready-made story (its creator prompt and fixed opening). Without one, premise is the creator prompt and the
+     * narrator writes the opening. worldNotes is the player's User Note.
+     */
+    public record CreateStoryRequest(String preset, String name, String sex, String profile, String power, String premise,
+                                     String writingStyle, String replyLength, String worldNotes) {
+    }
+
+    /** New Play, as on ooc.ai: starts the ready-made story with the current avatar. No form, no AI call. */
+    public record NewPlayRequest(String preset) {
+    }
+
+    /** Adds an avatar (no id) or edits one. */
+    public record AvatarSaveRequest(Long avatarId, String name, String details) {
+    }
+
+    public record AvatarIdRequest(Long avatarId) {
+    }
+
+    /**
+     * model: a Gemini model id from StorySettings.models; null keeps the story's current one. hiddenArc switches the hidden
+     * story director on or off; null keeps it as it is.
+     */
+    public record SettingsRequest(Long storyId, String writingStyle, String replyLength, String worldNotes, String model,
+                                  Boolean hiddenArc) {
+    }
+
+    /** "Branch from here": a new story that is a copy of this one up to and including that narrator reply. */
+    public record BranchRequest(Long storyId, Long messageId) {
+    }
+
+    /**
+     * One change from the Memories panel. type is memory (long-term), relationship or goal; action is save or delete. A save with
+     * no id adds one. For a memory, title and text; for a relationship, name and text; for the goal, text.
+     */
+    public record RecordEditRequest(Long storyId, String type, Long id, String action, String name, String title, String text) {
+    }
+
+    public record StoryIdRequest(Long storyId) {
+    }
+
+    public record SendStoryRequest(Long storyId, String input) {
+    }
+
+    /** A streamed turn. mode is send (input needed), retry (rewrite the last reply) or continue (extend a cut-off reply). */
+    public record StreamStoryRequest(Long storyId, String mode, String input) {
+    }
+
+    // ----- Responses -----
+
+    public record StorySummary(Long storyId, String title, String avatarName, long messageCount, LocalDateTime updatedAt) {
+    }
+
+    /** cutOff: a narrator reply that stopped at the length cap; the player can continue it. */
+    public record StoryMessage(Long messageId, Integer seq, String role, String kind, String content, boolean cutOff,
+                               LocalDateTime createdAt) {
+    }
+
+    /** model is the story's Gemini model; models lists the choices, in fallback order. hiddenArc: the hidden director is on. */
+    public record StorySettings(String writingStyle, String replyLength, String worldNotes, String model, List<ModelOption> models,
+                                boolean hiddenArc) {
+    }
+
+    public record ModelOption(String value, String label) {
+    }
+
+    /**
+     * scenario is the starting scenario of a ready-made story (null for a custom one); avatarDetails is the player's avatar text.
+     * status is the side panel's status card; images maps each scene-image tag ([[image:key]]) the story uses to its picture URL.
+     */
+    public record StoryView(Long storyId, String title, String avatarName, String avatarDetails, String scenario,
+                            List<StoryMessage> messages, List<String> suggestions, StorySettings settings, StoryStatus status,
+                            Map<String, String> images) {
+    }
+
+    // ----- Extras: status card, guild board, hidden arc -----
+
+    /** The player's character right now, kept by the memory keeper. money and rank are as the story words them. */
+    public record StoryStatus(String money, List<String> items, List<String> injuries, String rank, Contract contract,
+                              int contractsDone) {
+    }
+
+    /** A guild contract. number is its place on the board the player saw. */
+    public record Contract(Integer number, String title, String rank, String reward, String danger, String client, String details) {
+    }
+
+    /** What the guild board offers, written from the story. available is false where there is no board, with the reason. */
+    public record Board(boolean available, String place, String reason, List<Contract> contracts) {
+    }
+
+    public record ArcBeat(String when, String clueFirst, String whatHappens, String ifPlayer) {
+    }
+
+    /**
+     * The hidden director's plan. The player never sees it. currentBeat is the beat the narrator works towards now (1-based);
+     * notYetMet lists people whose names the narration must not use yet; offscreen is what moved while the player was elsewhere.
+     */
+    public record ArcPlan(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
+                          List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen) {
+    }
+
+    /**
+     * Everything stored in dt_story.extras. contractsDone counts finished contracts. arcSeq is the message seq the arc was last
+     * planned at; boardSeq the seq of the board the player last saw.
+     */
+    public record StoryExtras(StatusFields status, Contract contract, int contractsDone, Board board, Integer boardSeq,
+                              boolean hiddenArc, ArcPlan arc, Integer arcSeq) {
+        public static StoryExtras empty() {
+            return new StoryExtras(null, null, 0, null, null, false, null, null);
+        }
+    }
+
+    /** The memory keeper's view of the status card. */
+    public record StatusFields(String money, List<String> items, List<String> injuries, String rank) {
+    }
+
+    /** Switches the avatar this story is played with (and makes it current), as ooc.ai's Avatars panel does. */
+    public record UseAvatarRequest(Long storyId, Long avatarId) {
+    }
+
+    public record StoryTurn(List<StoryMessage> messages, List<String> suggestions) {
+    }
+
+    public record StoryPresetSummary(String key, String title, String description) {
+    }
+
+    public record CastCard(String name, String role, String blurb) {
+    }
+
+    /** ooc.ai's story page: description, cast, starting scenario, prologue preview, and the latest play to continue. */
+    public record StoryPresetDetail(String key, String title, String description, List<CastCard> characters, String scenario,
+                                    String prologue, Long latestStoryId) {
+    }
+
+    public record StoryAvatar(Long avatarId, String name, String details, boolean current) {
+    }
+
+    // ----- Memories panel, as on ooc.ai: Long-term, Temporary, Relationships, Goal -----
+
+    public record MemoryItem(Long memoryId, Integer seq, String title, String entry) {
+    }
+
+    public record RelationshipItem(Long relationshipId, String name, String line) {
+    }
+
+    public record StoryRecords(List<MemoryItem> longTerm, List<MemoryItem> temporary, List<RelationshipItem> relationships, String goal) {
+    }
+
+    // ----- The memory keeper's and suggester's JSON replies -----
+
+    public record RelationshipUpdate(String name, String line) {
+    }
+
+    public record TitledMemory(String title, String summary) {
+    }
+
+    /**
+     * newTemporary is empty unless something significant changed; a new batch moves the old one into Long-term. suggestions is
+     * filled only when the same request also writes the reply's suggestions (StoryPrompts.KEEPER_WITH_SUGGESTIONS).
+     */
+    public record MemoryUpdate(List<TitledMemory> newTemporary, List<RelationshipUpdate> relationships, String goal,
+                               List<String> suggestions, StatusFields status, Boolean contractDone) {
+    }
+
+    public record MergedMemory(String title, String summary) {
+    }
+
+    public record MergedMemories(List<MergedMemory> memories) {
+    }
+
+    public record Suggestions(List<String> suggestions) {
+    }
+}

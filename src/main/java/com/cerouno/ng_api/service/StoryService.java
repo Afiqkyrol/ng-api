@@ -1,0 +1,94 @@
+package com.cerouno.ng_api.service;
+
+import com.cerouno.ng_api.dto.custom.StoryDtos.AvatarSaveRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.BranchRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StoryStatus;
+import com.cerouno.ng_api.dto.custom.StoryDtos.CreateStoryRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.NewPlayRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StoryAvatar;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StoryPresetDetail;
+import com.cerouno.ng_api.dto.custom.StoryDtos.UseAvatarRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.RecordEditRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.SendStoryRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.SettingsRequest;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StoryPresetSummary;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StoryRecords;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StorySettings;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StorySummary;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StoryTurn;
+import com.cerouno.ng_api.dto.custom.StoryDtos.StoryView;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Free story mode: a chat-style story with no stats. AI failures throw a 503 BusinessException and nothing is saved.
+ */
+public interface StoryService {
+
+    /** The ready-made stories a new story can start from. */
+    List<StoryPresetSummary> presets();
+
+    List<StorySummary> list();
+
+    /** The story page for a ready-made story. */
+    StoryPresetDetail preset(String key);
+
+    /** New Play: a new episode of the ready-made story with the current avatar, opening on its fixed prologue. */
+    StoryView newPlay(NewPlayRequest request);
+
+    List<StoryAvatar> avatars();
+
+    /** Adds or edits an avatar. The first one becomes current. */
+    List<StoryAvatar> saveAvatar(AvatarSaveRequest request);
+
+    List<StoryAvatar> deleteAvatar(Long avatarId);
+
+    /** Makes this avatar the one New Play uses. */
+    List<StoryAvatar> selectAvatar(Long avatarId);
+
+    /** Plays this story as another avatar from the next reply on; it also becomes the current avatar. */
+    StoryView useAvatar(UseAvatarRequest request);
+
+    /** Creates the story and writes its opening scene. */
+    StoryView create(CreateStoryRequest request);
+
+    StoryView view(Long storyId);
+
+    /** The player's message and the reply. Slash commands are handled here too. */
+    StoryTurn send(SendStoryRequest request);
+
+    /** Same as send, handing the reply to onDelta piece by piece as it is written. */
+    StoryTurn send(SendStoryRequest request, Consumer<String> onDelta);
+
+    /** Writes the last reply again, putting the records back the way they were before it. */
+    StoryTurn retry(Long storyId);
+
+    StoryTurn retry(Long storyId, Consumer<String> onDelta);
+
+    /** Takes back the last turn (the player's message and its reply), putting the records back the way they were before it. */
+    StoryView rewind(Long storyId);
+
+    /** "Continue generating": extends the last reply where the length cap cut it off. */
+    StoryTurn continueReply(Long storyId, Consumer<String> onDelta);
+
+    /** Suggestions for the newest reply, written after it has been shown. */
+    List<String> suggestFor(Long storyId);
+
+    void delete(Long storyId);
+
+    /** Writing style, reply length and world notes. They apply from the next reply. */
+    StorySettings settings(SettingsRequest request);
+
+    /** The Memories panel: Long-term, Temporary, Relationships and Goal. */
+    StoryRecords records(Long storyId);
+
+    /** One edit from the records panel; returns the records after it. */
+    StoryRecords editRecord(RecordEditRequest request);
+
+    /** The status card (money, items, injuries, rank, active contract), after the latest turn's memory is kept. */
+    StoryStatus status(Long storyId);
+
+    /** "Branch from here": a new story copied up to and including that reply, with the memory as it was then. */
+    StoryView branch(BranchRequest request);
+}

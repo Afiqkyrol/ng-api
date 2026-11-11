@@ -29,3 +29,6 @@ replay_pid*
 # Ignore specific environment property files
 application-dev.properties
 application-server.properties
+
+# Build output
+target/

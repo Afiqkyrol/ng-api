@@ -4,6 +4,1738 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-11 22:30:00
+
+**Task:** Sign-in for the whole app, and deploy it as Mythrift at https://mythrift.cerouno.dev on the Contabo server, alongside the existing production apps, without disturbing them.
+
+**Changes (ng-api):**
+*   `security/ApiTokenFilter.java` (new): every request needs a valid Bearer token except `/auth/login` and `/error`; otherwise 401 "Please sign in again."
+*   `security/SecurityConfiguration.java`: registers the filter; no basic auth, form login or logout.
+*   `security/JwtSecurity.java`: the signing secret comes from `app.jwt.secret` (`JWT_SECRET` by default) and must be 64+ characters; the hard-coded secret is removed.
+*   `security/OwnerAccountInitializer.java` (new): creates the owner account from `app.owner.email` and `app.owner.password` (12+ characters) on start-up if it doesn't exist; never changes an existing one.
+*   `controller/AuthController.java`: `/auth/register` and `/auth/resetPassword` are off unless `app.auth.open-registration=true`.
+*   `pom.xml`: `server` profile (`./mvnw -Pserver -DskipTests package`) leaves `application-dev.properties` out of the jar.
+*   `application-dev.properties` (gitignored): local test owner `owner@mythrift.test` with a random password.
+*   `deploy/` (new): `mythrift-api.service`, `nginx-mythrift.conf` (sign-in rate limit of 5 a minute, unbuffered story stream), `ecosystem.config.js` and `README.md` with every step.
+
+**Changes (ng-ui):** see ng-ui's AGENT_LOG (NextAuth login only, token in the encrypted cookie, `proxy.ts` sign-in redirect, sign-out, Mythrift branding, PM2 config). Committed on branch `mythrift` and fast-forwarded into `master` (`ce01f20`), at the user's request.
+
+**Server (Contabo, ssh alias `afiq`, Ubuntu 24.04, 4 cores, 7.8 GB):**
+*   Read-only checks first: msaas-api (8080), gma-pdf-api (8082), three Next.js apps under PM2 (3000, 3001, 3003), nginx, MySQL 8, Netdata, CrowdSec.
+*   The user ran the sudo steps: 2 GB swap (swappiness 10), database `mythrift` with user `mythrift_admin`, `/opt/mythrift-api`, the systemd unit, the nginx site and Certbot.
+*   API: `/opt/mythrift-api/mythrift-api.jar`, systemd `mythrift-api`, 127.0.0.1:8083, `-Xmx512m`, `MemoryMax=1G`, profile `server`. 34 migrations applied; owner account created.
+*   UI: `/var/www/mythrift-ui` (git, master), `.env` with a session secret generated on the server, built with `nice`, PM2 `mythrift-ui` on 127.0.0.1:3004, `pm2 save` done.
+
+**Checked:**
+*   HTTPS works (Let's Encrypt, until 2026-12-18), and http redirects to https.
+*   Signed out, the site redirects to /signin and the API proxy answers 401. Port 8083 isn't reachable from outside.
+*   The user signed in and played a turn (3 Gemini calls; first words after 6.2 seconds).
+*   Other apps unaffected; 3.4 GB of memory still available and swap unused.
+
+---
+
+## 2026-11-11 20:00:00
+
+**Task:** Story mode features D (status card), E (hidden story arc), F (scene pictures), G (guild board and contracts) and H (branch from here), plus a fix for suggestions that used names the player's character hadn't heard. Tested with real AI on the free tier.
+
+**Changes (ng-api):**
+*   `db/migration/V34__story_extras.sql`, `entity/DtStory.java`: new `extras` column holding the status card, the board, the active contract, the hidden arc and its switch, as JSON.
+*   `dto/custom/StoryDtos.java`:
+    *   New records `StoryExtras`, `StatusFields`, `StoryStatus`, `Contract`, `Board`, `ArcPlan`, `ArcBeat`, `BranchRequest`.
+    *   `MemoryUpdate` gets `status` and `contractDone`.
+    *   `StoryView` gets `status` and `images`. `StorySettings` and `SettingsRequest` get `hiddenArc`.
+*   `engine/StoryPresets.java`: `Preset.images` (`SceneImage`: key, file, when), with 4 for "The System's Last Offer": arrival, brackwater, guildhall, camp.
+*   `engine/StoryPrompts.java`:
+    *   Narrator: the player's character doesn't know a name until it's said aloud or someone introduces themselves; until then the narration describes the person.
+    *   Suggester and keeper-with-suggestions: use a name only if the character has heard it.
+    *   Memory keeper: `status` (money, items, injuries, rank) and `contractDone`.
+    *   New `DIRECTOR`, `BOARD`, `arcNotes()` and `imageNotes()`.
+*   `service/implementation/StoryServiceImpl.java`:
+    *   The snapshot is taken before any command and now includes the extras, so rewind, retry and branch restore them; the arc switch is never rolled back.
+    *   The memory block shows Status and Active contract to the narrator, the keeper and the board.
+    *   The suggester takes "what they carry" from the status card.
+    *   The narrator gets the unused scene pictures and the hidden arc's current beat, on story turns only (never `/askai`). Names of people not met yet are removed from those notes by `redactNames`.
+    *   `planArc` runs after the memory keeper when the switch is on: first at seq 7, then every 30 seq (about 15 turns).
+    *   `/board` is one request and shows a panel (no narrator reply, no memory change). `/take N` makes that contract active, sets the goal and plays taking it. The keeper's `contractDone` finishes it and counts it.
+    *   New `status()` (waits for the memory keeper) and `branch()`, which copies messages and memory as they were at that reply, remapping snapshot memory ids so rewind works in the branch.
+*   `controller/StoryController.java`: `GET /story/status`, `POST /story/branch`.
+*   Tests: `StoryArcRedactTest` (new, 3 tests). All story tests pass.
+
+**Changes (ng-ui):**
+*   `interface/StoryModel.ts`, `service/StoryService.ts`: `StoryStatus`, `StoryContract`, `getStoryStatus`, `branchStory`, `hiddenArc`, `images`.
+*   `useClient.ts`: status and images state, the status refresh after every turn, `branchFrom`, and `hiddenArc` in settings.
+*   `client.tsx`: a branch button on every narrator reply; pictures passed to the prose.
+*   `StoryText.tsx`: a `[[image:key]]` line renders the picture; unknown keys are hidden.
+*   `StorySidePanel.tsx`: the status card under the title, and a "Hidden story arc" item with a switch.
+*   `StoryConstant.ts`: `/board` and `/take` added.
+*   `story.module.css`: styles for the card and pictures.
+*   `public/story-images/system-skill/*.svg`: 4 placeholder pictures, to be replaced with real art under the same names.
+
+**Checked with real AI (story 53, 11 turns; branch story 54):**
+*   Pictures arrival, brackwater and guildhall appeared at the right moments.
+*   The board offered 4 contracts in Brackwater, ranks E to B. `/take 1` set the contract and goal; the job was played; contractsDone became 1; money became "20 silver" (one turn after "done").
+*   Before Kaede's name was shouted, the narration used "the tall spear-woman" and "the archer". Suggestions used "Kaede" only after that.
+*   The arc was planned at seq 7. Its antagonist's name "Vane" leaked into the board ("Scholar Vane") because the board saw the notes; fixed with `redactNames` (not yet re-run live). Its first beat repeated the preset's own plan; the director prompt now forbids that.
+*   The branch from seq 7 copied 7 messages, the seq-7 memory and an empty status. Rewind in the branch worked, and the original was untouched.
+*   About 37 Gemini requests on the free tier.
+
+---
+
+## 2026-11-11 11:30:00
+
+**Task:** Ranks in "The System's Last Offer" should depend on proven strength, and story 51 goes back to before the strength test. The user had been given B rank on day one after Time Stop let them split the guild's impact-stone "bare-handed".
+
+**Changes:**
+*   `engine/StoryPresets.java`: the POWER SYSTEM section gets a rank rule.
+    *   The Guild ranks by proven strength, not time served: a strength test, monster spoils, completed contracts and witnesses (above all a ranked adventurer vouching) all count and add up, including earlier deeds.
+    *   Companions who saw the player's deeds speak up for them.
+    *   Power far beyond what the examiners have seen ranks high at once: B for a veteran-level feat, A for a feat or kill that would challenge a famous A-rank party, S for power beyond any known A-rank, usually confirmed by the Guildmaster or a second test. An on-the-spot rank may be provisional.
+*   **Data, story 51:** the same rule was added to its stored creator prompt, after "Legends of the old wars are spoken of as SS." (script `scratchpad/rank_rule.js`).
+*   **Data, story 51:** rewound three turns with `POST /story/rewind`, taking back seq 48–53 (the strength test, "So can I register now?", the name and the B-rank badge). The story now ends at seq 47, Corin demanding the strength test. The memory went back to its seq-47 batch ("DAY 2 Morning", "The Strength Test", "Next Steps"), and relationships still have one Yuki entry. No AI calls.
+
+---
+
+## 2026-11-11 11:00:00
+
+**Task:** Fix a duplicate relationship in story mode: story 51 had both "Yuki (Healer)" and "Yuki Minase (Healer)".
+
+**Cause:**
+*   Relationships were matched by the exact name before the role, so once the story revealed Yuki's surname the memory keeper's new name made a second record.
+*   The memory keeper's own example name was "Yuki Minase (Healer)" (changed from "Kiri Tamsin" in the cast rename), a real cast member, which the model copies.
+
+**Changes:**
+*   `service/implementation/StoryServiceImpl.java`:
+    *   `saveRelationship` first matches the exact name as before. Failing that, it matches when one name is the other with more words ("Yuki" / "Yuki Minase", "Ren" / "Captain Ren").
+    *   The entry keeps the fuller name with the newest role, so "Pip Fen (Scout)" updated as "Pip (Deceased)" becomes "Pip Fen (Deceased)".
+    *   New helpers `baseName`, `roleOf` and `sameCharacter`.
+*   `engine/StoryPrompts.java`: the example is now "Oren Vale (Blacksmith)", not a cast member. To update someone, the keeper uses the name already under Relationships, or the fuller name once more of it is revealed.
+*   `src/test/.../StoryRelationshipNameTest.java` (new): 3 tests, all pass. No database or AI.
+*   **Data:** in story 51, entry 270 took entry 271's name and latest line ("Yuki Minase (Healer)"), and the duplicate entry 271 was deleted. No other story has a same-name duplicate.
+
+**Not covered:** a character first recorded by a description ("The Spearwoman (Leader)") and later by name ("Kaede Shirogane (Leader)") still makes two records, as in test story 48.
+
+---
+
+## 2026-11-11 10:30:00
+
+**Task:** Story mode gets a Rewind button that takes back the last turn.
+
+**Changes:**
+*   `service/StoryService.java`, `service/implementation/StoryServiceImpl.java`: new `rewind(storyId)`.
+    *   Waits for the memory keeper, then deletes the player's last message and the reply to it.
+    *   Deletes memories written from that message on and restores the memory snapshot saved before it (Temporary batch, Relationships, Goal), the same restore Retry uses.
+    *   Returns the story view. No AI call.
+    *   Refused while the narrator is writing, and at the opening (there is no player message before it).
+*   `controller/StoryController.java`: `POST /story/rewind`.
+*   ng-ui:
+    *   `service/StoryService.ts`: `rewindStory`.
+    *   `app/(pages)/story/[storyId]/useClient.ts`: `rewind`, `canRewind` and `isRewinding`. Rewinding counts as pending, so sending is blocked meanwhile. The taken-back message goes back into the input box unless something is already typed there.
+    *   `client.tsx`: a Rewind icon button next to "Rewrite this reply" on the last reply, with a "Rewinding…" status.
+
+**Checked:** the API compiles, and the UI passes tsc, eslint and prettier. Not tested live, at the user's request, and the API needs a restart for the new endpoint.
+
+---
+
+## 2026-11-11 10:00:00
+
+**Task:** Story mode goes back to 3 requests a turn, at the user's request.
+
+**Changes:**
+*   `src/main/resources/application.properties`: `app.story.keeper-suggestions=false`. Suggestions get their own request again, running alongside the memory keeper, and arrive about 1–2 seconds after the reply instead of 6–11. The combined-request code stays, so setting it back to `true` returns to 2 requests a turn. The "Next Steps" safeguard applies in both modes.
+
+---
+
+## 2026-11-10 21:50:00
+
+**Task:** Story mode writes the suggestions in the same request as the memory keeper, so a turn takes 2 requests to Gemini instead of 3. A setting switches back.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: new `KEEPER_WITH_SUGGESTIONS`, which is the memory keeper's prompt plus the suggester's rules. It says outright that memory is in third person with the character's name and suggestions are in first person. It also says what the character carries comes from the newest exchange and "Next Steps", including any "Next Steps" being written in the same answer.
+*   `dto/custom/StoryDtos.java`: `MemoryUpdate` gets `suggestions`, which is null when memory runs alone.
+*   `service/implementation/StoryServiceImpl.java`:
+    *   New `MEMORY_WITH_SUGGESTIONS_SCHEMA` with memory first and suggestions last, so the suggestions know the updated memory.
+    *   New setting `app.story.keeper-suggestions` (default true).
+    *   `keepMemoryLater(..., withSuggestions)` records a pending suggestions future for the story. `keepMemory` adds the character's details to the request, saves the suggestions on the reply, and returns them.
+    *   `keeperWithSuggestions` tries once more on a failure, except when the quota is used up.
+    *   `suggestFor` waits up to 90 seconds for the pending suggestions. If none were written, it falls back to the separate suggestions request.
+    *   Normal turns, Retry and Continue use the combined request. `/meanwhile` runs memory alone (its suggestions are kept). `/askai`, `/daydream` and `/reputation` are unchanged. A custom story's opening keeps the old path.
+    *   Safeguard: if a new memory batch has no "Next Steps", the previous "Next Steps" stays instead of being hidden.
+*   `src/main/resources/application.properties`: `app.story.keeper-suggestions=true`.
+
+**Checked:** the same 8-turn script ran on story 48 (old setup) and story 49 (new setup):
+*   **Requests:** 21 before, 15 after.
+*   **Suggestions:** still first person, in the avatar's voice. After the knife was picked up, they used it.
+*   **Memory:** stayed in third person, with no first person leaking in, and had fewer duplicates than before.
+*   **When suggestions arrive:** 6–11 seconds after the reply is saved, against 1.3–2 seconds before. The combined request averages 7.9 seconds, against 5.3 seconds for memory alone and 2.7 seconds for suggestions alone, which used to run in parallel.
+*   **One memory miss:** the final batch, after `/timeskip`, had no "Next Steps" (1 of 4 batches; 0 of 4 before). The safeguard above was added because of this, and hasn't been tested live yet.
+
+---
+
+## 2026-11-10 21:00:00
+
+**Task:** Story mode preset "The System's Last Offer": Teodor becomes a woman, all four companions are described as very beautiful, and all four get Japanese names.
+
+**Changes:**
+*   `src/main/java/com/cerouno/ng_api/engine/StoryPresets.java`:
+    *   In the cast list and the creator prompt: Ilsa Marrow → Kaede Shirogane, Pip Fen → Hina Kosaka, Teodor Brask → Chiyo Otsuka (now a woman: a tall, gentle shieldbearer and cook), Kiri Tamsin → Yuki Minase.
+    *   Each woman has a beauty line that fits her look. The company is now "four-woman".
+    *   New line saying they grew up in Asahiro, a far-eastern island country. This explains Japanese names in a world where other names are European-style, so the narrator doesn't treat them as odd.
+    *   Ranks, roles, personalities and the scene are unchanged. Names used on ooc.ai (Amane, Misa) were avoided.
+*   `engine/StoryPrompts.java` (memory keeper example), `StoryServiceImpl.java` (`/daydream` help), and in ng-ui `interface/StoryModel.ts` and `component/story/StoryRecordsDrawer.tsx` (examples): "Kiri Tamsin" → "Yuki Minase", "Kiri" → "Yuki".
+
+**Note:** A story stores its own copy of the creator prompt when it's created, so only new plays get the new cast. Existing stories keep Ilsa, Pip, Teodor and Kiri. Not tested live, because both servers are stopped. The API compiles.
+
+---
+
+## 2026-11-10 19:45:00
+
+**Task:** Game mode ("Begin a new chronicle") moves from Anthropic Haiku to Gemini 3.1 Flash-Lite for every AI call. 3.5 Flash-Lite is the fallback when 3.1's free quota runs out. The Anthropic code stays and can be turned back on with one setting.
+
+**Changes:**
+*   `src/main/java/com/cerouno/ng_api/service/implementation/AiServiceImpl.java`:
+    *   New constructor arguments: `GeminiClient`, `app.ai.game.provider` and `app.gemini.model.game`.
+    *   When the provider is `gemini`, `structuredOnce` calls `gemini.json` and `text` calls `gemini.text`. That covers all 12 call types: intent, narrator, state, world, monsters, gains, editor, people, cards, prologue, planner, summary, options and the helper.
+    *   Each record's JSON schema comes from the Anthropic SDK (`schemaOf`, cached), so Gemini gets exactly the schema Anthropic did.
+    *   New narrator rule: everything said aloud goes in straight double quotes. Gemini 3.1 wrote dialogue with no quote marks (0 in 2 turns); Haiku always quoted it.
+*   `src/main/resources/application.properties`: `app.ai.game.provider=gemini` and `app.gemini.model.game=gemini-3.1-flash-lite`. Setting the provider to `anthropic` goes back to the Haiku settings.
+*   `engine/GeminiClient.java`: the "unreadable" error now says "The AI's reply" instead of "The story keeper's reply".
+*   `src/test/.../AiServiceSchemaTest.java`: updated for the new constructor.
+*   `src/test/.../AiSchemaExportTest.java` (new): every game schema converts to a plain object schema and is written to `target/game-schemas.json`.
+
+**Checked:**
+*   All 11 schemas were sent to Gemini 3.1 directly, and each returned valid JSON.
+*   Test chronicle game 72 (Rin) was created and played for 4 turns. Every call ran on `gemini-3.1-flash-lite`.
+*   Turns took 22 to 38 seconds, against about 33 seconds on Haiku.
+*   At paid prices a turn would cost about $0.010 to $0.013, close to Haiku's $0.006 to $0.014, because Haiku used prompt caching. On the free tier it costs nothing.
+*   A turn uses 6 to 9 calls, so the free tier allows about 55 to 80 game turns a day, shared with story mode.
+
+---
+
+## 2026-11-10 19:10:00
+
+**Task:** Let each story choose its Gemini model (3.5 Flash-Lite, the default, or 3.1 Flash-Lite). When the chosen model runs out of free quota, the other one writes instead. Also checked the free-tier limits on AI Studio: both models allow 15 requests a minute and 500 a day. One turn uses about 3 requests.
+
+**Changes:**
+*   `src/main/java/com/cerouno/ng_api/engine/GeminiClient.java`:
+    *   Added `MODELS` (the two models, in fallback order) and `normalModel`.
+    *   `text`, `stream` and `json` now take the story's preferred model, and `Streamed` reports the model that wrote the reply.
+    *   A quota error no longer fails the call. It marks that model as blocked and moves to the other model, restarting a streamed reply with RESET.
+    *   If we sent 10 or more calls to that model in the last minute, the error counts as the per-minute limit and the block lasts 65 seconds. Otherwise it counts as the daily limit and the block lasts until midnight Pacific. Google's error message doesn't say which limit was hit.
+    *   A stream sends `NOTICE` plus a message when it switches models.
+    *   When both models are out, the player sees "used up on both models for today" if both hit the daily limit, otherwise "wait a minute".
+    *   Before, every quota error was reported as the daily limit.
+*   `src/main/resources/db/migration/V33__story_ai_model.sql`, `entity/DtStory.java`: new `ai_model` column (null means the default).
+*   `dto/custom/StoryDtos.java`:
+    *   `SettingsRequest.model`: null keeps the current model.
+    *   `StorySettings.model` and `models`, with a new `ModelOption`.
+*   `service/implementation/StoryServiceImpl.java`:
+    *   Every Gemini call (reply, /askai, continue, suggestions, memory, roll-up) passes the story's model.
+    *   `settings` validates the model and saves it.
+*   `controller/StoryController.java`: a notice becomes a `{"type":"notice","message":...}` event.
+*   `src/test/java/com/cerouno/ng_api/engine/GeminiClientQuotaTest.java` (new): tests for the fallback, a daily block versus a per-minute block, both models out, and unknown models. All 4 pass.
+*   ng-ui:
+    *   `interface/StoryModel.ts`: `model` and `models` on `StorySettings`.
+    *   `service/StoryService.ts`: shows a "Model switched" notification on a notice event.
+    *   `useClient.ts`: sends the model with the settings.
+    *   `component/story/StorySidePanel.tsx`: new "AI Model" item and chooser.
+
+**Checked live:**
+*   Story 46 was set to 3.1 Flash-Lite, and an unknown model was rejected.
+*   The turn's reply and suggestions ran on `gemini-3.1-flash-lite`.
+*   On its first try 3.1 hung for about a minute and then returned Google's "503 high demand". The retry succeeded, and the turn took 147 seconds in all.
+
+---
+
+## 2026-11-10 18:30:00
+
+**Task:** Long session with a companion's death (`scratchpad/ooc_death.js`, 24 turns: a companion stays behind, a declared death, grief, the off-screen companion learning the news, addressing the dead, a grave, /meanwhile, /askai, /reputation, memory checks every 6 turns). One AskAI question with five concrete death questions for what failed, then fixes and a re-run.
+
+**ooc.ai's answers:** a time skip ends at the arrival and lets emotional moments (a burial, telling someone) play in the scene; an off-screen companion knows only when told or sees it, though they may sense it from faces; the dead companion's Relationships entry becomes "Name (Deceased) – how they died", memories stay, and others speak of them in the past tense; a slip like "Pip, scout ahead" brings a pained reaction ("Pip's gone"); grief, closeness and subdued blame lift slowly.
+
+**Changes:**
+*   `engine/StoryPrompts.java` (NARRATOR): the dead stay dead and are spoken of in the past tense; grief, quiet distance or half-blame lift slowly; personal news is known only when told or seen; reactions are in proportion (an innocent slip gets pain and a quiet correction, threats only for real offences). MEMORY_KEEPER: a death turns the entry into "Name (Deceased)" with how and when, never alive again.
+*   `service/implementation/StoryServiceImpl.java` (/timeskip): "already there" applies only when the latest scene shows it; stop exactly at the moment the player named; never skip or summarise a burial, bad news, a reunion or a decision.
+
+**Verified:** first run (story 43): the return skip jumped 3 days and summarised the burial, Teodor already knew, and Pip's entry still described her alive. Re-run (story 44): the skip stopped at the arrival with her body, Teodor learned only when told, `Pip (Deceased)` was recorded, Pip never acted alive afterwards, and Long-term grew steadily (2, 4, 7, 9). Ilsa overreacted to the slip with a spear threat, which led to the proportionality rule; the targeted check (story 45) gave grief and "She's gone, Afiq." The mid-reply retry recovered 4 Gemini interruptions across both runs.
+
+---
+
+## 2026-11-10 18:15:00
+
+**Task:** Broader test round: a 25-turn session for what only shows over many turns (names, money, romance, passivity, fights, injuries, time skips, AskAI, reputation, rewrite, memory), a third AskAI question with six concrete examples for what failed, all fixes in one pass, then both suites re-run.
+
+**ooc.ai's answers:** strength comes only from the avatar details (Tiga wins because his say "greatest swordsman"; the OP skill gives no physical strength). "ok" during a direct threat: a proactive avatar reacts. A shy character kissed on day one blushes and pulls back. /timeskip when already there: say so in the story and continue. New Temporary batches only at big shifts (every few turns), with repeated entries replaced, not piled up. A routine journey is played but summarised.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: rules for all six; personality is not combat skill and the skill gives no strength outside its use; the travelers arrive where the story said they were going; story replies never contain bracketed notes.
+*   `service/implementation/StoryServiceImpl.java`: a "Fighting ability: none stated…" line in the narrator's character sheet when the avatar details mention no fighting (Flash-Lite ignored the general rule until then); at most one new Temporary batch per 3 turns unless time was skipped; the superseded "Next Steps" is marked `replaced` (hidden, but a rewrite can restore it) instead of moving to Long-term, and Long-term lists only `long` entries; /timeskip says plainly when they are already there and keeps the destination.
+*   `engine/GeminiClient.java`: a used-up free quota (429 "exceeded your current quota") is not retried and gives a clear message (resets at midnight Pacific, 4 pm Malaysia). Busy errors are retried even mid-reply: the stream sends a reset so the page clears the partial text first.
+*   `controller/StoryController.java`, ng-ui `service/StoryService.ts`, `app/(pages)/story/[storyId]/useClient.ts`: the `reset` stream event (send and rewrite start from empty; continue goes back to the reply as it was).
+
+**Verified:** the 25-turn session went from 27 Long-term entries (mostly repeated "Next Steps") to 12 varied ones; time skips are played; Kiri pulls back; the name isn't used before it is given; the bought sword came from Ilsa paying (consistent). The unarmed fight now fails realistically (clumsy punch, Ilsa saves him). The 14-case suite: 13 of 14 clean, and the one failure was a mid-reply 503, which led to the mid-reply retry. The free daily quota ran out once during testing (about 200 requests) and reset at 4 pm.
+
+---
+
+## 2026-11-10 14:45:00
+
+**Task:** Cover the narrator's edge cases in one pass instead of fix-and-check: a checklist of input and world situations, real evidence from the user's own 166-turn ooc.ai playthrough (read in the browser), two packed AskAI questions (10 cases each, rule plus example), then one batch test re-run after each round of fixes.
+
+**Evidence from ooc.ai:** intent is expanded into the avatar's full lines; NPC actions written by the player are accepted when they fit; declared outcomes happen only within the skill; "..." / "ok" move the scene; parentheses are out-of-character notes; NPCs can't hear thoughts; missing items fail; multi-step messages play in order; third person is the avatar's action; off-screen characters carry on and learn news through reports; 2–3 characters act per reply; NPCs take initiative; time skips summarise the world; death is possible; money, items and wounds are tracked; player corrections become canon; romance is gradual and non-explicit; a passive player gets new events. The user's Hub commands /meanwhile and /reputation (a table with score, Why, They say).
+
+**Changes:**
+*   `engine/StoryPrompts.java` (NARRATOR): all of the above as short rules. Also: a declared result never pulls in the skill unless the message uses it, and an untrained, unarmed character loses to armed guards; characters don't know the player's name until it is said; what each character carries stays consistent; corrections continue the story without echoing the note or repeating text. MEMORY_KEEPER: Next Steps records injuries, money and items; corrections are written as true; relationships use the full name and a role in round brackets. SUGGESTER: only items the character actually has.
+*   `service/implementation/StoryServiceImpl.java`: /meanwhile (cut to someone elsewhere) and /reputation commands; cut-aways keep the previous suggestions; /reputation and /daydream don't update memory; the suggester also gets the avatar's situation (Next Steps) and a "What they carry" line.
+*   `engine/GeminiClient.java`: up to 3 tries with a short wait for Gemini's "high demand" (503), rate-limit (429) and server errors, only before any words have been shown.
+*   ng-ui `constant/StoryConstant.ts`: /meanwhile and /reputation in the command list.
+
+**Verified with the 14-case suite** (`scratchpad/ooc_cases.js`; stories 34, 35, 36; about US$0.07 a run). The first run found: a name the avatar never gave, the correction repeating the last reply, a bow becoming a crossbow, suggestions giving the avatar a sword, the no-skill guard kill succeeding, and suggestions placing the player in a /meanwhile scene. The second run found the narrator using Time Stop on the player's behalf to justify the kill. On the third run all 14 cases passed: a realistic halberd blow for the unarmed attack, a clean correction, no name leaks, no weapon suggestions. One Gemini 503 ("high demand") failure led to the retry.
+
+---
+
+## 2026-11-10 14:20:00
+
+**Task:** Match ooc.ai's start flow and in-story side panel, read from its real UI: the story page (cast, Avatar Settings, Starting Scenario, Prologue Preview, Continue Play / New Play), New Play opening straight on the fixed prologue with no AI call and no suggestions, saved avatars (name up to 40 characters, details up to 500, one Current, Edit/Delete, add), and the Chat Settings panel (Play Guide, Avatars, User Note, Length & Depth, Writing Style, Memories, Keyboard Shortcuts, Start Settings). Also how avatar details reach the story and suggestions: ooc's leaked request sends the avatar's name and details every turn, and its suggestions follow the avatar's personality.
+
+**Changes:**
+*   `db/migration/V32__story_avatars.sql`, `entity/DtStoryAvatar.java`, `repository/DtStoryAvatarRepository.java`: saved avatars; `dt_story.preset` remembers the ready-made story (for Continue Play). Stories 31 and 32 were tagged with their preset.
+*   `engine/StoryPresets.java`: preset cast cards and starting scenario ("The Choice"). The creator prompt now says naming the skill only chooses it (time runs normally on arrival) and the player arrives with no weapon or money.
+*   `engine/StoryPrompts.java`: narration never names the player's character in the third person; suggestions follow the character's details.
+*   `dto/custom/StoryDtos.java`, `service/StoryService.java`, `StoryServiceImpl.java`, `controller/StoryController.java`: `GET /story/preset`, `POST /story/new-play` (current avatar; no form, no AI call), `GET /story/avatars`, `POST /story/avatars/save|delete|select`, `POST /story/use-avatar` (play the story as another avatar from the next reply). The story view carries the avatar details and the scenario. Sex is optional (an ooc avatar has none). The narrator gets the avatar's name and details as "Notes", and the suggester gets them too. The seeded opening suggestions were removed.
+*   ng-ui: `/story/new` is now ooc's story page (`app/(pages)/story/new/*`), with the new `AvatarsModal.tsx` and `useAvatars.ts`; new `StorySidePanel.tsx` beside the story (toggle at top right, Ctrl+0) with Play Guide, Avatars, User Note (1000), Length & Depth, Writing Style, Memories, Keyboard Shortcuts and Start Settings; working shortcuts Ctrl+0, Ctrl+Shift+U, Ctrl+Alt+R, Ctrl+1..3. The old header Memories button and settings modal were replaced by the panel.
+
+**Verified in the browser:** the story page renders; New Play without an avatar opens Avatars; the avatar was created and marked Current; New Play opened story 32 on the prologue with the side panel. After the fixes, a fresh New Play (story 33) had no opening suggestions, and "Time Stop." gave an arrival with the world moving, no third-person naming, and commanding suggestions in Afiq's voice.
+
+---
+
+## 2026-11-10 14:05:00
+
+**Task:** Streaming replies and ooc.ai's "Continue generating" for story mode.
+
+**Changes:**
+*   `engine/GeminiClient.java`: `stream(...)` uses `generateContentStream`, hands each piece to a callback, reports `cutOff` when Gemini stops with MAX_TOKENS, and logs time to first words and to finish.
+*   `db/migration/V31__story_message_cut_off.sql`, `entity/DtStoryMessage.java`, `dto/custom/StoryDtos.java`: messages carry `cutOff`; new `StreamStoryRequest(storyId, mode, input)`.
+*   `service/implementation/StoryServiceImpl.java`, `service/StoryService.java`: send and retry take a delta callback; new `continueReply` extends the last cut-off reply in place (same message id, joined with a space only where one is missing, memory keeper run on the continuation); suggestions moved out of the turn into `suggestFor`, written after the reply is saved (the plain /send and /retry endpoints still return them).
+*   `controller/StoryController.java`: `POST /story/stream` writes newline-delimited JSON (delta, done, suggestions, error) straight to the servlet response with `flushBuffer()` after each line. The first version used StreamingResponseBody and every line arrived only at the end. If the client disconnects, writing stops but the turn still finishes and saves.
+*   `application.properties`: `spring.mvc.async.request-timeout=180000`.
+*   ng-ui: the proxy route passes `application/x-ndjson` responses through unbuffered; `streamStoryTurn` reads the stream (resolves on done, then delivers suggestions); the story page streams send, rewrite and continue into the message, shows the "writing" indicator only until the first words, and adds a "Continue generating" button under a cut-off reply.
+
+**Verified:** through the UI proxy: first words at 2.9 s, turn saved (input unlocked) at 5.1 s, suggestions at 7.9 s, compared with 13 s before anything showed. Continue on story 31 (marked cut off in the database): the same message grew from 223 to 375 words with a clean join, and a second continue was refused ("That reply is already finished."). In the browser the reply streamed into the page; one Gemini call took 23 s to its first words (Google-side latency; others were 2.4 to 3.9 s).
+
+**Note:** the UI dev server was stuck in a Fast Refresh reload loop on every page, including the home page. Clearing `ng-ui/.next/dev` (the dev build cache) and restarting fixed it.
+
+---
+
+## 2026-11-10 13:45:00
+
+**Task:** Match ooc.ai's real memory rotation, read from its Memories panel and confirmed by AskAI with this story's example: Temporary holds a batch of titled 4-sentence summaries (4 in the observed batch: Next Steps, Recent Talk, The Mission, Inception); when a new batch is written after a significant change, the old batch moves into Long-term word for word (ooc's Long-term went from 60 to 64, with this morning's "Next Steps" and "Review" on top).
+
+**Changes:**
+*   `engine/StoryPrompts.java` (MEMORY_KEEPER): replaced recentTalk/nextSteps/newLongTerm with `newTemporary`, a batch of 2 to 4 titled 4-sentence summaries (topic or day-and-time titles, always one "Next Steps"), written only when something significant changed; otherwise empty.
+*   `dto/custom/StoryDtos.java`: `MemoryUpdate(newTemporary, relationships, goal)` and `TitledMemory`.
+*   `service/implementation/StoryServiceImpl.java`: a new batch moves every current Temporary entry into Long-term unchanged, then saves the new batch. The narrator's Summary block lists the whole Temporary batch. The retry snapshot stores the Temporary ids and moves them back from Long-term.
+*   `ng-ui/.../StoryRecordsDrawer.tsx`: the Temporary tab explains the rotation.
+
+**Verified (story 31, 3 Gemini turns, about US$0.01):** turn 1 kept the batch (mid-fight); turn 2 wrote The Wyvern Falls / Suspicious Rescuers / Next Steps and moved 2 entries to Long-term; the /timeskip wrote DAY 2 Afternoon / Arrival at Brackwater / Guild Registration / Next Steps and moved 3 more. Relationships filled with all four companions; replies took 5 to 10 s.
+
+---
+
+## 2026-11-10 13:30:00
+
+**Task:** Rebuild story mode as an ooc.ai-style engine on Gemini 3.5 Flash-Lite, matching the structure read from ooc.ai's own UI and network (Memories panel, 800-token cap, creator prompt, fixed opening). The ooc story's own text and characters were not copied: the preset story and its companions are original.
+
+**Changes:**
+*   `pom.xml`: added `com.google.genai:google-genai` 2.0.0 (methods checked against the jar with javap).
+*   `engine/GeminiClient.java` (new): text and JSON-schema calls to Gemini with multi-turn history, records token use and cost; 503 BusinessException on failure; logs at startup whether a key is configured (never the key).
+*   `engine/AiUsageTracker.java`: Gemini prices (3.5 Flash-Lite $0.30/$2.50/$0.03; 3.1 Flash-Lite; 3.8/3.6 Flash); Sonnet cache-read corrected to $0.10.
+*   `engine/StoryPresets.java` (new): "The System's Last Offer": an original creator prompt (world, power system, five skills, first situation, the Ashwind Company of four companions), a fixed hand-written opening (no AI call) and a starting goal.
+*   `engine/StoryPrompts.java`: replaced with short platform narrator rules (~500 words instead of 4,748), the memory keeper, suggester and AskAI prompts, writing styles, and ooc's length multipliers (1x = 800 tokens, 1.5x, 3x, 5x; old short/standard/long/epic map onto them).
+*   `db/migration/V30__story_ooc_memory.sql`, `entity/DtStoryMemory.java`: memories gain `kind` (long/temp) and `title`. Relationships and the goal are `dt_story_entry` rows of kind `relationship` / `goal`.
+*   `dto/custom/StoryDtos.java`: new request/response shapes (preset on create; Memories panel: longTerm, temporary, relationships, goal; memory-keeper JSON). Removed the ledger, arcs, cards and secret records.
+*   `service/implementation/StoryServiceImpl.java`: rewritten. Each turn sends rules + creator prompt + player profile + user note + memories + summary + the last 20 messages (player lines prefixed with the character name) to Gemini, capped at the length setting; suggestions after; the memory keeper runs after the reply (the next turn waits for it). Long-term memories roll up into day summaries past 40. Retry restores the memory snapshot. Commands kept: /askai, /continue, /timeskip, /progress, /luckyroll, /daydream. Removed: character cards, two-layer records, secrets, the planner and hidden arcs, abilities, /levelup, /stat, /relations.
+*   `service/AiService.java`, `AiServiceImpl.java`: removed the Anthropic story methods. `StoryService`/`StoryController`: new `GET /story/presets`.
+*   `application.properties`: `app.gemini.api-key`, `app.gemini.model.story=gemini-3.5-flash-lite`, `app.gemini.thinking-budget=-1` (a budget of 0 returned 400 INVALID_ARGUMENT).
+*   `test/.../AiServiceSchemaTest.java`: fixed an already-outdated constructor call (5 args for a 6-arg constructor) that blocked test compilation.
+*   ng-ui: `StoryModel.ts`, `StoryService.ts`, `StoryConstant.ts` (lengths, limits, commands), `StoryRecordsDrawer.tsx` rewritten as the Memories panel (Long-term, Temporary, Relationships, Goal), the new-story page has a Story picker (preset or "Write your own"), "Records" renamed "Memories", "World notes" renamed "User note".
+
+**Verified:** backend compiles, V30 applied, tsc passes. A preset story is created with no AI call. One real Gemini turn (story 31): 460-word reply in 13 s, cost US$0.0036 (narrator $0.0021, suggestions $0.0004, memory $0.0010), memories filled correctly. Fixed afterwards: the narrator froze time without being asked, so the rules now say to use the skill only when the player does and never to invent items.
+
+---
+
+## 2026-11-10 10:40:00
+
+**Task:** /levelup in story 29 gave two useless abilities (hiding his heartbeat from one stone, then a sub-trick of that), both with numbness and pain; and the abilities record lost everything but the last one.
+
+**Changes:**
+*   `service/implementation/StoryServiceImpl.java` (/levelup): the ability must be a reward he will use in many future scenes, not an answer to the current problem; good choices widen his power in general (reach, range, bringing someone along, a new effect from the same root) or add a premise-fitting ability. The situation is the trigger, not the limit. Never refine last time's ability into a sub-trick; limits are conditions (range, duration, frequency), not suffering, unless his starting ability says so. Removed "smaller if gained recently" and "price such as strain".
+*   `service/implementation/StoryServiceImpl.java`: new `mergeAbilities`: the keeper's abilities update is merged line by line ("Name: ..."; a known name replaces its line, a new one is added), seeded with "Starting ability: ..." from the story, so nothing earned is dropped. Checked offline.
+*   `dto/custom/StoryDtos.java`, `engine/StoryPrompts.java` (RECORD_KEEPER): the keeper writes only the new or grown ability lines, reusing the exact name for a grown one.
+*   `engine/StoryPrompts.java` (NARRATOR): the price of learning a power is materials, a debt, a risk or a condition, not bodily suffering unless the starting ability says so.
+*   Data: restored story 29's abilities record (starting ability, plus Stilled Beat with its Counterfeit Count growth), which the old replace-all behaviour had cut down to one line.
+
+Compiles; not tested with AI calls (budget spent).
+
+---
+
+## 2026-11-10 10:10:00
+
+**Task:** Make the /stat panel readable; it dumped the avatar's full profile and the whole world state as one block.
+
+**Changes:**
+*   `service/implementation/StoryServiceImpl.java`: `statusPanel` now splits the world state into its headings (works for both the one-paragraph and the line-per-heading formats) and shows: name and sex; Place and Time (Time flow only when time is stopped); Condition, Abilities, Goals and Open questions as bullet lists split on semicolons, with open questions capped at 6 plus "…and N more". The profile (written by the player) and "Who is where" (covered by /relations) are left out; a condition item that just restates the avatar's name is skipped. Falls back to the raw world state if it has none of the usual headings.
+
+Checked offline against stories 27 and 28 (no AI calls). Compiles.
+
+---
+
+## 2026-11-10 09:50:00
+
+**Task:** New story command /levelup that gives the avatar a new power, or a step up in his existing one, chosen from his situation so the plot makes sense.
+
+**Changes:**
+*   `service/implementation/StoryServiceImpl.java`: `/levelup` (aliases `/level`, `/lvlup`, optional hope such as `/levelup fire magic`) runs a narrator turn told to pick one ability from the story: preferably the next step of his existing power that recent scenes built toward, then an awakening from the current stress or place, then a gift or teaching from someone or something already in the story. It must tie to what the story has shown, be sized to the moment (never a second power that dwarfs the first; smaller if he gained one recently), have limits and a price, play as a discovery scene that hands control back after the first use, and end with a NEW ABILITY or ABILITY GROWN panel. The record keeper then records it in the abilities record as usual.
+*   `ng-ui/src/constant/StoryConstant.ts`: `/levelup` added to the command list.
+
+Compiles (`mvnw compile`, `tsc`); not tested with AI calls (budget spent).
+
+---
+
+## 2026-11-10 09:30:00
+
+**Task:** Let the avatar and NPCs learn new powers and grow existing ones, following ooc.ai's answer for the Reincarnated With an OP Skill story (source, time, aptitude and price; gradual growth of the core skill; NPCs learn on their own; reactions to new powers).
+
+**Changes:**
+*   `service/implementation/StoryServiceImpl.java`: new "abilities" record kind, one per story like Reputation (fixed name "Abilities", shown to the player in full, snapshotted and restored with the other entries). A player save of it updates the existing record instead of making a second one. The story bible calls the creation ability the "Starting ability" and points to the abilities record; `/stat` shows the abilities record once it exists; the suggester sees it.
+*   `dto/custom/StoryDtos.java`: EntryUpdate accepts kind "abilities", with the body format (one line per ability: name, what it does now, limits, how it was gained or grew; starting ability first). Card line "Knowledge and skills" is now "Knowledge, skills and abilities", including powers with their strength and limits.
+*   `engine/StoryPrompts.java` (NARRATOR): new "Learning and growing powers" section (source, time, aptitude and price; pacing; a declared "I learn every spell" plays as an honest attempt; the existing power grows through practice and discovery; NPCs learn through their own arcs within their world's power system; how people react).
+*   `engine/StoryPrompts.java` (RECORD_KEEPER): write the abilities entry only when the scene showed a gain or growth, at the level reached, never for a power the player only declared; NPC powers go in their card the same way.
+*   `ng-ui`: `StoryEntryKind` includes "abilities"; the records drawer has an Abilities tab (the Reputation section made generic), which can also create the record.
+
+Compiles (`mvnw compile`, `tsc`); not tested with AI calls (budget spent).
+
+---
+
+## 2026-11-09 20:45:00
+
+**Task:** Apply ooc.ai's per-field change rules for character sheets (from the Reincarnated With an OP Skill story): which fields are fixed, which change rarely, gradually or constantly.
+
+**Changes:**
+*   `dto/custom/StoryDtos.java`: new Affiliation card line; Looks now keep a fixed core (attractiveness, colouring, height, face) and add lasting marks the story shows (scars, a lost limb, cut or dyed hair, a curse) instead of never changing.
+*   `engine/StoryPrompts.java` (RECORD_KEEPER): replaced "keep looks exactly as first written" with a list of how often each card line may change (never, rarely on a major plot event, gradually, or whenever it happens).
+
+Compiles; not tested with AI calls (budget spent).
+
+---
+
+## 2026-11-09 20:30:00
+
+**Task:** Let characters' beliefs and morals change gradually, as ooc.ai described for the Reincarnated With an OP Skill story (it tracks belief scores that move with the avatar's actions and proof).
+
+**Changes:**
+*   `dto/custom/StoryDtos.java`: the card's Morals line is now "Morals and beliefs", recording the beliefs behind them and how far a belief has started to shift.
+*   `engine/StoryPrompts.java` (NARRATOR): pressure alone never breaks morals, but repeated proof, trust in the avatar and what a character lives through shift them gradually, shown step by step; sudden change only for a life-altering moment.
+*   `engine/StoryPrompts.java` (RECORD_KEEPER): rewrite the "Morals and beliefs" line one step at a time when a scene moves a belief; never jump to the opposite belief unless the scene was life-altering.
+
+Compiles; not tested with AI calls (budget spent).
+
+---
+
+## 2026-11-09 20:15:00
+
+**Task:** In story 28 the companions never respected the avatar despite rescues, proven power and arguments that turned out right, and the narrator wrote promises for him that it later held against him. Applied ooc.ai's answer for the Reincarnated With an OP Skill story.
+
+**Changes:**
+*   `engine/StoryPrompts.java` (NARRATOR): never make the avatar agree, promise or concede unless the player wrote it; end the reply on the request instead, and never hold him to a promise he didn't make.
+*   `engine/StoryPrompts.java` (NARRATOR): physical strain from a power appears only when the ability or story bible says it has that cost.
+*   `engine/StoryPrompts.java` (NARRATOR): respect follows the evidence and adds up; there is no endless "fair, but not yet"; people who have seen his power rarely threaten him; ruthlessness against a companion's wishes mainly causes fear mixed with respect, a moral companion may pull away, and turning against him is a major plot event.
+*   `engine/StoryPrompts.java` (RECORD_KEEPER): being proven right gives +3 to +8; ruthlessness against their wishes gives -5 to -15 with fear in the feeling label; a Stranger whose life was saved leaves Stranger (usually Comrade).
+
+Compiles; not tested with AI calls (budget spent).
+
+---
+
+## 2026-11-09 19:55:00
+
+**Task:** Match the character card's appearance fields to the Amane sheet ooc.ai showed for the Reincarnated With an OP Skill story.
+
+**Changes:**
+*   `dto/custom/StoryDtos.java`: The card's Looks line now records height and build, hair, eyes and skin as fixed facts after the attractiveness judgment, and a new Attire line records what they usually wear, so a character looks the same from scene to scene.
+
+---
+
+## 2026-11-09 19:40:00
+
+**Task:** Apply ooc.ai's answers on how it introduces new characters and conveys how attractive they are in the Reincarnated With an OP Skill story (the player could not tell whether a described face was beautiful, plain or ugly).
+
+**Changes:**
+*   `engine/StoryPrompts.java`: A new character's first appearance follows ooc.ai's order: who they are in the scene, looks woven into action, clothes and gear, then their first action or line. New rule to make attractiveness clear: say it outright when it matters, show it through others' reactions, or use imagery that carries the judgment; neutral description means plain; beauty named in the premise or the avatar's profile is shown in introductions and how people treat them.
+*   `dto/custom/StoryDtos.java`: A card's Looks line starts with how attractive the character is, so it stays consistent.
+
+---
+
+## 2026-11-09 19:20:00
+
+**Task:** Stop characters naming themselves in the third person ("Garazi has three arrows, and they all have names now."), which kept happening in openings even after the first-read rule.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: The opening no longer asks for every character to be named. A name reaches the page only when someone calls them by it or they introduce themselves; anyone else stays described ("the archer") until a natural moment. The narrator gets its own rule against third-person self-introductions, split out of the first-read rule.
+
+---
+
+## 2026-11-09 19:05:00
+
+**Task:** Fix an awkward opening line ("That's my last one," she says, almost cheerfully... "Naz, out of arrows. Anyone want to be sentimental?") using ooc.ai's answer on how it handles unclear lines and out-of-place emotions in the Reincarnated With an OP Skill story.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: Two narrator rules beside the natural-dialogue rules. Every line must be clear on the first read (no undecodable in-jokes, no lines that could mean several things, no one naming themselves in the third person without a set-up callout), with the Naz line as the bad example. An emotion that clashes with the moment needs a visible reason (coping, bravado, madness), most of all on a character's first appearance, before their personality is known.
+
+---
+
+## 2026-11-09 18:40:00
+
+**Task:** Two-layer records as ooc.ai keeps them: the narrator's full truth, and what the avatar knows (the only layer the player sees). Player edits change both layers.
+
+**Changes:**
+*   `db/migration/V29__story_known_layer.sql`: New known column on dt_story_character and dt_story_entry. NULL marks a record from before the change, which still shows in full.
+*   `entity/DtStoryCharacter.java`, `entity/DtStoryEntry.java`, their DTOs and mappers: known field.
+*   `dto/custom/StoryDtos.java`: CharacterUpdate and EntryUpdate gain known (what the avatar has learned; "Unknown" and "suspected" for the rest). Relationship reasons and wants, and the world state, are written from the avatar's side.
+*   `engine/StoryPrompts.java`: Record keeper rule for the two layers, with a worked example, and when something moves from the truth into known.
+*   `service/implementation/StoryServiceImpl.java`: Saves known from the record keeper ("Little is known yet." for a new record until it does; reputation is shown in full). The narrator, keeper and planner read both layers; /askai and the records panel read only known. Panel edits write the same text to both layers, as ooc.ai treats them as canon; a character's secret is kept apart. Snapshots for rewinds include known.
+*   `ng-ui/src/component/story/StoryRecordsDrawer.tsx`: Labels read "What you know" instead of Card and Details, and the characters tab says edits become true in the story.
+
+---
+
+## 2026-11-09 18:10:00
+
+**Task:** Fix the four issues found in the long story test, using ooc.ai's answers on how it handles them in the Reincarnated With an OP Skill story.
+
+**Changes:**
+*   `dto/custom/StoryDtos.java`: Suggestions moved out of the record keeper's StoryLedger into a new StorySuggestions record. CharacterUpdate gains formerName, so a labelled stranger (Gate Clerk) keeps one record when their name is revealed. Small wordless kindness is scored (+2 to +4), and a Stranger's feeling label is their immediate reaction, never the bond name.
+*   `engine/StoryPrompts.java`: New SUGGESTER prompt that sees only the avatar sheet and story text. Record keeper rules for small kindness, Stranger feeling labels and one record per person. Narrator length rule gains ooc.ai's cut order (minor reactions, then scenery, keep the avatar's action and what he needs to decide) and summarising long speeches. New lengthMax().
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`: suggestStoryReplies on the fast model (role story-suggest).
+*   `service/implementation/StoryServiceImpl.java`: Suggestions written by the new call in parallel with the record keeper, from the story text only, so they can't leak secrets or the hidden plan. Record keeper renames a character when formerName matches. A feeling label that only repeats a bond name is dropped. The turn's length reminder warns when the last three replies averaged over the target. A word-level leak filter was tried and dropped: replayed over story 24 it removed 35 of 57 harmless suggestions.
+
+---
+## 2026-11-09 16:45:00
+
+**Task:** Story mode iteration loop (ask ooc.ai, apply its rule, test 10 turns, repeat) over six rounds, within a $4.30 test budget.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: Never let a scene stall (change it within two replies); varied endings, never "everyone waits"; three to four beats per reply and what to leave out or defer; no pet phrases and varied reply openings; natural dialogue (say what they mean, fragments and aphorisms only rarely) and full-sentence narration; openings skip the rift description and needn't be a killing; never use the avatar's power unless asked; stopped time can carry across replies with a Time flow line, and frozen people neither act nor think; stricter memory and replan criteria for the record keeper.
+*   `dto/custom/StoryDtos.java`: Stricter memory and replan descriptions; suggestions are three kinds of path in first person and never repeat the previous ones; world state has a Time flow line.
+*   `service/implementation/StoryServiceImpl.java`: Per-turn length reminder; avoid-phrases list built from repeated four-word phrases in recent replies plus known habits; at most one memory every two turns outside turning points; /timeskip refuses only real crises and skips low-stakes pressure; record keeper sees the previous suggestions.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`: narrateStory takes a token ceiling and trims a reply that hits it to its last sentence. A tight ceiling was tried as a length control and reverted: the model can use the whole budget before writing and return no text, so the ceiling stays at 8000.
+
+---
+## 2026-11-09 14:35:00
+
+**Task:** Story mode gaps filled from ooc.ai answers: cast size, extras vs recurring characters, time and scene pacing, tension for an overpowered avatar, shorter verbatim history and merging old memories.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: Narrator rules for tension when the avatar is very powerful, cast size per reply, companions, new NPCs, time and scene cuts; record keeper makes cards only for characters who will matter again; planner adds a problem the power can't solve to each arc; MEMORY_MERGER prompt.
+*   `dto/custom/StoryDtos.java`: MergedMemories.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`: mergeStoryMemories (fast model).
+*   `service/implementation/StoryServiceImpl.java`: Verbatim history cut from 60,000 to 30,000 characters (about 8 turns); past 60 memories the oldest 30 are merged in the background after planning.
+
+---
+## 2026-11-09 14:20:00
+
+**Task:** Story mode fixes from a 10-turn test and ooc.ai answers: name leaks, contradicting secrets, too many memories, missing bond types, event-driven re-planning.
+
+**Changes:**
+*   `dto/custom/StoryDtos.java`: Structured Knows about the avatar (name only if learned); secrets must be layers of one truth; memories only for turning points; ArcSpec.hiddenTruth; StoryArcPlan.secretFixes; StoryLedger.replan.
+*   `engine/StoryPrompts.java`: Narrator and record keeper name rules; layered secrets and always writing one on first appearance; planner writes hidden truths, reconciles or fills secrets, moves the wider world on.
+*   `service/implementation/StoryServiceImpl.java`: New characters default to the Stranger bond; planner applies secret fixes and records the hidden truth; re-plans when the record keeper asks (at most every 4 turns) as well as every 10 turns.
+
+---
+## 2026-11-09 13:35:00
+
+**Task:** Story mode NPC sheet aligned with ooc.ai after asking it to compare (its relationship system needed no changes).
+
+**Changes:**
+*   `dto/custom/StoryDtos.java`: Card adds Morals, Core motivation, Long-term goal, Short-term goal; renames With others to Key relationships and dynamics; Bonds with other characters carry bond type, rough regard, why, wants and how things stand.
+*   `engine/StoryPrompts.java`: Record keeper updates NPC-to-NPC bonds by the same rules and refreshes short-term goals; narrator uses short-term goals and morals.
+
+---
+## 2026-11-09 13:27:00
+
+**Task:** Story mode relationship points rescaled to match ooc.ai.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: Record keeper scale: ordinary moments 1 to 5; deep secret +10 to +20; great risk +15 to +25; life saved or confession +15 to +30; harm -10 to -40; betrayal -20 to -40, or -50 to -70 for a deep bond. Starting points: stranger 0, companion +10 to +30, hostile -10 to -30, established enemy -50 to -80.
+*   `dto/custom/StoryDtos.java`: scoreChange description follows the scale.
+*   `service/implementation/StoryServiceImpl.java`: Caps changed to +/-5 per ordinary moment, +/-70 at a breakpoint, starting score -80 to +30.
+
+---
+## 2026-11-09 13:16:00
+
+**Task:** Story mode relationship pacing, following ooc.ai: no score thresholds, events change the bond, small moments add up, personality sets the pace.
+
+**Changes:**
+*   `engine/StoryPrompts.java`: Record keeper rules that the score never decides the bond, small moments can add up to a turning point, and guarded characters warm more slowly.
+
+---
+## 2026-11-09 13:15:00
+
+**Task:** Story mode relationships follow ooc.ai: one regard score per character plus a bond type (Comrade, Friend, Love, and so on) read from what happened, starting baselines and bigger jumps at turning points.
+
+**Changes:**
+*   `dto/custom/StoryDtos.java`: CharacterUpdate gets breakpoint and bond; scoreChange is the starting score for someone new.
+*   `engine/StoryPrompts.java`: Record keeper rules for one score, bond markers, turning points, weighted moments and history; narrator plays each bond as recorded.
+*   `service/implementation/StoryServiceImpl.java`: Starting score up to +/-30, normal steps +/-10, breakpoints +/-25; bond stored with the feeling label as "Friend · Growing Trust".
+
+---
+## 2026-11-09 13:05:00
+
+**Task:** Story mode records, hidden plot planner, character secrets, settings and a records panel API, plus personality rules learned from ooc.ai.
+
+**Changes:**
+*   `src/main/resources/db/migration/V28__story_records.sql`: dt_story gets writing_style, reply_length, world_notes, planned_at_seq; dt_story_character gets secret; new dt_story_entry (faction, lore, place, reputation, arc).
+*   `entity/DtStoryEntry.java`, `dto/DtStoryEntryDto.java`, `utility/dtoMapper/DtStoryEntryMapper.java`, `repository/DtStoryEntryRepository.java`: New records table.
+*   `entity/DtStory.java`, `entity/DtStoryCharacter.java` (+ DTOs, mappers): New fields. planned_at_seq is read-only to JPA and written by `DtStoryRepository.setPlannedAtSeq`, so stale saves under open-session-in-view can't undo the planner.
+*   `dto/custom/StoryDtos.java`: Settings, records panel and edit requests, entry and arc-note updates, character secrets, fuller cards, arc planner output.
+*   `engine/StoryPrompts.java`: World (factions, lore, places, resource checks), plot (hidden plan, consequences, callbacks), secrets, fame and rumours, personality rules; PLANNER prompt; writing style and length guides.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`: planStoryArcs (story model).
+*   `service/StoryService.java`, `service/implementation/StoryServiceImpl.java`: Settings, records view/edit, entries and arc notes applied each turn, snapshots include entries and secrets, background arc planner every 10 turns.
+*   `controller/StoryController.java`: /story/settings, /story/records, /story/records/edit.
+
+---
+## 2026-11-09 12:10:00
+
+**Task:** Tune free story mode after Sonnet tests: time skips, record keeping, avatar inner voice, scene endings, NPC cards, names and openings.
+
+**Changes:**
+*   `src/main/resources/application.properties`: app.anthropic.model.story switched to claude-sonnet-5-5 at the user's request.
+*   `engine/StoryPrompts.java`: Avatar inner voice and reputation, new-NPC setup, use of card fields, humour, no narrating other characters' thoughts, never skipping a crisis, varied endings and scene openings; record keeper keeps whereabouts current and writes dated memories.
+*   `dto/custom/StoryDtos.java`: Fuller NPC card fields (knowledge, possessions, quirks, fears, bonds), whereabouts include condition and mood, dated memories, first-person suggestions.
+*   `service/implementation/StoryServiceImpl.java`: /timeskip refuses to skip an unresolved crisis and never invents avatar decisions; per-story naming flavour and opening situation; "Where and how" label.
+
+---
+## 2026-11-09 11:45:00
+
+**Task:** Add a free story mode (chat-style story with no stats, inspired by how ooc.ai plays), alongside the existing novel game.
+
+**Changes:**
+*   `src/main/resources/db/migration/V27__story_mode.sql`: New tables dt_story, dt_story_message, dt_story_character, dt_story_memory.
+*   `entity/DtStory*.java`, `dto/DtStory*Dto.java`, `utility/dtoMapper/DtStory*Mapper.java`, `repository/DtStory*Repository.java`: Entity, DTO, mapper and repository for each new table.
+*   `dto/custom/StoryDtos.java`: Requests, responses and the record keeper's structured output.
+*   `engine/StoryPrompts.java`: Narrator, opening, record keeper and /askai instructions.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`: narrateStory (multi-turn, cached system + story bible), keepStoryRecords, answerStoryQuestion; new `app.anthropic.model.story` setting.
+*   `service/StoryService.java`, `service/implementation/StoryServiceImpl.java`: Story list/create/view/send/retry/delete, slash commands (/relations, /stat, /save, /askai, /continue, /timeskip, /progress, /luckyroll, /daydream), snapshots for rewriting a reply.
+*   `controller/StoryController.java`: /story endpoints.
+*   `src/main/resources/application.properties`: app.anthropic.model.story=claude-haiku-5-5.
+
+---
+
+## 2026-11-09 12:00:00
+
+**Task:** Fix the follow-up in game 71. After the restart, Zofia and Pell were still in the scenes. The narrator kept them because the recent scenes did, the people extractor listed them present, and the new "the scene showed them here" rule moved them into Tanner's Cellar.
+
+**Changes:**
+*   `dto/custom/AiDtos.java`: `PeopleUpdates` has a new `arrived` list, for people the scene shows actually arriving where the avatar is.
+*   `engine/WorldRegistrar.java`: Someone recorded at another place counts as present, and moves to the avatar, only if they're listed as arrived. Being listed present alone no longer brings them.
+*   Game 71's data in `novel_game`, with the user's go-ahead: Zofia and Pell are now in Veyrand but out of the scene, with a note that they went back to the Guild hut by the gate to wait for the Lame High Orc's bounty.
+*   `GameApiIntegrationTest`: `peopleLeftBehindAreNotInTheNextPlacesScenes` covers a slip in the story and a real arrival.
+
+---
+
+## 2026-11-09 11:00:00
+
+**Task:** Fix game 71, where Zofia and Pell turned up in Veyrand three days after the avatar left them at Ashmere Sink. Their "in scene" flags were never cleared when the avatar moved on, and the narrator's list of people present didn't check where anyone was, so the narrator was told they were there.
+
+**Changes:**
+*   `engine/GameContextBuilder.java`: Someone is in the scene only if they travel with the avatar or are at the same place. Being flagged present or named in the last scene isn't enough on its own. People elsewhere are listed with where they were last known, under a heading that says they aren't in the scene unless it shows them arriving for a believable reason.
+*   `engine/WorldRegistrar.java`: Moving to another place clears "in scene" and "fight ally" for everyone not traveling with the avatar. Anyone the scene shows present moves to the avatar's place.
+*   `GameApiIntegrationTest`: New test `peopleLeftBehindAreNotInTheNextPlacesScenes`.
+
+---
+
+## 2026-11-09 10:00:00
+
+**Task:** Add game 71's two missing board jobs, at the user's request, and let untaken jobs come down instead of staying on the sheet forever.
+
+**Changes:**
+*   Game 71's data in `novel_game`: Added "Guard the Carter to Lerrow Ford" and "Patch the Barn Wall", both rank E Guild jobs at Veyrand, available, paying 1 sp.
+*   `src/main/resources/db/migration/V26__quest_posted_day.sql`, `entity/DtQuest.java`, `dto/DtQuestDto.java`, `utility/dtoMapper/DtQuestMapper.java`: Added `dt_quest.posted_day`. Jobs already available count as posted on their game's current day.
+*   `engine/WorldRegistrar.java`: A job is stamped with the day it's posted. One nobody takes is withdrawn after 7 days, or at its deadline if it has one, and a withdrawn job can't be taken. A taken job past its deadline is expired, as before.
+*   `service/implementation/StateServiceImpl.java`, `engine/GameContextBuilder.java`: Withdrawn jobs are left out of the sheet and the story helper's view.
+*   `GameApiIntegrationTest`: New test `aJobNobodyTakesComesDownAfterAWeekAndLeavesTheSheet`.
+
+---
+
+## 2026-11-09 09:00:00
+
+**Task:** Fix game 71's turn 15. The board showed three E jobs (rats, guarding a carter, patching a barn wall), and only the rat job, the one with named pay, became a quest.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: The extractor reports every job the scene shows on offer, on a board or asked in person, even one only mentioned in passing or with no pay named, using rewardCp 0 for that.
+*   `engine/RulesHelper.java`, `engine/WorldRegistrar.java`: A job with no pay named pays the least of its rank (F 20 cp, E 1 sp, D 5 sp, C 20 sp, B 1 gp, A 5 gp, S 20 gp).
+*   `GameApiIntegrationTest`: New test `aJobWhosePayIsntNamedPaysTheLeastOfItsRank`.
+
+---
+
+## 2026-11-09 08:00:00
+
+**Task:** Fix game 71's turn 13. The baker guessed "Three loaves, is it?" before the avatar asked, and the narrator said the avatar had 2 sp 91 cp left when the engine had 1 sp 91 cp.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: The narrator shows what the avatar does and says before anyone answers, so nobody answers a request not yet made. It never works out the avatar's money itself.
+*   `engine/ActionResolver.java`: Every buy, payment, sale and Guild registration tells the narrator the exact money left.
+*   `GameApiIntegrationTest`: `theEngineReadsThePriceAsItWasSaid` also checks the money left.
+
+---
+
+## 2026-11-09 07:00:00
+
+**Task:** Fix game 71, where buying three loaves at "three copper a loaf" was refused as costing 9 sp. Add Adventurers' Guild registration and Guild rank, at the user's request. Checked with stub AI only.
+
+**Changes:**
+*   `dto/custom/AiDtos.java`, `engine/ActionResolver.java`: The intent has a new `priceSaid`, the price as it was named. The engine reads the coins from it, including number words, and multiplies a price for one ("a loaf", "each", "a night") by how many. It uses the AI's `moneyCostCp` only when nothing can be read.
+*   `src/main/resources/db/migration/V25__guild_membership.sql`, `entity/DtGame.java`, `entity/DtQuest.java`, `dto/DtGameDto.java`, `dto/DtQuestDto.java`, `utility/dtoMapper/DtGameMapper.java`, `utility/dtoMapper/DtQuestMapper.java`: Added `dt_game.guild_rank` (null until registered) and `dt_quest.guild`.
+*   `engine/Guild.java` (new): The 10 cp fee, rank F to start, and rank-up by Guild jobs finished and level. From C up a Guild job of the new rank is the promotion test, and S also needs fame 80.
+*   `engine/ActionResolver.java`: New `register` action. It needs a Guild clerk present and the fee, and is refused if already registered.
+*   `engine/WorldRegistrar.java`: Quests record whether the Guild posted them. A Guild job needs membership and goes by Guild rank, while a private request goes by the avatar's level rank. Finishing a Guild job checks for a promotion.
+*   `engine/GameContextBuilder.java`, `service/implementation/AiServiceImpl.java`: The narrator knows the avatar's Guild standing and what the next rank needs. The intent AI recognizes registering, in words or action.
+*   `dto/custom/GameDtos.java`, `service/implementation/StateServiceImpl.java`: The status includes `guildRank`.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: New tests for reading prices, registering, Guild jobs and promotion.
+
+---
+
+## 2026-11-09 06:00:00
+
+**Task:** Let fame decide what strangers have heard of the avatar, at the user's request, as the exception to "a stranger knows nothing about them".
+
+**Changes:**
+*   `engine/RulesHelper.java`: New `fameReach`. From 0 to 19 they're unknown, from 20 locally known as rumor, from 50 known across the region by title, and from 80 famous and often recognized on sight. Always only public deeds and titles.
+*   `engine/GameContextBuilder.java`: The narrator's avatar sheet has a "How well known they are" line.
+*   `service/implementation/AiServiceImpl.java`: The narrator rule on strangers allows what that line says, as rumor that can be wrong in the details, and never anything private.
+*   `RulesHelperTest`: Tests for the fame tiers.
+
+---
+
+## 2026-11-09 05:00:00
+
+**Task:** Fix game 71's turn 10. A gate guard who had just met the avatar knew they had "walked three days", which only the narration had said.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: The narrator rule on what people know now says it outright. A stranger knows nothing of the avatar's journey, fights or belongings until told, and only guesses vaguely from what they see. The editor also fixes a line where someone says an exact fact they couldn't know, turning it into what they could see or guess.
+
+---
+
+## 2026-11-09 04:00:00
+
+**Task:** Fix game 71's turn 7, where taking the tusks claimed both whole corpses on a failed roll. The item AI then gave the tusks anyway, from the story text. Also hide numbers in the calculation that only Appraisal Eye should show. Checked with stub AI only.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Taking a part such as tusks, horns or fangs from an unclaimed body is a trophy, not the corpse. No claim or roll is needed, the body stays unclaimed for the others, and each body gives its part once (marked `tusk:taken`). The part is worth 20% of the body. Cutting up a whole unclaimed corpse still claims it first.
+*   `engine/Hidden.java` (new), `engine/ActionResolver.java`: Someone else's HP, level, level-gap factor, armor, ward and resistance are stored marked with the sheet section they belong to.
+*   `service/implementation/TurnServiceImpl.java`: The calculation panel shows each marked number only once that section is appraised, and `?` until then. Appraising later uncovers past turns. The avatar's own numbers always show.
+*   `service/implementation/AiServiceImpl.java`: The intent AI sends taking a part as a harvest that names the part and whose body. The item AI never reports parts the avatar takes from a body themselves: the engine gives or refuses those.
+*   `GameApiIntegrationTest`: New tests `takingTheTusksLeavesTheBodyUnclaimed` and `theCalculationHidesWhatOnlyAppraisalShows`. The last entry's test is now `cuttingUpAnUnclaimedCorpseClaimsItFirst`. `calcOf` reads the stored calculation with every number shown.
+
+---
+
+## 2026-11-09 03:00:00
+
+**Task:** Fix game 71, where the player couldn't take the tusks from an orc corpse. In turn 6 the party agreed in talk, but nothing was claimed, and the next harvest was refused because the corpse wasn't the avatar's yet. Checked with stub AI only.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Harvesting a corpse nobody owns now claims it first instead of being refused. The claim follows the usual rule: free when no one could still object, such as when the party already agreed, and otherwise a claim roll. A refusal leaves the corpse where it lies, and the same turn doesn't try the claim twice.
+*   `dto/custom/AiDtos.java`: `recipientPresent` covers a harvest of a corpse that isn't the avatar's yet, the same way as a claim.
+*   `GameApiIntegrationTest`: New test `cuttingTheTusksFromAnUnclaimedCorpseClaimsItFirst`. `anUnclaimedCorpseCannotBeSoldHarvestedOrGiven` is now `anUnclaimedCorpseCannotBeSoldOrGiven`.
+
+---
+
+## 2026-11-09 02:00:00
+
+**Task:** Give Stamina a job. The user's game 71 never spent any, since plain swings and Time Stop don't use it. Plain swings stay free, and Stamina now pays for effort. Checked with stub AI only.
+
+**Changes:**
+*   `engine/ActionResolver.java`: A heavy attack (still 20 Stamina a blow) now deals ×1.3 damage at −10 to hit, for blows and physical skills but not spells. Defending in a fight costs 10 Stamina a turn, and with less than that the guard doesn't hold. Both costs appear in the calculation.
+*   `dto/custom/AiDtos.java`: The intent's `heavyAttack` is only for a blow with everything behind it, and `defending` says it costs Stamina.
+*   `GameApiIntegrationTest`: New tests `defendingCostsStaminaAndTooTiredMeansNoGuard` and `aHeavyAttackLandsHarderButIsEasierToDodge`.
+
+---
+
+## 2026-11-09 01:00:00
+
+**Task:** Let an eye be put out for good, like a lost limb, at the user's request. Checked with stub AI only.
+
+**Changes:**
+*   `engine/Limbs.java`: Eyes can be taken, right then left, by the same rules as a limb. One lost eye is −15 to hit for good. Both is blind for good: −30 to hit, 15 easier to be hit, and no running.
+*   `engine/ActionResolver.java`: An eye is put out, or burned out by a spell. Enemies and allies who lost eyes aim worse.
+*   `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: The intent parser sends eyes through `weakPoint`. The narrator keeps a lost eye blind for good, and a crit that only lands on the eyes still doesn't blind.
+*   `RulesHelperTest`, `GameApiIntegrationTest`: New tests, and 2 updated.
+
+---
+
+## 2026-11-09 00:30:00
+
+**Task:** Run a real-AI test of everything since the last one: 5 prologue games of 4 turns each, $0.201. Fix what it found.
+
+**Changes:**
+*   `engine/WorldRegistrar.java`: A job now only caps an NPC's level and never raises it. A "knight-errant" in the party had been raised to level 35. An NPC also gets the affinity their spells need, because without it a hex did 1 damage a turn.
+*   `engine/ActionResolver.java`: The Time Stop countdown asks for the third person, after the narrator slipped into the first.
+*   `service/implementation/AiServiceImpl.java`: A perfect blow leaves no lasting harm the results don't name. A crit on the eyes had been written as blinding the orc.
+*   `GameApiIntegrationTest`: Restored 5 tests and their helpers (monster kinds, enemy rolls, prologue orcs, NPC ranks and quest ranks). They were deleted by mistake when the greatsword bonus was removed. Added 2 tests for the fixes.
+
+**Worked in the real-AI test:** taking limbs, the left hand after the right arm, defending, Ward, appraisal blocked by the parser, the party using its skills, poison and bleed, every enemy acting, and surrender.
+
+**Still open:** the prologue is very hard for low-VIT builds. The staff avatar died on turn 3 to one orc's hits of 103, 117 and 235.
+
+---
+
+## 2026-11-08 09:00:00
+
+**Task:** Add Ward, which is to spells what armor is to blows, from gear, INT and LUK. Make skills grow with level, and give spells ×1.3 because they cost MP. Checked with stub AI only.
+
+**Changes:**
+*   `engine/RulesHelper.java`: New `wardRating` and `spellMitigation`, using the same curve as armor against the caster's level. New armor weight shares.
+*   `engine/SkillTemplates.java`: `spellBase`, `blowMultiplier` and `healAmount` grow with the user's level. Physical skills are ×1.3, 1.6, 2.0 or 2.5 of the plain blow, and spells use a common weapon of the caster's level × 1.3 × 1.0, 1.3, 1.7 or 2.2. Older powers keep their numbers.
+*   `engine/ActionResolver.java`: Every spell path is reduced by the target's ward: the avatar's, allies' and enemies'. A monster's ward is its level + INT + LUK, and an NPC with no gear of record wears middle-weight armor. Physical skills and heals use the new scaling, and the staff's own spells get the ×1.3 too.
+*   `engine/GameDefs.java`, `dto/custom/AiDtos.java`, `dto/custom/GameDtos.java`, `engine/WorldRegistrar.java`, `service/implementation/StateServiceImpl.java`: New item `wardBase` and an AI `armorWeight` (heavy, medium, light or cloth). The combat numbers include ward.
+*   `engine/Appraisal.java`: Sheets show ward.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: New and updated tests.
+
+**Numbers check:** a mage's basic bolt lands for about 1.3 to 1.5 times a fighter's common blow against brutes, and about 1.05 times against casters, at every level.
+
+---
+
+## 2026-11-08 08:00:00
+
+**Task:** Build the new balance rules, tuned in the offline fight simulator, at the user's request. The prologue stays as it is. Checked with stub AI only.
+
+**Changes:**
+*   `engine/RulesHelper.java`: Armor uses rating ÷ (rating + 40 + 4 × the attacker's level). New soft level gap: ±3 to hit and ±2% damage per level, capped at ±30 and ×0.6–1.4. Common weapon is 50 + level, and common armor is 10 + 2 × level. New rarity multipliers and armor slot shares.
+*   `engine/SoulWeaponCatalog.java`: Each soul weapon is a multiple of a good weapon of the avatar's level (katana 2.2, greatsword, revolver and staff spells 2.0, shield 1.5, demon blade 3.0), growing every level. The old ×1–3 multiplier is gone. The katana and revolver cut through half of armor instead of all of it, and the shield blocks 35% and 45% instead of 75% and 90%.
+*   `engine/ActionResolver.java`: Every blow and spell uses level-scaled armor and the level gap, and hit chance is capped at 5–99%. Allies and NPCs fight with their weapon or a common one for their level, and wear common armor if they have none of record. The staff's own spells grow with the avatar, and other spells cast through it deal 50% more.
+*   `engine/WorldRegistrar.java`, `engine/MonsterKinds.java`, `engine/EncounterDirector.java`: Monsters carry a common weapon of their level, with armor equal to their level. Weapons and armor found take their power from the standard table for their rarity and the avatar's level, not from the AI.
+*   `engine/Appraisal.java`: Sheet combat numbers use the same formulas.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: Updated to the new numbers, and new checks for the formulas.
+
+**Simulated prologue win rates (level 1, 3 High Orcs, 4 allies):** katana 69%, shield 96%, staff 57%, revolver 49%, demon blade 43%, greatsword 6%.
+
+---
+
+## 2026-11-08 07:00:00
+
+**Task:** Cap crit damage at 300%, chosen by the user after the fight simulator showed guaranteed crits one-shotting anything late in the game.
+
+**Changes:**
+*   `engine/RulesHelper.java`: `critDamage` is capped at 3.0, which DEX 50 reaches.
+*   `RulesHelperTest`: Tests the cap.
+
+**Still only in the simulator:** the rest of the proposed rule set (standard weapons, armor scaled by level, the soft level gap and soul weapons as a multiple of a good weapon). It waits for the prologue decision.
+
+---
+
+## 2026-11-08 06:30:00
+
+**Task:** Remove the greatsword bonus of +100 HP and +40 armor, at the user's request, so every number follows the same rules.
+
+**Changes:**
+*   `engine/SoulWeaponCatalog.java`, `engine/GameStore.java`, `engine/ActionResolver.java`, `service/implementation/GameServiceImpl.java`: Removed the bonus, and restored the weapon's description.
+*   `GameApiIntegrationTest`: Removed its test.
+
+---
+
+## 2026-11-08 06:00:00
+
+**Task:** Add ranks F to S for everyone, monster kinds with level ranges and per-enemy variation, NPC strength by job with limits per place, and quest rank rules. Checked with stub AI only.
+
+**Changes:**
+*   `engine/Ranks.java` (new): Rank from level, levels by job, limits per place, and a world limit of 3 at S.
+*   `engine/MonsterKinds.java` (new): 20 kinds with level ranges, caps on AI-made weapons and armor, and a 3% anomaly chance once a fight.
+*   `engine/WorldRegistrar.java`: A monster's level is limited to its kind's range, and the place only picks within it. The old chance of ignoring the place's range is gone. Each spawned enemy rolls its own level and stats. NPC levels are fitted to their job and the place's limits, with `hiddenStrength` for a story secret. Quests are posted only where they fit, one S job at a time, and the Guild won't give a job more than one rank above the avatar unless their fame is 80 or more.
+*   `engine/GameStore.java`: New `monsterDef`, `levelOf` and `xpOf`, which use an enemy's own numbers. `engine/ActionResolver.java`, `engine/Appraisal.java`, `engine/GameContextBuilder.java` read them, and the scene and sheet show rank.
+*   `service/implementation/GameServiceImpl.java`: The prologue orcs are spawned exactly as written, and the party's levels are 8–12.
+*   `dto/custom/AiDtos.java`, entities, DTOs and mappers, `db/migration/V24__kinds_and_ranks.sql`: New fields and columns.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: New tests.
+
+**Not checked with the real AI:** whether it fills `levelMin`, `levelMax` and `hiddenStrength` sensibly.
+
+---
+
+## 2026-11-08 05:00:00
+
+**Task:** Enemies hit at full strength, so they are as dangerous as their stats say. The user asked for this so players aren't confused. Checked with stub AI only.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Removed the 70% enemy damage scale.
+*   `GameApiIntegrationTest`: Updated the defending test, and kept the orcs from acting in 3 tests that are about something else.
+
+**Simulated prologue at full strength:** katana 46%, staff 50%, greatsword with its bonus 42%. Making the avatar and allies sturdier is proposed but not built.
+
+---
+
+## 2026-11-08 04:30:00
+
+**Task:** Make the greatsword sturdier, since its sweep makes every enemy fight back. Tuned in the offline fight simulator. Checked with stub AI only.
+
+**Changes:**
+*   `engine/SoulWeaponCatalog.java`: The greatsword gives +100 max HP and +40 armor, multiplied like its damage (×1.5 at weapon level 2, up to ×3). Its level 1 description says so.
+*   `engine/GameStore.java`, `engine/ActionResolver.java`, `service/implementation/GameServiceImpl.java`: Max HP, armor and starting HP include it.
+*   `GameApiIntegrationTest`: 1 new test. The near-death warning test now uses the katana.
+
+**Simulated prologue win rate:** greatsword 21% before, 84% now. Katana 84% and staff 79%, unchanged.
+
+---
+
+## 2026-11-08 04:00:00
+
+**Task:** Give every enemy a turn, decided by the situation, instead of attacking only when the avatar missed badly. Tuned in the offline fight simulator. Checked with stub AI only.
+
+**Changes:**
+*   `engine/ActionResolver.java`: New `enemiesAct`. It runs once per turn after the avatar's steps and replaces `enemyPressure` and the counter on a failed attack. Enemies go for whoever fought them this turn or last, stored in an `engaged_by:` flag. Being struck in stopped time costs an enemy its turn, and a badly hurt enemy may hang back. Enemy damage is 70% of full strength, except for crowds. Defending gives −25 to be hit and half damage.
+*   `dto/custom/AiDtos.java`, `service/implementation/AiServiceImpl.java`: New intent field `defending`. New narrator rule to show every enemy's action.
+*   `GameApiIntegrationTest`: 4 new tests, and 11 updated for enemies acting every turn.
+
+**Simulated prologue win rate at 70%:** katana 84%, staff 79%, greatsword 21%. The greatsword's sweep makes all three orcs answer the avatar. This is still open with the user.
+
+---
+
+## 2026-11-08 03:00:00
+
+**Task:** Make every burn, poison and bleed follow one rule, including a lost limb's and the katana's. Simulated fights offline to check balance. Checked with stub AI only.
+
+**Changes:**
+*   `engine/SkillTemplates.java`: Status damage is a share of the attack power of whatever caused it.
+*   `engine/ActionResolver.java`: New `avatarAttackPower`, `othersAttackPower` and `bleed`. Taking a limb and a katana cut at weapon level 2 leave a normal Bleed status. The old bleeding by share of max HP is gone.
+*   `engine/GameContextBuilder.java`: Bleeding now shows as a status rather than from the injury.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: Updated and new tests.
+
+**Simulation:** Offline, with copies of the formulas, in the session scratchpad. It found that enemies only attack when the avatar misses badly, about 7% of turns, so fights are very easy. If every enemy attacked each turn, the prologue would be nearly unwinnable.
+
+---
+
+## 2026-11-08 02:15:00
+
+**Task:** Make burn, poison and bleed work like the skill that caused them instead of a share of max HP, reduced by affinity. Give each enemy its own sheet. Checked with stub AI only, at the user's request.
+
+**Changes:**
+*   `engine/SkillTemplates.java`: Each damaging status takes a share of the tier's base power plus the stat bonus.
+*   `engine/ActionResolver.java`: Damage is set when the status lands, using the caster's stat and affinity, then the target's affinity and any weakness. These statuses always land, and other statuses still roll against affinity.
+*   `entity`, `dto` and mapper for `DtActiveStatus`, `db/migration/V23__status_damage.sql`: New `damage_per_turn`.
+*   `engine/WorldRegistrar.java`: A burn, poison or bleed from the story hurts like a basic skill. Other statuses the story invents still use a share of max HP.
+*   `engine/Appraisal.java`: Reveals belong to one enemy, not its whole kind.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: New and updated tests.
+
+**Not changed:** bleeding from a lost limb and the katana's bleed still take a share of max HP.
+
+---
+
+## 2026-11-08 01:30:00
+
+**Task:** Make every ordinary skill come from a fixed template, add status effects such as burning, and let NPCs and monsters use their skills in fights. Checked with stub AI only, at the user's request.
+
+**Changes:**
+*   `engine/SkillTemplates.java` (new): 13 templates, 4 tiers and 9 statuses. Every number comes from here.
+*   `engine/GameDefs.java`, `dto/custom/AiDtos.java`: Powers record their template and status. The AI now gives a template, tier, element, name and description, and no numbers. New `SkillSpec` for NPCs and monsters.
+*   `engine/WorldRegistrar.java`: New `registerSkill`. NPC and monster skills are real powers, capped by level. A skill that fits no template isn't created.
+*   `engine/ActionResolver.java`: Statuses work on the avatar, allies and enemies. New `tickStatuses` runs before the scene is written. Enemies and allies have a 25% chance to use a ready skill, with a cooldown and no MP or Stamina cost.
+*   `engine/GameStore.java`, `entity`, `dto` and mapper for `DtEncounterEnemy` and `DtCharacter`, `db/migration/V22__enemy_statuses.sql`: New enemy `statuses` column. The free-text NPC `skills` column is gone.
+*   `engine/GameContextBuilder.java`, `engine/Appraisal.java`: The scene and the sheet list real skills and what they do, and enemies' conditions show their statuses.
+*   `service/implementation/TurnServiceImpl.java`: Calls `tickStatuses`.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: New tests.
+
+**Not checked with the real AI:** whether it picks sensible templates, and how the narrator writes skills and statuses. Balance hasn't been played. The prologue High Orcs have no skills, so their difficulty is unchanged.
+
+---
+
+## 2026-11-08 00:30:00
+
+**Task:** Stop NPCs and enemies using weapons and skills that aren't on their sheet. Checked with stub AI only, at the user's request.
+
+**Changes:**
+*   `engine/GameContextBuilder.java`: Each enemy line now names its weapon and skills, which the narrator never saw before. NPC cards state their only skills, or that they have none.
+*   `service/implementation/AiServiceImpl.java`: New narrator rule: everyone but the avatar fights only with what's listed.
+*   `dto/custom/AiDtos.java`, `engine/WorldRegistrar.java`: Monsters now get `skills` from the AI, which was always empty before. `npcUpdates` can change an NPC's `gear` when the story does.
+*   `engine/WorldRegistrar.java`: Skill Copy only learns what's really on someone's sheet.
+*   `engine/Limbs.java`, `engine/Appraisal.java`: An enemy without its weapon arm shows its weapon as dropped.
+*   `GameApiIntegrationTest`: 5 new tests.
+
+**Not checked with the real AI:** whether the narrator keeps to the rule. The engine can't block a skill written in the prose.
+
+---
+
+## 2026-11-07 23:45:00
+
+**Task:** Give every NPC and enemy a sheet opened from their name. Sections cost 5 MP each to reveal and stay revealed. Everyone starts with Appraisal Eye, and choosing it makes it max level. Typing an appraisal is refused. Also fixed 3 narration problems from the real-AI limb test. Checked with stub AI only, at the user's request.
+
+**Changes:**
+*   `engine/Appraisal.java` (new): Builds the sheet and handles reveals. Only revealed facts leave the server. A monster's reveals hold for its whole kind. Secrets, wounds, wants and fears are never shown.
+*   `controller/StateController.java`, `service/GameService.java`, `service/StateService.java` and their implementations: `GET /state/sheet` and `POST /state/reveal`. A reveal takes no turn.
+*   `engine/GameStore.java`, `engine/StartingSkillCatalog.java`, `engine/WorldRegistrar.java`: New `appraisalLevel`. Every avatar gets the Eye at creation, and older avatars get it on their next turn.
+*   `engine/PlayerInputHelper.java`, `service/implementation/TurnServiceImpl.java`, `engine/ActionResolver.java`: Typed appraisals and `/appraise` are blocked before any AI call. The intent parser catches other wording. The old in-story appraisal is gone.
+*   `engine/SceneNames.java`, `dto/custom/GameDtos.java`: Highlights say whose sheet a name opens, and now include people met earlier who aren't in the scene.
+*   `entity`, `dto` and mapper for `DtCharacter`, `dto/custom/AiDtos.java`, `db/migration/V21__npc_gear_and_skills.sql`: New NPC `gear` and `skills`, written by the AI. They're shown on the sheet and don't change fights. Older NPCs have neither.
+*   `engine/ActionResolver.java`, `engine/EnemyTemplates.java`, `engine/GameContextBuilder.java`, `service/implementation/AiServiceImpl.java`: A missed limb blow names its limb, a limb loss says other limbs are fine, and someone who surrendered stays in the scene.
+*   `PlayerInputHelperTest`, `GameApiIntegrationTest`: New tests.
+
+**Not checked with the real AI:** whether it fills `gear` and `skills`, whether the 3 narration fixes work, and how the parser handles other wording for appraising.
+
+---
+
+## 2026-11-07 22:10:00
+
+**Task:** Let the player take a limb from a living enemy, as a real engine result with lasting effects. Enemies can't do this to the avatar or allies yet, by the user's choice. Tested with stub AI only.
+
+**Changes:**
+*   `engine/Limbs.java` (new): Which limb a blow means, what's already gone, and what each loss costs. The right arm is the weapon arm.
+*   `engine/ActionResolver.java`: An aimed limb blow is 15 points harder to land, unless it can't miss. It takes the limb once blows on that limb add up to 20% of the enemy's full HP, and that blow leaves them alive. A blade cuts it off, the revolver shatters it, blunt weapons crush it and spells ruin it. Lost limbs reduce the enemy's damage, make it easier to hit, stop it running, bleed 5% a turn from the next turn, and give a 50% chance each exchange of breaking. Someone who can't run surrenders instead of fleeing, and a beast fights on. In stopped time the limb stays in place until time starts again. A surrendered prisoner can lose a limb without being executed. A sweep only maims the enemy aimed at. "Until it dies" stays a kill.
+*   `engine/GameContextBuilder.java`: The lost limb shows in the enemy's condition, prisoner lists and a person's card, so the narrator can't forget it. `engine/WorldRegistrar.java`: A person who fights again keeps the loss.
+*   `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: The intent parser sends limbs through `weakPoint`. New narrator rule: nobody loses a limb unless the results say so, and a lost limb stays lost.
+*   `entity`, `dto` and mappers for `DtEncounterEnemy` and `DtCharacter`: New `injuries` field. `db/migration/V20__lost_limbs.sql`: New columns.
+*   `GameApiIntegrationTest`, `RulesHelperTest`: 18 new tests.
+
+**Not checked with the real AI:** whether the intent parser fills `weakPoint` for limbs reliably, and how the narrator writes it.
+
+---
+
+## 2026-11-07 19:40:00
+
+**Task:** Make NPC speech sound like real people talking, and make the narrator show details the player writes about a kill, such as beheading. Tested with stub AI only, as the user asked for no real AI test.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: New narrator rule and editor example for everyday spoken English, using the user's real example of a bad line.
+*   `engine/ActionResolver.java`: New `carryOutWhatThePlayerWrote` sends the player's action text to the narrator when the avatar kills something. In stopped time the cut is made but nothing comes away until time starts again. The Time Stop rule now gives an example of how witnesses react.
+*   `service/implementation/TurnServiceImpl.java`: Wired it in after the actions resolve.
+*   `src/test/.../GameApiIntegrationTest.java`: 3 new tests. 305 pass in total.
+
+---
+
+## 2026-11-07 19:15:00
+
+**Task:** Fix enemies falling while time is stopped, reported from game 60. Deleted the test games at the user's request, and checked the fix with two short real AI games, which were then deleted too.
+
+**Changes:**
+*   `engine/ActionResolver.java`: A fatal blow in stopped time now tells the narrator the body stays on its feet. "Is dead" waits until time starts again, then a new line says who falls. The Time Stop rule now says frozen bodies don't bleed, flinch or fall until time starts.
+*   `src/test/.../GameApiIntegrationTest.java`: 2 new tests. 302 pass in total.
+
+---
+
+## 2026-11-07 18:45:00
+
+**Task:** Fix three problems from the wounds and countdown test, plus what the retest showed. Checked with the real AI in games 53-59, about $0.74 in total for today's tests. Game 55 was deleted because a generated wound implied sexual exploitation of a minor.
+
+**Changes:**
+*   `service/implementation/GameServiceImpl.java`: A new game checks that the AI returned 4 party members, asks once more and logs the count if not, and otherwise stops with an error and creates nothing.
+*   `engine/PartyRoller.java`, `engine/WorldRegistrar.java`, `service/implementation/TurnServiceImpl.java`: The kind of wound is rolled by the engine, so party members get different kinds.
+*   `service/implementation/AiServiceImpl.java`: New wound example and variety rules. A hard rule in the card, prologue and narrator prompts that wounds, secrets and histories are never sexual, and nothing sexual is ever connected with anyone under 18. The cost rule now allows strain from a Countdown line. Every Countdown line must show in the scene.
+*   `engine/ActionResolver.java`: Time Stop's Countdown lines now describe the strain for each blow, and the opening count includes the katana's free first strike.
+*   `engine/EncounterDirector.java`: Fighting to the end with nobody left no longer creates a new enemy.
+*   `src/test/.../GameApiIntegrationTest.java`: 4 new tests. 300 pass in total.
+
+---
+
+## 2026-11-07 18:04:00
+
+**Task:** Add personal wounds to characters and countdown fights. Tested with stub AI only, because the API credits have run out.
+
+**Changes:**
+*   `db/migration/V19__npc_wound.sql`, `entity/DtCharacter.java`, `dto/DtCharacterDto.java`, `utility/dtoMapper/DtCharacterMapper.java`: New `wound` column on characters.
+*   `dto/custom/AiDtos.java`, `engine/WorldRegistrar.java`, `engine/GameContextBuilder.java`: Cards carry a wound, which is saved and shown to the narrator with the rest of the card. The options AI never sees it.
+*   `service/implementation/AiServiceImpl.java`: The card and prologue prompts write a wound. New narrator rules say a wound shows in what people do and is spoken only when the moment earns it, and how to write a Countdown line.
+*   `engine/ActionResolver.java`: Adds Countdown lines to the results: blows left in stopped time (5 or fewer), the revolver's last 2 rounds, and when the avatar or an ally is under half health and 1 or 2 hits from going down.
+*   `src/test/.../GameApiIntegrationTest.java`: 4 new tests. 296 pass in total.
+
+---
+
+## 2026-11-07 14:45:00
+
+**Task:** Keep improving from real AI play, with odd actions and long games, until the API credits ran out. They ran out at 14:21, at about $5.10 by the game's own tracker since last night's start. Games 36-49 are test games in the real database. Rounds after each fix were tested with the real AI, except the last one, marked below.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Things made or found on the spot, the avatar's own clothes, and anything the last scene shows no longer need an inventory entry (the torn hem report), and they change no numbers. A bite, punch or thrown stone is a check that can't kill. Found food and drink is a mouthful. Worn clothes can be offered for sale. Buying with no price named gives nothing. Giving to someone unknown who isn't here means looking for them. People can't be sold. Befriending an animal isn't taming. A mage fighting to the end casts Arcane Bolt. Fighting to the end isn't refused because someone ran.
+*   `engine/ActionResolver.java`, `engine/EncounterDirector.java`: Enemies the avatar ran from stay for 15 turns even if the avatar moves, and their allies come back with them. New `giveUpIfAsked`: people stop attacking an avatar who gives up, and monsters don't.
+*   `engine/GameContextBuilder.java`: New "Worn out" section names phrases found in 3 of the last 5 scenes, at no AI cost. New "Move things on" section after 8 turns with no change of place, fight or skip. Direction text no longer says he or his for every avatar.
+*   `engine/SecretGuard.java`: Catches more ways of pressing the avatar.
+*   `service/implementation/AiServiceImpl.java`: Rules for plain speech, threats that arrive or drop, the avatar not answering for the player, searching themself, the soul weapon and options that move the story on. Editor examples from real games. A reply cut off at the limit gets one more try.
+*   `service/implementation/GameServiceImpl.java`: Nobody announces their own name in the opening.
+*   `src/test/.../GameApiIntegrationTest.java`: 271 tests in this class, 292 in total, all passing.
+
+**Stub tests only, not played with the real AI (the credits ran out first):** a vague attack no longer executing a prisoner or being refused; `giveUpIfAsked`, enemies left behind and the soul weapon wording (their first real games ran out of credit before reaching these cases). The out-of-credit message was checked against the real API.
+
+---
+
+## 2026-11-07 06:10:00
+
+**Task:** Overnight narrator, character and combat improvements from real AI play (games 12-35 in the real database, about $2.37). Real play stopped when the machine ran low on memory, so the last round below was found in the logs of games 32-35 and checked with stub AI only.
+
+**Changes (last round):**
+*   `engine/ActionResolver.java`: Saying you reload as an action fills the Rift Revolver. Picking up an object that reached the engine as a harvest needs no corpse and no longer cuts up one the avatar owns. A vague sale ("whatever I don't need") asks which item and lists what's sellable. A crit's outcome now says "a perfect blow" so game words don't reach the prose.
+*   `engine/WorldRegistrar.java`: More enemies of a kind already fighting only join if the scene shows them arriving, or they have a named leader. `apply` now takes the scene.
+*   `engine/SceneEditor.java`: `usesGameWords` finds game words outside of speech. `tidyQuotes` turns `."` before a lowercase speech tag into `,"`.
+*   `engine/GameContextBuilder.java`: The narrator is told how many revolver rounds are loaded.
+*   `service/implementation/TurnServiceImpl.java`: Wired the reload. A scene using game words is written once more, like one that leaks a secret.
+*   `service/implementation/AiServiceImpl.java`: Rules for no game words, nameless monsters as "it", picking up not being harvest, and `encounterStart` listing only new arrivals. Not yet tried with the real AI.
+*   `src/test/.../GameApiIntegrationTest.java`: 7 new tests. 274 pass.
+
+**Changes (earlier rounds tonight):**
+*   `engine/EncounterDirector.java` (new): Attacking anyone works. A registered person turns hostile and witnesses react, enemies left behind come back, and an unknown creature gets registered. Unregistered travelers who join become comrades.
+*   `engine/SecretGuard.java` (new): Secrets now include the avatar's name, and people stop pressing about powers after asking once, for 25 turns.
+*   `engine/ActionResolver.java`: Fights go on during non-attack turns. Fleeing leaves enemies behind alive. Persuasion has goals (surrender, leave, join). Enemies can be recruited as comrades, who have no corpse or inventory entry and can't be romanced. Killing a person is witnessed. A slap can't kill. Allies' results are grouped per exchange.
+*   `engine/GameContextBuilder.java`: `sceneDirection` picks who speaks each turn and silences the rest.
+*   `engine/SceneEditor.java`, `engine/GameStore.java`, `engine/TurnOptionsGenerator.java`, `engine/WorldRegistrar.java`: Quote repair, power names matched by their words ("stop time"), options aimed at the dead rejected, unregistered locations registered, renaming comrades.
+*   `service/implementation/AiServiceImpl.java`: Narrator prompt rebuilt into sections, including the user's good and bad fight examples. `describeCreature` added.
+*   `dto/custom/GameDtos.java`, `service/implementation/StateServiceImpl.java`, `docs/game_api.md`: Relationship entries carry `isTraveling`.
+*   `ng-ui`: `GameModel.ts`, `CharacterSheet.tsx` ("Traveling with you" badge), `FightReport.tsx` (joined icon).
+
+---
+
+## 2026-11-07 05:40:00
+
+**Task:** Fix two problems from game 11: killing a goblin paid no XP, and "tell her everything" revealed the avatar's powers.
+
+**Changes:**
+*   `service/implementation/TurnServiceImpl.java`: Attacking something unrecorded registers it as an enemy first. Each scene is checked for revealed secrets, and written once more if it has any.
+*   `engine/SecretGuard.java`: New. Tracks what the player has chosen to reveal and checks spoken lines.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`: `describeEnemy`, and a narrator rule about vague telling.
+*   `GameApiIntegrationTest.java`: 5 new tests from the real game. `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. The guard only reads spoken lines with listed words, so a differently worded confession or one in the narration can still get through.
+
+---
+
+## 2026-11-07 05:00:00
+
+**Task:** Use Haiku for every AI call to keep the cost down, as the user decided, and fix the editor changing what people call each other.
+
+**Changes:**
+*   `application.properties`: The editor also uses Haiku.
+*   `engine/SceneEditor.java`: Rejects a fix that adds the avatar's name to a line.
+*   `service/implementation/AiServiceImpl.java`: The editor never changes what people call each other or adds names, and doesn't give enemies their listed names in dialogue. The rule about unclear enemy names now covers allies only.
+*   `service/implementation/TurnServiceImpl.java`, `GameServiceImpl.java`: Pass the avatar's name.
+*   `GameApiIntegrationTest.java`: 1 new test, from the real game. `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. Haiku hasn't been run as the editor with the real API. The enemy-name rule depends on the AI following it.
+
+---
+
+## 2026-11-07 04:30:00
+
+**Task:** Try Haiku for everything except the scene editor, as the user asked, so they can compare it with Sonnet over a few turns.
+
+**Changes:**
+*   `application.properties`: `app.anthropic.model.big-moment` is now Haiku, which covers the narrator, opening, major character cards and story plan. New `app.anthropic.model.editor` stays Sonnet. Setting big-moment back to Sonnet undoes this.
+*   `service/implementation/AiServiceImpl.java`: The editor has its own model setting. The narrator's server-side fallback is only sent for Sonnet.
+*   `AiServiceSchemaTest.java`, `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. Haiku hasn't been run on these calls with the real API. Sonnet baseline for comparison: game 10.
+
+---
+
+## 2026-11-07 04:10:00
+
+**Task:** Stop the avatar's plan when Time Stop runs out of MP, as the user chose, and repair game 10's corpse deal with the user's approval.
+
+**Changes:**
+*   `engine/ActionResolver.java`: When the next blow can't be paid for, time restarts, everyone else acts, and the remaining steps don't happen.
+*   `GameApiIntegrationTest.java`, `ng-ui/docs/10-starting-skills.md`, `05-ai-narrator.md`: Updated.
+*   Game 10's data in `novel_game`: Added 4 High Orc Tusks to Afiq test 3 at 1 silver each, and gave the last unclaimed corpse to Dunya Varrec, who now has 3. The game's turn was checked first and hadn't moved. Its autosave isn't updated until the next turn is played.
+
+**Checks:** Automated tests with a stand-in AI only. The repair was read back from the database.
+
+---
+
+## 2026-11-07 03:50:00
+
+**Task:** Fix corpse deals from game 10: tusks handed over never reached the inventory, one corpse stayed unclaimed, and a claim under the avatar's first name was ignored.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: The extractor was told never to report harvested parts, which also blocked parts someone else hands over. It now reports those, and reports a deal's corpses in full when it's agreed.
+*   `engine/WorldRegistrar.java`: A first name counts as the avatar's name. Monster parts stay priced as materials. A person saying their name counts in that same turn, with no AI needed.
+*   `service/implementation/TurnServiceImpl.java`: Calls the name check.
+*   `GameApiIntegrationTest.java`: 3 new tests.
+
+**Checks:** Automated tests with a stand-in AI only. Game 10's saved data was not changed.
+
+---
+
+## 2026-11-07 03:20:00
+
+**Task:** Add an editing step for scenes, because the narrator can't reliably catch its own unclear lines, as the user chose.
+
+**Changes:**
+*   `engine/SceneEditor.java`: New. Applies only exact sentence swaps, and keeps the scene if the editor fails.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: `editScene` on Sonnet with a small input, returning fixes rather than a new scene.
+*   `service/implementation/TurnServiceImpl.java`, `GameServiceImpl.java`: Run it after every scene, including the opening.
+*   `db/migration/V18__scene_edits.sql`, `DtTurn`, `DtTurnDto`, `DtTurnMapper`: Save what changed.
+*   `GameApiIntegrationTest.java`, `AiServiceSchemaTest.java`: 3 new tests and the schema check. `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. Not run against the real AI, so its quality, time and cost aren't known until the user plays.
+
+---
+
+## 2026-11-07 02:50:00
+
+**Task:** Fix three problems from game 8: unclear dialogue lines ("Please stop helping it", "Stone,"), corpses staying unclaimed after the party said "take them", and good suggested replies being thrown out.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: Dialogue rules: say the whole thought, no one-word or echoed lines, obvious jokes, no forced favorite subjects, and a silent reread before finishing. Card and prologue rules limit voices to one light habit. The extractor reports when people agree a corpse is the avatar's.
+*   `engine/WorldRegistrar.java`: A corpse claim under the avatar's name gives it to the avatar.
+*   `engine/TurnOptionsGenerator.java`: Only replies that need the dead to be alive are thrown out. The saved rejections showed it was removing replies about tusks and swords.
+*   `dto/custom/AiDtos.java`, `docs/game_api.md`: Updated.
+*   `GameApiIntegrationTest.java`: 2 new tests, using the real lines from game 8.
+
+**Checks:** Automated tests with a stand-in AI only, which can't judge wording. Existing games keep their saved cards.
+
+---
+
+## 2026-11-07 02:20:00
+
+**Task:** Make suggested replies clear on their own, after one in game 8 told Kestrin "don't argue with me about that arm" when she'd never argued with Afiq.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: New rule for the options AI.
+*   `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only, which can't judge wording. The game can't enforce this rule, so it depends on the AI following it.
+
+---
+
+## 2026-11-07 02:10:00
+
+**Task:** Fix suggested replies: game 8 turn 1 offered only one, and it spoke to a dead orc.
+
+**Changes:**
+*   `engine/TurnOptionsGenerator.java`: Tells the AI who is dead or gone, throws out replies treating the dead as alive, gets a second try when fewer than 3 are left, and saves and logs what it threw out.
+*   `service/implementation/AiServiceImpl.java`: Options must respond when the scene ends on a question, and don't target the dead. The narrator makes a death plain.
+*   `db/migration/V17__rejected_options.sql`, `DtTurn`, `DtTurnDto`, `DtTurnMapper`, `DtEncounterEnemyRepository`: Support for the above.
+*   `GameApiIntegrationTest.java`: 3 new tests. `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. The cause of game 8's missing replies was inferred, because rejected ones weren't saved then; they are now.
+
+---
+
+## 2026-11-07 01:40:00
+
+**Task:** Time each AI call and each whole request, as the first step in reducing the wait. Let the narrator paraphrase the player's speech to fit the avatar's details, as the user asked.
+
+**Changes:**
+*   `db/migration/V16__ai_timing.sql`: `dt_ai_usage` gains `duration_ms` and `request_ms`. The entity, DTO and mapper follow.
+*   `engine/AiUsageTracker.java`: Records each call's time, the request's total, and logs one timing line per request.
+*   `service/implementation/AiServiceImpl.java`: Times each call. The speech rule now allows paraphrasing with the same meaning, intent, tone and target.
+*   `service/implementation/TurnServiceImpl.java`, `GameServiceImpl.java`: Start the request timer.
+*   `GameApiIntegrationTest.java`: 1 new test. `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only, so no real timing data exists until the user plays.
+
+---
+
+## 2026-11-07 01:20:00
+
+**Task:** Make NPCs keep their theories about how the avatar does what they've seen.
+
+**Changes:**
+*   `db/migration/V15__npc_theories.sql`: `dt_character.avatar_theory`. The entity, DTO and mapper follow.
+*   `dto/custom/AiDtos.java`, `engine/WorldRegistrar.java`: The people step reports a theory, and an empty one keeps what they already hold.
+*   `engine/GameContextBuilder.java`: The narrator sees it for people in the scene and away. The player view doesn't include it.
+*   `service/implementation/AiServiceImpl.java`: Rules for reporting theories and for keeping them.
+*   `GameApiIntegrationTest.java`: 1 new test. `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. Whether the real AI reports and reuses theories isn't verified.
+
+---
+
+## 2026-11-07 01:00:00
+
+**Task:** Make witnesses of Time Stop speak more clearly, and let them guess at what they saw. An earlier rule of mine stopped them guessing at all.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: People can't know the avatar's powers but can guess aloud. Added rules for naming the specific impossible thing, using when and how, finishing the thought, and guessing from each person's own background.
+*   `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only, which can't test what the narrator writes. Not run against the real AI.
+
+---
+
+## 2026-11-07 00:45:00
+
+**Task:** Make every blow during Time Stop a guaranteed crit, as the user chose.
+
+**Changes:**
+*   `engine/ActionResolver.java`: A strike while time is frozen always crits, with no crit roll.
+*   `engine/StartingSkillCatalog.java`: Description updated.
+*   `GameApiIntegrationTest.java`: Updated for the new damage.
+*   `ng-ui/docs/10-starting-skills.md`, `01-core-attributes.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only.
+
+---
+
+## 2026-11-07 00:30:00
+
+**Task:** Make critical hits depend only on crit chance, so typing a body part can't give unlimited crits. A crit lands on a weak point, and the narrator says where.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Aiming no longer gives a crit or a hit penalty. Added `critSpot`, which uses the part aimed for if it's a real weak point, otherwise a random one, and "a vital spot" for an undiscovered boss weak point. The engine results say where a crit lands, or that an aimed blow missed that spot.
+*   `engine/RulesHelper.java`: `hitChance` loses the aiming penalty.
+*   `engine/SoulWeaponCatalog.java`: Katana text updated.
+*   `service/implementation/AiServiceImpl.java`: Narrator rule for crits and non-crits.
+*   `GameApiIntegrationTest.java`, `RulesHelperTest.java`: Updated, with 2 new tests.
+*   `ng-ui/docs/01-core-attributes.md`, `14-soul-weapons.md`, `06-open-questions.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. Not played with the real AI, and this slows kills a lot, which the user should judge.
+
+---
+
+## 2026-11-06 23:50:00
+
+**Task:** Replace Time Stop's action count with paying MP per blow, as the user chose.
+
+**Changes:**
+*   `engine/StartingSkillCatalog.java`: 40 MP to stop time, and 20, 17, 15, 12 or 10 MP per blow by skill level. New description and level text.
+*   `engine/ActionResolver.java`: The freeze lasts until the plan ends or the next blow can't be paid for. A sweep is one blow, bosses cost double, the player can keep MP back, and XP waits for time to restart. Replaces the rule that halved actions against bosses.
+*   `dto/custom/AiDtos.java`, `service/implementation/AiServiceImpl.java`: Intent rules for free movement, for other deeds costing a blow, and for MP to keep.
+*   `GameApiIntegrationTest.java`: 4 new tests, others updated for the new costs.
+*   `ng-ui/docs/10-starting-skills.md`, `06-open-questions.md`, `05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only. The costs are first guesses that haven't been played.
+
+---
+
+## 2026-11-06 23:30:00
+
+**Task:** Armies attack when the player talks or waits, not only when they attack.
+
+**Changes:**
+*   `engine/ActionResolver.java`: A crowd presses at the end of any turn it hasn't already attacked in, including /continue.
+*   `GameApiIntegrationTest.java`: 1 new test. `ng-ui/docs/05-ai-narrator.md`: Updated.
+
+**Checks:** Automated tests with a stand-in AI only.
+
+---
+
+## 2026-11-06 23:00:00
+
+**Task:** Fix repeated enemy names once the marks run out, and add armies.
+
+**Changes:**
+*   `db/migration/V14__enemy_crowds.sql`: `dt_encounter_enemy` gains `headcount`, `start_headcount` and `chief_enemy_id`. The entity, DTO and mapper follow.
+*   `engine/WorldRegistrar.java`: Every name in use is checked, including prisoners'. A group over 8 becomes a chief, two champions and one crowd.
+*   `engine/ActionResolver.java`: Crowd damage, count, attacks, morale and XP. Instant kills, bleeding and stuns don't apply to a crowd, and it leaves no corpses.
+*   `engine/GameContextBuilder.java`, `engine/SceneNames.java`, `service/implementation/AiServiceImpl.java`: Crowds are shown by count, and their short names are marked. Added narrator and extractor rules.
+*   `GameApiIntegrationTest.java`: 8 new tests.
+*   `docs/game_api.md`, `ng-ui/docs/05-ai-narrator.md`: Documented.
+
+**Checks:** Automated tests with a stand-in AI only. Not run against the real AI, and the balance numbers are first guesses that haven't been played.
+
+---
+
+## 2026-11-06 22:10:00
+
+**Task:** Fix six problems the user found in games 6 and 7: names the avatar hasn't been told in suggested replies, hard-to-read narration, a hard-to-read calculation, enemies that can't be told apart, "repeatedly until it dies" being ignored, and a surrender the scene hid.
+
+**Changes:**
+*   `db/migration/V13__turn_highlights.sql`: `dt_turn` gains `highlights` and `fight_report`. `DtTurn`, `DtTurnDto` and `DtTurnMapper` follow.
+*   `engine/SceneNames.java`: New. Works out which names in a turn are allies, enemies or others.
+*   `engine/WorldRegistrar.java`: Group enemies get a mark instead of a number. Records whose names the avatar has been told.
+*   `engine/ActionResolver.java`: `untilDown` attacks stay on one enemy. Nobody else acts until time restarts. A blow with no enemies left kills whoever surrendered, whatever the player called them. Added `reportFight`, plainer surrender and flee instructions, and looser enemy name matching. Reworded the calculation into blocks.
+*   `engine/TurnOptionsGenerator.java`: Lists names not yet told and drops any option that uses one.
+*   `engine/GameContextBuilder.java`: The player view lists who has surrendered.
+*   `service/implementation/AiServiceImpl.java`: Plain-language and dialogue rules, one fixed name per enemy, every listed blow shown, intent rules for `untilDown` and exact target names, and `namesToldToAvatar`.
+*   `service/implementation/TurnServiceImpl.java`, `GameServiceImpl.java`, `dto/custom/GameDtos.java`, `dto/custom/AiDtos.java`: `highlights` and `fightReport` in the API; new AI fields.
+*   `GameApiIntegrationTest.java`: 6 new tests from the real games. Updated for the new calculation wording, with fixtures keeping numbered names.
+*   `docs/game_api.md`, `ng-ui/docs/05-ai-narrator.md`: Documented.
+
+**Checks:** 211 automated tests pass with a stand-in AI, and a sample calculation was read by hand. Not run against the real AI, so the writing, enemy names and name rules aren't verified in play. The UI work was requested from the ng-ui session and isn't confirmed here.
+
+---
+
+## 2026-11-06 20:30:00
+
+**Task:** Give NPCs common sense, and let the player keep their powers secret without people getting angry about it.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: The narrator now silently reasons through what each person noticed, concludes, risks and wants before writing. Added common-sense rules, and a rule that people may ask once about the avatar's powers and let it go if they dodge. Removed the rules that forced a witness to speak up, repeat the question and trust the avatar less, and that made everyone respond in every scene. Sample lines are never used as dialogue, and signature words are rare. The world frame states what ordinary people believe about orcs, mercy and other people's secrets. The extractor no longer lowers friendship or affection for not explaining.
+*   `engine/ActionResolver.java`: The end-of-fight instruction asks for a sensible aftermath instead of ordering everyone to question the avatar.
+*   `GameApiIntegrationTest.java`: Updated for the new wording.
+*   `ng-ui/docs/05-ai-narrator.md`: Documented.
+
+**Checks:** Automated tests only. The user is testing this with the real AI themselves, as they asked, so how it reads in play isn't verified yet.
+
+---
+
+## 2026-11-06 19:00:00
+
+**Task:** Make the story feel alive: Sonnet narration calling the avatar by name, full character cards, enemy templates and morale, traveling companions, NPC-given titles, and orders to allies. Fixes the problems found in the user's game 4.
+
+**Changes:**
+*   `db/migration/V12__npc_cards.sql`: Card and status columns on `dt_character`, template and morale columns on `dt_encounter_enemy`, and a new `dt_title` table. All have defaults, so older saves still restore.
+*   `entity/DtTitle.java`, `dto/DtTitleDto.java`, `utility/dtoMapper/DtTitleMapper.java`, `repository/DtTitleRepository.java`: New. `DtCharacter` and `DtEncounterEnemy` and their DTOs and mappers gained the new columns.
+*   `engine/EnemyTemplates.java`: New. 19 fixed short cards for nameless enemies.
+*   `engine/PartyRoller.java`: New. Rolls the opening party's roles, temperaments, history and tension, and passes on earlier names to avoid.
+*   `engine/ActionResolver.java`: Friendship and the aftermath scene when a fight ends; morale, fleeing, surrender and executing prisoners; orders to allies; counting Time Stop witnesses; throat and neck as one weak point; refusing attacks on anyone dead or gone.
+*   `engine/WorldRegistrar.java`: Card tiers and writing, spawning with templates and named leaders, who's in the scene, moods, titles, and traveling.
+*   `engine/GameContextBuilder.java`: Full cards only for people in the scene, a short line for others, enemy cards, surrendered enemies and titles.
+*   `engine/RulesHelper.java`: `obedienceChance`, and the fight friendship amounts.
+*   `service/implementation/AiServiceImpl.java`: Sonnet for all narration and the opening party. Third person by name, player speech kept word for word, rules for cards, invented people, names, wounds, invented costs and repetition, a style example, and two new calls (`extractPeople`, `writeCard`).
+*   `service/implementation/TurnServiceImpl.java`: Asks about a deed typed without asterisks, updates people and writes cards each turn (a failure there doesn't lose the turn), and applies off-screen actions.
+*   `service/implementation/GameServiceImpl.java`: Opening party from rolled ingredients, with cards.
+*   `controller/StateController.java`, `service/StateService.java`, `service/implementation/StateServiceImpl.java`, `dto/custom/GameDtos.java`: `GET state/titles`.
+*   `service/implementation/SnapshotServiceImpl.java`: Saves include `dt_title`.
+*   `dto/custom/AiDtos.java`, `engine/GameDefs.java`: New AI reply formats, and monster `kind`.
+*   `docs/game_api.md`, `ng-ui/docs/05-ai-narrator.md`, `ng-ui/docs/03-relationships.md`: Documented. The Titles menu was requested from the ng-ui session.
+*   `GameApiIntegrationTest.java`, `AiServiceSchemaTest.java`: 26 new tests, and helpers so older tests see the plain rules.
+
+**Checks:** All 205 automated tests pass. Two real playthroughs ran on the scratch database with the real AI, using the player's own game 4 inputs, plus 4 extra openings. The first found an orc surrendering on the first hit, a fled orc coming back, enemies quoting template lines word for word, and a missed plain-text action; all four were fixed, and the second run confirmed all but the fled orc, which only automated tests cover. Measured: about $0.045 per turn, $0.10 per new game, 20-45 seconds per turn, about 85 seconds for a new game. Traveling, named bad guys, off-screen actions and an order being obeyed were only tested with a stand-in AI, and no title came up naturally in either run, though detection worked on sample scenes with the real AI. No game data in `novel_game` was changed; `V12` applies to it on the next restart.
+
+---
+
+## 2026-11-06 16:10:00
+
+**Task:** Make the player's "if X, then Y" plans respect the condition, instead of running every step or turning into a whole-fight loop.
+
+**Changes:**
+*   `dto/custom/AiDtos.java`: `IntentAction` gained `condition`, with a constructor for steps that always happen.
+*   `engine/ActionResolver.java`: Each conditional step is checked just before it runs, against the engine's own results: `target_died`, `target_survived`, `attack_hit`, `attack_missed`, `can_afford`, `time_stop_left`. `unknown` stops the plan at that step. A conditional step no longer blocks a turn up front, and is skipped if it can't be paid for or its target is gone. The narrator is told once per stopped chain that the step doesn't happen. Plans with no conditions behave as before.
+*   `service/implementation/AiServiceImpl.java`: The intent parser sets conditions, expands "repeat on the next" into one conditional attack per enemy, keeps `wholeFight` for plainly fighting to the end, and uses flee only for escaping a fight.
+*   `GameApiIntegrationTest.java`: 7 new tests.
+*   `ng-ui/docs/05-ai-narrator.md`: Documented the rule.
+
+**Checks:** All automated tests pass. Temporary live checks with the real AI (since deleted): the player's own sentence parsed the same way in 6 of 6 runs, the other sample sentences got the expected conditions, and in 3 of 3 test scenes the narrator didn't move on to the skipped target.
+
+---
+
+## 2026-11-06 15:40:00
+
+**Task:** Fix "You can't use Katana — you don't have one", which blocked a turn when the intent parser read drawing the soul weapon as equipping an item.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Added `withSoulWeaponInHand`, applied before both the blocking check and resolving. If the parser names the avatar's own soul weapon as an item or an unknown power, drawing or sheathing it is free, and using it in a fight is one attack. Other weapons and unlearned powers are still refused, and selling, giving or dropping it is still refused.
+*   `service/implementation/AiServiceImpl.java`: The intent parser is told the soul weapon is neither an item nor a power.
+*   `GameApiIntegrationTest.java`: 3 new tests. `soulWeaponIsNotAnItemAndCannotBeTaken` used to expect taking off the weapon to be refused; it now expects sheathing to work and the weapon to stay bound.
+
+**Checks:** All automated tests pass. The player's exact sentence, parsed 6 times by the real AI through a temporary test (since deleted), gave no equip action. Those runs also showed that "if that orc dies, go to the next" is read inconsistently; that isn't changed here and was reported to the user.
+
+---
+
+## 2026-11-06 15:10:00
+
+**Task:** Make NPCs react to and remember extraordinary things they witness, such as Time Stop, instead of accepting them. Make saving a life count properly, and give Affection a way to move.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: Narrator rules: a person knows only what they saw, heard or were told, and the avatar's sheet is hidden from the world; witnesses react in the same scene; at least one raises it aloud in the first calm scene and again later if unexplained; people treat the avatar according to what they've seen. Extractor rules: when to use `npcLearns`; report each event once; saving a life is major for everyone in that danger; when Affection moves. Summary rules: keep what witnesses perceived apart from what only the avatar knows.
+*   `engine/ActionResolver.java`: Time Stop's result says how it looks from outside, and that the freeze ends within the scene.
+*   `engine/GameContextBuilder.java`: The narrator and extractor now see each NPC's likes, dislikes and attitude to romance, which were stored but never sent.
+*   `engine/WorldRegistrar.java`: Added `recordWitnessed`; an NPC isn't given the same knowledge twice.
+*   `service/implementation/GameServiceImpl.java`: New games record the party seeing the avatar fall from the rift.
+*   `GameApiIntegrationTest.java`: 3 new tests.
+*   `ng-ui/docs/05-ai-narrator.md`: Documented the rules.
+
+**Checks:** All automated tests pass. A temporary live check with real AI calls (since deleted) showed a witness asking directly in 6 of 6 first calm scenes, up from about 1 in 3 before the rule was tightened. A clerk who wasn't present knew nothing, and all four rescued party members got friendship. Repeat questioning across many turns wasn't tested. No game data was changed.
+
+---
+
+## 2026-11-06 14:40:00
+
+**Task:** Fix items bought in quantity storing the total paid as the price of one, which overstated their sell value and allowed buying and reselling for a profit.
+
+**Changes:**
+*   `engine/ActionResolver.java`: An item's price is now the price paid divided by how many were bought.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added a test.
+*   Data: set Black Bread in game 3 to 3 cp, at the user's request.
+
+---
+
+## 2026-11-06 14:20:00
+
+**Task:** Close the loophole that let any plain item be eaten as food.
+
+**Changes:**
+*   `engine/ActionResolver.java`, `engine/RulesHelper.java`: A carried item must be marked as food or plainly named as food; purchases with a food name count as food.
+*   `service/implementation/AiServiceImpl.java`: Purchases of food always get a size.
+*   `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the rule.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests.
+
+---
+
+## 2026-11-06 14:00:00
+
+**Task:** Fix inventory failing for games saved before food existed, and stop unexpected errors showing technical text to players.
+
+**Changes:**
+*   `engine/GameDefs.java`: Fields missing from older saved definitions now read as 0 or false.
+*   `exception/GlobalExceptionHandler.java`: Unexpected errors are logged, and players get a plain message.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests.
+
+---
+
+## 2026-11-06 13:30:00
+
+**Task:** Add hunger and tiredness, with food sizes that decide how long the avatar stays full.
+
+**Changes:**
+*   `src/main/resources/db/migration/V11__needs.sql`, `entity/DtCharacter.java`, `dto/DtCharacterDto.java`, `utility/dtoMapper/DtCharacterMapper.java`: Added the two clocks.
+*   `engine/RulesHelper.java`, `engine/GameStore.java`, `engine/GameDefs.java`: Added the stages, their effects and food sizes.
+*   `engine/ActionResolver.java`: Added the eat action, starving, collapsing, and eating carried food during a skip.
+*   `engine/WorldRegistrar.java`, `engine/GameContextBuilder.java`, `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: Told the AI about food and the avatar's condition.
+*   `service/implementation/StateServiceImpl.java`, `GameServiceImpl.java`, `TurnServiceImpl.java`, `dto/custom/GameDtos.java`: Added `needs` to the status and started the clocks for new games.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests.
+
+---
+
+## 2026-11-06 12:50:00
+
+**Task:** Track things paid for by time, so a room paid for 3 nights really ends after them.
+
+**Changes:**
+*   `src/main/resources/db/migration/V10__bookings.sql`, `entity/DtBooking.java`, `dto/DtBookingDto.java`, `utility/dtoMapper/DtBookingMapper.java`, `repository/DtBookingRepository.java`: Added bookings.
+*   `engine/GameStore.java`, `engine/ActionResolver.java`: Paying for nights books them, and sleeping in a paid room needs a running booking.
+*   `service/implementation/SnapshotServiceImpl.java`: Saves include bookings.
+*   `engine/GameContextBuilder.java`, `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: Told the AI about bookings.
+*   `service/implementation/StateServiceImpl.java`, `dto/custom/GameDtos.java`: Added `bookings` to the status.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests.
+
+---
+
+## 2026-11-06 12:20:00
+
+**Task:** Track real AI usage and estimated cost per call, turn and role.
+
+**Changes:**
+*   `src/main/resources/db/migration/V9__ai_usage.sql`, `entity/DtAiUsage.java`, `dto/DtAiUsageDto.java`, `utility/dtoMapper/DtAiUsageMapper.java`, `repository/DtAiUsageRepository.java`: Added the usage table.
+*   `engine/AiUsageTracker.java`: Collects calls and saves them after the request, so rolled-back turns still count.
+*   `service/implementation/AiServiceImpl.java`, `TurnServiceImpl.java`, `GameServiceImpl.java`, `ChatServiceImpl.java`, `SnapshotServiceImpl.java`: Recorded usage; deleting a game keeps its usage rows.
+*   `service/StateService.java`, `service/implementation/StateServiceImpl.java`, `controller/StateController.java`, `dto/custom/GameDtos.java`: Added `state/aiUsage`.
+*   `docs/game_api.md`: Documented the endpoint.
+*   `src/test/`: Added usage tests.
+
+---
+
+## 2026-11-06 11:50:00
+
+**Task:** Make NPCs behave like people who know their job: asking follow-up questions and listing real choices with prices, which stay the same later.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: Added the NPC behavior rule, recording of price lists as facts, and total prices for several nights or items.
+*   `D:/Workspace/personal/ng-ui/docs/05-ai-narrator.md`: Documented the rule.
+
+---
+
+## 2026-11-06 11:30:00
+
+**Task:** Make the world charge for goods and services: people name a price and wait for payment, and services can be paid for without adding an item.
+
+**Changes:**
+*   `service/implementation/AiServiceImpl.java`: Added typical prices and the rule to charge for things; told the intent parser about paying.
+*   `engine/ActionResolver.java`, `dto/custom/AiDtos.java`: Added the pay action.
+*   `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests.
+
+---
+
+## 2026-11-06 11:00:00
+
+**Task:** Expose what changed each turn and a full ledger, so the player can see where money and XP came from.
+
+**Changes:**
+*   `src/main/resources/db/migration/V8__stat_log_day.sql`, `entity/DtStatLog.java`, `dto/DtStatLogDto.java`, `utility/dtoMapper/DtStatLogMapper.java`, `repository/DtStatLogRepository.java`: Added the in-game day and the ledger query.
+*   `engine/StatChangeHelper.java`: Added player wording for the log.
+*   `engine/ActionResolver.java`, `engine/WorldRegistrar.java`, `engine/GameStore.java`: Logged level-ups and fame, and reworded damage and power costs.
+*   `service/implementation/TurnServiceImpl.java`: Added `changes` to turns and history; unexplained HP, MP and Stamina changes are logged so a turn's entries add up.
+*   `service/StateService.java`, `service/implementation/StateServiceImpl.java`, `service/implementation/GameServiceImpl.java`, `controller/StateController.java`, `dto/custom/GameDtos.java`: Added `state/ledger` and the new fields.
+*   `docs/game_api.md`: Documented the API.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests.
+
+---
+
+## 2026-11-06 10:30:00
+
+**Task:** Corpses no longer become the avatar's automatically: a kill leaves them unclaimed, and they must be claimed, with party members able to object or take their own.
+
+**Changes:**
+*   `src/main/resources/db/migration/V7__unclaimed_corpses.sql`, `entity/DtEncounterEnemy.java`, `dto/DtEncounterEnemyDto.java`, `utility/dtoMapper/DtEncounterEnemyMapper.java`, `repository/DtEncounterEnemyRepository.java`: Added where an unclaimed corpse lies.
+*   `engine/ActionResolver.java`: Added the claim action, with a persuasion roll when others could object.
+*   `engine/WorldRegistrar.java`, `dto/custom/AiDtos.java`: NPCs can take unclaimed corpses; unclaimed corpses are lost when the avatar leaves.
+*   `engine/GameContextBuilder.java`, `service/implementation/AiServiceImpl.java`, `StateServiceImpl.java`, `dto/custom/GameDtos.java`: Told the AI and the status panel about unclaimed corpses.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added claim tests and changed the owned-corpse setup to claim first.
+
+---
+
+## 2026-11-06 10:00:00
+
+**Task:** Add give and drop actions, so ownership really moves and a given corpse can't be sold afterwards.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Added both actions and their blocking, with a soul weapon message that also covers selling.
+*   `engine/GameContextBuilder.java`: The AI sees what NPCs own.
+*   `dto/custom/AiDtos.java`, `service/implementation/AiServiceImpl.java`: Added the actions to the intent parser, and told the narrator and state extractor about them.
+*   `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests.
+
+---
+
+## 2026-11-06 09:30:00
+
+**Task:** Replace story-only sales with owned items: the avatar can only sell what they own, the engine sets the price before the scene is written, and big things like corpses stay at a place.
+
+**Changes:**
+*   `src/main/resources/db/migration/V6__owned_items.sql`, `entity/DtInventory.java`, `dto/DtInventoryDto.java`, `utility/dtoMapper/DtInventoryMapper.java`, `repository/DtItemRepository.java`: Added where an owned item is stored.
+*   `engine/ActionResolver.java`: Added the sell and harvest actions, and corpses left by kills.
+*   `engine/GameStore.java`, `engine/GameContextBuilder.java`, `engine/RulesHelper.java`: Added lookups of owned items, and the values and price limits.
+*   `engine/WorldRegistrar.java`: The AI can no longer report sale money, create corpses or parts, or raise an item's price.
+*   The narrator now sees what owned things sell for, so quoted prices match what the engine pays.
+*   `service/implementation/AiServiceImpl.java`, `StateServiceImpl.java`, `dto/custom/AiDtos.java`, `dto/custom/GameDtos.java`: Updated the prompts and the inventory panel.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added owned-item tests.
+*   Data: set Afiq's money in game 3 to 350 cp, at the user's request, with a matching money log entry.
+
+---
+
+## 2026-11-06 09:00:00
+
+**Task:** Fix quest and sale payments never reaching the player: the engine rejected sales of unregistered story materials, the AI repeated payments across turns, and the narrator was vague about amounts.
+
+**Changes:**
+*   `engine/WorldRegistrar.java`: Allowed sales of unregistered materials up to 200 cp × level; recorded granted money in the calculation.
+*   `engine/GameContextBuilder.java`: Lists recent applied money changes for the AI.
+*   `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: The narrator states exact amounts; extraction reports only newly received money.
+*   `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the money rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added money tests.
+
+---
+
+## 2026-11-06 05:50:00
+
+**Task:** Replace the avatar's appearance with details (personality and appearance). The narrator rephrases player input to fit them, and suggested options are based on them.
+
+**Changes:**
+*   `dto/custom/GameDtos.java`, `service/implementation/GameServiceImpl.java`: Renamed the API field to `details`.
+*   `engine/GameContextBuilder.java`: Labelled the details for the AI.
+*   `service/implementation/AiServiceImpl.java`: Added the rephrasing rule and based options on the details.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/00-overview.md`, `05-ai-narrator.md`, `08-progression.md`, `09-story-and-world.md`: Documented the change.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests and updated request bodies.
+
+---
+
+## 2026-11-06 05:30:00
+
+**Task:** Remove Time Stop's daily limit, and give the status panels detailed combat numbers, item stats, and every level of the weapon and starting skill.
+
+**Changes:**
+*   `engine/ActionResolver.java`: Removed the Time Stop limit; added `combatStats`, using one weapon lookup shared with combat.
+*   `engine/StartingSkillCatalog.java`, `engine/SoulWeaponCatalog.java`, `engine/RulesHelper.java`: Updated Time Stop's text; added level lists with what's unlocked.
+*   `service/implementation/StateServiceImpl.java`, `dto/custom/GameDtos.java`: Added the new fields to the status, inventory and powers panels.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/10-starting-skills.md`: Documented the changes.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added tests and updated the Time Stop ones.
+
+---
+
+## 2026-11-06 05:00:00
+
+**Task:** Suggest 3 responses after every turn, so the player can choose instead of typing.
+
+**Changes:**
+*   `src/main/resources/db/migration/V5__turn_options.sql`, `entity/DtTurn.java`, `dto/DtTurnDto.java`, `utility/dtoMapper/DtTurnMapper.java`: Added the saved options.
+*   `engine/TurnOptionsGenerator.java`: Generates, checks and reads the options.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`, `dto/custom/AiDtos.java`: Added the AI call.
+*   `service/implementation/TurnServiceImpl.java`, `GameServiceImpl.java`, `dto/custom/GameDtos.java`: Added options to the create, turn and history responses.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/05-ai-narrator.md`: Documented the options.
+*   `src/test/`: Added option tests.
+
+---
+
+## 2026-11-06 04:40:00
+
+**Task:** Add a story helper chat that answers questions about the current game without spending a turn or revealing hidden data.
+
+**Changes:**
+*   `controller/ChatController.java`, `service/ChatService.java`, `service/implementation/ChatServiceImpl.java`: Added `POST chat/ask`.
+*   `engine/GameContextBuilder.java`: Added a view of the game holding only what the player has been shown.
+*   `service/AiService.java`, `service/implementation/AiServiceImpl.java`: Added the helper's AI call.
+*   `dto/custom/GameDtos.java`: Added the request and response shapes.
+*   `docs/game_api.md`: Documented the endpoint.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added helper tests.
+
+---
+
+## 2026-11-06 04:20:00
+
+**Task:** Add the /skip and /continue commands, where /continue backs a Continue button in the UI.
+
+**Changes:**
+*   `engine/PlayerInputHelper.java`: Added command parsing and the form the AI reads.
+*   `engine/ActionResolver.java`: Added command blocking and resolution, and rest for a skipped night.
+*   `service/implementation/TurnServiceImpl.java`: Commands bypass the intent parser.
+*   `service/implementation/AiServiceImpl.java`: Told the narrator and state extractor about commands.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the commands.
+*   `src/test/`: Added parsing and API tests.
+
+---
+
+## 2026-11-06 04:00:00
+
+**Task:** Separate action and talk in player input: text in asterisks is an action, everything else is speech.
+
+**Changes:**
+*   `engine/PlayerInputHelper.java`: Added the parsing and the form the AI reads.
+*   `service/implementation/TurnServiceImpl.java`: Words alone can now only persuade or do nothing; input without content is refused.
+*   `service/implementation/AiServiceImpl.java`: Told the intent parser and narrator about the two kinds of input.
+*   `docs/game_api.md`, `D:/Workspace/personal/ng-ui/docs/02-resources-and-actions.md`: Documented the format.
+*   `src/test/`: Added parsing and API tests.
+
+---
+
+## 2026-11-06 03:40:00
+
+**Task:** Add 6 soul-bound starting weapons, chosen at character creation, with 5 levels and 6 powers each.
+
+**Changes:**
+*   `src/main/resources/db/migration/V4__soul_weapon.sql`, `entity/DtCharacter.java`, `dto/DtCharacterDto.java`, `utility/dtoMapper/DtCharacterMapper.java`: Added the soul weapon field.
+*   `engine/SoulWeaponCatalog.java`: Added the weapons, levels and their numbers.
+*   `engine/ActionResolver.java`, `engine/WorldRegistrar.java`, `engine/GameContextBuilder.java`: Applied the weapon powers to combat, status effects and the AI's context.
+*   `service/implementation/GameServiceImpl.java`, `StateServiceImpl.java`, `AiServiceImpl.java`, `controller/CatalogController.java`, `dto/custom/GameDtos.java`, `dto/custom/AiDtos.java`: Added the weapon to creation, the status panel, the catalog and the AI prompts.
+*   `docs/game_api.md`: Documented the API changes.
+*   `D:/Workspace/personal/ng-ui/docs/14-soul-weapons.md`, `00-overview.md`, `01-core-attributes.md`, `08-progression.md`, `09-story-and-world.md`: Documented the weapons and the changed rules.
+*   `src/test/java/com/cerouno/ng_api/GameApiIntegrationTest.java`: Added weapon tests.
+
+---
+
+## 2026-11-06 03:10:00
+
+**Task:** Add the overwhelming power rule: an attack on a non-boss 30 or more levels below the avatar always hits and kills, with no roll.
+
+**Changes:**
+*   `engine/RulesHelper.java`: Added the rule and its level gap.
+*   `engine/ActionResolver.java`: Applied it to the avatar's attacks and attack powers.
+*   `src/test/`: Added rule and API tests.
+*   `D:/Workspace/personal/ng-ui/docs/01-core-attributes.md`: Documented the rule.
+
+---
+
+## 2026-11-06 02:50:00
+
+**Task:** Fix every turn failing with "The narrator is unavailable": the API rejected the state-extraction schema as too large.
+
+**Changes:**
+*   `dto/custom/AiDtos.java`: Added smaller structured outputs for state changes, world additions, monsters and gains.
+*   `service/implementation/AiServiceImpl.java`: Extraction now runs as a small state call plus follow-up calls only when a scene introduces something new. AI failures are now logged instead of hidden.
+*   `src/test/java/com/cerouno/ng_api/service/AiServiceSchemaTest.java`: Checks the new outputs.
+
+---
+
+## 2026-11-06 02:30:00
+
+**Task:** Build the game backend for the isekai narrative game (design docs in ng-ui/docs): schema, game and save endpoints, turn engine, AI narrator.
+
+**Changes:**
+*   `pom.xml`: Added the Anthropic Java SDK.
+*   `src/main/resources/application.properties`: Added the Anthropic key and model settings.
+*   `src/main/resources/db/migration/V3__game_schema.sql`: Added the 25 game tables.
+*   `entity/`, `dto/`, `utility/dtoMapper/`, `repository/`: Added entity, DTO, mapper and repository for each game table.
+*   `engine/`: Added rules, dice, starting skill catalog, action resolver and the validation of AI proposals.
+*   `service/`, `service/implementation/`: Added game, turn, state, snapshot and AI services.
+*   `controller/`: Added catalog, game, turn and state controllers.
+*   `dto/custom/GameDtos.java`, `dto/custom/AiDtos.java`: Added the API and AI shapes.
+*   `docs/game_api.md`: Added the API contract for ng-ui.
+*   `src/test/`: Added rules, AI schema and API integration tests.
+
+---
+
 ## 2024-07-25 10:00:00
 
 **Task:** Change project name to `template-springboot-api` and update all documentation to be generic for a template project.
