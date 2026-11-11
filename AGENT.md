@@ -1,14 +1,16 @@
 # Agent Instructions
 
-Before performing any task, please read and understand the following documentation files located in the `docs` directory:
+This API hosts several games (see `docs/README.md`). Before performing any task, read:
 
-1.  **`crm_context.md`**: Provides the overall context of the CRM system, its architecture, and core features.
-2.  **`entity_guidelines.md`**: Outlines the standards for creating and modifying entities, including DTOs, mappers, and standardized fields.
-3.  **`dto_mapper_guidelines.md`**: Explains the structure of DTO mappers and the timezone conversion rules for `DateTime` fields.
-4.  **`controller_guidelines.md`**: Details the standardization for controller request and response handling.
-5.  **`repository_guidelines.md`**: Describes the conventions for defining repository queries.
-6.  **`file_naming_guidelines.md`**: Specifies the naming conventions for all project files.
-7.  **`service_guidelines.md`**: Enforces the use of interfaces for all services.
+1.  **`docs/README.md`**: What the project is, the code layout (`core` plus one package per game) and how to add a game.
+2.  **`docs/guidelines/entity_guidelines.md`**: Standards for creating and modifying entities, including DTOs, mappers, and standardized fields.
+3.  **`docs/guidelines/dto_mapper_guidelines.md`**: The structure of DTO mappers and the timezone conversion rules for `DateTime` fields.
+4.  **`docs/guidelines/controller_guidelines.md`**: Standardized controller request and response handling.
+5.  **`docs/guidelines/repository_guidelines.md`**: Conventions for defining repository queries.
+6.  **`docs/guidelines/file_naming_guidelines.md`**: Naming conventions and where every file goes, per module.
+7.  **`docs/guidelines/service_guidelines.md`**: The use of interfaces for all services.
+
+When working on a game, also read its docs in `docs/games/{game}/` (for Novel Game: `docs/games/ng/`, with the API contract in `api.md`).
 
 Adhering to these guidelines is crucial for maintaining a consistent and high-quality codebase.
 

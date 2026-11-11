@@ -1,0 +1,1659 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcBeat;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Board;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Contract;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryExtras;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryStatus;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CastCard;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CreateStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ModelOption;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.NewPlayRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryAvatar;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPresetDetail;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.UseAvatarRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.MemoryItem;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.MemoryUpdate;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.MergedMemories;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.MergedMemory;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.RecordEditRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.RelationshipItem;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.RelationshipUpdate;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.SendStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.SettingsRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryMessage;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPresetSummary;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryRecords;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StorySettings;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StorySummary;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryTurn;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryView;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Suggestions;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.TitledMemory;
+import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
+import com.cerouno.mythrift.games.ng.engine.GameDefs;
+import com.cerouno.mythrift.games.ng.engine.GeminiClient;
+import com.cerouno.mythrift.games.ng.engine.GeminiClient.Turn;
+import com.cerouno.mythrift.games.ng.engine.StoryPresets;
+import com.cerouno.mythrift.games.ng.engine.StoryPresets.Preset;
+import com.cerouno.mythrift.games.ng.engine.StoryPrompts;
+import com.cerouno.mythrift.games.ng.entity.DtStory;
+import com.cerouno.mythrift.games.ng.entity.DtStoryAvatar;
+import com.cerouno.mythrift.games.ng.entity.DtStoryEntry;
+import com.cerouno.mythrift.games.ng.entity.DtStoryMemory;
+import com.cerouno.mythrift.games.ng.entity.DtStoryMessage;
+import com.cerouno.mythrift.core.exception.BusinessException;
+import com.cerouno.mythrift.games.ng.repository.DtStoryAvatarRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryCharacterRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryEntryRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryMemoryRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
+import com.cerouno.mythrift.games.ng.service.StoryService;
+import com.cerouno.mythrift.core.utility.DateTimeHelper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+/**
+ * Story mode, built the way ooc.ai runs a story. Each turn the narrator (Gemini) reads short platform rules, the creator's
+ * prompt, the player's profile and note, four plain memory lists and the recent conversation, and writes one capped reply.
+ * After the reply has gone back, a memory keeper updates the lists for the next turn, so the player never waits for it.
+ */
+@Service
+public class StoryServiceImpl implements StoryService {
+
+    private static final Logger log = LoggerFactory.getLogger(StoryServiceImpl.class);
+
+    private static final int MAX_NAME = 60;
+    private static final int MAX_PROFILE = 2000;
+    private static final int MAX_POWER = 1000;
+    private static final int MAX_PREMISE = 20_000;
+    private static final int MAX_INPUT = 4000;
+    private static final int MAX_NOTE = 1000;
+    private static final int MAX_RECORD_TEXT = 4000;
+    /** The narrator reads the last 20 messages word for word; older ones live on in the memories. */
+    private static final int HISTORY_MESSAGES = 20;
+    private static final int HISTORY_CHARS = 24_000;
+    /** Past 40 long-term memories, the oldest 20 are rolled up into a few day-level summaries, as ooc.ai does. */
+    private static final int LONG_TERM_ROLL_UP_AT = 40;
+    private static final int LONG_TERM_ROLL_UP_BATCH = 20;
+    private static final int KEEPER_TOKENS = 1500;
+    /** A turn is two messages, so 6 means at most one new Temporary batch every 3 turns. */
+    private static final int BATCH_MIN_GAP_SEQ = 6;
+    private static final int SUGGEST_TOKENS = 300;
+    private static final String BAR = "━━━━━━━━━━━━━━━━━━━━";
+
+    private static final String PLAYER = "player";
+    private static final String NARRATOR = "narrator";
+    private static final String STORY = "story";
+    private static final String OOC = "ooc";
+    private static final String LONG = "long";
+    private static final String TEMP = "temp";
+    /** A Temporary entry superseded by a newer batch: hidden everywhere, kept only so a rewrite can restore it. */
+    private static final String REPLACED = "replaced";
+    private static final String RELATIONSHIP = "relationship";
+    private static final String GOAL = "goal";
+    private static final List<String> STYLES = List.of("default", "romance", "hardboiled", "comic", "literary");
+
+    /**
+     * The memory before a turn, so a rewritten reply starts from the same place. Memories written during the turn are removed by
+     * seq; temporaryIds puts back a Temporary batch that the turn moved into Long-term.
+     */
+    record RelationshipSnap(String name, String line) {
+    }
+
+    /** extras: dt_story.extras as it was (status card, board, contract, arc). Older snapshots have none. */
+    record MemorySnapshot(List<Long> temporaryIds, List<RelationshipSnap> relationships, String goal, String extras) {
+    }
+
+    /** What a message turns into: a story turn (with an optional instruction to the narrator) or an out-of-character question. */
+    private record Plan(String kind, String directive, String question) {
+    }
+
+    private final DtStoryRepository stories;
+    private final DtStoryMessageRepository messages;
+    private final DtStoryCharacterRepository characters;
+    private final DtStoryMemoryRepository memories;
+    private final DtStoryEntryRepository entries;
+    private final DtStoryAvatarRepository avatars;
+    private final GeminiClient gemini;
+    private final AiUsageTracker usageTracker;
+    private final TransactionTemplate tx;
+    private final Set<Long> busy = ConcurrentHashMap.newKeySet();
+    /** The memory keeper's work for each story, finished before that story's memory is read again. */
+    private final Map<Long, CompletableFuture<Void>> keeping = new ConcurrentHashMap<>();
+    /** The suggestions the memory keeper is writing for each story's newest reply, when it writes them (keeperSuggestions). */
+    private final Map<Long, CompletableFuture<List<String>>> pendingSuggestions = new ConcurrentHashMap<>();
+    /** True: the memory keeper also writes the suggestions, so a turn takes 2 requests instead of 3. */
+    private final boolean keeperSuggestions;
+    private final ExecutorService keeper = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "story-memory");
+        t.setDaemon(true);
+        return t;
+    });
+
+    public StoryServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryCharacterRepository characters,
+                            DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
+                            GeminiClient gemini,
+                            AiUsageTracker usageTracker, PlatformTransactionManager transactionManager,
+                            @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
+        this.keeperSuggestions = keeperSuggestions;
+        log.info("Story suggestions: {}", keeperSuggestions ? "written with the memory (2 requests a turn)" : "a request of their own (3 requests a turn)");
+        this.stories = stories;
+        this.messages = messages;
+        this.characters = characters;
+        this.memories = memories;
+        this.entries = entries;
+        this.avatars = avatars;
+        this.gemini = gemini;
+        this.usageTracker = usageTracker;
+        this.tx = new TransactionTemplate(transactionManager);
+    }
+
+    // ----- Public API -----
+
+    @Override
+    public List<StoryPresetSummary> presets() {
+        return StoryPresets.all().stream().map(p -> new StoryPresetSummary(p.key(), p.title(), p.description())).toList();
+    }
+
+    @Override
+    public StoryPresetDetail preset(String key) {
+        Preset p = StoryPresets.find(key).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That story doesn't exist."));
+        Long latest = stories.findFirstByPresetOrderByIdDesc(p.key()).map(DtStory::getId).orElse(null);
+        return new StoryPresetDetail(p.key(), p.title(), p.description(),
+                p.characters().stream().map(c -> new CastCard(c.name(), c.role(), c.blurb())).toList(), p.scenario(), p.prologue(), latest);
+    }
+
+    @Override
+    public StoryView newPlay(NewPlayRequest request) {
+        if (request == null || blank(request.preset())) throw bad("Which story is this for?");
+        DtStoryAvatar avatar = avatars.findFirstByCurrentTrue()
+                .orElseThrow(() -> bad("Create an avatar first, so the story knows who you are."));
+        return create(new CreateStoryRequest(request.preset(), avatar.getName(), null, avatar.getDetails(), null, null,
+                null, null, null));
+    }
+
+    @Override
+    public List<StoryAvatar> avatars() {
+        return avatars.findAllByOrderByIdAsc().stream()
+                .map(a -> new StoryAvatar(a.getId(), a.getName(), a.getDetails(), a.isCurrent())).toList();
+    }
+
+    @Override
+    public List<StoryAvatar> saveAvatar(AvatarSaveRequest request) {
+        if (request == null) throw bad("The request was empty.");
+        String name = required(request.name(), "Enter the name you will be called by.", 40, "The name");
+        String details = optional(request.details(), 500, "The details");
+        tx.executeWithoutResult(status -> {
+            DtStoryAvatar a = request.avatarId() == null ? new DtStoryAvatar()
+                    : avatars.findById(request.avatarId()).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That avatar doesn't exist."));
+            a.setName(name);
+            a.setDetails(details);
+            if (a.getId() == null && avatars.findFirstByCurrentTrue().isEmpty()) a.setCurrent(true);
+            avatars.save(a);
+        });
+        return avatars();
+    }
+
+    @Override
+    public List<StoryAvatar> deleteAvatar(Long avatarId) {
+        DtStoryAvatar a = avatars.findById(avatarId == null ? -1L : avatarId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That avatar doesn't exist."));
+        tx.executeWithoutResult(status -> {
+            avatars.delete(a);
+            avatars.flush();
+            // Someone has to be current; the oldest remaining one takes over.
+            if (a.isCurrent()) avatars.findAllByOrderByIdAsc().stream().findFirst().ifPresent(next -> {
+                next.setCurrent(true);
+                avatars.save(next);
+            });
+        });
+        return avatars();
+    }
+
+    @Override
+    public List<StoryAvatar> selectAvatar(Long avatarId) {
+        DtStoryAvatar chosen = avatars.findById(avatarId == null ? -1L : avatarId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That avatar doesn't exist."));
+        tx.executeWithoutResult(status -> {
+            for (DtStoryAvatar a : avatars.findAllByOrderByIdAsc()) {
+                a.setCurrent(a.getId().equals(chosen.getId()));
+                avatars.save(a);
+            }
+        });
+        return avatars();
+    }
+
+    @Override
+    public StoryView useAvatar(UseAvatarRequest request) {
+        if (request == null) throw bad("The request was empty.");
+        DtStory story = load(request.storyId());
+        if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
+        selectAvatar(request.avatarId());
+        DtStoryAvatar avatar = avatars.findById(request.avatarId()).orElseThrow();
+        story.setAvatarName(avatar.getName());
+        story.setAvatarProfile(avatar.getDetails());
+        stories.save(story);
+        return view(story.getId());
+    }
+
+    @Override
+    public List<StorySummary> list() {
+        return stories.findAllByOrderByIdDesc().stream()
+                .map(s -> new StorySummary(s.getId(), s.getTitle(), s.getAvatarName(), messages.countByStoryId(s.getId()),
+                        DateTimeHelper.toCurrentTimeZone(s.getMaintainAt() != null ? s.getMaintainAt() : s.getCreatedAt())))
+                .sorted(Comparator.comparing(StorySummary::updatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
+    @Override
+    public StoryView create(CreateStoryRequest request) {
+        if (request == null) throw bad("The request was empty.");
+        Preset preset = blank(request.preset()) ? null
+                : StoryPresets.find(request.preset()).orElseThrow(() -> bad("That story doesn't exist."));
+        String name = required(request.name(), "Your character needs a name.", MAX_NAME, "The name");
+        String sex = request.sex() == null ? "" : request.sex().trim().toLowerCase(Locale.ROOT);
+        if (!sex.isEmpty() && !sex.equals("male") && !sex.equals("female")) throw bad("Choose male or female.");
+
+        DtStory story = new DtStory();
+        story.setTitle(preset != null ? preset.title() : name + "'s story");
+        story.setPreset(preset != null ? preset.key() : null);
+        story.setAvatarName(name);
+        story.setAvatarSex(sex);
+        story.setAvatarProfile(optional(request.profile(), MAX_PROFILE, "The profile"));
+        story.setAvatarPower(optional(request.power(), MAX_POWER, "The skill"));
+        story.setPremise(preset != null ? preset.creatorPrompt()
+                : required(request.premise(), "The story needs a premise.", MAX_PREMISE, "The premise"));
+        story.setWritingStyle(choice(request.writingStyle(), STYLES, "default", "writing style"));
+        story.setReplyLength(StoryPrompts.normalLength(request.replyLength()));
+        story.setWorldNotes(optional(request.worldNotes(), MAX_NOTE, "The user note"));
+        DtStory saved = stories.save(story);
+
+        if (preset != null) {
+            // A ready-made story opens with its creator's fixed text: no AI call and, as on ooc.ai, no suggestions.
+            tx.executeWithoutResult(status -> {
+                DtStoryMessage opening = newMessage(saved, 1, NARRATOR, STORY, preset.prologue());
+                messages.save(opening);
+                saveGoal(saved, preset.goal());
+                for (var r : preset.relationships()) saveRelationship(saved, r.name(), r.line());
+            });
+            return view(saved.getId());
+        }
+
+        lock(saved.getId());
+        usageTracker.start();
+        try {
+            String scene = gemini.text(saved.getAiModel(), "story", system(saved, null), List.of(new Turn("user", "(Begin the story. Write the opening scene.)")),
+                    StoryPrompts.replyTokens(saved.getReplyLength()));
+            List<String> suggested = suggest(saved, scene);
+            DtStoryMessage[] opening = new DtStoryMessage[1];
+            tx.executeWithoutResult(status -> opening[0] = messages.save(narratorMessage(saved, 1, STORY, scene, suggested)));
+            keepMemoryLater(saved.getId(), "(The story begins.)", scene, 1, false);
+        } catch (RuntimeException e) {
+            // A story with no opening is useless, so it goes rather than sitting empty in the list.
+            tx.executeWithoutResult(status -> deleteAll(saved.getId()));
+            throw e;
+        } finally {
+            usageTracker.finish(null, null);
+            busy.remove(saved.getId());
+        }
+        return view(saved.getId());
+    }
+
+    @Override
+    public StoryView view(Long storyId) {
+        DtStory story = load(storyId);
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
+        String scenario = StoryPresets.find(story.getPreset()).map(Preset::scenario).orElse(null);
+        return new StoryView(story.getId(), story.getTitle(), story.getAvatarName(), story.getAvatarProfile(), scenario,
+                all.stream().map(StoryServiceImpl::toMessage).toList(), latestSuggestions(all), settingsOf(story),
+                statusView(extrasOf(story)), imagesOf(story));
+    }
+
+    /** The status card, once the memory keeper has finished with the latest turn. */
+    @Override
+    public StoryStatus status(Long storyId) {
+        load(storyId);
+        awaitMemory(storyId);
+        return statusView(extrasOf(load(storyId)));
+    }
+
+    @Override
+    public StorySettings settings(SettingsRequest request) {
+        if (request == null) throw bad("The request was empty.");
+        DtStory story = load(request.storyId());
+        story.setWritingStyle(choice(request.writingStyle(), STYLES, "default", "writing style"));
+        story.setReplyLength(StoryPrompts.normalLength(request.replyLength()));
+        story.setWorldNotes(optional(request.worldNotes(), MAX_NOTE, "The user note"));
+        if (request.model() != null) {
+            if (!GeminiClient.MODELS.containsKey(request.model())) throw bad("That model isn't available.");
+            story.setAiModel(request.model());
+        }
+        if (request.hiddenArc() != null) {
+            StoryExtras x = extrasOf(story);
+            story.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(),
+                    request.hiddenArc(), x.arc(), x.arcSeq())));
+        }
+        return settingsOf(stories.save(story));
+    }
+
+    /**
+     * "Branch from here": a new story with this one's settings and every message up to and including that narrator reply.
+     * The memory is copied as it was at that point, from the snapshot the next turn saved; a branch from the latest reply
+     * copies the memory as it is now.
+     */
+    @Override
+    public StoryView branch(BranchRequest request) {
+        if (request == null || request.messageId() == null) throw bad("Which reply should the branch start from?");
+        DtStory source = load(request.storyId());
+        awaitMemory(source.getId());
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(source.getId());
+        DtStoryMessage at = all.stream().filter(m -> m.getId().equals(request.messageId())).findFirst()
+                .orElseThrow(() -> bad("That reply isn't in this story."));
+        if (!NARRATOR.equals(at.getRole())) throw bad("A branch starts from one of the narrator's replies.");
+        int cutoff = at.getSeq();
+        MemorySnapshot snap = all.stream().filter(m -> m.getSeq() == cutoff + 1 && PLAYER.equals(m.getRole()) && m.getStateBefore() != null)
+                .findFirst().map(m -> GameDefs.read(m.getStateBefore(), MemorySnapshot.class)).orElse(null);
+        Long[] newId = new Long[1];
+        tx.executeWithoutResult(status -> {
+            DtStory copy = new DtStory();
+            copy.setTitle(cut(source.getTitle() + " (branch)", 200));
+            copy.setPreset(source.getPreset());
+            copy.setAvatarName(source.getAvatarName());
+            copy.setAvatarSex(source.getAvatarSex());
+            copy.setAvatarProfile(source.getAvatarProfile());
+            copy.setAvatarPower(source.getAvatarPower());
+            copy.setPremise(source.getPremise());
+            copy.setWritingStyle(source.getWritingStyle());
+            copy.setReplyLength(source.getReplyLength());
+            copy.setWorldNotes(source.getWorldNotes());
+            copy.setAiModel(source.getAiModel());
+            StoryExtras now = extrasOf(source);
+            StoryExtras then = snap == null || snap.extras() == null ? now : GameDefs.read(snap.extras(), StoryExtras.class);
+            if (then == null) then = StoryExtras.empty();
+            copy.setExtras(GameDefs.write(new StoryExtras(then.status(), then.contract(), then.contractsDone(), then.board(),
+                    then.boardSeq(), now.hiddenArc(), then.arc(), then.arcSeq())));
+            DtStory saved = stories.save(copy);
+            newId[0] = saved.getId();
+
+            // Memories up to that point, with the Temporary batch as it was then.
+            Map<Long, Long> idMap = new java.util.HashMap<>();
+            for (DtStoryMemory m : memories.findByStoryIdOrderBySeqAscIdAsc(source.getId())) {
+                if (m.getSeq() > cutoff) continue;
+                String kind = snap == null ? m.getKind()
+                        : snap.temporaryIds() != null && snap.temporaryIds().contains(m.getId()) ? TEMP
+                        : TEMP.equals(m.getKind()) ? LONG : m.getKind();
+                DtStoryMemory c = new DtStoryMemory();
+                c.setStory(saved);
+                c.setSeq(m.getSeq());
+                c.setKind(kind);
+                c.setTitle(m.getTitle());
+                c.setEntry(m.getEntry());
+                idMap.put(m.getId(), memories.save(c).getId());
+            }
+            // Relationships and goal as they were then.
+            if (snap != null) {
+                if (snap.relationships() != null) for (RelationshipSnap r : snap.relationships()) saveRelationship(saved, r.name(), r.line());
+                if (snap.goal() != null) saveGoal(saved, snap.goal());
+            } else {
+                for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(source.getId(), RELATIONSHIP)) saveRelationship(saved, e.getName(), e.getBody());
+                String goal = goalOf(source.getId());
+                if (goal != null) saveGoal(saved, goal);
+            }
+            // The messages, with each snapshot pointing at the copied memories, so rewind works in the branch too.
+            for (DtStoryMessage m : all) {
+                if (m.getSeq() > cutoff) continue;
+                DtStoryMessage c = newMessage(saved, m.getSeq(), m.getRole(), m.getKind(), m.getContent());
+                c.setSuggestions(m.getSuggestions());
+                c.setCutOff(m.isCutOff());
+                if (m.getStateBefore() != null) {
+                    MemorySnapshot s = GameDefs.read(m.getStateBefore(), MemorySnapshot.class);
+                    List<Long> ids = s.temporaryIds() == null ? List.of() : s.temporaryIds().stream().map(idMap::get).filter(java.util.Objects::nonNull).toList();
+                    c.setStateBefore(GameDefs.write(new MemorySnapshot(ids, s.relationships(), s.goal(), s.extras())));
+                }
+                messages.save(c);
+            }
+        });
+        log.info("Story {}: branched at seq {} into story {}", source.getId(), cutoff, newId[0]);
+        return view(newId[0]);
+    }
+
+    @Override
+    public StoryRecords records(Long storyId) {
+        load(storyId);
+        awaitMemory(storyId);
+        return recordsView(storyId);
+    }
+
+    /** An edit from the Memories panel. It is true for the narrator from the next reply. */
+    @Override
+    public StoryRecords editRecord(RecordEditRequest request) {
+        if (request == null || request.type() == null) throw bad("The request was empty.");
+        DtStory story = load(request.storyId());
+        Long storyId = story.getId();
+        if (busy.contains(storyId)) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish before changing the memories.");
+        awaitMemory(storyId);
+        boolean delete = "delete".equalsIgnoreCase(request.action());
+        String text = request.text() == null ? "" : request.text().trim();
+        if (text.length() > MAX_RECORD_TEXT) throw bad("That's too long. Keep it under " + MAX_RECORD_TEXT + " characters.");
+        tx.executeWithoutResult(status -> {
+            switch (request.type().toLowerCase(Locale.ROOT)) {
+                case "memory" -> {
+                    if (delete) {
+                        memories.delete(owned(memories.findById(idOf(request)).orElse(null), storyId));
+                        return;
+                    }
+                    if (text.isEmpty()) throw bad("Write the memory first.");
+                    DtStoryMemory m;
+                    if (request.id() == null) {
+                        m = new DtStoryMemory();
+                        m.setStory(story);
+                        m.setKind(LONG);
+                        m.setSeq(nextSeq(messages.findByStoryIdOrderBySeqAsc(storyId)) - 1);
+                    } else {
+                        m = owned(memories.findById(request.id()).orElse(null), storyId);
+                    }
+                    m.setTitle(blank(request.title()) ? null : cut(request.title().trim(), 150));
+                    m.setEntry(text);
+                    memories.save(m);
+                }
+                case "relationship" -> {
+                    if (delete) {
+                        DtStoryEntry e = entries.findById(idOf(request)).orElse(null);
+                        if (e == null || !e.getStory().getId().equals(storyId) || !RELATIONSHIP.equals(e.getKind())) throw notFound();
+                        entries.delete(e);
+                        return;
+                    }
+                    String name = required(request.name(), "The relationship needs a name.", 150, "The name");
+                    if (text.isEmpty()) throw bad("Write the relationship first.");
+                    if (request.id() != null) {
+                        DtStoryEntry e = entries.findById(request.id()).orElse(null);
+                        if (e == null || !e.getStory().getId().equals(storyId) || !RELATIONSHIP.equals(e.getKind())) throw notFound();
+                        e.setName(name);
+                        e.setBody(text);
+                        entries.save(e);
+                    } else {
+                        saveRelationship(story, name, text);
+                    }
+                }
+                case "goal" -> {
+                    if (text.isEmpty()) throw bad("Write the goal first.");
+                    saveGoal(story, text);
+                }
+                default -> throw bad("Unknown memory type.");
+            }
+        });
+        return recordsView(storyId);
+    }
+
+    @Override
+    public StoryTurn send(SendStoryRequest request) {
+        return withSuggestions(send(request, piece -> { }), request.storyId());
+    }
+
+    @Override
+    public StoryTurn send(SendStoryRequest request, Consumer<String> onDelta) {
+        if (request == null || request.storyId() == null) throw bad("Which story is this for?");
+        String input = request.input() == null ? "" : request.input().trim();
+        if (input.isEmpty()) throw bad("Write something first.");
+        if (input.length() > MAX_INPUT) throw bad("That message is too long. Keep it under " + MAX_INPUT + " characters.");
+
+        DtStory story = load(request.storyId());
+        lock(story.getId());
+        usageTracker.start();
+        try {
+            awaitMemory(story.getId());
+            return reply(story, input, null, onDelta);
+        } finally {
+            usageTracker.finish(null, null);
+            busy.remove(story.getId());
+        }
+    }
+
+    @Override
+    public StoryTurn retry(Long storyId) {
+        return withSuggestions(retry(storyId, piece -> { }), storyId);
+    }
+
+    @Override
+    public StoryTurn retry(Long storyId, Consumer<String> onDelta) {
+        DtStory story = load(storyId);
+        lock(story.getId());
+        usageTracker.start();
+        try {
+            awaitMemory(storyId);
+            List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
+            if (all.isEmpty()) throw bad("There is nothing to rewrite yet.");
+            DtStoryMessage last = all.get(all.size() - 1);
+            if (!NARRATOR.equals(last.getRole())) throw bad("The last message is yours, so there is no reply to rewrite.");
+            DtStoryMessage player = all.size() > 1 && PLAYER.equals(all.get(all.size() - 2).getRole()) ? all.get(all.size() - 2) : null;
+            if (player == null) throw bad("The opening can't be rewritten. Start a new story instead.");
+
+            tx.executeWithoutResult(status -> {
+                memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
+                if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
+                messages.delete(last);
+            });
+            StoryTurn turn = reply(story, player.getContent(), player, onDelta);
+            // The player's message didn't change, so only the new reply goes back.
+            return new StoryTurn(turn.messages().stream().filter(m -> NARRATOR.equals(m.role())).toList(), turn.suggestions());
+        } finally {
+            usageTracker.finish(null, null);
+            busy.remove(storyId);
+        }
+    }
+
+    /**
+     * Takes back the last turn: the player's last message and the reply to it are deleted, and the memory goes back to how it
+     * was before that message, as a rewrite does. No AI call.
+     */
+    @Override
+    public StoryView rewind(Long storyId) {
+        DtStory story = load(storyId);
+        lock(story.getId());
+        try {
+            awaitMemory(storyId);
+            pendingSuggestions.remove(storyId);
+            List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
+            DtStoryMessage last = all.isEmpty() ? null : all.get(all.size() - 1);
+            if (last == null || !NARRATOR.equals(last.getRole())) throw bad("There is no turn to rewind.");
+            DtStoryMessage player = all.size() > 1 && PLAYER.equals(all.get(all.size() - 2).getRole()) ? all.get(all.size() - 2) : null;
+            if (player == null) throw bad("This is the start of the story, so there is nothing to rewind.");
+
+            tx.executeWithoutResult(status -> {
+                memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
+                if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
+                messages.delete(last);
+                messages.delete(player);
+            });
+        } finally {
+            busy.remove(storyId);
+        }
+        return view(storyId);
+    }
+
+    /** ooc.ai's "Continue generating": extends the last reply where the length cap cut it off. */
+    @Override
+    public StoryTurn continueReply(Long storyId, Consumer<String> onDelta) {
+        DtStory story = load(storyId);
+        lock(story.getId());
+        usageTracker.start();
+        try {
+            awaitMemory(storyId);
+            List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
+            DtStoryMessage last = all.isEmpty() ? null : all.get(all.size() - 1);
+            if (last == null || !NARRATOR.equals(last.getRole())) throw bad("There is no reply to continue.");
+            if (!last.isCutOff()) throw bad("That reply is already finished.");
+
+            List<Turn> conversation = history(story, all);
+            conversation.add(new Turn("user", "(Continue exactly where your last reply stopped, mid-sentence if needed. Don't repeat anything "
+                    + "already written and don't start a new scene.)"));
+            boolean question = OOC.equals(last.getKind());
+            GeminiClient.Streamed more = gemini.stream(story.getAiModel(), question ? "story-askai" : "story", system(story, question ? StoryPrompts.ASK_AI : null),
+                    merge(conversation), StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
+            String joined = join(last.getContent(), more.text());
+            // A question keeps the earlier suggestions; a story reply gets new ones from suggestFor, after the reply is shown.
+            List<String> suggested = question ? readSuggestions(last) : List.of();
+            DtStoryMessage[] saved = new DtStoryMessage[1];
+            tx.executeWithoutResult(status -> {
+                last.setContent(joined);
+                last.setCutOff(more.cutOff());
+                last.setSuggestions(GameDefs.write(suggested));
+                saved[0] = messages.save(last);
+            });
+            if (!question) keepMemoryLater(storyId, "(continue)", more.text(), last.getSeq(), keeperSuggestions);
+            return new StoryTurn(List.of(toMessage(saved[0])), suggested);
+        } finally {
+            usageTracker.finish(null, null);
+            busy.remove(storyId);
+        }
+    }
+
+    /** Suggestions for the newest story reply, written and saved after it is shown. Empty if it already has them or isn't a story reply. */
+    @Override
+    public List<String> suggestFor(Long storyId) {
+        // When the memory keeper writes them, wait for it rather than asking separately.
+        CompletableFuture<List<String>> pending = pendingSuggestions.remove(storyId);
+        if (pending != null) {
+            try {
+                List<String> written = pending.get(90, TimeUnit.SECONDS);
+                if (!written.isEmpty()) return written;
+                log.warn("Story {}: the memory keeper wrote no suggestions, asking separately", storyId);
+            } catch (Exception e) {
+                log.warn("Story {}: gave up waiting for the memory keeper's suggestions: {}", storyId, e.getMessage());
+            }
+        }
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
+        DtStoryMessage last = all.isEmpty() ? null : all.get(all.size() - 1);
+        if (last == null || !NARRATOR.equals(last.getRole()) || !STORY.equals(last.getKind())) return List.of();
+        List<String> existing = readSuggestions(last);
+        if (!existing.isEmpty()) return existing;
+        // After a cut-away there is nothing new to suggest for the player's own scene.
+        DtStoryMessage asked = all.size() > 1 ? all.get(all.size() - 2) : null;
+        if (asked != null && PLAYER.equals(asked.getRole()) && isCutaway(asked.getContent())) return List.of();
+        usageTracker.start();
+        try {
+            List<String> suggested = suggest(last.getStory(), last.getContent());
+            if (suggested.isEmpty()) return suggested;
+            tx.executeWithoutResult(status -> messages.findById(last.getId()).ifPresent(m -> {
+                m.setSuggestions(GameDefs.write(suggested));
+                messages.save(m);
+            }));
+            return suggested;
+        } finally {
+            usageTracker.finish(null, null);
+        }
+    }
+
+    private StoryTurn withSuggestions(StoryTurn turn, Long storyId) {
+        if (!turn.suggestions().isEmpty()) return turn;
+        return new StoryTurn(turn.messages(), suggestFor(storyId));
+    }
+
+    @Override
+    public void delete(Long storyId) {
+        load(storyId);
+        if (busy.contains(storyId)) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish before deleting this story.");
+        awaitMemory(storyId);
+        tx.executeWithoutResult(status -> deleteAll(storyId));
+    }
+
+    // ----- Turns -----
+
+    /** Writes the reply to the player's message and saves both. existingPlayer is set when rewriting a reply. */
+    private StoryTurn reply(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta) {
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(story.getId());
+        int playerSeq = existingPlayer != null ? existingPlayer.getSeq() : nextSeq(all);
+        // Taken before any command changes the extras, so rewinding this turn undoes it.
+        String snapshot = GameDefs.write(snapshot(story.getId()));
+        if ("board".equals(commandOf(input))) return boardTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
+        Plan plan = plan(story, input);
+
+        List<Turn> conversation = history(story, all);
+        GeminiClient.Streamed written;
+        List<String> suggested;
+        if (OOC.equals(plan.kind())) {
+            conversation.add(new Turn("user", story.getAvatarName() + ": /AskAI " + plan.question()));
+            written = gemini.stream(story.getAiModel(), "story-askai", system(story, StoryPrompts.ASK_AI), merge(conversation),
+                    StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
+            // A question doesn't move the story, so the last suggestions still apply.
+            suggested = latestSuggestions(all);
+        } else {
+            String said = story.getAvatarName() + ": " + input + (plan.directive() == null ? "" : "\n(" + plan.directive() + ")");
+            conversation.add(new Turn("user", said));
+            written = gemini.stream(story.getAiModel(), "story", system(story, null), merge(conversation), StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
+            // A cut-away (/meanwhile, /daydream, /reputation) isn't the player's own scene, so their last suggestions still
+            // apply. Otherwise suggestFor writes new ones once the reply has been shown, so the player can type straight away.
+            suggested = isCutaway(input) ? latestSuggestions(all) : List.of();
+        }
+
+        DtStoryMessage[] saved = new DtStoryMessage[2];
+        tx.executeWithoutResult(status -> {
+            DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, plan.kind(), input);
+            player.setStateBefore(snapshot);
+            saved[0] = messages.save(player);
+            DtStoryMessage reply = narratorMessage(story, playerSeq + 1, plan.kind(), written.text(), suggested);
+            reply.setCutOff(written.cutOff());
+            saved[1] = messages.save(reply);
+        });
+        // /reputation and /daydream don't move the story, so the memory stays as it is.
+        // A cut-away keeps the player's last suggestions, so its memory keeper writes none.
+        if (STORY.equals(plan.kind()) && !isPanelOnly(input)) {
+            keepMemoryLater(story.getId(), input, written.text(), playerSeq + 1, keeperSuggestions && !isCutaway(input));
+        }
+        return new StoryTurn(List.of(toMessage(saved[0]), toMessage(saved[1])), suggested);
+    }
+
+    private static final Set<String> CUTAWAYS = Set.of("meanwhile", "daydream", "reputation", "rep");
+    private static final Set<String> PANEL_ONLY = Set.of("daydream", "reputation", "rep");
+
+    private static String commandOf(String input) {
+        if (input == null || !input.startsWith("/")) return "";
+        return input.substring(1).split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+    }
+
+    /** A reply that shows something other than the player's own scene. */
+    private static boolean isCutaway(String input) {
+        return CUTAWAYS.contains(commandOf(input));
+    }
+
+    private static boolean isPanelOnly(String input) {
+        return PANEL_ONLY.contains(commandOf(input));
+    }
+
+    /** Joins a cut-off reply and its continuation, with a space only where one is missing. */
+    private static String join(String start, String more) {
+        if (start.isEmpty() || more.isEmpty()) return start + more;
+        char first = more.charAt(0);
+        boolean glue = Character.isWhitespace(start.charAt(start.length() - 1)) || ".,;:!?)'\"’”—-".indexOf(first) >= 0;
+        return start + (glue ? "" : " ") + more;
+    }
+
+    /** Slash commands become an instruction to the narrator, as ooc.ai's do; /askai steps out of the story. */
+    private Plan plan(DtStory story, String input) {
+        if (!input.startsWith("/")) return new Plan(STORY, null, null);
+        String[] parts = input.substring(1).split("\\s+", 2);
+        String command = parts[0].toLowerCase(Locale.ROOT);
+        String arg = parts.length > 1 ? parts[1].trim() : "";
+        return switch (command) {
+            case "take" -> {
+                Contract chosen = takeContract(story, arg);
+                yield new Plan(STORY, "The player's character takes the guild contract \"" + chosen.title() + "\" (" + chosen.rank()
+                        + " rank, reward " + chosen.reward() + ", client " + chosen.client() + "): " + chosen.details()
+                        + " Play taking it: the clerk or client confirms the terms and anything the party should know, and the "
+                        + "party gets ready. Don't skip ahead to the job itself.", null);
+            }
+            case "askai", "ask", "ooc" -> {
+                if (arg.isEmpty()) throw bad("Add your question after /askai.");
+                yield new Plan(OOC, null, arg);
+            }
+            case "continue" -> new Plan(STORY, "Continue the scene on its own momentum: let the other characters act and speak, without "
+                    + "deciding anything important for the player's character." + (arg.isEmpty() ? "" : " " + arg), null);
+            case "timeskip", "skip" -> new Plan(STORY, "Skip ahead " + (arg.isEmpty() ? "to the next meaningful moment" : arg)
+                    + ". If danger is active or someone is waiting on the player's character, don't skip: say so in a panel and replay the "
+                    + "moment. Only if the latest scene already shows them there, or that time has already come, say so in one short line "
+                    + "of the story and carry on from the present moment; never answer with a note in brackets. Otherwise open with a panel "
+                    + "naming the time that passed, sum up the journey and what everyone did meanwhile (keeping the destination and plans "
+                    + "the memory records), and stop at exactly the moment the player named, such as the arrival. Never skip past or "
+                    + "summarise moments the player would want to play: a burial, breaking bad news to someone, a reunion, a decision. "
+                    + "Arrive just before them and let them happen in the scene.", null);
+            case "progress" -> new Plan(STORY, "Move the story to its next significant development now: a revelation, an arrival, an "
+                    + "attack or an offer that follows from what has happened." + (arg.isEmpty() ? "" : " " + arg), null);
+            case "luckyroll", "luck", "roll" -> {
+                int roll = ThreadLocalRandom.current().nextInt(1, 101);
+                String label = roll >= 90 ? "a stroke of fortune" : roll >= 65 ? "a good break" : roll >= 35 ? "an ordinary turn"
+                        : roll >= 11 ? "a bad break" : "a disaster";
+                yield new Plan(STORY, "The player rolled their luck: " + roll + "/100, " + label + ". Open with a panel showing the roll, "
+                        + "then let this fortune shape what happens next." + (arg.isEmpty() ? "" : " It applies to: " + arg), null);
+            }
+            case "meanwhile" -> new Plan(STORY, "Cut away from the player's character for this reply. Show what "
+                    + (arg.isEmpty() ? "an important character or group who isn't in the scene" : arg)
+                    + " is doing right now, somewhere else, following their own goals. Open with a panel titled MEANWHILE and the place. "
+                    + "The player's character doesn't see this, and it doesn't change their scene.", null);
+            case "reputation", "rep" -> new Plan(STORY, "Don't continue the story. Show the player's reputation as a panel titled "
+                    + "Reputation: one entry for each group or person who knows of them, with a score from -100 to +100, a line starting "
+                    + "\"Why:\" with the reason, and a line starting \"They say:\" with a short quote of what they say about the player's "
+                    + "character. Use only what the story so far has shown.", null);
+            case "daydream" -> {
+                if (arg.isEmpty()) throw bad("Add whose daydream you want, such as /daydream Yuki.");
+                yield new Plan(STORY, "Write only a short private moment from " + arg + "'s point of view, in third person, under 200 "
+                        + "words: what they are privately thinking about the player's character right now. Open with a panel titled with "
+                        + "their name and the word daydream. Nothing changes in the scene.", null);
+            }
+            default -> new Plan(STORY, "The player typed the command \"" + input + "\". Follow what it clearly intends.", null);
+        };
+    }
+
+    // ----- What the narrator reads, in ooc.ai's order -----
+
+    /** Platform rules, writing style, creator prompt, player, user note, memories and summary. The stable parts come first, for caching. */
+    private String system(DtStory story, String extra) {
+        StringBuilder out = new StringBuilder(StoryPrompts.NARRATOR);
+        out.append("\n\nWriting style: ").append(StoryPrompts.styleGuide(story.getWritingStyle()));
+        out.append("\n\n# The story, as its creator wrote it\n").append(story.getPremise());
+        // As ooc.ai sends the avatar: the name and the player's own details, word for word.
+        out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
+        if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
+        if (!blank(story.getAvatarProfile())) out.append("\nNotes: ").append(story.getAvatarProfile());
+        if (!blank(story.getAvatarPower())) out.append("\nSkill: ").append(story.getAvatarPower());
+        // As ooc.ai answered, fighting ability comes from the avatar's details. When they name none, say so plainly, or the
+        // narrator reads a confident personality as combat skill.
+        if (!mentionsFighting(story.getAvatarProfile())) {
+            out.append("\nFighting ability: none stated. Without the special skill they fight like an untrained ordinary person: "
+                    + "clumsy with weapons, slower than trained fighters, and easily outmatched by armed opponents.");
+        }
+        if (!blank(story.getWorldNotes())) out.append("\n\n# User note\n").append(story.getWorldNotes());
+        out.append("\n\n").append(memoryBlock(story.getId()));
+        // Story turns only: an out-of-character answer must never see the secret arc.
+        if (extra == null) {
+            String images = imageNotes(story);
+            if (images != null) out.append("\n\n").append(images);
+            String arc = arcNotes(story);
+            if (arc != null) out.append("\n\n").append(arc);
+        }
+        if (extra != null) out.append("\n\n").append(extra);
+        return out.toString();
+    }
+
+    /** The scene pictures this story still has unused, or null. */
+    private String imageNotes(DtStory story) {
+        List<StoryPresets.SceneImage> images = StoryPresets.find(story.getPreset()).map(Preset::images).orElse(List.of());
+        if (images.isEmpty()) return null;
+        String told = messages.findByStoryIdOrderBySeqAsc(story.getId()).stream()
+                .filter(m -> NARRATOR.equals(m.getRole())).map(DtStoryMessage::getContent).reduce("", String::concat);
+        List<String[]> unused = images.stream().filter(i -> !told.contains("[[image:" + i.key() + "]]"))
+                .map(i -> new String[]{i.key(), i.when()}).toList();
+        return unused.isEmpty() ? null : StoryPrompts.imageNotes(unused);
+    }
+
+    /** The hidden director's current beat for the narrator, or null when the arc is off or not planned yet. */
+    private String arcNotes(DtStory story) {
+        StoryExtras x = extrasOf(story);
+        ArcPlan arc = x.arc();
+        if (!x.hiddenArc() || arc == null || arc.beats() == null || arc.beats().isEmpty()) return null;
+        int at = Math.max(1, Math.min(arc.currentBeat() == null ? 1 : arc.currentBeat(), arc.beats().size()));
+        ArcBeat beat = arc.beats().get(at - 1);
+        // Names of people not met yet never reach the narrator or the board, so they can't turn up early or on someone else.
+        java.util.function.UnaryOperator<String> hide = text -> redactNames(text, arc.notYetMet());
+        return StoryPrompts.arcNotes(hide.apply(arc.secretTruth()), hide.apply(arc.antagonist()), List.of(), hide.apply(beat.when()),
+                hide.apply(beat.clueFirst()), hide.apply(beat.whatHappens()), hide.apply(beat.ifPlayer()), hide.apply(arc.offscreen()));
+    }
+
+    /** Replaces each name (and each part of it, such as "Vane" in "Baron Vane") with "someone not met yet". */
+    static String redactNames(String text, List<String> names) {
+        if (text == null || names == null) return text;
+        String out = text;
+        for (String name : names) {
+            if (blank(name)) continue;
+            String full = name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
+            out = out.replaceAll("(?i)\\b" + java.util.regex.Pattern.quote(full) + "\\b", "someone not met yet");
+            for (String part : full.split("\\s+")) {
+                // Single words long enough to be a name, not titles such as "the" or "of".
+                if (part.length() >= 3 && Character.isUpperCase(part.charAt(0)) && !TITLES.contains(part.toLowerCase(Locale.ROOT))) {
+                    out = out.replaceAll("\\b" + java.util.regex.Pattern.quote(part) + "\\b", "someone not met yet");
+                }
+            }
+        }
+        return out.replaceAll("(someone not met yet[\\s,]*){2,}", "someone not met yet ");
+    }
+
+    private static final Set<String> TITLES = Set.of("baron", "lord", "lady", "sir", "king", "queen", "duke", "captain", "guildmaster",
+            "master", "scholar", "the", "and", "brother", "sister", "father", "mother", "high", "priest", "count", "countess");
+
+    private static final java.util.regex.Pattern FIGHTING = java.util.regex.Pattern.compile(
+            "\\b(fight|fighter|fighting|combat|martial|sword|swords|swordsman|swordsmen|swordman|blade|warrior|soldier|knight|mercenary|assassin|"
+                    + "trained|training|veteran|brawler|archer|spear|spearman|duelist|boxer|kung|karate|military|army|hunter|killer)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private static boolean mentionsFighting(String details) {
+        return details != null && FIGHTING.matcher(details).find();
+    }
+
+    private String memoryBlock(Long storyId) {
+        List<DtStoryMemory> all = memories.findByStoryIdOrderBySeqAscIdAsc(storyId);
+        StringBuilder out = new StringBuilder("# Memories\n## Long-term");
+        List<DtStoryMemory> longTerm = all.stream().filter(m -> LONG.equals(m.getKind())).toList();
+        if (longTerm.isEmpty()) out.append("\n(None yet.)");
+        for (DtStoryMemory m : longTerm) {
+            out.append("\n- ").append(blank(m.getTitle()) ? "" : m.getTitle() + ": ").append(m.getEntry());
+        }
+        out.append("\n\n## Relationships");
+        List<DtStoryEntry> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP);
+        if (rels.isEmpty()) out.append("\n(None yet.)");
+        for (DtStoryEntry e : rels) out.append("\n- ").append(e.getName()).append(": ").append(e.getBody());
+        String goal = goalOf(storyId);
+        out.append("\n\n## Goal\n").append(goal == null ? "(None yet.)" : goal);
+        StoryExtras x = stories.findById(storyId).map(this::extrasOf).orElse(StoryExtras.empty());
+        out.append("\n\n## Status");
+        StatusFields s = x.status();
+        if (s == null) {
+            out.append("\n(Not recorded yet.)");
+        } else {
+            out.append("\nMoney: ").append(blank(s.money()) ? "none" : s.money())
+                    .append("\nItems: ").append(s.items() == null || s.items().isEmpty() ? "none" : String.join("; ", s.items()))
+                    .append("\nInjuries: ").append(s.injuries() == null || s.injuries().isEmpty() ? "none" : String.join("; ", s.injuries()))
+                    .append("\nRank: ").append(blank(s.rank()) ? "none" : s.rank());
+        }
+        if (x.contract() != null) {
+            Contract c = x.contract();
+            out.append("\n\n## Active contract\n").append(c.title()).append(" (").append(c.rank()).append(" rank, reward ")
+                    .append(c.reward()).append("). Client: ").append(c.client()).append(". ").append(c.details());
+        }
+        // The Temporary batch: the most recent stretch of the story, as ooc.ai's summary block.
+        List<DtStoryMemory> temporary = all.stream().filter(m -> TEMP.equals(m.getKind())).toList();
+        if (!temporary.isEmpty()) {
+            out.append("\n\n# Summary");
+            for (DtStoryMemory m : temporary) out.append("\n").append(blank(m.getTitle()) ? "" : m.getTitle() + ": ").append(m.getEntry());
+        }
+        return out.toString();
+    }
+
+    /** The last 20 messages, the player's prefixed with their character's name, as ooc.ai sends them. */
+    private List<Turn> history(DtStory story, List<DtStoryMessage> all) {
+        List<Turn> out = new ArrayList<>();
+        int chars = 0;
+        for (int i = all.size() - 1; i >= 0 && out.size() < HISTORY_MESSAGES; i--) {
+            DtStoryMessage m = all.get(i);
+            String text = PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : m.getContent();
+            chars += text.length();
+            if (chars > HISTORY_CHARS && !out.isEmpty()) break;
+            out.add(0, new Turn(PLAYER.equals(m.getRole()) ? "user" : "model", text));
+        }
+        return out;
+    }
+
+    /** Gemini wants the conversation to start with the user and alternate, so same-role neighbours are joined. */
+    private static List<Turn> merge(List<Turn> turns) {
+        List<Turn> out = new ArrayList<>();
+        if (!turns.isEmpty() && !"user".equals(turns.get(0).role())) out.add(new Turn("user", "(The story begins.)"));
+        for (Turn t : turns) {
+            if (!out.isEmpty() && out.get(out.size() - 1).role().equals(t.role())) {
+                Turn prev = out.remove(out.size() - 1);
+                out.add(new Turn(t.role(), prev.text() + "\n\n" + t.text()));
+            } else {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /** Three replies the player might send next. A failure here never fails the turn. */
+    private List<String> suggest(DtStory story, String scene) {
+        try {
+            // The avatar's details, as on ooc.ai, so the suggestions sound like the player's character.
+            // What they carry: the memory's "Next Steps" records their items, money and injuries; the scene shows anything newer.
+            String nextSteps = memories.findByStoryIdOrderBySeqAscIdAsc(story.getId()).stream()
+                    .filter(m -> TEMP.equals(m.getKind()) && "Next Steps".equalsIgnoreCase(m.getTitle()))
+                    .map(DtStoryMemory::getEntry).reduce((a, b) -> b).orElse(null);
+            // The status card is the surest record of what they carry; the scene shows anything newer.
+            StatusFields status = stories.findById(story.getId()).map(this::extrasOf).map(StoryExtras::status).orElse(null);
+            String carry = status == null || status.items() == null ? null
+                    : (status.items().isEmpty() ? "nothing but their clothes" : String.join("; ", status.items()));
+            String who = "## The player's character\nName: " + story.getAvatarName()
+                    + (blank(story.getAvatarProfile()) ? "" : "\nDetails: " + story.getAvatarProfile())
+                    + (carry != null ? "\nWhat they carry: " + carry + ", plus anything the latest scene shows them picking up."
+                    : "\nWhat they carry: only what the latest scene or the situation below shows them holding or owning; "
+                    + "otherwise nothing but their clothes.")
+                    + (nextSteps == null ? "" : "\nSituation: " + nextSteps);
+            Suggestions s = gemini.json(story.getAiModel(), "story-suggest", StoryPrompts.SUGGESTER, who + "\n\n## The latest scene\n" + scene, SUGGESTIONS_SCHEMA,
+                    Suggestions.class, SUGGEST_TOKENS);
+            if (s == null || s.suggestions() == null) return List.of();
+            return s.suggestions().stream().filter(x -> !blank(x)).map(String::trim).limit(3).toList();
+        } catch (RuntimeException e) {
+            log.warn("Suggestions skipped: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    // ----- The memory keeper, run after the reply -----
+
+    /**
+     * Runs the memory keeper after the reply. withSuggestions: the same request also writes the reply's suggestions, which
+     * suggestFor waits for and which are saved on the reply at seq.
+     */
+    private void keepMemoryLater(Long storyId, String input, String scene, int seq, boolean withSuggestions) {
+        CompletableFuture<List<String>> suggested = withSuggestions ? new CompletableFuture<>() : null;
+        if (suggested != null) pendingSuggestions.put(storyId, suggested);
+        CompletableFuture<Void> previous = keeping.getOrDefault(storyId, CompletableFuture.completedFuture(null));
+        CompletableFuture<Void> next = previous.handle((v, e) -> null).thenRunAsync(() -> {
+            usageTracker.start();
+            List<String> written = List.of();
+            try {
+                written = keepMemory(storyId, input, scene, seq, withSuggestions);
+                if (suggested != null) suggested.complete(written);
+                rollUp(storyId);
+                planArc(storyId, seq);
+            } catch (RuntimeException e) {
+                log.warn("Story {}: memory not updated: {}", storyId, e.getMessage());
+            } finally {
+                usageTracker.finish(null, null);
+                if (suggested != null) suggested.complete(written);
+            }
+        }, keeper);
+        keeping.put(storyId, next);
+    }
+
+    /** Waits for the memory keeper so a turn, edit or retry reads the memory it wrote. */
+    private void awaitMemory(Long storyId) {
+        CompletableFuture<Void> pending = keeping.get(storyId);
+        if (pending == null) return;
+        try {
+            pending.get(90, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.warn("Story {}: gave up waiting for the memory keeper: {}", storyId, e.getMessage());
+        }
+        keeping.remove(storyId, pending);
+    }
+
+    /** Updates the memory from the newest exchange. Returns the suggestions it wrote (withSuggestions), else an empty list. */
+    private List<String> keepMemory(Long storyId, String input, String scene, int seq, boolean withSuggestions) {
+        DtStory story = stories.findById(storyId).orElse(null);
+        if (story == null) return List.of();
+        String who = !withSuggestions ? "" : (blank(story.getAvatarProfile()) ? "" : "\nDetails: " + story.getAvatarProfile());
+        String user = memoryBlock(storyId) + "\n\n# The player's character\n" + story.getAvatarName() + who
+                + "\n\n# Newest exchange\n" + story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
+        MemoryUpdate update = withSuggestions ? keeperWithSuggestions(story, user)
+                : gemini.json(story.getAiModel(), "story-memory", StoryPrompts.MEMORY_KEEPER, user, MEMORY_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS);
+        if (update == null) return List.of();
+        List<String> suggested = update.suggestions() == null ? List.of()
+                : update.suggestions().stream().filter(x -> !blank(x)).map(String::trim).limit(3).toList();
+        tx.executeWithoutResult(status -> {
+            if (!suggested.isEmpty()) {
+                messages.findByStoryIdOrderBySeqAsc(storyId).stream()
+                        .filter(m -> m.getSeq() == seq && NARRATOR.equals(m.getRole()))
+                        .findFirst().ifPresent(m -> {
+                            m.setSuggestions(GameDefs.write(suggested));
+                            messages.save(m);
+                        });
+            }
+            DtStory current = stories.findById(storyId).orElse(null);
+            if (current == null) return;
+            List<TitledMemory> batch = update.newTemporary() == null ? List.of()
+                    : update.newTemporary().stream().filter(t -> t != null && !blank(t.summary())).toList();
+            // As on ooc.ai, a new batch only every few turns: at most one per 3 turns, unless time was skipped.
+            int lastBatchSeq = memories.findByStoryIdOrderBySeqAscIdAsc(storyId).stream()
+                    .filter(m -> TEMP.equals(m.getKind())).mapToInt(DtStoryMemory::getSeq).max().orElse(Integer.MIN_VALUE / 2);
+            boolean timeSkipped = "timeskip".equals(commandOf(input)) || "skip".equals(commandOf(input));
+            if (!batch.isEmpty() && (timeSkipped || seq - lastBatchSeq >= BATCH_MIN_GAP_SEQ)) {
+                // The old batch moves into Long-term word for word; its "Next Steps" is out of date, so it is replaced, not kept.
+                // If the new batch forgot its own "Next Steps", the old one stays: it holds the money, items and injuries.
+                boolean newNextSteps = batch.stream().anyMatch(t -> t.title() != null && "Next Steps".equalsIgnoreCase(t.title().trim()));
+                for (DtStoryMemory old : memories.findByStoryIdOrderBySeqAscIdAsc(storyId)) {
+                    if (!TEMP.equals(old.getKind())) continue;
+                    if ("Next Steps".equalsIgnoreCase(old.getTitle())) {
+                        if (!newNextSteps) {
+                            log.info("Story {}: the new memory batch has no Next Steps, keeping the previous one", storyId);
+                            continue;
+                        }
+                        // Hidden rather than deleted, so rewriting this turn can bring it back.
+                        old.setKind(REPLACED);
+                        memories.save(old);
+                        continue;
+                    }
+                    old.setKind(LONG);
+                    memories.save(old);
+                }
+                for (TitledMemory t : batch) {
+                    DtStoryMemory m = new DtStoryMemory();
+                    m.setStory(current);
+                    m.setSeq(seq);
+                    m.setKind(TEMP);
+                    m.setTitle(blank(t.title()) ? null : cut(t.title().trim(), 150));
+                    m.setEntry(t.summary().trim());
+                    memories.save(m);
+                }
+            }
+            if (update.relationships() != null) {
+                for (RelationshipUpdate r : update.relationships()) {
+                    if (r == null || blank(r.name()) || blank(r.line())) continue;
+                    if (!blank(r.formerly())) renameRelationship(current, r.formerly().trim(), cut(r.name().trim(), 150));
+                    saveRelationship(current, cut(r.name().trim(), 150), r.line().trim());
+                }
+            }
+            if (!blank(update.goal())) saveGoal(current, update.goal().trim());
+            // The status card, and a finished contract leaves the active slot and counts towards the total.
+            StoryExtras x = extrasOf(current);
+            StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
+            boolean finished = Boolean.TRUE.equals(update.contractDone()) && x.contract() != null;
+            if (finished) log.info("Story {}: contract \"{}\" finished", storyId, x.contract().title());
+            current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
+                    x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq())));
+            stories.save(current);
+        });
+        return suggested;
+    }
+
+    private static StatusFields cleanStatus(StatusFields s) {
+        List<String> items = s.items() == null ? List.of() : s.items().stream().filter(x -> !blank(x)).map(String::trim).toList();
+        List<String> injuries = s.injuries() == null ? List.of() : s.injuries().stream().filter(x -> !blank(x)).map(String::trim).toList();
+        String rank = blank(s.rank()) || "none".equalsIgnoreCase(s.rank().trim()) ? null : s.rank().trim();
+        return new StatusFields(blank(s.money()) ? "none" : s.money().trim(), items, injuries, rank);
+    }
+
+    /**
+     * The memory keeper and the suggester in one request. An unreadable or failed reply gets one more try, since losing it
+     * loses both the memory and the suggestions; a used-up quota doesn't, as another try would fail the same way.
+     */
+    private MemoryUpdate keeperWithSuggestions(DtStory story, String user) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return gemini.json(story.getAiModel(), "story-keeper", StoryPrompts.KEEPER_WITH_SUGGESTIONS, user,
+                        MEMORY_WITH_SUGGESTIONS_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS + SUGGEST_TOKENS);
+            } catch (BusinessException e) {
+                if (attempt >= 2 || e.getStatus() == HttpStatus.TOO_MANY_REQUESTS) throw e;
+                log.warn("Story {}: memory and suggestions failed, trying once more: {}", story.getId(), e.getMessage());
+            }
+        }
+    }
+
+    // ----- The hidden director -----
+
+    /** The first arc is planned once the story has had a few turns; after that it is reviewed about every 15 turns. */
+    private static final int ARC_FIRST_SEQ = 7;
+    private static final int ARC_EVERY_SEQ = 30;
+    private static final int DIRECTOR_TOKENS = 3000;
+
+    /** Plans the first arc, or reviews the current one, when the hidden arc is on and one is due. A failure never matters. */
+    private void planArc(Long storyId, int seq) {
+        DtStory story = stories.findById(storyId).orElse(null);
+        if (story == null) return;
+        StoryExtras x = extrasOf(story);
+        if (!x.hiddenArc()) return;
+        boolean due = x.arc() == null ? seq >= ARC_FIRST_SEQ : seq - (x.arcSeq() == null ? 0 : x.arcSeq()) >= ARC_EVERY_SEQ;
+        if (!due) return;
+        try {
+            StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(story.getPremise())
+                    .append("\n\n# The player's character\n").append(story.getAvatarName())
+                    .append(blank(story.getAvatarProfile()) ? "" : ": " + story.getAvatarProfile())
+                    .append("\n\n").append(memoryBlock(storyId))
+                    .append("\n\n# Latest scenes\n").append(recentText(story, 8));
+            if (x.arc() != null) {
+                user.append("\n\n# Current secret arc (planned ").append((seq - (x.arcSeq() == null ? 0 : x.arcSeq())) / 2)
+                        .append(" turns ago)\n").append(GameDefs.write(x.arc()))
+                        .append("\n\nDecide: keep, advance or replace it, and return the whole arc.");
+            } else {
+                user.append("\n\nThere is no arc yet. Plan one (action \"new\").");
+            }
+            ArcPlan plan = gemini.json(story.getAiModel(), "story-director", StoryPrompts.DIRECTOR, user.toString(), ARC_SCHEMA,
+                    ArcPlan.class, DIRECTOR_TOKENS);
+            if (plan == null || plan.beats() == null || plan.beats().isEmpty()) return;
+            tx.executeWithoutResult(status -> stories.findById(storyId).ifPresent(s -> {
+                StoryExtras now = extrasOf(s);
+                s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
+                        now.hiddenArc(), plan, seq)));
+                stories.save(s);
+            }));
+            log.info("Story {}: hidden arc {} at seq {}: \"{}\", beat {}", storyId, plan.action(), seq, plan.title(), plan.currentBeat());
+        } catch (RuntimeException e) {
+            log.warn("Story {}: hidden arc not planned: {}", storyId, e.getMessage());
+        }
+    }
+
+    /** The last few messages as plain text, the player's prefixed with their character's name. */
+    private String recentText(DtStory story, int count) {
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(story.getId());
+        return all.subList(Math.max(0, all.size() - count), all.size()).stream()
+                .map(m -> (PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " : "Narrator: ") + m.getContent())
+                .reduce((a, b) -> a + "\n\n" + b).orElse("");
+    }
+
+    // ----- The guild board -----
+
+    private static final int BOARD_TOKENS = 1500;
+
+    /**
+     * /board: the guild's contracts, written from the story in one request. Shown as a panel; no narrator reply, no memory
+     * change, and the player's last suggestions stay.
+     */
+    private StoryTurn boardTurn(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta,
+                                List<DtStoryMessage> all, int playerSeq, String snapshot) {
+        StoryExtras x = extrasOf(story);
+        StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(story.getPremise())
+                .append("\n\n# The player's character\n").append(story.getAvatarName())
+                .append("\n\n").append(memoryBlock(story.getId()))
+                .append("\n\n# Latest scenes\n").append(recentText(story, 6));
+        String arc = arcNotes(story);
+        if (arc != null) user.append("\n\n").append(arc);
+        Board board = gemini.json(story.getAiModel(), "story-board", StoryPrompts.BOARD, user.toString(), BOARD_SCHEMA, Board.class, BOARD_TOKENS);
+        if (board == null) throw unavailableBoard();
+        List<Contract> numbered = new ArrayList<>();
+        if (board.available() && board.contracts() != null) {
+            for (Contract c : board.contracts()) {
+                if (c == null || blank(c.title())) continue;
+                numbered.add(new Contract(numbered.size() + 1, c.title().trim(), c.rank(), c.reward(), c.danger(), c.client(), c.details()));
+                if (numbered.size() == 5) break;
+            }
+        }
+        Board shown = new Board(board.available() && !numbered.isEmpty(), board.place(), board.reason(), numbered);
+        String text = boardPanel(shown);
+        onDelta.accept(text);
+        List<String> suggested = latestSuggestions(all);
+        DtStoryMessage[] saved = new DtStoryMessage[2];
+        tx.executeWithoutResult(status -> {
+            DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, STORY, input);
+            player.setStateBefore(snapshot);
+            saved[0] = messages.save(player);
+            saved[1] = messages.save(narratorMessage(story, playerSeq + 1, STORY, text, suggested));
+            stories.findById(story.getId()).ifPresent(s -> {
+                StoryExtras now = extrasOf(s);
+                s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), shown, playerSeq + 1,
+                        now.hiddenArc(), now.arc(), now.arcSeq())));
+                stories.save(s);
+            });
+        });
+        return new StoryTurn(List.of(toMessage(saved[0]), toMessage(saved[1])), suggested);
+    }
+
+    private static String boardPanel(Board board) {
+        StringBuilder out = new StringBuilder(BAR).append("\nGUILD BOARD").append(blank(board.place()) ? "" : " — " + board.place().trim());
+        if (!board.available()) {
+            out.append("\n\n").append(blank(board.reason()) ? "There is no guild board here." : board.reason().trim());
+        } else {
+            for (Contract c : board.contracts()) {
+                out.append("\n\n").append(c.number()).append(". **").append(c.title()).append("**")
+                        .append("\nRank: ").append(c.rank()).append(" · Reward: ").append(c.reward()).append(" · Danger: ").append(c.danger())
+                        .append("\nClient: ").append(c.client())
+                        .append("\n").append(c.details());
+            }
+            out.append("\n\nType /take and a number to take a contract, such as /take 2.");
+        }
+        return out.append("\n").append(BAR).toString();
+    }
+
+    /** /take N: makes that contract from the last board active and sets the goal. */
+    private Contract takeContract(DtStory story, String arg) {
+        StoryExtras x = extrasOf(story);
+        if (x.board() == null || !x.board().available() || x.board().contracts() == null || x.board().contracts().isEmpty()) {
+            throw bad("Open the guild board first with /board, then take a contract with /take and its number.");
+        }
+        int n;
+        try {
+            n = Integer.parseInt(arg.replaceAll("[^0-9]", ""));
+        } catch (NumberFormatException e) {
+            throw bad("Add the contract's number, such as /take 2.");
+        }
+        Contract chosen = x.board().contracts().stream().filter(c -> c.number() != null && c.number() == n).findFirst()
+                .orElseThrow(() -> bad("The board has no contract " + n + "."));
+        tx.executeWithoutResult(status -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras now = extrasOf(s);
+            s.setExtras(GameDefs.write(new StoryExtras(now.status(), chosen, now.contractsDone(), now.board(), now.boardSeq(),
+                    now.hiddenArc(), now.arc(), now.arcSeq())));
+            stories.save(s);
+            saveGoal(s, "Complete the guild contract \"" + chosen.title() + "\" for " + chosen.client() + ".");
+        }));
+        // The narrator reads the extras from this entity too.
+        story.setExtras(stories.findById(story.getId()).map(DtStory::getExtras).orElse(story.getExtras()));
+        return chosen;
+    }
+
+    private static BusinessException unavailableBoard() {
+        return new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "The guild board couldn't be written. Try again.");
+    }
+
+    // ----- Extras: read and write -----
+
+    private StoryExtras extrasOf(DtStory story) {
+        if (story == null || blank(story.getExtras())) return StoryExtras.empty();
+        try {
+            StoryExtras x = GameDefs.read(story.getExtras(), StoryExtras.class);
+            return x == null ? StoryExtras.empty() : x;
+        } catch (RuntimeException e) {
+            log.warn("Story {}: unreadable extras, starting fresh: {}", story.getId(), e.getMessage());
+            return StoryExtras.empty();
+        }
+    }
+
+    private static StoryStatus statusView(StoryExtras x) {
+        StatusFields s = x.status();
+        return new StoryStatus(s == null ? null : s.money(), s == null || s.items() == null ? List.of() : s.items(),
+                s == null || s.injuries() == null ? List.of() : s.injuries(), s == null ? null : s.rank(), x.contract(), x.contractsDone());
+    }
+
+    /** The scene pictures a story can show: tag key → picture URL. */
+    private static Map<String, String> imagesOf(DtStory story) {
+        Map<String, String> out = new LinkedHashMap<>();
+        StoryPresets.find(story.getPreset()).ifPresent(p -> p.images()
+                .forEach(i -> out.put(i.key(), "/story-images/" + p.key() + "/" + i.file())));
+        return out;
+    }
+
+    /** Long stories: the oldest long-term memories are merged into a few day-level summaries. */
+    private void rollUp(Long storyId) {
+        List<DtStoryMemory> longTerm = memories.findByStoryIdOrderBySeqAscIdAsc(storyId).stream().filter(m -> LONG.equals(m.getKind())).toList();
+        if (longTerm.size() <= LONG_TERM_ROLL_UP_AT) return;
+        List<DtStoryMemory> oldest = longTerm.subList(0, LONG_TERM_ROLL_UP_BATCH);
+        StringBuilder text = new StringBuilder("Merge these story memories, in order, into 3 to 5 memories, one per day or stretch of the story. "
+                + "Title each with the day and time of day (such as \"DAY 3 Dawn\") and write 4 sentences each.\n");
+        for (DtStoryMemory m : oldest) text.append("\n- ").append(blank(m.getTitle()) ? "" : m.getTitle() + ": ").append(m.getEntry());
+        MergedMemories merged = gemini.json(stories.findById(storyId).map(DtStory::getAiModel).orElse(null), "story-memory-merge", "You condense the memory of an interactive story.", text.toString(),
+                MERGE_SCHEMA, MergedMemories.class, KEEPER_TOKENS);
+        if (merged == null || merged.memories() == null || merged.memories().isEmpty()) return;
+        List<Long> ids = oldest.stream().map(DtStoryMemory::getId).toList();
+        int lastSeq = oldest.get(oldest.size() - 1).getSeq();
+        tx.executeWithoutResult(status -> {
+            DtStory story = stories.findById(storyId).orElse(null);
+            if (story == null) return;
+            memories.deleteAllById(ids);
+            for (MergedMemory mm : merged.memories()) {
+                if (mm == null || blank(mm.summary())) continue;
+                DtStoryMemory m = new DtStoryMemory();
+                m.setStory(story);
+                m.setSeq(lastSeq);
+                m.setKind(LONG);
+                m.setTitle(blank(mm.title()) ? null : cut(mm.title().trim(), 150));
+                m.setEntry(mm.summary().trim());
+                memories.save(m);
+            }
+        });
+        log.info("Story {}: rolled {} long-term memories into {}", storyId, ids.size(), merged.memories().size());
+    }
+
+    // ----- Memory storage -----
+
+    /**
+     * Adds or updates one relationship. The role in brackets doesn't matter, and neither does learning more of a name: "Yuki
+     * (Healer)" and "Yuki Minase (Healer)" are the same person, and the entry keeps the fuller name.
+     */
+    private void saveRelationship(DtStory story, String name, String line) {
+        String key = baseName(name);
+        List<DtStoryEntry> all = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP);
+        DtStoryEntry e = all.stream().filter(x -> baseName(x.getName()).equalsIgnoreCase(key)).findFirst()
+                .or(() -> all.stream().filter(x -> sameCharacter(baseName(x.getName()), key)).findFirst())
+                .orElseGet(() -> {
+                    DtStoryEntry n = new DtStoryEntry();
+                    n.setStory(story);
+                    n.setKind(RELATIONSHIP);
+                    n.setStatus("active");
+                    return n;
+                });
+        String old = e.getName() == null ? null : baseName(e.getName());
+        e.setName(old != null && old.length() > key.length() ? old + roleOf(name, e.getName()) : name);
+        e.setBody(line);
+        e.setKnown(line);
+        entries.save(e);
+    }
+
+    /**
+     * Someone listed by a description before their name was known ("Spear Woman (Leader)") is now named ("Kaede Shirogane"). The
+     * old entry takes the new name, so saveRelationship updates it instead of adding a second one. If the named person already
+     * has an entry too, the described one is the duplicate and goes.
+     */
+    private void renameRelationship(DtStory story, String formerly, String name) {
+        String from = baseName(formerly);
+        String to = baseName(name);
+        if (from.isEmpty() || from.equalsIgnoreCase(to)) return;
+        List<DtStoryEntry> all = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP);
+        DtStoryEntry described = all.stream().filter(x -> baseName(x.getName()).equalsIgnoreCase(from)).findFirst().orElse(null);
+        if (described == null) return;
+        boolean namedExists = all.stream().anyMatch(x -> x != described
+                && (baseName(x.getName()).equalsIgnoreCase(to) || sameCharacter(baseName(x.getName()), to)));
+        log.info("Story {}: relationship \"{}\" is now \"{}\"{}", story.getId(), described.getName(), name,
+                namedExists ? " (already listed, removing the duplicate)" : "");
+        if (namedExists) {
+            entries.delete(described);
+        } else {
+            described.setName(name);
+            entries.save(described);
+        }
+        entries.flush();
+    }
+
+    /** "Yuki Minase (Healer)" → "Yuki Minase". */
+    private static String baseName(String name) {
+        return name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
+    }
+
+    /** The " (Role)" part of name, or of fallback when name has none. */
+    private static String roleOf(String name, String fallback) {
+        String role = name.length() > baseName(name).length() ? name.substring(baseName(name).length()) : "";
+        if (role.isBlank() && fallback != null) role = fallback.substring(baseName(fallback).length());
+        return role.isBlank() ? "" : " " + role.trim();
+    }
+
+    /** One name is the other with more words, such as "Yuki" and "Yuki Minase", or "Ren" and "Captain Ren". */
+    private static boolean sameCharacter(String a, String b) {
+        List<String> x = List.of(a.toLowerCase(Locale.ROOT).split("\\s+"));
+        List<String> y = List.of(b.toLowerCase(Locale.ROOT).split("\\s+"));
+        if (x.isEmpty() || y.isEmpty() || x.get(0).isEmpty() || y.get(0).isEmpty()) return false;
+        return x.size() <= y.size() ? y.containsAll(x) : x.containsAll(y);
+    }
+
+    private void saveGoal(DtStory story, String goal) {
+        DtStoryEntry e = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), GOAL).stream().findFirst().orElseGet(() -> {
+            DtStoryEntry n = new DtStoryEntry();
+            n.setStory(story);
+            n.setKind(GOAL);
+            n.setName("Goal");
+            n.setStatus("active");
+            return n;
+        });
+        e.setBody(goal);
+        e.setKnown(goal);
+        entries.save(e);
+    }
+
+    private String goalOf(Long storyId) {
+        return entries.findByStoryIdAndKindOrderByIdAsc(storyId, GOAL).stream().map(DtStoryEntry::getBody).findFirst().orElse(null);
+    }
+
+    private MemorySnapshot snapshot(Long storyId) {
+        List<Long> temporaryIds = memories.findByStoryIdOrderBySeqAscIdAsc(storyId).stream()
+                .filter(m -> TEMP.equals(m.getKind())).map(DtStoryMemory::getId).toList();
+        List<RelationshipSnap> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP).stream()
+                .map(e -> new RelationshipSnap(e.getName(), e.getBody())).toList();
+        return new MemorySnapshot(temporaryIds, rels, goalOf(storyId), stories.findById(storyId).map(DtStory::getExtras).orElse(null));
+    }
+
+    /** Puts the Temporary batch, relationships and goal back the way they were before a turn. */
+    private void restore(DtStory story, MemorySnapshot snap) {
+        if (snap == null) return;
+        Long storyId = story.getId();
+        List<Long> keep = snap.temporaryIds() == null ? List.of() : snap.temporaryIds();
+        for (DtStoryMemory m : memories.findByStoryIdOrderBySeqAscIdAsc(storyId)) {
+            boolean wasTemporary = keep.contains(m.getId());
+            if (wasTemporary && !TEMP.equals(m.getKind())) {
+                m.setKind(TEMP);
+                memories.save(m);
+            } else if (!wasTemporary && TEMP.equals(m.getKind())) {
+                memories.delete(m);
+            }
+        }
+        entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP).forEach(entries::delete);
+        entries.flush();
+        if (snap.relationships() != null) for (RelationshipSnap r : snap.relationships()) saveRelationship(story, r.name(), r.line());
+        entries.findByStoryIdAndKindOrderByIdAsc(storyId, GOAL).forEach(entries::delete);
+        entries.flush();
+        if (snap.goal() != null) saveGoal(story, snap.goal());
+        if (snap.extras() != null) {
+            // Everything goes back except the player's own switch for the hidden arc.
+            DtStory current = stories.findById(storyId).orElse(story);
+            boolean hiddenArc = extrasOf(current).hiddenArc();
+            StoryExtras read = GameDefs.read(snap.extras(), StoryExtras.class);
+            StoryExtras was = read == null ? StoryExtras.empty() : read;
+            String restored = GameDefs.write(new StoryExtras(was.status(), was.contract(), was.contractsDone(), was.board(), was.boardSeq(),
+                    hiddenArc, was.arc(), was.arcSeq()));
+            current.setExtras(restored);
+            stories.save(current);
+            story.setExtras(restored);
+        }
+    }
+
+    private StoryRecords recordsView(Long storyId) {
+        List<DtStoryMemory> all = memories.findByStoryIdOrderBySeqAscIdAsc(storyId);
+        List<MemoryItem> longTerm = new ArrayList<>(all.stream().filter(m -> LONG.equals(m.getKind()))
+                .map(m -> new MemoryItem(m.getId(), m.getSeq(), m.getTitle(), m.getEntry())).toList());
+        // Newest first, as ooc.ai lists them.
+        java.util.Collections.reverse(longTerm);
+        List<MemoryItem> temporary = all.stream().filter(m -> TEMP.equals(m.getKind()))
+                .map(m -> new MemoryItem(m.getId(), m.getSeq(), m.getTitle(), m.getEntry())).toList();
+        List<RelationshipItem> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP).stream()
+                .map(e -> new RelationshipItem(e.getId(), e.getName(), e.getBody())).toList();
+        return new StoryRecords(longTerm, temporary, rels, goalOf(storyId));
+    }
+
+    // ----- JSON schemas for Gemini -----
+
+    private static final Map<String, Object> SUGGESTIONS_SCHEMA = obj(Map.of(
+            "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("suggestions"));
+
+    private static final Map<String, Object> MEMORY_SCHEMA_PROPERTIES = ordered(
+            "newTemporary", Map.of("type", "array", "items", obj(ordered(
+                    "title", Map.of("type", "string"),
+                    "summary", Map.of("type", "string")), List.of("title", "summary"))),
+            "relationships", Map.of("type", "array", "items", obj(ordered(
+                    "name", Map.of("type", "string"),
+                    "line", Map.of("type", "string"),
+                    "formerly", Map.of("type", "string")), List.of("name", "line"))),
+            "goal", Map.of("type", "string"),
+            "status", obj(ordered(
+                    "money", Map.of("type", "string"),
+                    "items", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "injuries", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "rank", Map.of("type", "string")), List.of("money", "items", "injuries", "rank")),
+            "contractDone", Map.of("type", "boolean"));
+
+    private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
+            List.of("newTemporary", "relationships", "goal", "status", "contractDone"));
+
+    /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */
+    private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA = obj(ordered(
+            "newTemporary", MEMORY_SCHEMA_PROPERTIES.get("newTemporary"),
+            "relationships", MEMORY_SCHEMA_PROPERTIES.get("relationships"),
+            "goal", MEMORY_SCHEMA_PROPERTIES.get("goal"),
+            "status", MEMORY_SCHEMA_PROPERTIES.get("status"),
+            "contractDone", MEMORY_SCHEMA_PROPERTIES.get("contractDone"),
+            "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
+            List.of("newTemporary", "relationships", "goal", "status", "contractDone", "suggestions"));
+
+    private static final Map<String, Object> STRING = Map.of("type", "string");
+
+    private static final Map<String, Object> ARC_SCHEMA = obj(ordered(
+            "action", Map.of("type", "string", "enum", List.of("new", "keep", "advance", "replace")),
+            "title", STRING,
+            "secretTruth", STRING,
+            "antagonist", STRING,
+            "notYetMet", Map.of("type", "array", "items", STRING),
+            "beats", Map.of("type", "array", "items", obj(ordered(
+                    "when", STRING, "clueFirst", STRING, "whatHappens", STRING, "ifPlayer", STRING),
+                    List.of("when", "clueFirst", "whatHappens", "ifPlayer"))),
+            "currentBeat", Map.of("type", "integer"),
+            "twist", STRING,
+            "offscreen", STRING),
+            List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen"));
+
+    private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
+            "available", Map.of("type", "boolean"),
+            "place", STRING,
+            "reason", STRING,
+            "contracts", Map.of("type", "array", "items", obj(ordered(
+                    "title", STRING, "rank", STRING, "reward", STRING, "danger", STRING, "client", STRING, "details", STRING),
+                    List.of("title", "rank", "reward", "danger", "client", "details")))),
+            List.of("available", "place", "reason", "contracts"));
+
+    private static final Map<String, Object> MERGE_SCHEMA = obj(Map.of(
+            "memories", Map.of("type", "array", "items", obj(ordered(
+                    "title", Map.of("type", "string"),
+                    "summary", Map.of("type", "string")), List.of("title", "summary")))), List.of("memories"));
+
+    private static Map<String, Object> obj(Map<String, Object> properties, List<String> required) {
+        return Map.of("type", "object", "properties", properties, "required", required);
+    }
+
+    private static Map<String, Object> ordered(Object... keyValues) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) out.put((String) keyValues[i], keyValues[i + 1]);
+        return out;
+    }
+
+    // ----- Helpers -----
+
+    private DtStoryMessage narratorMessage(DtStory story, int seq, String kind, String text, List<String> suggestions) {
+        DtStoryMessage reply = newMessage(story, seq, NARRATOR, kind, text);
+        reply.setSuggestions(GameDefs.write(suggestions));
+        return reply;
+    }
+
+    private static DtStoryMessage newMessage(DtStory story, int seq, String role, String kind, String content) {
+        DtStoryMessage m = new DtStoryMessage();
+        m.setStory(story);
+        m.setSeq(seq);
+        m.setRole(role);
+        m.setKind(kind);
+        m.setContent(content);
+        return m;
+    }
+
+    private static StoryMessage toMessage(DtStoryMessage m) {
+        return new StoryMessage(m.getId(), m.getSeq(), m.getRole(), m.getKind(), m.getContent(), m.isCutOff(), DateTimeHelper.toCurrentTimeZone(m.getCreatedAt()));
+    }
+
+    private static List<String> latestSuggestions(List<DtStoryMessage> all) {
+        for (int i = all.size() - 1; i >= 0; i--) {
+            if (NARRATOR.equals(all.get(i).getRole())) return readSuggestions(all.get(i));
+        }
+        return List.of();
+    }
+
+    private static List<String> readSuggestions(DtStoryMessage m) {
+        if (blank(m.getSuggestions())) return List.of();
+        String[] read = GameDefs.read(m.getSuggestions(), String[].class);
+        return read == null ? List.of() : List.of(read);
+    }
+
+    private static int nextSeq(List<DtStoryMessage> all) {
+        return all.isEmpty() ? 1 : all.get(all.size() - 1).getSeq() + 1;
+    }
+
+    private StorySettings settingsOf(DtStory story) {
+        return new StorySettings(story.getWritingStyle(), StoryPrompts.normalLength(story.getReplyLength()), story.getWorldNotes(),
+                gemini.normalModel(story.getAiModel()), GeminiClient.MODELS.entrySet().stream().map(e -> new ModelOption(e.getKey(), e.getValue())).toList(),
+                extrasOf(story).hiddenArc());
+    }
+
+    private DtStory load(Long storyId) {
+        if (storyId == null) throw bad("Which story is this for?");
+        return stories.findById(storyId).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That story doesn't exist."));
+    }
+
+    private void lock(Long storyId) {
+        if (!busy.add(storyId)) throw new BusinessException(HttpStatus.CONFLICT, "The narrator is still writing. Wait for the reply first.");
+    }
+
+    private void deleteAll(Long storyId) {
+        entries.deleteByStoryId(storyId);
+        memories.deleteByStoryId(storyId);
+        characters.deleteByStoryId(storyId);
+        messages.deleteByStoryId(storyId);
+        stories.deleteById(storyId);
+    }
+
+    private static DtStoryMemory owned(DtStoryMemory m, Long storyId) {
+        if (m == null || !m.getStory().getId().equals(storyId)) throw notFound();
+        return m;
+    }
+
+    private static Long idOf(RecordEditRequest request) {
+        if (request.id() == null) throw bad("Which one?");
+        return request.id();
+    }
+
+    private static BusinessException notFound() {
+        return new BusinessException(HttpStatus.NOT_FOUND, "That memory doesn't exist.");
+    }
+
+    private static String required(String value, String missing, int max, String what) {
+        String v = value == null ? "" : value.trim();
+        if (v.isEmpty()) throw bad(missing);
+        if (v.length() > max) throw bad(what + " must be " + max + " characters or fewer.");
+        return v;
+    }
+
+    private static String optional(String value, int max, String what) {
+        String v = value == null ? "" : value.trim();
+        if (v.length() > max) throw bad(what + " must be " + max + " characters or fewer.");
+        return v.isEmpty() ? null : v;
+    }
+
+    private static String choice(String value, List<String> allowed, String fallback, String what) {
+        if (blank(value)) return fallback;
+        String v = value.trim().toLowerCase(Locale.ROOT);
+        if (!allowed.contains(v)) throw bad("Unknown " + what + ". Choose one of: " + String.join(", ", allowed) + ".");
+        return v;
+    }
+
+    private static BusinessException bad(String message) {
+        return new BusinessException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private static String cut(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.isBlank();
+    }
+}

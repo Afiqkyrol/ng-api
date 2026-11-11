@@ -1,0 +1,220 @@
+package com.cerouno.mythrift.games.ng.controller;
+
+import com.cerouno.mythrift.core.constant.AppConstants;
+import com.cerouno.mythrift.core.dto.custom.RequestDto;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarIdRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CreateStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.NewPlayRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.UseAvatarRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.RecordEditRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.SettingsRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.SendStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryTurn;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StreamStoryRequest;
+import com.cerouno.mythrift.games.ng.engine.GameDefs;
+import com.cerouno.mythrift.games.ng.engine.GeminiClient;
+import com.cerouno.mythrift.core.exception.BusinessException;
+import com.cerouno.mythrift.games.ng.service.StoryService;
+import com.cerouno.mythrift.core.utility.ResponseBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/** Free story mode. No login, like the game. */
+@RestController
+@RequestMapping("/story")
+public class StoryController {
+
+    private static final Logger log = LoggerFactory.getLogger(StoryController.class);
+
+    private final StoryService storyService;
+
+    public StoryController(StoryService storyService) {
+        this.storyService = storyService;
+    }
+
+    @GetMapping("/presets")
+    public ResponseEntity<?> presets() {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.presets());
+    }
+
+    @GetMapping("/preset")
+    public ResponseEntity<?> preset(@RequestParam String key) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.preset(key));
+    }
+
+    @PostMapping("/new-play")
+    public ResponseEntity<?> newPlay(@RequestBody RequestDto<NewPlayRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.newPlay(GameController.bodyOf(request)));
+    }
+
+    @GetMapping("/avatars")
+    public ResponseEntity<?> avatars() {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.avatars());
+    }
+
+    @PostMapping("/avatars/save")
+    public ResponseEntity<?> saveAvatar(@RequestBody RequestDto<AvatarSaveRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.saveAvatar(GameController.bodyOf(request)));
+    }
+
+    @PostMapping("/avatars/delete")
+    public ResponseEntity<?> deleteAvatar(@RequestBody RequestDto<AvatarIdRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.deleteAvatar(GameController.bodyOf(request).avatarId()));
+    }
+
+    @PostMapping("/avatars/select")
+    public ResponseEntity<?> selectAvatar(@RequestBody RequestDto<AvatarIdRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.selectAvatar(GameController.bodyOf(request).avatarId()));
+    }
+
+    @PostMapping("/use-avatar")
+    public ResponseEntity<?> useAvatar(@RequestBody RequestDto<UseAvatarRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.useAvatar(GameController.bodyOf(request)));
+    }
+
+    @GetMapping("/list")
+    public ResponseEntity<?> list() {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.list());
+    }
+
+    @GetMapping("/view")
+    public ResponseEntity<?> view(@RequestParam Long storyId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.view(storyId));
+    }
+
+    @PostMapping("/create")
+    public ResponseEntity<?> create(@RequestBody RequestDto<CreateStoryRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.create(GameController.bodyOf(request)));
+    }
+
+    @PostMapping("/send")
+    public ResponseEntity<?> send(@RequestBody RequestDto<SendStoryRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.send(GameController.bodyOf(request)));
+    }
+
+    /**
+     * A turn streamed as it is written, as on ooc.ai: newline-delimited JSON events. {"type":"delta","text":...} for each piece of
+     * the reply, then {"type":"done","turn":...} with the saved messages, then {"type":"suggestions","suggestions":[...]} once they
+     * are written, or {"type":"error","message":...}. {"type":"notice","message":...} says the story's model is out of quota
+     * and the other one is writing.
+     * mode is send, retry or continue.
+     */
+    @PostMapping(value = "/stream", produces = "application/x-ndjson")
+    public void stream(@RequestBody RequestDto<StreamStoryRequest> request, HttpServletResponse response) {
+        StreamStoryRequest body = GameController.bodyOf(request);
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setContentType("application/x-ndjson");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setHeader("Cache-Control", "no-cache");
+        Events events = new Events(response);
+        try {
+            String mode = body.mode() == null ? "send" : body.mode();
+            // A notice says the reply moved to the other model because this one ran out of free quota.
+            Consumer<String> delta = text -> events.send(GeminiClient.RESET.equals(text)
+                    ? Map.of("type", "reset")
+                    : text.startsWith(GeminiClient.NOTICE)
+                    ? Map.of("type", "notice", "message", text.substring(GeminiClient.NOTICE.length()))
+                    : Map.of("type", "delta", "text", text));
+            StoryTurn turn = switch (mode) {
+                case "retry" -> storyService.retry(body.storyId(), delta);
+                case "continue" -> storyService.continueReply(body.storyId(), delta);
+                default -> storyService.send(new SendStoryRequest(body.storyId(), body.input()), delta);
+            };
+            events.send(Map.of("type", "done", "turn", turn));
+            // The player can type as soon as the reply is saved; the suggestions follow a few seconds later.
+            if (turn.suggestions().isEmpty()) {
+                events.send(Map.of("type", "suggestions", "suggestions", storyService.suggestFor(body.storyId())));
+            }
+        } catch (BusinessException e) {
+            events.send(Map.of("type", "error", "status", e.getStatus().value(), "message", e.getMessage()));
+        } catch (RuntimeException e) {
+            log.warn("Story stream failed", e);
+            events.send(Map.of("type", "error", "status", 500, "message", "Something went wrong. Try again."));
+        }
+    }
+
+    /**
+     * Writes one JSON line and pushes it to the client at once. If the player has left, writing stops quietly so the turn still
+     * finishes and saves.
+     */
+    private static final class Events {
+        private final HttpServletResponse response;
+        private boolean closed;
+
+        Events(HttpServletResponse response) {
+            this.response = response;
+        }
+
+        void send(Object value) {
+            if (closed) return;
+            try {
+                response.getOutputStream().write((GameDefs.write(value) + "\n").getBytes(StandardCharsets.UTF_8));
+                response.flushBuffer();
+            } catch (IOException e) {
+                closed = true;
+                log.info("Story stream closed by the client: {}", e.getMessage());
+            }
+        }
+    }
+
+    @PostMapping("/retry")
+    public ResponseEntity<?> retry(@RequestBody RequestDto<StoryIdRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.retry(GameController.bodyOf(request).storyId()));
+    }
+
+    /** Takes back the last turn and returns the story as it now stands. */
+    @PostMapping("/rewind")
+    public ResponseEntity<?> rewind(@RequestBody RequestDto<StoryIdRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.rewind(GameController.bodyOf(request).storyId()));
+    }
+
+    @PostMapping("/settings")
+    public ResponseEntity<?> settings(@RequestBody RequestDto<SettingsRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.settings(GameController.bodyOf(request)));
+    }
+
+    @GetMapping("/records")
+    public ResponseEntity<?> records(@RequestParam Long storyId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.records(storyId));
+    }
+
+    /** The status card, once the latest turn's memory is kept. */
+    @GetMapping("/status")
+    public ResponseEntity<?> status(@RequestParam Long storyId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.status(storyId));
+    }
+
+    /** "Branch from here": returns the new story. */
+    @PostMapping("/branch")
+    public ResponseEntity<?> branch(@RequestBody RequestDto<BranchRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.branch(GameController.bodyOf(request)));
+    }
+
+    @PostMapping("/records/edit")
+    public ResponseEntity<?> editRecord(@RequestBody RequestDto<RecordEditRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.editRecord(GameController.bodyOf(request)));
+    }
+
+    @PostMapping("/delete")
+    public ResponseEntity<?> delete(@RequestBody RequestDto<StoryIdRequest> request) {
+        storyService.delete(GameController.bodyOf(request).storyId());
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, null);
+    }
+}

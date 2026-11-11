@@ -4,6 +4,23 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 07:20:00
+
+**Task:** Reorganize the code and docs so more games can sit beside Novel Game (ng). Shared code goes in `core`, each game gets its own package. No behaviour changes.
+
+**Changes:**
+*   Root package renamed `com.cerouno.ng_api` → `com.cerouno.mythrift`; `NgApiApplication` → `MythriftApplication` (tests: `MythriftApplicationTests`). File paths in older log entries below use the old layout.
+*   `core/` (shared): `AuthController`; `AuthService`, `EmailService` and their impls; `DtUser`, `LtRole`, `LtGeneralStatus` with their DTOs, mappers and repositories; `RequestDto`, `ResponseDto`, `LoginDto`, `ChangePasswordDto`, `ResetPasswordDto`, `LookupDataDto`; `security/`, `exception/`, `utility/`, `constant/`.
+*   `games/ng/`: everything else (game mode, story mode, `engine/` including `GeminiClient` and `AiUsageTracker`, which depend on ng's tables and settings). `utility/dtoMapper` is now `mapper/`, as the naming guideline says. Tests moved to match.
+*   Unchanged: URLs, table names, migrations (applied ones can't be edited), config keys.
+*   `pom.xml`: artifact `template-springboot-api` → `mythrift-api`, so the jar is `target/mythrift-api-0.0.1-SNAPSHOT.jar`. `application.properties`: `spring.application.name=mythrift-api`.
+*   `deploy/README.md`: new jar name; build with `clean package`, because without `clean` a dev `application-dev.properties` left in `target/classes` was packed into the server jar.
+*   Docs: guidelines moved to `docs/guidelines/`; ng design docs to `docs/games/ng/`, `game_api.md` to `docs/games/ng/api.md` (header updated: sign-in is required, game mode uses Gemini). New `docs/README.md` (layout, game table, steps for adding a game). `file_naming_guidelines.md` rewritten for modules; example packages in the controller and service guidelines updated. `AGENT.md` points to the new paths (the missing `crm_context.md` reference removed).
+
+**Checked:** `clean test`: every unit test passes. `GameApiIntegrationTest` fails 339 of 351 the same way on the previous commit (401s since sign-in was added, plus one `45000` vs `35000`), so the reorganization didn't cause it. The server jar starts from `com.cerouno.mythrift.MythriftApplication` and leaves the dev settings out.
+
+---
+
 ## 2026-11-12 01:30:00
 
 - A person first listed in Relationships by a description ("Spear Woman (Leader)") is renamed when the story names them, instead of getting a second entry ("Kaede (Ashwind Company Leader)")

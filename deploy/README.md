@@ -23,8 +23,8 @@ Nothing here restarts or edits the other apps. nginx is **reloaded** (not restar
    ```
    Flyway creates the tables on the API's first start.
 3. **API folder (you, sudo):** `sudo mkdir -p /opt/mythrift-api && sudo chown afiq:afiq /opt/mythrift-api`
-4. **API jar (Claude or you):** built on the PC with `./mvnw -Pserver -DskipTests package` (leaves the dev settings out), then
-   `scp target/template-springboot-api-0.0.1-SNAPSHOT.jar afiq:/opt/mythrift-api/mythrift-api.jar`
+4. **API jar (Claude or you):** built on the PC with `./mvnw -Pserver -DskipTests clean package` (leaves the dev settings out; `clean` matters, or a dev file left in `target/` from a local run gets packed), then
+   `scp target/mythrift-api-0.0.1-SNAPSHOT.jar afiq:/opt/mythrift-api/mythrift-api.jar`
 5. **API service (you, sudo):** copy `deploy/mythrift-api.service` to the server's home folder, then
    ```bash
    sudo cp ~/mythrift-api.service /etc/systemd/system/ && sudo systemctl daemon-reload
