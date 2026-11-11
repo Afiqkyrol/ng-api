@@ -1090,6 +1090,7 @@ public class StoryServiceImpl implements StoryService {
             if (update.relationships() != null) {
                 for (RelationshipUpdate r : update.relationships()) {
                     if (r == null || blank(r.name()) || blank(r.line())) continue;
+                    if (!blank(r.formerly())) renameRelationship(current, r.formerly().trim(), cut(r.name().trim(), 150));
                     saveRelationship(current, cut(r.name().trim(), 150), r.line().trim());
                 }
             }
@@ -1356,6 +1357,31 @@ public class StoryServiceImpl implements StoryService {
         entries.save(e);
     }
 
+    /**
+     * Someone listed by a description before their name was known ("Spear Woman (Leader)") is now named ("Kaede Shirogane"). The
+     * old entry takes the new name, so saveRelationship updates it instead of adding a second one. If the named person already
+     * has an entry too, the described one is the duplicate and goes.
+     */
+    private void renameRelationship(DtStory story, String formerly, String name) {
+        String from = baseName(formerly);
+        String to = baseName(name);
+        if (from.isEmpty() || from.equalsIgnoreCase(to)) return;
+        List<DtStoryEntry> all = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP);
+        DtStoryEntry described = all.stream().filter(x -> baseName(x.getName()).equalsIgnoreCase(from)).findFirst().orElse(null);
+        if (described == null) return;
+        boolean namedExists = all.stream().anyMatch(x -> x != described
+                && (baseName(x.getName()).equalsIgnoreCase(to) || sameCharacter(baseName(x.getName()), to)));
+        log.info("Story {}: relationship \"{}\" is now \"{}\"{}", story.getId(), described.getName(), name,
+                namedExists ? " (already listed, removing the duplicate)" : "");
+        if (namedExists) {
+            entries.delete(described);
+        } else {
+            described.setName(name);
+            entries.save(described);
+        }
+        entries.flush();
+    }
+
     /** "Yuki Minase (Healer)" → "Yuki Minase". */
     private static String baseName(String name) {
         return name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
@@ -1460,7 +1486,8 @@ public class StoryServiceImpl implements StoryService {
                     "summary", Map.of("type", "string")), List.of("title", "summary"))),
             "relationships", Map.of("type", "array", "items", obj(ordered(
                     "name", Map.of("type", "string"),
-                    "line", Map.of("type", "string")), List.of("name", "line"))),
+                    "line", Map.of("type", "string"),
+                    "formerly", Map.of("type", "string")), List.of("name", "line"))),
             "goal", Map.of("type", "string"),
             "status", obj(ordered(
                     "money", Map.of("type", "string"),

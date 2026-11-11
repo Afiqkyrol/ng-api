@@ -164,7 +164,8 @@ public final class StoryDtos {
 
     // ----- The memory keeper's and suggester's JSON replies -----
 
-    public record RelationshipUpdate(String name, String line) {
+    /** formerly: the entry's old name when someone listed by a description ("Spear Woman (Leader)") is now named. */
+    public record RelationshipUpdate(String name, String line, String formerly) {
     }
 
     public record TitledMemory(String title, String summary) {

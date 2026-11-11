@@ -118,7 +118,10 @@ public final class StoryPrompts {
             exchange. For each: their full name as the story gave it, with a role in round brackets, such as "Oren Vale \
             (Blacksmith)", and one sentence on who they are and how they feel about the player's character now. To update \
             someone, use the name they already have under Relationships; if the story has since revealed more of their name, \
-            write the fuller name. When a character dies, update their entry to "Name (Deceased)" with how and when they \
+            write the fuller name. If someone is under Relationships by a description because their name wasn't known yet \
+            (such as "Spear Woman (Leader)") and the story has now named them, write their real name in name and the old \
+            entry's name exactly as listed in formerly, so the entry is renamed instead of the person appearing twice. \
+            Otherwise leave formerly out. When a character dies, update their entry to "Name (Deceased)" with how and when they \
             died and what they meant to the group, and never describe them as alive again.
             goal: the player's character's current main goal in one sentence. Change it only when it changed.
             status: the player's character right now, always filled in. Start from the current Status and change only what the \

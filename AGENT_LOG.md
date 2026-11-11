@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 01:30:00
+
+- A person first listed in Relationships by a description ("Spear Woman (Leader)") is renamed when the story names them, instead of getting a second entry ("Kaede (Ashwind Company Leader)")
+
+**Changes:**
+
+- `src/main/java/com/cerouno/ng_api/dto/custom/StoryDtos.java`: `RelationshipUpdate` has an optional `formerly`, the entry's old name.
+- `src/main/java/com/cerouno/ng_api/engine/StoryPrompts.java`: The memory keeper fills `formerly` when someone listed by a description is now named.
+- `src/main/java/com/cerouno/ng_api/service/implementation/StoryServiceImpl.java`: `formerly` added to the memory schema (optional). New `renameRelationship`: the described entry takes the new name; if the named person already has an entry, the described one is deleted as the duplicate. Logged.
+- `AGENT_LOG.md`: Appended log entry.
+
 ## 2026-11-11 22:30:00
 
 **Task:** Sign-in for the whole app, and deploy it as Mythrift at https://mythrift.cerouno.dev on the Contabo server, alongside the existing production apps, without disturbing them.
