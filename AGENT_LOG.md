@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 07:45:00
+
+**Task:** Fix `GameApiIntegrationTest`, which had failed 339 of 351 since sign-in was added.
+
+**Changes:**
+*   `src/test/java/com/cerouno/mythrift/games/ng/GameApiIntegrationTest.java`:
+    *   New `MockMvcBuilderCustomizer` bean signs every request with a token from `JwtSecurity`, as the UI does (the 338 401s).
+    *   `costsFollowTheListedPrices`: Sonnet 5.5 cache reads are $0.10 per million (the code was right; the test assumed 0.1 × input), so 100k reads + 10k writes is 35,000 micro-dollars.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** `./mvnw test`: all 391 tests pass (351 integration, 40 unit).
+
+---
+
 ## 2026-11-12 07:20:00
 
 **Task:** Reorganize the code and docs so more games can sit beside Novel Game (ng). Shared code goes in `core`, each game gets its own package. No behaviour changes.

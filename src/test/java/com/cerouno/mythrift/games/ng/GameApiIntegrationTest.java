@@ -6,7 +6,9 @@ import com.cerouno.mythrift.games.ng.engine.GameDefs;
 import com.cerouno.mythrift.games.ng.engine.MonsterKinds;
 import com.cerouno.mythrift.games.ng.engine.GameContextBuilder;
 import com.cerouno.mythrift.games.ng.engine.SceneEditor;
+import com.cerouno.mythrift.core.constant.AppConstants;
 import com.cerouno.mythrift.core.exception.BusinessException;
+import com.cerouno.mythrift.core.security.JwtSecurity;
 import com.cerouno.mythrift.games.ng.service.AiService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
@@ -207,6 +210,13 @@ class GameApiIntegrationTest {
         @Primary
         ScriptedDice scriptedDice() {
             return new ScriptedDice();
+        }
+
+        /** Every request is signed in, as the UI's are. Taking JwtSecurity makes sure its secret is set first. */
+        @Bean
+        MockMvcBuilderCustomizer signedIn(JwtSecurity jwt) {
+            String token = JwtSecurity.generateToken(1L, AppConstants.ROLE_ADMIN);
+            return builder -> builder.defaultRequest(get("/").header("Authorization", "Bearer " + token));
         }
     }
 
@@ -1767,8 +1777,8 @@ class GameApiIntegrationTest {
         assertEquals(1_500, com.cerouno.mythrift.games.ng.engine.AiUsageTracker.costMicroUsd("claude-haiku-5-5", 10_000, 1_000, 0, 0));
         // Sonnet: $2 and $10 per million.
         assertEquals(30_000, com.cerouno.mythrift.games.ng.engine.AiUsageTracker.costMicroUsd("claude-sonnet-5-5", 10_000, 1_000, 0, 0));
-        // Cache reads are cheaper, and writes cost 1.25 × input.
-        assertEquals(20_000 + 25_000, com.cerouno.mythrift.games.ng.engine.AiUsageTracker.costMicroUsd("claude-sonnet-5-5", 0, 0, 100_000, 10_000));
+        // Sonnet 5.5 cache reads are $0.10 per million (not 0.1 × input), and writes cost 1.25 × input.
+        assertEquals(10_000 + 25_000, com.cerouno.mythrift.games.ng.engine.AiUsageTracker.costMicroUsd("claude-sonnet-5-5", 0, 0, 100_000, 10_000));
     }
 
     @Test
