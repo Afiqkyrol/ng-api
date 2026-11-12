@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 12:00:00
+
+**Task:** Design docs for a second game: a xianxia build game (code name not chosen yet; docs in `docs/games/xianxia/`). Docs only, no code.
+
+**Changes:**
+*   `docs/games/xianxia/01-paths-and-branches.md`: Qi and Body root tracks, 30 branches (10 elements, 9 other Qi, 11 Body), levels 1–60, one perk per branch with milestones and two forks, hybrids (Element Weapon template, element pairs, others; cross-side hybrids have lower milestones), crafting branches.
+*   `docs/games/xianxia/02-stats.md`: six stats plus hidden Fortune, stat gains per root and branch level, combat formulas, attack value per stat.
+*   `docs/games/xianxia/03-realms-and-levels.md`: 6 realms of 10 levels, level caps per realm, 150 points per run, breakthroughs, realm effects in combat.
+*   `docs/games/xianxia/04-skills.md`: skills for the first battle set (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist, three hybrids), skill types and mix rule, statuses, 8 skill slots, list of what isn't written yet.
+*   `docs/games/xianxia/05-combat.md`: rounds, AP, reactions and reaction plans, attack tags, charged skills, damage order, element matchups and reactions, enemies, ending a fight, what the simulation reports.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-12 07:45:00
 
 **Task:** Fix `GameApiIntegrationTest`, which had failed 339 of 351 since sign-in was added.

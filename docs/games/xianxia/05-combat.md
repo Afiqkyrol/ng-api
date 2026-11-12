@@ -1,0 +1,223 @@
+# Combat: Draft v0.1
+
+The rules the battle simulation implements. Stats and formulas are in `02-stats.md`, realms in `03-realms-and-levels.md`, skills and statuses in `04-skills.md`. All numbers are placeholders.
+
+## Overview
+
+- Turn-based, in **rounds**. In each round every fighter takes one turn, in initiative order.
+- On its turn a fighter spends **action points (AP)** on any mix of actions and skills.
+- AP left at the end of a turn becomes **reaction points** for the enemies' turns.
+- No grid or positions. Taunt, Untargetable and area attacks give the placement-like choices.
+- Every roll comes from the fight's **seed**, so a fight can be replayed exactly. A "Show calculation" button can show the maths of any hit.
+
+## Sides
+
+| Side | Fighters |
+|---|---|
+| Player | The player, up to 2 companions, and summons |
+| Enemy | Up to 5 fighters, plus their summons |
+
+Summons don't count towards those limits; the summon cap (`02-stats.md`) limits them.
+
+## A round, step by step
+
+1. **Start of round**
+   - Every fighter gets this round's AP (below), plus up to 2 AP carried over.
+   - Statuses tick: Burn and Bleed deal damage, zones apply their effect, and timed effects count down by 1 round.
+   - Cooldowns go down by 1.
+2. **Initiative:** every fighter rolls `Agility + random 0–10`. Highest goes first; ties go to the player's side.
+3. **Turns, in initiative order.** On its turn a fighter:
+   - spends AP on actions and skills, in any order, as long as AP, Qi/HP and cooldowns allow;
+   - ends its turn and sets a **reaction plan** for the AP it kept (below).
+   - Summons take their turn right after their owner.
+   - A charged skill that was started last round goes off at the start of its caster's turn (see Charged skills).
+4. **End of round:** each fighter's unspent AP, up to 2, is carried into the next round. The rest is lost.
+
+## Action points
+
+```
+AP per round = 4 + realm number + Agility breakpoints (+1 at 20, 50 and 100)
+```
+
+| Realm | Base AP (before Agility) |
+|---|---|
+| 1. Qi Condensation | 5 |
+| 2. Foundation | 6 |
+| 3. Core Formation | 7 |
+| 4. Nascent Soul | 8 |
+| 5. Soul Transformation | 9 |
+| 6. Ascension | 10 |
+
+- **First round:** every fighter gets **half** their AP, rounded up, so whoever goes first can't wipe the other side before it acts.
+- **Ambush:** the ambushing side gets full AP in the first round.
+- **Carryover:** at most 2 AP.
+- AP loss effects (Paralyze, Knockdown, Tide, Tempest…) apply to the next round's AP and can't take it below 0.
+
+## Actions
+
+| Action | AP | Effect |
+|---|---|---|
+| Skill | As listed | See `04-skills.md` |
+| Basic Strike | 1 | 100% of your highest attack value; regains 5% Qi |
+| Guard | All remaining (min 1) | −50% damage taken until your next turn; regains 10% Qi per AP used. Guarding uses up the AP, so it leaves none for reactions |
+| Use item | 1 | Pill or talisman; limited per fight |
+| Flee | 3 | See Ending a fight |
+
+## Reactions
+
+AP kept at the end of your turn can be spent on reactions during the enemies' turns. A reaction costs its AP whether or not it works.
+
+| Reaction | AP | Success | Result |
+|---|---|---|---|
+| **Block** | 1 | Always works | Cuts the hit's damage by your block value: 40% + Strength × 0.3%, max 70% |
+| **Dodge** | 1 | Chance | Avoids all of the hit if it works; full damage if it fails |
+| **Counter** | 2 | Always works, melee attacks only | You still take the hit (block or dodge can't be combined with it), then strike back for 100% of your Physical or Impact value |
+| **Interrupt** | 2 | Always works, only against a skill being charged | Cancels the skill; its costs are still spent |
+
+```
+Dodge chance = 50% + (your Agility − attacker's Agility) × 0.5%
+               −15% against heavy attacks
+               limited to 20%–85%
+```
+
+### Reaction plan
+
+Asking the player in the middle of every enemy turn is slow, so at the end of your turn you set a plan, and the engine follows it. A plan is a short ordered list of rules, for example:
+
+- *Dodge the first single-target attack, block the rest.*
+- *Counter every melee hit* (a Body build).
+- *Save 2 AP to interrupt any charged skill.*
+
+The engine applies the first rule that fits each incoming hit while you still have AP for it. The one exception: when a boss starts charging a big attack you could interrupt, the fight pauses and asks you.
+
+### Attack tags
+
+| Tag | Applies to | Effect on reactions |
+|---|---|---|
+| Melee | Close-range physical and impact skills | Can be countered |
+| Ranged | Spells, soul attacks, Archery, Hidden Weapons, skills that send sword qi or flying swords | Can't be countered |
+| Heavy | Any skill costing 4 AP or more | −15% to dodge it |
+| Area | Hits several or all enemies | Can't be dodged, only blocked |
+| Unblockable | Soul and curse attacks | Can only be dodged |
+| Sure-hit | Rare boss moves | Can't be dodged or blocked; only Guard, shields or an interrupt reduce it |
+
+Every skill in `04-skills.md` gets these tags when the skill data is entered.
+
+### Charged skills
+
+Some skills (boss attacks, and later some big spells) are **charged**: the caster pays the cost and the skill goes off at the start of the caster's next turn. While it's charging:
+
+- it's shown to the player ("Heaven-Splitting Palm in 1 round");
+- it can be stopped with Interrupt, by Stun, or by defeating the caster;
+- the player can prepare: Guard, shields, an interrupt, or burst the caster down.
+
+## Damage
+
+For every hit, in this order:
+
+```
+1. Raw        = skill power × attack value            (Physical / Spell / Soul / Impact / Craft / Hybrid)
+2. Defense    × (1 − def ÷ (def + 100 × attacker's cultivation level))
+                Physical and Impact use physical def; Spell, Soul and Craft use spell def
+                "Ignores X% defense" lowers def before this step
+3. Element    × 1.3 countering / 0.75 countered / 0.8 same element / 1.0 otherwise
+4. Root match × 1.2 if the skill's element matches the attacker's root
+5. Realm gap  × 0.6 per realm the attacker is below the target, × 1.4 per realm above (max 3 realms)
+6. Crit       × 1.5 on a crit:  chance = 5% + (attacker's Sense − target's Sense) × 0.4%, max 40%
+7. Mitigation Guard (−50%), Block, damage-reduction skills (Iron Skin…), multiplied together
+8. Shields absorb what's left first, then HP
+```
+
+- Damage over time (Burn, Bleed) skips steps 2 and 6.
+- Healing is not reduced by defense, but is by realm gap.
+- A hit always deals at least 1 damage unless it was dodged, blocked to 0 by a shield, or the target is immune.
+
+## Elements
+
+The defender's element is its main root (monsters and summons have one listed). A skill's element is the branch it comes from; skills with no element are neutral.
+
+### Five-element cycle
+
+Each element **counters** (×1.3) the next one and is **countered** (×0.75) by the one before it:
+
+```
+Wood → Earth → Water → Fire → Metal → Wood
+(Wood breaks Earth, Earth dams Water, Water quenches Fire, Fire melts Metal, Metal cuts Wood)
+```
+
+### Rare and heavenly elements
+
+| Element | Counters (×1.3) | Countered by (×0.75) |
+|---|---|---|
+| Lightning | Water, Metal | Earth |
+| Ice | Wood, Wind | Fire |
+| Wind | Earth | Ice |
+| Light | Dark, and any ghost or undead regardless of element | Dark |
+| Dark | Light | Light |
+
+Light and Dark counter each other both ways: each is ×1.3 against the other.
+
+### Element reactions
+
+Applying one element to a target already carrying another element's status triggers a reaction.
+
+| Reaction | Trigger | Effect | Status |
+|---|---|---|---|
+| Overload | Lightning hit on a Burning target | 50% Spell to all enemies; the target loses its Burn | In the first set |
+| Wildfire | Fire on an Entangled target (Wood) | Burn spreads to all enemies | Planned |
+| Shock | Lightning on a Wet target (Water) | Guaranteed Paralyze | Planned |
+| Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Planned |
+| Others | | | To be designed with the other element branches |
+
+## Targeting
+
+- Single-target skills choose any enemy that isn't Untargetable.
+- **Taunt:** single-target enemy attacks must target the taunter.
+- **Untargetable:** can't be chosen; area attacks still hit unless the skill says otherwise.
+- If every enemy is Untargetable, single-target skills can't be used.
+
+## Enemies
+
+- **Normal enemies** follow a priority list from their template, for example: *heal below 30% HP; interrupt a charging player; otherwise hit the lowest-HP target.*
+- **Bosses**:
+  - show their big attacks as charged skills;
+  - change phase at 50% HP (new skills, sometimes a new element);
+  - each build has its own answer to them: interrupt, Guard, shields, killing the summons that power the attack, or bursting the boss down first.
+- Enemies set reaction plans from their template too.
+
+## Ending a fight
+
+| Ending | Rule |
+|---|---|
+| Win | Every enemy is defeated, has fled or has surrendered |
+| Flee | 3 AP; chance = 50% + (your Agility − fastest enemy's Agility) × 1%, limited to 10%–90%. Success ends the fight for the whole side. Some skills (Blood Escape) are guaranteed |
+| Defeat | Every fighter on your side is at 0 HP |
+
+**Defeat isn't death.** The player is **injured** for some time (a debuff) and loses some loot or an item; companions at 0 HP are injured too.
+
+**Death fights** are marked before they start: tribulations, life-or-death duels, demonic ambushes. Fleeing is impossible except with skills that say "guaranteed", and losing ends the life, which leads to reincarnation.
+
+## Target fight length
+
+| Fight | Rounds |
+|---|---|
+| Normal | 3–6 |
+| Elite | 6–10 |
+| Boss | 10–15 |
+
+The simulation's first job is to check builds land in these ranges.
+
+## What the simulation reports
+
+- Win rate and average rounds for each build against each enemy set and against each other build.
+- Damage per AP and per Qi for every skill, and how often each skill is chosen.
+- HP left, Qi used and reactions spent per fight.
+- A full log of any single fight, round by round, with the calculation of every hit.
+
+## Open questions
+
+- Show exact numbers in fights all the time, or only behind "Show calculation"?
+- Auto-resolve for easy fights (manual for elites and bosses)?
+- Injury length and what's lost on defeat (belongs to the progression doc).
+- The remaining element reactions, and statuses Wet, Entangled and Frozen.
+- Whether summons can react (currently: no).
