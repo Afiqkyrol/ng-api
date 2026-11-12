@@ -128,6 +128,9 @@ public final class Fighter {
     int baseAp;
     int agility;
     int divineSense;
+    /** Agility and Divine Sense as shares of the six stats, for dodge, accuracy and flee. */
+    double agilityShare;
+    double senseShare;
     double crit;
     double controlResist;
     double bleedResist;
@@ -165,6 +168,7 @@ public final class Fighter {
     int comboCarry;
     int intent;
     int souls;
+    double soulTide;
     int shield;
     int barrier;
     int shieldRounds;
@@ -217,6 +221,10 @@ public final class Fighter {
         f.baseAp = p.ap();
         f.agility = p.stats().agility();
         f.divineSense = p.stats().divineSense();
+        var st = p.stats();
+        double total = Math.max(1, st.physique() + st.essence() + st.divineSense() + st.agility() + st.comprehension() + st.daoHeart());
+        f.agilityShare = st.agility() / total;
+        f.senseShare = st.divineSense() / total;
         f.crit = p.crit();
         f.controlResist = p.controlResist();
         f.bleedResist = p.bleedResist();
@@ -261,6 +269,8 @@ public final class Fighter {
         s.baseAp = ap;
         s.agility = owner.agility;
         s.divineSense = owner.divineSense;
+        s.agilityShare = owner.agilityShare;
+        s.senseShare = owner.senseShare;
         s.crit = 0.05;
         s.undead = true;
         s.attack = Map.of(AttackType.SOUL, attackValue);

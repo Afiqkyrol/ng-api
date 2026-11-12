@@ -69,13 +69,13 @@ Each branch's split of 4 (how it shapes its root's points) is at the top of its 
 
 ### Why Protective Qi
 
-Physique gives a body cultivator both HP and attack, while Essence gave a Qi cultivator only attack and Qi, so the first simulation had mages dying in one round. Protective Qi (a genre classic) makes Essence protect too, at about the same value per point as Physique's HP. Body cultivators stay tougher through physical defense, regeneration and their branches.
+Physique gives a body cultivator both HP and attack, while Essence gave a Qi cultivator only attack and Qi, so the first simulation had mages dying in one round. Protective Qi (a genre classic) makes Essence and Divine Sense protect too, at about the same value per point as Physique's HP. Divine Sense counts because a soul cultivator (Ghost) invests in it instead of Essence and would otherwise have a third of a mage's barrier. Body cultivators stay tougher through physical defense, regeneration and their branches.
 
 ## Combat values from stats
 
 ```
 HP              = 200 + Physique × 40                × Body Refining's bonus
-Protective Qi   = Essence × 35                       × Qi Refining's max-Qi bonus; only with Qi Refining 1+
+Protective Qi   = (Essence + Divine Sense) × 35      × Qi Refining's max-Qi bonus; only with Qi Refining 1+
                   a barrier that absorbs damage after shields and before HP; regains 10% of its maximum per turn
 Physical def    = Physique × 2 + armour
 Spell def       = Divine Sense × 1.5 + Essence × 0.5 + Physique × 0.5 + robe
@@ -91,11 +91,11 @@ Hybrid atk      = average of the two branches' attack values   (hybrid skills)
 
 Qi pool         = 50 + Essence × 5          regen 10% per turn
 
-"share" = the stat ÷ the total of your six stats. Comparisons use log2, so twice the stat counts the same at any realm.
+"share" = the stat ÷ the total of your six stats. Shares stay between 0 and 1 at any realm, so a stat a build never raised (still 5 while others are in the thousands) doesn't decide every roll.
 
 Block           = 40% + 60% × Physique share                         max 70%
-Dodge           = 50% + 15% × log2(your Agility ÷ attacker's Agility)
-                      − 7.5% × log2(attacker's Divine Sense ÷ yours)   20%–85%, −15% against heavy attacks
+Dodge           = 50% + 60% × (your Agility share − attacker's Agility share)
+                      − 30% × (attacker's Divine Sense share − yours)   20%–85%, −15% against heavy attacks
 Crit chance     = 5% + 50% × Comprehension share                     max 40%, crit ×1.5
 AP per turn     = 4 + highest realm, +1 / +2 / +3 at Agility share 10% / 25% / 40%
 Initiative      = Agility × (1 + random 0–20%)

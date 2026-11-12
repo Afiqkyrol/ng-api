@@ -26,7 +26,7 @@ public final class ProfileCalculator {
     /** HP = HP_BASE + Physique × HP_PER_PHYSIQUE, × Body Refining's bonus (02-stats.md). */
     public static final int HP_BASE = Integer.getInteger("xianxia.hpBase", 200);
     public static final int HP_PER_PHYSIQUE = Integer.getInteger("xianxia.hpPerPhysique", 40);
-    /** Protective Qi = Essence × BARRIER_PER_ESSENCE, × Qi Refining's max-Qi bonus; only with Qi Refining 1+. */
+    /** Protective Qi = (Essence + Divine Sense) × BARRIER_PER_ESSENCE, × Qi Refining's max-Qi bonus; only with Qi Refining 1+. */
     public static final int BARRIER_PER_ESSENCE = Integer.getInteger("xianxia.barrierPerEssence", 35);
     private static final List<Stat> DEFAULT_FOCUS = List.of(Stat.PHYSIQUE, Stat.ESSENCE, Stat.DIVINE_SENSE, Stat.AGILITY);
 
@@ -138,7 +138,7 @@ public final class ProfileCalculator {
         return new Profile(build, s, Realms.realm(qi), Realms.realm(body), highest,
                 (int) Math.round((HP_BASE + phys * HP_PER_PHYSIQUE) * (1 + hpPct)),
                 maxQi,
-                qi >= 1 ? (int) Math.round(ess * BARRIER_PER_ESSENCE * (1 + qiPct)) : 0,
+                qi >= 1 ? (int) Math.round((ess + ds) * BARRIER_PER_ESSENCE * (1 + qiPct)) : 0,
                 (int) Math.round((phys * 2 + (body >= 1 ? 5 : 0)) * (1 + physDefPct)),
                 (int) Math.round((ds * 1.5 + ess * 0.5 + phys * (0.5 + sum(passives, Passive.Kind.SPELL_DEF_PHYSIQUE))) * (1 + spellDefPct)),
                 (int) Math.round((ds * 2 + s.daoHeart()) * (1 + (qi >= 31 ? 0.05 : 0))),

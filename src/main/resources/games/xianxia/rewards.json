@@ -92,7 +92,7 @@
 
   "ghost": [
     { "level": 4, "name": "Start with 1 Soul", "passives": [ { "kind": "START", "resource": "SOULS", "value": 1 } ] },
-    { "level": 10, "name": "Ghost Cultivator", "passives": [ { "kind": "SUMMON_DAMAGE", "value": 0.1 }, { "kind": "SUMMON_HP", "value": 0.1 } ] },
+    { "level": 10, "name": "Ghost Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "ghost" }, { "kind": "SOULS_PER_TURN", "value": 1 }, { "kind": "SUMMON_DAMAGE", "value": 0.1 }, { "kind": "SUMMON_HP", "value": 0.1 } ] },
     { "level": 14, "name": "Raise Skeleton 40% HP", "upgrades": [ { "skill": "raise_skeleton", "set": { "effects[0].hp": 0.4 } } ] },
     { "level": 16, "name": "Soul Bolt 130%", "upgrades": [ { "skill": "soul_bolt", "set": { "effects[0].power": 1.3 } } ] },
     { "level": 18, "name": "Yin Body (the Soul when a summon dies isn't simulated)", "passives": [ { "kind": "TYPE_TAKEN", "attack": "SOUL", "value": 0.8 } ] },

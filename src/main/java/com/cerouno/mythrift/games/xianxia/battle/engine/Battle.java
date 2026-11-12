@@ -237,6 +237,12 @@ public final class Battle {
         // Protective Qi regenerates 10% of its maximum per turn.
         if (f.barrierMax > 0) f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
         if (f.regen > 0) heal(f, (int) Math.round(f.maxHp * f.regen));
+        // Ghost Lv 10 (Soul Tide): Souls build up turn by turn, so summons work in a duel too.
+        f.soulTide += f.passiveSum(Passive.Kind.SOULS_PER_TURN);
+        while (f.soulTide >= 1) {
+            f.soulTide -= 1;
+            f.souls = Math.min(f.resourceMax(Resource.SOULS), f.souls + 1);
+        }
 
         // Sword Lv 28 (Clear Sword Heart): once per fight, shake off control at the start of the turn, +1 Intent.
         if (f.special("clear_sword_heart") && (f.pendingStun || f.pendingApLoss > 0) && f.onceUsed.add("clear_sword_heart")) {
@@ -486,8 +492,8 @@ public final class Battle {
     private void flee(Fighter f) {
         f.ap -= FLEE_AP;
         f.apSpentThisTurn += FLEE_AP;
-        int fastest = enemiesOf(f).stream().filter(e -> !e.isSummon()).mapToInt(e -> e.agility).max().orElse(1);
-        double chance = clamp(0.5 + 0.2 * log2Ratio(f.agility, fastest), 0.1, 0.9);
+        double fastest = enemiesOf(f).stream().filter(e -> !e.isSummon()).mapToDouble(e -> e.agilityShare).max().orElse(0);
+        double chance = clamp(0.5 + 1.0 * (f.agilityShare - fastest), 0.1, 0.9);
         if (!rng.chance(chance)) {
             log(String.format(Locale.ROOT, "  %s tries to flee and fails (%.0f%%)", f.name(), chance * 100));
             return;
@@ -837,7 +843,7 @@ public final class Battle {
         double damageBonus = 1 + f.passiveSum(Passive.Kind.SUMMON_DAMAGE);
         for (int i = 0; i < count; i++) {
             Fighter s = Fighter.summon(f, su.name() + " " + (f.summons.size() + 1),
-                    (int) Math.round(f.maxHp * su.hp() * hpBonus), su.ap(),
+                    (int) Math.round((f.maxHp + f.barrierMax / 2.0) * su.hp() * hpBonus), su.ap(),
                     (int) Math.round(f.attack(AttackType.SOUL) * su.power() * damageBonus), su.rounds(), round);
             fighters.add(s);
             f.summons.add(s);
@@ -877,12 +883,13 @@ public final class Battle {
         Fighter f = c.caster;
         switch (sp.id()) {
             case "corpse_explosion" -> {
+                // A corpse first; only without one does it sacrifice your weakest summon.
                 Fighter own = f.summons().stream().min(Comparator.comparingInt(Fighter::hp)).orElse(null);
-                if (own != null) {
+                if (!corpses.isEmpty()) {
+                    log("    the corpse of " + corpses.removeFirst().name() + " explodes");
+                } else if (own != null) {
                     own.defeated = true;
                     log("    " + own.name() + " explodes");
-                } else if (!corpses.isEmpty()) {
-                    log("    the corpse of " + corpses.removeFirst().name() + " explodes");
                 } else {
                     return;
                 }
@@ -1236,9 +1243,12 @@ public final class Battle {
 
     // --------------------------------------------------------------- Numbers
 
-    /** Dodge: Agility against Agility, and the attacker's Divine Sense against yours (accuracy). */
+    /**
+     * Dodge: your Agility share against the attacker's, and the attacker's Divine Sense share against yours (accuracy).
+     * Shares, not raw stats, so a stat a build never raised doesn't make every hit miss or land.
+     */
     private double dodgeChance(Fighter a, Fighter t, HitSpec s) {
-        return clamp(0.5 + 0.15 * log2Ratio(t.agility, a.agility) - 0.075 * log2Ratio(a.divineSense, t.divineSense)
+        return clamp(0.5 + 0.6 * (t.agilityShare - a.agilityShare) - 0.3 * (a.senseShare - t.senseShare)
                 - (s.heavy() ? 0.15 : 0) + t.modSum(ModStat.DODGE) + t.passiveSum(Passive.Kind.DODGE), 0.2, 0.85);
     }
 
@@ -1388,11 +1398,6 @@ public final class Battle {
             case BLEED -> f.attack(AttackType.PHYSICAL);
             default -> 0;
         };
-    }
-
-    /** log2(a ÷ b): twice the stat counts the same at any realm. */
-    private static double log2Ratio(double a, double b) {
-        return Math.log(Math.max(1, a) / Math.max(1, b)) / Math.log(2);
     }
 
     private static double clamp(double value, double min, double max) {

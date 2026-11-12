@@ -78,8 +78,8 @@ AP kept at the end of your turn can be spent on reactions during the enemies' tu
 | **Interrupt** | 2 | Always works, only against a skill being charged | Cancels the skill; its costs are still spent |
 
 ```
-Dodge chance = 50% + 15% × log2(your Agility ÷ attacker's Agility)
-               − 7.5% × log2(attacker's Divine Sense ÷ yours)
+Dodge chance = 50% + 60% × (your Agility share − attacker's Agility share)
+               − 30% × (attacker's Divine Sense share − yours)
                −15% against heavy attacks
                limited to 20%–85%
 ```
@@ -194,7 +194,7 @@ Applying one element to a target already carrying another element's status trigg
 | Ending | Rule |
 |---|---|
 | Win | Every enemy is defeated, has fled or has surrendered |
-| Flee | 3 AP; chance = 50% + 20% × log2(your Agility ÷ the fastest enemy's), limited to 10%–90%. Success ends the fight for the whole side. Some skills (Blood Escape) are guaranteed |
+| Flee | 3 AP; chance = 50% + 100% × (your Agility share − the fastest enemy's), limited to 10%–90%. Success ends the fight for the whole side. Some skills (Blood Escape) are guaranteed |
 | Defeat | Every fighter on your side is at 0 HP |
 
 **Defeat isn't death.** The player is **injured** for some time (a debuff) and loses some loot or an item; companions at 0 HP are injured too.

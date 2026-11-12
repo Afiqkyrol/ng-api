@@ -144,7 +144,7 @@ class BattleEngineTest {
         assertEquals(3, p.qiRealm());
         assertEquals(0, p.bodyRealm());
         assertEquals(200 + phys * 40, p.maxHp(), "no Body Refining");
-        assertEquals(Math.round(ess * 35 * 1.4), p.barrier(), "Protective Qi: Essence × 35 × Qi Refining's +40%");
+        assertEquals(Math.round((ess + p.stats().divineSense()) * 35 * 1.4), p.barrier(), "Protective Qi: (Essence + Divine Sense) × 35 × Qi Refining's +40%");
         assertEquals(Math.round((phys + ess) * 1.5), p.attack(AttackType.SWORD_QI));
         assertEquals(ess * 3, p.attack(AttackType.SPELL));
         double total = phys + ess + p.stats().divineSense() + p.stats().agility() + p.stats().comprehension() + p.stats().daoHeart();

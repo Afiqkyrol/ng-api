@@ -6,9 +6,9 @@ Qi side. Role: summoner through **Souls**. Attack value: **Soul** (Divine Sense)
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Corpse Refiner or Soul Weaver) and Lv 40 (two options per Lv 20 choice).
 
-**Souls:** +1 whenever any non-summon fighter dies, and from some skills. Max 5, 8 from Lv 50. **Corpses:** a defeated enemy leaves a corpse that Ghost skills can use. **Summon cap:** 1 + Divine Sense share × 5 (`../02-stats.md`).
+**Souls:** +1 whenever any non-summon fighter dies, and from some skills. Max 5, 8 from Lv 50. **Corpses:** a defeated enemy leaves a corpse that Ghost skills can use. **Summon cap:** 1 + Divine Sense share × 5 (`../02-stats.md`). **Summon HP** is a share of your HP plus half your Protective Qi.
 
-Ghost won only 11–15% of duels in the first simulation and never cast a skill. This version gives it a Soul at the start of every fight (from Lv 4) and its Corpse Explosion earlier (Lv 12).
+Ghost won only 11–15% of duels in the first simulation and never cast a skill. This version gives it a Soul at the start of every fight (from Lv 4), its Corpse Explosion earlier (Lv 12), and a Soul every turn (Lv 10), because Souls only came from deaths and a duel has none until the end.
 
 ## Realm 1: Qi Condensation (Lv 1–10)
 
@@ -18,13 +18,13 @@ Ghost won only 11–15% of duels in the first simulation and never cast a skill.
 | 4 | Skill | **Raise Skeleton**: 2 AP, 1 Soul + 10% Qi. Summons a Skeleton: 30% of your HP, 2 AP, attacks for 60%. **Also:** you start every fight with 1 Soul |
 | 6 | Skill | **Spirit Body**: 1 AP, 1 Soul, CD 3. Incorporeal: physical damage to you −50% until your next turn |
 | 8 | Skill | **Soul Harvest**: 1 AP, 5% Qi. 60%; if the target is below 30% HP, +1 Soul |
-| **10** | **Stage** | **Ghost Cultivator** (title). Perk: your summons deal +10% and have +10% HP |
+| **10** | **Stage** | **Ghost Cultivator** (title). Perk: **Soul Tide**: +1 Soul at the start of each of your turns; soul skills +10%; your summons deal +10% and have +10% HP |
 
 ## Realm 2: Foundation Establishment (Lv 11–20)
 
 | Lv | Type | Reward |
 |---|---|---|
-| 12 | Skill | **Corpse Explosion**: 2 AP, 10% Qi, CD 1. Destroys one of your summons or a corpse: 150% to all enemies |
+| 12 | Skill | **Corpse Explosion**: 2 AP, 10% Qi, CD 1. Destroys a corpse, or one of your summons if there's none: 150% to all enemies |
 | 14 | Upgrade | Raise Skeleton: 30% → 40% of your HP |
 | 16 | Upgrade | Soul Bolt: 110% → 130% |
 | 18 | Passive | **Yin Body**: −20% soul damage taken; +1 Soul when one of your summons dies |

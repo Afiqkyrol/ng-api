@@ -116,6 +116,11 @@ public final class ScoringAi implements Controller {
         double v = damage;
         if (target != null && target.side() != me.side()) v += killBonus(damage, target);
         for (Effect e : skill.effects()) v += effectValue(battle, me, skill, target, e);
+        // Corpse Explosion without a corpse sacrifices a summon: count what that summon would still have done.
+        if (skill.effects().stream().anyMatch(e -> e instanceof Effect.Special sp && sp.id().equals("corpse_explosion"))
+                && battle.corpses() == 0) {
+            v -= me.summons().stream().mapToDouble(s -> myDpt(s) * 3).min().orElse(0);
+        }
         if (action.subSkill() != null) {
             SkillDef sub = me.skill(action.subSkill());
             double subDamage = battle.estimate(me, sub, target);

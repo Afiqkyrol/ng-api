@@ -40,7 +40,7 @@
   { "name": "Lightning Mage", "root": "LIGHTNING", "levels": { "qi_refining": 60, "lightning": 60, "fire": 25 }, "forks": { "lightning": "B", "lightning:2": "A", "fire": "A" }, "focus": { "ESSENCE": 2, "PHYSIQUE": 1, "AGILITY": 1 },
     "skills": ["spark", "lightning_bolt", "lightning_barrier", "chain_lightning", "thunder_mark", "heavens_spear", "storm_body", "judgement_bolt"] },
   { "name": "Ghost", "root": "DARK", "levels": { "qi_refining": 60, "ghost": 60, "fire": 25 }, "forks": { "ghost": "A", "ghost:2": "A", "fire": "A" }, "focus": { "DIVINE_SENSE": 3, "PHYSIQUE": 1 },
-    "skills": ["soul_bolt", "raise_skeleton", "soul_harvest", "corpse_explosion", "ghost_swarm", "corpse_golem", "netherworld_gate", "army_of_the_dead"] },
+    "skills": ["soul_bolt", "raise_skeleton", "spirit_body", "soul_harvest", "corpse_explosion", "curse_of_weakness", "ghost_swarm", "netherworld_gate"] },
   { "name": "Iron Body", "root": "EARTH", "levels": { "body_refining": 60, "iron_body": 60, "fist": 25 }, "forks": { "iron_body": "A", "iron_body:2": "A", "fist": "A" }, "focus": { "PHYSIQUE": 3, "DIVINE_SENSE": 1 },
     "skills": ["shoulder_charge", "iron_skin", "provoke", "iron_counter", "stone_stance", "unyielding", "golden_bell", "diamond_body"] },
   { "name": "Blood", "root": "FIRE", "levels": { "body_refining": 60, "blood": 60, "fist": 25 }, "forks": { "blood": "B", "blood:2": "A", "fist": "A" }, "focus": { "PHYSIQUE": 3, "AGILITY": 1 },

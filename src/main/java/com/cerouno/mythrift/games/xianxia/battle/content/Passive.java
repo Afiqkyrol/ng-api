@@ -77,6 +77,8 @@ public record Passive(Kind kind, double value, String branch, StatusType status,
         OVERLOAD,
         /** Extra Souls whenever a fighter dies. */
         SOULS_ON_DEATH,
+        /** Souls gained at the start of each of your turns. */
+        SOULS_PER_TURN,
         /** Melee attackers get {@code status} with chance {@code value}, always on. */
         THORNS,
         SPECIAL

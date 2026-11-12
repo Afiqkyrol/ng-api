@@ -4,6 +4,22 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 14:30:00
+
+**Task:** Fix Ghost (6–9% in duels).
+
+**Changes:**
+*   `engine/Battle.java`, `engine/Fighter.java`: dodge and flee compare Agility and Divine Sense **shares** instead of log2 ratios of raw stats (a stat a build never raised stays at 5 and made 85% dodge against it); Soul Tide (Souls gained each turn); Corpse Explosion uses a corpse before your own summon; summon HP = share of owner's HP + half its Protective Qi.
+*   `content/ProfileCalculator.java`: Protective Qi = (Essence + Divine Sense) × 35. `content/Passive.java`: `SOULS_PER_TURN`.
+*   `rewards.json`: Ghost Lv 10 perk adds +1 Soul per turn and soul skills +10%. `sim/ScoringAi.java`: Corpse Explosion without a corpse counts the summon it destroys. `sim/builds.json`: realm-6 Ghost loadout without Army of the Dead and Corpse Golem (never used).
+*   `docs/games/xianxia/02-stats.md`, `05-combat.md`, `branches/ghost.md`: the same rules.
+*   `BattleEngineTest.java`: Protective Qi includes Divine Sense.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** xianxia tests pass (30). Simulation, 100 fights per matchup: Ghost duel averages 78% / 80% / 31% in realms 1 / 3 / 6 (were 9% / 8% / 7%); summons now 26–37% of its damage.
+
+---
+
 ## 2026-11-13 13:30:00
 
 **Task:** Move the xianxia engine to the power-based model and rerun the simulation.
