@@ -40,7 +40,7 @@ Body side, demonic. Role: berserker who **pays HP** for power and gets stronger 
 | 22 | Skill | **Blood Escape**: 2 AP, 20% HP, CD 5. Guaranteed escape from the fight; or, if you stay, untargetable for 1 round and you act first next round | same |
 | 24 | Upgrade | Leech Cut: heals 50% → 70% of the damage dealt | Blood Strike: cost 5% → 3% HP, +1 Bleed |
 | 26 | Upgrade | Blood Frenzy: +30% → +40% damage | same |
-| 28 | Passive | **Thick Blood**: immune to Bleed | same |
+| 28 | Passive | **Thick Blood**: Bleed resistance 60% | same |
 | **30** | **Stage** | **Blood Lord** (title). Perk: HP costs −20% | same |
 
 ## Realm 4: Nascent Soul (Lv 31–40)

@@ -47,7 +47,7 @@ Every new root layer (a **minor breakthrough**, automatic once there's enough cu
 
 | Reward | Amount |
 |---|---|
-| Root modifier upgrade | See the root track (Qi Refining / Body Refining files, to be written) |
+| Root modifier upgrade | See `roots/qi-refining.md` and `roots/body-refining.md` |
 | **Branch points** | **1**, for that root's branches only (Qi layers → Qi branches, Body layers → Body branches) |
 | **Free stat points** | **The realm number**: 1 per layer in realm 1, 2 in realm 2 … 6 in realm 6 |
 
@@ -56,7 +56,7 @@ Every **major breakthrough** (into the next realm) also gives:
 | Reward | Amount |
 |---|---|
 | Branch points | **+5** for that root's branches |
-| Unlock | A bigger root reward, and +1 skill slot if this is now your highest realm (below) |
+| Unlock | The root's breakthrough reward (`roots/`), and +1 skill slot if this is now your highest realm (below) |
 | Dao Heart | +2 (`02-stats.md`) |
 
 ### Totals per root at Lv 60

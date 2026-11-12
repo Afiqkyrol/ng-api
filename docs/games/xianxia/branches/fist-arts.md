@@ -81,7 +81,7 @@ Body side. Role: combo fighter with cheap hits. Attack value: **Physical** (Phys
 | 52 | Skill | **Dragon Ascending Strike**: 3 AP, 20% Qi, CD 2. 150% + 20% per Combo this turn; the target loses 2 AP next turn | same |
 | 54 | Upgrade | Dragon Ascending Strike: +20% → +25% per Combo | same |
 | 56 | Upgrade | Flurry: each hit counts as 2 Combo | Vibrating Palm: no cooldown |
-| 58 | Passive | **Mind of the Fist**: Fist crits add +1 Combo; you can't be Knocked down | same |
+| 58 | Passive | **Mind of the Fist**: Fist crits add +1 Combo; Knockdown resistance 60% | same |
 | **60** | **Stage** | **Fist Saint Ancestor** (title) + capstone **Hundred Fists of Heaven**: 5 AP, 35% Qi, CD 4. 10 hits of 50%; each hit counts as a Combo | **Palm Sovereign** (title) + capstone **Heaven-Splitting Palm**: 5 AP, 35% Qi, CD 4. 400%, ignores all defense |
 
 ## Summary

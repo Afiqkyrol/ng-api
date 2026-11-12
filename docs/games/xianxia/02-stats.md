@@ -49,7 +49,7 @@ Physique now covers what Body and Strength did, so it's worth about twice as muc
 
 ### Root track modifiers
 
-Each layer upgrades its root's modifiers; the values go in the root track files (to be written). Root damage bonuses are **added** to branch damage bonuses, not multiplied.
+Each layer upgrades its root's modifiers; the values are in `roots/qi-refining.md` and `roots/body-refining.md`. Root damage bonuses are **added** to branch damage bonuses, not multiplied.
 
 | Qi Refining | Body Refining |
 |---|---|
@@ -114,6 +114,17 @@ Skill Qi costs are a % of max Qi; see `04-skills.md`.
 | Qi deviation | Forcing a breakthrough, fork changes, using demonic skills | Injury, lost levels or a corrupted perk |
 | Tribulation | Realm 4 and up | Damage during the tribulation fight; Dao Heart adds to its resist |
 | Mind statuses | Fear, Charm, Illusion in combat | The status lands |
+
+## Resistances
+
+Resistance to a status (Paralyze, Knockdown, fear, Burn, Bleed, Poison…) comes from branch rewards, root modifiers, root breakthroughs and stats (control resistance from Divine Sense, mind resistance from Dao Heart). The sources are added together.
+
+- **One source gives at most 60%.**
+- **The total is capped at 75%**, so no build is ever fully immune: the attacker's power always still works.
+- Against a **chance** effect (Paralyze, fear, a Knockdown chance), resistance lowers the chance: 30% Paralyze against 60% resistance → 12%.
+- Against **damage over time** (Burn, Bleed, Poison), it lowers the damage by that %.
+- Against an effect that **always lands** (for example −2 AP from Dragon Ascending Strike), it is the chance to shrug it off.
+- **Exception:** short immunity windows from skills (Golden Bell, Diamond Body, Stone Stance, Shake Off, Asura Rampage) are allowed. They cost AP and have cooldowns, so they are windows to play around, not permanent immunities.
 
 ## Open questions
 

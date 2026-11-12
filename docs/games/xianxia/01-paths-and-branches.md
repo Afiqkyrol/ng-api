@@ -17,6 +17,7 @@ Qi Refining / Body Refining   Lv 0–60   cultivation bases (roots), raised by c
 - **Each branch has one perk.** It unlocks at Lv 10 and is upgraded at every stage; every upgrade adds to the previous one, nothing is replaced.
 - **Forks:** two stages offer a choice of two upgrades. The choice is permanent, and can only be changed with a rare item. Fork 2's options depend on the Fork 1 choice.
 - **At least one option of every fork must change how you play**, not just a number; otherwise one option is simply better and everyone picks it.
+- **No permanent immunities.** A branch reward gives at most 60% resistance to a status, and all sources together at most 75% (`02-stats.md`, Resistances), so no branch makes another branch's power useless. Root breakthrough rewards give no immunities at all.
 - **All unlocked perks are always active.**
 - **Titles** are the names of a perk's current level (Sword Cultivator, Sword Master, Sword Immortal…). The top title follows the first fork.
 - Combat is in AP rounds: effects that slow an enemy down take AP away from their next round.
@@ -214,7 +215,7 @@ Design everything; build and balance a first set in the battle simulation: Sword
 ## Open questions
 
 - Roots, realms, branch points (85 per root) and free stat points are settled in `03-realms-and-levels.md`.
-- The root tracks (Qi Refining and Body Refining): their modifiers per layer and their major-breakthrough rewards are not written yet.
+- The root tracks are written in `roots/` (Qi Refining, Body Refining).
 - Fork 2 options, the Lv 50 titles and the per-level rewards for every branch except Fire; Lv 60 titles for the other element branches.
 - The cap or slower growth for element branches without a matching root.
 - Extra customisation layers proposed but not decided: meridians. (Free stat points and skill slots are now in `03-realms-and-levels.md`.)

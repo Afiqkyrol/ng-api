@@ -43,7 +43,7 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 | 24 | Upgrade | Shake Off: also immune to control for 1 round | Stone Stance: heals 5% → 8% HP per AP |
 | 26 | Upgrade | Iron Counter: counters also Weaken for 1 round | same |
 | 28 | Passive | **Qi-Tempered Skin**: spell defense +0.5 × Physique | same |
-| **30** | **Stage** | **Iron Bones** (title). Perk: +10% block; you can't be Knocked down | same |
+| **30** | **Stage** | **Iron Bones** (title). Perk: +10% block; Knockdown resistance 60% | same |
 
 ## Realm 4: Nascent Soul (Lv 31–40)
 
@@ -52,14 +52,14 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 | 32 | Skill | **Unyielding**: 2 AP, 10% Qi, CD 5. The next hit within 3 rounds that would defeat you leaves you at 1 HP | same |
 | 34 | Upgrade | Provoke: allies also get +20% defense for 2 rounds | same |
 | 36 | Upgrade | Unyielding: also heals 20% of max HP when it triggers | same |
-| 38 | Passive | **Iron Will**: immune to fear | same |
+| 38 | Passive | **Iron Will**: fear resistance 60% | same |
 | **40** | **Stage** | **Fork 2** (below) | |
 
 ### Fork 2 (Lv 40)
 
 | After | Option | Perk upgrade |
 |---|---|---|
-| Vajra Body | **A. Immovable** | Immune to AP loss (Paralyze, Knockdown, Tide…) |
+| Vajra Body | **A. Immovable** | AP loss resistance 60% (Paralyze, Knockdown, Tide…) |
 | Vajra Body | **B. Vajra Thorns** | Hits you block reflect 20% of their damage |
 | Mountain Body | **A. Deep Roots** | Regeneration is doubled while you Guard or use Stone Stance |
 | Mountain Body | **B. Towering Mountain** | While you are standing, enemy area attacks deal −30% to your allies |

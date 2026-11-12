@@ -33,7 +33,7 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 | Option | Perk upgrade | Plays as |
 |---|---|---|
 | **A. Inferno** | When a Burning enemy dies, its stacks spread to the other enemies. Area skills +20% | Wide fires that keep spreading |
-| **B. Phoenix** | Heal 20% of the Burn damage you deal. Immune to Burn | A fire mage that outlasts the fight |
+| **B. Phoenix** | Heal 20% of the Burn damage you deal. Burn resistance 60% | A fire mage that outlasts the fight |
 
 ## Realm 3: Core Formation (Lv 21–30)
 

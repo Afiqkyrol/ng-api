@@ -42,7 +42,7 @@ Lightning won 73–90% of duels in the first simulation, mostly through AP trick
 | 22 | Skill | **Thunder Mark**: 1 AP, 6% Qi. Marks a target for 3 rounds: Lightning hits on it deal +30% and always chain from it | same |
 | 24 | Upgrade | Chain Lightning: +1 jump | Lightning Bolt: 130% → 170%, no chain |
 | 26 | Upgrade | Thunder Step: dodge 25% → 35% | same |
-| 28 | Passive | **Lightning Body**: immune to Paralyze | same |
+| 28 | Passive | **Lightning Body**: Paralyze resistance 60% | same |
 | **30** | **Stage** | **Thunder Lord** (title). Perk: Paralyzed enemies take +15% from your lightning | same |
 
 ## Realm 4: Nascent Soul (Lv 31–40)

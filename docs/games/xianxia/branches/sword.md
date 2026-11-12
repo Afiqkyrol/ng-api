@@ -73,7 +73,7 @@ Qi side. Role: burst through **Sword Intent**. Attack value: **Sword Qi** (below
 | 42 | Skill | **Unity of Man and Sword**: 3 AP, 20% Qi, CD 2. 220%, ignores 40% defense, +2 Intent | **Sword Rain**: 3 AP, 20% Qi, CD 2. 5 hits of 50% on random enemies, +1 Intent |
 | 44 | Upgrade | Unity of Man and Sword: 220% → 260% | Sword Rain: 5 → 7 hits |
 | 46 | Upgrade | Quick Slash: a crit gives +1 more Intent | same |
-| 48 | Passive | **Unbending Blade**: while you hold 3+ Intent, immune to Knockdown and Paralyze | same |
+| 48 | Passive | **Unbending Blade**: while you hold 3+ Intent, Knockdown and Paralyze resistance 60% | same |
 | **50** | **Stage** | **Sword Saint** (title). Perk: +10% sword damage; your first sword skill each turn gives +1 extra Intent | same |
 
 ## Realm 6: Ascension (Lv 51–60)
@@ -83,7 +83,7 @@ Qi side. Role: burst through **Sword Intent**. Attack value: **Sword Qi** (below
 | 52 | Skill | **Sword Domain**: 3 AP, 25% Qi, CD 5. 3 rounds: sword skills give +1 extra Intent; enemies who hit you in melee take 30% | same |
 | 54 | Upgrade | Sword Domain: lasts 4 rounds; melee attackers take 50% | same |
 | 56 | Upgrade | Intent Release ignores realm suppression | Flying Swords: no cooldown |
-| 58 | Passive | **Sword Heart Unmoved**: sword crits give +1 Intent; immune to fear | same |
+| 58 | Passive | **Sword Heart Unmoved**: sword crits give +1 Intent; fear resistance 60% | same |
 | **60** | **Stage** | **Sword Immortal** (title) + capstone **Heaven-Severing Sword**: 5 AP, 40% Qi, CD 4. Spends all Intent: 400% + 100% per Intent, ignores realm suppression | **Sword Sovereign** (title) + capstone **Ten Thousand Swords Return**: 5 AP, 40% Qi, CD 4. 8 hits of 80%, spread over all enemies |
 
 ## Summary

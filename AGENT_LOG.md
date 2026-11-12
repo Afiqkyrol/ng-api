@@ -4,6 +4,21 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 20:00:00
+
+**Task:** Write the two root tracks (cultivation bases). Design only; engine not changed yet.
+
+**Changes:**
+*   `docs/games/xianxia/roots/qi-refining.md` (new): per-layer modifiers (max Qi, Qi regeneration, spell defense, Qi-side damage, Qi costs, breakthrough chance) and six small breakthrough rewards (Qi Sense, Spiritual Sense Unfolds, Golden Core, Nascent Soul Escape, Transformed Soul, Immortal Qi). Rule: breakthrough rewards never give immunities, ignore defense or change status durations.
+*   `docs/games/xianxia/roots/body-refining.md` (new): per-layer modifiers (max HP, regeneration, physical defense, Body-side damage, Bleed and Poison resistance, control resistance, breakthrough chance) and six breakthrough rewards (Tempered Flesh, Forged Bones, Washed Marrow, Dharma Avatar, Saint Blood, Immortal Body).
+*   `docs/games/xianxia/01-paths-and-branches.md`, `02-stats.md`, `03-realms-and-levels.md`: point to `roots/`.
+*   Permanent immunities removed: one source gives at most 60% resistance, all sources together at most 75% (new Resistances section in `02-stats.md`, rule in `01-paths-and-branches.md`). Branch rewards changed to 60% resistance: Lightning Body, Thick Blood, Phoenix, Iron Will, Iron Bones, Immovable, Unbending Blade, Sword Heart Unmoved, Mind of the Fist. Short skill windows (Golden Bell, Diamond Body, Stone Stance, Shake Off, Asura Rampage) keep their immunity.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** Docs only.
+
+---
+
 ## 2026-11-12 19:30:00
 
 **Task:** Split cultivation into two bases (Qi and Body), each with its own realm; roots rise by cultivating, not by points. Design only; engine not changed yet.
