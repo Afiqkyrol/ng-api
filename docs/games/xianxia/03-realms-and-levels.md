@@ -1,95 +1,137 @@
-# Realms and Levels: Draft v0.1
+# Realms and Levels: Draft v0.3
 
 All numbers are placeholders, to be tuned in the battle simulation.
 
-## Three kinds of level
+v0.3: Qi and Body are **two separate cultivation bases**, each with its own realm. There is no overall character level and no points to spend on the roots: a root rises by cultivating it, and its layers give the points for its branches.
 
-| Level | Range | What it is |
-|---|---|---|
-| **Cultivation level** | 1–60 | The character's overall level. Raised by gaining cultivation (from fights, meditation, pills…; the sources belong in the progression doc) |
-| **Root track level** | 1–60 | Qi Refining / Body Refining. Raised by spending points |
-| **Branch level** | 1–60 | Sword, Fire, Iron Body… Raised by spending points |
+## Two kinds of level
 
-Cultivation levels give points; points buy root and branch levels; root and branch levels give stats and perks.
+| Level | Range | What it is | How it rises |
+|---|---|---|---|
+| **Root** (cultivation base) | 0–60 | **Qi Refining** and **Body Refining**. Each one's level is its realm and layer | Cultivation (below) |
+| **Branch** (technique) | 0–60 | Sword, Fire, Iron Body… Each belongs to one root | Branch points from that root's layers |
 
-## Realms
+## Cultivation
 
-Every 10 cultivation levels form a realm. Inside a realm, levels are called **layers** (Foundation Establishment, layer 4).
+- Fights, events, meditation, pills and treasures give **cultivation**, a single pool. The player chooses which root it goes into.
+- Some resources only help one root: a Foundation Pill only helps Qi Refining, a medicinal bath only Body Refining.
+- Each layer costs more cultivation than the last. The curve belongs in the progression doc; the target is that a pure build (Qi 60) and a dual build (for example Qi 45 + Body 30) cost about the same in total.
+- A new character starts with one root at Lv 1 (from their origin) and the other at 0.
 
-| Realm | Cultivation levels | Root and branch level cap |
-|---|---|---|
-| 1. Qi Condensation | 1–10 | 10 |
-| 2. Foundation Establishment | 11–20 | 20 |
-| 3. Core Formation | 21–30 | 30 |
-| 4. Nascent Soul | 31–40 | 40 |
-| 5. Soul Transformation | 41–50 | 50 |
-| 6. Ascension | 51–60 | 60 |
+## Realms (per root)
 
-- **Level cap:** in realm *N*, no root or branch can go above *N* × 10. This replaces the per-realm stat caps from the earlier draft: stats are limited because levels are.
-- A branch still can't be higher than its root.
+Every 10 levels of a root form a realm; inside a realm, levels are **layers** (Qi Refining Lv 24 = Core Formation, layer 4).
+
+| Realm | Root levels | Qi path | Body path |
+|---|---|---|---|
+| 0 | 0 | Mortal | Mortal Body |
+| 1 | 1–10 | Qi Condensation | Skin Tempering |
+| 2 | 11–20 | Foundation Establishment | Bone Forging |
+| 3 | 21–30 | Core Formation | Marrow Washing |
+| 4 | 31–40 | Nascent Soul | Dharma Body |
+| 5 | 41–50 | Soul Transformation | Saint Body |
+| 6 | 51–60 | Ascension | Ascension (both paths meet at the top) |
+
+- **Your highest realm** is the higher of the two. It sets AP, skill slots and how others see your power.
+- **Display:** both realms, the higher first: "Core Formation · Skin Tempering". A Mortal side isn't shown.
 - More realms can be added later above Ascension.
 
-### Milestones by realm
+### Caps
 
-The cap means branch milestones arrive in step with the realms:
+- A root stops at **layer 10 of its realm** (Lv 10, 20, 30…) until its **major breakthrough**.
+- **A branch can't be higher than its own root** (Fire ≤ Qi Refining, Fist ≤ Body Refining). There is no other unlock requirement.
 
-| Branch milestone | Earliest realm |
+## What a layer gives
+
+Every new root layer (a **minor breakthrough**, automatic once there's enough cultivation):
+
+| Reward | Amount |
 |---|---|
-| Lv 10: perk unlocked | 1. Qi Condensation (at its peak) |
-| Lv 25: Fork 1 | 3. Core Formation |
-| Lv 40: second title | 4. Nascent Soul |
-| Lv 50: Fork 2 | 5. Soul Transformation |
-| Lv 60: top title, capstone | 6. Ascension |
+| Root modifier upgrade | See the root track (Qi Refining / Body Refining files, to be written) |
+| **Branch points** | **1**, for that root's branches only (Qi layers → Qi branches, Body layers → Body branches) |
+| **Free stat points** | **The realm number**: 1 per layer in realm 1, 2 in realm 2 … 6 in realm 6 |
 
-## Points
+Every **major breakthrough** (into the next realm) also gives:
 
-| Source | Points |
+| Reward | Amount |
 |---|---|
-| Character creation | 5 |
-| Each cultivation level | 2 |
-| Each major breakthrough (5 in total) | 5 |
-| **Total at Ascension layer 10** | **150** |
+| Branch points | **+5** for that root's branches |
+| Unlock | A bigger root reward, and +1 skill slot if this is now your highest realm (below) |
+| Dao Heart | +2 (`02-stats.md`) |
 
-That is exactly **25 points per realm**:
+### Totals per root at Lv 60
 
-| End of realm | Total points |
-|---|---|
-| 1. Qi Condensation | 25 |
-| 2. Foundation | 50 |
-| 3. Core Formation | 75 |
-| 4. Nascent Soul | 100 |
-| 5. Soul Transformation | 125 |
-| 6. Ascension | 150 |
-
-## What 150 points buys
-
-| Build | Spend | Result |
+| | Per realm | Total |
 |---|---|---|
-| **Pure** | Qi 60 + Sword 60 + 30 spare | One capstone (Sword Immortal), plus a second branch at 30 (e.g. Fire 30, Fork 1 taken) |
-| **Same-side hybrid** | Qi 50 + Sword 50 + Fire 50 | No capstone, but both branches have both forks, and the Element Sword hybrid reaches its top title (lower branch ≥ 45) |
-| **Cross-side hybrid** | Qi 37 + Body 37 + Sword 37 + Iron Body 37 | Needs two roots, so each branch only reaches ~37. Cross-side milestones are lower (15 / 25 / 35), so Sword Body still reaches its top title |
-| **Spread** | Qi 40 + Sword 40 + Fire 30 + Lightning 30 + 10 spare | Many perks at mid levels, no fork 2 anywhere |
+| Branch points | 10 per realm + 5 per major breakthrough (5 breakthroughs) | **85** |
+| Free stat points | 10, 20, 30, 40, 50, 60 | **210** |
 
-Cross-side hybrids are the most expensive, because they need both roots. To keep them worth building, their milestones are lower: fork at 25 and top title at 35, instead of 30 and 45 (see `01-paths-and-branches.md`).
+### Free stat points
+
+- Spent on **Physique, Essence, Divine Sense or Agility** at 1 point each, or **Comprehension** at 2 points each.
+- **Dao Heart can't be bought**: it comes from will branches and events.
+- They come from either root's layers, so a dual cultivator gets them from both.
+
+### Skill slots
+
+| Highest realm | Slots |
+|---|---|
+| 1 | 4 |
+| 2 | 5 |
+| 3 | 6 |
+| 4 | 7 |
+| 5–6 | 8 |
+
+### Branch stages by realm
+
+Branch stages are at Lv 10, 20 … 60 (`01-paths-and-branches.md`), and a branch can't pass its root, so each stage opens with its root's realm:
+
+| Branch stage | Root realm needed |
+|---|---|
+| Lv 10: perk unlocked, first title | 1 (at its peak) |
+| Lv 20: Fork 1 | 2 |
+| Lv 30: second title | 3 |
+| Lv 40: Fork 2 | 4 |
+| Lv 50: third title | 5 |
+| Lv 60: top title, capstone | 6 |
+
+## What builds look like
+
+| Build | Roots | Branch points | Spend | Free stats |
+|---|---|---|---|---|
+| **Pure** | Qi 60 | 85 Qi | Fire 60 + Sword 25 (Fork 1 taken) | 210 |
+| **Same-side hybrid** | Qi 60 | 85 Qi | Fire 43 + Sword 42: the Element Sword hybrid reaches its top title (lower branch ≥ 35) | 210 |
+| **Dual (cross-side)** | Qi 45 + Body 30 | 65 Qi + 40 Body | Fire 35 + Sword 30, Iron Body 30 + 10 spare: Sword Body reaches its top title (cross-side milestones 15 / 20 / 30) | 125 + 60 = 185 |
+
+- A pure build has the highest realm (more AP, the strongest stat layers) and one capstone.
+- A dual build has two realms below the pure build's, but two sets of root modifiers and branches on both sides. Its weaker realm counts for the skills of that side (realm suppression, below).
 
 ## Breakthroughs
 
-- **Minor (layer to layer):** happens as soon as enough cultivation is gained.
-- **Major (realm to realm, at layer 10):** needs a full Qi pool, a breakthrough item (for example a Foundation Pill) and a success roll.
-  - Success chance: base 60%, plus Comprehension and pill quality, minus pill toxicity.
-  - **Failure (qi deviation):** an injury for some days and lost cultivation progress, and sometimes a drop of one layer. Never a lost realm.
-- Breakthroughs into the later realms (Nascent Soul and up) can come with a **tribulation**: a death fight, tied to the death and reincarnation rules.
+- **Minor (layer to layer):** automatic once enough cultivation is gained.
+- **Major (realm to realm, at layer 10):** each root breaks through on its own.
+
+| | Qi path | Body path |
+|---|---|---|
+| Needs | A full Qi pool and a breakthrough item (Foundation Pill, Core Pill…) | Full HP and a breakthrough item (Bone Forging Elixir, Marrow Washing Bath…) |
+| Success chance | Base 60%, plus a bonus from Comprehension and item quality, minus item toxicity | Base 60%, plus a bonus from Physique and item quality, minus item toxicity |
+| Heart demon | A Dao Heart check (`02-stats.md`) | Same |
+| Tribulation | From realm 4 (Nascent Soul and up): a death fight | From realm 4 (Dharma Body and up): a body tribulation, heavenly lightning tempering the flesh |
+| Failure | Qi deviation: injury for some days, lost cultivation progress, sometimes a lost layer. Never a lost realm | Same, as a body injury |
 
 ## What a realm gives in combat
 
 | Effect | Rule |
 |---|---|
-| AP | +1 per major realm (AP = 4 + realm number + Agility breakpoints) |
-| Realm suppression | Per realm below the enemy: you deal 60% damage and take 140%. Some skills and builds reduce this |
-| Power at a glance | An NPC's realm tells the player roughly how dangerous they are |
+| AP | **4 + your highest realm** + Agility breakpoints (`05-combat.md`) |
+| Realm suppression | ×0.6 per realm below the target, ×1.4 per realm above (max 3). **Attacker:** the realm of the root behind the skill (a Fire skill uses the Qi realm, a Fist skill the Body realm); Basic Strike uses the higher realm; hybrid skills use the **lower** of the two. **Defender:** their highest realm |
+| Power at a glance | An NPC's two realms show roughly how dangerous they are and how they fight |
+
+Example: Qi realm 4 and Body realm 1, against a realm 3 enemy. Fire skills hit at ×1.4, Fist skills at ×0.6 × 0.6 = ×0.36.
 
 ## Open questions
 
-- **Lifespan per realm** (dying of old age if stuck in a realm), tied to the time system.
-- Where cultivation comes from and how fast (progression doc).
-- Whether 60 levels and 6 realms is the right length for one run.
+- **The cultivation curve** (cost per layer) and where cultivation comes from (progression doc).
+- **Lifespan per realm** (dying of old age if stuck), tied to a time system not yet designed.
+- Whether realm suppression should be smaller now that stat points also grow with the realm.
+- Whether 60 levels and 6 realms per root is the right length for one run.

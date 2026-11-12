@@ -37,16 +37,18 @@ Cooldowns count turns: a skill with cooldown *n* can be used again *n* turns lat
 ## Action points
 
 ```
-AP per turn = 4 + realm number + Agility breakpoints (+1 at 20, 50 and 100)
+AP per turn = 4 + highest realm + Agility breakpoints (+1 at 20, 50 and 100)
 ```
 
-| Realm | Base AP (before Agility) |
+Your **highest realm** is the higher of your Qi and Body realms (`03-realms-and-levels.md`).
+
+| Highest realm | Base AP (before Agility) |
 |---|---|
-| 1. Qi Condensation | 5 |
-| 2. Foundation | 6 |
-| 3. Core Formation | 7 |
-| 4. Nascent Soul | 8 |
-| 5. Soul Transformation | 9 |
+| 1. Qi Condensation / Skin Tempering | 5 |
+| 2. Foundation Establishment / Bone Forging | 6 |
+| 3. Core Formation / Marrow Washing | 7 |
+| 4. Nascent Soul / Dharma Body | 8 |
+| 5. Soul Transformation / Saint Body | 9 |
 | 6. Ascension | 10 |
 
 - **First round:** every fighter gets **half** their AP, rounded up, so whoever goes first can't wipe the other side before it acts.
@@ -70,7 +72,7 @@ AP kept at the end of your turn can be spent on reactions during the enemies' tu
 
 | Reaction | AP | Success | Result |
 |---|---|---|---|
-| **Block** | 1 | Always works | Cuts the hit's damage by your block value: 40% + Strength × 0.3%, max 70% |
+| **Block** | 1 | Always works | Cuts the hit's damage by your block value: 40% + Physique × 0.3%, max 70% |
 | **Dodge** | 1 | Chance | Avoids all of the hit if it works; full damage if it fails |
 | **Counter** | 2 | Always works, melee attacks only | You still take the hit (block or dodge can't be combined with it), then strike back for 100% of your Physical or Impact value |
 | **Interrupt** | 2 | Always works, only against a skill being charged | Cancels the skill; its costs are still spent |
@@ -118,13 +120,15 @@ For every hit, in this order:
 
 ```
 1. Raw        = skill power × attack value            (Physical / Spell / Soul / Impact / Craft / Hybrid)
-2. Defense    × (1 − def ÷ (def + 100 × attacker's cultivation level))
-                Physical and Impact use physical def; Spell, Soul and Craft use spell def
+2. Defense    × (1 − def ÷ (def + 100 × attacker's level in the skill's root))
+                Physical, Sword Qi and Impact use physical def; Spell and Craft use spell def; Soul uses soul def
                 "Ignores X% defense" lowers def before this step
 3. Element    × 1.3 countering / 0.75 countered / 0.8 same element / 1.0 otherwise
-4. Root match × 1.2 if the skill's element matches the attacker's root
+4. Root match × 1.2 if the skill's element matches the attacker's spiritual root
 5. Realm gap  × 0.6 per realm the attacker is below the target, × 1.4 per realm above (max 3 realms)
-6. Crit       × 1.5 on a crit:  chance = 5% + (attacker's Sense − target's Sense) × 0.4%, max 40%
+                Attacker: the realm of the root behind the skill (Qi branch → Qi realm, Body branch → Body realm);
+                Basic Strike uses the higher realm, hybrid skills the lower. Defender: their highest realm
+6. Crit       × 1.5 on a crit:  chance = 5% + attacker's Comprehension × 0.4%, max 40%
 7. Mitigation Guard (−50%), Block, damage-reduction skills (Iron Skin…), multiplied together
 8. Shields absorb what's left first, then HP
 ```

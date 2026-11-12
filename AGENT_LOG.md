@@ -4,6 +4,77 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 19:30:00
+
+**Task:** Split cultivation into two bases (Qi and Body), each with its own realm; roots rise by cultivating, not by points. Design only; engine not changed yet.
+
+**Changes:**
+*   `docs/games/xianxia/03-realms-and-levels.md` (v0.3, rewritten): no overall level; one cultivation pool the player directs into Qi Refining or Body Refining; Qi and Body realm names (Mortal at 0); each layer gives 1 branch point for its side and free stat points equal to the realm number; +5 branch points per major breakthrough (85 and 210 per root); skill slots 4–8 by highest realm; caps per root; breakthroughs per root with their own items and tribulations; AP from the highest realm; realm suppression by the skill's root; example builds.
+*   `docs/games/xianxia/01-paths-and-branches.md` (v0.6): roots as cultivation bases; branch points per side; odd-level root rewards and the 120-point total removed.
+*   `docs/games/xianxia/02-stats.md` (v0.3): free stat points (Dao Heart not buyable, Comprehension at 2); root tracks give modifiers instead of stats; lifespan waits for a time system.
+*   `docs/games/xianxia/04-skills.md`: 4–8 skill slots. `05-combat.md`: AP from the highest realm, realm gap and defense by the skill's root, Sword Qi uses physical defense, root match means spiritual root.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** Docs only; searched the xianxia docs for leftovers of the old model (cultivation level, 120 points, odd levels, realm × 10).
+
+---
+
+## 2026-11-12 18:45:00
+
+**Task:** Review fixes for the six first-set branches.
+
+**Changes:**
+*   `docs/games/xianxia/branches/*.md`: AP gains reworked into other effects (Sword Riding, Intent Release, Unbroken Edge, Ignite, Phoenix Wings, Phoenix Feather, Storm Body, Frenzied Tempo, Asura Rampage, Fist Lv 30 perk); Ghost starts fights with 1 Soul from Lv 4; Vajra's Golden Bell deals damage; Heaven's Wrath gets its own Lv 46 upgrade; cheat-death effects trimmed (Undying Flame, Ghost's Soul Shelter, Blood Never Dries); Sword Lv 58 gives immunity to fear.
+*   `docs/games/xianxia/02-stats.md`, `04-skills.md`: Sword Qi attack value; Dao Heart per level only from will branches (option A).
+*   `docs/games/xianxia/01-paths-and-branches.md`: Lv 48 element passive weakens the countering element, for every element branch.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** Docs only.
+
+---
+
+## 2026-11-12 18:15:00
+
+**Task:** Write the six first-set branches in the new 30-reward pattern. Design only; engine not changed yet.
+
+**Changes:**
+*   `docs/games/xianxia/branches/sword.md`, `lightning.md`, `ghost.md`, `iron-body.md`, `blood-refining.md`, `fist-arts.md` (new): Lv 1–60 with a reward on every even level, new stat splits, Fork 1 at Lv 20, Fork 2 at Lv 40 with options per Fork 1 choice, one fork skill at Lv 42. Proposed Sword Qi attack value ((Physique + Essence) × 1.5 + weapon) for Sword. Cut or folded skills: Riposte Stance, Clear Sword Heart, Flash, Static Field, Ghost Walk, Soul Link, Iron Will Shout, Blood Transfusion, Pressure Point Strike, Breathing Rhythm.
+*   `docs/games/xianxia/04-skills.md` (v0.3): branch skill tables replaced by a table pointing to `branches/`; mix check redone.
+*   `docs/games/xianxia/02-stats.md`: the Physique-per-level limit also allows HP-cost branches (Blood Refining).
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** Docs only. Every realm in all seven branch files follows the x2 skill / x4, x6 upgrade / x8 passive / x0 stage pattern.
+
+---
+
+## 2026-11-12 17:30:00
+
+**Task:** Rework branch progression (a reward every 2 levels, a stage every realm, 2 points per breakthrough) and write the Fire branch in full. Design only; engine not changed yet.
+
+**Changes:**
+*   `docs/games/xianxia/branches/fire.md` (new): Fire Lv 1–60 with a reward on every even level: 9 skills + capstone, 10 upgrades, 5 passives, 6 stages; Fork 1 (Inferno / Phoenix) at Lv 20, Fork 2 at Lv 40 with options per Fork 1 choice.
+*   `docs/games/xianxia/01-paths-and-branches.md` (v0.5): fixed reward pattern per realm (x2 skill, x4 and x6 upgrade, x8 passive, x0 stage; realm 1 gives four skills); stages at 10/20/30/40/50/60, forks at 20 and 40; root track rewards on odd levels (to design); hybrid milestones lowered to 15/25/35 (same-side) and 15/20/30 (cross-side); Sword example moved to the new stages.
+*   `docs/games/xianxia/03-realms-and-levels.md` (v0.2): 2 points per cultivation level, 120 in total (no creation or major-breakthrough bonus); stages by realm; "What 120 points buys".
+*   `docs/games/xianxia/04-skills.md`: Fire skills at the new levels (Smoke Veil and Cauterize cut, Pyroclasm and Phoenix Wings added); hybrid top skills at the new hybrid levels; mix check and to-do list updated.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** Docs only. `skills.json`, `branches.json` and the simulation builds still use the old levels and 150 points.
+
+---
+
+## 2026-11-12 17:00:00
+
+**Task:** Rework the xianxia stat list (design only; engine not changed yet).
+
+**Changes:**
+*   `docs/games/xianxia/02-stats.md` (v0.2): Body and Strength merged into Physique; Sense became Divine Sense with uses for every build (accuracy, detection, reading enemies, artifact control, spell and soul defense, control resistance); crit moved to Comprehension; new Dao Heart (mind resistance, heart demon, Qi deviation and tribulation checks; grows from events); spiritual root, lifespan and cultivation base listed as non-stats; new formulas for spell def, soul def, dodge, crit, control and mind resist, artifact control; branch stat tables removed pending the path rework.
+*   `docs/games/xianxia/01-paths-and-branches.md`, `04-skills.md`, `05-combat.md`: old stat names in formulas updated to match.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** Docs only. The engine and `branches.json` still use the v0.1 stats until the path rework.
+
+---
+
 ## 2026-11-12 16:30:00
 
 **Task:** Xianxia battle simulation, steps 6–8: simulation AI, test builds and enemies, and a main class that runs every matchup and writes a report.
