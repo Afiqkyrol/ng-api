@@ -284,6 +284,14 @@ class BattleEngineTest {
     }
 
     @Test
+    void layerGapMultipliesPerLevel() {
+        assertEquals(1.0, DamageCalculator.layerGap(30, 30));
+        assertEquals(Math.pow(1.15, 5), DamageCalculator.layerGap(29, 24), 1e-9, "5 layers above");
+        assertEquals(Math.pow(0.87, 5), DamageCalculator.layerGap(24, 29), 1e-9, "5 layers below");
+        assertEquals(Math.pow(1.15, 15), DamageCalculator.layerGap(60, 10), 1e-9, "at most 15 levels");
+    }
+
+    @Test
     void skillsUseTheRealmOfTheirRoot() {
         Build dual = build("Dual", Element.METAL, Map.of("qi_refining", 30, "sword", 10, "body_refining", 10, "fist", 10),
                 Map.of(), Map.of(), List.of("quick_slash", "jab"));

@@ -35,7 +35,7 @@ Every stat is the attack stat for some branches, so no branch is weak in combat 
 | Craft | Comprehension × 3 + own creation | Alchemy, Artifact Refining, Formation |
 | Hybrid | Average of the two branches' attack values | Hybrid skills |
 
-Damage then goes through defense, element, root match, realm gap and crit as in `02-stats.md`.
+Damage then goes through defense, element, root match and crit as in `05-combat.md`.
 
 ### Qi
 

@@ -2,7 +2,7 @@
 
 Body side. Role: tank (damage reduction, taunts, counters). Attack value: **Impact** (Physique). The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Every level:** 4 stat points: **2 Physique, 1 Divine Sense, 1 Dao Heart** (Divine Sense for spell and soul defense).
+- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **2 Physique, 1 Divine Sense, 1 Dao Heart** (Divine Sense for spell and soul defense).
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Vajra Body or Mountain Body) and Lv 40 (two options per Lv 20 choice).
 

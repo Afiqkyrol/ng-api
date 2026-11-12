@@ -2,7 +2,7 @@
 
 Qi side. Role: burst through **Sword Intent**. Attack value: **Sword Qi** (below). The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Every level:** 4 stat points: **2 Essence, 1 Physique, 1 Agility**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Essence, 1 Physique, 1 Agility**.
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Sword Heart or Myriad Swords) and Lv 40 (two options per Lv 20 choice).
 
@@ -82,9 +82,9 @@ Qi side. Role: burst through **Sword Intent**. Attack value: **Sword Qi** (below
 |---|---|---|---|
 | 52 | Skill | **Sword Domain**: 3 AP, 25% Qi, CD 5. 3 rounds: sword skills give +1 extra Intent; enemies who hit you in melee take 30% | same |
 | 54 | Upgrade | Sword Domain: lasts 4 rounds; melee attackers take 50% | same |
-| 56 | Upgrade | Intent Release ignores realm suppression | Flying Swords: no cooldown |
+| 56 | Upgrade | Intent Release ignores 50% defense | Flying Swords: no cooldown |
 | 58 | Passive | **Sword Heart Unmoved**: sword crits give +1 Intent; fear resistance 60% | same |
-| **60** | **Stage** | **Sword Immortal** (title) + capstone **Heaven-Severing Sword**: 5 AP, 40% Qi, CD 4. Spends all Intent: 400% + 100% per Intent, ignores realm suppression | **Sword Sovereign** (title) + capstone **Ten Thousand Swords Return**: 5 AP, 40% Qi, CD 4. 8 hits of 80%, spread over all enemies |
+| **60** | **Stage** | **Sword Immortal** (title) + capstone **Heaven-Severing Sword**: 5 AP, 40% Qi, CD 4. Spends all Intent: 400% + 100% per Intent, ignores all defense | **Sword Sovereign** (title) + capstone **Ten Thousand Swords Return**: 5 AP, 40% Qi, CD 4. 8 hits of 80%, spread over all enemies |
 
 ## Summary
 

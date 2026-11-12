@@ -935,7 +935,7 @@ public final class Battle {
         double total = power * (1 + c.passiveSum(Passive.Kind.COUNTER));
         return new HitSpec(label, total, c.attack(type), type, null, true, false, false, false, false, 0, false,
                 c.bodyDamage, 0, true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"),
-                c.bodyRealm > 0 ? c.bodyRealm : c.realm, Math.max(c.bodyLevel, 1), 0, null);
+                c.realm, Math.max(c.qiLevel, c.bodyLevel), 0, null);
     }
 
     private HitResult hit(Fighter a, Fighter target, HitSpec s) {

@@ -20,11 +20,19 @@ final class DamageCalculator {
     private DamageCalculator() {
     }
 
-    record Breakdown(double raw, double defense, double element, double root, double realm, double dealt,
+    /** Per level the attacker is above the target: damage × LAYER_UP; per level below: × LAYER_DOWN (05-combat.md). */
+    static final double LAYER_UP = Double.parseDouble(System.getProperty("xianxia.layerUp", "1.15"));
+    static final double LAYER_DOWN = Double.parseDouble(System.getProperty("xianxia.layerDown", "0.87"));
+    static final int LAYER_CAP = Integer.getInteger("xianxia.layerCap", 15);
+    /** Per realm above the target ×REALM_UP, per realm below ×REALM_DOWN, at most 3 realms. */
+    static final double REALM_UP = Double.parseDouble(System.getProperty("xianxia.realmUp", "1.4"));
+    static final double REALM_DOWN = Double.parseDouble(System.getProperty("xianxia.realmDown", "0.6"));
+
+    record Breakdown(double raw, double defense, double element, double root, double realm, double layer, double dealt,
                      double crit, double taken, int total) {
         String explain() {
-            return String.format(Locale.ROOT, "%.0f raw × def %.2f × element %.2f × root %.2f × realm %.2f × dealt %.2f × crit %.1f × taken %.2f",
-                    raw, defense, element, root, realm, dealt, crit, taken);
+            return String.format(Locale.ROOT, "%.0f raw × def %.2f × element %.2f × root %.2f × realm %.2f × layer %.2f × dealt %.2f × crit %.1f × taken %.2f",
+                    raw, defense, element, root, realm, layer, dealt, crit, taken);
         }
     }
 
@@ -51,6 +59,9 @@ final class DamageCalculator {
         }
         double root = s.element() != null && s.element() == a.element ? 1.2 : 1.0;
         double realm = s.ignoreRealm() ? 1.0 : realmGap(s.realm(), t.realm);
+        // Layers compare overall cultivation depth (each side's highest root); the weaker side of a dual cultivator
+        // is already handled by realm suppression on the skill's root.
+        double layer = s.ignoreRealm() ? 1.0 : layerGap(Math.max(a.qiLevel, a.bodyLevel), Math.max(t.qiLevel, t.bodyLevel));
 
         double dealt = Math.max(0, 1 + a.modSum(ModStat.DAMAGE_DEALT) + a.elementBonus(s.element())
                 + (a.has(StatusType.WEAKEN) ? WEAKEN : 0) + s.dealtBonus() + vsBonus);
@@ -66,14 +77,23 @@ final class DamageCalculator {
                 * (t.hp < t.maxHp * 0.3 ? 1 + t.passiveSum(Passive.Kind.LOW_HP_TAKEN) : 1)
                 * swordWard(t);
 
-        int total = (int) Math.round(raw * defense * element * root * realm * dealt * critMult * taken);
-        return new Breakdown(raw, defense, element, root, realm, dealt, critMult, taken, total);
+        int total = (int) Math.round(raw * defense * element * root * realm * layer * dealt * critMult * taken);
+        return new Breakdown(raw, defense, element, root, realm, layer, dealt, critMult, taken, total);
     }
 
-    /** Per realm the attacker is below the target ×0.6, per realm above ×1.4, at most 3 realms. */
+    /** Realm suppression: per realm the attacker is above the target ×1.4, below ×0.6, at most 3 realms. */
     static double realmGap(int attackerRealm, int targetRealm) {
         int gap = Math.max(-3, Math.min(3, attackerRealm - targetRealm));
-        return gap >= 0 ? Math.pow(1.4, gap) : Math.pow(0.6, -gap);
+        return gap >= 0 ? Math.pow(REALM_UP, gap) : Math.pow(REALM_DOWN, -gap);
+    }
+
+    /**
+     * Layer suppression: the attacker's highest root level against the target's, so a few layers matter the same
+     * in every realm. Capped at {@link #LAYER_CAP} levels.
+     */
+    static double layerGap(int attackerLevel, int targetLevel) {
+        int gap = Math.max(-LAYER_CAP, Math.min(LAYER_CAP, attackerLevel - targetLevel));
+        return gap >= 0 ? Math.pow(LAYER_UP, gap) : Math.pow(LAYER_DOWN, -gap);
     }
 
     /** Sword Heart Fork 2 B (Sword Ward): Intent held reduces damage taken by 6% per stack. */

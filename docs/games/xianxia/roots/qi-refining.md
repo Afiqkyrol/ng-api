@@ -2,7 +2,7 @@
 
 The Qi cultivation base. Rises by cultivation, not by points (`../03-realms-and-levels.md`). Its branches are every Qi-side branch: the elements, Sword, Ghost, Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound. All numbers are placeholders.
 
-Every layer gives, besides what's listed here, **1 branch point for Qi branches** and **free stat points equal to the realm number**. Every major breakthrough also gives **+5 Qi branch points** and +2 Dao Heart.
+Every layer gives, besides what's listed here, **1 branch point for Qi branches** and its **stat points** (7 × 1.15^(layer − 1), doubled on the breakthrough layer; `../02-stats.md`). Every major breakthrough also gives **+5 Qi branch points**, double stat points on that layer, and Dao Heart (that layer's free points ÷ 3).
 
 ## Modifiers (every layer)
 

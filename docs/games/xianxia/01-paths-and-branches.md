@@ -11,9 +11,9 @@ Qi Refining / Body Refining   Lv 0–60   cultivation bases (roots), raised by c
 ```
 
 - **Roots are the cultivation base.** They rise by cultivation, not by points, and each has its own realm (Qi: Qi Condensation…; Body: Skin Tempering…). See `03-realms-and-levels.md`.
-- **Every root layer** upgrades that root's modifiers, gives **1 branch point** for that root's branches and free stat points; every major breakthrough gives **+5 branch points**. Qi points only go to Qi branches, Body points only to Body branches.
+- **Every root layer** upgrades that root's modifiers, gives **1 branch point** for that root's branches and stat points (about 15% more each layer); every major breakthrough gives **+5 branch points**. Qi points only go to Qi branches, Body points only to Body branches.
 - A branch can never be higher than its own root ("the foundation must hold"). There is no other unlock requirement: a new character can put the first point into a branch at root Lv 1.
-- **Every branch level** gives the branch's 4 stat points. **Every even level** also gives a reward (pattern below).
+- **Branches shape their root's stat points** with their split of 4 (weighted by branch level), and **every even branch level** gives a reward (pattern below).
 - **Each branch has one perk.** It unlocks at Lv 10 and is upgraded at every stage; every upgrade adds to the previous one, nothing is replaced.
 - **Forks:** two stages offer a choice of two upgrades. The choice is permanent, and can only be changed with a rare item. Fork 2's options depend on the Fork 1 choice.
 - **At least one option of every fork must change how you play**, not just a number; otherwise one option is simply better and everyone picks it.
@@ -214,7 +214,7 @@ Design everything; build and balance a first set in the battle simulation: Sword
 
 ## Open questions
 
-- Roots, realms, branch points (85 per root) and free stat points are settled in `03-realms-and-levels.md`.
+- Roots, realms, branch points (85 per root) and stat points are settled in `03-realms-and-levels.md`.
 - The root tracks are written in `roots/` (Qi Refining, Body Refining).
 - Fork 2 options, the Lv 50 titles and the per-level rewards for every branch except Fire; Lv 60 titles for the other element branches.
 - The cap or slower growth for element branches without a matching root.

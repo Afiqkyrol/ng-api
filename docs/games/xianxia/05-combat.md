@@ -21,7 +21,7 @@ Summons don't count towards those limits; the summon cap (`02-stats.md`) limits 
 
 ## A round, step by step
 
-1. **Initiative:** every fighter rolls `Agility + random 0–10`. Highest goes first; ties go to the player's side. "Act first next round" effects put a fighter at the front.
+1. **Initiative:** every fighter rolls `Agility × (1 + random 0–20%)`. Highest goes first; ties go to the player's side. "Act first next round" effects put a fighter at the front.
 2. **Turns, in initiative order.** At the **start of each fighter's own turn**:
    - Burn and Bleed on it deal damage; zones it owns apply their effect;
    - its timed effects count down by 1 (so "until your next turn" is exact whatever the order), and its cooldowns go down by 1;
@@ -37,7 +37,7 @@ Cooldowns count turns: a skill with cooldown *n* can be used again *n* turns lat
 ## Action points
 
 ```
-AP per turn = 4 + highest realm + Agility breakpoints (+1 at 20, 50 and 100)
+AP per turn = 4 + highest realm + 1 / 2 / 3 at Agility share 10% / 25% / 40% (02-stats.md)
 ```
 
 Your **highest realm** is the higher of your Qi and Body realms (`03-realms-and-levels.md`).
@@ -72,13 +72,14 @@ AP kept at the end of your turn can be spent on reactions during the enemies' tu
 
 | Reaction | AP | Success | Result |
 |---|---|---|---|
-| **Block** | 1 | Always works | Cuts the hit's damage by your block value: 40% + Physique × 0.3%, max 70% |
+| **Block** | 1 | Always works | Cuts the hit's damage by your block value: 40% + 60% × Physique share, max 70% |
 | **Dodge** | 1 | Chance | Avoids all of the hit if it works; full damage if it fails |
 | **Counter** | 2 | Always works, melee attacks only | You still take the hit (block or dodge can't be combined with it), then strike back for 100% of your Physical or Impact value |
 | **Interrupt** | 2 | Always works, only against a skill being charged | Cancels the skill; its costs are still spent |
 
 ```
-Dodge chance = 50% + (your Agility − attacker's Agility) × 0.5%
+Dodge chance = 50% + 15% × log2(your Agility ÷ attacker's Agility)
+               − 7.5% × log2(attacker's Divine Sense ÷ yours)
                −15% against heavy attacks
                limited to 20%–85%
 ```
@@ -120,21 +121,19 @@ For every hit, in this order:
 
 ```
 1. Raw        = skill power × attack value            (Physical / Spell / Soul / Impact / Craft / Hybrid)
-2. Defense    × (1 − def ÷ (def + 20 × attacker's level in the skill's root))
+2. Defense    × (1 − def ÷ (def + 1.5 × the hit's attack value))
                 Physical, Sword Qi and Impact use physical def; Spell and Craft use spell def; Soul uses soul def
                 "Ignores X% defense" lowers def before this step
 3. Element    × 1.3 countering / 0.75 countered / 0.8 same element / 1.0 otherwise
 4. Root match × 1.2 if the skill's element matches the attacker's spiritual root
-5. Realm gap  × 0.6 per realm the attacker is below the target, × 1.4 per realm above (max 3 realms)
-                Attacker: the realm of the root behind the skill (Qi branch → Qi realm, Body branch → Body realm);
-                Basic Strike uses the higher realm, hybrid skills the lower. Defender: their highest realm
-6. Crit       × 1.5 on a crit:  chance = 5% + attacker's Comprehension × 0.4%, max 40%
-7. Mitigation Guard (−50%), Block, damage-reduction skills (Iron Skin…), multiplied together
-8. Shields absorb what's left first, then Protective Qi (`02-stats.md`), then HP
+5. Crit       × 1.5 on a crit:  chance = 5% + 50% × attacker's Comprehension share, max 40%
+6. Mitigation Guard (−50%), Block, damage-reduction skills (Iron Skin…), multiplied together
+7. Shields absorb what's left first, then Protective Qi (`02-stats.md`), then HP
 ```
 
 - Damage over time (Burn, Bleed) is worked out from the attack value of whoever applied it and skips every other step except shields.
-- Healing is not reduced by defense, but is by realm gap.
+- Healing is not reduced by defense.
+- There is no realm or layer suppression: a higher cultivator wins through bigger stats (`03-realms-and-levels.md`). Defense compares the defense with the hit's attack value, so it works the same at every realm.
 - A hit always deals at least 1 damage unless it was dodged, blocked to 0 by a shield, or the target is immune.
 
 ## Elements
@@ -195,12 +194,24 @@ Applying one element to a target already carrying another element's status trigg
 | Ending | Rule |
 |---|---|
 | Win | Every enemy is defeated, has fled or has surrendered |
-| Flee | 3 AP; chance = 50% + (your Agility − fastest enemy's Agility) × 1%, limited to 10%–90%. Success ends the fight for the whole side. Some skills (Blood Escape) are guaranteed |
+| Flee | 3 AP; chance = 50% + 20% × log2(your Agility ÷ the fastest enemy's), limited to 10%–90%. Success ends the fight for the whole side. Some skills (Blood Escape) are guaranteed |
 | Defeat | Every fighter on your side is at 0 HP |
 
 **Defeat isn't death.** The player is **injured** for some time (a debuff) and loses some loot or an item; companions at 0 HP are injured too.
 
 **Death fights** are marked before they start: tribulations, life-or-death duels, demonic ambushes. Fleeing is impossible except with skills that say "guaranteed", and losing ends the life, which leads to reincarnation.
+
+## Encounters
+
+An encounter is built to a **threat budget**. The realm an enemy shows is always its real realm; enemies differ in how deep their cultivation is (layers, techniques), not in hidden multipliers.
+
+| Encounter | Budget | Examples |
+|---|---|---|
+| **Normal** | About one peer's worth of threat | One peer a few layers below; a group of 3 about 5 layers below; a pack of same-realm beasts with shallow cultivation (a cultivation base but few techniques); a group from the realm below |
+| **Elite** | Clearly more than one peer | Several peers at your own layer (lose or flee, unless strong or not alone); a single strong elite beast |
+| **Boss** | A boss fight | One boss, with charged attacks and phases |
+
+Divine Sense's "read an enemy" (from Foundation Establishment) shows an enemy's branches, so the player can tell a shallow beast from a full cultivator. Companions (later) are the answer to groups of peers.
 
 ## Target fight length
 

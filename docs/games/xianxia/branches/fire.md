@@ -4,7 +4,7 @@ Qi side, element branch, element **Fire**, common root. Attack value: **Spell** 
 
 The level pattern every branch follows is in `../01-paths-and-branches.md` (Branch levels). Skill costs, statuses and the damage order are in `../04-skills.md` and `../05-combat.md`. All numbers are placeholders.
 
-- **Every level:** 4 stat points: **3 Essence, 1 Divine Sense**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **3 Essence, 1 Divine Sense**.
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Inferno or Phoenix) and Lv 40 (two options that depend on the Lv 20 choice). After Lv 20 some rewards differ by fork.
 

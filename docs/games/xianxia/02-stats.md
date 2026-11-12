@@ -1,8 +1,8 @@
-# Stats: Draft v0.3
+# Stats: Draft v0.4
 
 All numbers are placeholders, to be tuned in the battle simulation.
 
-v0.3: stats now come from free points (root layers), branches and events; roots give modifiers. v0.2 reworked the stat list: Body and Strength merge into **Physique**, Sense becomes **Divine Sense** with uses for every build, crit moves to **Comprehension**, and **Dao Heart** is new. Per-branch stat splits are in `branches/`.
+v0.4: **power-based.** Every root layer gives about 15% more points than the last, so a higher cultivator wins by having more power; there is no realm or layer suppression. Percentages come from a stat's share of your stats or from comparing stats, not from raw stat values. v0.3: stats come from root layers, branches and events; roots give modifiers. v0.2 reworked the stat list: Body and Strength merge into **Physique**, Sense becomes **Divine Sense** with uses for every build, crit moves to **Comprehension**, and **Dao Heart** is new. Per-branch stat splits are in `branches/`.
 
 ## Design rule
 
@@ -21,7 +21,7 @@ Every stat has **a part every cultivator wants** and **an offensive part for its
 | **Fortune** (hidden) | Loot, encounters, discoveries | — |
 
 - **Fortune** is rolled at birth and changed only by events. It's never raised by levels.
-- Stats come from three places: **free stat points** from root layers (the player chooses), **branch levels** (fixed per branch), and events (Dao Heart). Root tracks themselves give modifiers, not stats.
+- Stats come from **root layers**: each layer's points are split between **free points** (the player chooses) and points that follow the **branches** of that root. Events add Dao Heart. Root tracks also give modifiers.
 
 ## Not stats
 
@@ -38,14 +38,17 @@ Every character starts with **5 in each stat**. Origin bonuses come on top (to b
 
 ## Stat gains
 
-- **Free stat points, from root layers:** each new layer of Qi Refining or Body Refining gives **as many free points as its realm number** (1 per layer in realm 1 … 6 in realm 6; 210 per root at Lv 60; `03-realms-and-levels.md`). They go into Physique, Essence, Divine Sense or Agility at 1 point each, or Comprehension at 2. **Dao Heart can't be bought.**
-- **Root tracks give no stats themselves**, only modifiers (below).
-- **Branch level: 4 stat points.** Every branch spends the same 4 points, so branches differ in *where* the points go, not in how many.
-- **Hybrids give no stats**, only their perk; otherwise a hybrid would count the same levels twice.
-- Each branch raises at least two stats. Comprehension and Dao Heart are kept rare in branches: only branches about will (Ghost, Iron Body, later Illusion) give Dao Heart per level, so for most builds it is earned through events.
-- **Dao Heart** also grows from events: each major breakthrough (+2), overcoming a heart demon (+3), surviving a tribulation (+3), and some story choices. Failing a heart demon check can lower it.
+All stat growth comes from the two roots' layers, and it grows **about 15% per layer** (`03-realms-and-levels.md`). That keeps a gap of a few layers worth the same in every realm: 5 layers is about twice the stats, whether it's Qi Condensation 4 against 9 or Ascension 4 against 9.
 
-Physique covers what Body and Strength did (HP and attack), so it's worth about twice as much per point. **Branches give it at most 2 per level**, tanks included. The first simulation with 3 per level made every Body build and every monster far stronger than any Qi build.
+- **Points per layer** = 7 × 1.15^(layer − 1), doubled on the first layer of each new realm (the breakthrough jump).
+- **3 of every 7 are free points**: the player spends them on Physique, Essence, Divine Sense or Agility (Comprehension costs 2 points each). **Dao Heart can't be bought.**
+- **4 of every 7 follow that root's branches**, using each branch's stat split (at the top of its file in `branches/`), weighted by the branches' levels. Fire 60 and Sword 25 send 70% of these points down Fire's split and 30% down Sword's. A root with no branch yet makes them free points too.
+- So branches decide **where** a root's power goes, and the root's level decides **how much** there is. That keeps same-side hybrids (Fire 43 + Sword 42) as strong as a pure build.
+- **Hybrids** give no stats, only their perk.
+- Each branch split raises at least two stats. Comprehension and Dao Heart are kept rare in branches: only branches about will (Ghost, Iron Body, later Illusion) include Dao Heart.
+- **Dao Heart from events** is sized to your cultivation, so it still matters at high realms: a major breakthrough gives as much Dao Heart as that layer's free points ÷ 3; overcoming a heart demon or surviving a tribulation gives that much ×1.5. Failing a heart demon check can lower it.
+
+Physique covers what Body and Strength did (HP and attack), so it's worth about twice as much per point. **Branch splits give it at most 2 of their 4**, tanks included. The first simulation with 3 made every Body build and every monster far stronger than any Qi build.
 
 ### Root track modifiers
 
@@ -62,7 +65,7 @@ Each layer upgrades its root's modifiers; the values are in `roots/qi-refining.m
 
 ### Branches
 
-Each branch's split of its 4 points is at the top of its file in `branches/`.
+Each branch's split of 4 (how it shapes its root's points) is at the top of its file in `branches/`.
 
 ### Why Protective Qi
 
@@ -87,18 +90,20 @@ Craft atk       = Comprehension × 3 + own creation   (Alchemy, Artifact Refinin
 Hybrid atk      = average of the two branches' attack values   (hybrid skills)
 
 Qi pool         = 50 + Essence × 5          regen 10% per turn
-Block           = 40% + Physique × 0.3%     max 70%
-Dodge           = 50% + (Agility − attacker's Agility) × 0.5%
-                      − (attacker's Divine Sense − your Divine Sense) × 0.25%
-                  20%–85%, −15% against heavy attacks
-Crit chance     = 5% + Comprehension × 0.4%     max 40%, crit ×1.5
-AP per turn     = 4 + highest realm + 1 at Agility 20 / 50 / 100
-Initiative      = Agility + small random roll
 
-Control resist  = Divine Sense × 0.3%       (Stun, Paralyze, Knockdown, Sealed meridians)
-Mind resist     = Dao Heart × 0.5%          (Fear, Charm, Illusion, Confusion)
-Summon cap      = 1 + Divine Sense ÷ 25
-Artifact control = 1 + Divine Sense ÷ 30    (flying swords and artifacts active at once)
+"share" = the stat ÷ the total of your six stats. Comparisons use log2, so twice the stat counts the same at any realm.
+
+Block           = 40% + 60% × Physique share                         max 70%
+Dodge           = 50% + 15% × log2(your Agility ÷ attacker's Agility)
+                      − 7.5% × log2(attacker's Divine Sense ÷ yours)   20%–85%, −15% against heavy attacks
+Crit chance     = 5% + 50% × Comprehension share                     max 40%, crit ×1.5
+AP per turn     = 4 + highest realm, +1 / +2 / +3 at Agility share 10% / 25% / 40%
+Initiative      = Agility × (1 + random 0–20%)
+
+Control resist  = 50% × Divine Sense share  (Stun, Paralyze, Knockdown, Sealed meridians)
+Mind resist     = 50% × Dao Heart share     (Fear, Charm, Illusion, Confusion)
+Summon cap      = 1 + Divine Sense share × 5, rounded down
+Artifact control = 1 + Divine Sense share × 4, rounded down   (flying swords and artifacts active at once)
 ```
 
 Skill Qi costs are a % of max Qi; see `04-skills.md`.
@@ -107,7 +112,7 @@ Skill Qi costs are a % of max Qi; see `04-skills.md`.
 
 | Use | Rule (placeholder) |
 |---|---|
-| **Spot an ambush** | Your side's best Divine Sense + roll 0–20 against the ambusher's concealment (Agility + Divine Sense ÷ 2). Win: no ambush. Win by 20+: you ambush them instead |
+| **Spot an ambush** | Your side's best Divine Sense × (1 + random 0–20%) against the ambusher's concealment (Agility + Divine Sense ÷ 2). Win: no ambush. Win by more than 20%: you ambush them instead |
 | **Read an enemy** | Realm: always. HP and Qi: your Divine Sense ≥ half of theirs. Stats, skills and charged-skill timing: yours ≥ theirs. Hidden or disguised enemies need yours to be higher |
 | **Search** | Finds herbs, treasures and hidden paths in an area; higher sense finds rarer things |
 | **Crafting** | Controlling the alchemy fire and refining flame: part of crafting quality |
@@ -137,6 +142,7 @@ Resistance to a status (Paralyze, Knockdown, fear, Burn, Bleed, Poison…) comes
 - **Weapon branches and Physique.** Settled for Sword: it attacks with Sword Qi (Physique + Essence), because sword cultivators are Qi cultivators. Fist stays Physical. Saber and Spear are decided when they are written.
 - Whether matching roots give more stats or only faster levelling (currently: faster levelling only).
 - Origin stat bonuses.
-- Crit from Comprehension: Comprehension sources are rare, so the formula may need a bigger multiplier once the branch tables are redone.
+- Crit from Comprehension: Comprehension sources are rare, so the share-based formula may need a bigger multiplier.
+- The 15% growth per layer, and the share and log2 factors above, are starting values for the simulation to tune.
 
-Free stat points, branch points and realms are settled in `03-realms-and-levels.md`. There are no per-realm stat caps: root and branch levels limit stats instead.
+Points per layer, branch points and realms are settled in `03-realms-and-levels.md`. There are no per-realm stat caps: root levels limit stats instead.

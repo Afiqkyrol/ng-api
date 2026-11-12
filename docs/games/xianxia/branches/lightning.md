@@ -2,7 +2,7 @@
 
 Qi side, element branch, element **Lightning**, rare root. Attack value: **Spell** (Essence). Role: speed, chains between enemies, **Paralyze** (−2 AP next turn). The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Every level:** 4 stat points: **2 Essence, 2 Agility**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Essence, 2 Agility**.
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Chain Thunder or Heaven's Wrath) and Lv 40 (two options per Lv 20 choice).
 

@@ -2,11 +2,11 @@
 
 Qi side. Role: summoner through **Souls**. Attack value: **Soul** (Divine Sense), against soul defense. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Every level:** 4 stat points: **2 Divine Sense, 1 Essence, 1 Dao Heart**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Divine Sense, 1 Essence, 1 Dao Heart**.
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Corpse Refiner or Soul Weaver) and Lv 40 (two options per Lv 20 choice).
 
-**Souls:** +1 whenever any non-summon fighter dies, and from some skills. Max 5, 8 from Lv 50. **Corpses:** a defeated enemy leaves a corpse that Ghost skills can use. **Summon cap:** 1 + Divine Sense ÷ 25.
+**Souls:** +1 whenever any non-summon fighter dies, and from some skills. Max 5, 8 from Lv 50. **Corpses:** a defeated enemy leaves a corpse that Ghost skills can use. **Summon cap:** 1 + Divine Sense share × 5 (`../02-stats.md`).
 
 Ghost won only 11–15% of duels in the first simulation and never cast a skill. This version gives it a Soul at the start of every fight (from Lv 4) and its Corpse Explosion earlier (Lv 12).
 

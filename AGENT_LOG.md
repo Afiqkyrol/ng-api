@@ -4,6 +4,21 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 12:30:00
+
+**Task:** Switch the xianxia design to power-based progression (docs only; the engine follows next).
+
+**Changes:**
+*   `docs/games/xianxia/02-stats.md` (v0.4): stat points per root layer = 7 × 1.15^(layer − 1), doubled on each realm's first layer; 3/7 free, 4/7 follow the root's branch splits weighted by branch level; Dao Heart from events sized to the layer; share-based and log2 formulas for block, dodge, crit, AP breakpoints, initiative, control and mind resistance, summon cap, artifact control, ambush.
+*   `docs/games/xianxia/03-realms-and-levels.md` (v0.4): cultivation cost +15% per layer; stat points by level table; dual build Qi 55 + Body 55 for the effort of Qi 60; realm suppression removed.
+*   `docs/games/xianxia/05-combat.md`: no realm gap step; defense def ÷ (def + 1.5 × the hit's attack value); share-based block, dodge, crit, initiative, flee; new Encounters section (threat budget).
+*   `docs/games/xianxia/01-paths-and-branches.md`, `04-skills.md`, `branches/*.md` (stat splits shape the root's points; Sword's realm-suppression rewards now ignore defense), `roots/*.md`: aligned.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** Docs only. The uncommitted engine changes from the layer-suppression experiment (layer gap, counters on the highest level, threat-budget enemies) are still in the working tree; the layer gap is removed when the engine moves to the power-based model.
+
+---
+
 ## 2026-11-13 11:30:00
 
 **Task:** Balance pass (option 4): Protective Qi for Qi cultivators, less Physique from Body branches, longer fights.

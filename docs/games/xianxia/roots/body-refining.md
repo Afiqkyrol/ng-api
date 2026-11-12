@@ -2,7 +2,7 @@
 
 The Body cultivation base. Rises by cultivation, not by points (`../03-realms-and-levels.md`). Its branches are every Body-side branch: Iron Body, Fist Arts, Blood Refining, Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff. All numbers are placeholders.
 
-Every layer gives, besides what's listed here, **1 branch point for Body branches** and **free stat points equal to the realm number**. Every major breakthrough also gives **+5 Body branch points** and +2 Dao Heart.
+Every layer gives, besides what's listed here, **1 branch point for Body branches** and its **stat points** (7 × 1.15^(layer − 1), doubled on the breakthrough layer; `../02-stats.md`). Every major breakthrough also gives **+5 Body branch points**, double stat points on that layer, and Dao Heart (that layer's free points ÷ 3).
 
 ## Modifiers (every layer)
 
