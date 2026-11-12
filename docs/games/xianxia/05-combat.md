@@ -21,22 +21,23 @@ Summons don't count towards those limits; the summon cap (`02-stats.md`) limits 
 
 ## A round, step by step
 
-1. **Start of round**
-   - Every fighter gets this round's AP (below), plus up to 2 AP carried over.
-   - Statuses tick: Burn and Bleed deal damage, zones apply their effect, and timed effects count down by 1 round.
-   - Cooldowns go down by 1.
-2. **Initiative:** every fighter rolls `Agility + random 0–10`. Highest goes first; ties go to the player's side.
-3. **Turns, in initiative order.** On its turn a fighter:
-   - spends AP on actions and skills, in any order, as long as AP, Qi/HP and cooldowns allow;
-   - ends its turn and sets a **reaction plan** for the AP it kept (below).
-   - Summons take their turn right after their owner.
-   - A charged skill that was started last round goes off at the start of its caster's turn (see Charged skills).
-4. **End of round:** each fighter's unspent AP, up to 2, is carried into the next round. The rest is lost.
+1. **Initiative:** every fighter rolls `Agility + random 0–10`. Highest goes first; ties go to the player's side. "Act first next round" effects put a fighter at the front.
+2. **Turns, in initiative order.** At the **start of each fighter's own turn**:
+   - Burn and Bleed on it deal damage; zones it owns apply their effect;
+   - its timed effects count down by 1 (so "until your next turn" is exact whatever the order), and its cooldowns go down by 1;
+   - it regains 10% Qi;
+   - it gets its AP (below), plus up to 2 of the reaction AP it kept, minus any AP it lost to control.
+   - A charged skill it started last round goes off (see Charged skills).
+3. On its turn a fighter spends AP on actions and skills, in any order, as long as AP, Qi/HP and cooldowns allow.
+   - Summons take their turn right after their owner, from the round after they were summoned.
+4. **End of its turn:** the AP it didn't spend becomes **reaction AP** until its next turn, used by its **reaction plan** (below). Up to 2 of whatever is left then carries over.
+
+Cooldowns count turns: a skill with cooldown *n* can be used again *n* turns later (cooldown 1 = once per turn).
 
 ## Action points
 
 ```
-AP per round = 4 + realm number + Agility breakpoints (+1 at 20, 50 and 100)
+AP per turn = 4 + realm number + Agility breakpoints (+1 at 20, 50 and 100)
 ```
 
 | Realm | Base AP (before Agility) |
@@ -51,7 +52,7 @@ AP per round = 4 + realm number + Agility breakpoints (+1 at 20, 50 and 100)
 - **First round:** every fighter gets **half** their AP, rounded up, so whoever goes first can't wipe the other side before it acts.
 - **Ambush:** the ambushing side gets full AP in the first round.
 - **Carryover:** at most 2 AP.
-- AP loss effects (Paralyze, Knockdown, Tide, Tempest…) apply to the next round's AP and can't take it below 0.
+- AP loss effects (Paralyze, Knockdown, Tide, Tempest…) apply to the target's next turn and can't take it below 0.
 
 ## Actions
 
@@ -128,7 +129,7 @@ For every hit, in this order:
 8. Shields absorb what's left first, then HP
 ```
 
-- Damage over time (Burn, Bleed) skips steps 2 and 6.
+- Damage over time (Burn, Bleed) is worked out from the attack value of whoever applied it and skips every other step except shields.
 - Healing is not reduced by defense, but is by realm gap.
 - A hit always deals at least 1 damage unless it was dodged, blocked to 0 by a shield, or the target is immune.
 

@@ -4,6 +4,23 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 15:00:00
+
+**Task:** Xianxia battle simulation, steps 1–5 of the plan: character model, skill data, battle engine, reactions, tests. Plain Java, no Spring; package `games.xianxia` until the game has a code name.
+
+**Changes:**
+*   `games/xianxia/battle/model/`: `Stat`, `Stats`, `AttackType`, `Element` (matchups from 05-combat), `Realms` (caps, 150 points), `Build`, `Profile`.
+*   `games/xianxia/battle/content/`: `BranchDef`, `SkillDef`, `Effect` (16 effect types, so skills are data), `StatusType`, `Tag`, `Target`, `ModStat`, `Resource`, `Content` (reads the JSON), `ProfileCalculator` (build → stats and combat values, build validation).
+*   `games/xianxia/battle/engine/`: `Battle` (rounds, initiative, AP and carryover, actions, damage order, reactions and reaction plans, statuses, charged skills, summons, element reactions, perks for Sword, Blood and the three hybrids), `DamageCalculator`, `Fighter`, `Fighters`, `Action`, `ReactionPlan`, `Controller`, `Rng`, `BattleResult`.
+*   `src/main/resources/games/xianxia/branches.json`: all 30 branches with stat gains, 2 roots, 3 hybrids. `skills.json`: the first battle set (86 skills).
+*   `src/test/java/.../xianxia/battle/engine/BattleEngineTest.java`: 21 tests (the stats doc example, points, build rules, element matchups, the damage formula, realm gap, first-round AP, ambush, carryover, replay by seed, block, dodge on area attacks, counters, Burn, Overload, Sword Intent, Spell Blade, Blood Rush, HP costs, summons, taunt).
+*   `docs/games/xianxia/05-combat.md`: AP and timed effects are per fighter turn (not per round), cooldowns count turns, damage over time skips modifiers.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** `./mvnw test`: all 412 tests pass (21 new, 391 existing).
+
+---
+
 ## 2026-11-12 12:00:00
 
 **Task:** Design docs for a second game: a xianxia build game (code name not chosen yet; docs in `docs/games/xianxia/`). Docs only, no code.

@@ -1,0 +1,41 @@
+[
+  { "id": "qi_refining", "name": "Qi Refining", "kind": "ROOT", "gains": { "ESSENCE": 2, "SENSE": 1 } },
+  { "id": "body_refining", "name": "Body Refining", "kind": "ROOT", "gains": { "BODY": 2, "STRENGTH": 1 } },
+
+  { "id": "fire", "name": "Fire Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "FIRE", "gains": { "ESSENCE": 3, "SENSE": 1 } },
+  { "id": "water", "name": "Water Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "WATER", "gains": { "ESSENCE": 2, "SENSE": 1, "COMPREHENSION": 1 } },
+  { "id": "wood", "name": "Wood Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "WOOD", "gains": { "BODY": 2, "ESSENCE": 2 } },
+  { "id": "metal", "name": "Metal Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "METAL", "gains": { "STRENGTH": 1, "ESSENCE": 2, "SENSE": 1 } },
+  { "id": "earth", "name": "Earth Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "EARTH", "gains": { "BODY": 2, "STRENGTH": 1, "ESSENCE": 1 } },
+  { "id": "lightning", "name": "Lightning Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "LIGHTNING", "gains": { "ESSENCE": 2, "AGILITY": 2 } },
+  { "id": "ice", "name": "Ice Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "ICE", "gains": { "ESSENCE": 2, "SENSE": 2 } },
+  { "id": "wind", "name": "Wind Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "WIND", "gains": { "ESSENCE": 1, "AGILITY": 2, "SENSE": 1 } },
+  { "id": "light", "name": "Light Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "LIGHT", "gains": { "BODY": 1, "ESSENCE": 2, "SENSE": 1 } },
+  { "id": "dark", "name": "Dark Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "DARK", "gains": { "ESSENCE": 1, "SENSE": 2, "COMPREHENSION": 1 } },
+
+  { "id": "sword", "name": "Sword Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "PHYSICAL", "gains": { "STRENGTH": 2, "ESSENCE": 1, "AGILITY": 1 } },
+  { "id": "ghost", "name": "Ghost Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SOUL", "gains": { "ESSENCE": 1, "SENSE": 2, "COMPREHENSION": 1 } },
+  { "id": "talisman", "name": "Talisman Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "gains": { "ESSENCE": 2, "SENSE": 1, "COMPREHENSION": 1 } },
+  { "id": "formation", "name": "Formation Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "CRAFT", "gains": { "ESSENCE": 2, "COMPREHENSION": 2 } },
+  { "id": "alchemy", "name": "Alchemy", "kind": "BRANCH", "root": "qi_refining", "attack": "CRAFT", "gains": { "BODY": 1, "ESSENCE": 1, "COMPREHENSION": 2 } },
+  { "id": "artifact", "name": "Artifact Refining", "kind": "BRANCH", "root": "qi_refining", "attack": "CRAFT", "gains": { "STRENGTH": 1, "ESSENCE": 1, "COMPREHENSION": 2 } },
+  { "id": "beast", "name": "Beast Taming", "kind": "BRANCH", "root": "qi_refining", "attack": "SOUL", "gains": { "BODY": 1, "STRENGTH": 1, "SENSE": 2 } },
+  { "id": "illusion", "name": "Illusion Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SOUL", "gains": { "SENSE": 3, "COMPREHENSION": 1 } },
+  { "id": "sound", "name": "Sound Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SOUL", "gains": { "ESSENCE": 1, "AGILITY": 1, "SENSE": 2 } },
+
+  { "id": "iron_body", "name": "Iron Body", "kind": "BRANCH", "root": "body_refining", "attack": "IMPACT", "gains": { "BODY": 3, "STRENGTH": 1 } },
+  { "id": "fist", "name": "Fist Arts", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "STRENGTH": 2, "AGILITY": 2 } },
+  { "id": "blood", "name": "Blood Refining", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "BODY": 2, "STRENGTH": 2 } },
+  { "id": "saber", "name": "Saber Cultivation", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "BODY": 1, "STRENGTH": 3 } },
+  { "id": "spear", "name": "Spear Cultivation", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "BODY": 1, "STRENGTH": 2, "AGILITY": 1 } },
+  { "id": "archery", "name": "Archery", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "STRENGTH": 1, "AGILITY": 2, "SENSE": 1 } },
+  { "id": "shadow", "name": "Shadow Arts", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "AGILITY": 3, "SENSE": 1 } },
+  { "id": "hidden_weapons", "name": "Hidden Weapons", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "AGILITY": 2, "SENSE": 2 } },
+  { "id": "shield", "name": "Shield Arts", "kind": "BRANCH", "root": "body_refining", "attack": "IMPACT", "gains": { "BODY": 3, "SENSE": 1 } },
+  { "id": "bloodline", "name": "Bloodline", "kind": "BRANCH", "root": "body_refining", "attack": "IMPACT", "gains": { "BODY": 2, "STRENGTH": 1, "AGILITY": 1 } },
+  { "id": "staff", "name": "Staff Arts", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "BODY": 1, "STRENGTH": 2, "AGILITY": 1 } },
+
+  { "id": "element_sword", "name": "Spirit Sword", "kind": "HYBRID", "parts": ["sword", "ELEMENT"], "crossSide": false },
+  { "id": "element_fist", "name": "Element Fist", "kind": "HYBRID", "parts": ["fist", "ELEMENT"], "crossSide": true },
+  { "id": "blood_sword", "name": "Blood Sword", "kind": "HYBRID", "parts": ["sword", "blood"], "crossSide": true }
+]
