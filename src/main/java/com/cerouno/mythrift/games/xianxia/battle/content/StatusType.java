@@ -8,7 +8,7 @@ public enum StatusType {
     // Damage over time.
     BURN(Kind.DOT, 5),
     BLEED(Kind.DOT, 5),
-    // Control: resisted with Sense, weaker each time it's reapplied in a fight.
+    // Control: resisted with Divine Sense, weaker each time it's reapplied in a fight.
     PARALYZE(Kind.CONTROL, 1),
     STUN(Kind.CONTROL, 1),
     KNOCKDOWN(Kind.CONTROL, 1),
@@ -34,6 +34,8 @@ public enum StatusType {
     IRON_COUNTER,
     DEFLECT,
     BERSERK_HEART,
+    /** Blood skills cost no HP (Asura Rampage). */
+    HP_FREE,
     SWORD_DOMAIN;
 
     public enum Kind { DOT, CONTROL, OTHER }

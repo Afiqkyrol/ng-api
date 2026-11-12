@@ -4,6 +4,7 @@ import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.content.Effect;
 import com.cerouno.mythrift.games.xianxia.battle.content.ModStat;
+import com.cerouno.mythrift.games.xianxia.battle.content.Passive;
 import com.cerouno.mythrift.games.xianxia.battle.content.Resource;
 import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.StatusType;
@@ -11,6 +12,7 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Tag;
 import com.cerouno.mythrift.games.xianxia.battle.content.Target;
 import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -26,6 +28,9 @@ import java.util.Map;
  * <p>Timed effects ("rounds") count down at the start of the affected fighter's own turns, so "until your next turn"
  * is exact whatever the initiative order. A fighter gets its AP at the start of its turn; what it keeps at the end is
  * its reaction AP until its next turn, and up to 2 of it carries over.
+ *
+ * <p>Branch rewards (docs/games/xianxia/branches/*.md) arrive as upgraded skills and {@link Passive}s on the fighter;
+ * the SPECIAL passives are the hooks named in this class.
  */
 public final class Battle {
 
@@ -49,11 +54,16 @@ public final class Battle {
     /**
      * Everything about one hit that the damage order and reactions need.
      *
-     * @param source what the damage counts towards in the usage report (a skill id, {@code basic}, {@code counter}…)
+     * @param realm    the attacker's realm for this hit: the realm of the skill's root (05-combat.md, Realm gap)
+     * @param level    the attacker's level in that root, for the defense formula
+     * @param extraRaw raw damage added on top of power × attack value (Mountain Crush's share of max HP)
+     * @param skill    the skill behind the hit, or null for basic strikes, counters and reactions
+     * @param source   what the damage counts towards in the usage report (a skill id, {@code basic}, {@code counter}…)
      */
     record HitSpec(String label, double power, double attackValue, AttackType type, Element element, boolean melee,
                    boolean area, boolean unblockable, boolean sureHit, boolean heavy, double ignoreDefense,
-                   boolean ignoreRealm, double dealtBonus, double critBonus, boolean noReactions, String source) {
+                   boolean ignoreRealm, double dealtBonus, double critBonus, boolean noReactions, String source,
+                   int realm, int level, double extraRaw, SkillDef skill) {
     }
 
     private record HitResult(int damage, boolean dodged, boolean crit, boolean killed) {
@@ -71,7 +81,6 @@ public final class Battle {
         final int hpPaid;
         int dealt;
         boolean killed;
-        boolean refunded;
         Fighter lastHit;
 
         Cast(Fighter caster, SkillDef skill, Fighter target, String subSkill, int spent, int apCost, int hpPaid) {
@@ -99,8 +108,6 @@ public final class Battle {
 
     private static final int MAX_ACTIONS = 40;
     private static final int MAX_CARRY = 2;
-    private static final int MAX_SOULS = 5;
-    private static final double QI_REGEN = 0.10;
     private static final double BASIC_QI = 0.05;
     private static final double GUARD_QI = 0.10;
     private static final int FLEE_AP = 3;
@@ -157,7 +164,9 @@ public final class Battle {
                 takeTurn(f);
                 for (Fighter s : List.copyOf(f.summons)) {
                     if (outcome != null) break;
-                    if (s.active() && s.summonedRound < round) takeTurn(s);
+                    // Ghost Lv 50: summons act in the round they're summoned.
+                    boolean ready = s.summonedRound < round || f.special("summon_fast");
+                    if (s.active() && ready) takeTurn(s);
                 }
             }
         }
@@ -170,7 +179,7 @@ public final class Battle {
         Map<Fighter, Integer> rolls = new HashMap<>();
         for (Fighter f : fighters) {
             if (!f.active() || f.isSummon()) continue;
-            int roll = f.agility + rng.nextInt(11);
+            int roll = f.agility + (int) f.passiveSum(Passive.Kind.INITIATIVE) + rng.nextInt(11);
             if (f.remove(StatusType.ACT_FIRST)) roll += 1000;
             rolls.put(f, roll);
         }
@@ -212,14 +221,29 @@ public final class Battle {
         for (ZoneState zone : List.copyOf(zones)) {
             if (zone.owner != f) continue;
             for (Fighter e : enemiesOf(f)) {
-                applyStatus(f, e, zone.def.status(), zone.def.stacks(), 0, 1, 0, statusSource(f, zone.def.status()));
+                if (zone.def.power() > 0) {
+                    hit(f, e, new HitSpec("Sea of Flames", zone.def.power(), f.attack(AttackType.SPELL), AttackType.SPELL,
+                            Element.FIRE, false, true, false, false, false, 0, false, f.qiDamage, 0, true, "zone",
+                            f.qiRealm, f.qiLevel, 0, null));
+                }
+                if (e.active()) applyStatus(f, e, zone.def.status(), zone.def.stacks(), 0, 1, 0, statusSource(f, zone.def.status()));
             }
             if (--zone.rounds <= 0) zones.remove(zone);
         }
+        if (!f.active()) return;
         countDown(f);
         f.cooldowns.replaceAll((skill, turns) -> turns - 1);
         f.cooldowns.values().removeIf(turns -> turns <= 0);
-        if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * QI_REGEN));
+        if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * f.qiRegen));
+        if (f.regen > 0) heal(f, (int) Math.round(f.maxHp * f.regen));
+
+        // Sword Lv 28 (Clear Sword Heart): once per fight, shake off control at the start of the turn, +1 Intent.
+        if (f.special("clear_sword_heart") && (f.pendingStun || f.pendingApLoss > 0) && f.onceUsed.add("clear_sword_heart")) {
+            f.pendingStun = false;
+            f.pendingApLoss = 0;
+            gainIntent(f, 1);
+            log("  " + f.name() + "'s clear sword heart shakes off control");
+        }
 
         int base = f.baseAp + (int) Math.round(f.modSum(ModStat.AP_BONUS));
         if (round == 1 && options.ambush() != f.side()) base = (base + 1) / 2;
@@ -235,16 +259,32 @@ public final class Battle {
         f.pendingStun = false;
         f.reactionAp = 0;
         f.guarding = false;
-        f.combo = 0;
+        f.combo = f.comboCarry;
+        f.comboCarry = 0;
+        f.firstSwordThisTurn = true;
+        f.firstFistThisTurn = true;
         f.usedThisRound.clear();
         f.rulesUsed.clear();
         f.apSpentThisTurn = 0;
         log(String.format(Locale.ROOT, "%s's turn: %d AP, %d/%d HP, %d/%d Qi%s", f.name(), f.ap, f.hp, f.maxHp, f.qi, f.maxQi, resources(f)));
+
+        // Myriad Swords Fork 2 B (Orbiting Swords): each Intent held fires a flying sword for 40%.
+        if (f.special("orbiting_swords")) {
+            for (int i = 0; i < f.intent && f.active(); i++) {
+                Fighter t = rng.pick(targetable(f, false));
+                if (t == null) break;
+                hit(f, t, new HitSpec("Orbiting Sword", 0.4, f.attack(AttackType.SWORD_QI), AttackType.SWORD_QI, null,
+                        false, false, false, false, false, 0, false, 0, 0, false, "orbiting swords",
+                        f.qiRealm, f.qiLevel, 0, null));
+            }
+        }
     }
 
     private void endTurn(Fighter f) {
         f.reactionAp = f.ap;
         f.ap = 0;
+        // Fist Saint Fork 2 A (Unbroken Chain): half the Combo carries over.
+        f.comboCarry = f.special("unbroken_chain") ? f.combo / 2 : 0;
         f.combo = 0;
         Controller controller = controllers.get(f);
         f.plan = controller == null ? ReactionPlan.NONE : controller.reactionPlan(this, f);
@@ -255,20 +295,55 @@ public final class Battle {
         Fighter.StatusState s = f.statuses.get(type);
         if (s == null || !f.active()) return;
         double multiplier = bleed && f.apSpentThisTurn >= 3 ? 2 : 1;
-        int damage = Math.max(1, (int) Math.round(s.stacks * rate * s.source * multiplier));
+        int damage = Math.max(1, (int) Math.round(s.stacks * rate * s.source * multiplier * (1 - f.resist(type))));
         log(String.format(Locale.ROOT, "  %s takes %d %s damage (%d stacks)", f.name(), damage, type.name().toLowerCase(Locale.ROOT), s.stacks));
-        if (s.by != null && s.by != f) use(s.by, type.name().toLowerCase(Locale.ROOT)).damage += damage;
-        takeDamage(null, f, damage);
-        if (--s.stacks <= 0) f.remove(type);
+        Fighter by = s.by;
+        if (by != null && by != f) use(by, type.name().toLowerCase(Locale.ROOT)).damage += damage;
+        takeDamage(by, f, damage);
+        if (by != null && by != f && by.active()) {
+            // Phoenix: heal 20% of the Burn you deal. Blood Puppet: Bleed heals 50%.
+            if (type == StatusType.BURN && by.special("phoenix_heal")) heal(by, (int) Math.round(damage * 0.2));
+            if (type == StatusType.BLEED && by.special("blood_puppet")) heal(by, (int) Math.round(damage * 0.5));
+            // Inferno Lv 28 (Spreading Flame): Burn ticks splash 30% to another enemy.
+            if (type == StatusType.BURN && by.special("spreading_flame")) {
+                Fighter other = rng.pick(others(by, f));
+                if (other != null) {
+                    int splash = Math.max(1, (int) Math.round(damage * 0.3));
+                    log("    the flames spread to " + other.name() + " (" + splash + ")");
+                    use(by, "burn").damage += splash;
+                    takeDamage(by, other, splash);
+                }
+            }
+        }
+        // Fire Lv 10: your Burn doesn't lose a stack in its first round.
+        boolean keep = s.fresh && by != null && by.special("burn_fresh");
+        s.fresh = false;
+        if (!keep && --s.stacks <= 0) f.remove(type);
     }
 
     private void countDown(Fighter f) {
         f.statuses.entrySet().removeIf(e -> !e.getKey().dot() && e.getValue().rounds > 0 && --e.getValue().rounds <= 0);
-        f.mods.removeIf(m -> m.rounds > 0 && --m.rounds <= 0);
+        for (Fighter.Mod m : List.copyOf(f.mods)) {
+            if (m.rounds > 0 && --m.rounds <= 0) {
+                f.mods.remove(m);
+                if (m.hpAdded > 0) {
+                    f.maxHp -= m.hpAdded;
+                    f.hp = Math.min(f.hp, f.maxHp);
+                }
+            }
+        }
         f.guards.removeIf(g -> g.charges <= 0 || g.rounds > 0 && --g.rounds <= 0);
         f.thorns.removeIf(t -> t.rounds > 0 && --t.rounds <= 0);
         f.discounts.removeIf(d -> d.uses <= 0 || d.rounds > 0 && --d.rounds <= 0);
-        if (f.shieldRounds > 0 && --f.shieldRounds <= 0) f.shield = 0;
+        if (f.shieldRounds > 0 && --f.shieldRounds <= 0) {
+            if (f.shield > 0 && f.shieldExpireBurst > 0) {
+                log("    " + f.name() + "'s shield bursts");
+                for (Fighter e : enemiesOf(f)) hit(f, e, counterSpec(f, f.shieldExpireBurst, "Shield burst"));
+            }
+            f.shield = 0;
+            f.shieldExpireBurst = 0;
+            f.shieldBurst = 0;
+        }
     }
 
     private void checkEnd() {
@@ -297,7 +372,7 @@ public final class Battle {
             case BASIC -> basicStrike(f, action.target());
             case GUARD -> guard(f);
             case FLEE -> flee(f);
-            case SKILL -> cast(f, content.skill(action.skill()), action.target(), action.subSkill(), action.payWithHp(), false);
+            case SKILL -> cast(f, f.skill(action.skill()), action.target(), action.subSkill(), action.payWithHp(), false);
             case END -> {
                 return false;
             }
@@ -319,15 +394,15 @@ public final class Battle {
                     : options.deathFight() ? "there's no escape from a death fight"
                     : f.ap < FLEE_AP ? "not enough AP" : null;
             case SKILL -> {
-                SkillDef skill = content.findSkill(action.skill());
-                yield skill == null ? "unknown skill " + action.skill()
+                SkillDef skill = f.skill(action.skill());
+                yield skill == null ? action.skill() + " isn't equipped"
                         : whyNot(f, skill, action.target(), action.subSkill(), action.payWithHp(), false);
             }
         };
     }
 
     private String whyNot(Fighter f, SkillDef s, Fighter target, String subSkill, boolean payHp, boolean free) {
-        if (!f.skills().contains(s)) return s.name() + " isn't equipped";
+        if (f.skill(s.id()) == null) return s.name() + " isn't equipped";
         if (f.cooldown(s.id()) > 0) return s.name() + " is on cooldown (" + f.cooldown(s.id()) + ")";
         if (s.limit() == SkillDef.Limit.ONCE_PER_ROUND && f.usedThisRound.contains(s.id())) return s.name() + " was already used this round";
         if (s.limit() == SkillDef.Limit.ONCE_PER_FIGHT && f.usedThisFight.contains(s.id())) return s.name() + " was already used this fight";
@@ -356,8 +431,8 @@ public final class Battle {
                 return "no corpse or summon";
             }
             if (e instanceof Effect.Special sp && sp.id().equals("spell_blade")) {
-                SkillDef sub = subSkill == null ? null : content.findSkill(subSkill);
-                if (sub == null) return "choose an element skill to cast";
+                SkillDef sub = subSkill == null ? null : f.skill(subSkill);
+                if (sub == null) return "choose an equipped element skill to cast";
                 BranchDef branch = content.branch(sub.branch());
                 if (branch.element() == null || branch.kind() != BranchDef.Kind.BRANCH) return sub.name() + " isn't an element skill";
                 if (sub.ap() > 2 || sub.apAll()) return sub.name() + " costs more than 2 AP";
@@ -382,14 +457,18 @@ public final class Battle {
     private void basicStrike(Fighter f, Fighter t) {
         f.ap -= 1;
         f.apSpentThisTurn += 1;
-        AttackType type = f.bestAttack();
         SkillUse use = use(f, "basic");
         use.uses++;
         use.ap++;
         log("  " + f.name() + " attacks " + t.name());
-        hit(f, t, new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false, false, false,
-                false, 0, false, bloodBonus(f), 0, false, "basic"));
+        hit(f, t, basicSpec(f));
         if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * BASIC_QI));
+    }
+
+    private HitSpec basicSpec(Fighter f) {
+        AttackType type = f.bestAttack();
+        return new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false, false, false,
+                false, 0, false, bloodBonus(f), 0, false, "basic", f.realm, Math.max(f.qiLevel, f.bodyLevel), 0, null);
     }
 
     private void guard(Fighter f) {
@@ -431,6 +510,7 @@ public final class Battle {
         int hpCost = hpCost(f, s, payHp);
         f.qi -= qiCost;
         f.hp -= hpCost;
+        f.hpPaidTotal += hpCost;
         if (hpCost > 0 && f.has(StatusType.BERSERK_HEART)) {
             f.mods.add(new Fighter.Mod(ModStat.DAMAGE_DEALT, 0.10, null, f.statuses.get(StatusType.BERSERK_HEART).rounds));
         }
@@ -464,12 +544,24 @@ public final class Battle {
     }
 
     private void resolve(Cast c) {
+        Fighter f = c.caster;
         for (Effect effect : c.skill.effects()) {
-            if (!c.caster.active()) return;
+            if (!f.active()) return;
             apply(c, effect);
         }
         boolean perHitCombo = c.skill.effects().stream().anyMatch(e -> e instanceof Effect.Damage d && d.hitsAddCombo());
         if (content.inFamily(c.skill, "fist") && c.skill.dealsDamage() && !perHitCombo) addCombo(c);
+        if (content.inFamily(c.skill, "fist") && c.skill.dealsDamage()) f.firstFistThisTurn = false;
+        // Sword Lv 50: the first sword skill each turn gives +1 extra Intent.
+        if (content.inFamily(c.skill, "sword") && f.firstSwordThisTurn) {
+            f.firstSwordThisTurn = false;
+            if (f.special("first_intent")) gainIntent(f, 1);
+        }
+        // Fire Lv 38 (Ember Heart): the first fire skill each fight adds +2 Burn.
+        if (f.special("ember_heart") && elementOf(f, c.skill) == Element.FIRE && c.lastHit != null && c.lastHit.active()
+                && f.onceUsed.add("ember_heart")) {
+            applyStatus(f, c.lastHit, StatusType.BURN, 2, 0, 1, 0, statusSource(f, StatusType.BURN));
+        }
     }
 
     private void resolveCharge(Fighter f) {
@@ -512,6 +604,8 @@ public final class Battle {
                 f.shieldRounds = sh.rounds();
                 f.shieldBreak = sh.onBreak();
                 f.shieldBreakStacks = sh.onBreakStacks();
+                f.shieldBurst = sh.burst();
+                f.shieldExpireBurst = sh.expireBurst();
                 log("    " + f.name() + " gains a " + amount + " shield");
             }
             case Effect.Heal h -> {
@@ -529,7 +623,7 @@ public final class Battle {
             case Effect.Detonate d -> detonate(c, d);
             case Effect.MaxStacks m -> {
                 for (Fighter t : targets(c, m.target())) {
-                    t.statuses.put(m.status(), new Fighter.StatusState(m.status().maxStacks(), 0, 0, statusSource(f, m.status()), f));
+                    t.statuses.put(m.status(), new Fighter.StatusState(f.maxStacks(m.status()), 0, 0, statusSource(f, m.status()), f));
                     log("    " + t.name() + " is at max " + m.status().name().toLowerCase(Locale.ROOT));
                 }
             }
@@ -552,13 +646,16 @@ public final class Battle {
         Fighter f = c.caster;
         double power = d.power();
         if (d.bonus() != null) power += d.bonus().powerPer() * (d.bonus().resource() == Resource.COMBO ? f.combo : c.spent);
-        if (c.skill.spendsAllIntent() && content.inFamily(c.skill, "sword") && f.level("sword") >= 25 && "A".equals(f.fork("sword"))) {
+        if (d.missingHpBonus() > 0 && f.maxHp > 0) power += d.missingHpBonus() * (1 - (double) f.hp / f.maxHp);
+        if (c.skill.spendsAllIntent() && content.inFamily(c.skill, "sword") && f.level("sword") >= BranchDef.FORK_1
+                && "A".equals(f.fork("sword")) && c.spent >= f.resourceMax(Resource.INTENT)) {
             power *= 1.5;
         }
-        double lifesteal = d.lifesteal();
+        double lifesteal = d.lifesteal() + f.passiveSum(Passive.Kind.LIFESTEAL, p -> family(p, c.skill));
         if (c.skill.spendsAllIntent() && f.level("blood_sword") >= BranchDef.HYBRID_UNLOCK) lifesteal += 0.10 * c.spent;
         boolean area = d.target() == Target.ALL_ENEMIES;
         boolean melee = melee(c.skill);
+        double extraRaw = d.hpScaling() * f.maxHp;
 
         for (int i = 0; i < d.hits() && f.active(); i++) {
             List<Fighter> targets = switch (d.target()) {
@@ -567,19 +664,24 @@ public final class Battle {
                 default -> single(c.target != null && c.target.active() ? c.target : rng.pick(targetable(f, melee)));
             };
             if (targets.isEmpty()) break;
-            for (Fighter t : targets) strike(c, d, t, power, area, lifesteal);
+            for (Fighter t : targets) strike(c, d, t, power, area, lifesteal, extraRaw);
             if (d.hitsAddCombo()) addCombo(c);
             if (area) continue;
             Fighter main = targets.getFirst();
             chain(c, d, main, power, lifesteal);
             if (d.splash() > 0) {
                 for (Fighter other : enemiesOf(f)) {
-                    if (other != main) strike(c, d, other, d.splash(), true, lifesteal);
+                    if (other != main) strike(c, d, other, d.splash(), true, lifesteal, 0);
                 }
             }
             if (myriad(c, d)) {
-                Fighter extra = rng.pick(others(f, main));
-                if (extra != null) strike(c, d, extra, power, false, lifesteal);
+                int extras = f.special("endless_swords") ? 2 : 1;
+                List<Fighter> pool = new ArrayList<>(others(f, main));
+                for (int e = 0; e < extras && !pool.isEmpty(); e++) {
+                    Fighter extra = rng.pick(pool);
+                    pool.remove(extra);
+                    strike(c, d, extra, power * 0.5, false, lifesteal, 0);
+                }
             }
         }
         if (d.applyElement() == Effect.ElementApply.PER_COMBO && c.lastHit != null) {
@@ -599,24 +701,22 @@ public final class Battle {
         };
     }
 
-    /** Sword Fork 1 B (Myriad Swords): single-target sword skills also hit 1 random extra enemy. */
+    /** Sword Fork 1 B (Myriad Swords): single-target sword skills also hit 1 random extra enemy for 50%. */
     private boolean myriad(Cast c, Effect.Damage d) {
         Fighter f = c.caster;
-        return d.target() == Target.TARGET && content.inFamily(c.skill, "sword") && f.level("sword") >= 25 && "B".equals(f.fork("sword"));
+        return d.target() == Target.TARGET && content.inFamily(c.skill, "sword") && f.level("sword") >= BranchDef.FORK_1
+                && "B".equals(f.fork("sword"));
     }
 
-    private void strike(Cast c, Effect.Damage d, Fighter t, double power, boolean area, double lifesteal) {
+    private void strike(Cast c, Effect.Damage d, Fighter t, double power, boolean area, double lifesteal, double extraRaw) {
         Fighter f = c.caster;
-        HitResult r = hit(f, t, spec(c, power, area, d.ignoreDefense(), d.ignoreRealm()));
+        HitResult r = hit(f, t, spec(c, power, area, d.ignoreDefense(), d.ignoreRealm(), extraRaw));
         c.dealt += r.damage();
         c.lastHit = t;
         if (r.killed()) c.killed = true;
         if (r.damage() > 0 && lifesteal > 0) heal(f, (int) Math.round(r.damage() * lifesteal));
-        if (r.crit() && !c.refunded && content.inFamily(c.skill, "sword") && f.level("sword") >= 50 && "A".equals(f.fork2("sword"))) {
-            f.ap++;
-            c.refunded = true;
-            log("    Unbroken Edge: " + f.name() + " regains 1 AP");
-        }
+        // Sword Lv 58: sword crits give +1 Intent.
+        if (r.crit() && f.special("sword_crit_intent") && content.inFamily(c.skill, "sword")) gainIntent(f, 1);
         if (r.dodged() || !t.active()) return;
         if (d.applyElement() == Effect.ElementApply.EACH_HIT) applyElementStatus(f, elementOf(f, c.skill), t);
         if (d.applyElement() == Effect.ElementApply.NONE && content.inFamily(c.skill, "sword") && f.level("element_sword") >= BranchDef.HYBRID_UNLOCK) {
@@ -639,19 +739,32 @@ public final class Battle {
         } else {
             return;
         }
+        // Lightning Fork 1 A (Chain Thunder): +1 jump, half the falloff.
+        if (c.caster.special("chain_thunder") && elementOf(c.caster, c.skill) == Element.LIGHTNING) {
+            jumps++;
+            falloff /= 2;
+        }
         Fighter last = main;
         for (int j = 1; j <= jumps && c.caster.active(); j++) {
             Fighter next = rng.pick(others(c.caster, last));
             if (next == null) return;
             double p = jumpPower > 0 ? power * jumpPower : power * Math.max(0, 1 - falloff * j);
-            strike(c, d, next, p, false, lifesteal);
+            strike(c, d, next, p, false, lifesteal, 0);
             last = next;
         }
     }
 
     private void addCombo(Cast c) {
         Fighter f = c.caster;
-        f.combo++;
+        if (f.level("fist") < 10) return;
+        int before = f.combo;
+        int extra = f.special("first_combo") && f.firstFistThisTurn ? 1 : 0;
+        f.firstFistThisTurn = false;
+        f.combo = Math.min(f.resourceMax(Resource.COMBO), f.combo + 1 + extra);
+        // Fist Lv 50: the 5th Combo hit in a turn knocks the target down.
+        if (f.special("combo_knockdown") && before < 5 && f.combo >= 5 && c.lastHit != null && c.lastHit.active()) {
+            applyStatus(f, c.lastHit, StatusType.KNOCKDOWN, 1, 0, 1, 0, 0);
+        }
         if (f.combo % 3 == 0 && f.level("element_fist") >= BranchDef.HYBRID_UNLOCK && c.lastHit != null && content.inFamily(c.skill, "fist")) {
             applyElementStatus(f, f.hybridElements.get("element_fist"), c.lastHit);
         }
@@ -674,15 +787,15 @@ public final class Battle {
         Fighter f = c.caster;
         switch (g.resource()) {
             case INTENT -> gainIntent(f, g.amount());
-            case SOULS -> f.souls = Math.min(MAX_SOULS, f.souls + g.amount());
-            case COMBO -> f.combo += g.amount();
+            case SOULS -> f.souls = Math.min(f.resourceMax(Resource.SOULS), f.souls + g.amount());
+            case COMBO -> f.combo = Math.min(f.resourceMax(Resource.COMBO), f.combo + g.amount());
         }
     }
 
     private void gainIntent(Fighter f, int amount) {
         if (f.level("sword") < 10) return;
         int extra = f.has(StatusType.SWORD_DOMAIN) ? 1 : 0;
-        f.intent = Math.min(f.level("sword") >= 40 ? 5 : 3, f.intent + amount + extra);
+        f.intent = Math.min(f.resourceMax(Resource.INTENT), f.intent + amount + extra);
     }
 
     private void changeAp(Fighter t, Effect.Ap a) {
@@ -720,10 +833,12 @@ public final class Battle {
         int count = su.fromCorpses() ? corpses.size() : su.count();
         if (!su.ignoreCap()) count = Math.min(count, f.summonCap - activeSummons(f));
         if (su.fromCorpses()) corpses.clear();
+        double hpBonus = 1 + f.passiveSum(Passive.Kind.SUMMON_HP);
+        double damageBonus = 1 + f.passiveSum(Passive.Kind.SUMMON_DAMAGE);
         for (int i = 0; i < count; i++) {
             Fighter s = Fighter.summon(f, su.name() + " " + (f.summons.size() + 1),
-                    (int) Math.round(f.maxHp * su.hp()), su.ap(), (int) Math.round(f.attack(AttackType.SOUL) * su.power()),
-                    su.rounds(), round);
+                    (int) Math.round(f.maxHp * su.hp() * hpBonus), su.ap(),
+                    (int) Math.round(f.attack(AttackType.SOUL) * su.power() * damageBonus), su.rounds(), round);
             fighters.add(s);
             f.summons.add(s);
             controllers.put(s, SUMMON_AI);
@@ -732,16 +847,30 @@ public final class Battle {
     }
 
     private void detonate(Cast c, Effect.Detonate d) {
-        Fighter t = c.target;
+        if (d.all()) {
+            for (Fighter e : enemiesOf(c.caster)) detonateOn(c, d, e);
+            return;
+        }
+        detonateOn(c, d, c.target);
+    }
+
+    private void detonateOn(Cast c, Effect.Detonate d, Fighter t) {
+        Fighter f = c.caster;
         if (t == null || !t.active()) return;
         int stacks = t.stacks(d.status());
         if (stacks == 0) {
             log("    nothing to detonate on " + t.name());
             return;
         }
-        t.remove(d.status());
-        HitResult r = hit(c.caster, t, spec(c, stacks * d.powerPerStack(), false, 0, false));
+        // Fire Lv 26: detonating 4+ stacks leaves 2 behind.
+        if (stacks >= 4 && f.special("ignite_leave")) t.statuses.get(d.status()).stacks = 2;
+        else t.remove(d.status());
+        HitResult r = hit(f, t, spec(c, stacks * d.powerPerStack(), false, 0, false, 0));
         if (r.killed()) c.killed = true;
+        // Inferno Fork 2 B (Wildfire): every detonation puts 1 Burn on every other enemy.
+        if (f.special("wildfire") && d.status() == StatusType.BURN) {
+            for (Fighter other : others(f, t)) applyStatus(f, other, StatusType.BURN, 1, 0, 1, 0, statusSource(f, StatusType.BURN));
+        }
     }
 
     private void special(Cast c, Effect.Special sp) {
@@ -758,31 +887,52 @@ public final class Battle {
                     return;
                 }
                 for (Fighter e : enemiesOf(f)) {
-                    HitResult r = hit(f, e, spec(c, sp.power(), true, 0, false));
+                    HitResult r = hit(f, e, spec(c, sp.power(), true, 0, false, 0));
                     if (r.killed()) c.killed = true;
                 }
             }
-            case "spell_blade" -> cast(f, content.skill(c.subSkill), c.target, null, false, true);
+            case "spell_blade" -> cast(f, f.skill(c.subSkill), c.target, null, false, true);
             default -> throw new IllegalStateException("Unknown special effect " + sp.id());
         }
     }
 
     // ------------------------------------------------------------------ Hits
 
-    private HitSpec spec(Cast c, double power, boolean area, double ignoreDefense, boolean ignoreRealm) {
-        return specFor(c.caster, c.skill, power, area, ignoreDefense, ignoreRealm);
+    private HitSpec spec(Cast c, double power, boolean area, double ignoreDefense, boolean ignoreRealm, double extraRaw) {
+        return specFor(c.caster, c.skill, power, area, ignoreDefense, ignoreRealm, extraRaw);
     }
 
-    private HitSpec specFor(Fighter f, SkillDef s, double power, boolean area, double ignoreDefense, boolean ignoreRealm) {
+    private HitSpec specFor(Fighter f, SkillDef s, double power, boolean area, double ignoreDefense, boolean ignoreRealm, double extraRaw) {
+        int[] rl = realmAndLevel(f, s);
+        double ignore = Math.min(1, ignoreDefense + f.passiveSum(Passive.Kind.IGNORE_DEFENSE, p -> family(p, s)));
         return new HitSpec(s.name(), power, attackValue(f, s), attackType(s), elementOf(f, s), melee(s), area,
-                s.tags().contains(Tag.UNBLOCKABLE), s.tags().contains(Tag.SURE_HIT), s.heavy(), ignoreDefense,
-                ignoreRealm, dealtBonus(f, s), critBonus(f, s), false, s.id());
+                s.tags().contains(Tag.UNBLOCKABLE), s.tags().contains(Tag.SURE_HIT), s.heavy(), ignore,
+                ignoreRealm, dealtBonus(f, s, area), critBonus(f, s), false, s.id(), rl[0], rl[1], extraRaw, s);
+    }
+
+    /** The attacker's realm and level for a skill: the skill's root, the lower of the two for a hybrid. */
+    private int[] realmAndLevel(Fighter f, SkillDef s) {
+        if (f.isSummon()) return new int[]{f.realm, Math.max(f.qiLevel, f.bodyLevel)};
+        BranchDef b = content.branch(s.branch());
+        if (b.kind() == BranchDef.Kind.HYBRID) {
+            int realm = Integer.MAX_VALUE;
+            int level = Integer.MAX_VALUE;
+            for (String part : b.parts()) {
+                String side = part.equals(BranchDef.ANY_ELEMENT) ? Realms.QI : content.side(part);
+                realm = Math.min(realm, side.equals(Realms.QI) ? f.qiRealm : f.bodyRealm);
+                level = Math.min(level, side.equals(Realms.QI) ? f.qiLevel : f.bodyLevel);
+            }
+            return new int[]{realm, level};
+        }
+        return Realms.QI.equals(content.side(b.id())) ? new int[]{f.qiRealm, f.qiLevel} : new int[]{f.bodyRealm, f.bodyLevel};
     }
 
     private HitSpec counterSpec(Fighter c, double power, String label) {
         AttackType type = c.attack(AttackType.PHYSICAL) >= c.attack(AttackType.IMPACT) ? AttackType.PHYSICAL : AttackType.IMPACT;
-        return new HitSpec(label, power, c.attack(type), type, null, true, false, false, false, false, 0, false, 0, 0,
-                true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"));
+        double total = power * (1 + c.passiveSum(Passive.Kind.COUNTER));
+        return new HitSpec(label, total, c.attack(type), type, null, true, false, false, false, false, 0, false,
+                c.bodyDamage, 0, true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"),
+                c.bodyRealm > 0 ? c.bodyRealm : c.realm, Math.max(c.bodyLevel, 1), 0, null);
     }
 
     private HitResult hit(Fighter a, Fighter target, HitSpec s) {
@@ -841,9 +991,14 @@ public final class Battle {
             }
         }
 
-        boolean crit = rng.chance(critChance(a, t, s));
-        DamageCalculator.Breakdown b = DamageCalculator.compute(a, t, s, crit);
+        boolean crit = rng.chance(critChance(a, s));
+        DamageCalculator.Breakdown b = DamageCalculator.compute(a, t, s, vsBonus(a, t, s), crit ? critMult(a, s) : 1);
         int damage = reduction >= 1 ? 0 : Math.max(1, (int) Math.round(b.total() * (1 - reduction)));
+        // Iron Body Lv 58: once per fight, a hit worth over 30% of max HP is halved.
+        if (damage > t.maxHp * 0.3 && t.special("ten_thousand_trials") && t.onceUsed.add("ten_thousand_trials")) {
+            damage = (damage + 1) / 2;
+            reaction += " (halved by ten thousand trials)";
+        }
         log(String.format(Locale.ROOT, "    %s → %s: %s %d%s%s [%s]", a.name(), t.name(), s.label(), damage,
                 crit ? " CRIT" : "", reaction, b.explain()));
         if (t.side() != a.side()) use(a, s.source()).damage += damage;
@@ -866,15 +1021,25 @@ public final class Battle {
         }
         if (s.melee() && !s.noReactions() && t.active() && a.active()) {
             if (guardCounter > 0) hit(t, a, counterSpec(t, guardCounter, "Riposte"));
-            if (counter) hit(t, a, counterSpec(t, t.has(StatusType.IRON_COUNTER) ? 1.2 : 1.0, "Counter"));
-            if (blocked && t.has(StatusType.DEFLECT)) hit(t, a, counterSpec(t, 0.5, "Deflecting Palm"));
+            if (counter) {
+                hit(t, a, counterSpec(t, t.has(StatusType.IRON_COUNTER) ? 1.2 : 1.0, "Counter"));
+                // Iron Body Lv 26: Iron Counter's counters also Weaken.
+                if (t.has(StatusType.IRON_COUNTER) && t.special("iron_counter_weaken") && a.active()) {
+                    applyStatus(t, a, StatusType.WEAKEN, 1, 1, 1, 0, 0);
+                }
+            }
+            if (blocked && t.has(StatusType.DEFLECT)) {
+                double power = t.statuses.get(StatusType.DEFLECT).value > 0 ? t.statuses.get(StatusType.DEFLECT).value : 0.5;
+                hit(t, a, counterSpec(t, power, "Deflecting Palm"));
+            }
         }
         if (s.element() == Element.LIGHTNING && hadBurn && !s.noReactions() && a.active()) {
             t.remove(StatusType.BURN);
             log("    Overload on " + t.name() + "!");
+            double power = a.passiveMax(Passive.Kind.OVERLOAD, p -> true, 0.5);
             for (Fighter e : enemiesOf(a)) {
-                hit(a, e, new HitSpec("Overload", 0.5, a.attack(AttackType.SPELL), AttackType.SPELL, null, false, true,
-                        false, false, false, 0, false, 0, 0, true, "overload"));
+                hit(a, e, new HitSpec("Overload", power, a.attack(AttackType.SPELL), AttackType.SPELL, null, false, true,
+                        false, false, false, 0, false, 0, 0, true, "overload", a.qiRealm, a.qiLevel, 0, null));
             }
         }
         return new HitResult(damage, false, crit, t.defeated);
@@ -899,7 +1064,9 @@ public final class Battle {
                 case INTERRUPT -> false;
             };
             if (!fits || !allowed) continue;
-            int cost = (rule.reaction() == ReactionPlan.Reaction.COUNTER ? (t.has(StatusType.IRON_COUNTER) ? 1 : 2) : 1) + extra;
+            // Iron Body Lv 48 (Rooted Stance): counters cost 1 AP while taunting.
+            boolean cheapCounter = t.has(StatusType.IRON_COUNTER) || t.special("rooted_stance") && t.has(StatusType.TAUNT);
+            int cost = (rule.reaction() == ReactionPlan.Reaction.COUNTER ? (cheapCounter ? 1 : 2) : 1) + extra;
             if (t.reactionAp < cost) continue;
             t.reactionAp -= cost;
             if (rule.once()) t.rulesUsed.add(i);
@@ -920,14 +1087,34 @@ public final class Battle {
                 if (t.shieldBreak != null && attacker != null && attacker != t && attacker.active()) {
                     applyStatus(t, attacker, t.shieldBreak, Math.max(1, t.shieldBreakStacks), 2, 1, 0, statusSource(t, t.shieldBreak));
                 }
+                double burst = t.shieldBurst;
                 t.shieldBreak = null;
+                t.shieldBurst = 0;
+                t.shieldExpireBurst = 0;
+                if (burst > 0 && attacker != null && attacker != t && attacker.active()) hit(t, attacker, counterSpec(t, burst, "Golden Bell burst"));
             }
         }
+        int before = t.hp;
         t.hp -= left;
+        // Berserker Fork 2 A (Undying Rage): once per fight, a hit can't take you below 10%.
+        int floor = (int) Math.ceil(t.maxHp * 0.10);
+        if (before > floor && t.hp < floor && t.special("undying_rage") && t.onceUsed.add("undying_rage")) {
+            t.hp = floor;
+            log("    " + t.name() + "'s rage holds at " + floor + " HP");
+        }
+        // Phoenix Lv 28 (Phoenix Feather): the first drop below 30% HP gives a shield.
+        if (t.hp > 0 && t.hp < t.maxHp * 0.3 && t.special("phoenix_feather") && t.onceUsed.add("phoenix_feather")) {
+            int amount = (int) Math.round(t.maxHp * t.specialValue("phoenix_feather"));
+            t.shield = Math.max(t.shield, amount);
+            t.shieldRounds = 2;
+            log("    a phoenix feather shields " + t.name() + " (" + amount + ")");
+        }
         if (t.hp > 0) return;
-        if (t.remove(StatusType.SURVIVE)) {
-            t.hp = 1;
-            log("    " + t.name() + " refuses to fall (1 HP)");
+        if (t.has(StatusType.SURVIVE)) {
+            double heal = t.statuses.get(StatusType.SURVIVE).value;
+            t.remove(StatusType.SURVIVE);
+            t.hp = Math.max(1, (int) Math.round(t.maxHp * heal));
+            log("    " + t.name() + " refuses to fall (" + t.hp + " HP)");
         } else if (t.has(StatusType.REVIVE)) {
             double share = t.statuses.get(StatusType.REVIVE).value;
             t.remove(StatusType.REVIVE);
@@ -946,7 +1133,17 @@ public final class Battle {
         if (!t.isSummon()) {
             corpses.add(t);
             for (Fighter g : fighters) {
-                if (g.active() && g.level("ghost") > 0) g.souls = Math.min(MAX_SOULS, g.souls + 1);
+                if (g.active() && g.level("ghost") > 0) {
+                    int gained = 1 + (int) g.passiveSum(Passive.Kind.SOULS_ON_DEATH);
+                    g.souls = Math.min(g.resourceMax(Resource.SOULS), g.souls + gained);
+                }
+            }
+        }
+        // Inferno: a Burning enemy's stacks spread to the others when it dies.
+        Fighter.StatusState burn = t.statuses.get(StatusType.BURN);
+        if (burn != null && burn.by != null && burn.by.active() && burn.by.special("inferno")) {
+            for (Fighter other : others(burn.by, t)) {
+                if (other.side() == t.side()) applyStatus(burn.by, other, StatusType.BURN, burn.stacks, 0, 1, 0, burn.source);
             }
         }
         for (Fighter s : t.summons) {
@@ -960,9 +1157,22 @@ public final class Battle {
 
     private void heal(Fighter t, int amount) {
         if (amount <= 0 || !t.active()) return;
+        double multiplier = 1 + t.healing;
+        // Blood Lv 58 (Blood Never Dries): below 30% HP, healing ×1.5.
+        if (t.special("blood_never_dries") && t.hp < t.maxHp * 0.3) multiplier *= 1.5;
+        // Fire Lv 50 (Flame Monarch): Burning enemies heal 50% less.
+        Fighter.StatusState burn = t.statuses.get(StatusType.BURN);
+        if (burn != null && burn.by != null && burn.by.special("flame_monarch")) multiplier *= 0.5;
+        int total = (int) Math.round(amount * multiplier);
         int before = t.hp;
-        t.hp = Math.min(t.maxHp, t.hp + amount);
+        int overflow = Math.max(0, t.hp + total - t.maxHp);
+        t.hp = Math.min(t.maxHp, t.hp + total);
         if (t.hp > before) log("    " + t.name() + " heals " + (t.hp - before));
+        // Blood Demon Fork 2 A (Blood Sea): healing beyond max HP becomes a shield, up to 20% of max HP.
+        if (overflow > 0 && t.special("blood_sea")) {
+            t.shield = Math.min((int) Math.round(t.maxHp * 0.2), t.shield + overflow);
+            t.shieldRounds = Math.max(t.shieldRounds, 2);
+        }
     }
 
     private void addMod(Fighter t, Effect.Modifier m) {
@@ -971,6 +1181,11 @@ public final class Battle {
             t.maxHp += extra;
             t.hp += extra;
             log("    " + t.name() + " gains " + extra + " max HP");
+            if (m.rounds() > 0) {
+                Fighter.Mod mod = new Fighter.Mod(m.stat(), m.value(), m.element(), m.rounds());
+                mod.hpAdded = extra;
+                t.mods.add(mod);
+            }
             return;
         }
         t.mods.add(new Fighter.Mod(m.stat(), m.value(), m.element(), m.rounds()));
@@ -984,8 +1199,8 @@ public final class Battle {
                 log("    " + t.name() + " is immune to control");
                 return;
             }
-            double p = chance >= 1 ? 1
-                    : chance * clamp(1 + (source.sense - t.sense) * 0.005, 0.5, 1.5) * Math.pow(0.7, t.controlCount.getOrDefault(type, 0));
+            double base = chance >= 1 ? 1 : chance + source.passiveSum(Passive.Kind.CHANCE, p -> p.status() == type);
+            double p = Math.min(1, base) * (1 - t.resist(type)) * Math.pow(0.7, t.controlCount.getOrDefault(type, 0));
             if (!rng.chance(p)) return;
             t.controlCount.merge(type, 1, Integer::sum);
             switch (type) {
@@ -1003,12 +1218,18 @@ public final class Battle {
             }
             return;
         }
-        t.addStatus(type, stacks, rounds, value, sourceValue, source);
+        int max = type.dot() ? source.maxStacks(type) : type.maxStacks();
+        t.addStatus(type, stacks, rounds, value, sourceValue, source, max);
         if (type.dot()) log("    " + t.name() + " has " + t.stacks(type) + " " + type.name().toLowerCase(Locale.ROOT));
     }
 
     private boolean loseAp(Fighter t, int amount) {
         if (t.has(StatusType.AP_LOSS_IMMUNE) || t.has(StatusType.CONTROL_IMMUNE)) return false;
+        double resist = t.apLossResist();
+        if (resist > 0 && rng.chance(resist)) {
+            log("    " + t.name() + " stands firm");
+            return false;
+        }
         t.pendingApLoss += amount;
         return true;
     }
@@ -1028,44 +1249,88 @@ public final class Battle {
 
     // --------------------------------------------------------------- Numbers
 
+    /** Dodge: Agility against Agility, and the attacker's Divine Sense against yours (accuracy). */
     private double dodgeChance(Fighter a, Fighter t, HitSpec s) {
-        return clamp(0.5 + (t.agility - a.agility) * 0.005 - (s.heavy() ? 0.15 : 0) + t.modSum(ModStat.DODGE), 0.2, 0.85);
+        return clamp(0.5 + (t.agility - a.agility) * 0.005 - (a.divineSense - t.divineSense) * 0.0025
+                - (s.heavy() ? 0.15 : 0) + t.modSum(ModStat.DODGE) + t.passiveSum(Passive.Kind.DODGE), 0.2, 0.85);
     }
 
     private double blockValue(Fighter t) {
         return Math.min(0.8, t.block + t.modSum(ModStat.BLOCK));
     }
 
-    private double critChance(Fighter a, Fighter t, HitSpec s) {
-        return clamp(0.05 + (a.sense - t.sense) * 0.004, 0, 0.40) + s.critBonus();
+    private double critChance(Fighter a, HitSpec s) {
+        return clamp(a.crit, 0, 0.40) + s.critBonus();
     }
 
-    private double dealtBonus(Fighter f, SkillDef s) {
+    private double critMult(Fighter a, HitSpec s) {
+        return a.passiveMax(Passive.Kind.CRIT_MULT, p -> s.skill() != null && family(p, s.skill()), DamageCalculator.CRIT);
+    }
+
+    /** Damage bonus against this target from the attacker's passives (+10% against Burning targets…). */
+    private double vsBonus(Fighter a, Fighter t, HitSpec s) {
+        if (s.skill() == null) return 0;
+        double total = 0;
+        for (Passive p : a.passives) {
+            if (p.kind() != Passive.Kind.DAMAGE_VS || !family(p, s.skill())) continue;
+            boolean has = p.status() == StatusType.PARALYZE ? t.pendingApLoss > 0 || t.pendingStun : t.has(p.status());
+            if (has) total += p.value();
+        }
+        return total;
+    }
+
+    private double dealtBonus(Fighter f, SkillDef s, boolean area) {
         double bonus = bloodBonus(f);
         if (content.inFamily(s, "sword") && f.level("sword") >= 10) {
             bonus += 0.10;
-            if (f.level("sword") >= 25) bonus += "A".equals(f.fork("sword")) ? 0.20 : "B".equals(f.fork("sword")) ? 0.10 : 0;
+            if (f.level("sword") >= BranchDef.FORK_1) bonus += "A".equals(f.fork("sword")) ? 0.20 : "B".equals(f.fork("sword")) ? 0.10 : 0;
         }
-        if (content.inFamily(s, "fist")) bonus += 0.10 * f.combo;
+        if (content.inFamily(s, "fist")) bonus += f.passiveMax(Passive.Kind.COMBO_BONUS, p -> true, 0.10) * f.combo;
+        boolean single = !area && s.effects().stream().anyMatch(e -> e instanceof Effect.Damage d && d.target() == Target.TARGET && d.chain() == null);
+        for (Passive p : f.passives) {
+            if (p.kind() != Passive.Kind.DAMAGE || !family(p, s)) continue;
+            if (p.area() && !area || p.single() && !single) continue;
+            bonus += p.value();
+        }
+        BranchDef b = content.branch(s.branch());
+        String side = b.kind() == BranchDef.Kind.HYBRID ? null : content.side(b.id());
+        if (Realms.QI.equals(side)) bonus += f.qiDamage;
+        else if (Realms.BODY.equals(side)) bonus += f.bodyDamage;
+        else if (b.kind() == BranchDef.Kind.HYBRID) bonus += Math.min(f.qiDamage, f.bodyDamage > 0 ? f.bodyDamage : f.qiDamage);
+        // Blood Lv 38 (Blood Debt): +5% per 20% of max HP paid this fight, up to +25%.
+        if (f.special("blood_debt") && f.maxHp > 0) bonus += Math.min(0.25, 0.05 * Math.floor(f.hpPaidTotal / (f.maxHp * 0.2)));
+        // Soul Weaver Fork 2 B (Nightmare Chorus): +5% soul damage per Soul held.
+        if (f.special("nightmare_chorus") && content.inFamily(s, "ghost")) bonus += 0.05 * f.souls;
         return bonus;
     }
 
-    /** Blood Refining perk: +1% damage per 2% HP missing. */
+    /** Blood Refining perk: +1% damage per 2% HP missing (Berserker: per 1%). */
     private static double bloodBonus(Fighter f) {
         if (f.level("blood") < 10 || f.maxHp <= 0) return 0;
-        return (1 - (double) f.hp / f.maxHp) / 2;
+        double factor = f.passiveMax(Passive.Kind.HP_MISSING_BONUS, p -> true, 0.5);
+        return (1 - (double) f.hp / f.maxHp) * factor;
     }
 
     private double critBonus(Fighter f, SkillDef s) {
-        return content.inFamily(s, "sword") && f.level("sword") >= 50 && "A".equals(f.fork2("sword")) ? 0.10 : 0;
+        return f.passiveSum(Passive.Kind.CRIT, p -> family(p, s));
+    }
+
+    /** Whether a passive limited to a branch covers this skill. */
+    private boolean family(Passive p, SkillDef s) {
+        return p.branch() == null || content.inFamily(s, p.branch());
     }
 
     private int qiCost(Fighter f, SkillDef s) {
-        return (int) Math.ceil(f.maxQi * s.qi());
+        double multiplier = f.qiCost * (1 + f.passiveSum(Passive.Kind.QI_COST, p -> family(p, s)));
+        return (int) Math.ceil(f.maxQi * s.qi() * Math.max(0, multiplier));
     }
 
     private int hpCost(Fighter f, SkillDef s, boolean payHp) {
-        return (int) Math.ceil(f.maxHp * (s.hp() + (payHp ? s.qi() : 0)));
+        if (f.has(StatusType.HP_FREE) && content.inFamily(s, "blood")) return 0;
+        // Berserker Fork 2 B (Frenzied Tempo): below 50% HP, Blood Rush costs no HP.
+        if (s.id().equals("blood_rush") && f.special("frenzied_tempo") && f.hp < f.maxHp * 0.5) return 0;
+        double multiplier = 1 + f.passiveSum(Passive.Kind.HP_COST);
+        return (int) Math.ceil(f.maxHp * (s.hp() + (payHp ? s.qi() : 0)) * Math.max(0, multiplier));
     }
 
     /** AP a skill costs this fighter now, after discounts (never below 1 for a skill that costs AP). */
@@ -1086,12 +1351,14 @@ public final class Battle {
 
     private double attackValue(Fighter f, SkillDef s) {
         BranchDef b = content.branch(s.branch());
+        if (b.kind() == BranchDef.Kind.ROOT) return f.attack(f.bestAttack());
         if (b.kind() != BranchDef.Kind.HYBRID) return f.attack(b.attack());
         return b.parts().stream().mapToInt(p -> f.attack(content.partAttack(p))).average().orElse(0);
     }
 
     private AttackType attackType(SkillDef s) {
         BranchDef b = content.branch(s.branch());
+        if (b.kind() == BranchDef.Kind.ROOT) return AttackType.IMPACT;
         return b.kind() == BranchDef.Kind.HYBRID ? content.partAttack(b.parts().getFirst()) : b.attack();
     }
 
@@ -1101,7 +1368,7 @@ public final class Battle {
         return b.parts().contains(BranchDef.ANY_ELEMENT) ? f.hybridElements.get(b.id()) : null;
     }
 
-    /** Whether a skill is melee: by tag, otherwise Physical and Impact skills are melee. */
+    /** Whether a skill is melee: by tag, otherwise Physical, Sword Qi and Impact skills are melee. */
     public boolean melee(SkillDef s) {
         if (s.tags().contains(Tag.RANGED)) return false;
         if (s.tags().contains(Tag.MELEE)) return true;
@@ -1203,6 +1470,7 @@ public final class Battle {
         StringBuilder sb = new StringBuilder();
         if (f.intent > 0) sb.append(", ").append(f.intent).append(" Intent");
         if (f.souls > 0) sb.append(", ").append(f.souls).append(" Souls");
+        if (f.combo > 0) sb.append(", ").append(f.combo).append(" Combo");
         if (f.shield > 0) sb.append(", ").append(f.shield).append(" shield");
         return sb.toString();
     }
@@ -1242,12 +1510,16 @@ public final class Battle {
                                 : s.spendsAllIntent() ? f.intent : s.spend() != null ? s.spend().amount() : 0;
                         power += d.bonus().powerPer() * amount;
                     }
-                    if (s.spendsAllIntent() && content.inFamily(s, "sword") && f.level("sword") >= 25 && "A".equals(f.fork("sword"))) power *= 1.5;
+                    if (d.missingHpBonus() > 0 && f.maxHp > 0) power += d.missingHpBonus() * (1 - (double) f.hp / f.maxHp);
+                    if (s.spendsAllIntent() && content.inFamily(s, "sword") && f.level("sword") >= BranchDef.FORK_1
+                            && "A".equals(f.fork("sword")) && f.intent >= f.resourceMax(Resource.INTENT)) power *= 1.5;
                     List<Fighter> hitList = d.target() == Target.ALL_ENEMIES ? enemiesOf(f)
                             : d.target() == Target.TARGET ? single(main) : reachable;
                     if (hitList.isEmpty()) continue;
                     double perHit = 0;
-                    for (Fighter t : hitList) perHit += expected(f, t, specFor(f, s, power, d.target() == Target.ALL_ENEMIES, d.ignoreDefense(), d.ignoreRealm()));
+                    for (Fighter t : hitList) {
+                        perHit += expected(f, t, specFor(f, s, power, d.target() == Target.ALL_ENEMIES, d.ignoreDefense(), d.ignoreRealm(), d.hpScaling() * f.maxHp));
+                    }
                     if (d.target() == Target.RANDOM_ENEMIES || d.target() == Target.RANDOM_ENEMY) perHit /= hitList.size();
                     double hits = d.hits();
                     if (d.chain() != null && main != null) {
@@ -1262,12 +1534,12 @@ public final class Battle {
                     total += perHit * hits;
                 }
                 case Effect.Detonate dt -> {
-                    if (main != null && main.stacks(dt.status()) > 0) {
-                        total += expected(f, main, specFor(f, s, main.stacks(dt.status()) * dt.powerPerStack(), false, 0, false));
+                    for (Fighter t : dt.all() ? enemiesOf(f) : single(main)) {
+                        if (t.stacks(dt.status()) > 0) total += expected(f, t, specFor(f, s, t.stacks(dt.status()) * dt.powerPerStack(), false, 0, false, 0));
                     }
                 }
                 case Effect.Special sp when sp.id().equals("corpse_explosion") -> {
-                    for (Fighter t : enemiesOf(f)) total += expected(f, t, specFor(f, s, sp.power(), true, 0, false));
+                    for (Fighter t : enemiesOf(f)) total += expected(f, t, specFor(f, s, sp.power(), true, 0, false, 0));
                 }
                 default -> {
                 }
@@ -1278,13 +1550,11 @@ public final class Battle {
 
     /** Expected damage of a basic strike on a target. */
     public double estimateBasic(Fighter f, Fighter target) {
-        AttackType type = f.bestAttack();
-        return expected(f, target, new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false,
-                false, false, false, 0, false, bloodBonus(f), 0, false, "basic"));
+        return expected(f, target, basicSpec(f));
     }
 
     private double expected(Fighter a, Fighter t, HitSpec s) {
-        double crit = critChance(a, t, s);
-        return DamageCalculator.compute(a, t, s, false).total() * (1 + crit * (DamageCalculator.CRIT - 1));
+        double crit = critChance(a, s);
+        return DamageCalculator.compute(a, t, s, vsBonus(a, t, s), 1).total() * (1 + crit * (critMult(a, s) - 1));
     }
 }

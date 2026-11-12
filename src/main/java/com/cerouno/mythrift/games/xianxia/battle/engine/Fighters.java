@@ -18,6 +18,6 @@ public final class Fighters {
         List<String> errors = ProfileCalculator.validate(build, content);
         if (!errors.isEmpty()) throw new IllegalArgumentException(build.name() + ": " + String.join("; ", errors));
         Profile profile = ProfileCalculator.compute(build, content);
-        return Fighter.of(profile, build.name(), side, build.skills().stream().map(content::skill).toList());
+        return Fighter.of(profile, build.name(), side);
     }
 }

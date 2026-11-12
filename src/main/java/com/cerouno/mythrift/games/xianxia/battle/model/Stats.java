@@ -1,7 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.battle.model;
 
-/** A character's six stats. Players never set these directly: they come from root and branch levels. */
-public record Stats(int body, int strength, int essence, int agility, int sense, int comprehension) {
+/** A character's six stats, from free stat points, branch levels and breakthroughs (02-stats.md). */
+public record Stats(int physique, int essence, int divineSense, int agility, int comprehension, int daoHeart) {
 
     /** Every character starts with 5 in each stat. */
     public static Stats base() {
@@ -10,23 +10,23 @@ public record Stats(int body, int strength, int essence, int agility, int sense,
 
     public int get(Stat stat) {
         return switch (stat) {
-            case BODY -> body;
-            case STRENGTH -> strength;
+            case PHYSIQUE -> physique;
             case ESSENCE -> essence;
+            case DIVINE_SENSE -> divineSense;
             case AGILITY -> agility;
-            case SENSE -> sense;
             case COMPREHENSION -> comprehension;
+            case DAO_HEART -> daoHeart;
         };
     }
 
     public Stats plus(Stat stat, int amount) {
         return switch (stat) {
-            case BODY -> new Stats(body + amount, strength, essence, agility, sense, comprehension);
-            case STRENGTH -> new Stats(body, strength + amount, essence, agility, sense, comprehension);
-            case ESSENCE -> new Stats(body, strength, essence + amount, agility, sense, comprehension);
-            case AGILITY -> new Stats(body, strength, essence, agility + amount, sense, comprehension);
-            case SENSE -> new Stats(body, strength, essence, agility, sense + amount, comprehension);
-            case COMPREHENSION -> new Stats(body, strength, essence, agility, sense, comprehension + amount);
+            case PHYSIQUE -> new Stats(physique + amount, essence, divineSense, agility, comprehension, daoHeart);
+            case ESSENCE -> new Stats(physique, essence + amount, divineSense, agility, comprehension, daoHeart);
+            case DIVINE_SENSE -> new Stats(physique, essence, divineSense + amount, agility, comprehension, daoHeart);
+            case AGILITY -> new Stats(physique, essence, divineSense, agility + amount, comprehension, daoHeart);
+            case COMPREHENSION -> new Stats(physique, essence, divineSense, agility, comprehension + amount, daoHeart);
+            case DAO_HEART -> new Stats(physique, essence, divineSense, agility, comprehension, daoHeart + amount);
         };
     }
 }

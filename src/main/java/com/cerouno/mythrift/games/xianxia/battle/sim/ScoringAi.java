@@ -71,7 +71,7 @@ public final class ScoringAi implements Controller {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.INTERRUPT, ReactionPlan.When.CHARGED, false));
         }
         double enemyAgility = enemies.stream().mapToInt(Fighter::agility).average().orElse(0);
-        boolean counterBuild = me.level("iron_body") >= 12 || me.skills().stream().anyMatch(s -> s.id().equals("deflecting_palm"));
+        boolean counterBuild = me.level("iron_body") >= 8 || me.skills().stream().anyMatch(s -> s.id().equals("deflecting_palm"));
         if (counterBuild) {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.COUNTER, ReactionPlan.When.MELEE, false));
         } else if (me.agility() >= enemyAgility + 15) {
@@ -117,7 +117,7 @@ public final class ScoringAi implements Controller {
         if (target != null && target.side() != me.side()) v += killBonus(damage, target);
         for (Effect e : skill.effects()) v += effectValue(battle, me, skill, target, e);
         if (action.subSkill() != null) {
-            SkillDef sub = battle.content().skill(action.subSkill());
+            SkillDef sub = me.skill(action.subSkill());
             double subDamage = battle.estimate(me, sub, target);
             v += subDamage + killBonus(subDamage, target);
             for (Effect e : sub.effects()) v += effectValue(battle, me, sub, target, e);
@@ -166,7 +166,7 @@ public final class ScoringAi implements Controller {
                 yield Math.min(who.maxHp() - who.hp(), who.maxHp() * (h.maxHp() + h.perAp() * Math.max(1, me.ap())));
             }
             case Effect.Gain g -> switch (g.resource()) {
-                case INTENT -> me.level("sword") >= 10 && me.intent() < (me.level("sword") >= 40 ? 5 : 3) ? intentWorth(me) * g.amount() : 0;
+                case INTENT -> me.level("sword") >= 10 && me.intent() < (me.level("sword") >= 30 ? 5 : 3) ? intentWorth(me) * g.amount() : 0;
                 case SOULS -> g.ifKill() || g.ifTargetBelow() > 0 ? 0 : me.attack(AttackType.SOUL) * 0.4 * g.amount();
                 case COMBO -> myDpt(me) * 0.05 * g.amount();
             };
@@ -191,7 +191,7 @@ public final class ScoringAi implements Controller {
             case Effect.HitGuard g -> {
                 int charges = g.chargesFromIntent() ? me.intent() : g.charges();
                 double avgHit = threat / 3;
-                yield charges * (g.reduction() * avgHit + g.counter() * me.attack(AttackType.PHYSICAL) * 0.5) * hpNeed;
+                yield charges * (g.reduction() * avgHit + g.counter() * me.attack(me.bestAttack()) * 0.5) * hpNeed;
             }
             case Effect.Thorns th -> th.rounds() * (th.power() * me.attack(me.bestAttack()) + th.reflect() * threat
                     + (th.status() != null ? 0.15 * threat : 0)) * 0.5;
@@ -266,6 +266,6 @@ public final class ScoringAi implements Controller {
 
     /** Each Intent adds 60% to Intent Release. */
     private static double intentWorth(Fighter me) {
-        return 0.6 * me.attack(AttackType.PHYSICAL) * 0.6;
+        return 0.6 * me.attack(AttackType.SWORD_QI) * 0.6;
     }
 }

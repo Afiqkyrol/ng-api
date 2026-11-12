@@ -41,10 +41,12 @@ public sealed interface Effect {
      * @param lifesteal     fraction of the damage dealt that heals the attacker
      * @param hitsAddCombo  every hit adds a Combo (Flurry), instead of the skill adding one
      * @param applyElement  element hybrids: apply the element's status on every hit, or once per Combo
+     * @param hpScaling     extra raw damage as a fraction of the caster's max HP (Mountain Crush)
+     * @param missingHpBonus extra power per 100% of the caster's HP missing (Rampage Strike: 1.0 = +1% per 1%)
      */
     record Damage(double power, int hits, Target target, double ignoreDefense, Bonus bonus, Chain chain,
                   double splash, double lifesteal, boolean ignoreRealm, boolean hitsAddCombo,
-                  ElementApply applyElement) implements Effect {
+                  ElementApply applyElement, double hpScaling, double missingHpBonus) implements Effect {
         public Damage {
             if (hits <= 0) hits = 1;
             if (target == null) target = Target.TARGET;
@@ -83,8 +85,11 @@ public sealed interface Effect {
      * @param maxHp   shield worth this fraction of max HP
      * @param hpPaid  or worth this multiple of the HP the skill cost
      * @param onBreak status given to the attacker that breaks it
+     * @param burst   when it breaks, deals this power (Impact) to the attacker (Golden Bell)
+     * @param expireBurst if it expires unbroken, deals this power to every enemy
      */
-    record Shield(double maxHp, double hpPaid, int rounds, StatusType onBreak, int onBreakStacks) implements Effect {
+    record Shield(double maxHp, double hpPaid, int rounds, StatusType onBreak, int onBreakStacks, double burst,
+                  double expireBurst) implements Effect {
     }
 
     /**
@@ -134,16 +139,16 @@ public sealed interface Effect {
         }
     }
 
-    /** Removes all stacks of a status from the target, dealing power per stack. */
-    record Detonate(StatusType status, double powerPerStack) implements Effect {
+    /** Removes all stacks of a status from the target (or every enemy: {@code all}), dealing power per stack. */
+    record Detonate(StatusType status, double powerPerStack, boolean all) implements Effect {
     }
 
     /** Sets a status to its max stacks. */
     record MaxStacks(StatusType status, Target target) implements Effect {
     }
 
-    /** A zone that applies a status to every enemy at the start of each of the caster's turns. */
-    record Zone(int rounds, StatusType status, int stacks) implements Effect {
+    /** A zone that applies a status (and optionally damage, as Spell power) to every enemy at the start of each of the caster's turns. */
+    record Zone(int rounds, StatusType status, int stacks, double power) implements Effect {
     }
 
     /**

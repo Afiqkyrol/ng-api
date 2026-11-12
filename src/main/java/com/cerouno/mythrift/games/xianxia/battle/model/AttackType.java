@@ -1,19 +1,33 @@
 package com.cerouno.mythrift.games.xianxia.battle.model;
 
-/** Which stat a branch attacks with (docs/games/xianxia/04-skills.md, "Attack value per branch"). */
+/** Which value a branch attacks with (docs/games/xianxia/04-skills.md, "Attack value per branch"). */
 public enum AttackType {
-    /** Strength × 3. Against physical defense. */
-    PHYSICAL,
+    /** Physique × 3. Against physical defense. */
+    PHYSICAL(Defense.PHYSICAL),
+    /** (Physique + Essence) × 1.5. Sword skills; against physical defense. */
+    SWORD_QI(Defense.PHYSICAL),
     /** Essence × 3. Against spell defense. */
-    SPELL,
-    /** Sense × 3. Against spell defense. */
-    SOUL,
-    /** Body × 3. Against physical defense. */
-    IMPACT,
+    SPELL(Defense.SPELL),
+    /** Divine Sense × 3. Against soul defense. */
+    SOUL(Defense.SOUL),
+    /** Physique × 3. Against physical defense. */
+    IMPACT(Defense.PHYSICAL),
     /** Comprehension × 3. Against spell defense. */
-    CRAFT;
+    CRAFT(Defense.SPELL);
+
+    public enum Defense { PHYSICAL, SPELL, SOUL }
+
+    private final Defense defense;
+
+    AttackType(Defense defense) {
+        this.defense = defense;
+    }
+
+    public Defense defense() {
+        return defense;
+    }
 
     public boolean usesPhysicalDefense() {
-        return this == PHYSICAL || this == IMPACT;
+        return defense == Defense.PHYSICAL;
     }
 }

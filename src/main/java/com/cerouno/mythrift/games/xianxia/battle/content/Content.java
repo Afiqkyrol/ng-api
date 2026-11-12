@@ -22,17 +22,23 @@ public final class Content {
 
     private final Map<String, BranchDef> branches = new LinkedHashMap<>();
     private final Map<String, SkillDef> skills = new LinkedHashMap<>();
+    private final Map<String, List<Reward>> rewards = new LinkedHashMap<>();
+    private final SkillPatcher patcher;
 
-    private Content(List<BranchDef> branches, List<SkillDef> skills) {
+    private Content(JsonMapper mapper, List<BranchDef> branches, List<SkillDef> skills, Map<String, List<Reward>> rewards) {
+        this.patcher = new SkillPatcher(mapper);
         branches.forEach(b -> this.branches.put(b.id(), b));
         skills.forEach(s -> this.skills.put(s.id(), s));
+        rewards.forEach((branch, list) -> this.rewards.put(branch, list.stream()
+                .sorted(java.util.Comparator.comparingInt(Reward::level)).toList()));
         validate();
     }
 
     public static Content load() {
         JsonMapper mapper = mapper();
-        return new Content(read(mapper, "branches.json", new TypeReference<>() {
+        return new Content(mapper, read(mapper, "branches.json", new TypeReference<>() {
         }), read(mapper, "skills.json", new TypeReference<>() {
+        }), read(mapper, "rewards.json", new TypeReference<>() {
         }));
     }
 
@@ -68,6 +74,29 @@ public final class Content {
             if (s.effects().isEmpty()) errors.add(s.id() + ": no effects");
             if (s.name() == null || s.type() == null) errors.add(s.id() + ": missing name or type");
         }
+        for (var entry : rewards.entrySet()) {
+            if (!branches.containsKey(entry.getKey())) {
+                errors.add("rewards: unknown branch " + entry.getKey());
+                continue;
+            }
+            for (Reward r : entry.getValue()) {
+                for (Reward.Upgrade u : r.upgrades()) {
+                    SkillDef s = skills.get(u.skill());
+                    if (s == null) {
+                        errors.add(entry.getKey() + " Lv " + r.level() + ": unknown skill " + u.skill());
+                        continue;
+                    }
+                    try {
+                        patcher.apply(s, List.of(u));
+                    } catch (RuntimeException e) {
+                        errors.add(entry.getKey() + " Lv " + r.level() + " (" + u.skill() + "): " + e.getMessage());
+                    }
+                }
+                for (Passive p : r.passives()) {
+                    if (p.kind() == null) errors.add(entry.getKey() + " Lv " + r.level() + ": passive without a kind");
+                }
+            }
+        }
         if (!errors.isEmpty()) throw new IllegalStateException("Invalid xianxia content:\n" + String.join("\n", errors));
     }
 
@@ -89,6 +118,26 @@ public final class Content {
 
     public SkillDef findSkill(String id) {
         return skills.get(id);
+    }
+
+    /** The rewards of a branch, by level. */
+    public List<Reward> rewards(String branch) {
+        return rewards.getOrDefault(branch, List.of());
+    }
+
+    /** A skill with these upgrades applied. */
+    public SkillDef upgraded(SkillDef skill, List<Reward.Upgrade> upgrades) {
+        return patcher.apply(skill, upgrades);
+    }
+
+    /** Which root a branch grows from: its own id for a root, null for a hybrid. */
+    public String side(String branchId) {
+        BranchDef b = branch(branchId);
+        return switch (b.kind()) {
+            case ROOT -> b.id();
+            case BRANCH -> b.root();
+            case HYBRID -> null;
+        };
     }
 
     public List<BranchDef> branches() {

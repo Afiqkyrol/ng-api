@@ -4,6 +4,21 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 10:00:00
+
+**Task:** Move the xianxia battle engine and simulation to the new design (stats v0.3, two cultivation bases, 30-reward branches, root tracks, resistance caps) and rerun the simulation.
+
+**Changes:**
+*   `games/xianxia/battle/model/`: `Stat` (Physique, Essence, Divine Sense, Agility, Comprehension, Dao Heart; buyable and cost), `Stats`, `AttackType` (Sword Qi; physical, spell or soul defense), `Realms` (realm per root, branch points, free stat points, skill slots, realm names and display), `Build` (no overall level; `focus` weights for free stat points), `Profile` (two realms, soul defense, crit, resistances, root modifiers, passives, upgraded skills, rewards not simulated).
+*   `games/xianxia/battle/content/`: `Passive`, `Reward`, `SkillPatcher` (upgrades as JSON path edits on skills), `Content` (loads `rewards.json`, validates every upgrade), `ProfileCalculator` (free stats by focus, root modifiers and breakthrough rewards, rewards per branch and fork, Dharma Avatar root skill, per-side branch points, slots by highest realm), `Effect` (HP-scaled and missing-HP damage, shield bursts, zone damage, detonate on every enemy), `BranchDef` (forks at 20 / 40, hybrid forks 25 / 20).
+*   `games/xianxia/battle/engine/`: `Fighter` (rewritten; passives, resistances capped at 75%, resource caps), `DamageCalculator` (defense by type, attacker's realm and level by the skill's root, element counter passives, damage-taken passives, crit multiplier), `Battle` (Divine Sense accuracy, crit from Comprehension, regeneration, Qi regeneration and Qi costs from Qi Refining, root side damage, about 30 reward hooks), `Fighters`.
+*   `games/xianxia/battle/sim/`: `ScoringAi`, `SimData`, `Simulation` (build table with cultivation, branches and rewards not simulated yet).
+*   `src/main/resources/games/xianxia/`: `branches.json` (new stat gains), `skills.json` (new levels, 13 new skills, cut skills removed, `dharma_avatar`), `rewards.json` (new: the seven first-set branches), `sim/builds.json` and `sim/enemies.json` (new build format).
+*   `src/test/java/.../xianxia/battle/engine/BattleEngineTest.java`: rewritten for the new model, 27 tests.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-12 20:00:00
 
 **Task:** Write the two root tracks (cultivation bases). Design only; engine not changed yet.

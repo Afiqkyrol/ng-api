@@ -13,7 +13,7 @@ import java.util.Map;
  * @param root      for a branch, the root track it grows from ({@code qi_refining} or {@code body_refining})
  * @param attack    the attack value its skills use
  * @param element   for element branches, their element
- * @param gains     stat gains per level (roots 3, branches 4, hybrids none)
+ * @param gains     stat gains per level (branches 4; roots and hybrids none)
  * @param parts     for a hybrid, its two branches; {@link #ANY_ELEMENT} means the character's highest element branch
  * @param crossSide for a hybrid, whether it joins a Qi branch with a Body branch (lower milestones)
  * @param npcOnly   only monsters and NPCs use it (e.g. the {@code monster} branch for beasts and bosses)
@@ -31,8 +31,11 @@ public record BranchDef(String id, String name, Kind kind, String root, AttackTy
         parts = parts == null ? List.of() : List.copyOf(parts);
     }
 
-    /** Level of the hybrid's fork: 30 for same-side hybrids, 25 for cross-side ones. */
+    public static final int FORK_1 = 20;
+    public static final int FORK_2 = 40;
+
+    /** Level of Fork 1: 20 for branches, 25 for same-side hybrids, 20 for cross-side ones. */
     public int forkLevel() {
-        return kind == Kind.HYBRID ? (crossSide ? 25 : 30) : 25;
+        return kind == Kind.HYBRID ? (crossSide ? 20 : 25) : FORK_1;
     }
 }

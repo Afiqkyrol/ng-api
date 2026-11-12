@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,21 +21,26 @@ import java.util.Set;
 /** Turns a build into stats and combat values, and checks the build follows the rules. */
 public final class ProfileCalculator {
 
-    private static final int BRANCH_UNLOCK = 10;
-    private static final int FORK_2_LEVEL = 50;
+    /** Root skills that don't use a slot: unlocked by a root level (roots/body-refining.md, Dharma Body). */
+    private static final Map<String, Integer> ROOT_SKILLS = Map.of("dharma_avatar", 31);
+    private static final List<Stat> DEFAULT_FOCUS = List.of(Stat.PHYSIQUE, Stat.ESSENCE, Stat.DIVINE_SENSE, Stat.AGILITY);
 
     private ProfileCalculator() {
     }
 
     public static Profile compute(Build build, Content content) {
-        Stats s = Stats.base();
+        int qi = build.qi();
+        int body = build.body();
+
+        // Stats: free points by focus, branch gains, Dao Heart from major breakthroughs.
+        Stats s = spendFreePoints(Stats.base(), Realms.freeStatPoints(qi) + Realms.freeStatPoints(body), build.focus());
         for (var entry : build.levels().entrySet()) {
             BranchDef b = content.branch(entry.getKey());
-            int level = entry.getValue();
-            for (var gain : b.gains().entrySet()) s = s.plus(gain.getKey(), gain.getValue() * level);
-            if (b.kind() == BranchDef.Kind.ROOT) s = s.plus(Stat.COMPREHENSION, level / 5);
+            for (var gain : b.gains().entrySet()) s = s.plus(gain.getKey(), gain.getValue() * entry.getValue());
         }
+        s = s.plus(Stat.DAO_HEART, 2 * (Realms.breakthroughs(qi) + Realms.breakthroughs(body)));
 
+        // Hybrid levels.
         Map<String, Integer> levels = new HashMap<>(build.levels());
         Map<String, Element> hybridElements = new HashMap<>();
         for (BranchDef hybrid : content.hybrids()) {
@@ -52,29 +58,103 @@ public final class ProfileCalculator {
             }
         }
 
+        // Branch rewards: passives and skill upgrades.
+        List<Passive> passives = new ArrayList<>();
+        Map<String, List<Reward.Upgrade>> upgrades = new LinkedHashMap<>();
+        List<String> notSimulated = new ArrayList<>();
+        for (var entry : levels.entrySet()) {
+            String id = entry.getKey();
+            for (Reward r : content.rewards(id)) {
+                if (!r.appliesTo(entry.getValue(), build.forks().get(id), build.forks().get(id + ":2"))) continue;
+                if (!r.sim()) {
+                    notSimulated.add(content.branch(id).name() + " Lv " + r.level() + ": " + r.name());
+                    continue;
+                }
+                passives.addAll(r.passives());
+                for (Reward.Upgrade u : r.upgrades()) upgrades.computeIfAbsent(u.skill(), k -> new ArrayList<>()).add(u);
+            }
+        }
+        List<SkillDef> skills = new ArrayList<>();
+        for (String id : build.skills()) {
+            SkillDef skill = content.skill(id);
+            skills.add(content.upgraded(skill, upgrades.getOrDefault(id, List.of())));
+        }
+        ROOT_SKILLS.forEach((id, level) -> {
+            SkillDef skill = content.findSkill(id);
+            if (skill != null && build.levelOf(skill.branch()) >= level) skills.add(skill);
+        });
+
+        int phys = s.physique();
+        int ess = s.essence();
+        int ds = s.divineSense();
         Map<AttackType, Integer> attack = new EnumMap<>(AttackType.class);
-        attack.put(AttackType.PHYSICAL, s.strength() * 3);
-        attack.put(AttackType.SPELL, s.essence() * 3);
-        attack.put(AttackType.SOUL, s.sense() * 3);
-        attack.put(AttackType.IMPACT, s.body() * 3);
+        attack.put(AttackType.PHYSICAL, phys * 3);
+        attack.put(AttackType.SWORD_QI, (int) Math.round((phys + ess) * 1.5));
+        attack.put(AttackType.SPELL, ess * 3);
+        attack.put(AttackType.SOUL, ds * 3);
+        attack.put(AttackType.IMPACT, phys * 3);
         attack.put(AttackType.CRAFT, s.comprehension() * 3);
 
-        int realm = Realms.realm(build.level());
+        // Root modifiers per layer and breakthrough rewards (roots/qi-refining.md, roots/body-refining.md).
+        double hpPct = 0.01 * body + (body >= 51 ? 0.10 : 0) + sum(passives, Passive.Kind.MAX_HP_PCT);
+        double qiPct = 0.01 * qi + (qi >= 21 ? 0.10 : 0) + (qi >= 51 ? 0.10 : 0);
+        double physDefPct = 0.005 * body + (body >= 41 ? 0.05 : 0) + sum(passives, Passive.Kind.PHYS_DEF_PCT);
+        double spellDefPct = 0.005 * qi + (qi >= 41 ? 0.05 : 0);
+
+        int highest = build.highestRealm();
         int agility = s.agility();
-        int ap = 4 + realm + (agility >= 20 ? 1 : 0) + (agility >= 50 ? 1 : 0) + (agility >= 100 ? 1 : 0);
-        return new Profile(build, s, realm,
-                100 + s.body() * 12,
-                50 + s.essence() * 5,
-                s.body() * 2,
-                s.sense() * 2,
+        int ap = 4 + highest + (agility >= 20 ? 1 : 0) + (agility >= 50 ? 1 : 0) + (agility >= 100 ? 1 : 0);
+        return new Profile(build, s, Realms.realm(qi), Realms.realm(body), highest,
+                (int) Math.round((100 + phys * 12) * (1 + hpPct)),
+                (int) Math.round((50 + ess * 5) * (1 + qiPct)),
+                (int) Math.round((phys * 2 + (body >= 1 ? 5 : 0)) * (1 + physDefPct)),
+                (int) Math.round((ds * 1.5 + ess * 0.5 + phys * (0.5 + sum(passives, Passive.Kind.SPELL_DEF_PHYSIQUE))) * (1 + spellDefPct)),
+                (int) Math.round((ds * 2 + s.daoHeart()) * (1 + (qi >= 31 ? 0.05 : 0))),
                 attack,
-                Math.min(0.70, 0.40 + s.strength() * 0.003),
+                Math.min(0.70, 0.40 + phys * 0.003 + (body >= 11 ? 0.05 : 0) + sum(passives, Passive.Kind.BLOCK)),
                 ap,
-                1 + s.sense() / 25,
-                levels, hybridElements);
+                1 + ds / 25 + (int) sum(passives, Passive.Kind.SUMMON_CAP),
+                0.05 + s.comprehension() * 0.004,
+                ds * 0.003 + 0.0025 * body,
+                0.005 * body + (body >= 21 ? 0.05 : 0),
+                0.10 + 0.001 * qi + (qi >= 21 ? 0.01 : 0),
+                0.0005 * body + (body >= 41 ? 0.01 : 0) + sum(passives, Passive.Kind.REGEN),
+                (body >= 21 ? 0.05 : 0) + sum(passives, Passive.Kind.HEALING),
+                1 - 0.0025 * qi,
+                0.005 * qi + (qi >= 51 ? 0.05 : 0),
+                0.005 * body + (body >= 51 ? 0.05 : 0),
+                levels, hybridElements, List.copyOf(passives), List.copyOf(skills), List.copyOf(notSimulated));
     }
 
-    /** The highest element branch; on a tie, the one matching the root. */
+    private static double sum(List<Passive> passives, Passive.Kind kind) {
+        return passives.stream().filter(p -> p.kind() == kind).mapToDouble(Passive::value).sum();
+    }
+
+    /** Splits free points by the focus weights; Comprehension costs 2 points per point. */
+    static Stats spendFreePoints(Stats s, int points, Map<Stat, Integer> focus) {
+        Map<Stat, Integer> weights = new EnumMap<>(Stat.class);
+        focus.forEach((stat, w) -> {
+            if (stat.buyable() && w > 0) weights.put(stat, w);
+        });
+        if (weights.isEmpty()) DEFAULT_FOCUS.forEach(stat -> weights.put(stat, 1));
+        int total = weights.values().stream().mapToInt(Integer::intValue).sum();
+        int given = 0;
+        Map<Stat, Double> remainders = new EnumMap<>(Stat.class);
+        Map<Stat, Integer> spend = new EnumMap<>(Stat.class);
+        for (var e : weights.entrySet()) {
+            double exact = points * e.getValue() / (double) total;
+            spend.put(e.getKey(), (int) exact);
+            remainders.put(e.getKey(), exact - (int) exact);
+            given += (int) exact;
+        }
+        List<Stat> byRemainder = new ArrayList<>(remainders.keySet());
+        byRemainder.sort(Comparator.comparingDouble(remainders::get).reversed());
+        for (int i = 0; given < points; i++, given++) spend.merge(byRemainder.get(i % byRemainder.size()), 1, Integer::sum);
+        for (var e : spend.entrySet()) s = s.plus(e.getKey(), e.getValue() / e.getKey().cost());
+        return s;
+    }
+
+    /** The highest element branch; on a tie, the one matching the spiritual root. */
     private static BranchDef bestElement(Build build, Content content) {
         return content.elementBranches().stream()
                 .filter(e -> build.levelOf(e.id()) > 0)
@@ -86,9 +166,8 @@ public final class ProfileCalculator {
     /** Everything wrong with a build; empty when it follows the rules. */
     public static List<String> validate(Build build, Content content) {
         List<String> errors = new ArrayList<>();
-        if (build.level() < 1 || build.level() > Realms.MAX_LEVEL) errors.add("Cultivation level must be 1–60");
-        int cap = Realms.cap(build.level());
-        int spent = 0;
+        if (build.qi() <= 0 && build.body() <= 0) errors.add("Needs at least one cultivation base above 0");
+        Map<String, Integer> spent = new HashMap<>();
         for (var entry : build.levels().entrySet()) {
             BranchDef b = content.findBranch(entry.getKey());
             int level = entry.getValue();
@@ -100,17 +179,25 @@ public final class ProfileCalculator {
                 errors.add(b.name() + " is a hybrid: its level comes from its branches");
                 continue;
             }
-            if (level < 0) errors.add(b.name() + " level can't be negative");
-            if (level > cap) errors.add(b.name() + " level " + level + " is above the realm cap " + cap);
+            if (level < 0 || level > Realms.MAX_LEVEL) errors.add(b.name() + " level must be 0–60");
             if (b.kind() == BranchDef.Kind.BRANCH) {
                 int root = build.levelOf(b.root());
                 if (level > root) errors.add(b.name() + " level " + level + " is above its root (" + root + ")");
-                if (level > 0 && root < BRANCH_UNLOCK) errors.add(b.name() + " needs its root at level " + BRANCH_UNLOCK);
+                spent.merge(b.root(), Math.max(0, level), Integer::sum);
             }
-            spent += Math.max(0, level);
         }
-        int points = Realms.points(build.level());
-        if (spent > points) errors.add("Spends " + spent + " points, but level " + build.level() + " gives " + points);
+        for (String root : List.of(Realms.QI, Realms.BODY)) {
+            int points = Realms.branchPoints(build.levelOf(root));
+            int used = spent.getOrDefault(root, 0);
+            if (used > points) {
+                errors.add("Spends " + used + " " + content.branch(root).name() + " branch points, but level "
+                        + build.levelOf(root) + " gives " + points);
+            }
+        }
+        build.focus().forEach((stat, w) -> {
+            if (!stat.buyable()) errors.add(stat + " can't be bought with free stat points");
+            if (w < 0) errors.add("Focus weights can't be negative");
+        });
 
         Profile profile = compute(build, content);
         for (var fork : build.forks().entrySet()) {
@@ -123,11 +210,12 @@ public final class ProfileCalculator {
                 continue;
             }
             if (!fork.getValue().equals("A") && !fork.getValue().equals("B")) errors.add(b.name() + " fork must be A or B");
-            int needed = second ? FORK_2_LEVEL : b.forkLevel();
+            int needed = second ? BranchDef.FORK_2 : b.forkLevel();
             if (profile.level(id) < needed) errors.add(b.name() + " fork " + (second ? 2 : 1) + " needs level " + needed);
         }
 
-        if (build.skills().size() > Build.SKILL_SLOTS) errors.add("At most " + Build.SKILL_SLOTS + " skills can be equipped");
+        int slots = Realms.skillSlots(build.highestRealm());
+        if (build.skills().size() > slots) errors.add("At most " + slots + " skills can be equipped in realm " + build.highestRealm());
         Set<String> seen = new HashSet<>();
         for (String id : build.skills()) {
             if (!seen.add(id)) errors.add("Skill " + id + " is equipped twice");
@@ -136,6 +224,7 @@ public final class ProfileCalculator {
                 errors.add("Unknown skill " + id);
                 continue;
             }
+            if (ROOT_SKILLS.containsKey(id)) errors.add(skill.name() + " is a root skill: it doesn't use a slot");
             if (profile.level(skill.branch()) < skill.level()) {
                 errors.add(skill.name() + " needs " + content.branch(skill.branch()).name() + " level " + skill.level());
             }

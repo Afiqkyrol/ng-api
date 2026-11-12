@@ -2,6 +2,8 @@ package com.cerouno.mythrift.games.xianxia.battle.engine;
 
 import com.cerouno.mythrift.games.xianxia.battle.content.Effect;
 import com.cerouno.mythrift.games.xianxia.battle.content.ModStat;
+import com.cerouno.mythrift.games.xianxia.battle.content.Passive;
+import com.cerouno.mythrift.games.xianxia.battle.content.Resource;
 import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.StatusType;
 import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
@@ -15,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /** A fighter in one battle: fixed values from its profile, and its state during the fight. */
 public final class Fighter {
@@ -27,14 +30,19 @@ public final class Fighter {
         }
     }
 
+    /** All sources of resistance together are capped here (02-stats.md, Resistances). */
+    static final double RESIST_CAP = 0.75;
+
     static final class StatusState {
         int stacks;
         int rounds;
         double value;
         /** For damage over time: the attack value of whoever applied it. */
         double source;
-        /** Who applied it, for the simulation report. */
+        /** Who applied it. */
         Fighter by;
+        /** Damage over time that hasn't ticked yet. */
+        boolean fresh = true;
 
         StatusState(int stacks, int rounds, double value, double source, Fighter by) {
             this.stacks = stacks;
@@ -50,6 +58,8 @@ public final class Fighter {
         final double value;
         final Element element;
         int rounds;
+        /** MAX_HP mods: the HP added, removed again when the mod runs out. */
+        int hpAdded;
 
         Mod(ModStat stat, double value, Element element, int rounds) {
             this.stat = stat;
@@ -102,24 +112,39 @@ public final class Fighter {
     private final String name;
     private final Side side;
     private final Fighter owner;
-    final int level;
-    final int realm;
+    int qiLevel;
+    int bodyLevel;
+    int qiRealm;
+    int bodyRealm;
+    /** Highest realm. */
+    int realm;
     int maxHp;
-    final int maxQi;
-    final int physDef;
-    final int spellDef;
-    final double block;
-    final int baseAp;
-    final int agility;
-    final int sense;
-    final Element element;
-    final boolean undead;
-    final Map<AttackType, Integer> attack;
-    final int summonCap;
-    final Map<String, Integer> levels;
-    final Map<String, String> forks;
-    final Map<String, Element> hybridElements;
-    final List<SkillDef> skills;
+    int maxQi;
+    int physDef;
+    int spellDef;
+    int soulDef;
+    double block;
+    int baseAp;
+    int agility;
+    int divineSense;
+    double crit;
+    double controlResist;
+    double bleedResist;
+    double qiRegen;
+    double regen;
+    double healing;
+    double qiCost = 1;
+    double qiDamage;
+    double bodyDamage;
+    Element element;
+    boolean undead;
+    Map<AttackType, Integer> attack = Map.of();
+    int summonCap;
+    Map<String, Integer> levels = Map.of();
+    Map<String, String> forks = Map.of();
+    Map<String, Element> hybridElements = Map.of();
+    List<SkillDef> skills = List.of();
+    List<Passive> passives = List.of();
     boolean boss;
     int summonRoundsLeft;
     int summonedRound;
@@ -136,14 +161,20 @@ public final class Fighter {
     boolean defeated;
     boolean fled;
     int combo;
+    int comboCarry;
     int intent;
     int souls;
     int shield;
     int shieldRounds;
     StatusType shieldBreak;
     int shieldBreakStacks;
+    double shieldBurst;
+    double shieldExpireBurst;
     int apSpentThisTurn;
+    int hpPaidTotal;
     int turns;
+    boolean firstSwordThisTurn;
+    boolean firstFistThisTurn;
     ReactionPlan plan = ReactionPlan.NONE;
     Charging charging;
     final EnumMap<StatusType, StatusState> statuses = new EnumMap<>(StatusType.class);
@@ -154,50 +185,82 @@ public final class Fighter {
     final Map<String, Integer> cooldowns = new HashMap<>();
     final Set<String> usedThisRound = new HashSet<>();
     final Set<String> usedThisFight = new HashSet<>();
+    /** Once-per-fight passives already used ({@code phoenix_feather}, {@code clear_sword_heart}…). */
+    final Set<String> onceUsed = new HashSet<>();
     final EnumMap<StatusType, Integer> controlCount = new EnumMap<>(StatusType.class);
     final Set<Integer> rulesUsed = new HashSet<>();
     final List<Fighter> summons = new ArrayList<>();
 
-    private Fighter(String name, Side side, Fighter owner, int level, int realm, int maxHp, int maxQi, int physDef,
-                    int spellDef, double block, int baseAp, int agility, int sense, Element element, boolean undead,
-                    Map<AttackType, Integer> attack, int summonCap, Map<String, Integer> levels,
-                    Map<String, String> forks, Map<String, Element> hybridElements, List<SkillDef> skills) {
+    private Fighter(String name, Side side, Fighter owner) {
         this.name = name;
         this.side = side;
         this.owner = owner;
-        this.level = level;
-        this.realm = realm;
-        this.maxHp = maxHp;
-        this.maxQi = maxQi;
-        this.physDef = physDef;
-        this.spellDef = spellDef;
-        this.block = block;
-        this.baseAp = baseAp;
-        this.agility = agility;
-        this.sense = sense;
-        this.element = element;
-        this.undead = undead;
-        this.attack = attack;
-        this.summonCap = summonCap;
-        this.levels = levels;
-        this.forks = forks;
-        this.hybridElements = hybridElements;
-        this.skills = List.copyOf(skills);
-        this.hp = maxHp;
-        this.qi = maxQi;
     }
 
-    public static Fighter of(Profile p, String name, Side side, List<SkillDef> skills) {
-        return new Fighter(name, side, null, p.build().level(), p.realm(), p.maxHp(), p.maxQi(), p.physDef(),
-                p.spellDef(), p.block(), p.ap(), p.stats().agility(), p.stats().sense(), p.build().root(), false,
-                Map.copyOf(p.attack()), p.summonCap(), Map.copyOf(p.levels()), p.build().forks(),
-                Map.copyOf(p.hybridElements()), skills);
+    public static Fighter of(Profile p, String name, Side side) {
+        Fighter f = new Fighter(name, side, null);
+        f.qiLevel = p.build().qi();
+        f.bodyLevel = p.build().body();
+        f.qiRealm = p.qiRealm();
+        f.bodyRealm = p.bodyRealm();
+        f.realm = p.realm();
+        f.maxHp = p.maxHp();
+        f.maxQi = p.maxQi();
+        f.physDef = p.physDef();
+        f.spellDef = p.spellDef();
+        f.soulDef = p.soulDef();
+        f.block = p.block();
+        f.baseAp = p.ap();
+        f.agility = p.stats().agility();
+        f.divineSense = p.stats().divineSense();
+        f.crit = p.crit();
+        f.controlResist = p.controlResist();
+        f.bleedResist = p.bleedResist();
+        f.qiRegen = p.qiRegen();
+        f.regen = p.regen();
+        f.healing = p.healing();
+        f.qiCost = p.qiCost();
+        f.qiDamage = p.qiDamage();
+        f.bodyDamage = p.bodyDamage();
+        f.element = p.build().root();
+        f.attack = Map.copyOf(p.attack());
+        f.summonCap = p.summonCap();
+        f.levels = Map.copyOf(p.levels());
+        f.forks = p.build().forks();
+        f.hybridElements = Map.copyOf(p.hybridElements());
+        f.skills = List.copyOf(p.skills());
+        f.passives = p.passives();
+        f.hp = f.maxHp;
+        f.qi = f.maxQi;
+        f.intent = (int) f.passiveSum(Passive.Kind.START, x -> x.resource() == Resource.INTENT);
+        f.souls = (int) f.passiveSum(Passive.Kind.START, x -> x.resource() == Resource.SOULS);
+        for (Passive t : f.passives) {
+            if (t.kind() == Passive.Kind.THORNS) {
+                f.thorns.add(new ThornsState(new Effect.Thorns(0, 0, t.status(), 1, t.value(), true, 0)));
+            }
+        }
+        return f;
     }
 
     static Fighter summon(Fighter owner, String name, int maxHp, int ap, int attackValue, int rounds, int round) {
-        Fighter s = new Fighter(name, owner.side, owner, owner.level, owner.realm, Math.max(1, maxHp), 0,
-                owner.physDef / 2, owner.spellDef / 2, 0.4, ap, owner.agility, owner.sense, null, true,
-                Map.of(AttackType.SOUL, attackValue), 0, Map.of(), Map.of(), Map.of(), List.of());
+        Fighter s = new Fighter(name, owner.side, owner);
+        s.qiLevel = owner.qiLevel;
+        s.bodyLevel = owner.bodyLevel;
+        s.qiRealm = owner.qiRealm;
+        s.bodyRealm = owner.bodyRealm;
+        s.realm = owner.realm;
+        s.maxHp = Math.max(1, maxHp);
+        s.physDef = owner.physDef / 2;
+        s.spellDef = owner.spellDef / 2;
+        s.soulDef = owner.soulDef / 2;
+        s.block = 0.4;
+        s.baseAp = ap;
+        s.agility = owner.agility;
+        s.divineSense = owner.divineSense;
+        s.crit = 0.05;
+        s.undead = true;
+        s.attack = Map.of(AttackType.SOUL, attackValue);
+        s.hp = s.maxHp;
         s.summonRoundsLeft = rounds;
         s.summonedRound = round;
         return s;
@@ -269,10 +332,15 @@ public final class Fighter {
         return shield;
     }
 
-    public int level() {
-        return level;
+    public int qiLevel() {
+        return qiLevel;
     }
 
+    public int bodyLevel() {
+        return bodyLevel;
+    }
+
+    /** Highest realm. */
     public int realm() {
         return realm;
     }
@@ -281,8 +349,8 @@ public final class Fighter {
         return agility;
     }
 
-    public int sense() {
-        return sense;
+    public int divineSense() {
+        return divineSense;
     }
 
     public Element element() {
@@ -305,6 +373,14 @@ public final class Fighter {
 
     public List<SkillDef> skills() {
         return skills;
+    }
+
+    /** The fighter's own version of a skill (with its upgrades), or null if it isn't equipped. */
+    public SkillDef skill(String id) {
+        for (SkillDef s : skills) {
+            if (s.id().equals(id)) return s;
+        }
+        return null;
     }
 
     public int level(String branch) {
@@ -348,6 +424,10 @@ public final class Fighter {
         return spellDef;
     }
 
+    public int soulDef() {
+        return soulDef;
+    }
+
     /** Stun or AP loss waiting for its next turn, or sealed meridians. */
     public boolean controlled() {
         return pendingStun || pendingApLoss > 0 || has(StatusType.SEALED);
@@ -378,20 +458,80 @@ public final class Fighter {
         return name;
     }
 
+    // Passives.
+
+    double passiveSum(Passive.Kind kind, Predicate<Passive> filter) {
+        double total = 0;
+        for (Passive p : passives) {
+            if (p.kind() == kind && filter.test(p)) total += p.value();
+        }
+        return total;
+    }
+
+    double passiveSum(Passive.Kind kind) {
+        return passiveSum(kind, p -> true);
+    }
+
+    /** The highest value of a passive kind, or {@code otherwise} if it has none. */
+    double passiveMax(Passive.Kind kind, Predicate<Passive> filter, double otherwise) {
+        double best = Double.NEGATIVE_INFINITY;
+        for (Passive p : passives) {
+            if (p.kind() == kind && filter.test(p)) best = Math.max(best, p.value());
+        }
+        return best == Double.NEGATIVE_INFINITY ? otherwise : best;
+    }
+
+    boolean special(String id) {
+        for (Passive p : passives) {
+            if (p.kind() == Passive.Kind.SPECIAL && id.equals(p.special())) return true;
+        }
+        return false;
+    }
+
+    /** The highest value of a SPECIAL passive (e.g. Phoenix Feather's shield size). */
+    double specialValue(String id) {
+        return passiveMax(Passive.Kind.SPECIAL, p -> id.equals(p.special()), 0);
+    }
+
+    /** Resistance to a status from every source, capped at 75%. */
+    double resist(StatusType type) {
+        double base = type.control() ? controlResist : type == StatusType.BLEED ? bleedResist : 0;
+        double branch = passiveSum(Passive.Kind.RESIST, p -> p.status() == type && intent >= p.whileIntent());
+        return Math.min(RESIST_CAP, base + branch);
+    }
+
+    /** Resistance to losing AP from any source (Immovable). */
+    double apLossResist() {
+        return Math.min(RESIST_CAP, passiveSum(Passive.Kind.RESIST, p -> "ap_loss".equals(p.special())));
+    }
+
+    int maxStacks(StatusType type) {
+        return (int) passiveMax(Passive.Kind.MAX_STACKS, p -> p.status() == type, type.maxStacks());
+    }
+
+    int resourceMax(Resource resource) {
+        double base = switch (resource) {
+            case INTENT -> 3;
+            case SOULS -> 5;
+            case COMBO -> 5;
+        };
+        return (int) passiveMax(Passive.Kind.RESOURCE_MAX, p -> p.resource() == resource, base);
+    }
+
     // Engine helpers.
 
     void addStatus(StatusType type, int stacks, int rounds, double value, double source) {
-        addStatus(type, stacks, rounds, value, source, this);
+        addStatus(type, stacks, rounds, value, source, this, type.maxStacks());
     }
 
-    void addStatus(StatusType type, int stacks, int rounds, double value, double source, Fighter by) {
+    void addStatus(StatusType type, int stacks, int rounds, double value, double source, Fighter by, int maxStacks) {
         StatusState current = statuses.get(type);
         if (current == null) {
-            statuses.put(type, new StatusState(Math.min(stacks, type.maxStacks()), rounds, value, source, by));
+            statuses.put(type, new StatusState(Math.min(stacks, maxStacks), rounds, value, source, by));
             return;
         }
         current.by = by;
-        current.stacks = Math.min(type.maxStacks(), current.stacks + stacks);
+        current.stacks = Math.min(Math.max(maxStacks, current.stacks), current.stacks + stacks);
         current.rounds = current.rounds <= 0 || rounds <= 0 ? 0 : Math.max(current.rounds, rounds);
         current.value = Math.max(current.value, value);
         current.source = Math.max(current.source, source);

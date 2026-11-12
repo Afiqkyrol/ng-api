@@ -1,13 +1,16 @@
 package com.cerouno.mythrift.games.xianxia.battle.engine;
 
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.content.Effect;
 import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
+import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.StatusType;
 import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
 import com.cerouno.mythrift.games.xianxia.battle.model.Build;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Profile;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -29,31 +32,38 @@ class BattleEngineTest {
 
     private static final Content CONTENT = Content.load();
 
-    /** The worked example in 02-stats.md: Qi Refining 30, Body Refining 10, Sword 30, Fire 20. */
+    private static Build build(String name, Element root, Map<String, Integer> levels, Map<String, String> forks,
+                               Map<Stat, Integer> focus, List<String> skills) {
+        return new Build(name, root, levels, forks, focus, skills);
+    }
+
+    /** Qi Refining 30 (Core Formation), Sword 20 and Fire 20, every free point in Essence. */
     private static Build fireSwordsman() {
-        return new Build("Fire Swordsman", 36, Element.FIRE,
-                Map.of("qi_refining", 30, "body_refining", 10, "sword", 30, "fire", 20), Map.of(),
-                List.of("quick_slash", "intent_release", "sword_qi_wave", "riposte_stance", "flying_swords",
-                        "fireball", "ember_flick", "spell_blade"));
+        return build("Fire Swordsman", Element.FIRE, Map.of("qi_refining", 30, "sword", 20, "fire", 20), Map.of(),
+                Map.of(Stat.ESSENCE, 1),
+                List.of("quick_slash", "intent_release", "sword_qi_wave", "fireball", "ember_flick", "spell_blade"));
     }
 
+    /** Body Refining 30 (Marrow Washing) and Iron Body 30, every free point in Physique. */
     private static Build ironDummy() {
-        return new Build("Iron Dummy", 36, Element.METAL, Map.of("body_refining", 30, "iron_body", 30), Map.of(), List.of());
+        return build("Iron Dummy", Element.METAL, Map.of("body_refining", 30, "iron_body", 30), Map.of(),
+                Map.of(Stat.PHYSIQUE, 1), List.of());
     }
 
+    /** Realm 1: two realms below the dummy. */
     private static Build lightningMage() {
-        return new Build("Lightning Mage", 20, Element.LIGHTNING, Map.of("qi_refining", 20, "lightning", 20, "fire", 10), Map.of(),
-                List.of("spark", "lightning_bolt", "fireball", "ember_flick"));
+        return build("Lightning Mage", Element.LIGHTNING, Map.of("qi_refining", 10, "lightning", 5, "fire", 5), Map.of(),
+                Map.of(Stat.ESSENCE, 1), List.of("spark", "lightning_bolt", "fireball", "ember_flick"));
     }
 
     private static Build bloodCultivator() {
-        return new Build("Blood Cultivator", 20, Element.FIRE, Map.of("body_refining", 20, "blood", 20), Map.of(),
-                List.of("blood_strike", "blood_rush"));
+        return build("Blood Cultivator", Element.FIRE, Map.of("body_refining", 20, "blood", 20), Map.of(),
+                Map.of(Stat.PHYSIQUE, 1), List.of("blood_strike", "blood_rush"));
     }
 
     private static Build ghost() {
-        return new Build("Ghost", 20, Element.DARK, Map.of("qi_refining", 20, "ghost", 20), Map.of(),
-                List.of("soul_bolt", "raise_skeleton"));
+        return build("Ghost", Element.DARK, Map.of("qi_refining", 20, "ghost", 20), Map.of(),
+                Map.of(Stat.DIVINE_SENSE, 1), List.of("soul_bolt", "raise_skeleton"));
     }
 
     /** A controller that plays fixed actions on given turns and records its AP at the start of each turn. */
@@ -98,6 +108,10 @@ class BattleEngineTest {
         return Fighters.create(CONTENT, build, Fighter.Side.ENEMY);
     }
 
+    private static String errors(Build build) {
+        return String.join("; ", ProfileCalculator.validate(build, CONTENT));
+    }
+
     // ------------------------------------------------------------- Content
 
     @Test
@@ -105,57 +119,121 @@ class BattleEngineTest {
         assertEquals(36, CONTENT.branches().size(), "2 roots, 30 branches, the NPC-only monster branch, 3 hybrids");
         assertTrue(CONTENT.skills().size() >= 80);
         CONTENT.skills().forEach(s -> assertNotNull(CONTENT.branch(s.branch()), s.id()));
+        for (String branch : List.of("fire", "sword", "lightning", "ghost", "iron_body", "blood", "fist")) {
+            assertFalse(CONTENT.rewards(branch).isEmpty(), branch);
+        }
     }
 
     // -------------------------------------------------------------- Stats
 
     @Test
-    void fireSwordsmanMatchesTheStatsDoc() {
+    void statsFollowTheStatsDoc() {
         Profile p = ProfileCalculator.compute(fireSwordsman(), CONTENT);
-        assertEquals(25, p.stats().body());
-        assertEquals(75, p.stats().strength());
-        assertEquals(155, p.stats().essence());
-        assertEquals(35, p.stats().agility());
-        assertEquals(55, p.stats().sense());
-        assertEquals(13, p.stats().comprehension());
-        assertEquals(400, p.maxHp());
-        assertEquals(825, p.maxQi());
-        assertEquals(9, p.ap(), "4 + realm 4 + 1 for Agility 20");
-        assertEquals(225, p.attack(AttackType.PHYSICAL));
-        assertEquals(465, p.attack(AttackType.SPELL));
-        assertEquals(0.625, p.block(), 1e-9);
-        assertEquals(3, p.summonCap());
-        assertEquals(20, p.level("element_sword"), "Spirit Sword follows the lower of Sword 30 and Fire 20");
+        // Qi Refining 30 gives 10 × 1 + 10 × 2 + 10 × 3 = 60 free points, all in Essence.
+        assertEquals(25, p.stats().physique(), "5 + Sword 1 × 20");
+        assertEquals(165, p.stats().essence(), "5 + 60 free + Sword 2 × 20 + Fire 3 × 20");
+        assertEquals(25, p.stats().divineSense(), "5 + Fire 1 × 20");
+        assertEquals(25, p.stats().agility(), "5 + Sword 1 × 20");
+        assertEquals(5, p.stats().comprehension());
+        assertEquals(9, p.stats().daoHeart(), "5 + 2 per major breakthrough (2)");
+        assertEquals(3, p.qiRealm());
+        assertEquals(0, p.bodyRealm());
+        assertEquals(400, p.maxHp(), "100 + 25 × 12, no Body Refining");
+        assertEquals(1225, p.maxQi(), "(50 + 165 × 5) × (1 + 30% per layer + 10% Golden Core)");
+        assertEquals(50, p.physDef());
+        assertEquals(152, p.spellDef(), "(25 × 1.5 + 165 × 0.5 + 25 × 0.5) × 1.15");
+        assertEquals(59, p.soulDef(), "25 × 2 + Dao Heart 9");
+        assertEquals(285, p.attack(AttackType.SWORD_QI), "(25 + 165) × 1.5");
+        assertEquals(495, p.attack(AttackType.SPELL));
+        assertEquals(75, p.attack(AttackType.PHYSICAL));
+        assertEquals(0.475, p.block(), 1e-9);
+        assertEquals(8, p.ap(), "4 + realm 3 + 1 for Agility 20");
+        assertEquals(2, p.summonCap());
+        assertEquals(0.07, p.crit(), 1e-9, "5% + Comprehension 5 × 0.4%");
+        assertEquals(20, p.level("element_sword"), "Spirit Sword follows the lower of Sword 20 and Fire 20");
         assertEquals(Element.FIRE, p.hybridElements().get("element_sword"));
-        assertTrue(ProfileCalculator.validate(fireSwordsman(), CONTENT).isEmpty());
+        assertEquals("", errors(fireSwordsman()));
     }
 
     @Test
-    void pointsFollowTheRealmsDoc() {
-        assertEquals(25, Realms.points(10));
-        assertEquals(50, Realms.points(20));
-        assertEquals(75, Realms.points(30));
-        assertEquals(150, Realms.points(60));
-        assertEquals(4, Realms.realm(36));
-        assertEquals(40, Realms.cap(36));
+    void realmsPointsAndSlotsFollowTheRealmsDoc() {
+        assertEquals(0, Realms.realm(0));
+        assertEquals(1, Realms.realm(10));
+        assertEquals(2, Realms.realm(11));
+        assertEquals(6, Realms.realm(60));
+        assertEquals(10, Realms.branchPoints(10));
+        assertEquals(16, Realms.branchPoints(11), "11 layers + 5 for the breakthrough");
+        assertEquals(40, Realms.branchPoints(30));
+        assertEquals(85, Realms.branchPoints(60));
+        assertEquals(60, Realms.freeStatPoints(30));
+        assertEquals(210, Realms.freeStatPoints(60));
+        assertEquals(4, Realms.skillSlots(1));
+        assertEquals(6, Realms.skillSlots(3));
+        assertEquals(8, Realms.skillSlots(6));
+        assertEquals("Core Formation · Skin Tempering", Realms.display(30, 5));
+        assertEquals("Bone Forging", Realms.display(0, 20));
+    }
+
+    @Test
+    void rootModifiersAddUp() {
+        Build body = build("Body", Element.EARTH, Map.of("body_refining", 60), Map.of(), Map.of(Stat.PHYSIQUE, 1), List.of());
+        Profile p = ProfileCalculator.compute(body, CONTENT);
+        assertEquals(215, p.stats().physique(), "5 + 210 free points");
+        assertEquals((int) Math.round((100 + 215 * 12) * 1.7), p.maxHp(), "+1% per layer and +10% Immortal Body");
+        assertTrue(p.skills().stream().anyMatch(s -> s.id().equals("dharma_avatar")), "Dharma Body's root skill, no slot");
+        assertEquals(0.70, p.block(), 1e-9, "capped");
     }
 
     @Test
     void buildsThatBreakTheRulesAreRefused() {
-        Build aboveRoot = new Build("x", 30, Element.FIRE, Map.of("qi_refining", 10, "fire", 20), Map.of(), List.of());
-        assertTrue(String.join(";", ProfileCalculator.validate(aboveRoot, CONTENT)).contains("above its root"));
+        assertTrue(errors(build("x", Element.FIRE, Map.of("qi_refining", 10, "fire", 20), Map.of(), Map.of(), List.of()))
+                .contains("above its root"));
+        assertTrue(errors(build("x", Element.FIRE, Map.of("qi_refining", 10, "fire", 10, "lightning", 10), Map.of(), Map.of(), List.of()))
+                .contains("branch points"));
+        assertTrue(errors(build("x", Element.FIRE, Map.of("qi_refining", 30, "iron_body", 5), Map.of(), Map.of(), List.of()))
+                .contains("above its root"), "Body branches need Body Refining");
+        assertTrue(errors(build("x", Element.FIRE, Map.of("qi_refining", 10, "fire", 10), Map.of(), Map.of(), List.of("meteor")))
+                .contains("needs Fire Cultivation level 32"));
+        assertTrue(errors(build("x", Element.FIRE, Map.of("qi_refining", 60, "fire", 60), Map.of(), Map.of(), List.of("sun_descends")))
+                .contains("needs fork A"));
+        assertTrue(errors(build("x", Element.FIRE, Map.of("qi_refining", 10, "fire", 10), Map.of(), Map.of(),
+                List.of("fireball", "ember_flick", "flame_shield", "blazing_wave", "quick_slash"))).contains("At most 4 skills"));
+        assertTrue(errors(build("x", Element.FIRE, Map.of("qi_refining", 10), Map.of(), Map.of(Stat.DAO_HEART, 1), List.of()))
+                .contains("can't be bought"));
+    }
 
-        Build aboveCap = new Build("x", 10, Element.FIRE, Map.of("qi_refining", 15), Map.of(), List.of());
-        assertTrue(String.join(";", ProfileCalculator.validate(aboveCap, CONTENT)).contains("realm cap"));
+    // ------------------------------------------------------------- Rewards
 
-        Build tooManyPoints = new Build("x", 10, Element.FIRE, Map.of("qi_refining", 10, "fire", 10, "lightning", 10), Map.of(), List.of());
-        assertTrue(String.join(";", ProfileCalculator.validate(tooManyPoints, CONTENT)).contains("points"));
+    @Test
+    void upgradesChangeTheFightersSkillOnly() {
+        Build fire = build("x", Element.FIRE, Map.of("qi_refining", 20, "fire", 20), Map.of(), Map.of(), List.of("fireball"));
+        SkillDef upgraded = player(fire).skill("fireball");
+        assertEquals(1.4, ((Effect.Damage) upgraded.effects().getFirst()).power(), 1e-9, "Fire Lv 14");
+        assertEquals(1.2, ((Effect.Damage) CONTENT.skill("fireball").effects().getFirst()).power(), 1e-9);
+    }
 
-        Build locked = new Build("x", 10, Element.FIRE, Map.of("qi_refining", 10, "fire", 10), Map.of(), List.of("meteor"));
-        assertTrue(String.join(";", ProfileCalculator.validate(locked, CONTENT)).contains("needs Fire Cultivation level 30"));
+    @Test
+    void forkRewardsFollowTheFork() {
+        Build wrath = build("x", Element.LIGHTNING, Map.of("qi_refining", 30, "lightning", 30), Map.of("lightning", "B"), Map.of(), List.of("lightning_bolt"));
+        Build chain = build("x", Element.LIGHTNING, Map.of("qi_refining", 30, "lightning", 30), Map.of("lightning", "A"), Map.of(), List.of("lightning_bolt"));
+        Effect.Damage wrathBolt = (Effect.Damage) player(wrath).skill("lightning_bolt").effects().getFirst();
+        Effect.Damage chainBolt = (Effect.Damage) player(chain).skill("lightning_bolt").effects().getFirst();
+        assertEquals(1.7, wrathBolt.power(), 1e-9);
+        assertNull(wrathBolt.chain(), "Heaven's Wrath Lv 24 drops the chain");
+        assertEquals(0.7, chainBolt.chain().jumpPower(), 1e-9, "Lv 16 for both forks");
+    }
 
-        Build noFork = new Build("x", 60, Element.FIRE, Map.of("qi_refining", 60, "fire", 60), Map.of(), List.of("sun_descends"));
-        assertTrue(String.join(";", ProfileCalculator.validate(noFork, CONTENT)).contains("needs fork A"));
+    @Test
+    void rewardsTheEngineDoesntSimulateAreListed() {
+        Build phoenix = build("x", Element.FIRE, Map.of("qi_refining", 30, "fire", 30), Map.of("fire", "B"), Map.of(), List.of());
+        assertTrue(ProfileCalculator.compute(phoenix, CONTENT).notSimulated().contains("Fire Cultivation Lv 24: Flame Shield heals when it breaks"));
+    }
+
+    @Test
+    void resistanceIsCappedAt75Percent() {
+        Build blood = build("x", Element.FIRE, Map.of("body_refining", 60, "blood", 60), Map.of("blood", "A"), Map.of(), List.of());
+        // Thick Blood 60% + Body Refining 30% + Washed Marrow 5%.
+        assertEquals(0.75, player(blood).resist(StatusType.BLEED), 1e-9);
     }
 
     // ------------------------------------------------------------ Elements
@@ -179,16 +257,18 @@ class BattleEngineTest {
         Fighter mage = player(fireSwordsman());
         Fighter dummy = enemy(ironDummy());
         Battle.HitSpec fireball = new Battle.HitSpec("Fireball", 1.2, mage.attack(AttackType.SPELL), AttackType.SPELL,
-                Element.FIRE, false, false, false, false, false, 0, false, 0, 0, false, "fireball");
-        DamageCalculator.Breakdown b = DamageCalculator.compute(mage, dummy, fireball, false);
-        // raw 1.2 × 465 = 558; spell def 10 → 1 − 10/(10 + 3600); Fire counters Metal ×1.3; Fire root ×1.2.
-        double expected = 558 * (1 - 10.0 / 3610) * 1.3 * 1.2;
+                Element.FIRE, false, false, false, false, false, 0, false, 0, 0, false, "fireball", 3, 30, 0, null);
+        DamageCalculator.Breakdown b = DamageCalculator.compute(mage, dummy, fireball, 0, 1);
+        // Dummy spell def: 5 × 1.5 + 5 × 0.5 + 155 × (0.5 + 0.5 from Qi-Tempered Skin) = 165.
+        // raw 1.2 × 495; defense 1 − 165 / (165 + 100 × Qi level 30); Fire counters Metal ×1.3; Fire root ×1.2;
+        // Copper Skin: the dummy takes −10%.
+        assertEquals(165, dummy.spellDef());
+        double expected = 1.2 * 495 * (1 - 165.0 / 3165) * 1.3 * 1.2 * 0.9;
         assertEquals((int) Math.round(expected), b.total());
         assertEquals(1.3, b.element());
         assertEquals(1.2, b.root());
 
-        DamageCalculator.Breakdown crit = DamageCalculator.compute(mage, dummy, fireball, true);
-        assertEquals((int) Math.round(expected * 1.5), crit.total());
+        assertEquals((int) Math.round(expected * 1.5), DamageCalculator.compute(mage, dummy, fireball, 0, 1.5).total());
     }
 
     @Test
@@ -200,6 +280,19 @@ class BattleEngineTest {
         assertEquals(Math.pow(0.6, 3), DamageCalculator.realmGap(1, 6), 1e-9, "at most 3 realms");
     }
 
+    @Test
+    void skillsUseTheRealmOfTheirRoot() {
+        Build dual = build("Dual", Element.METAL, Map.of("qi_refining", 30, "sword", 10, "body_refining", 10, "fist", 10),
+                Map.of(), Map.of(), List.of("quick_slash", "jab"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(2, 1, Fighter.Side.PLAYER, false));
+        Fighter dummy = enemy(ironDummy());
+        battle.add(player(dual), new Script().on(1, b -> Action.skill("quick_slash", dummy), b -> Action.skill("jab", dummy)));
+        battle.add(dummy, new Script());
+        List<String> log = battle.run().log();
+        assertTrue(log.stream().anyMatch(l -> l.contains(": Quick Slash ") && l.contains("realm 1.00")), "Qi realm 3 = the dummy's realm");
+        assertTrue(log.stream().anyMatch(l -> l.contains(": Jab ") && l.contains("realm 0.36")), "Body realm 1, two below");
+    }
+
     // ------------------------------------------------------------------ AP
 
     @Test
@@ -209,7 +302,7 @@ class BattleEngineTest {
         battle.add(player(fireSwordsman()), idle);
         battle.add(enemy(ironDummy()), new Script());
         battle.run();
-        assertEquals(List.of(5, 11, 11), idle.apAtStart, "round 1: half of 9 rounded up; then 9 + 2 carried");
+        assertEquals(List.of(4, 10, 10), idle.apAtStart, "round 1: half of 8; then 8 + 2 carried");
     }
 
     @Test
@@ -219,7 +312,7 @@ class BattleEngineTest {
         battle.add(player(fireSwordsman()), idle);
         battle.add(enemy(ironDummy()), new Script());
         battle.run();
-        assertEquals(List.of(9), idle.apAtStart);
+        assertEquals(List.of(8), idle.apAtStart);
     }
 
     @Test
@@ -276,7 +369,6 @@ class BattleEngineTest {
     void burnTicksOnTheTargetsTurnAndLosesAStack() {
         Battle battle = new Battle(CONTENT, new Battle.Options(3, 3, null, false));
         Fighter dummy = enemy(ironDummy());
-        // Two realms below the dummy (×0.36), so it survives long enough for Burn to tick twice.
         battle.add(player(lightningMage()), new Script().on(1, b -> Action.skill("fireball", dummy), b -> Action.skill("ember_flick", dummy)));
         battle.add(dummy, new Script());
         List<String> log = battle.run().log();
@@ -308,7 +400,7 @@ class BattleEngineTest {
                 .on(2, b -> Action.skill("intent_release", dummy)));
         battle.add(dummy, new Script());
         List<String> log = battle.run().log();
-        assertTrue(log.stream().anyMatch(l -> l.contains("Fire Swordsman's turn") && l.contains("3 Intent")), "capped at 3");
+        assertTrue(log.stream().anyMatch(l -> l.contains("Fire Swordsman's turn") && l.contains("3 Intent")), "capped at 3 below Sword Lv 30");
         assertTrue(log.stream().anyMatch(l -> l.contains("uses Intent Release") && l.contains("3 intent")));
         assertEquals(0, swordsman.intent());
     }
@@ -324,7 +416,8 @@ class BattleEngineTest {
         List<String> log = battle.run().log();
         assertTrue(log.stream().anyMatch(l -> l.contains("uses Fireball on Iron Dummy (0 AP")), String.join("\n", log));
         assertTrue(log.contains("    Iron Dummy has 1 burn"));
-        assertEquals(swordsman.maxQi() - (int) Math.ceil(swordsman.maxQi() * 0.08), swordsman.qi(), "the Qi cost is still paid");
+        int cost = (int) Math.ceil(swordsman.maxQi() * 0.08 * (1 - 0.0025 * 30));
+        assertEquals(swordsman.maxQi() - cost, swordsman.qi(), "the Qi cost is still paid, with Qi Refining's discount");
     }
 
     @Test
@@ -358,11 +451,11 @@ class BattleEngineTest {
     }
 
     @Test
-    void summonsActFromTheNextRound() {
+    void ghostsStartWithASoulAndSummonsActFromTheNextRound() {
         Battle battle = new Battle(CONTENT, new Battle.Options(5, 2, Fighter.Side.PLAYER, false));
         Fighter necro = player(ghost());
         Fighter dummy = enemy(ironDummy());
-        necro.souls = 1;
+        assertEquals(1, necro.souls(), "Ghost Lv 4");
         battle.add(necro, new Script().on(1, b -> Action.skill("raise_skeleton", null)));
         battle.add(dummy, new Script());
         List<String> log = battle.run().log();
@@ -377,7 +470,7 @@ class BattleEngineTest {
         Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, null, false));
         Fighter a = player(fireSwordsman());
         Fighter tank = enemy(ironDummy());
-        Fighter other = enemy(new Build("Other", 36, Element.METAL, Map.of("body_refining", 30), Map.of(), List.of()));
+        Fighter other = enemy(build("Other", Element.METAL, Map.of("body_refining", 30), Map.of(), Map.of(), List.of()));
         battle.add(a, new Script());
         battle.add(tank, new Script());
         battle.add(other, new Script());

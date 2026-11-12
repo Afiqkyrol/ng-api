@@ -1,6 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.battle.sim;
 
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
 import com.cerouno.mythrift.games.xianxia.battle.engine.BattleResult;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Controller;
@@ -8,6 +9,7 @@ import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Fighters;
 import com.cerouno.mythrift.games.xianxia.battle.engine.SkillUse;
 import com.cerouno.mythrift.games.xianxia.battle.model.Build;
+import com.cerouno.mythrift.games.xianxia.battle.model.Profile;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
 
 import java.io.IOException;
@@ -104,8 +106,19 @@ public final class Simulation {
 
         for (int realm : data.realms()) {
             List<Build> builds = data.players(realm);
-            int level = builds.getFirst().level();
-            md.append("## Realm ").append(realm).append(": ").append(Realms.name(level)).append(" (level ").append(level).append(")\n\n");
+            md.append("## Realm ").append(realm).append(": ").append(Realms.qiName(realm)).append(" / ").append(Realms.bodyName(realm)).append("\n\n");
+            md.append("| Build | Cultivation | Branches | Not simulated yet |\n|---|---|---|---|\n");
+            for (Build b : builds) {
+                Profile p = ProfileCalculator.compute(b, content);
+                String branches = String.join(", ", b.levels().entrySet().stream()
+                        .filter(e -> !e.getKey().equals(Realms.QI) && !e.getKey().equals(Realms.BODY))
+                        .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                        .map(e -> content.branch(e.getKey()).name() + " " + e.getValue()).toList());
+                md.append("| ").append(b.name()).append(" | Qi ").append(b.qi()).append(" · Body ").append(b.body())
+                        .append(" (").append(Realms.display(b.qi(), b.body())).append(") | ").append(branches).append(" | ")
+                        .append(p.notSimulated().isEmpty() ? "–" : String.join("; ", p.notSimulated())).append(" |\n");
+            }
+            md.append("\n");
 
             Map<String, Map<String, Acc>> usage = new LinkedHashMap<>();
             Map<String, Integer> fightsPerBuild = new LinkedHashMap<>();
@@ -132,7 +145,7 @@ public final class Simulation {
             Map<String, Map<String, Tally>> duels = new LinkedHashMap<>();
             for (Build build : builds) {
                 for (Build opponent : builds) {
-                    Build rival = new Build(opponent.name() + " (rival)", opponent.level(), opponent.root(), opponent.levels(), opponent.forks(), opponent.skills());
+                    Build rival = opponent.named(opponent.name() + " (rival)");
                     Tally tally = new Tally();
                     for (int i = 0; i < settings.runs(); i++) {
                         Battle battle = new Battle(content, new Battle.Options(settings.seed() + i, MAX_ROUNDS, null, false, false));

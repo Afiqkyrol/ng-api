@@ -4,7 +4,6 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Fighters;
 import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -52,11 +51,11 @@ public final class SimData {
     }
 
     public List<Integer> realms() {
-        return players.stream().map(b -> Realms.realm(b.level())).distinct().sorted().toList();
+        return players.stream().map(b -> b.highestRealm()).distinct().sorted().toList();
     }
 
     public List<Build> players(int realm) {
-        return players.stream().filter(b -> Realms.realm(b.level()) == realm).toList();
+        return players.stream().filter(b -> b.highestRealm() == realm).toList();
     }
 
     public List<Group> groups() {
@@ -69,12 +68,12 @@ public final class SimData {
         int total = group.members().stream().mapToInt(Member::count).sum();
         for (Member m : group.members()) {
             Build build = enemies.stream()
-                    .filter(b -> b.name().equals(m.build()) && Realms.realm(b.level()) == realm)
+                    .filter(b -> b.name().equals(m.build()) && b.highestRealm() == realm)
                     .findFirst()
                     .orElseThrow(() -> new IllegalStateException("No enemy build " + m.build() + " in realm " + realm));
             for (int i = 0; i < m.count(); i++) {
                 String name = total > 1 && m.count() > 1 ? build.name() + " " + (i + 1) : build.name();
-                Build named = new Build(name, build.level(), build.root(), build.levels(), build.forks(), build.skills());
+                Build named = build.named(name);
                 Fighter f = Fighters.create(content, named, Fighter.Side.ENEMY);
                 f.scaleHp(m.hpMultiplier());
                 f.setBoss(m.boss());

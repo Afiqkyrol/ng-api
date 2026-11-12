@@ -52,7 +52,7 @@ public record SkillDef(String id, String name, String branch, int level, String 
             case Effect.ApplyStatus s -> s.target() == Target.TARGET;
             case Effect.Modifier m -> m.target() == Target.TARGET;
             case Effect.Ap a -> a.target() == Target.TARGET;
-            case Effect.Detonate d -> true;
+            case Effect.Detonate d -> !d.all();
             default -> false;
         });
     }
