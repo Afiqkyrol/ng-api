@@ -236,7 +236,7 @@ The simulation's first job is to check builds land in these ranges.
 ./mvnw -q compile exec:java -Dexec.mainClass=com.cerouno.mythrift.games.xianxia.battle.sim.SimulationMain -Dexec.args="--runs 200"
 ```
 
-- Writes `target/xianxia-sim/report.md` and sample fight logs in `target/xianxia-sim/logs/`. 200 fights per matchup takes about 80 seconds.
+- Writes `target/xianxia-sim/report.md` and sample fight logs in `target/xianxia-sim/logs/`. 200 fights per matchup takes about 2 minutes.
 - Options: `--runs N`, `--seed N`, `--out DIR`.
 - Test content: player builds for realms 1, 3 and 6 in `src/main/resources/games/xianxia/sim/builds.json`; enemy builds and groups (wolf pack, bandits, an elite, a boss with a charged attack) in `sim/enemies.json`.
 - Both sides are played by `ScoringAi`, which values each action by expected damage plus a rough worth for statuses, buffs and summons, per AP. It's a baseline: a skill the report shows as unused or weak may only be one the AI misjudges.

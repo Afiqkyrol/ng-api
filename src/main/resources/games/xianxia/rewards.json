@@ -34,7 +34,7 @@
     { "level": 10, "name": "Thunder Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "lightning" }, { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 } ] },
     { "level": 14, "name": "Spark Paralyze 30%", "upgrades": [ { "skill": "spark", "set": { "effects[1].chance": 0.3 } } ] },
     { "level": 16, "name": "Lightning Bolt chain 70%", "upgrades": [ { "skill": "lightning_bolt", "set": { "effects[0].chain.jumpPower": 0.7 } } ] },
-    { "level": 18, "name": "Swift Current", "passives": [ { "kind": "INITIATIVE", "value": 10 } ] },
+    { "level": 18, "name": "Swift Current", "passives": [ { "kind": "INITIATIVE", "value": 0.1 } ] },
     { "level": 20, "fork": "A", "name": "Chain Thunder", "passives": [ { "kind": "SPECIAL", "special": "chain_thunder" } ] },
     { "level": 20, "fork": "B", "name": "Heaven's Wrath", "passives": [ { "kind": "DAMAGE", "value": 0.3, "single": true, "branch": "lightning" }, { "kind": "CHANCE", "status": "STUN", "value": 0.1 } ] },
     { "level": 24, "fork": "A", "name": "Chain Lightning +1 jump", "upgrades": [ { "skill": "chain_lightning", "set": { "effects[0].chain.jumps": 5 } } ] },
@@ -85,7 +85,7 @@
     { "level": 48, "name": "Unbending Blade", "passives": [ { "kind": "RESIST", "status": "KNOCKDOWN", "value": 0.6, "whileIntent": 3 }, { "kind": "RESIST", "status": "PARALYZE", "value": 0.6, "whileIntent": 3 } ] },
     { "level": 50, "name": "Sword Saint", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "sword" }, { "kind": "SPECIAL", "special": "first_intent" } ] },
     { "level": 54, "name": "Sword Domain 4 rounds, 50%", "upgrades": [ { "skill": "sword_domain", "set": { "effects[0].rounds": 4, "effects[1].rounds": 4, "effects[1].power": 0.5 } } ] },
-    { "level": 56, "fork": "A", "name": "Intent Release ignores realm suppression", "upgrades": [ { "skill": "intent_release", "set": { "effects[0].ignoreRealm": true } } ] },
+    { "level": 56, "fork": "A", "name": "Intent Release ignores 50% defense", "upgrades": [ { "skill": "intent_release", "set": { "effects[0].ignoreDefense": 0.5 } } ] },
     { "level": 56, "fork": "B", "name": "Flying Swords no cooldown", "upgrades": [ { "skill": "flying_swords", "set": { "cd": 0 } } ] },
     { "level": 58, "name": "Sword Heart Unmoved (fear resistance has nothing to resist yet)", "passives": [ { "kind": "SPECIAL", "special": "sword_crit_intent" } ] }
   ],

@@ -70,11 +70,11 @@ public final class ScoringAi implements Controller {
         if (enemies.stream().anyMatch(e -> e.boss() || e.skills().stream().anyMatch(SkillDef::charged))) {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.INTERRUPT, ReactionPlan.When.CHARGED, false));
         }
-        double enemyAgility = enemies.stream().mapToInt(Fighter::agility).average().orElse(0);
+        double enemyAgility = enemies.stream().mapToInt(Fighter::agility).average().orElse(1);
         boolean counterBuild = me.level("iron_body") >= 8 || me.skills().stream().anyMatch(s -> s.id().equals("deflecting_palm"));
         if (counterBuild) {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.COUNTER, ReactionPlan.When.MELEE, false));
-        } else if (me.agility() >= enemyAgility + 15) {
+        } else if (me.agility() >= enemyAgility * 1.3) {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.DODGE, ReactionPlan.When.SINGLE_TARGET, false));
         } else {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.DODGE, ReactionPlan.When.SINGLE_TARGET, true));

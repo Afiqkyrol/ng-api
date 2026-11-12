@@ -30,7 +30,7 @@
     "skills": ["jab", "straight_punch", "deflecting_palm", "sweeping_kick", "inner_palm", "swift_steps"] },
   { "name": "Spirit Sword", "root": "FIRE", "levels": { "qi_refining": 30, "sword": 20, "fire": 20 }, "forks": { "sword": "A", "fire": "A" }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
     "skills": ["quick_slash", "piercing_thrust", "sword_qi_wave", "intent_release", "fireball", "spell_blade"] },
-  { "name": "Blood Sword", "root": "METAL", "levels": { "qi_refining": 25, "sword": 25, "fire": 10, "body_refining": 20, "blood": 20 }, "forks": { "sword": "A", "blood": "A" }, "focus": { "PHYSIQUE": 3, "ESSENCE": 1 },
+  { "name": "Blood Sword", "root": "METAL", "levels": { "qi_refining": 25, "sword": 25, "fire": 10, "body_refining": 25, "blood": 25, "fist": 10 }, "forks": { "sword": "A", "blood": "A" }, "focus": { "PHYSIQUE": 3, "ESSENCE": 1 },
     "skills": ["quick_slash", "piercing_thrust", "intent_release", "blood_rush", "leech_cut", "crimson_edge"] },
 
   { "name": "Sword", "root": "METAL", "levels": { "qi_refining": 60, "sword": 60, "fire": 25 }, "forks": { "sword": "A", "sword:2": "A", "fire": "A" }, "focus": { "ESSENCE": 2, "PHYSIQUE": 2 },
@@ -49,6 +49,9 @@
     "skills": ["jab", "straight_punch", "inner_palm", "swift_steps", "flurry", "vibrating_palm", "dragon_ascending_strike", "heaven_splitting_palm"] },
   { "name": "Spirit Sword", "root": "FIRE", "levels": { "qi_refining": 60, "sword": 43, "fire": 42 }, "forks": { "sword": "A", "sword:2": "A", "fire": "A", "fire:2": "B", "element_sword": "A" }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
     "skills": ["quick_slash", "piercing_thrust", "intent_release", "flying_swords", "fireball", "meteor", "spell_blade", "elemental_sword_storm"] },
-  { "name": "Blood Sword", "root": "METAL", "levels": { "qi_refining": 55, "sword": 55, "fire": 20, "body_refining": 30, "blood": 30, "fist": 10 }, "forks": { "sword": "A", "sword:2": "A", "blood": "A", "fire": "A", "blood_sword": "A" }, "focus": { "PHYSIQUE": 3, "ESSENCE": 1 },
-    "skills": ["quick_slash", "piercing_thrust", "intent_release", "flying_swords", "blood_rush", "leech_cut", "crimson_edge", "blood_moon_slash"] }
+  { "name": "Blood Sword", "root": "METAL", "levels": { "qi_refining": 55, "sword": 55, "fire": 20, "body_refining": 55, "blood": 55, "fist": 20 }, "forks": { "sword": "A", "sword:2": "A", "blood": "A", "fire": "A", "blood_sword": "A" }, "focus": { "PHYSIQUE": 3, "ESSENCE": 1 },
+    "skills": ["quick_slash", "piercing_thrust", "intent_release", "flying_swords", "blood_rush", "leech_cut", "crimson_edge", "blood_moon_slash"] },
+  { "name": "Fire + Iron (dual)", "root": "FIRE", "levels": { "qi_refining": 55, "fire": 55, "lightning": 20, "body_refining": 55, "iron_body": 55, "fist": 20 },
+    "forks": { "fire": "A", "fire:2": "B", "iron_body": "A", "iron_body:2": "A", "lightning": "A", "fist": "A" }, "focus": { "ESSENCE": 2, "PHYSIQUE": 2 },
+    "skills": ["fireball", "ember_flick", "blazing_wave", "meteor", "pyroclasm", "shoulder_charge", "iron_skin", "golden_bell"] }
 ]

@@ -39,7 +39,9 @@ public record Passive(Kind kind, double value, String branch, StatusType status,
         RESOURCE_MAX,
         /** Each Combo gives {@code value} damage instead of 10%. */
         COMBO_BONUS,
-        DODGE, BLOCK, INITIATIVE,
+        DODGE, BLOCK,
+        /** Initiative + value × Agility. */
+        INITIATIVE,
         PHYS_DEF_PCT,
         /** Spell defense + value × Physique. */
         SPELL_DEF_PHYSIQUE,

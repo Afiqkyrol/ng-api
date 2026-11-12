@@ -45,7 +45,7 @@ public sealed interface Effect {
      * @param missingHpBonus extra power per 100% of the caster's HP missing (Rampage Strike: 1.0 = +1% per 1%)
      */
     record Damage(double power, int hits, Target target, double ignoreDefense, Bonus bonus, Chain chain,
-                  double splash, double lifesteal, boolean ignoreRealm, boolean hitsAddCombo,
+                  double splash, double lifesteal, boolean hitsAddCombo,
                   ElementApply applyElement, double hpScaling, double missingHpBonus) implements Effect {
         public Damage {
             if (hits <= 0) hits = 1;

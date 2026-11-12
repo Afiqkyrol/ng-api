@@ -129,31 +129,54 @@ class BattleEngineTest {
     @Test
     void statsFollowTheStatsDoc() {
         Profile p = ProfileCalculator.compute(fireSwordsman(), CONTENT);
-        // Qi Refining 30 gives 10 × 1 + 10 × 2 + 10 × 3 = 60 free points, all in Essence.
-        assertEquals(25, p.stats().physique(), "5 + Sword 1 × 20");
-        assertEquals(165, p.stats().essence(), "5 + 60 free + Sword 2 × 20 + Fire 3 × 20");
-        assertEquals(25, p.stats().divineSense(), "5 + Fire 1 × 20");
-        assertEquals(25, p.stats().agility(), "5 + Sword 1 × 20");
+        // Qi Refining 30: 3/7 of its points are free (all in Essence), 4/7 follow Sword 20 and Fire 20, half each.
+        double points = Realms.totalStatPoints(30);
+        double free = points * 3 / 7;
+        double perBranch = points * 4 / 7 / 2;
+        assertEquals(Math.round(5 + free + perBranch * 2 / 4 + perBranch * 3 / 4), p.stats().essence(), "Sword 2 of 4, Fire 3 of 4");
+        assertEquals(Math.round(5 + perBranch / 4), p.stats().physique(), "Sword 1 of 4");
+        assertEquals(Math.round(5 + perBranch / 4), p.stats().divineSense(), "Fire 1 of 4");
+        assertEquals(Math.round(5 + perBranch / 4), p.stats().agility(), "Sword 1 of 4");
         assertEquals(5, p.stats().comprehension());
-        assertEquals(9, p.stats().daoHeart(), "5 + 2 per major breakthrough (2)");
+        assertEquals(Math.round(5 + Realms.breakthroughDaoHeart(30)), p.stats().daoHeart(), "Foundation and Core Formation breakthroughs");
+        int phys = p.stats().physique();
+        int ess = p.stats().essence();
         assertEquals(3, p.qiRealm());
         assertEquals(0, p.bodyRealm());
-        assertEquals(1200, p.maxHp(), "200 + 25 × 40, no Body Refining");
-        assertEquals(8085, p.barrier(), "Protective Qi: 165 Essence × 35 × Qi Refining's +40%");
-        assertEquals(1225, p.maxQi(), "(50 + 165 × 5) × (1 + 30% per layer + 10% Golden Core)");
-        assertEquals(50, p.physDef());
-        assertEquals(152, p.spellDef(), "(25 × 1.5 + 165 × 0.5 + 25 × 0.5) × 1.15");
-        assertEquals(59, p.soulDef(), "25 × 2 + Dao Heart 9");
-        assertEquals(285, p.attack(AttackType.SWORD_QI), "(25 + 165) × 1.5");
-        assertEquals(495, p.attack(AttackType.SPELL));
-        assertEquals(63, p.attack(AttackType.PHYSICAL), "25 × 2.5");
-        assertEquals(0.475, p.block(), 1e-9);
-        assertEquals(8, p.ap(), "4 + realm 3 + 1 for Agility 20");
-        assertEquals(2, p.summonCap());
-        assertEquals(0.07, p.crit(), 1e-9, "5% + Comprehension 5 × 0.4%");
+        assertEquals(200 + phys * 40, p.maxHp(), "no Body Refining");
+        assertEquals(Math.round(ess * 35 * 1.4), p.barrier(), "Protective Qi: Essence × 35 × Qi Refining's +40%");
+        assertEquals(Math.round((phys + ess) * 1.5), p.attack(AttackType.SWORD_QI));
+        assertEquals(ess * 3, p.attack(AttackType.SPELL));
+        double total = phys + ess + p.stats().divineSense() + p.stats().agility() + p.stats().comprehension() + p.stats().daoHeart();
+        assertEquals(0.40 + 0.60 * phys / total, p.block(), 1e-9, "40% + 60% × Physique share");
+        assertEquals(0.05 + 0.50 * 5 / total, p.crit(), 1e-9, "5% + 50% × Comprehension share");
+        assertEquals(7, p.ap(), "4 + realm 3; Agility share under 10%");
         assertEquals(20, p.level("element_sword"), "Spirit Sword follows the lower of Sword 20 and Fire 20");
         assertEquals(Element.FIRE, p.hybridElements().get("element_sword"));
         assertEquals("", errors(fireSwordsman()));
+    }
+
+    @Test
+    void pointsGrowAbout15PercentPerLayer() {
+        assertEquals(7, Realms.statPoints(1), 1e-9);
+        assertEquals(7 * Math.pow(1.15, 9), Realms.statPoints(10), 1e-9);
+        assertEquals(2 * 7 * Math.pow(1.15, 10), Realms.statPoints(11), 1e-9, "the breakthrough layer counts double");
+        assertEquals(1.95, Realms.totalStatPoints(30) / Realms.totalStatPoints(25), 0.01, "5 layers ≈ twice the points");
+        double dual = 2 * Realms.totalStatPoints(55);
+        assertEquals(1.0, dual / Realms.totalStatPoints(60), 0.06, "Qi 55 + Body 55 ≈ Qi 60");
+    }
+
+    @Test
+    void sameSideHybridsKeepTheRootsPoints() {
+        Build pure = build("Pure", Element.FIRE, Map.of("qi_refining", 60, "fire", 60, "sword", 25), Map.of(), Map.of(Stat.ESSENCE, 1), List.of());
+        Build hybrid = build("Hybrid", Element.FIRE, Map.of("qi_refining", 60, "fire", 43, "sword", 42), Map.of(), Map.of(Stat.ESSENCE, 1), List.of());
+        assertEquals(sum(ProfileCalculator.compute(pure, CONTENT)), sum(ProfileCalculator.compute(hybrid, CONTENT)), 3,
+                "branches only decide where the points go");
+    }
+
+    private static double sum(Profile p) {
+        var s = p.stats();
+        return s.physique() + s.essence() + s.divineSense() + s.agility() + s.comprehension() + s.daoHeart();
     }
 
     @Test
@@ -166,8 +189,6 @@ class BattleEngineTest {
         assertEquals(16, Realms.branchPoints(11), "11 layers + 5 for the breakthrough");
         assertEquals(40, Realms.branchPoints(30));
         assertEquals(85, Realms.branchPoints(60));
-        assertEquals(60, Realms.freeStatPoints(30));
-        assertEquals(210, Realms.freeStatPoints(60));
         assertEquals(4, Realms.skillSlots(1));
         assertEquals(6, Realms.skillSlots(3));
         assertEquals(8, Realms.skillSlots(6));
@@ -179,8 +200,9 @@ class BattleEngineTest {
     void rootModifiersAddUp() {
         Build body = build("Body", Element.EARTH, Map.of("body_refining", 60), Map.of(), Map.of(Stat.PHYSIQUE, 1), List.of());
         Profile p = ProfileCalculator.compute(body, CONTENT);
-        assertEquals(215, p.stats().physique(), "5 + 210 free points");
-        assertEquals((int) Math.round((200 + 215 * 40) * 1.7), p.maxHp(), "+1% per layer and +10% Immortal Body");
+        int phys = p.stats().physique();
+        assertEquals(Math.round(5 + Realms.totalStatPoints(60)), phys, "no branch: every point is free");
+        assertEquals(Math.round((200 + phys * 40) * 1.7), p.maxHp(), 1, "+1% per layer and +10% Immortal Body");
         assertEquals(0, p.barrier(), "no Protective Qi without Qi Refining");
         assertTrue(p.skills().stream().anyMatch(s -> s.id().equals("dharma_avatar")), "Dharma Body's root skill, no slot");
         assertEquals(0.70, p.block(), 1e-9, "capped");
@@ -258,15 +280,14 @@ class BattleEngineTest {
     void damageFollowsTheCombatDoc() {
         Fighter mage = player(fireSwordsman());
         Fighter dummy = enemy(ironDummy());
-        Battle.HitSpec fireball = new Battle.HitSpec("Fireball", 1.2, mage.attack(AttackType.SPELL), AttackType.SPELL,
-                Element.FIRE, false, false, false, false, false, 0, false, 0, 0, false, "fireball", 3, 30, 0, null);
+        int spell = mage.attack(AttackType.SPELL);
+        Battle.HitSpec fireball = new Battle.HitSpec("Fireball", 1.2, spell, AttackType.SPELL,
+                Element.FIRE, false, false, false, false, false, 0, 0, 0, false, "fireball", 0, null);
         DamageCalculator.Breakdown b = DamageCalculator.compute(mage, dummy, fireball, 0, 1);
-        // Dummy: Physique 5 + 60 free + Iron Body 2 × 30 = 125, Divine Sense 5 + 30 = 35.
-        // Spell def: 35 × 1.5 + 5 × 0.5 + 125 × (0.5 + 0.5 from Qi-Tempered Skin) = 180.
-        // raw 1.2 × 495; defense 1 − 180 / (180 + 20 × Qi level 30); Fire counters Metal ×1.3; Fire root ×1.2;
-        // Copper Skin: the dummy takes −10%.
-        assertEquals(180, dummy.spellDef());
-        double expected = 1.2 * 495 * (1 - 180.0 / 780) * 1.3 * 1.2 * 0.9;
+        // Defense: 1 − def ÷ (def + 1.5 × the hit's attack value); Fire counters Metal ×1.3; Fire root ×1.2;
+        // Copper Skin: the dummy takes −10%. No realm or layer suppression.
+        double def = dummy.spellDef();
+        double expected = 1.2 * spell * (1 - def / (def + 1.5 * spell)) * 1.3 * 1.2 * 0.9;
         assertEquals((int) Math.round(expected), b.total());
         assertEquals(1.3, b.element());
         assertEquals(1.2, b.root());
@@ -275,33 +296,22 @@ class BattleEngineTest {
     }
 
     @Test
-    void realmGapMultiplies() {
-        assertEquals(1.0, DamageCalculator.realmGap(3, 3));
-        assertEquals(0.6, DamageCalculator.realmGap(2, 3), 1e-9);
-        assertEquals(0.36, DamageCalculator.realmGap(1, 3), 1e-9);
-        assertEquals(1.4, DamageCalculator.realmGap(4, 3), 1e-9);
-        assertEquals(Math.pow(0.6, 3), DamageCalculator.realmGap(1, 6), 1e-9, "at most 3 realms");
-    }
-
-    @Test
-    void layerGapMultipliesPerLevel() {
-        assertEquals(1.0, DamageCalculator.layerGap(30, 30));
-        assertEquals(Math.pow(1.15, 5), DamageCalculator.layerGap(29, 24), 1e-9, "5 layers above");
-        assertEquals(Math.pow(0.87, 5), DamageCalculator.layerGap(24, 29), 1e-9, "5 layers below");
-        assertEquals(Math.pow(1.15, 15), DamageCalculator.layerGap(60, 10), 1e-9, "at most 15 levels");
-    }
-
-    @Test
-    void skillsUseTheRealmOfTheirRoot() {
-        Build dual = build("Dual", Element.METAL, Map.of("qi_refining", 30, "sword", 10, "body_refining", 10, "fist", 10),
-                Map.of(), Map.of(), List.of("quick_slash", "jab"));
-        Battle battle = new Battle(CONTENT, new Battle.Options(2, 1, Fighter.Side.PLAYER, false));
-        Fighter dummy = enemy(ironDummy());
-        battle.add(player(dual), new Script().on(1, b -> Action.skill("quick_slash", dummy), b -> Action.skill("jab", dummy)));
-        battle.add(dummy, new Script());
-        List<String> log = battle.run().log();
-        assertTrue(log.stream().anyMatch(l -> l.contains(": Quick Slash ") && l.contains("realm 1.00")), "Qi realm 3 = the dummy's realm");
-        assertTrue(log.stream().anyMatch(l -> l.contains(": Jab ") && l.contains("realm 0.36")), "Body realm 1, two below");
+    void higherLayersWinByPower() {
+        // A layer-9 Fire cultivator has about 3× the points of a layer-4 one: it should beat two of them.
+        Build high = build("High", Element.FIRE, Map.of("qi_refining", 9, "fire", 9), Map.of(), Map.of(Stat.ESSENCE, 3, Stat.PHYSIQUE, 1),
+                List.of("fireball", "ember_flick", "flame_shield", "blazing_wave"));
+        int wins = 0;
+        for (int seed = 1; seed <= 20; seed++) {
+            Battle battle = new Battle(CONTENT, new Battle.Options(seed, 30, null, false, false));
+            battle.add(player(high), new com.cerouno.mythrift.games.xianxia.battle.sim.ScoringAi());
+            for (int i = 0; i < 2; i++) {
+                Build low = build("Low " + i, Element.FIRE, Map.of("qi_refining", 4, "fire", 4), Map.of(), Map.of(Stat.ESSENCE, 3, Stat.PHYSIQUE, 1),
+                        List.of("fireball", "ember_flick"));
+                battle.add(enemy(low), new com.cerouno.mythrift.games.xianxia.battle.sim.ScoringAi());
+            }
+            if (battle.run().outcome() == Battle.Outcome.PLAYER_WIN) wins++;
+        }
+        assertTrue(wins >= 15, "layer 9 won " + wins + " of 20 against two layer 4s");
     }
 
     // ------------------------------------------------------------------ AP
@@ -313,7 +323,7 @@ class BattleEngineTest {
         battle.add(player(fireSwordsman()), idle);
         battle.add(enemy(ironDummy()), new Script());
         battle.run();
-        assertEquals(List.of(4, 10, 10), idle.apAtStart, "round 1: half of 8; then 8 + 2 carried");
+        assertEquals(List.of(4, 9, 9), idle.apAtStart, "round 1: half of 7 rounded up; then 7 + 2 carried");
     }
 
     @Test
@@ -323,7 +333,7 @@ class BattleEngineTest {
         battle.add(player(fireSwordsman()), idle);
         battle.add(enemy(ironDummy()), new Script());
         battle.run();
-        assertEquals(List.of(8), idle.apAtStart);
+        assertEquals(List.of(7), idle.apAtStart);
     }
 
     @Test

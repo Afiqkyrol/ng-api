@@ -54,16 +54,14 @@ public final class Battle {
     /**
      * Everything about one hit that the damage order and reactions need.
      *
-     * @param realm    the attacker's realm for this hit: the realm of the skill's root (05-combat.md, Realm gap)
-     * @param level    the attacker's level in that root, for the defense formula
      * @param extraRaw raw damage added on top of power × attack value (Mountain Crush's share of max HP)
      * @param skill    the skill behind the hit, or null for basic strikes, counters and reactions
      * @param source   what the damage counts towards in the usage report (a skill id, {@code basic}, {@code counter}…)
      */
     record HitSpec(String label, double power, double attackValue, AttackType type, Element element, boolean melee,
                    boolean area, boolean unblockable, boolean sureHit, boolean heavy, double ignoreDefense,
-                   boolean ignoreRealm, double dealtBonus, double critBonus, boolean noReactions, String source,
-                   int realm, int level, double extraRaw, SkillDef skill) {
+                   double dealtBonus, double critBonus, boolean noReactions, String source, double extraRaw,
+                   SkillDef skill) {
     }
 
     private record HitResult(int damage, boolean dodged, boolean crit, boolean killed) {
@@ -180,7 +178,8 @@ public final class Battle {
         Map<Fighter, Integer> rolls = new HashMap<>();
         for (Fighter f : fighters) {
             if (!f.active() || f.isSummon()) continue;
-            int roll = f.agility + (int) f.passiveSum(Passive.Kind.INITIATIVE) + rng.nextInt(11);
+            // Agility × (1 + random 0–20%); INITIATIVE passives add a share of Agility (Lightning Lv 18: +10%).
+            int roll = (int) Math.round(f.agility * (1 + f.passiveSum(Passive.Kind.INITIATIVE) + rng.nextInt(21) / 100.0));
             if (f.remove(StatusType.ACT_FIRST)) roll += 1000;
             rolls.put(f, roll);
         }
@@ -224,8 +223,7 @@ public final class Battle {
             for (Fighter e : enemiesOf(f)) {
                 if (zone.def.power() > 0) {
                     hit(f, e, new HitSpec("Sea of Flames", zone.def.power(), f.attack(AttackType.SPELL), AttackType.SPELL,
-                            Element.FIRE, false, true, false, false, false, 0, false, f.qiDamage, 0, true, "zone",
-                            f.qiRealm, f.qiLevel, 0, null));
+                            Element.FIRE, false, true, false, false, false, 0, f.qiDamage, 0, true, "zone", 0, null));
                 }
                 if (e.active()) applyStatus(f, e, zone.def.status(), zone.def.stacks(), 0, 1, 0, statusSource(f, zone.def.status()));
             }
@@ -277,8 +275,7 @@ public final class Battle {
                 Fighter t = rng.pick(targetable(f, false));
                 if (t == null) break;
                 hit(f, t, new HitSpec("Orbiting Sword", 0.4, f.attack(AttackType.SWORD_QI), AttackType.SWORD_QI, null,
-                        false, false, false, false, false, 0, false, 0, 0, false, "orbiting swords",
-                        f.qiRealm, f.qiLevel, 0, null));
+                        false, false, false, false, false, 0, 0, 0, false, "orbiting swords", 0, null));
             }
         }
     }
@@ -471,7 +468,7 @@ public final class Battle {
     private HitSpec basicSpec(Fighter f) {
         AttackType type = f.bestAttack();
         return new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false, false, false,
-                false, 0, false, bloodBonus(f), 0, false, "basic", f.realm, Math.max(f.qiLevel, f.bodyLevel), 0, null);
+                false, 0, bloodBonus(f), 0, false, "basic", 0, null);
     }
 
     private void guard(Fighter f) {
@@ -489,8 +486,8 @@ public final class Battle {
     private void flee(Fighter f) {
         f.ap -= FLEE_AP;
         f.apSpentThisTurn += FLEE_AP;
-        int fastest = enemiesOf(f).stream().filter(e -> !e.isSummon()).mapToInt(e -> e.agility).max().orElse(0);
-        double chance = clamp(0.5 + (f.agility - fastest) * 0.01, 0.1, 0.9);
+        int fastest = enemiesOf(f).stream().filter(e -> !e.isSummon()).mapToInt(e -> e.agility).max().orElse(1);
+        double chance = clamp(0.5 + 0.2 * log2Ratio(f.agility, fastest), 0.1, 0.9);
         if (!rng.chance(chance)) {
             log(String.format(Locale.ROOT, "  %s tries to flee and fails (%.0f%%)", f.name(), chance * 100));
             return;
@@ -713,7 +710,7 @@ public final class Battle {
 
     private void strike(Cast c, Effect.Damage d, Fighter t, double power, boolean area, double lifesteal, double extraRaw) {
         Fighter f = c.caster;
-        HitResult r = hit(f, t, spec(c, power, area, d.ignoreDefense(), d.ignoreRealm(), extraRaw));
+        HitResult r = hit(f, t, spec(c, power, area, d.ignoreDefense(), extraRaw));
         c.dealt += r.damage();
         c.lastHit = t;
         if (r.killed()) c.killed = true;
@@ -868,7 +865,7 @@ public final class Battle {
         // Fire Lv 26: detonating 4+ stacks leaves 2 behind.
         if (stacks >= 4 && f.special("ignite_leave")) t.statuses.get(d.status()).stacks = 2;
         else t.remove(d.status());
-        HitResult r = hit(f, t, spec(c, stacks * d.powerPerStack(), false, 0, false, 0));
+        HitResult r = hit(f, t, spec(c, stacks * d.powerPerStack(), false, 0, 0));
         if (r.killed()) c.killed = true;
         // Inferno Fork 2 B (Wildfire): every detonation puts 1 Burn on every other enemy.
         if (f.special("wildfire") && d.status() == StatusType.BURN) {
@@ -890,7 +887,7 @@ public final class Battle {
                     return;
                 }
                 for (Fighter e : enemiesOf(f)) {
-                    HitResult r = hit(f, e, spec(c, sp.power(), true, 0, false, 0));
+                    HitResult r = hit(f, e, spec(c, sp.power(), true, 0, 0));
                     if (r.killed()) c.killed = true;
                 }
             }
@@ -901,41 +898,22 @@ public final class Battle {
 
     // ------------------------------------------------------------------ Hits
 
-    private HitSpec spec(Cast c, double power, boolean area, double ignoreDefense, boolean ignoreRealm, double extraRaw) {
-        return specFor(c.caster, c.skill, power, area, ignoreDefense, ignoreRealm, extraRaw);
+    private HitSpec spec(Cast c, double power, boolean area, double ignoreDefense, double extraRaw) {
+        return specFor(c.caster, c.skill, power, area, ignoreDefense, extraRaw);
     }
 
-    private HitSpec specFor(Fighter f, SkillDef s, double power, boolean area, double ignoreDefense, boolean ignoreRealm, double extraRaw) {
-        int[] rl = realmAndLevel(f, s);
+    private HitSpec specFor(Fighter f, SkillDef s, double power, boolean area, double ignoreDefense, double extraRaw) {
         double ignore = Math.min(1, ignoreDefense + f.passiveSum(Passive.Kind.IGNORE_DEFENSE, p -> family(p, s)));
         return new HitSpec(s.name(), power, attackValue(f, s), attackType(s), elementOf(f, s), melee(s), area,
                 s.tags().contains(Tag.UNBLOCKABLE), s.tags().contains(Tag.SURE_HIT), s.heavy(), ignore,
-                ignoreRealm, dealtBonus(f, s, area), critBonus(f, s), false, s.id(), rl[0], rl[1], extraRaw, s);
-    }
-
-    /** The attacker's realm and level for a skill: the skill's root, the lower of the two for a hybrid. */
-    private int[] realmAndLevel(Fighter f, SkillDef s) {
-        if (f.isSummon()) return new int[]{f.realm, Math.max(f.qiLevel, f.bodyLevel)};
-        BranchDef b = content.branch(s.branch());
-        if (b.kind() == BranchDef.Kind.HYBRID) {
-            int realm = Integer.MAX_VALUE;
-            int level = Integer.MAX_VALUE;
-            for (String part : b.parts()) {
-                String side = part.equals(BranchDef.ANY_ELEMENT) ? Realms.QI : content.side(part);
-                realm = Math.min(realm, side.equals(Realms.QI) ? f.qiRealm : f.bodyRealm);
-                level = Math.min(level, side.equals(Realms.QI) ? f.qiLevel : f.bodyLevel);
-            }
-            return new int[]{realm, level};
-        }
-        return Realms.QI.equals(content.side(b.id())) ? new int[]{f.qiRealm, f.qiLevel} : new int[]{f.bodyRealm, f.bodyLevel};
+                dealtBonus(f, s, area), critBonus(f, s), false, s.id(), extraRaw, s);
     }
 
     private HitSpec counterSpec(Fighter c, double power, String label) {
         AttackType type = c.attack(AttackType.PHYSICAL) >= c.attack(AttackType.IMPACT) ? AttackType.PHYSICAL : AttackType.IMPACT;
         double total = power * (1 + c.passiveSum(Passive.Kind.COUNTER));
-        return new HitSpec(label, total, c.attack(type), type, null, true, false, false, false, false, 0, false,
-                c.bodyDamage, 0, true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"),
-                c.realm, Math.max(c.qiLevel, c.bodyLevel), 0, null);
+        return new HitSpec(label, total, c.attack(type), type, null, true, false, false, false, false, 0,
+                c.bodyDamage, 0, true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"), 0, null);
     }
 
     private HitResult hit(Fighter a, Fighter target, HitSpec s) {
@@ -1042,7 +1020,7 @@ public final class Battle {
             double power = a.passiveMax(Passive.Kind.OVERLOAD, p -> true, 0.5);
             for (Fighter e : enemiesOf(a)) {
                 hit(a, e, new HitSpec("Overload", power, a.attack(AttackType.SPELL), AttackType.SPELL, null, false, true,
-                        false, false, false, 0, false, 0, 0, true, "overload", a.qiRealm, a.qiLevel, 0, null));
+                        false, false, false, 0, 0, 0, true, "overload", 0, null));
             }
         }
         return new HitResult(damage, false, crit, t.defeated);
@@ -1260,7 +1238,7 @@ public final class Battle {
 
     /** Dodge: Agility against Agility, and the attacker's Divine Sense against yours (accuracy). */
     private double dodgeChance(Fighter a, Fighter t, HitSpec s) {
-        return clamp(0.5 + (t.agility - a.agility) * 0.005 - (a.divineSense - t.divineSense) * 0.0025
+        return clamp(0.5 + 0.15 * log2Ratio(t.agility, a.agility) - 0.075 * log2Ratio(a.divineSense, t.divineSense)
                 - (s.heavy() ? 0.15 : 0) + t.modSum(ModStat.DODGE) + t.passiveSum(Passive.Kind.DODGE), 0.2, 0.85);
     }
 
@@ -1412,6 +1390,11 @@ public final class Battle {
         };
     }
 
+    /** log2(a ÷ b): twice the stat counts the same at any realm. */
+    private static double log2Ratio(double a, double b) {
+        return Math.log(Math.max(1, a) / Math.max(1, b)) / Math.log(2);
+    }
+
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
@@ -1528,7 +1511,7 @@ public final class Battle {
                     if (hitList.isEmpty()) continue;
                     double perHit = 0;
                     for (Fighter t : hitList) {
-                        perHit += expected(f, t, specFor(f, s, power, d.target() == Target.ALL_ENEMIES, d.ignoreDefense(), d.ignoreRealm(), d.hpScaling() * f.maxHp));
+                        perHit += expected(f, t, specFor(f, s, power, d.target() == Target.ALL_ENEMIES, d.ignoreDefense(), d.hpScaling() * f.maxHp));
                     }
                     if (d.target() == Target.RANDOM_ENEMIES || d.target() == Target.RANDOM_ENEMY) perHit /= hitList.size();
                     double hits = d.hits();
@@ -1545,11 +1528,11 @@ public final class Battle {
                 }
                 case Effect.Detonate dt -> {
                     for (Fighter t : dt.all() ? enemiesOf(f) : single(main)) {
-                        if (t.stacks(dt.status()) > 0) total += expected(f, t, specFor(f, s, t.stacks(dt.status()) * dt.powerPerStack(), false, 0, false, 0));
+                        if (t.stacks(dt.status()) > 0) total += expected(f, t, specFor(f, s, t.stacks(dt.status()) * dt.powerPerStack(), false, 0, 0));
                     }
                 }
                 case Effect.Special sp when sp.id().equals("corpse_explosion") -> {
-                    for (Fighter t : enemiesOf(f)) total += expected(f, t, specFor(f, s, sp.power(), true, 0, false, 0));
+                    for (Fighter t : enemiesOf(f)) total += expected(f, t, specFor(f, s, sp.power(), true, 0, 0));
                 }
                 default -> {
                 }

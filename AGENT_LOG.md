@@ -4,6 +4,25 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 13:30:00
+
+**Task:** Move the xianxia engine to the power-based model and rerun the simulation.
+
+**Changes:**
+*   `model/Realms.java`: stat points per layer (7 × 1.15^(layer − 1), doubled on breakthrough layers; growth overridable with `-Dxianxia.growth`), totals, breakthrough Dao Heart.
+*   `content/ProfileCalculator.java`: 3/7 of each root's points free by focus, 4/7 down the root's branch splits weighted by branch level; share-based block, crit, AP breakpoints, summon cap, control resistance.
+*   `engine/DamageCalculator.java`: realm and layer suppression removed; defense def ÷ (def + 1.5 × the hit's attack value).
+*   `engine/Battle.java`: `HitSpec` without realm, level and ignore-realm; initiative Agility × (1 + 0–20%); log2-ratio dodge and flee. `content/Effect.java`: `ignoreRealm` removed. `sim/ScoringAi.java`: Agility compared as a ratio.
+*   `skills.json`, `rewards.json`: Heaven-Severing Sword ignores all defense; Sword Lv 56 A Intent Release ignores 50% defense; Lightning Lv 18 initiative +10% of Agility.
+*   `sim/builds.json`: dual builds at equal effort (Blood Sword Qi 25 + Body 25 and Qi 55 + Body 55); new realm-6 Fire + Iron (dual) build.
+*   `BattleEngineTest.java`: stat formula, point growth, same-side hybrid points, defense, layer 9 beating two layer 4s; suppression tests removed.
+*   `docs/games/xianxia/05-combat.md`: simulation run time.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** xianxia tests pass (30). Layer 9 vs 3 × layer 4 in mirror fights: 65–67% in realms 3 and 6 (100% in realm 1). Full simulation (200 fights per matchup, about 2 minutes): normal encounters inside 3–6 rounds in realms 3 and 6; the dual Fire + Iron build averages 51% in duels; Blood Sword 60–70%. Outliers: Ghost 7–9%, Lightning 73–88%, Iron Body can't finish bosses (30-round draws).
+
+---
+
 ## 2026-11-13 12:30:00
 
 **Task:** Switch the xianxia design to power-based progression (docs only; the engine follows next).

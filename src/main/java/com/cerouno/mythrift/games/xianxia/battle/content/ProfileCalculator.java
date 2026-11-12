@@ -37,13 +37,34 @@ public final class ProfileCalculator {
         int qi = build.qi();
         int body = build.body();
 
-        // Stats: free points by focus, branch gains, Dao Heart from major breakthroughs.
-        Stats s = spendFreePoints(Stats.base(), Realms.freeStatPoints(qi) + Realms.freeStatPoints(body), build.focus());
-        for (var entry : build.levels().entrySet()) {
-            BranchDef b = content.branch(entry.getKey());
-            for (var gain : b.gains().entrySet()) s = s.plus(gain.getKey(), gain.getValue() * entry.getValue());
+        // Stats: every root layer gives growing points; 3/7 are free (spent by focus), 4/7 follow that root's branch
+        // splits weighted by branch level (02-stats.md v0.4). Dao Heart also comes from major breakthroughs.
+        double[] acc = new double[Stat.values().length];
+        java.util.Arrays.fill(acc, 5);
+        double free = 0;
+        for (String root : List.of(Realms.QI, Realms.BODY)) {
+            int level = build.levelOf(root);
+            double points = Realms.totalStatPoints(level);
+            List<Map.Entry<String, Integer>> branches = build.levels().entrySet().stream()
+                    .filter(e -> e.getValue() > 0 && content.branch(e.getKey()).kind() == BranchDef.Kind.BRANCH
+                            && root.equals(content.branch(e.getKey()).root()))
+                    .toList();
+            int weight = branches.stream().mapToInt(Map.Entry::getValue).sum();
+            if (weight == 0) {
+                free += points;
+            } else {
+                free += points * 3 / 7;
+                double pool = points * 4 / 7;
+                for (var e : branches) {
+                    double share = pool * e.getValue() / weight;
+                    content.branch(e.getKey()).gains().forEach((stat, gain) -> acc[stat.ordinal()] += share * gain / 4.0);
+                }
+            }
+            acc[Stat.DAO_HEART.ordinal()] += Realms.breakthroughDaoHeart(level);
         }
-        s = s.plus(Stat.DAO_HEART, 2 * (Realms.breakthroughs(qi) + Realms.breakthroughs(body)));
+        spendFreePoints(acc, free, build.focus());
+        Stats s = new Stats((int) Math.round(acc[0]), (int) Math.round(acc[1]), (int) Math.round(acc[2]),
+                (int) Math.round(acc[3]), (int) Math.round(acc[4]), (int) Math.round(acc[5]));
 
         // Hybrid levels.
         Map<String, Integer> levels = new HashMap<>(build.levels());
@@ -106,9 +127,13 @@ public final class ProfileCalculator {
         double physDefPct = 0.005 * body + (body >= 41 ? 0.05 : 0) + sum(passives, Passive.Kind.PHYS_DEF_PCT);
         double spellDefPct = 0.005 * qi + (qi >= 41 ? 0.05 : 0);
 
+        // Shares of the six stats replace raw-stat percentages, so they work at every realm (02-stats.md v0.4).
+        double total = Math.max(1, phys + ess + ds + s.agility() + s.comprehension() + s.daoHeart());
+        double physShare = phys / total;
+        double dsShare = ds / total;
+        double agiShare = s.agility() / total;
         int highest = build.highestRealm();
-        int agility = s.agility();
-        int ap = 4 + highest + (agility >= 20 ? 1 : 0) + (agility >= 50 ? 1 : 0) + (agility >= 100 ? 1 : 0);
+        int ap = 4 + highest + (agiShare >= 0.10 ? 1 : 0) + (agiShare >= 0.25 ? 1 : 0) + (agiShare >= 0.40 ? 1 : 0);
         int maxQi = (int) Math.round((50 + ess * 5) * (1 + qiPct));
         return new Profile(build, s, Realms.realm(qi), Realms.realm(body), highest,
                 (int) Math.round((HP_BASE + phys * HP_PER_PHYSIQUE) * (1 + hpPct)),
@@ -118,11 +143,11 @@ public final class ProfileCalculator {
                 (int) Math.round((ds * 1.5 + ess * 0.5 + phys * (0.5 + sum(passives, Passive.Kind.SPELL_DEF_PHYSIQUE))) * (1 + spellDefPct)),
                 (int) Math.round((ds * 2 + s.daoHeart()) * (1 + (qi >= 31 ? 0.05 : 0))),
                 attack,
-                Math.min(0.70, 0.40 + phys * 0.003 + (body >= 11 ? 0.05 : 0) + sum(passives, Passive.Kind.BLOCK)),
+                Math.min(0.70, 0.40 + 0.60 * physShare + (body >= 11 ? 0.05 : 0) + sum(passives, Passive.Kind.BLOCK)),
                 ap,
-                1 + ds / 25 + (int) sum(passives, Passive.Kind.SUMMON_CAP),
-                0.05 + s.comprehension() * 0.004,
-                ds * 0.003 + 0.0025 * body,
+                1 + (int) Math.floor(dsShare * 5) + (int) sum(passives, Passive.Kind.SUMMON_CAP),
+                0.05 + 0.50 * s.comprehension() / total,
+                0.50 * dsShare + 0.0025 * body,
                 0.005 * body + (body >= 21 ? 0.05 : 0),
                 0.10 + 0.001 * qi + (qi >= 21 ? 0.01 : 0),
                 0.0005 * body + (body >= 41 ? 0.01 : 0) + sum(passives, Passive.Kind.REGEN),
@@ -138,27 +163,14 @@ public final class ProfileCalculator {
     }
 
     /** Splits free points by the focus weights; Comprehension costs 2 points per point. */
-    static Stats spendFreePoints(Stats s, int points, Map<Stat, Integer> focus) {
+    static void spendFreePoints(double[] stats, double points, Map<Stat, Integer> focus) {
         Map<Stat, Integer> weights = new EnumMap<>(Stat.class);
         focus.forEach((stat, w) -> {
             if (stat.buyable() && w > 0) weights.put(stat, w);
         });
         if (weights.isEmpty()) DEFAULT_FOCUS.forEach(stat -> weights.put(stat, 1));
         int total = weights.values().stream().mapToInt(Integer::intValue).sum();
-        int given = 0;
-        Map<Stat, Double> remainders = new EnumMap<>(Stat.class);
-        Map<Stat, Integer> spend = new EnumMap<>(Stat.class);
-        for (var e : weights.entrySet()) {
-            double exact = points * e.getValue() / (double) total;
-            spend.put(e.getKey(), (int) exact);
-            remainders.put(e.getKey(), exact - (int) exact);
-            given += (int) exact;
-        }
-        List<Stat> byRemainder = new ArrayList<>(remainders.keySet());
-        byRemainder.sort(Comparator.comparingDouble(remainders::get).reversed());
-        for (int i = 0; given < points; i++, given++) spend.merge(byRemainder.get(i % byRemainder.size()), 1, Integer::sum);
-        for (var e : spend.entrySet()) s = s.plus(e.getKey(), e.getValue() / e.getKey().cost());
-        return s;
+        weights.forEach((stat, w) -> stats[stat.ordinal()] += points * w / total / stat.cost());
     }
 
     /** The highest element branch; on a tie, the one matching the spiritual root. */

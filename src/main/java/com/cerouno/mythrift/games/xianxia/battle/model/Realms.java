@@ -32,10 +32,34 @@ public final class Realms {
         return Math.min(MAX_LEVEL, rootLevel) + 5 * (realm(rootLevel) - 1);
     }
 
-    /** Free stat points a root has given: each layer gives its realm number. */
-    public static int freeStatPoints(int rootLevel) {
-        int total = 0;
-        for (int layer = 1; layer <= Math.min(MAX_LEVEL, rootLevel); layer++) total += realm(layer);
+    /** Stat points grow by this factor per layer (02-stats.md v0.4). */
+    public static final double GROWTH = Double.parseDouble(System.getProperty("xianxia.growth", "1.15"));
+    /** Points of the first layer. */
+    public static final double FIRST_LAYER_POINTS = 7;
+
+    /** Whether a layer is the first of a new realm (11, 21 … 51): its points are doubled. */
+    public static boolean breakthroughLayer(int layer) {
+        return layer > 10 && (layer - 1) % 10 == 0;
+    }
+
+    /** Stat points one layer gives: 7 × 1.15^(layer − 1), doubled on a breakthrough layer. */
+    public static double statPoints(int layer) {
+        if (layer <= 0) return 0;
+        double points = FIRST_LAYER_POINTS * Math.pow(GROWTH, layer - 1);
+        return breakthroughLayer(layer) ? points * 2 : points;
+    }
+
+    /** Stat points a root has given up to its level. */
+    public static double totalStatPoints(int rootLevel) {
+        double total = 0;
+        for (int layer = 1; layer <= Math.min(MAX_LEVEL, rootLevel); layer++) total += statPoints(layer);
+        return total;
+    }
+
+    /** Dao Heart from a root's major breakthroughs: each gives that layer's free points ÷ 3 (02-stats.md). */
+    public static double breakthroughDaoHeart(int rootLevel) {
+        double total = 0;
+        for (int layer = 11; layer <= Math.min(MAX_LEVEL, rootLevel); layer += 10) total += statPoints(layer) * 3 / 7 / 3;
         return total;
     }
 

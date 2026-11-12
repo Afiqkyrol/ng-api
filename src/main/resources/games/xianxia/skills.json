@@ -22,7 +22,7 @@
     "effects": [ { "type": "status", "status": "SWORD_DOMAIN", "rounds": 3 }, { "type": "thorns", "power": 0.3, "meleeOnly": true, "rounds": 3 } ] },
   { "id": "heaven_severing_sword", "name": "Heaven-Severing Sword", "branch": "sword", "level": 60, "fork": "A", "type": "A", "ap": 5, "qi": 0.40, "cd": 4,
     "spend": { "resource": "INTENT", "amount": -1 },
-    "effects": [ { "type": "damage", "power": 4.0, "bonus": { "resource": "INTENT", "powerPer": 1.0 }, "ignoreRealm": true } ] },
+    "effects": [ { "type": "damage", "power": 4.0, "bonus": { "resource": "INTENT", "powerPer": 1.0 }, "ignoreDefense": 1.0 } ] },
   { "id": "ten_thousand_swords", "name": "Ten Thousand Swords Return", "branch": "sword", "level": 60, "fork": "B", "type": "A", "ap": 5, "qi": 0.40, "cd": 4, "tags": ["RANGED"],
     "effects": [ { "type": "damage", "power": 0.8, "hits": 8, "target": "RANDOM_ENEMIES" } ] },
 
