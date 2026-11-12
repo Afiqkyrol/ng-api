@@ -34,17 +34,26 @@ public final class Battle {
     /**
      * @param ambush     the side that ambushed, which gets full AP in round 1 (null: nobody)
      * @param deathFight no fleeing; losing ends the life
+     * @param log        keep the round-by-round log (off for bulk simulation)
      */
-    public record Options(long seed, int maxRounds, Fighter.Side ambush, boolean deathFight) {
+    public record Options(long seed, int maxRounds, Fighter.Side ambush, boolean deathFight, boolean log) {
+        public Options(long seed, int maxRounds, Fighter.Side ambush, boolean deathFight) {
+            this(seed, maxRounds, ambush, deathFight, true);
+        }
+
         public static Options seed(long seed) {
-            return new Options(seed, 30, null, false);
+            return new Options(seed, 30, null, false, true);
         }
     }
 
-    /** Everything about one hit that the damage order and reactions need. */
+    /**
+     * Everything about one hit that the damage order and reactions need.
+     *
+     * @param source what the damage counts towards in the usage report (a skill id, {@code basic}, {@code counter}…)
+     */
     record HitSpec(String label, double power, double attackValue, AttackType type, Element element, boolean melee,
                    boolean area, boolean unblockable, boolean sureHit, boolean heavy, double ignoreDefense,
-                   boolean ignoreRealm, double dealtBonus, double critBonus, boolean noReactions) {
+                   boolean ignoreRealm, double dealtBonus, double critBonus, boolean noReactions, String source) {
     }
 
     private record HitResult(int damage, boolean dodged, boolean crit, boolean killed) {
@@ -118,6 +127,7 @@ public final class Battle {
     private final List<Fighter> corpses = new ArrayList<>();
     private final List<ZoneState> zones = new ArrayList<>();
     private final List<String> log = new ArrayList<>();
+    private final Map<Fighter, Map<String, SkillUse>> usage = new HashMap<>();
     private int round;
     private Outcome outcome;
 
@@ -153,7 +163,7 @@ public final class Battle {
         }
         if (outcome == null) outcome = Outcome.DRAW;
         log("Result: " + outcome + " after " + round + " rounds");
-        return new BattleResult(outcome, round, List.copyOf(log), List.copyOf(fighters));
+        return new BattleResult(outcome, round, List.copyOf(log), List.copyOf(fighters), usage);
     }
 
     private List<Fighter> initiativeOrder() {
@@ -247,6 +257,7 @@ public final class Battle {
         double multiplier = bleed && f.apSpentThisTurn >= 3 ? 2 : 1;
         int damage = Math.max(1, (int) Math.round(s.stacks * rate * s.source * multiplier));
         log(String.format(Locale.ROOT, "  %s takes %d %s damage (%d stacks)", f.name(), damage, type.name().toLowerCase(Locale.ROOT), s.stacks));
+        if (s.by != null && s.by != f) use(s.by, type.name().toLowerCase(Locale.ROOT)).damage += damage;
         takeDamage(null, f, damage);
         if (--s.stacks <= 0) f.remove(type);
     }
@@ -372,9 +383,12 @@ public final class Battle {
         f.ap -= 1;
         f.apSpentThisTurn += 1;
         AttackType type = f.bestAttack();
+        SkillUse use = use(f, "basic");
+        use.uses++;
+        use.ap++;
         log("  " + f.name() + " attacks " + t.name());
         hit(f, t, new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false, false, false,
-                false, 0, false, bloodBonus(f), 0, false));
+                false, 0, false, bloodBonus(f), 0, false, "basic"));
         if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * BASIC_QI));
     }
 
@@ -383,6 +397,9 @@ public final class Battle {
         f.ap = 0;
         f.apSpentThisTurn += used;
         f.guarding = true;
+        SkillUse use = use(f, "guard");
+        use.uses++;
+        use.ap += used;
         if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * GUARD_QI * used));
         log("  " + f.name() + " guards (" + used + " AP)");
     }
@@ -426,6 +443,11 @@ public final class Battle {
         if (s.cd() > 0) f.cooldowns.put(s.id(), s.cd());
         f.usedThisRound.add(s.id());
         f.usedThisFight.add(s.id());
+        SkillUse use = use(f, s.id());
+        use.uses++;
+        use.ap += ap;
+        use.qi += qiCost;
+        use.hp += hpCost;
 
         String on = target != null && target != f ? " on " + target.name() : "";
         String costs = (ap > 0 ? ap + " AP" : "0 AP") + (qiCost > 0 ? ", " + qiCost + " Qi" : "") + (hpCost > 0 ? ", " + hpCost + " HP" : "")
@@ -464,6 +486,7 @@ public final class Battle {
             boolean wants = e.plan.rules().stream().anyMatch(r -> r.reaction() == ReactionPlan.Reaction.INTERRUPT);
             if (wants && e.reactionAp >= cost) {
                 e.reactionAp -= cost;
+                use(e, "interrupt").uses++;
                 caster.charging = null;
                 log("    " + e.name() + " interrupts " + caster.name() + "'s charge");
                 return;
@@ -506,7 +529,7 @@ public final class Battle {
             case Effect.Detonate d -> detonate(c, d);
             case Effect.MaxStacks m -> {
                 for (Fighter t : targets(c, m.target())) {
-                    t.statuses.put(m.status(), new Fighter.StatusState(m.status().maxStacks(), 0, 0, statusSource(f, m.status())));
+                    t.statuses.put(m.status(), new Fighter.StatusState(m.status().maxStacks(), 0, 0, statusSource(f, m.status()), f));
                     log("    " + t.name() + " is at max " + m.status().name().toLowerCase(Locale.ROOT));
                 }
             }
@@ -747,16 +770,19 @@ public final class Battle {
     // ------------------------------------------------------------------ Hits
 
     private HitSpec spec(Cast c, double power, boolean area, double ignoreDefense, boolean ignoreRealm) {
-        SkillDef s = c.skill;
-        Fighter f = c.caster;
+        return specFor(c.caster, c.skill, power, area, ignoreDefense, ignoreRealm);
+    }
+
+    private HitSpec specFor(Fighter f, SkillDef s, double power, boolean area, double ignoreDefense, boolean ignoreRealm) {
         return new HitSpec(s.name(), power, attackValue(f, s), attackType(s), elementOf(f, s), melee(s), area,
                 s.tags().contains(Tag.UNBLOCKABLE), s.tags().contains(Tag.SURE_HIT), s.heavy(), ignoreDefense,
-                ignoreRealm, dealtBonus(f, s), critBonus(f, s), false);
+                ignoreRealm, dealtBonus(f, s), critBonus(f, s), false, s.id());
     }
 
     private HitSpec counterSpec(Fighter c, double power, String label) {
         AttackType type = c.attack(AttackType.PHYSICAL) >= c.attack(AttackType.IMPACT) ? AttackType.PHYSICAL : AttackType.IMPACT;
-        return new HitSpec(label, power, c.attack(type), type, null, true, false, false, false, false, 0, false, 0, 0, true);
+        return new HitSpec(label, power, c.attack(type), type, null, true, false, false, false, false, 0, false, 0, 0,
+                true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"));
     }
 
     private HitResult hit(Fighter a, Fighter target, HitSpec s) {
@@ -795,16 +821,20 @@ public final class Battle {
                 ReactionPlan.Reaction r = chooseReaction(t, s);
                 if (r == ReactionPlan.Reaction.DODGE) {
                     double chance = dodgeChance(a, t, s);
+                    use(t, "dodge tried").uses++;
                     if (rng.chance(chance)) {
+                        use(t, "dodge worked").uses++;
                         log(String.format(Locale.ROOT, "    %s dodges %s's %s (%.0f%%)", t.name(), a.name(), s.label(), chance * 100));
                         return new HitResult(0, true, false, false);
                     }
                     reaction = String.format(Locale.ROOT, " (dodge failed, %.0f%%)", chance * 100);
                 } else if (r == ReactionPlan.Reaction.BLOCK) {
+                    use(t, "block").uses++;
                     reduction = blockValue(t);
                     blocked = true;
                     reaction = String.format(Locale.ROOT, " (blocked −%.0f%%)", reduction * 100);
                 } else if (r == ReactionPlan.Reaction.COUNTER) {
+                    use(t, "counter reaction").uses++;
                     counter = true;
                     reaction = " (counter)";
                 }
@@ -816,6 +846,7 @@ public final class Battle {
         int damage = reduction >= 1 ? 0 : Math.max(1, (int) Math.round(b.total() * (1 - reduction)));
         log(String.format(Locale.ROOT, "    %s → %s: %s %d%s%s [%s]", a.name(), t.name(), s.label(), damage,
                 crit ? " CRIT" : "", reaction, b.explain()));
+        if (t.side() != a.side()) use(a, s.source()).damage += damage;
         takeDamage(a, t, damage);
 
         if (!s.noReactions() && a.active() && t != a) {
@@ -825,6 +856,7 @@ public final class Battle {
                 if (th.def.reflect() > 0 && damage > 0 && a.active()) {
                     int reflected = (int) Math.round(damage * th.def.reflect());
                     log("    " + t.name() + " reflects " + reflected + " to " + a.name());
+                    use(t, "reflect").damage += reflected;
                     takeDamage(t, a, reflected);
                 }
                 if (th.def.status() != null) {
@@ -842,7 +874,7 @@ public final class Battle {
             log("    Overload on " + t.name() + "!");
             for (Fighter e : enemiesOf(a)) {
                 hit(a, e, new HitSpec("Overload", 0.5, a.attack(AttackType.SPELL), AttackType.SPELL, null, false, true,
-                        false, false, false, 0, false, 0, 0, true));
+                        false, false, false, 0, false, 0, 0, true, "overload"));
             }
         }
         return new HitResult(damage, false, crit, t.defeated);
@@ -971,7 +1003,7 @@ public final class Battle {
             }
             return;
         }
-        t.addStatus(type, stacks, rounds, value, sourceValue);
+        t.addStatus(type, stacks, rounds, value, sourceValue, source);
         if (type.dot()) log("    " + t.name() + " has " + t.stacks(type) + " " + type.name().toLowerCase(Locale.ROOT));
     }
 
@@ -1180,6 +1212,79 @@ public final class Battle {
     }
 
     private void log(String line) {
-        log.add(line);
+        if (options.log()) log.add(line);
+    }
+
+    /** Usage record; a summon's actions count for its owner, under {@code summons}. */
+    private SkillUse use(Fighter f, String key) {
+        Fighter owner = f.isSummon() ? f.owner() : f;
+        String k = f.isSummon() ? "summons" : key;
+        return usage.computeIfAbsent(owner, x -> new HashMap<>()).computeIfAbsent(k, x -> new SkillUse());
+    }
+
+    // ------------------------------------------------------------- Estimates
+
+    /**
+     * Expected damage of a skill right now, for AIs: every damage effect against the chosen target (or every enemy
+     * for area effects), including chains, splash and expected crits, before reactions.
+     */
+    public double estimate(Fighter f, SkillDef s, Fighter target) {
+        double total = 0;
+        boolean melee = melee(s);
+        List<Fighter> reachable = targetable(f, melee);
+        Fighter main = target != null && target.active() ? target : reachable.isEmpty() ? null : reachable.getFirst();
+        for (Effect e : s.effects()) {
+            switch (e) {
+                case Effect.Damage d -> {
+                    double power = d.power();
+                    if (d.bonus() != null) {
+                        int amount = d.bonus().resource() == Resource.COMBO ? f.combo
+                                : s.spendsAllIntent() ? f.intent : s.spend() != null ? s.spend().amount() : 0;
+                        power += d.bonus().powerPer() * amount;
+                    }
+                    if (s.spendsAllIntent() && content.inFamily(s, "sword") && f.level("sword") >= 25 && "A".equals(f.fork("sword"))) power *= 1.5;
+                    List<Fighter> hitList = d.target() == Target.ALL_ENEMIES ? enemiesOf(f)
+                            : d.target() == Target.TARGET ? single(main) : reachable;
+                    if (hitList.isEmpty()) continue;
+                    double perHit = 0;
+                    for (Fighter t : hitList) perHit += expected(f, t, specFor(f, s, power, d.target() == Target.ALL_ENEMIES, d.ignoreDefense(), d.ignoreRealm()));
+                    if (d.target() == Target.RANDOM_ENEMIES || d.target() == Target.RANDOM_ENEMY) perHit /= hitList.size();
+                    double hits = d.hits();
+                    if (d.chain() != null && main != null) {
+                        int others = enemiesOf(f).size() > 1 ? d.chain().jumps() : 0;
+                        double jumpPower = 0;
+                        for (int j = 1; j <= others; j++) {
+                            jumpPower += d.chain().jumpPower() > 0 ? d.chain().jumpPower() : Math.max(0, 1 - d.chain().falloff() * j);
+                        }
+                        hits += jumpPower;
+                    }
+                    if (d.splash() > 0 && main != null) hits += d.splash() / Math.max(0.01, power) * (enemiesOf(f).size() - 1);
+                    total += perHit * hits;
+                }
+                case Effect.Detonate dt -> {
+                    if (main != null && main.stacks(dt.status()) > 0) {
+                        total += expected(f, main, specFor(f, s, main.stacks(dt.status()) * dt.powerPerStack(), false, 0, false));
+                    }
+                }
+                case Effect.Special sp when sp.id().equals("corpse_explosion") -> {
+                    for (Fighter t : enemiesOf(f)) total += expected(f, t, specFor(f, s, sp.power(), true, 0, false));
+                }
+                default -> {
+                }
+            }
+        }
+        return total;
+    }
+
+    /** Expected damage of a basic strike on a target. */
+    public double estimateBasic(Fighter f, Fighter target) {
+        AttackType type = f.bestAttack();
+        return expected(f, target, new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false,
+                false, false, false, 0, false, bloodBonus(f), 0, false, "basic"));
+    }
+
+    private double expected(Fighter a, Fighter t, HitSpec s) {
+        double crit = critChance(a, t, s);
+        return DamageCalculator.compute(a, t, s, false).total() * (1 + crit * (DamageCalculator.CRIT - 1));
     }
 }

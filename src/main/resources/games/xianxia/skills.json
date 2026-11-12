@@ -184,6 +184,17 @@
   { "id": "heaven_splitting_palm", "name": "Heaven-Splitting Palm", "branch": "fist", "level": 60, "fork": "B", "type": "A", "ap": 5, "qi": 0.35, "cd": 4,
     "effects": [ { "type": "damage", "power": 4.0, "ignoreDefense": 1.0 } ] },
 
+  { "id": "bite", "name": "Bite", "branch": "monster", "level": 1, "type": "A", "ap": 1,
+    "effects": [ { "type": "damage", "power": 1.0 } ] },
+  { "id": "stomp", "name": "Stomp", "branch": "monster", "level": 3, "type": "A", "ap": 2, "cd": 2,
+    "effects": [ { "type": "damage", "power": 0.8, "target": "ALL_ENEMIES" }, { "type": "status", "status": "KNOCKDOWN", "chance": 0.3, "target": "ALL_ENEMIES" } ] },
+  { "id": "rend", "name": "Rend", "branch": "monster", "level": 5, "type": "A", "ap": 2,
+    "effects": [ { "type": "damage", "power": 1.2 }, { "type": "status", "status": "BLEED", "target": "TARGET" } ] },
+  { "id": "howl", "name": "Howl", "branch": "monster", "level": 5, "type": "U", "ap": 2, "cd": 4,
+    "effects": [ { "type": "modifier", "stat": "DAMAGE_DEALT", "value": 0.2, "rounds": 2, "target": "ALL_ALLIES" } ] },
+  { "id": "crushing_palm", "name": "Crushing Palm", "branch": "monster", "level": 8, "type": "A", "ap": 4, "cd": 3, "charged": true,
+    "effects": [ { "type": "damage", "power": 4.0 } ] },
+
   { "id": "spell_blade", "name": "Spell Blade", "branch": "element_sword", "level": 15, "type": "U", "ap": 0,
     "spend": { "resource": "INTENT", "amount": 2 },
     "effects": [ { "type": "special", "id": "spell_blade" } ] },

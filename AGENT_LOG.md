@@ -4,6 +4,24 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-12 16:30:00
+
+**Task:** Xianxia battle simulation, steps 6–8: simulation AI, test builds and enemies, and a main class that runs every matchup and writes a report.
+
+**Changes:**
+*   `games/xianxia/battle/sim/ScoringAi.java`: plays both sides. Values every action by expected damage plus a rough worth for statuses, buffs, shields, heals and summons, minus Qi and HP costs, per AP; keeps 1 AP (2 when hurt) for reactions unless an action is clearly better; reaction plan by build (interrupt bosses, counter for Iron Body and Fist, dodge for fast builds, block).
+*   `games/xianxia/battle/sim/SimData.java`, `Simulation.java`, `SimulationMain.java`: loads the test content, runs every build against every enemy group and every other build per realm, writes `target/xianxia-sim/report.md` (win rates, rounds, HP left, fight length against the targets, duel matrix, per-skill uses, damage per AP and per Qi, reactions, unused skills) and sample logs.
+*   `src/main/resources/games/xianxia/sim/builds.json`: 25 builds (7 at realm 1, 9 at realms 3 and 6, including Spirit Sword and Blood Sword). `sim/enemies.json`: wolves, bandits, an elite and a boss with a charged attack, per realm.
+*   `branches.json` / `skills.json`: NPC-only `monster` branch with Bite, Stomp, Rend, Howl and the charged Crushing Palm. `BranchDef.npcOnly`.
+*   Engine: `Battle` records per-fighter usage (`SkillUse`, in `BattleResult.usage`), can turn logging off, and has `estimate` / `estimateBasic` for AIs. `Fighter.scaleHp` for elites and bosses, and read-only getters. `Content.mapper` / `Content.read` shared with the simulation.
+*   `src/test/java/.../xianxia/battle/sim/SimulationTest.java`: every simulation build is valid; a 1-run simulation writes the report and 6 logs.
+*   `docs/games/xianxia/05-combat.md`: how to run the simulation.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** `./mvnw clean test`: all 414 tests pass. Full simulation (200 fights per matchup) runs in about 11 seconds. First findings, numbers unchanged pending decisions: Basic Strike (100% of the highest attack per AP) beats most skills; fights last 1–2 rounds against targets of 3–15 (defense removes only 2–8%); normal enemy groups beat almost every solo build; Lightning wins 73–90% of duels, Ghost 11–15%.
+
+---
+
 ## 2026-11-12 15:00:00
 
 **Task:** Xianxia battle simulation, steps 1–5 of the plan: character model, skill data, battle engine, reactions, tests. Plain Java, no Spring; package `games.xianxia` until the game has a code name.

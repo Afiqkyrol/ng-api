@@ -1,0 +1,36 @@
+{
+  "builds": [
+    { "name": "Wolf", "level": 6, "root": "WOOD", "levels": { "body_refining": 10, "monster": 7 }, "skills": ["bite", "rend", "howl"] },
+    { "name": "Bandit Swordsman", "level": 6, "root": "METAL", "levels": { "qi_refining": 10, "sword": 7 }, "skills": ["quick_slash", "piercing_thrust", "sword_barrier"] },
+    { "name": "Bandit Brawler", "level": 6, "root": "EARTH", "levels": { "body_refining": 10, "fist": 7 }, "skills": ["jab", "straight_punch", "deflecting_palm"] },
+    { "name": "Bandit Mage", "level": 6, "root": "FIRE", "levels": { "qi_refining": 10, "fire": 7 }, "skills": ["fireball", "ember_flick", "flame_shield"] },
+    { "name": "Alpha Wolf", "level": 10, "root": "WOOD", "levels": { "body_refining": 10, "monster": 10, "qi_refining": 5 }, "skills": ["bite", "rend", "howl", "stomp"] },
+    { "name": "Bandit Chief", "level": 10, "root": "EARTH", "levels": { "body_refining": 10, "monster": 10, "qi_refining": 5 }, "skills": ["bite", "stomp", "rend", "crushing_palm"] },
+
+    { "name": "Wolf", "level": 25, "root": "WOOD", "levels": { "body_refining": 30, "monster": 30, "qi_refining": 5 }, "skills": ["bite", "rend", "howl", "stomp"] },
+    { "name": "Bandit Swordsman", "level": 25, "root": "METAL", "levels": { "qi_refining": 30, "sword": 30, "body_refining": 5 },
+      "skills": ["quick_slash", "piercing_thrust", "sword_barrier", "sword_qi_wave", "riposte_stance", "intent_release"] },
+    { "name": "Bandit Brawler", "level": 25, "root": "EARTH", "levels": { "body_refining": 30, "fist": 30, "qi_refining": 5 },
+      "skills": ["jab", "straight_punch", "deflecting_palm", "sweeping_kick", "inner_palm", "flurry"] },
+    { "name": "Bandit Mage", "level": 25, "root": "FIRE", "levels": { "qi_refining": 30, "fire": 30, "body_refining": 5 },
+      "skills": ["fireball", "ember_flick", "flame_shield", "blazing_wave", "ignite", "meteor"] },
+    { "name": "Alpha Wolf", "level": 30, "root": "WOOD", "levels": { "body_refining": 30, "monster": 30, "qi_refining": 15 }, "skills": ["bite", "rend", "howl", "stomp"] },
+    { "name": "Bandit Chief", "level": 30, "root": "EARTH", "levels": { "body_refining": 30, "monster": 30, "qi_refining": 15 }, "skills": ["bite", "stomp", "rend", "howl", "crushing_palm"] },
+
+    { "name": "Wolf", "level": 55, "root": "WOOD", "levels": { "body_refining": 60, "monster": 60, "qi_refining": 20 }, "skills": ["bite", "rend", "howl", "stomp"] },
+    { "name": "Bandit Swordsman", "level": 55, "root": "METAL", "levels": { "qi_refining": 60, "sword": 60, "body_refining": 20 },
+      "skills": ["quick_slash", "piercing_thrust", "sword_barrier", "sword_qi_wave", "riposte_stance", "intent_release", "flying_swords", "sword_domain"] },
+    { "name": "Bandit Brawler", "level": 55, "root": "EARTH", "levels": { "body_refining": 60, "fist": 60, "qi_refining": 20 },
+      "skills": ["jab", "straight_punch", "deflecting_palm", "sweeping_kick", "inner_palm", "flurry", "breathing_rhythm", "dragon_ascending_strike"] },
+    { "name": "Bandit Mage", "level": 55, "root": "FIRE", "levels": { "qi_refining": 60, "fire": 60, "body_refining": 20 },
+      "skills": ["fireball", "ember_flick", "flame_shield", "blazing_wave", "ignite", "fire_cloak", "meteor", "sea_of_flames"] },
+    { "name": "Alpha Wolf", "level": 60, "root": "WOOD", "levels": { "body_refining": 60, "monster": 60, "qi_refining": 30 }, "skills": ["bite", "rend", "howl", "stomp"] },
+    { "name": "Bandit Chief", "level": 60, "root": "EARTH", "levels": { "body_refining": 60, "monster": 60, "qi_refining": 30 }, "skills": ["bite", "stomp", "rend", "howl", "crushing_palm"] }
+  ],
+  "groups": [
+    { "name": "Wolf pack", "kind": "NORMAL", "members": [ { "build": "Wolf", "count": 3 } ] },
+    { "name": "Bandits", "kind": "NORMAL", "members": [ { "build": "Bandit Swordsman" }, { "build": "Bandit Brawler" }, { "build": "Bandit Mage" } ] },
+    { "name": "Alpha Wolf", "kind": "ELITE", "members": [ { "build": "Alpha Wolf", "hpMultiplier": 2.5 } ] },
+    { "name": "Bandit Chief", "kind": "BOSS", "members": [ { "build": "Bandit Chief", "hpMultiplier": 4, "boss": true } ] }
+  ]
+}

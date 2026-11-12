@@ -102,7 +102,7 @@ class BattleEngineTest {
 
     @Test
     void contentLoads() {
-        assertEquals(35, CONTENT.branches().size(), "2 roots, 30 branches, 3 hybrids");
+        assertEquals(36, CONTENT.branches().size(), "2 roots, 30 branches, the NPC-only monster branch, 3 hybrids");
         assertTrue(CONTENT.skills().size() >= 80);
         CONTENT.skills().forEach(s -> assertNotNull(CONTENT.branch(s.branch()), s.id()));
     }
@@ -179,7 +179,7 @@ class BattleEngineTest {
         Fighter mage = player(fireSwordsman());
         Fighter dummy = enemy(ironDummy());
         Battle.HitSpec fireball = new Battle.HitSpec("Fireball", 1.2, mage.attack(AttackType.SPELL), AttackType.SPELL,
-                Element.FIRE, false, false, false, false, false, 0, false, 0, 0, false);
+                Element.FIRE, false, false, false, false, false, 0, false, 0, 0, false, "fireball");
         DamageCalculator.Breakdown b = DamageCalculator.compute(mage, dummy, fireball, false);
         // raw 1.2 × 465 = 558; spell def 10 → 1 − 10/(10 + 3600); Fire counters Metal ×1.3; Fire root ×1.2.
         double expected = 558 * (1 - 10.0 / 3610) * 1.3 * 1.2;

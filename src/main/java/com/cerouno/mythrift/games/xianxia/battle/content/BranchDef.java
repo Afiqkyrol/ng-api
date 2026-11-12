@@ -16,9 +16,10 @@ import java.util.Map;
  * @param gains     stat gains per level (roots 3, branches 4, hybrids none)
  * @param parts     for a hybrid, its two branches; {@link #ANY_ELEMENT} means the character's highest element branch
  * @param crossSide for a hybrid, whether it joins a Qi branch with a Body branch (lower milestones)
+ * @param npcOnly   only monsters and NPCs use it (e.g. the {@code monster} branch for beasts and bosses)
  */
 public record BranchDef(String id, String name, Kind kind, String root, AttackType attack, Element element,
-                        Map<Stat, Integer> gains, List<String> parts, boolean crossSide) {
+                        Map<Stat, Integer> gains, List<String> parts, boolean crossSide, boolean npcOnly) {
 
     public enum Kind { ROOT, BRANCH, HYBRID }
 

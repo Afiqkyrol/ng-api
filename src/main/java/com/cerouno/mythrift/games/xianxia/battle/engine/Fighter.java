@@ -33,12 +33,15 @@ public final class Fighter {
         double value;
         /** For damage over time: the attack value of whoever applied it. */
         double source;
+        /** Who applied it, for the simulation report. */
+        Fighter by;
 
-        StatusState(int stacks, int rounds, double value, double source) {
+        StatusState(int stacks, int rounds, double value, double source, Fighter by) {
             this.stacks = stacks;
             this.rounds = rounds;
             this.value = value;
             this.source = source;
+            this.by = by;
         }
     }
 
@@ -294,6 +297,12 @@ public final class Fighter {
         this.boss = boss;
     }
 
+    /** Elites and bosses: more HP than their build gives. Only before the fight starts. */
+    public void scaleHp(double multiplier) {
+        maxHp = Math.max(1, (int) Math.round(maxHp * multiplier));
+        hp = maxHp;
+    }
+
     public List<SkillDef> skills() {
         return skills;
     }
@@ -327,6 +336,35 @@ public final class Fighter {
         return s == null ? 0 : s.stacks;
     }
 
+    public int baseAp() {
+        return baseAp;
+    }
+
+    public int physDef() {
+        return physDef;
+    }
+
+    public int spellDef() {
+        return spellDef;
+    }
+
+    /** Stun or AP loss waiting for its next turn, or sealed meridians. */
+    public boolean controlled() {
+        return pendingStun || pendingApLoss > 0 || has(StatusType.SEALED);
+    }
+
+    public boolean guarding() {
+        return guarding;
+    }
+
+    public boolean charging() {
+        return charging != null;
+    }
+
+    public ReactionPlan plan() {
+        return plan;
+    }
+
     public int cooldown(String skill) {
         return cooldowns.getOrDefault(skill, 0);
     }
@@ -343,11 +381,16 @@ public final class Fighter {
     // Engine helpers.
 
     void addStatus(StatusType type, int stacks, int rounds, double value, double source) {
+        addStatus(type, stacks, rounds, value, source, this);
+    }
+
+    void addStatus(StatusType type, int stacks, int rounds, double value, double source, Fighter by) {
         StatusState current = statuses.get(type);
         if (current == null) {
-            statuses.put(type, new StatusState(Math.min(stacks, type.maxStacks()), rounds, value, source));
+            statuses.put(type, new StatusState(Math.min(stacks, type.maxStacks()), rounds, value, source, by));
             return;
         }
+        current.by = by;
         current.stacks = Math.min(type.maxStacks(), current.stacks + stacks);
         current.rounds = current.rounds <= 0 || rounds <= 0 ? 0 : Math.max(current.rounds, rounds);
         current.value = Math.max(current.value, value);

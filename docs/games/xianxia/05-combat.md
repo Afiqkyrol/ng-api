@@ -215,6 +215,17 @@ The simulation's first job is to check builds land in these ranges.
 - HP left, Qi used and reactions spent per fight.
 - A full log of any single fight, round by round, with the calculation of every hit.
 
+### Running it
+
+```bash
+./mvnw -q compile exec:java -Dexec.mainClass=com.cerouno.mythrift.games.xianxia.battle.sim.SimulationMain -Dexec.args="--runs 200"
+```
+
+- Writes `target/xianxia-sim/report.md` and sample fight logs in `target/xianxia-sim/logs/`. 200 fights per matchup takes about 11 seconds.
+- Options: `--runs N`, `--seed N`, `--out DIR`.
+- Test content: player builds for realms 1, 3 and 6 in `src/main/resources/games/xianxia/sim/builds.json`; enemy builds and groups (wolf pack, bandits, an elite, a boss with a charged attack) in `sim/enemies.json`.
+- Both sides are played by `ScoringAi`, which values each action by expected damage plus a rough worth for statuses, buffs and summons, per AP. It's a baseline: a skill the report shows as unused or weak may only be one the AI misjudges.
+
 ## Open questions
 
 - Show exact numbers in fights all the time, or only behind "Show calculation"?

@@ -35,6 +35,8 @@
   { "id": "bloodline", "name": "Bloodline", "kind": "BRANCH", "root": "body_refining", "attack": "IMPACT", "gains": { "BODY": 2, "STRENGTH": 1, "AGILITY": 1 } },
   { "id": "staff", "name": "Staff Arts", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "BODY": 1, "STRENGTH": 2, "AGILITY": 1 } },
 
+  { "id": "monster", "name": "Monster", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "npcOnly": true, "gains": { "BODY": 2, "STRENGTH": 2 } },
+
   { "id": "element_sword", "name": "Spirit Sword", "kind": "HYBRID", "parts": ["sword", "ELEMENT"], "crossSide": false },
   { "id": "element_fist", "name": "Element Fist", "kind": "HYBRID", "parts": ["fist", "ELEMENT"], "crossSide": true },
   { "id": "blood_sword", "name": "Blood Sword", "kind": "HYBRID", "parts": ["sword", "blood"], "crossSide": true }

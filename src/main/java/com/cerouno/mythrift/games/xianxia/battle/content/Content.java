@@ -30,17 +30,22 @@ public final class Content {
     }
 
     public static Content load() {
-        // Unknown fields are typos and fail; missing numbers and flags mean 0 / false, which keeps the files short.
-        JsonMapper mapper = JsonMapper.builder()
-                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
-                .build();
+        JsonMapper mapper = mapper();
         return new Content(read(mapper, "branches.json", new TypeReference<>() {
         }), read(mapper, "skills.json", new TypeReference<>() {
         }));
     }
 
-    private static <T> List<T> read(JsonMapper mapper, String file, TypeReference<List<T>> type) {
+    /** Unknown fields are typos and fail; missing numbers and flags mean 0 / false, which keeps the files short. */
+    public static JsonMapper mapper() {
+        return JsonMapper.builder()
+                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .build();
+    }
+
+    /** Reads a JSON file under {@code /games/xianxia/}. */
+    public static <T> T read(JsonMapper mapper, String file, TypeReference<T> type) {
         try (InputStream in = Content.class.getResourceAsStream(BASE + file)) {
             if (in == null) throw new IllegalStateException("Missing content file " + BASE + file);
             return mapper.readValue(in, type);
