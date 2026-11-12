@@ -226,6 +226,7 @@ The simulation's first job is to check builds land in these ranges.
 ## What the simulation reports
 
 - Win rate and average rounds for each build against each enemy set and against each other build.
+- **Power (from duels):** damage per turn, damage taken per enemy turn (net of healing and Protective Qi regeneration, not counting hits on summons), turns to fall (capped at 30), a power index against the realm's geometric mean, and the draw rate. Duels between near-equal builds are close to all-or-nothing, so this is the better measure for tuning.
 - Damage per AP and per Qi for every skill, and how often each skill is chosen.
 - HP left, Qi used and reactions spent per fight.
 - A full log of any single fight, round by round, with the calculation of every hit.

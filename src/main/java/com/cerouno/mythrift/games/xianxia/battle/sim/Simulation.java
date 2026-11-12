@@ -47,6 +47,49 @@ public final class Simulation {
     }
 
     /** Results of one matchup over many fights, from the player side's point of view. */
+    /** Damage dealt and taken per turn in a build's duels. */
+    private static final class Power {
+        double dealt;
+        double taken;
+        long ownTurns;
+        long enemyTurns;
+        double effectiveHp;
+        int fights;
+        int draws;
+
+        void add(BattleResult r, Fighter player, Fighter enemy) {
+            fights++;
+            if (r.outcome() == Battle.Outcome.DRAW) draws++;
+            dealt += damage(r, player);
+            taken += Math.max(0, player.damageTaken() - player.healed());
+            ownTurns += player.turns();
+            enemyTurns += enemy.turns();
+            effectiveHp += player.maxHp() + player.barrierMax();
+        }
+
+        private static double damage(BattleResult r, Fighter f) {
+            Map<String, SkillUse> uses = r.usage().get(f);
+            return uses == null ? 0 : uses.values().stream().mapToDouble(SkillUse::damage).sum();
+        }
+
+        double damagePerTurn() {
+            return ownTurns == 0 ? 0 : dealt / ownTurns;
+        }
+
+        double takenPerTurn() {
+            return enemyTurns == 0 ? 0 : taken / enemyTurns;
+        }
+
+        double effectiveHp() {
+            return fights == 0 ? 0 : effectiveHp / fights;
+        }
+
+        /** Capped at the fight's round limit: surviving longer than a fight lasts is worth no more. */
+        double turnsToFall() {
+            return takenPerTurn() <= 0 ? MAX_ROUNDS : Math.min(MAX_ROUNDS, effectiveHp() / takenPerTurn());
+        }
+    }
+
     private static final class Tally {
         int fights;
         int wins;
@@ -143,6 +186,7 @@ public final class Simulation {
 
             // Duels between builds.
             Map<String, Map<String, Tally>> duels = new LinkedHashMap<>();
+            Map<String, Power> power = new LinkedHashMap<>();
             for (Build build : builds) {
                 for (Build opponent : builds) {
                     Build rival = opponent.named(opponent.name() + " (rival)");
@@ -150,9 +194,10 @@ public final class Simulation {
                     for (int i = 0; i < settings.runs(); i++) {
                         Battle battle = new Battle(content, new Battle.Options(settings.seed() + i, MAX_ROUNDS, null, false, false));
                         Fighter player = battle.add(Fighters.create(content, build, Fighter.Side.PLAYER), ai);
-                        battle.add(Fighters.create(content, rival, Fighter.Side.ENEMY), ai);
+                        Fighter enemy = battle.add(Fighters.create(content, rival, Fighter.Side.ENEMY), ai);
                         BattleResult result = battle.run();
                         tally.add(result, player);
+                        power.computeIfAbsent(build.name(), k -> new Power()).add(result, player, enemy);
                         collect(usage, build.name(), result, player);
                         fightsPerBuild.merge(build.name(), 1, Integer::sum);
                     }
@@ -163,6 +208,7 @@ public final class Simulation {
             writePve(md, builds, pve);
             writeLengths(md, builds, pve);
             writeDuels(md, builds, duels);
+            writePower(md, builds, power);
             writeUsage(md, builds, usage, fightsPerBuild);
             writeSampleLogs(md, realm, builds);
         }
@@ -240,6 +286,43 @@ public final class Simulation {
             md.append(' ').append(pct(sum / builds.size())).append(" |\n");
         }
         md.append('\n');
+    }
+
+    private void writePower(StringBuilder md, List<Build> builds, Map<String, Power> power) {
+        md.append("### Power (from duels)\n\n")
+                .append("Win rates in mirror-like duels are close to all-or-nothing, so this compares builds by what they do per turn. ")
+                .append("**Damage per turn**: damage the build deals per turn of its own (summons, counters and damage over time included). ")
+                .append("**Taken per enemy turn**: damage that reaches the build itself per opponent turn (not its summons), minus its own healing and Protective Qi regeneration. ")
+                .append("**Turns to fall**: effective HP (HP + Protective Qi) ÷ damage taken per enemy turn, at most the 30-round fight limit. ")
+                .append("**Power index**: damage per turn × turns to fall, against the realm's geometric mean (1.00 = typical; 2.00 = twice as strong).\n\n")
+                .append("| Build | Damage per turn | Effective HP | Taken per enemy turn | Turns to fall | Power index | Draws |\n|---|---|---|---|---|---|---|\n");
+        // Geometric means, so one extreme build (a tank that heals almost everything) doesn't move every other index.
+        double avgDamage = geometricMean(builds.stream().mapToDouble(b -> power.get(b.name()).damagePerTurn()).toArray());
+        double avgTurns = geometricMean(builds.stream().mapToDouble(b -> power.get(b.name()).turnsToFall()).toArray());
+        for (Build b : builds) {
+            Power p = power.get(b.name());
+            double index = (p.damagePerTurn() / avgDamage) * (p.turnsToFall() / avgTurns);
+            md.append("| ").append(b.name()).append(" | ").append(big(p.damagePerTurn())).append(" | ").append(big(p.effectiveHp()))
+                    .append(" | ").append(big(p.takenPerTurn())).append(" | ").append(String.format(Locale.ROOT, "%.1f", p.turnsToFall()))
+                    .append(" | ").append(String.format(Locale.ROOT, "%.2f", index)).append(" | ")
+                    .append(pct(p.draws / (double) Math.max(1, p.fights))).append(" |\n");
+        }
+        md.append('\n');
+    }
+
+    private static double geometricMean(double[] values) {
+        if (values.length == 0) return 1;
+        double logs = 0;
+        for (double v : values) logs += Math.log(Math.max(1e-9, v));
+        return Math.exp(logs / values.length);
+    }
+
+    /** Short number: 1234 → 1.2k, 1234567 → 1.2M. */
+    static String big(double n) {
+        if (n >= 1e6) return String.format(Locale.ROOT, "%.1fM", n / 1e6);
+        if (n >= 1e4) return String.format(Locale.ROOT, "%.0fk", n / 1e3);
+        if (n >= 1e3) return String.format(Locale.ROOT, "%.1fk", n / 1e3);
+        return String.format(Locale.ROOT, "%.0f", n);
     }
 
     private void writeUsage(StringBuilder md, List<Build> builds, Map<String, Map<String, Acc>> usage, Map<String, Integer> fights) {

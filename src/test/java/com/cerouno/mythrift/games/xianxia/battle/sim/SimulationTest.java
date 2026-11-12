@@ -31,6 +31,7 @@ class SimulationTest {
         String text = Files.readString(report);
         assertTrue(text.contains("## Realm 1"));
         assertTrue(text.contains("### Duels"));
+        assertTrue(text.contains("### Power (from duels)"));
         assertTrue(text.contains("### What each build did"));
         try (var logs = Files.list(dir.resolve("logs"))) {
             assertEquals(6, logs.count());

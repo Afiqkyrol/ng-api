@@ -4,6 +4,21 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 15:30:00
+
+**Task:** Add a damage-per-turn ("Power") section to the xianxia simulation report.
+
+**Changes:**
+*   `sim/Simulation.java`: "Power (from duels)" table per realm: damage per own turn, effective HP, damage taken per enemy turn (net of healing and Protective Qi regeneration, hits on summons excluded), turns to fall (capped at the 30-round limit), power index against the realm's geometric mean, draw rate; short number format (1.2k, 3.4M).
+*   `engine/Fighter.java`, `engine/Battle.java`: per-fighter damage taken and recovery (healing, Protective Qi regeneration); `turns()`, `barrierMax()` getters.
+*   `SimulationTest.java`: the report has the Power section.
+*   `docs/games/xianxia/05-combat.md`: what the simulation reports.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** xianxia tests pass (30). Full simulation (200 fights per matchup, about 2.7 minutes).
+
+---
+
 ## 2026-11-13 14:30:00
 
 **Task:** Fix Ghost (6–9% in duels).

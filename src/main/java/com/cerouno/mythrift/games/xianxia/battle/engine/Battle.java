@@ -235,7 +235,11 @@ public final class Battle {
         f.cooldowns.values().removeIf(turns -> turns <= 0);
         if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * f.qiRegen));
         // Protective Qi regenerates 10% of its maximum per turn.
-        if (f.barrierMax > 0) f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
+        if (f.barrierMax > 0) {
+            int before = f.barrier;
+            f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
+            f.healed += f.barrier - before;
+        }
         if (f.regen > 0) heal(f, (int) Math.round(f.maxHp * f.regen));
         // Ghost Lv 10 (Soul Tide): Souls build up turn by turn, so summons work in a duel too.
         f.soulTide += f.passiveSum(Passive.Kind.SOULS_PER_TURN);
@@ -1065,6 +1069,7 @@ public final class Battle {
 
     private void takeDamage(Fighter attacker, Fighter t, int damage) {
         if (damage <= 0 || !t.active()) return;
+        t.damageTaken += damage;
         int left = damage;
         if (t.shield > 0) {
             int absorbed = Math.min(t.shield, left);
@@ -1161,6 +1166,7 @@ public final class Battle {
         int before = t.hp;
         int overflow = Math.max(0, t.hp + total - t.maxHp);
         t.hp = Math.min(t.maxHp, t.hp + total);
+        t.healed += t.hp - before;
         if (t.hp > before) log("    " + t.name() + " heals " + (t.hp - before));
         // Blood Demon Fork 2 A (Blood Sea): healing beyond max HP becomes a shield, up to 20% of max HP.
         if (overflow > 0 && t.special("blood_sea")) {

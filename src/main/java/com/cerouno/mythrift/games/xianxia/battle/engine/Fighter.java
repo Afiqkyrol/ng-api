@@ -179,6 +179,9 @@ public final class Fighter {
     int apSpentThisTurn;
     int hpPaidTotal;
     int turns;
+    /** Damage that reached this fighter (before shields and Protective Qi), and HP it healed, for the report. */
+    long damageTaken;
+    long healed;
     boolean firstSwordThisTurn;
     boolean firstFistThisTurn;
     ReactionPlan plan = ReactionPlan.NONE;
@@ -344,6 +347,24 @@ public final class Fighter {
 
     public int shield() {
         return shield;
+    }
+
+    public long damageTaken() {
+        return damageTaken;
+    }
+
+    public long healed() {
+        return healed;
+    }
+
+    /** Turns this fighter has started in the fight. */
+    public int turns() {
+        return turns;
+    }
+
+    /** Protective Qi at the start of a fight. */
+    public int barrierMax() {
+        return barrierMax;
     }
 
     /** Protective Qi left. */
