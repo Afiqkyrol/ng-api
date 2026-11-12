@@ -23,6 +23,11 @@ public final class ProfileCalculator {
 
     /** Root skills that don't use a slot: unlocked by a root level (roots/body-refining.md, Dharma Body). */
     private static final Map<String, Integer> ROOT_SKILLS = Map.of("dharma_avatar", 31);
+    /** HP = HP_BASE + Physique × HP_PER_PHYSIQUE, × Body Refining's bonus (02-stats.md). */
+    public static final int HP_BASE = Integer.getInteger("xianxia.hpBase", 200);
+    public static final int HP_PER_PHYSIQUE = Integer.getInteger("xianxia.hpPerPhysique", 40);
+    /** Protective Qi = Essence × BARRIER_PER_ESSENCE, × Qi Refining's max-Qi bonus; only with Qi Refining 1+. */
+    public static final int BARRIER_PER_ESSENCE = Integer.getInteger("xianxia.barrierPerEssence", 35);
     private static final List<Stat> DEFAULT_FOCUS = List.of(Stat.PHYSIQUE, Stat.ESSENCE, Stat.DIVINE_SENSE, Stat.AGILITY);
 
     private ProfileCalculator() {
@@ -88,11 +93,11 @@ public final class ProfileCalculator {
         int ess = s.essence();
         int ds = s.divineSense();
         Map<AttackType, Integer> attack = new EnumMap<>(AttackType.class);
-        attack.put(AttackType.PHYSICAL, phys * 3);
+        attack.put(AttackType.PHYSICAL, (int) Math.round(phys * 2.5));
         attack.put(AttackType.SWORD_QI, (int) Math.round((phys + ess) * 1.5));
         attack.put(AttackType.SPELL, ess * 3);
         attack.put(AttackType.SOUL, ds * 3);
-        attack.put(AttackType.IMPACT, phys * 3);
+        attack.put(AttackType.IMPACT, (int) Math.round(phys * 2.5));
         attack.put(AttackType.CRAFT, s.comprehension() * 3);
 
         // Root modifiers per layer and breakthrough rewards (roots/qi-refining.md, roots/body-refining.md).
@@ -104,9 +109,11 @@ public final class ProfileCalculator {
         int highest = build.highestRealm();
         int agility = s.agility();
         int ap = 4 + highest + (agility >= 20 ? 1 : 0) + (agility >= 50 ? 1 : 0) + (agility >= 100 ? 1 : 0);
+        int maxQi = (int) Math.round((50 + ess * 5) * (1 + qiPct));
         return new Profile(build, s, Realms.realm(qi), Realms.realm(body), highest,
-                (int) Math.round((100 + phys * 12) * (1 + hpPct)),
-                (int) Math.round((50 + ess * 5) * (1 + qiPct)),
+                (int) Math.round((HP_BASE + phys * HP_PER_PHYSIQUE) * (1 + hpPct)),
+                maxQi,
+                qi >= 1 ? (int) Math.round(ess * BARRIER_PER_ESSENCE * (1 + qiPct)) : 0,
                 (int) Math.round((phys * 2 + (body >= 1 ? 5 : 0)) * (1 + physDefPct)),
                 (int) Math.round((ds * 1.5 + ess * 0.5 + phys * (0.5 + sum(passives, Passive.Kind.SPELL_DEF_PHYSIQUE))) * (1 + spellDefPct)),
                 (int) Math.round((ds * 2 + s.daoHeart()) * (1 + (qi >= 31 ? 0.05 : 0))),

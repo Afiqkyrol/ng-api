@@ -45,7 +45,7 @@ Every character starts with **5 in each stat**. Origin bonuses come on top (to b
 - Each branch raises at least two stats. Comprehension and Dao Heart are kept rare in branches: only branches about will (Ghost, Iron Body, later Illusion) give Dao Heart per level, so for most builds it is earned through events.
 - **Dao Heart** also grows from events: each major breakthrough (+2), overcoming a heart demon (+3), surviving a tribulation (+3), and some story choices. Failing a heart demon check can lower it.
 
-Physique now covers what Body and Strength did, so it's worth about twice as much per point. Branches give it at most 2 per level, except body-tank branches (Iron Body, Shield) and branches that pay HP for skills (Blood Refining).
+Physique covers what Body and Strength did (HP and attack), so it's worth about twice as much per point. **Branches give it at most 2 per level**, tanks included. The first simulation with 3 per level made every Body build and every monster far stronger than any Qi build.
 
 ### Root track modifiers
 
@@ -64,17 +64,23 @@ Each layer upgrades its root's modifiers; the values are in `roots/qi-refining.m
 
 Each branch's split of its 4 points is at the top of its file in `branches/`.
 
+### Why Protective Qi
+
+Physique gives a body cultivator both HP and attack, while Essence gave a Qi cultivator only attack and Qi, so the first simulation had mages dying in one round. Protective Qi (a genre classic) makes Essence protect too, at about the same value per point as Physique's HP. Body cultivators stay tougher through physical defense, regeneration and their branches.
+
 ## Combat values from stats
 
 ```
-HP              = 100 + Physique × 12
+HP              = 200 + Physique × 40                × Body Refining's bonus
+Protective Qi   = Essence × 35                       × Qi Refining's max-Qi bonus; only with Qi Refining 1+
+                  a barrier that absorbs damage after shields and before HP; regains 10% of its maximum per turn
 Physical def    = Physique × 2 + armour
 Spell def       = Divine Sense × 1.5 + Essence × 0.5 + Physique × 0.5 + robe
 Soul def        = Divine Sense × 2 + Dao Heart × 1 + robe          (against Soul attacks)
 
-Physical atk    = Physique × 3 + weapon          (Saber, Fist, Spear, Staff, Archery, ...)
+Physical atk    = Physique × 2.5 + weapon          (Saber, Fist, Spear, Staff, Archery, ...)
 Sword Qi atk    = (Physique + Essence) × 1.5 + weapon   (Sword skills; against physical def)
-Impact atk      = Physique × 3 + armour          (Iron Body, Shield, Bloodline)
+Impact atk      = Physique × 2.5 + armour          (Iron Body, Shield, Bloodline)
 Spell atk       = Essence × 3 + focus artifact
 Soul atk        = Divine Sense × 3 + focus       (Ghost, Illusion, Sound)
 Craft atk       = Comprehension × 3 + own creation   (Alchemy, Artifact Refining, Formation)

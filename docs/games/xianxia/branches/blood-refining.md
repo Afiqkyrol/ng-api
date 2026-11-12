@@ -2,7 +2,7 @@
 
 Body side, demonic. Role: berserker who **pays HP** for power and gets stronger when hurt. Attack value: **Physical** (Physique). Skill costs marked "HP" are % of max HP; an HP cost can never take you to 0. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Every level:** 4 stat points: **3 Physique, 1 Agility** (HP is this branch's resource, so it may go above 2 Physique; see `../02-stats.md`).
+- **Every level:** 4 stat points: **2 Physique, 2 Agility**.
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Blood Demon or Berserker) and Lv 40 (two options per Lv 20 choice).
 

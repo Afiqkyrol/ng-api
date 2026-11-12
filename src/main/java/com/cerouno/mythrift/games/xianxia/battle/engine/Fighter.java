@@ -120,6 +120,7 @@ public final class Fighter {
     int realm;
     int maxHp;
     int maxQi;
+    int barrierMax;
     int physDef;
     int spellDef;
     int soulDef;
@@ -165,6 +166,7 @@ public final class Fighter {
     int intent;
     int souls;
     int shield;
+    int barrier;
     int shieldRounds;
     StatusType shieldBreak;
     int shieldBreakStacks;
@@ -206,6 +208,8 @@ public final class Fighter {
         f.realm = p.realm();
         f.maxHp = p.maxHp();
         f.maxQi = p.maxQi();
+        f.barrierMax = p.barrier();
+        f.barrier = p.barrier();
         f.physDef = p.physDef();
         f.spellDef = p.spellDef();
         f.soulDef = p.soulDef();
@@ -330,6 +334,11 @@ public final class Fighter {
 
     public int shield() {
         return shield;
+    }
+
+    /** Protective Qi left. */
+    public int barrier() {
+        return barrier;
     }
 
     public int qiLevel() {

@@ -138,14 +138,15 @@ class BattleEngineTest {
         assertEquals(9, p.stats().daoHeart(), "5 + 2 per major breakthrough (2)");
         assertEquals(3, p.qiRealm());
         assertEquals(0, p.bodyRealm());
-        assertEquals(400, p.maxHp(), "100 + 25 × 12, no Body Refining");
+        assertEquals(1200, p.maxHp(), "200 + 25 × 40, no Body Refining");
+        assertEquals(8085, p.barrier(), "Protective Qi: 165 Essence × 35 × Qi Refining's +40%");
         assertEquals(1225, p.maxQi(), "(50 + 165 × 5) × (1 + 30% per layer + 10% Golden Core)");
         assertEquals(50, p.physDef());
         assertEquals(152, p.spellDef(), "(25 × 1.5 + 165 × 0.5 + 25 × 0.5) × 1.15");
         assertEquals(59, p.soulDef(), "25 × 2 + Dao Heart 9");
         assertEquals(285, p.attack(AttackType.SWORD_QI), "(25 + 165) × 1.5");
         assertEquals(495, p.attack(AttackType.SPELL));
-        assertEquals(75, p.attack(AttackType.PHYSICAL));
+        assertEquals(63, p.attack(AttackType.PHYSICAL), "25 × 2.5");
         assertEquals(0.475, p.block(), 1e-9);
         assertEquals(8, p.ap(), "4 + realm 3 + 1 for Agility 20");
         assertEquals(2, p.summonCap());
@@ -179,7 +180,8 @@ class BattleEngineTest {
         Build body = build("Body", Element.EARTH, Map.of("body_refining", 60), Map.of(), Map.of(Stat.PHYSIQUE, 1), List.of());
         Profile p = ProfileCalculator.compute(body, CONTENT);
         assertEquals(215, p.stats().physique(), "5 + 210 free points");
-        assertEquals((int) Math.round((100 + 215 * 12) * 1.7), p.maxHp(), "+1% per layer and +10% Immortal Body");
+        assertEquals((int) Math.round((200 + 215 * 40) * 1.7), p.maxHp(), "+1% per layer and +10% Immortal Body");
+        assertEquals(0, p.barrier(), "no Protective Qi without Qi Refining");
         assertTrue(p.skills().stream().anyMatch(s -> s.id().equals("dharma_avatar")), "Dharma Body's root skill, no slot");
         assertEquals(0.70, p.block(), 1e-9, "capped");
     }
@@ -259,11 +261,12 @@ class BattleEngineTest {
         Battle.HitSpec fireball = new Battle.HitSpec("Fireball", 1.2, mage.attack(AttackType.SPELL), AttackType.SPELL,
                 Element.FIRE, false, false, false, false, false, 0, false, 0, 0, false, "fireball", 3, 30, 0, null);
         DamageCalculator.Breakdown b = DamageCalculator.compute(mage, dummy, fireball, 0, 1);
-        // Dummy spell def: 5 × 1.5 + 5 × 0.5 + 155 × (0.5 + 0.5 from Qi-Tempered Skin) = 165.
-        // raw 1.2 × 495; defense 1 − 165 / (165 + 100 × Qi level 30); Fire counters Metal ×1.3; Fire root ×1.2;
+        // Dummy: Physique 5 + 60 free + Iron Body 2 × 30 = 125, Divine Sense 5 + 30 = 35.
+        // Spell def: 35 × 1.5 + 5 × 0.5 + 125 × (0.5 + 0.5 from Qi-Tempered Skin) = 180.
+        // raw 1.2 × 495; defense 1 − 180 / (180 + 20 × Qi level 30); Fire counters Metal ×1.3; Fire root ×1.2;
         // Copper Skin: the dummy takes −10%.
-        assertEquals(165, dummy.spellDef());
-        double expected = 1.2 * 495 * (1 - 165.0 / 3165) * 1.3 * 1.2 * 0.9;
+        assertEquals(180, dummy.spellDef());
+        double expected = 1.2 * 495 * (1 - 180.0 / 780) * 1.3 * 1.2 * 0.9;
         assertEquals((int) Math.round(expected), b.total());
         assertEquals(1.3, b.element());
         assertEquals(1.2, b.root());

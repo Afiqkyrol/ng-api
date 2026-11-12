@@ -120,7 +120,7 @@ For every hit, in this order:
 
 ```
 1. Raw        = skill power × attack value            (Physical / Spell / Soul / Impact / Craft / Hybrid)
-2. Defense    × (1 − def ÷ (def + 100 × attacker's level in the skill's root))
+2. Defense    × (1 − def ÷ (def + 20 × attacker's level in the skill's root))
                 Physical, Sword Qi and Impact use physical def; Spell and Craft use spell def; Soul uses soul def
                 "Ignores X% defense" lowers def before this step
 3. Element    × 1.3 countering / 0.75 countered / 0.8 same element / 1.0 otherwise
@@ -130,7 +130,7 @@ For every hit, in this order:
                 Basic Strike uses the higher realm, hybrid skills the lower. Defender: their highest realm
 6. Crit       × 1.5 on a crit:  chance = 5% + attacker's Comprehension × 0.4%, max 40%
 7. Mitigation Guard (−50%), Block, damage-reduction skills (Iron Skin…), multiplied together
-8. Shields absorb what's left first, then HP
+8. Shields absorb what's left first, then Protective Qi (`02-stats.md`), then HP
 ```
 
 - Damage over time (Burn, Bleed) is worked out from the attack value of whoever applied it and skips every other step except shields.
@@ -225,7 +225,7 @@ The simulation's first job is to check builds land in these ranges.
 ./mvnw -q compile exec:java -Dexec.mainClass=com.cerouno.mythrift.games.xianxia.battle.sim.SimulationMain -Dexec.args="--runs 200"
 ```
 
-- Writes `target/xianxia-sim/report.md` and sample fight logs in `target/xianxia-sim/logs/`. 200 fights per matchup takes about 11 seconds.
+- Writes `target/xianxia-sim/report.md` and sample fight logs in `target/xianxia-sim/logs/`. 200 fights per matchup takes about 80 seconds.
 - Options: `--runs N`, `--seed N`, `--out DIR`.
 - Test content: player builds for realms 1, 3 and 6 in `src/main/resources/games/xianxia/sim/builds.json`; enemy builds and groups (wolf pack, bandits, an elite, a boss with a charged attack) in `sim/enemies.json`.
 - Both sides are played by `ScoringAi`, which values each action by expected damage plus a rough worth for statuses, buffs and summons, per AP. It's a baseline: a skill the report shows as unused or weak may only be one the AI misjudges.

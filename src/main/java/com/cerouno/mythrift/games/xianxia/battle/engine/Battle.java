@@ -111,6 +111,7 @@ public final class Battle {
     private static final double BASIC_QI = 0.05;
     private static final double GUARD_QI = 0.10;
     private static final int FLEE_AP = 3;
+    private static final double BARRIER_REGEN = 0.10;
 
     /** Summons attack the weakest enemy they can reach with every AP. */
     static final Controller SUMMON_AI = new Controller() {
@@ -235,6 +236,8 @@ public final class Battle {
         f.cooldowns.replaceAll((skill, turns) -> turns - 1);
         f.cooldowns.values().removeIf(turns -> turns <= 0);
         if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * f.qiRegen));
+        // Protective Qi regenerates 10% of its maximum per turn.
+        if (f.barrierMax > 0) f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
         if (f.regen > 0) heal(f, (int) Math.round(f.maxHp * f.regen));
 
         // Sword Lv 28 (Clear Sword Heart): once per fight, shake off control at the start of the turn, +1 Intent.
@@ -1094,6 +1097,12 @@ public final class Battle {
                 if (burst > 0 && attacker != null && attacker != t && attacker.active()) hit(t, attacker, counterSpec(t, burst, "Golden Bell burst"));
             }
         }
+        if (t.barrier > 0 && left > 0) {
+            int absorbed = Math.min(t.barrier, left);
+            t.barrier -= absorbed;
+            left -= absorbed;
+            if (t.barrier == 0) log("    " + t.name() + "'s protective Qi breaks");
+        }
         int before = t.hp;
         t.hp -= left;
         // Berserker Fork 2 A (Undying Rage): once per fight, a hit can't take you below 10%.
@@ -1472,6 +1481,7 @@ public final class Battle {
         if (f.souls > 0) sb.append(", ").append(f.souls).append(" Souls");
         if (f.combo > 0) sb.append(", ").append(f.combo).append(" Combo");
         if (f.shield > 0) sb.append(", ").append(f.shield).append(" shield");
+        if (f.barrier > 0) sb.append(", ").append(f.barrier).append(" protective Qi");
         return sb.toString();
     }
 

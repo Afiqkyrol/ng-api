@@ -14,6 +14,8 @@ final class DamageCalculator {
     static final double WEAKEN = -0.25;
     static final double MARK = 0.3;
     static final double GUARD = 0.5;
+    /** Defense removes def ÷ (def + this × the attacker's level) of a hit (05-combat.md). */
+    static final double DEFENSE_SCALE = Double.parseDouble(System.getProperty("xianxia.defenseScale", "20"));
 
     private DamageCalculator() {
     }
@@ -41,7 +43,7 @@ final class DamageCalculator {
         def *= t.modProduct(ModStat.DEFENSE);
         if (s.type().usesPhysicalDefense() && t.has(StatusType.ARMOR_BREAK)) def *= 0.7;
         def *= Math.max(0, 1 - s.ignoreDefense());
-        double defense = def <= 0 ? 1 : 1 - def / (def + 100.0 * Math.max(1, s.level()));
+        double defense = def <= 0 ? 1 : 1 - def / (def + DEFENSE_SCALE * Math.max(1, s.level()));
 
         double element = Element.multiplier(s.element(), t.element, t.undead);
         if (element == Element.COUNTERED) {

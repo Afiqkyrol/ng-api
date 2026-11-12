@@ -12,6 +12,7 @@ import java.util.Map;
  * armour, robe and focus bonuses are 0.
  *
  * @param realm          highest realm
+ * @param barrier        Protective Qi: the barrier a Qi cultivator starts with (0 without Qi Refining)
  * @param crit           crit chance before the 40% cap
  * @param controlResist  resistance to control from Divine Sense and Body Refining (before branch passives)
  * @param bleedResist    resistance to Bleed and Poison from Body Refining
@@ -27,7 +28,7 @@ import java.util.Map;
  * @param notSimulated   names of rewards this build has that the engine doesn't simulate yet
  */
 public record Profile(Build build, Stats stats, int qiRealm, int bodyRealm, int realm, int maxHp, int maxQi,
-                      int physDef, int spellDef, int soulDef, Map<AttackType, Integer> attack, double block, int ap,
+                      int barrier, int physDef, int spellDef, int soulDef, Map<AttackType, Integer> attack, double block, int ap,
                       int summonCap, double crit, double controlResist, double bleedResist, double qiRegen,
                       double regen, double healing, double qiCost, double qiDamage, double bodyDamage,
                       Map<String, Integer> levels, Map<String, Element> hybridElements, List<Passive> passives,

@@ -4,6 +4,23 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 11:30:00
+
+**Task:** Balance pass (option 4): Protective Qi for Qi cultivators, less Physique from Body branches, longer fights.
+
+**Changes:**
+*   `content/ProfileCalculator.java`: HP = 200 + Physique × 40 (was 100 + × 12); Protective Qi = Essence × 35 × Qi Refining's max-Qi bonus, only with Qi Refining 1+; Physical and Impact attack Physique × 2.5 (was × 3). Tuning constants can be overridden with `-Dxianxia.hpBase`, `-Dxianxia.hpPerPhysique`, `-Dxianxia.barrierPerEssence`, `-Dxianxia.defenseScale`.
+*   `engine/Fighter.java`, `engine/Battle.java`, `model/Profile.java`: the Protective Qi barrier (absorbs after shields, before HP; regains 10% of its maximum per turn).
+*   `engine/DamageCalculator.java`: defense removes def ÷ (def + 20 × level) (was 100 × level).
+*   `branches.json`: at most 2 Physique per level: Iron Body 2 Physique, 1 Divine Sense, 1 Dao Heart; Blood 2 Physique, 2 Agility; Saber, Shield and the Monster branch likewise.
+*   `BattleEngineTest.java`: expected numbers updated.
+*   `docs/games/xianxia/02-stats.md`, `05-combat.md`, `branches/iron-body.md`, `branches/blood-refining.md`: the new formulas and stat splits.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** xianxia tests pass (29). Full simulation, 200 fights per matchup (about 80 s): fights are inside the targets for normal and elite groups in realms 1–3; Qi and Body builds' duel averages are now close; remaining outliers are Ghost (6–10%), Iron Body (81–89% at realms 3 and 6, wins every group), Lightning (72–82%), and normal groups that most solo builds still can't beat.
+
+---
+
 ## 2026-11-13 10:00:00
 
 **Task:** Move the xianxia battle engine and simulation to the new design (stats v0.3, two cultivation bases, 30-reward branches, root tracks, resistance caps) and rerun the simulation.
