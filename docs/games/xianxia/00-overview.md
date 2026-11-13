@@ -96,6 +96,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `25-player-choices.md` | Stat focus, branch points, forks, loadout presets, the Prepare step, the reaction plan builder and templates, auto-battle, companion stances, long actions |
 | `26-pacing.md` | Cultivation cycles and calendar time per realm, revised lifespans, three sample players, real play time targets, progress gates, the yearly world tick |
 | `27-sect-missions.md` | Mission board and 10 mission types, duties and seclusion leave by rank, treasury prices, sect wars, the Green Reed and Jade Spring sects |
+| `28-first-hour.md` | The prologue, 3 first-life starts, the First Steps chain, origin openings, hints, Paths ahead, the first breakthrough |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions

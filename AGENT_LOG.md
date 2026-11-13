@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 11:30:00
+
+**Task:** Close the sect missions open questions with the suggested answers; design the first hour.
+
+**Changes:**
+*   `docs/games/xianxia/27-sect-missions.md`: decided: player Elders run a board later, unseen war events listed, same templates for clans, guild and temples.
+*   `docs/games/xianxia/28-first-hour.md`: the prologue, 3 fixed first-life starts, the 8-step First Steps chain with times, the first manual per start, 9 origin openings, hint chips and the codex, Paths ahead soft goals, the first breakthrough with an origin heart demon and the first Thread dream, playtest measures.
+*   `19-build-plan.md`, `00-overview.md`: updated.
+
+---
+
 ## 2026-11-14 11:00:00
 
 **Task:** Close the pacing open questions with the suggested answers; design sect missions and wars.

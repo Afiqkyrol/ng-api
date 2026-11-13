@@ -164,8 +164,8 @@ A middling righteous sect built around a spring on a spirit vein. Famous for its
 - Fellow disciples (`11-sects-and-factions.md`, Companions) can be asked along on a mission: one companion for an outer disciple, two from inner. They take a share of the reward (a third each).
 - **Companion stances** are in `25-player-choices.md` (they replace the Attack / Defend / Protect orders in `11-sects-and-factions.md`).
 
-## Open questions
+## Decided
 
-- Whether a player Elder runs their own mission board for their disciples (the master–disciple question in `11-sects-and-factions.md`).
-- Whether war events the player isn't in should be narrated in the seclusion summary or only listed.
-- Mission boards for clans, the guild (commissions) and temples: same templates, different names and rewards.
+- **A player Elder runs a mission board for their own disciples** (a later milestone, with the master–disciple rules in `11-sects-and-factions.md`): you post missions, NPC disciples take them, and their results are rolled at the tick.
+- **War events you weren't in are listed** in the seclusion summary; only the war's start and end get a narrated line.
+- **Clans, the guild and temples use the same templates** with their own names and rewards: guild commissions pay stones, temple tasks pay karma and standing, clan duties pay clan standing.
