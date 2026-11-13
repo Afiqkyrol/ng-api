@@ -7,6 +7,7 @@ The backend for Mythrift (https://mythrift.cerouno.dev): one Spring Boot app tha
 | Code | Game | Package | Docs |
 |---|---|---|---|
 | `ng` | Novel Game: isekai RPG (game mode) and AI story chat (story mode) | `com.cerouno.mythrift.games.ng` | [`games/ng/`](games/ng/00-overview.md), API: [`games/ng/api.md`](games/ng/api.md) |
+| `xianxia` | Xianxia cultivation game (in design; battle engine and simulation only) | `com.cerouno.mythrift.games.xianxia` | [`games/xianxia/`](games/xianxia/00-overview.md) |
 
 ## Code layout
 

@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 21:15:00
+
+**Task:** Write the xianxia overview doc (format, core loop, world, exploring, secret realms, goals).
+
+**Changes:**
+*   `docs/games/xianxia/00-overview.md`: new. Web game in Mythrift with game code `xianxia`; the rules engine decides and the AI only narrates; the action loop with days per action; a map of regions with danger tiers 1–6, nothing locked; exploring encounters; timed secret realms; no fixed ending, Ascension as a life's victory; an index of the design docs.
+*   `docs/README.md`: xianxia row in the Games table.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 20:45:00
 
 **Task:** Write the sects, factions and companions doc.
