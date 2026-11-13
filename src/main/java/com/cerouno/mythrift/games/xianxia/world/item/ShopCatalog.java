@@ -70,6 +70,10 @@ public final class ShopCatalog {
         }), items);
     }
 
+    public List<Shop> all() {
+        return List.copyOf(shops.values());
+    }
+
     public List<Shop> inRegion(String region) {
         return shops.values().stream().filter(s -> s.region().equals(region)).toList();
     }

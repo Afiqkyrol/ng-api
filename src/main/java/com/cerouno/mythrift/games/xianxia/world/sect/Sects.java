@@ -105,6 +105,10 @@ public final class Sects {
         }), items);
     }
 
+    public java.util.Collection<Sect> all() {
+        return java.util.Collections.unmodifiableCollection(sects.values());
+    }
+
     public Sect sect(String id) {
         return id == null ? null : sects.get(id);
     }

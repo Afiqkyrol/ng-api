@@ -1078,7 +1078,46 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.items.entrySet().stream().map(e -> itemView(e.getKey(), e.getValue())).toList(),
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
-                sectView(sheet, day), resistances(sheet));
+                sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet));
+    }
+
+    /** The stats before the injury's penalty, while injured; null when healthy (they'd equal the stats). */
+    private Map<Stat, Integer> baseStats(CharacterSheet sheet, int day) {
+        if (!sheet.injuredOn(day)) return null;
+        Stats base = Cultivation.stats(sheet, content, false);
+        Map<Stat, Integer> out = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) out.put(stat, base.get(stat));
+        return out;
+    }
+
+    /**
+     * Where a manual the character doesn't have yet can be had, anywhere on the map: shops (first volumes, for stones)
+     * and sect treasuries (volume 1 free to members). "Riverbend Market, Riverbend Town: Fist Arts, Sword".
+     */
+    private List<String> manualSources(CharacterSheet sheet) {
+        List<String> out = new ArrayList<>();
+        for (ShopCatalog.Shop shop : shops.all()) {
+            List<String> names = shops.stock(shop.id()).stream()
+                    .filter(o -> o.item().kind() == ItemCatalog.Kind.MANUAL)
+                    .filter(o -> sheet.manuals.getOrDefault(o.item().branch(), 0) < 1)
+                    .map(o -> PlainText.label(o.item().branch())).distinct().toList();
+            if (!names.isEmpty()) {
+                out.add(shop.name() + ", " + regionName(shop.region()) + ": " + String.join(", ", names));
+            }
+        }
+        for (Sects.Sect sect : sects.all()) {
+            List<String> names = sect.treasury().stream().filter(t -> t.manual() != null)
+                    .filter(t -> sheet.manuals.getOrDefault(t.manual(), 0) < 1)
+                    .map(t -> PlainText.label(t.manual())).distinct().toList();
+            if (names.isEmpty()) continue;
+            String who = sect.id().equals(sheet.sect) ? "yours, volume 1 free" : "members only";
+            out.add(sect.name() + " treasury, " + regionName(sect.region()) + " (" + who + "): " + String.join(", ", names));
+        }
+        return out;
+    }
+
+    private String regionName(String id) {
+        return regions.has(id) ? regions.region(id).name() : PlainText.label(id);
     }
 
     /** Status resistances in percent (02-stats.md, Resistances): Divine Sense and Body Refining, plus branch passives. */

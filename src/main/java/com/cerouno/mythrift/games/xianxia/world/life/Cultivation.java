@@ -387,10 +387,15 @@ public final class Cultivation {
 
     /** The six stats now: from levels and focus, plus bonus stats, lowered by an injury. */
     public static Stats stats(CharacterSheet sheet, Content content, int day) {
+        return stats(sheet, content, sheet.injuredOn(day));
+    }
+
+    /** The six stats, with or without the injury's penalty (the Character tab shows both while injured). */
+    public static Stats stats(CharacterSheet sheet, Content content, boolean injured) {
         Build build = new Build(sheet.name, sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst(),
                 sheet.levels, Map.of(), sheet.focus, List.of());
         Stats base = ProfileCalculator.compute(build, content).stats();
-        double factor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
+        double factor = injured && sheet.injury != null ? 1 - sheet.injury.statPenalty() : 1;
         Map<Stat, Integer> out = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) {
             int value = base.get(stat) + sheet.bonusStats.getOrDefault(stat, 0);
