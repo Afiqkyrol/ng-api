@@ -57,7 +57,7 @@ Every item has a **tier** and a **grade**.
 
 ## Soul-binding
 
-- **Blood-refining** binds a weapon, focus, armour, accessory or artifact to you: it takes 1 day and spirit stones (100 Low stones × tier).
+- **Blood-refining** binds a weapon, focus, armour, accessory or artifact to you: it takes 1 day and spirit stones (10 × a day of cultivation at the tier, `17-economy.md`).
 - A bound item **can't be lost on defeat or stolen** (`06-progression.md`, What defeat takes).
 - A bound item can be **raised one grade at a time**, up to Peak, by an Artifact Refining crafter (you or someone you pay) with materials of its tier. Its tier stays fixed, so you still replace it each realm.
 - Unbinding destroys nothing but takes 1 day; you can then sell or give the item away.
@@ -96,6 +96,8 @@ Every item has a **tier** and a **grade**.
 | Sect contribution | Higher-tier items, manuals and breakthrough items, bought with contribution points earned by sect missions |
 | Loot | Most tier 3+ gear: enemies drop items of their own tier |
 | Crafting | Pills, talismans, artifacts and flags (`10-crafting.md`) |
+
+Prices are in `17-economy.md`.
 
 ## Open questions
 

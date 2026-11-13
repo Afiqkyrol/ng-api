@@ -89,13 +89,12 @@ A bought or looted item doesn't count, so a crafter's combat power comes from wh
 
 ## Selling and commissions
 
-- Crafted goods can be sold in shops and at auctions.
+- Crafted goods can be sold in shops and at auctions (prices: `17-economy.md`).
 - **Commissions:** NPCs and sects ask for items (a Foundation Pill for a sect's disciple, a sword for a rival). They pay in stones, contribution or favours, and raise your standing.
 - A rich crafter can buy what they can't make; a poor one sells to fund their own cultivation.
 
 ## Open questions
 
-- Prices per tier and grade (the economy).
 - The basic recipe list per branch and tier.
 - Rare recipes with unique items (named pills, legendary artifacts).
 - Whether two crafters can work together on one item.

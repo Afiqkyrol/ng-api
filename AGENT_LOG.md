@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 23:55:00
+
+**Task:** Write the economy doc.
+
+**Changes:**
+*   `docs/games/xianxia/17-economy.md`: new. Prices anchored on a day of cultivation, D(L) = 2 × 1.2^(L − 1) Low stones (also the stones absorbed per day); item prices by tier's middle layer and grade multipliers; services (rent, binding, teleport, guards, healers); income per source; the stones-versus-cultivation trade-off.
+*   `docs/games/xianxia/09-items-and-equipment.md`, `12-world-map.md`, `15-npcs.md`: binding, teleport and guard costs now come from the economy doc.
+*   `docs/games/xianxia/10-crafting.md`, `00-overview.md`: links, index row, settled open question removed.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 23:30:00
 
 **Task:** Write the saves, data and API doc.

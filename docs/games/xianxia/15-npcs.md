@@ -69,7 +69,7 @@ What the narrator and events see:
 
 ## Companions
 
-- **Strength:** a companion is usually **1–3 layers below the player** (a sect sends peers and juniors); a hired guard's realm is set by the price (`09-items-and-equipment.md`, Money: about 10 × tier Low stones per day).
+- **Strength:** a companion is usually **1–3 layers below the player** (a sect sends peers and juniors); a hired guard's realm is set by the price (`17-economy.md`, Services).
 - Companions grow with the monthly tick, faster when you give them pills or manuals.
 - **Combat profile:** the same as any fighter, built by `ProfileCalculator` from their realms, branches and focus.
 

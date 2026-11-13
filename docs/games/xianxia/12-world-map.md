@@ -7,7 +7,7 @@ The first continent: its regions, roads, factions and how it changes. The core l
 - The world is a **graph of regions** joined by roads. Each road takes **1–5 days** (the time system, `07-death-and-reincarnation.md`).
 - **Each region has one danger tier** (1–6, the item tiers in `09-items-and-equipment.md`). Danger rises from the south coast toward the centre and the north.
 - **Nothing is locked:** any road can be taken at any realm.
-- **Teleport arrays** in a few cities link to each other: no travel time, 100 Low spirit stones × the higher region's tier.
+- **Teleport arrays** in a few cities link to each other: no travel time, for spirit stones (`17-economy.md`, Services).
 
 Layout by tier (the road table below is the exact map):
 

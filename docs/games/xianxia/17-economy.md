@@ -1,0 +1,80 @@
+# Economy: Draft v0.1
+
+Prices, income and where spirit stones go. Money and item sources are in `09-items-and-equipment.md`. All numbers are placeholders, to be checked with a progression simulation.
+
+## The anchor: a day of cultivation
+
+Everything is priced against **what a day of meditation is worth** at a layer:
+
+**D(L) = 2 × 1.2^(L − 1) Low spirit stones**
+
+| Layer | D(L) |
+|---|---|
+| 1 | 2 |
+| 10 | 10 |
+| 20 | 64 |
+| 30 | 400 |
+| 40 | 2,450 |
+| 50 | 15,200 (1.5 High) |
+| 60 | 94,000 (9.4 High) |
+
+- It grows 20% per layer, like the cost of a layer (`06-progression.md`), so prices keep up with the player.
+- **Absorbing spirit stones** while meditating (×2 speed) **uses D(L) Low stones per day**. A day of stones buys a day of cultivation.
+- An item's tier uses the **middle layer of its realm**, Lv 10 × tier − 5: tier 1 uses D(5) = 4, tier 2 D(15) = 26, tier 3 D(25) = 160, tier 4 D(35) = 985, tier 5 D(45) = 6,100, tier 6 D(55) = 37,700.
+
+## Prices
+
+Shop prices. **Selling** to a shop gets 40%, or 50% for items you crafted; **auctions** go for 100–150% (rare items more).
+
+| Item | Price |
+|---|---|
+| **Cultivation pill** | Its days of meditation × D(tier) × 1.5 (paying for speed) |
+| **Breakthrough item** | 20 × D(tier) |
+| **Healing, combat or purifying pill** | 2 × D(tier) |
+| **Talisman** | 1 × D(tier); escape talisman 50 × D(tier) |
+| **Formation flags (a set)** | 5 × D(tier) |
+| **Weapon, focus, armour** | 30 × D(tier) |
+| **Accessory** | 20 × D(tier) |
+| **Flying sword, combat artifact** | 40 × D(tier) |
+| **Manual volume** (shops: first volumes only) | 50 × D(tier) |
+| **Materials** | 0.5–3 × D(tier) each |
+
+**Grade multipliers:** Low ×0.5, Mid ×1, High ×2, Peak ×5.
+
+Example: a tier 2 High-grade sword costs 30 × 26 × 2 = 1,560 Low stones (about 16 Mid).
+
+## Services
+
+| Service | Price |
+|---|---|
+| **Cave rent** (a city cave, ×1.5) | 0.5 × D(L) per day |
+| **Spirit vein rent** (×2–3) | 2 × D(L) per day |
+| **Soul-binding** (`09-items-and-equipment.md`) | 10 × D(tier) |
+| **Raising a bound item one grade** (paid crafter) | Half its new grade's price, plus materials |
+| **Teleport array** (`12-world-map.md`) | 25 × D(tier) of the higher region |
+| **Hired guard** (`15-npcs.md`) | 1 × D(guard's layer) per day |
+| **Healer** (halves an injury's time) | 3 × D(L) per injury tier |
+
+Sect members get their sect's caves, healing and teleports free or for contribution (`11-sects-and-factions.md`).
+
+## Income
+
+| Source | Stones |
+|---|---|
+| **Fights** | Defeated cultivators drop 0.5 × D(their layer) each, beasts drop materials and cores instead; elites ×3, bosses ×10 |
+| **Missions** | Paid in contribution; some (escort, commissions) also in stones: 5–20 × D(tier) |
+| **Selling** | Loot, crafted goods (`10-crafting.md`), gathered materials |
+| **Treasure and ruins** | Stone caches: 10–50 × D(tier) |
+| **Elder's share** | An Elder gets a monthly share of the sect's income: 10 × D(L) |
+
+## The trade-off
+
+- Stones are money and cultivation at once, so **every purchase is days of cultivation not taken**. A tier 2 High sword is worth about 24 days of stone-boosted meditation at layer 15.
+- **Crafters** turn materials and time into stones (`10-crafting.md`); fighters turn risk into stones; sect members turn duty into contribution.
+- **Sinks** keep prices meaningful: absorbing stones, binding and raising gear, rent, teleports, guards, healers.
+
+## Open questions
+
+- A progression simulation to check that income keeps a normal player buying about one realm's gear set per realm.
+- Price differences between regions (cheaper herbs where they grow), and merchant standing discounts.
+- Whether auctions are simulated bids against NPCs or a fixed price range.

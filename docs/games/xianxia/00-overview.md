@@ -85,6 +85,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `14-secret-realms.md` | Entering, zones and nodes, trials, rival parties, the Sunken Palace |
 | `15-npcs.md` | Named and unnamed NPCs, generation, cards, off-screen growth, rivals, companions |
 | `16-save-and-data.md` | Saves, tables, fights by replay, content files, code layout, API outline |
+| `17-economy.md` | Prices, services, income, the stones-versus-cultivation trade-off |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions
