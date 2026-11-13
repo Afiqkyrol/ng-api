@@ -102,8 +102,9 @@ public final class Encounters {
     }
 
     /**
-     * Opens a fight: the enemies of an encounter table entry, sized to the player. A normal group sits below the player by
-     * its size; an elite group stands at the player's level with an alpha two layers above.
+     * Opens a fight: the enemies of an encounter table entry. In a region with a level range, each enemy's level is rolled
+     * from it (lower likelier, a small chance above), and an elite pack's alpha stands two above its top. A player below
+     * the range meets a smaller group, so a group stays about one peer's worth.
      */
     public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
                                  Bestiary bestiary, Content content, Rng rng, long seed, int day) {
@@ -111,14 +112,23 @@ public final class Encounters {
         int min = t.group().get(0);
         int max = t.group().get(1);
         int size = entry.elite() ? max : min + rng.nextInt(max - min + 1);
-        // A player below the template's range meets fewer of them, so the group stays about one peer's worth.
-        while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size) < t.minLevel()) size--;
-        return openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), content, rng, seed, day);
+        RegionCatalog.LevelRange range = region.levelRange();
+        // A player below the range meets fewer of them, so the group stays about one peer's worth.
+        int floor = range != null ? range.lo() : t.minLevel();
+        while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size) < floor) size--;
+        return openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, content, rng, seed, day);
     }
 
     /** Opens a fight with a set group: {@code size} of a template, sized to the player like any group (an event's fight). */
     public static OpenFight openGroup(CharacterSheet sheet, String regionId, Bestiary.Template t, int size, String nameOverride,
                                       boolean elite, Content content, Rng rng, long seed, int day) {
+        return openGroup(sheet, regionId, t, size, nameOverride, elite, null, content, rng, seed, day);
+    }
+
+    /** As above; with a level range, the enemies' levels come from it instead of from the player's. */
+    public static OpenFight openGroup(CharacterSheet sheet, String regionId, Bestiary.Template t, int size, String nameOverride,
+                                      boolean elite, RegionCatalog.LevelRange range, Content content, Rng rng, long seed,
+                                      int day) {
         int player = playerLevel(sheet);
         String name = nameOverride != null ? nameOverride : t.name();
         RegionCatalog.FightEntry entry = new RegionCatalog.FightEntry(t.id(), 1, elite, name);
@@ -131,7 +141,9 @@ public final class Encounters {
         for (int i = 0; i < size; i++) {
             int level;
             boolean alpha = entry.elite() && i == 0;
-            if (entry.elite()) {
+            if (range != null) {
+                level = alpha ? Math.min(Realms.MAX_LEVEL, range.hi() + 2) : range.roll(rng);
+            } else if (entry.elite()) {
                 level = player + (alpha ? 2 : rng.nextInt(2));
                 level = clamp(level, t.minLevel(), t.maxLevel() + 4);
             } else {

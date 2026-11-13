@@ -64,22 +64,27 @@ class EncountersTest {
     void groupsAreSetBelowThePlayerByTheirSize() {
         RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
         RegionCatalog.FightEntry wolves = new RegionCatalog.FightEntry("grey_wolf", 1, false, null);
-        OpenFight fight = Encounters.open(swordsman(9, 5), valley, wolves, BESTIARY, CONTENT, new Rng(3), 1, 0);
-        int size = fight.enemies.size();
-        for (OpenFight.Enemy e : fight.enemies) {
-            assertTrue(e.level() <= 9 - Encounters.groupOffset(size), "level " + e.level() + " in a group of " + size);
-            assertTrue(e.level() >= 1);
+        // Stonebrook's enemies come at 1-5, the lower likelier, a few 1-3 above.
+        int[] counts = new int[9];
+        for (int seed = 0; seed < 400; seed++) {
+            OpenFight fight = Encounters.open(swordsman(9, 5), valley, wolves, BESTIARY, CONTENT, new Rng(seed), 1, 0);
+            for (OpenFight.Enemy e : fight.enemies) {
+                assertTrue(e.level() >= 1 && e.level() <= 8, "level " + e.level());
+                counts[e.level()]++;
+            }
         }
-        // A player below the template's range meets a smaller group (grey wolves start at Lv 3).
+        assertTrue(counts[1] > counts[3] && counts[3] > counts[5], java.util.Arrays.toString(counts));
+        assertTrue(counts[6] + counts[7] + counts[8] > 0, "some come from above the range");
+        // A player below the range meets a smaller group.
         for (int seed = 0; seed < 20; seed++) {
-            OpenFight weak = Encounters.open(swordsman(4, 2), valley, wolves, BESTIARY, CONTENT, new Rng(seed), 1, 0);
-            assertEquals(1, weak.enemies.size(), "a Lv 4 player meets one wolf");
+            OpenFight weak = Encounters.open(swordsman(2, 0), valley, wolves, BESTIARY, CONTENT, new Rng(seed), 1, 0);
+            assertEquals(1, weak.enemies.size(), "a Lv 2 player meets one wolf");
         }
         RegionCatalog.FightEntry alpha = new RegionCatalog.FightEntry("grey_wolf", 1, true, null);
         OpenFight elite = Encounters.open(swordsman(9, 5), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
         assertEquals(4, elite.enemies.size());
         assertTrue(elite.enemies.getFirst().build().name().startsWith("Alpha"));
-        assertEquals(11, elite.enemies.getFirst().level());
+        assertEquals(7, elite.enemies.getFirst().level(), "the alpha stands two above the range");
     }
 
     @Test

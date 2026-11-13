@@ -1,8 +1,8 @@
 {
-  "_doc": "x and y place a region on the map (0-100 from the west and the north). Tier 1-2 regions of the Broken Sky Continent (docs/games/xianxia/12-world-map.md, 23-tier1-content.md). encounters: weights per result; fights: bestiary templates with weights (elite: a stronger group); gather: materials with weights. MEETING and STORY results are quiet days until events exist (milestone 5).",
+  "_doc": "levels: [lo, hi], the levels its enemies come at, lower likelier, 5% of them 1-3 above (12-world-map.md, Enemy levels). x and y place a region on the map (0-100 from the west and the north). Tier 1-2 regions of the Broken Sky Continent (docs/games/xianxia/12-world-map.md, 23-tier1-content.md). encounters: weights per result; fights: bestiary templates with weights (elite: a stronger group); gather: materials with weights. MEETING and STORY results are quiet days until events exist (milestone 5).",
   "regions": [
     {
-      "id": "stonebrook_valley", "x": 40, "y": 78, "name": "Stonebrook Valley", "tier": 1, "controller": null,
+      "id": "stonebrook_valley", "x": 40, "y": 78, "name": "Stonebrook Valley", "tier": 1, "levels": [1, 5], "controller": null,
       "line": "Mortal farmland in a river valley. No sect cares about it, which is why bandits do.",
       "encounters": { "FIGHT": 40, "GATHER": 25, "DISCOVERY": 10, "MEETING": 10, "STORY": 15 },
       "fights": [
@@ -16,7 +16,7 @@
       "gather": [ { "item": "spirit_grass", "weight": 50 }, { "item": "wolf_pelt", "weight": 25 }, { "item": "boar_tusk", "weight": 25 } ]
     },
     {
-      "id": "riverbend_town", "x": 65, "y": 78, "name": "Riverbend Town", "tier": 1, "controller": "green_reed_sect",
+      "id": "riverbend_town", "x": 65, "y": 78, "name": "Riverbend Town", "tier": 1, "levels": [2, 6], "controller": "green_reed_sect",
       "line": "A market town on the river, under the Green Reed Sect's small and tired protection.",
       "encounters": { "FIGHT": 15, "GATHER": 10, "DISCOVERY": 5, "MEETING": 35, "STORY": 35 },
       "fights": [
@@ -27,7 +27,7 @@
       "gather": [ { "item": "river_reed_root", "weight": 60 }, { "item": "river_jade", "weight": 40 } ]
     },
     {
-      "id": "misty_pine_hills", "x": 15, "y": 78, "name": "Misty Pine Hills", "tier": 1, "controller": "stillwater_temple",
+      "id": "misty_pine_hills", "x": 15, "y": 78, "name": "Misty Pine Hills", "tier": 1, "levels": [3, 8], "controller": "stillwater_temple",
       "line": "Pine slopes wrapped in mist, where the Stillwater Temple rings its bell at dawn and a weak spirit vein runs under the caves.",
       "encounters": { "FIGHT": 30, "GATHER": 30, "DISCOVERY": 15, "MEETING": 10, "STORY": 15 },
       "fights": [
@@ -39,7 +39,7 @@
       "gather": [ { "item": "pine_resin", "weight": 40 }, { "item": "mist_herb", "weight": 40 }, { "item": "monkey_fruit", "weight": 20 } ]
     },
     {
-      "id": "old_iron_mine", "x": 90, "y": 78, "name": "Old Iron Mine", "tier": 1, "controller": "blood_river_sect",
+      "id": "old_iron_mine", "x": 90, "y": 78, "name": "Old Iron Mine", "tier": 1, "levels": [5, 10], "controller": "blood_river_sect",
       "line": "A mine the Blood River Sect works with slaves. The deep tunnels below are worse than the guards above.",
       "encounters": { "FIGHT": 50, "GATHER": 25, "DISCOVERY": 10, "MEETING": 5, "STORY": 10 },
       "fights": [
@@ -52,7 +52,7 @@
       "gather": [ { "item": "iron_ore", "weight": 45 }, { "item": "spirit_stone_chips", "weight": 35 }, { "item": "bat_guano", "weight": 20 } ]
     },
     {
-      "id": "cloudrest_city", "x": 60, "y": 28, "name": "Cloudrest City", "tier": 2, "controller": "azure_cloud_sect",
+      "id": "cloudrest_city", "x": 60, "y": 28, "name": "Cloudrest City", "tier": 2, "levels": [8, 14], "controller": "azure_cloud_sect",
       "line": "A walled city of auction houses and clan estates, under the Azure Cloud Sect's mountain.",
       "encounters": { "FIGHT": 15, "GATHER": 0, "DISCOVERY": 5, "MEETING": 40, "STORY": 40 },
       "fights": [
@@ -63,7 +63,7 @@
       "gather": []
     },
     {
-      "id": "black_wind_forest", "x": 25, "y": 28, "name": "Black Wind Forest", "tier": 2, "controller": "bandits",
+      "id": "black_wind_forest", "x": 25, "y": 28, "name": "Black Wind Forest", "tier": 2, "levels": [11, 15], "controller": "bandits",
       "line": "Old forest where the wind never quite stops. Bandit forts hide in it, and worse things than bandits.",
       "encounters": { "FIGHT": 50, "GATHER": 25, "DISCOVERY": 10, "MEETING": 5, "STORY": 10 },
       "fights": [
@@ -77,7 +77,7 @@
       "gather": [ { "item": "spider_silk", "weight": 35 }, { "item": "cold_iron_ore", "weight": 25 }, { "item": "iron_boar_hide", "weight": 20 }, { "item": "spirit_grass", "weight": 20 } ]
     },
     {
-      "id": "jade_spring_valley", "x": 88, "y": 28, "name": "Jade Spring Valley", "tier": 2, "controller": "jade_spring_sect",
+      "id": "jade_spring_valley", "x": 88, "y": 28, "name": "Jade Spring Valley", "tier": 2, "levels": [13, 18], "controller": "jade_spring_sect",
       "line": "Terraced spirit gardens around a spring that still holds Qi. The Jade Spring Sect guards both.",
       "encounters": { "FIGHT": 30, "GATHER": 30, "DISCOVERY": 10, "MEETING": 15, "STORY": 15 },
       "fights": [

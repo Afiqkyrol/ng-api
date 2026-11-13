@@ -1,6 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
 
@@ -21,16 +23,63 @@ public final class RegionCatalog {
     }
 
     /**
+     * The levels of the enemies a region's encounters bring (12-world-map.md, Enemy levels): {@code lo} to {@code hi}, the
+     * lower the likelier (weights hi − level + 1), and a small chance of one above the range.
+     */
+    public record LevelRange(int lo, int hi) {
+        /** The chance an enemy comes from above the range, by 1 to 3 levels (weights 3, 2, 1). */
+        public static final double ABOVE_CHANCE = 0.05;
+
+        public LevelRange {
+            if (lo < 1 || hi < lo || hi > Realms.MAX_LEVEL) throw new IllegalArgumentException("Bad level range " + lo + "-" + hi);
+        }
+
+        public int roll(Rng rng) {
+            if (rng.chance(ABOVE_CHANCE)) {
+                int r = rng.nextInt(6);
+                return Math.min(Realms.MAX_LEVEL, hi + (r < 3 ? 1 : r < 5 ? 2 : 3));
+            }
+            int n = hi - lo + 1;
+            int r = rng.nextInt(n * (n + 1) / 2);
+            for (int level = lo; level <= hi; level++) {
+                int weight = hi - level + 1;
+                if (r < weight) return level;
+                r -= weight;
+            }
+            return hi;
+        }
+
+        /** "Qi Condensation 1–5", or "Qi Condensation 8 – Foundation Establishment 4" across a breakthrough. */
+        public String label() {
+            int loRealm = Realms.realm(lo);
+            int hiRealm = Realms.realm(hi);
+            int loLayer = (lo - 1) % 10 + 1;
+            int hiLayer = (hi - 1) % 10 + 1;
+            if (loRealm == hiRealm) return Realms.qiName(loRealm) + " " + loLayer + "–" + hiLayer;
+            return Realms.qiName(loRealm) + " " + loLayer + " – " + Realms.qiName(hiRealm) + " " + hiLayer;
+        }
+    }
+
+    /**
      * @param encounters weights per {@link Encounters.Result}
      * @param x          where it sits on the map, 0–100 from the west (null: placed by tier)
      * @param y          0–100 from the north
+     * @param levels     [lo, hi]: the levels its enemies come at (null: set against the player, the old rule)
      */
     public record Region(String id, String name, int tier, String controller, String line, Map<String, Integer> encounters,
-                         List<FightEntry> fights, List<GatherEntry> gather, Integer x, Integer y) {
+                         List<FightEntry> fights, List<GatherEntry> gather, Integer x, Integer y, List<Integer> levels) {
         public Region {
             encounters = encounters == null ? Map.of() : Map.copyOf(encounters);
             fights = fights == null ? List.of() : List.copyOf(fights);
             gather = gather == null ? List.of() : List.copyOf(gather);
+            if (levels != null && levels.size() != 2) throw new IllegalArgumentException(id + ": levels is [lo, hi]");
+            levels = levels == null ? null : List.copyOf(levels);
+            if (levels != null) new LevelRange(levels.get(0), levels.get(1));
+        }
+
+        /** Its enemy levels, or null when it has none set. */
+        public LevelRange levelRange() {
+            return levels == null ? null : new LevelRange(levels.get(0), levels.get(1));
         }
     }
 
