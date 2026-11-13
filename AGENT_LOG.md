@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 23:30:00
+
+**Task:** Write the saves, data and API doc.
+
+**Changes:**
+*   `docs/games/xianxia/16-save-and-data.md`: new. One save per world, autosave per action, no undo, 3 worlds per user; what is stored as rows and as JSON; draft tables (`dt_xx_world`, `dt_xx_life`, `dt_xx_npc`, `dt_xx_npc_fact`, `dt_xx_fight`, `dt_xx_scene`, `dt_xx_ai_usage`); fights restored by seed and action replay; content files; the `world/` code layout; the API outline.
+*   `docs/games/xianxia/00-overview.md`: index row, settled open question removed.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 23:05:00
 
 **Task:** Write the NPCs doc.
