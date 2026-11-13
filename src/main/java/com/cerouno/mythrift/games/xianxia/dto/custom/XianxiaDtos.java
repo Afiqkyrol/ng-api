@@ -165,7 +165,7 @@ public final class XianxiaDtos {
                                 Map<String, Integer> branches, Map<String, Integer> manuals, String injury,
                                 Integer injuryUntil, int impurities, long stones, Map<String, Integer> items,
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
-                                SectView sectView) {
+                                SectView sectView, Map<String, Integer> resist) {
     }
 
     /**

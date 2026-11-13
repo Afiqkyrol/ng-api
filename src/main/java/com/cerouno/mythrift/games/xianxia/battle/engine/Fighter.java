@@ -565,6 +565,11 @@ public final class Fighter {
         return Math.min(RESIST_CAP, base + branch);
     }
 
+    /** Resistance to a status in whole percent, as it stands outside a fight (no Wet, no Sword Intent held). */
+    public int resistPercent(StatusType type) {
+        return (int) Math.round(resist(type) * 100);
+    }
+
     /** Resistance to losing AP from any source (Immovable). */
     double apLossResist() {
         return Math.min(RESIST_CAP, passiveSum(Passive.Kind.RESIST, p -> "ap_loss".equals(p.special())));

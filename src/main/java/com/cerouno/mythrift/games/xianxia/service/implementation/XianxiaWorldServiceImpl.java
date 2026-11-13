@@ -6,7 +6,9 @@ import com.cerouno.mythrift.core.repository.DtUserRepository;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
 import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
+import com.cerouno.mythrift.games.xianxia.battle.content.StatusType;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Action;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
@@ -1068,7 +1070,19 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.items.entrySet().stream().map(e -> itemView(e.getKey(), e.getValue())).toList(),
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
-                sectView(sheet, day));
+                sectView(sheet, day), resistances(sheet));
+    }
+
+    /** Status resistances in percent (02-stats.md, Resistances): Divine Sense and Body Refining, plus branch passives. */
+    private Map<String, Integer> resistances(CharacterSheet sheet) {
+        Fighter me = Fighter.of(ProfileCalculator.compute(Encounters.playerBuild(sheet, content), content), sheet.name,
+                Fighter.Side.PLAYER);
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (StatusType type : List.of(StatusType.BURN, StatusType.BLEED, StatusType.PARALYZE, StatusType.STUN,
+                StatusType.KNOCKDOWN, StatusType.SEALED, StatusType.SLOW)) {
+            out.put(type.name(), me.resistPercent(type));
+        }
+        return out;
     }
 
     private RootView rootView(CharacterSheet sheet, String root, Stats stats) {
