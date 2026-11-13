@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 07:00:00
+
+**Task:** Design the setting and tone doc (tone modelled on Renegade Immortal, with original names and lore).
+
+**Changes:**
+*   `docs/games/xianxia/20-setting-and-tone.md`: the Broken Sky Continent, a history timeline (the Sky War, the Decline, the Last Ascension), how cultivation is seen, 7 tone pillars, the Wheel of Samsara and the Unbroken Thread (why the player remembers), social rules, narrator voice with sample passages, name patterns and a glossary.
+*   `docs/games/xianxia/00-overview.md`: doc index.
+
+---
+
 ## 2026-11-14 06:00:00
 
 **Task:** Engine work: put Water and Wood into the battle engine and simulation.

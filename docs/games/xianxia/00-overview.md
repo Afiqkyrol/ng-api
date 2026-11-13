@@ -88,6 +88,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `17-economy.md` | Prices, services, income, the stones-versus-cultivation trade-off |
 | `18-ui-screens.md` | Every screen, what it shows and does, UI rules |
 | `19-build-plan.md` | Milestones from the battle engine to the full first continent; content still to write |
+| `20-setting-and-tone.md` | Lore, history, the Wheel of Samsara, tone pillars, narrator voice, names, glossary |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions
