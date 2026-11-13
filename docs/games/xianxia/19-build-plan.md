@@ -39,7 +39,7 @@ These run alongside the milestones; each branch file follows the pattern in `01-
 | Hybrid files (the Element Weapon template, 7 element pairs, 16 others) | 24 | By milestone 10; Spirit Sword and Blood Sword are already in the engine |
 | Events | Tier 1 written (`23-tier1-content.md`, 49 templates); about 6 per region for tiers 2–6 | Milestones 5 and 10 |
 | Enemy templates | Tiers 1–2 written (`22-bestiary.md`); tiers 3–6 with their content packs | Milestones 5 and 10 |
-| Recipes, items, names, traits | Lists | Milestones 5, 6 and 9 |
+| Recipes, items, names, traits | Tiers 1–2 items and recipes written (`24-item-catalog.md`); names and traits still to write | Milestones 5, 6 and 9 |
 
 ## Rules while building
 

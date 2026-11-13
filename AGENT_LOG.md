@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 09:30:00
+
+**Task:** Close the content pack open questions with the suggested answers; write the tier 1–2 item catalog.
+
+**Changes:**
+*   `docs/games/xianxia/24-item-catalog.md`: tier material words, 13 weapon and focus bases, 3 armour bases, 5 accessory bases and carry limits, cultivation pills, breakthrough items for every realm on both roots, healing and combat pills, talismans, formation flags, 20 materials, origin items, shop stock per location, basic recipes for the 4 crafting branches, 5 named items, the content pack placeholder mapping.
+*   `23-tier1-content.md`: decided list (Lan Kingdom stays background).
+*   `11-sects-and-factions.md`: 3 manual pages make a volume.
+*   `00-overview.md`, `19-build-plan.md`: updated.
+
+---
+
 ## 2026-11-14 09:00:00
 
 **Task:** Close the bestiary open questions with the suggested answers; write the tier 1 content pack.

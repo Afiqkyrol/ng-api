@@ -231,8 +231,8 @@ The tier 1 events seed the main story without explaining it (`20-setting-and-ton
 | `lore.last_ascension`, `lore.shen_hint` | `t1.storyteller` | Shen Wuya's walk into the Rift; maybe he's still walking |
 | `rb.fisherman.liked` | `rb.old_fisherman` | An old monster who has noticed you, for reasons he won't say |
 
-## Open questions
+## Decided
 
-- Item names in outcomes (Spirit Grass, bows, pills) wait on the item catalog.
-- Whether the Lan Kingdom's tax men become a recurring faction (`20-setting-and-tone.md` left the kingdom as background).
-- Event weights are guesses; the first playtest sets them.
+- **Item names** are now in `24-item-catalog.md` (Placeholder names in the content pack).
+- **The Lan Kingdom stays background.** Its tax men are a reskinned Petty Bandit ("Tax Enforcer") and appear in 1–2 events per tier 1 region at most; no standing, no court. The kingdom can get a content pack later if the story needs it.
+- **Event weights** stay guesses until the first playtest.

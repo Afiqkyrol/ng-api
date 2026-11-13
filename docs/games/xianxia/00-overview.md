@@ -92,6 +92,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `21-ai-discovery.md` | AI-made places and events; the infinite frontier; living generated sects; engine skeleton, AI card |
 | `22-bestiary.md` | Enemy kinds, beast orders, the template format, beast skills, the tier 1–2 roster, elites, the first bosses, drops |
 | `23-tier1-content.md` | Tier 1 locations, encounter tables, 49 events, the Red Ore chain, the lore drip |
+| `24-item-catalog.md` | Tier 1–2 gear, accessories, pills, every realm's breakthrough items, materials, origin items, shop stock, basic recipes, named items |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions

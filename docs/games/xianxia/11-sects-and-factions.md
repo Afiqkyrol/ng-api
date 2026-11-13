@@ -73,6 +73,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 - **You need a manual to start a branch.** After that, the branch rises with branch points as usual (`01-paths-and-branches.md`).
 - A manual teaches one branch. Reaching a new realm in that branch needs **the next volume** (one volume per realm, 6 in all). This keeps sects and finds important for the whole run.
+- **Manual pages:** events and loot can give single pages. **3 pages of the same volume make the volume** (`24-item-catalog.md`).
 - **Where manuals come from:**
 
 | Source | What |
