@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 11:00:00
+
+**Task:** Close the pacing open questions with the suggested answers; design sect missions and wars.
+
+**Changes:**
+*   `docs/games/xianxia/26-pacing.md`: decided: yearly world tick, per 10 years in long seclusion; realm 1 stays 45–60 minutes; progression simulation planned.
+*   `docs/games/xianxia/27-sect-missions.md`: the mission board, 10 mission types with deadlines and rewards, duty periods and seclusion leave per rank, treasury prices in contribution, sect wars (causes, war events, war score, results), the Green Reed and Jade Spring sects with people, boards and treasuries.
+*   `11-sects-and-factions.md`: companion stances, mission quotas, decided list.
+*   `19-build-plan.md`, `00-overview.md`: updated.
+
+---
+
 ## 2026-11-14 10:30:00
 
 **Task:** Close the player choices open questions with the suggested answers; design pacing.

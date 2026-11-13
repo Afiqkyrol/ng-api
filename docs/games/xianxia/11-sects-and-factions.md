@@ -65,7 +65,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 | Asks | Rule |
 |---|---|
-| **Missions** | A few a year (placeholder: 4 for outer disciples, 2 for core disciples). Missing them costs contribution and standing |
+| **Missions** | A quota per duty period by rank, with seclusion leave (`27-sect-missions.md`). Missing them costs contribution and standing |
 | **Sect wars** | When the sect is at war, members fight for it |
 | **Loyalty** | No techniques from a rival sect. Learning one secretly is betrayal if found out |
 
@@ -107,7 +107,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 - **Up to 2 companions** fight beside you.
 - **Who:** fellow disciples, friends, hired guards (for stones), and beasts (Beast Taming).
-- **Control:** the AI plays them. You give each one an order: **Attack**, **Defend** (guards itself, uses shields and heals), or **Protect** (stays near you and takes hits for you). The order can change on your turn for free.
+- **Control:** the AI plays them. You give each one a stance: Follow my target, Protect me, Support or Free (`25-player-choices.md`, Companion orders). The stance can change on your turn for free.
 - **Strength:** usually 1–3 layers below you (`15-npcs.md`).
 - **Growth:** they get stronger slowly over time, by their own cultivation. Some need you to supply pills or manuals.
 - **Injuries:** a companion at 0 HP gets an injury (`06-progression.md`). In a death fight, a companion can die.
@@ -118,9 +118,11 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 - **Boss fights are made for you and 2 companions.** Fighting a boss alone is a hard challenge, not the normal way.
 - This settles backlog item 4 (`05-combat.md`, Balance backlog): the simulation should test bosses against a player with companions.
 
+## Decided
+
+- Sect wars, mission types, duties, the treasury and the first two sects are in `27-sect-missions.md`.
+
 ## Open questions
 
-- Sect wars: how they start, how long they last, what winning gives.
-- Mission types and their rewards in detail.
 - Marriage and dual cultivation partners.
 - Master–disciple relations for the player as an Elder.

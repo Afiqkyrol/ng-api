@@ -123,8 +123,8 @@ A life now spans centuries, so the world has to change during it, not only betwe
 - `17-economy.md`: D(L) is the worth of a cycle (no change to the numbers).
 - The prototype (`cultivation-path.html`): meditation advances the calendar by the realm's days per cycle.
 
-## Open questions
+## Decided
 
-- Whether the yearly world tick is cheap enough for a 2,500-year life (2,500 ticks, mostly NPC rolls); a cheaper option is ticking per 10 years in seclusion.
-- Whether 45–60 minutes for realm 1 is too slow for a first session, or right.
-- A progression simulation that plays the three players above and checks the ages.
+- **The world ticks yearly while you're active, and per 10 years during long seclusion** (over 10 years): one batched roll per NPC and sect covers the decade. A 2,500-year life is then at most a few hundred ticks.
+- **45–60 minutes for realm 1 stays**, provided the first hour (tutorial, first fight, first breakthrough) is written to hook the player early.
+- **A progression simulation** that plays the three sample players is added to the build plan (`19-build-plan.md`), next to the battle simulation.
