@@ -98,4 +98,3 @@ A bought or looted item doesn't count, so a crafter's combat power comes from wh
 - The basic recipe list per branch and tier.
 - Rare recipes with unique items (named pills, legendary artifacts).
 - Whether two crafters can work together on one item.
-- Puppets: their stats and how they fight (with the Artifact Refining branch file).

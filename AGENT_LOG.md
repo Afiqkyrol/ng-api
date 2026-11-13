@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 03:50:00
+
+**Task:** Branch content: write the Talisman, Formation, Alchemy and Artifact Refining branch files.
+
+**Changes:**
+*   `docs/games/xianxia/branches/talisman.md`, `formation.md`, `alchemy.md`, `artifact-refining.md`: new, every level to Lv 60 with both forks and Fork 2 (talisman uses per fight, arrays, combat pills, puppets).
+*   `docs/games/xianxia/04-skills.md`: branch table rows.
+*   `docs/games/xianxia/10-crafting.md`: puppet question settled by the Artifact Refining file.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-14 03:10:00
 
 **Task:** Branch content: write the Hidden Weapons, Shield, Bloodline and Staff branch files (all 11 Body branches now written).

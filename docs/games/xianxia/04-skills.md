@@ -113,6 +113,10 @@ Each branch's skills, with their AP, cost, cooldown and level, are in its own fi
 | Shield | `branches/shield.md` | Impact | Cover, Taunt, bashes |
 | Bloodline | `branches/bloodline.md` | Impact | Forms; Dragon Breath in the root element |
 | Staff | `branches/staff.md` | Physical | Knockdowns, ripostes |
+| Talisman | `branches/talisman.md` | Spell | Talismans with uses per fight, Seals |
+| Formation | `branches/formation.md` | Craft | Killing and guarding arrays |
+| Alchemy | `branches/alchemy.md` | Craft | Pills in combat, Poison |
+| Artifact Refining | `branches/artifact-refining.md` | Craft | Puppets, flying artifacts |
 
 **Reaction in this set:** a Lightning hit on a Burning target causes **Overload**: 50% Spell to all enemies, and the target loses its Burn stacks.
 
