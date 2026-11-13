@@ -149,10 +149,11 @@ class ItemsTest {
 
     @Test
     void gearAddsAboutTwelvePercentAtHighGradeAndNeedsTheRealm() {
-        Build typical = new Build("t", null, Map.of(Realms.QI, 5), Map.of(), Map.of(), List.of());
+        // A Qi Refiner focused on Essence at the tier's middle layer: what the reference is measured on.
+        Build typical = new Build("t", null, Map.of(Realms.QI, 5), Map.of(), Map.of(com.cerouno.mythrift.games.xianxia.battle.model.Stat.ESSENCE, 1), List.of());
         int spell = ProfileCalculator.compute(typical, CONTENT).attack(AttackType.SPELL);
         int orb = ITEMS.gear(Map.of(Items.WEAPON, "river_jade_orb@HIGH")).attack().get(AttackType.SPELL);
-        assertTrue(orb > spell * 0.06 && orb < spell * 0.25, orb + " on " + spell);
+        assertTrue(orb > spell * 0.08 && orb < spell * 0.2, "about 12%: " + orb + " on " + spell);
         assertEquals(Math.round(orb * 0.6 / 1.0), ITEMS.gear(Map.of(Items.WEAPON, "river_jade_orb@LOW")).attack().get(AttackType.SPELL), 1);
         Items.GearBonus plate = ITEMS.gear(Map.of(Items.ARMOUR, "green_steel_plate@HIGH"));
         assertTrue(plate.physDef() > plate.spellDef());

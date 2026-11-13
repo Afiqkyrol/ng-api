@@ -20,7 +20,7 @@
     },
     {
       "id": "ro.rebellion", "followUp": true,
-      "roles": { "leader": { "key": "rebel_leader", "name": "Old Kang", "kind": "mortal", "gender": "male" } },
+      "roles": { "leader": { "key": "rebel_leader", "name": "Old Kang", "kind": "mortal", "gender": "male", "level": 0, "age": 51 } },
       "summary": "{leader}, who leads the slaves, finds you at the edge of the mine. \"We rise on the new moon. Will you strike the hall when we do?\"",
       "choices": [
         { "id": "agree", "label": "Agree", "success": { "text": "On the new moon the camp erupts.", "days": 5, "facts": { "leader": "friend" }, "next": "ro.hall" } },
@@ -32,7 +32,7 @@
     },
     {
       "id": "ro.hall", "followUp": true,
-      "roles": { "gao": { "key": "overseer_gao", "name": "Overseer Gao", "kind": "demonic", "gender": "male" } },
+      "roles": { "gao": { "key": "overseer_gao", "name": "Overseer Gao", "kind": "demonic", "gender": "male", "level": 19, "age": 66 } },
       "summary": "The rebellion starts. {gao} comes out of his hall, smiling.",
       "choices": [
         { "id": "fight", "label": "Fight him", "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Overseer Gao", "elite": true, "death": true,

@@ -106,7 +106,8 @@ public final class XianxiaDtos {
     public record MapView(List<MapRegion> regions, List<MapRoad> roads) {
     }
 
-    public record MapRegion(String id, String name, int tier, String controller, String line) {
+    /** @param x where it sits on the map, 0–100 from the west; @param y 0–100 from the north */
+    public record MapRegion(String id, String name, int tier, String controller, String line, Integer x, Integer y) {
     }
 
     public record MapRoad(String from, String to, int days) {
@@ -138,8 +139,10 @@ public final class XianxiaDtos {
      * @param text       the narration when there is one, else the plain text
      * @param narratable the narrator writes this kind of scene (an event's outcome, a breakthrough, a death, an elite fight)
      * @param narrated   the narration has been written
+     * @param plain      the engine's plain line, always (shown under a narration, so the numbers stay visible)
      */
-    public record SceneView(Long id, int day, String date, String kind, String text, boolean narratable, boolean narrated) {
+    public record SceneView(Long id, int day, String date, String kind, String text, boolean narratable, boolean narrated,
+                            String plain) {
     }
 
     /** What the narrator has cost this world: calls, tokens, dollars, and per scene and per year of play. */

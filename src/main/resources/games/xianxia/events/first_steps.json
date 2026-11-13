@@ -22,7 +22,7 @@
     },
     {
       "id": "fs.manual.sect_way", "followUp": true, "conditions": { "flags": ["first_steps.sect_way"] },
-      "roles": { "mo": { "key": "elder_mo_tie", "name": "Elder Mo Tie", "kind": "cultivator", "gender": "male" } },
+      "roles": { "mo": { "key": "elder_mo_tie", "name": "Elder Mo Tie", "kind": "cultivator", "gender": "male", "level": 16, "age": 85 } },
       "summary": "{mo} of the Green Reed Sect drops two manuals on the table in front of the new outer disciples. \"Pick one. Don't waste my time.\"",
       "choices": [
         { "id": "wood", "label": "Wood (Qi Refining, uses your Wood root)",
@@ -35,7 +35,7 @@
     },
     {
       "id": "fs.manual.hunters_eye", "followUp": true, "conditions": { "flags": ["first_steps.hunters_eye"] },
-      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male" } },
+      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male", "level": 0, "age": 52 } },
       "summary": "{bai} gives you his old notes on fighting, and a stranger's manual he found on a corpse in the hills. \"One's for hitting things. The other's for being hit.\"",
       "choices": [
         { "id": "fist", "label": "Fist Arts",
@@ -48,7 +48,7 @@
     },
     {
       "id": "fs.first_fight", "followUp": true,
-      "summary": "A lone grey wolf, thin from a hard winter, watches you from the edge of the trees. It won't let you pass.",
+      "summary": "A lone grey wolf, thin from a hard winter, has been following you since morning. Now it stands in your way and won't let you pass.",
       "choices": [
         { "id": "fight", "label": "Face it",
           "success": { "fight": { "template": "grey_wolf", "count": 1,

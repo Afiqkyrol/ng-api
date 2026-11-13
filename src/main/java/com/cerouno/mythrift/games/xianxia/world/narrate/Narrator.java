@@ -125,7 +125,7 @@ public final class Narrator {
                 } else if (startsFight) {
                     p.append("WHAT THE PLAYER CHOSE (exact):\n").append(result).append("\n\n");
                     p.append("This choice starts a fight that hasn't been fought yet. Write up to the moment it begins and stop: ")
-                            .append("no blows landed, no winner.");
+                            .append("no blows landed, no winner. Past tense: \"The wolf crouched\", not \"The wolf crouches\".");
                 } else {
                     p.append("WHAT THE PLAYER CHOSE AND WHAT CAME OF IT (exact):\n").append(result).append("\n\n");
                     p.append("Write the scene of this choice and its outcome.");

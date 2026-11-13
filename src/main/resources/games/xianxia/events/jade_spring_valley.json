@@ -4,7 +4,7 @@
     {
       "id": "js.trial", "regions": ["jade_spring_valley"], "repeatable": true, "cooldown": 360, "weight": 20,
       "conditions": { "sect": "none" },
-      "roles": { "gu": { "key": "elder_gu_lan", "name": "Elder Gu Lan", "kind": "cultivator", "gender": "female" } },
+      "roles": { "gu": { "key": "elder_gu_lan", "name": "Elder Gu Lan", "kind": "cultivator", "gender": "female", "level": 27, "age": 140 } },
       "summary": "The Jade Spring Sect holds its entrance trial by the spring. {gu}, the head alchemist, sets a bowl of murky water before each hopeful. \"Tell me what is in it.\"",
       "choices": [
         { "id": "read", "label": "Read the water with your senses", "requires": { "rootGradeMin": "HUMAN" }, "check": { "stat": "DIVINE_SENSE", "target": 0.20 },

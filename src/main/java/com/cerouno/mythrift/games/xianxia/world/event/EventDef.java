@@ -69,9 +69,11 @@ public record EventDef(String id, List<String> regions, List<Integer> tiers, Con
      * @param key   a fixed named NPC (e.g. {@code hunter_bai}): the same person every time; null: someone new
      * @param name  the fixed NPC's name, or a title for a new one ("the dock master"); null: a generated name
      * @param kind  mortal, cultivator, monk, merchant, demonic, disciple
+     * @param level a fixed NPC's root level when first met (null: rolled by kind)
+     * @param age   a fixed NPC's age when first met (null: rolled by kind)
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Role(String key, String name, String kind, String gender) {
+    public record Role(String key, String name, String kind, String gender, Integer level, Integer age) {
     }
 
     /**

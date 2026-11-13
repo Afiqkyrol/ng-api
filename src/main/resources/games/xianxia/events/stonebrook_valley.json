@@ -20,7 +20,7 @@
     },
     {
       "id": "sb.hunters_test", "regions": ["stonebrook_valley"],
-      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male" } },
+      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male", "level": 0, "age": 52 } },
       "summary": "{bai} looks you over from the lodge porch. \"Bring me a boar tusk you took yourself, and I'll show you the old trails.\"",
       "choices": [
         { "id": "tusk", "label": "Hand him a boar tusk", "requires": { "items": ["boar_tusk"] },
@@ -34,7 +34,7 @@
     },
     {
       "id": "sb.hunters_test.again", "followUp": true,
-      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male" } },
+      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male", "level": 0, "age": 52 } },
       "summary": "{bai} waves you over as you pass the lodge. \"Well? Got that tusk?\"",
       "choices": [
         { "id": "tusk", "label": "Hand him a boar tusk", "requires": { "items": ["boar_tusk"] },
@@ -121,7 +121,7 @@
     {
       "id": "sb.bandit_fort", "regions": ["stonebrook_valley"], "weight": 14,
       "conditions": { "notFlags": ["world:sb.fort_fallen"], "any": [ { "flags": ["sb.fort_found"] }, { "countMin": { "sb.bandits": 2 } } ] },
-      "roles": { "hu": { "key": "bandit_chief_hu", "name": "Bandit Chief Hu \"Iron Jaw\"", "kind": "cultivator", "gender": "male" } },
+      "roles": { "hu": { "key": "bandit_chief_hu", "name": "Bandit Chief Hu \"Iron Jaw\"", "kind": "cultivator", "gender": "male", "level": 13, "age": 41 } },
       "summary": "The bandits' fort sits on a hill above the valley, behind a rotting palisade. Somewhere inside, {hu} is laughing.",
       "choices": [
         { "id": "attack", "label": "Attack",

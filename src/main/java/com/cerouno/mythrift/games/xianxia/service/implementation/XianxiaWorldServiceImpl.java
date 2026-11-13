@@ -379,7 +379,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     @Override
     public MapView map() {
         return new MapView(
-                regions.regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line())).toList(),
+                regions.regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line(), r.x(), r.y())).toList(),
                 regions.roads().stream().map(r -> new MapRoad(r.from(), r.to(), r.days())).toList());
     }
 
@@ -897,7 +897,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private SceneView sceneView(DtXxScene scene) {
         boolean narrated = scene.getNarration() != null;
         return new SceneView(scene.getId(), scene.getDay(), PlainText.date(scene.getDay()), scene.getKind(),
-                narrated ? scene.getNarration() : scene.getText(), narratable(scene), narrated);
+                narrated ? scene.getNarration() : scene.getText(), narratable(scene), narrated, scene.getText());
     }
 
     private static boolean narratable(DtXxScene scene) {

@@ -36,7 +36,7 @@
     },
     {
       "id": "open.outer_disciple", "followUp": true,
-      "roles": { "zhao": { "key": "zhao_wen", "name": "Senior Brother Zhao Wen", "kind": "disciple", "gender": "male" } },
+      "roles": { "zhao": { "key": "zhao_wen", "name": "Senior Brother Zhao Wen", "kind": "disciple", "gender": "male", "level": 12, "age": 23 } },
       "summary": "Your first morning at the Green Reed gate. {zhao} hands you a broom and laughs.",
       "choices": [
         { "id": "sweep", "label": "Sweep", "success": { "text": "The courtyard is long. You learn every crack in it.", "standing": { "green_reed_sect": 1 }, "facts": { "zhao": "met" }, "next": "fs.manual.sect_way" } },

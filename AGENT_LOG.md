@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-15 17:00:00
+
+**Task:** Fix what the first browser playtest of the xianxia game found.
+
+**Changes:**
+*   Scenes carry `plain` (the engine line) beside a narration, so the numbers stay visible.
+*   Gear's reference value is measured on focused characters (Essence for Qi, Physique for Body): with an even focus a High weapon added about 2%.
+*   `regions.json`: `x`, `y` map positions; `MapRegion` carries them.
+*   Fixed NPCs have profiles: `level` and `age` on event roles (Elder Mo Tie Lv 16 at 85, Senior Brother Zhao Wen Lv 12 at 23, the old fisherman Lv 47 at 600…).
+*   First Steps wolf text fits any region; the narrator keeps past tense as a fight begins; the escape talisman says what it does.
+*   Docs: `18-ui-screens.md` (the playtest and its fixes).
+
+---
+
 ## 2026-11-15 14:00:00
 
 **Task:** Xianxia milestone 8: death and reincarnation.

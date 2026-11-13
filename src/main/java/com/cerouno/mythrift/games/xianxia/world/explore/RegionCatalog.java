@@ -20,9 +20,13 @@ public final class RegionCatalog {
     public record GatherEntry(String item, int weight) {
     }
 
-    /** @param encounters weights per {@link Encounters.Result} */
+    /**
+     * @param encounters weights per {@link Encounters.Result}
+     * @param x          where it sits on the map, 0–100 from the west (null: placed by tier)
+     * @param y          0–100 from the north
+     */
     public record Region(String id, String name, int tier, String controller, String line, Map<String, Integer> encounters,
-                         List<FightEntry> fights, List<GatherEntry> gather) {
+                         List<FightEntry> fights, List<GatherEntry> gather, Integer x, Integer y) {
         public Region {
             encounters = encounters == null ? Map.of() : Map.copyOf(encounters);
             fights = fights == null ? List.of() : List.copyOf(fights);

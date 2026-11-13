@@ -3,7 +3,7 @@
   "events": [
     {
       "id": "mp.temple_work", "regions": ["misty_pine_hills"], "repeatable": true, "cooldown": 360,
-      "roles": { "monk": { "key": "head_monk", "name": "Head Monk Jingshui", "kind": "monk", "gender": "male" } },
+      "roles": { "monk": { "key": "head_monk", "name": "Head Monk Jingshui", "kind": "monk", "gender": "male", "level": 18, "age": 110 } },
       "summary": "{monk} offers food and a mat in exchange for thirty days of work around the temple.",
       "choices": [
         { "id": "work", "label": "Work", "success": { "text": "Sweeping, hauling water, and meditating between chores.", "days": 30, "cult": 10, "standing": { "stillwater_temple": 2 }, "karma": 1, "facts": { "monk": "met" } } },

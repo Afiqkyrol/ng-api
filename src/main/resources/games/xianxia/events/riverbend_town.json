@@ -86,7 +86,7 @@
     },
     {
       "id": "rb.dock_crabs", "regions": ["riverbend_town"], "repeatable": true, "cooldown": 30,
-      "roles": { "master": { "key": "dock_master", "name": "Dock Master Yu", "kind": "mortal", "gender": "male" } },
+      "roles": { "master": { "key": "dock_master", "name": "Dock Master Yu", "kind": "mortal", "gender": "male", "level": 0, "age": 47 } },
       "summary": "{master} offers pay to clear the river crabs nesting under the piers.",
       "choices": [
         { "id": "accept", "label": "Accept",
@@ -121,7 +121,7 @@
     },
     {
       "id": "rb.old_fisherman", "regions": ["riverbend_town"], "weight": 3,
-      "roles": { "old": { "key": "old_fisherman", "name": "the old fisherman", "kind": "cultivator", "gender": "male" } },
+      "roles": { "old": { "key": "old_fisherman", "name": "the old fisherman", "kind": "cultivator", "gender": "male", "level": 47, "age": 600 } },
       "summary": "An old man fishing off the pier offers you tea. You can't read his cultivation at all.",
       "choices": [
         { "id": "sit", "label": "Sit with him", "check": { "stat": "COMPREHENSION", "target": 0.30 },

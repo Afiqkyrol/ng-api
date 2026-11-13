@@ -40,7 +40,8 @@ public final class Items {
     /**
      * Gear's reference values per tier: a High-grade weapon adds about 12% to the attack of a typical cultivator at
      * the middle layer of its tier, High armour about 12% to their defense (09-items-and-equipment.md, What gear gives).
-     * The typical cultivator is the average of a Qi and a Body Refiner at that layer with an even focus.
+     * The typical cultivator is the average of a Qi Refiner focused on Essence and a Body Refiner focused on Physique at
+     * that layer: players specialise, and an even focus made gear worth about 2% (the playtest of milestone 8).
      */
     public Items(ItemCatalog catalog, Content content) {
         this.catalog = catalog;
@@ -50,7 +51,9 @@ public final class Items {
             double phys = 0;
             double spell = 0;
             for (String root : List.of(Realms.QI, Realms.BODY)) {
-                Profile p = ProfileCalculator.compute(new Build("typical", null, Map.of(root, layer), Map.of(), Map.of(), List.of()), content);
+                Map<com.cerouno.mythrift.games.xianxia.battle.model.Stat, Integer> focus = Map.of(root.equals(Realms.QI)
+                        ? com.cerouno.mythrift.games.xianxia.battle.model.Stat.ESSENCE : com.cerouno.mythrift.games.xianxia.battle.model.Stat.PHYSIQUE, 1);
+                Profile p = ProfileCalculator.compute(new Build("typical", null, Map.of(root, layer), Map.of(), focus, List.of()), content);
                 attack += p.attack().values().stream().mapToInt(Integer::intValue).max().orElse(0) / 2.0;
                 phys += p.physDef() / 2.0;
                 spell += p.spellDef() / 2.0;
@@ -243,7 +246,8 @@ public final class Items {
             case BREAKTHROUGH -> "For the breakthrough out of realm " + def.tierOrOne() + " (" + ("BODY".equals(def.root()) ? "Body" : "Qi") + " Refining)";
             case HEAL_PILL -> String.format(Locale.ROOT, "Heals an injury %.0f%% faster", def.values().get(g));
             case CLEANSE_PILL -> String.format(Locale.ROOT, "Purges %.0f impurities", def.values().get(g));
-            case FIGHT_ITEM -> "For fights (not usable yet)";
+            case FIGHT_ITEM -> def.id().equals("escape_talisman") ? "Saves you once from a lost death fight, by itself"
+                    : "For fights (not usable yet)";
             case WEAPON, FOCUS -> {
                 GearBonus b = gear(Map.of(WEAPON, def.id() + "@" + grade.name()));
                 yield "+" + b.attack().values().stream().findFirst().orElse(0) + " to " + String.join(" and ",

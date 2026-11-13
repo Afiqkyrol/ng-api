@@ -34,6 +34,19 @@ What each screen shows and does. The UI talks to the API in `16-save-and-data.md
 
 In **ng-ui**, the existing Mythrift front end (Next.js and Mantine), under its own route `/xianxia`, with the same sign-in as ng's game and story modes. No new app, server or login: the API is already in ng-api under `/xianxia/...`.
 
+## First playtest (15 November 2026)
+
+A first life played in the browser (a world, the opening, First Steps, a fight, exploring, a breakthrough, the map, sect, market and people). Fixed after it:
+- A narrated scene keeps its plain line under the prose, so outcomes and numbers stay visible.
+- The fight log hides the seed and each hit's formula behind **Show calculation**.
+- The map places regions at fixed positions, so roads no longer cross other regions.
+- Meditation sits above exploring and the roads.
+- An open event shows its choices under "What do you do?" instead of repeating its text from the log.
+- The market shows one row per item with a button per grade.
+- Gear adds about 12% to a specialised character, not 2%; fixed NPCs have their own ages and realms.
+
+Open after it: the Dao Heart share of a focused character is small (Essence 93 against Dao Heart 5 after one realm), so heart demon checks fail most of the time; event fights keep their story's count of enemies, so a Lv 1 character who picks a fight with two peers loses.
+
 ## Open questions
 
 - Mobile layout: the fight screen needs the most room.
