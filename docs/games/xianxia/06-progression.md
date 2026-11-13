@@ -1,0 +1,137 @@
+# Progression: Draft v0.1
+
+How a cultivator rises: where cultivation comes from, what each layer costs, breakthroughs, and what defeat costs. Realms, layers and what a layer gives are in `03-realms-and-levels.md`. All numbers are placeholders.
+
+## Cultivation sources
+
+Every source gives **cultivation**, a single pool the player puts into either root (`03-realms-and-levels.md`). Some sources only help one root.
+
+| Source | Speed | Cost or risk | Root |
+|---|---|---|---|
+| **Meditation** | Slow, steady (the baseline below) | Takes days; safe | Either |
+| **Spirit stones** | Meditation ×2 while they last | Uses up stones, which are also money | Either |
+| **Pills** | A chunk at once (days of meditation) | Impurities (below); tolerance | Qi pills for Qi Refining, baths and elixirs for Body Refining |
+| **Fighting** | Small amounts per fight | Injury on defeat | Either |
+| **Treasures and inheritances** | Rare, big: a whole layer or more | Found through events, often guarded | Depends on the treasure |
+
+### Meditation (the baseline)
+
+- **Meditation gives 25 × 1.15^(layer − 1) cultivation per day**, using the layer of the root being cultivated.
+- **Place** multiplies it: wild ×1, a sect cave ×1.5, a spirit vein ×2–3. Good places are owned, rented or fought over.
+- Every other source is measured in **days of meditation** at the player's current layer, so their worth keeps up with the player.
+
+### Pills and impurities
+
+- A pill gives a set number of days of meditation at once. Grades: Low, Mid, High and Peak. A higher grade gives more and leaves fewer impurities.
+- **Impurities:** each pill adds impurity points. Each point gives −1% breakthrough chance and −1% meditation speed. Meditating purges 1 point per day, and purifying pills or baths purge more.
+- **Tolerance:** the same pill gives half as much each time it's used again on the same layer. This stops a rich player from buying a whole realm.
+
+### Fighting
+
+- **Winning gives cultivation equal to some days of meditation:** a normal fight 0.5, an elite 2, a boss 5.
+- Scaled by the enemies' **threat** (their power against yours, the same budget as `05-combat.md`, Encounters): enemies far below you give almost nothing, so you can't farm weaklings.
+- Fleeing gives nothing; defeat gives nothing and an injury (below).
+
+### Treasures and inheritances
+
+Rare finds from events, ruins and bosses: spirit fruit (a whole layer), a dead master's inheritance (branch points, a skill or a technique), a heavenly material (a breakthrough item of high quality). They're the big jumps a story gives, not something to plan around.
+
+## Cost per layer
+
+**Layer L costs 100 × 1.2^(L − 1) cultivation.** A breakthrough layer (11, 21, 31, 41, 51) costs ×3 and also needs a successful breakthrough (below).
+
+The cost grows 20% per layer, faster than power (15%) and meditation (15%), so each layer takes a bit longer than the last.
+
+| Layer | Cost | Days of meditation (wild) |
+|---|---|---|
+| 1 | 100 | 4 |
+| 10 | 516 | 5.9 |
+| 11 (Foundation) | 1,858 | 18 |
+| 20 | 3,195 | 9 |
+| 30 | 19,780 | 13.7 |
+| 40 | 122,400 | 21 |
+| 50 | 758,000 | 32 |
+| 60 | 4.7M | 49 |
+
+Meditating alone in the wild, one root takes about **3–4 years** to reach Lv 60. Good places, pills, stones and fights shorten that a lot. Time matters because of lifespan (below).
+
+**Two roots:** at a 20% cost growth, splitting cultivation in half costs about 4 layers on each root. For the effort of Qi 60, a dual cultivator reaches about **Qi 56 + Body 56** (the simulation's dual builds at 55 + 55 are close enough).
+
+## Breakthroughs
+
+- **Minor (layer to layer):** happens automatically once the cultivation is gained.
+- **Major (realm to realm):** the rules in `03-realms-and-levels.md` (Breakthroughs): a breakthrough item, a success roll, a Dao Heart check, and a tribulation from realm 4.
+
+**Success chance:**
+
+| Part | Value |
+|---|---|
+| Base | 60% |
+| Root and stat | Body Refining: +2% per realm reached. Qi: a bonus from Comprehension |
+| Breakthrough item | Low +0%, Mid +5%, High +10%, Peak +20% |
+| Place | Wild +0%, sect cave +5%, a spirit vein or a secluded retreat +10% |
+| Protector | +5% if someone guards you (a companion or the sect) |
+| Impurities | −1% per point |
+| Limits | 5% to 95% |
+
+**Failure (Qi deviation):**
+
+| Result | Chance | Cost |
+|---|---|---|
+| Ordinary failure | Most failures | The item is used up, 30% of the layer's progress is lost, a Heavy injury (below) |
+| Bad failure | When the roll misses by 30 points or more | Same, and you also drop one layer. Never a whole realm |
+| Failed tribulation | When you lose the tribulation fight | It's a death fight: death, unless something saves you (Nascent Soul Escape, an escape talisman) |
+
+After a failure you can't try again until the injury heals.
+
+## Defeat and injuries
+
+Losing a normal fight is **not death**; it costs time and some loot.
+
+| Injury | From | Effect | Length |
+|---|---|---|---|
+| **Light** | Defeat in a normal fight | −10% to all stats | 3 days |
+| **Heavy** | Defeat by an elite or a boss; a failed breakthrough | −25% to all stats; no breakthrough attempts | 10 days |
+| **Crippling** | Surviving a death fight you lost (Nascent Soul Escape, an escape talisman) | −40% to all stats; no breakthrough attempts; no meditation for the first 10 days | 30 days |
+
+- **A new injury while injured** goes up one tier (Light → Heavy → Crippling) and starts over.
+- Healing pills and rest at a sect or a healer shorten the time.
+- Companions at 0 HP get the same injuries.
+
+**What defeat takes:**
+- 20% of the spirit stones you carry, and maybe one item you carry. Soul-bound items are never lost.
+- Robbers and demonic cultivators take more; a sect elder or a rival who only wanted to win may take nothing.
+
+### Death
+
+- Death only happens in **death fights**, which are marked before they start (`05-combat.md`): tribulations, life-or-death duels, demonic ambushes, an enemy who swore to kill you.
+- **Ways out:**
+  - Nascent Soul Escape (Qi Refining Lv 31; `roots/qi-refining.md`);
+  - escape talismans (rare, used up);
+  - skills that say "guaranteed" flee.
+  Each leaves a Crippling injury.
+- Losing a death fight without a way out ends the life and leads to reincarnation (rules not yet written).
+
+## Lifespan (placeholder)
+
+Each realm raises the maximum age. The **higher** of your two realms counts.
+
+| Realm | Lifespan |
+|---|---|
+| Mortal | 80 years |
+| 1 | 120 |
+| 2 | 200 |
+| 3 | 500 |
+| 4 | 1,000 |
+| 5 | 2,000 |
+| 6 | 5,000 |
+
+A cultivator who stays in one realm too long dies of old age. This needs a time system: how many days actions, travel and events take. Until then it's a placeholder.
+
+## Open questions
+
+- **Run length:** whether 60 levels and 6 realms per root is the right length for one run.
+- A Body Refining equivalent of Nascent Soul Escape (`roots/body-refining.md`, Open questions).
+- Reincarnation: what carries over to the next life.
+- The time system: day lengths for actions, travel and events; it decides how much lifespan matters.
+- The exact numbers (cost growth 20%, meditation 25 per day, injury lengths) are starting values to tune once a progression simulation exists.

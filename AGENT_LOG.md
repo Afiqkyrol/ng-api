@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 18:15:00
+
+**Task:** Write the progression doc (cultivation sources, cost per layer, breakthroughs, defeat and injuries).
+
+**Changes:**
+*   `docs/games/xianxia/06-progression.md`: new. Meditation baseline (25 × 1.15^(layer − 1) per day, place multipliers), spirit stones, pills with impurities and tolerance, fight cultivation scaled by threat, treasures; layer cost 100 × 1.2^(layer − 1), ×3 on breakthrough layers; breakthrough chance parts and failure results; Light/Heavy/Crippling injuries and defeat losses; death only in death fights; placeholder lifespans.
+*   `docs/games/xianxia/03-realms-and-levels.md`: layer cost growth 20% (was 15%), dual cultivator about Qi 56 + Body 56, links to the progression doc.
+*   `docs/games/xianxia/05-combat.md`, `02-stats.md`: link to the injury and lifespan rules.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 17:45:00
 
 **Task:** Save the remaining balance issues for later.

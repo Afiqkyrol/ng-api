@@ -197,7 +197,7 @@ Applying one element to a target already carrying another element's status trigg
 | Flee | 3 AP; chance = 50% + 100% × (your Agility share − the fastest enemy's), limited to 10%–90%. Success ends the fight for the whole side. Some skills (Blood Escape) are guaranteed |
 | Defeat | Every fighter on your side is at 0 HP |
 
-**Defeat isn't death.** The player is **injured** for some time (a debuff) and loses some loot or an item; companions at 0 HP are injured too.
+**Defeat isn't death.** The player is **injured** for some time (a debuff) and loses some loot or an item; companions at 0 HP are injured too. Injury tiers and losses are in `06-progression.md`.
 
 **Death fights** are marked before they start: tribulations, life-or-death duels, demonic ambushes. Fleeing is impossible except with skills that say "guaranteed", and losing ends the life, which leads to reincarnation.
 
@@ -255,6 +255,5 @@ These are known issues from the last full simulation (2026-11-13, 200 fights per
 
 - Show exact numbers in fights all the time, or only behind "Show calculation"?
 - Auto-resolve for easy fights (manual for elites and bosses)?
-- Injury length and what's lost on defeat (belongs to the progression doc).
 - The remaining element reactions, and statuses Wet, Entangled and Frozen.
 - Whether summons can react (currently: no).

@@ -2,7 +2,7 @@
 
 All numbers are placeholders, to be tuned in the battle simulation.
 
-v0.4: **power-based.** Each layer gives about 15% more stat points and costs about 15% more cultivation than the last, so a higher realm or layer wins by having more power. There is no realm or layer suppression.
+v0.4: **power-based.** Each layer gives about 15% more stat points and costs about 20% more cultivation than the last (`06-progression.md`), so a higher realm or layer wins by having more power. There is no realm or layer suppression.
 
 v0.3: Qi and Body are **two separate cultivation bases**, each with its own realm. There is no overall character level and no points to spend on the roots: a root rises by cultivating it, and its layers give the points for its branches.
 
@@ -17,7 +17,7 @@ v0.3: Qi and Body are **two separate cultivation bases**, each with its own real
 
 - Fights, events, meditation, pills and treasures give **cultivation**, a single pool. The player chooses which root it goes into.
 - Some resources only help one root: a Foundation Pill only helps Qi Refining, a medicinal bath only Body Refining.
-- **Each layer costs about 15% more cultivation than the last**, the same rate at which its points grow. So splitting your cultivation between the two roots costs about 5 layers on each: for the effort of Qi 60, a dual cultivator reaches about **Qi 55 + Body 55**, with about as many stat points in total. Where cultivation comes from belongs in the progression doc.
+- **Each layer costs about 20% more cultivation than the last**, a bit faster than its points grow (15%), so each layer takes a little longer. Splitting your cultivation between the two roots costs about 4 layers on each: for the effort of Qi 60, a dual cultivator reaches about **Qi 56 + Body 56**. Sources, costs and breakthrough chances are in `06-progression.md`.
 - A new character starts with one root at Lv 1 (from their origin) and the other at 0.
 
 ## Realms (per root)
@@ -145,8 +145,7 @@ A dual cultivator's weaker side is weaker because its skills scale on stats it h
 
 ## Open questions
 
-- **The cultivation curve** (cost per layer) and where cultivation comes from (progression doc).
-- **Lifespan per realm** (dying of old age if stuck), tied to a time system not yet designed.
+- **Lifespan per realm**: placeholder values in `06-progression.md`, tied to a time system not yet designed.
 - The growth rate (15% per layer) and the breakthrough jump (double points) are starting values for the simulation to tune.
 - Big numbers: an Ascension cultivator has millions of HP. The UI needs short number formats (1.2M).
 - Whether 60 levels and 6 realms per root is the right length for one run.
