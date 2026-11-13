@@ -168,7 +168,17 @@ public final class XianxiaDtos {
                                 Integer injuryUntil, int impurities, long stones, Map<String, Integer> items,
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
-                                List<String> manualSources) {
+                                List<String> manualSources, Map<String, BranchInfo> branchInfo) {
+    }
+
+    /**
+     * A branch the character has a manual for or has raised.
+     *
+     * @param root     QI or BODY: whose layers' branch points it takes
+     * @param cap      the highest level it can reach now (its root's level, 10 per volume, Lv 30 without its element root)
+     * @param blocked  why +1 can't be pressed now, or null when it can
+     */
+    public record BranchInfo(String name, String root, int level, int cap, String blocked) {
     }
 
     /**

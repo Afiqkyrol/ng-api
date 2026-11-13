@@ -1078,7 +1078,35 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.items.entrySet().stream().map(e -> itemView(e.getKey(), e.getValue())).toList(),
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
-                sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet));
+                sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
+                branchInfo(sheet));
+    }
+
+    /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
+    private Map<String, BranchInfo> branchInfo(CharacterSheet sheet) {
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>(sheet.manuals.keySet());
+        sheet.levels.keySet().stream().filter(id -> !id.equals(Realms.QI) && !id.equals(Realms.BODY)).forEach(ids::add);
+        Map<String, BranchInfo> out = new LinkedHashMap<>();
+        for (String id : ids) {
+            BranchDef def = content.findBranch(id);
+            if (def == null || def.kind() != BranchDef.Kind.BRANCH) continue;
+            boolean qi = Realms.QI.equals(def.root());
+            String rootName = qi ? "Qi Refining" : "Body Refining";
+            int level = sheet.level(id);
+            int cap = Cultivation.branchCap(sheet, def);
+            int free = Cultivation.branchPoints(sheet, def.root(), content);
+            String blocked = null;
+            if (free <= 0) {
+                blocked = "No " + (qi ? "Qi" : "Body") + " branch points: they come from " + rootName + " layers";
+            } else if (level >= cap) {
+                int volumeCap = 10 * sheet.manuals.getOrDefault(id, 0);
+                blocked = level >= sheet.level(def.root()) ? "Can't pass " + rootName + " (Lv " + sheet.level(def.root()) + "): raise it first"
+                        : level >= volumeCap ? "Needs the manual's next volume"
+                        : "Lv 30 is the limit without its element's spirit root";
+            }
+            out.put(id, new BranchInfo(def.name(), qi ? "QI" : "BODY", level, cap, blocked));
+        }
+        return out;
     }
 
     /** The stats before the injury's penalty, while injured; null when healthy (they'd equal the stats). */
