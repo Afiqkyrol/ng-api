@@ -86,7 +86,7 @@ Sword Qi atk    = (Physique + Essence) × 1.5 + weapon   (Sword skills; against 
 Impact atk      = Physique × 2.5 + armour          (Iron Body, Shield, Bloodline)
 Spell atk       = Essence × 3 + focus
 Soul atk        = Divine Sense × 3 + focus       (Ghost, Illusion, Sound)
-Craft atk       = Comprehension × 3 + own creation   (Alchemy, Artifact Refining, Formation)
+Craft atk       = Comprehension × 3 + own creation   (Alchemy, Artifact Refining, Formation; `10-crafting.md`)
 Hybrid atk      = average of the two branches' attack values   (hybrid skills)
 
 (weapon, focus, armour and robe values: `09-items-and-equipment.md`)

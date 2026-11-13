@@ -1,6 +1,6 @@
 # Items and Equipment: Draft v0.1
 
-Gear, artifacts, consumables and money. Crafting (recipes, materials, the crafting branches) gets its own doc. All numbers are placeholders, to be tuned in the battle simulation.
+Gear, artifacts, consumables and money. Crafting is in `10-crafting.md`. All numbers are placeholders, to be tuned in the battle simulation.
 
 ## Tiers and grades
 
@@ -95,7 +95,7 @@ Every item has a **tier** and a **grade**.
 | Auctions (in cities, on a schedule) | Rare items of any tier, sold for stones |
 | Sect contribution | Higher-tier items, manuals and breakthrough items, bought with contribution points earned by sect missions |
 | Loot | Most tier 3+ gear: enemies drop items of their own tier |
-| Crafting | Pills, talismans, artifacts and flags (crafting doc) |
+| Crafting | Pills, talismans, artifacts and flags (`10-crafting.md`) |
 
 ## Open questions
 
@@ -103,4 +103,3 @@ Every item has a **tier** and a **grade**.
 - Item sets or named artifacts with unique effects, and how rare they are.
 - Whether gear wears out or breaks.
 - Carrying limits per storage ring.
-- The crafting doc: recipes, materials, quality rolls, and how crafted gear compares to loot.

@@ -74,7 +74,7 @@ All numbers in this doc are placeholders.
 
 ## Crafting branches
 
-Alchemy, Artifact Refining, Talisman and Formation are both combat branches and crafting skills. Crafting doesn't have its own points: **a crafter's strength comes from what they make**. Their levels unlock recipes and raise the quality of what they make (pills, artifacts, talismans, arrays), and their best combat tools are their own creations. Choosing to be a crafter is a build choice like any other.
+Alchemy, Artifact Refining, Talisman and Formation are both combat branches and crafting skills. Crafting doesn't have its own points: **a crafter's strength comes from what they make**. Their levels unlock recipes and raise the quality of what they make (pills, artifacts, talismans, arrays), and their best combat tools are their own creations. Choosing to be a crafter is a build choice like any other. Rules in `10-crafting.md`.
 
 Alchemy, Artifact Refining and Formation skills use **Comprehension** as their attack stat (see `02-stats.md`), so those branches aren't weaker in combat for putting points into Comprehension.
 
@@ -219,4 +219,4 @@ Design everything; build and balance a first set in the battle simulation: Sword
 - Fork 2 options, the Lv 50 titles and the per-level rewards for every branch except Fire; Lv 60 titles for the other element branches.
 - Extra customisation layers proposed but not decided: meridians. (Free stat points and skill slots are now in `03-realms-and-levels.md`.)
 - Only the listed hybrids, or any two branches can merge by automatic rules?
-- Crafting details (recipes, materials, quality) belong in their own doc.
+- Crafting details (recipes, materials, quality) are in `10-crafting.md`.

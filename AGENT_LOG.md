@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 20:15:00
+
+**Task:** Write the crafting doc.
+
+**Changes:**
+*   `docs/games/xianxia/10-crafting.md`: new. Alchemy, Artifact Refining, Talisman and Formation craft their own items; branch level sets the highest tier; basic recipes per tier, better ones found; materials by tier (beast cores from beasts); quality roll 1–100 + score (level within tier, lower tiers, Comprehension share, tool and material grade) with failure, Low to Peak bands and bad failures; crafted items pick 1 of 3 bonuses, self-made pills leave 1 less impurity; crafting days; own creation for Craft attack; selling and commissions.
+*   `docs/games/xianxia/01-paths-and-branches.md`, `02-stats.md`, `09-items-and-equipment.md`: links.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 19:45:00
 
 **Task:** Write the items and equipment doc.
