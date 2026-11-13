@@ -11,7 +11,7 @@ Each layer adds the same amount, so the modifiers grow steadily; the big jumps a
 | Modifier | Per layer | Lv 10 | Lv 30 | Lv 60 |
 |---|---|---|---|---|
 | Max HP | +1% | +10% | +30% | +60% |
-| Regeneration (% of max HP at the start of your turn) | +0.05 points | 0.5% | 1.5% | 3% |
+| Regeneration (% of max HP at the start of your turn) | +0.1 points | 1% | 3% | 6% |
 | Physical defense | +0.5% | +5% | +15% | +30% |
 | Body-side damage (Physical, Impact) | +0.5% | +5% | +15% | +30% |
 | Bleed and Poison damage taken | −0.5% | −5% | −15% | −30% |

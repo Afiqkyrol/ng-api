@@ -169,6 +169,8 @@ public final class Fighter {
     int intent;
     int souls;
     double soulTide;
+    /** Iron Body: damage stored from hits taken, released by the next Iron Body skill or counter. */
+    double vengeance;
     int shield;
     int barrier;
     int shieldRounds;

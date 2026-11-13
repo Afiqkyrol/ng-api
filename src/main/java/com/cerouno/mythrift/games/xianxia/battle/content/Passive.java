@@ -79,6 +79,8 @@ public record Passive(Kind kind, double value, String branch, StatusType status,
         SOULS_ON_DEATH,
         /** Souls gained at the start of each of your turns. */
         SOULS_PER_TURN,
+        /** Stores this share of damage taken; the next skill of the branch or counter adds it as damage (max 50% of max HP). */
+        VENGEANCE,
         /** Melee attackers get {@code status} with chance {@code value}, always on. */
         THORNS,
         SPECIAL

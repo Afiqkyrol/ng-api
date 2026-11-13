@@ -76,7 +76,7 @@ Physique gives a body cultivator both HP and attack, while Essence gave a Qi cul
 ```
 HP              = 200 + Physique × 40                × Body Refining's bonus
 Protective Qi   = (Essence + Divine Sense) × 35      × Qi Refining's max-Qi bonus; only with Qi Refining 1+
-                  a barrier that absorbs damage after shields and before HP; regains 10% of its maximum per turn
+                  a barrier that absorbs damage after shields and before HP; regains 5% of its maximum per turn
 Physical def    = Physique × 2 + armour
 Spell def       = Divine Sense × 1.5 + Essence × 0.5 + Physique × 0.5 + robe
 Soul def        = Divine Sense × 2 + Dao Heart × 1 + robe          (against Soul attacks)

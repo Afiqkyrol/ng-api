@@ -16,7 +16,7 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 | 4 | Skill | **Iron Skin**: 1 AP, 5% Qi, CD 2. −30% damage taken for 2 rounds |
 | 6 | Skill | **Provoke**: 1 AP, 5% Qi, CD 2. Taunts all enemies for 1 round; +20% block |
 | 8 | Skill | **Iron Counter**: 1 AP, 5% Qi, CD 2. This round, Counter reactions cost 1 AP instead of 2 and deal 120% |
-| **10** | **Stage** | **Copper Skin** (title). Perk: −10% damage taken; your counters deal +20% |
+| **10** | **Stage** | **Copper Skin** (title). Perk: −10% damage taken; Iron Body skills +40%; your counters deal +40%; **Vengeance**: every hit you take stores 50% of its damage (up to 50% of your max HP), and your next attack (Iron Body skill, counter or Basic Strike) adds it as damage |
 
 ## Realm 2: Foundation Establishment (Lv 11–20)
 
@@ -39,8 +39,8 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 
 | Lv | Type | A. Vajra Body | B. Mountain Body |
 |---|---|---|---|
-| 22 | Skill | **Stone Stance**: all remaining AP (min 2), no cost. −60% damage taken and immune to AP loss until your next turn; heals 5% HP per AP used | same |
-| 24 | Upgrade | Shake Off: also immune to control for 1 round | Stone Stance: heals 5% → 8% HP per AP |
+| 22 | Skill | **Stone Stance**: all remaining AP (min 2), no cost. −60% damage taken and immune to AP loss until your next turn; heals 2% HP per AP used | same |
+| 24 | Upgrade | Shake Off: also immune to control for 1 round | Stone Stance: heals 2% → 3% HP per AP |
 | 26 | Upgrade | Iron Counter: counters also Weaken for 1 round | same |
 | 28 | Passive | **Qi-Tempered Skin**: spell defense +0.5 × Physique | same |
 | **30** | **Stage** | **Iron Bones** (title). Perk: +10% block; Knockdown resistance 60% | same |

@@ -16,7 +16,7 @@ Body side. Role: combo fighter with cheap hits. Attack value: **Physical** (Phys
 | 4 | Skill | **Straight Punch**: 1 AP, 3% Qi. 100% |
 | 6 | Skill | **Deflecting Palm**: 1 AP, 5% Qi, CD 2. Until your next turn, your Block reactions also counter for 50% |
 | 8 | Skill | **Sweeping Kick**: 2 AP, 5% Qi, CD 1. 70% to all enemies, 20% chance of Knockdown |
-| **10** | **Stage** | **Iron Fist** (title). Perk: Combo unlocked (max 5) |
+| **10** | **Stage** | **Iron Fist** (title). Perk: Combo unlocked (max 5); Fist skills +20% |
 
 ## Realm 2: Foundation Establishment (Lv 11–20)
 

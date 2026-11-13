@@ -16,7 +16,7 @@ Lightning won 73–90% of duels in the first simulation, mostly through AP trick
 | 4 | Skill | **Lightning Bolt**: 2 AP, 10% Qi. 130%, chains to 1 more enemy at 50% |
 | 6 | Skill | **Lightning Barrier**: 2 AP, 12% Qi, CD 3. The next 2 hits on you deal −40%; attackers have a 20% chance to be Paralyzed |
 | 8 | Skill | **Thunder Step**: 1 AP, 6% Qi, CD 2. +25% dodge until your next turn; your next Lightning skill costs 1 AP less |
-| **10** | **Stage** | **Thunder Cultivator** (title). Perk: +10% lightning damage; Paralyze chances from your skills +10% |
+| **10** | **Stage** | **Thunder Cultivator** (title). Perk: Paralyze chances from your skills +10% |
 
 ## Realm 2: Foundation Establishment (Lv 11–20)
 
@@ -33,14 +33,14 @@ Lightning won 73–90% of duels in the first simulation, mostly through AP trick
 | Option | Perk upgrade | Plays as |
 |---|---|---|
 | **A. Chain Thunder** | Chains jump 1 more time and lose half as much per jump | Lightning that spreads through a whole group |
-| **B. Heaven's Wrath** | Single-target lightning skills +30%; Stun chances from your skills +10% | One huge strike that ends a fight |
+| **B. Heaven's Wrath** | Single-target lightning skills +20%; Stun chances from your skills +10% | One huge strike that ends a fight |
 
 ## Realm 3: Core Formation (Lv 21–30)
 
 | Lv | Type | A. Chain Thunder | B. Heaven's Wrath |
 |---|---|---|---|
 | 22 | Skill | **Thunder Mark**: 1 AP, 6% Qi. Marks a target for 3 rounds: Lightning hits on it deal +30% and always chain from it | same |
-| 24 | Upgrade | Chain Lightning: +1 jump | Lightning Bolt: 130% → 170%, no chain |
+| 24 | Upgrade | Chain Lightning: +1 jump | Lightning Bolt: 130% → 160%, no chain |
 | 26 | Upgrade | Thunder Step: dodge 25% → 35% | same |
 | 28 | Passive | **Lightning Body**: Paralyze resistance 60% | same |
 | **30** | **Stage** | **Thunder Lord** (title). Perk: Paralyzed enemies take +15% from your lightning | same |
@@ -70,7 +70,7 @@ Lightning won 73–90% of duels in the first simulation, mostly through AP trick
 |---|---|---|---|
 | 42 | Skill | **Thunder Cage**: 3 AP, 20% Qi, CD 3. 80% to all enemies; Paralyzed enemies take ×2 from it | **Heaven's Spear**: 4 AP, 25% Qi, CD 3. 300% to one target, 35% chance to Stun |
 | 44 | Upgrade | Thunder Cage: also 30% chance to Paralyze each enemy | Heaven's Spear: Stun chance 35% → 50% |
-| 46 | Upgrade | Chain Lightning: falloff 15% → 10% per jump | Lightning Bolt: 170% → 200% |
+| 46 | Upgrade | Chain Lightning: falloff 15% → 10% per jump | Lightning Bolt: 160% → 180% |
 | 48 | Passive | **Thunder Unbound**: Earth no longer counters your lightning (×0.75 → ×0.9) | same |
 | **50** | **Stage** | **Thunder Monarch** (title). Perk: your lightning ignores 20% spell defense | same |
 

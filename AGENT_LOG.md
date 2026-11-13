@@ -4,6 +4,48 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 17:45:00
+
+**Task:** Save the remaining balance issues for later.
+
+**Changes:**
+*   `docs/games/xianxia/05-combat.md`: new Balance backlog section (Sword and Spirit Sword weak, Ghost weak at realm 6, Iron Body and dual-build draws, boss beats solo builds).
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
+## 2026-11-13 17:30:00
+
+**Task:** Structural balance pass: Protective Qi regeneration, Agility AP breakpoints, a damage source for tanks.
+
+**Changes:**
+*   `engine/Battle.java`: Protective Qi regains 5% of its maximum per turn (was 10%); Vengeance: hits taken store a share of their damage (max 50% of max HP), released by the next Iron Body skill, counter, thorns, burst or Basic Strike as extra raw damage.
+*   `engine/Fighter.java`, `content/Passive.java`: `vengeance` state and the `VENGEANCE` passive.
+*   `rewards.json`: Iron Body Lv 10 perk gains Vengeance 50%; Heaven's Wrath Lightning Bolt 160% at Lv 24 and 180% at Lv 46 (were 170% / 200%).
+*   Agility AP breakpoints were tried at 15% / 30% / 45% share: it cost Sword an AP and didn't touch Lightning, so they stay at 10% / 25% / 40%.
+*   `docs/games/xianxia/02-stats.md`, `branches/iron-body.md`, `branches/lightning.md`: the same values.
+*   `BattleEngineTest.java`: Heaven's Wrath bolt 160%.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** xianxia tests pass (30). Full simulation, 200 fights per matchup: power index spread realm 3 0.71–1.58 (was 0.61–2.47), realm 6 0.66–1.63; Lightning realm 6 duels 71% (was 78%). Still off: Sword and Spirit Sword (22–39% duels), Ghost at realm 6 (20%), Iron Body and the dual build still draw 20% at realm 6, and every build except the dual one loses to the boss.
+
+---
+
+## 2026-11-13 16:30:00
+
+**Task:** Branch tuning pass from the power report (Iron Body stalling, Lightning damage, Body builds without barrier regeneration, Ghost summons).
+
+**Changes:**
+*   `skills.json`: Stone Stance heals 2% per AP (was 5%).
+*   `rewards.json`: Iron Body Lv 10 perk: Iron Body skills +40%, counters +40% (was +20%); Mountain Lv 24 Stone Stance heals 3% per AP (was 8%). Lightning Lv 10 perk loses +10% lightning damage; Heaven's Wrath single-target bonus +20% (was +30%). Ghost Lv 10 soul skills +20%. Fist Lv 10 perk: Fist skills +20%.
+*   `content/ProfileCalculator.java`: Body Refining regeneration 0.1 points per layer (was 0.05). `engine/Battle.java`: summon HP counts a quarter of Protective Qi (was half).
+*   `docs/games/xianxia/branches/iron-body.md`, `fist-arts.md`, `ghost.md`, `lightning.md`, `roots/body-refining.md`: the same values.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** xianxia tests pass (30). Full simulation, 200 fights per matchup. Realm 3 duel averages 14–75%, power index 0.61–2.47; realm 6 17–78%, power index 0.53–1.68. Still off: Iron Body, Ghost and the dual build stall at realm 6 (14–16 turns to fall, about half the typical damage, 19–30% draws); Lightning tops realm 6 (78%, 4.5M per turn); Sword, Fist and Spirit Sword fall in 3–4 turns at realm 6; Blood weak at realm 3 (14%).
+
+---
+
 ## 2026-11-13 15:30:00
 
 **Task:** Add a damage-per-turn ("Power") section to the xianxia simulation report.

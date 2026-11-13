@@ -123,7 +123,7 @@
     "effects": [ { "type": "cleanse", "what": "CONTROL", "count": 0 } ] },
   { "id": "stone_stance", "name": "Stone Stance", "branch": "iron_body", "level": 22, "type": "D", "ap": 2, "apAll": true,
     "effects": [ { "type": "modifier", "stat": "DAMAGE_TAKEN", "value": -0.6, "rounds": 1 }, { "type": "status", "status": "AP_LOSS_IMMUNE", "rounds": 1 },
-                 { "type": "heal", "perAp": 0.05 } ] },
+                 { "type": "heal", "perAp": 0.02 } ] },
   { "id": "unyielding", "name": "Unyielding", "branch": "iron_body", "level": 32, "type": "D", "ap": 2, "qi": 0.10, "cd": 5,
     "effects": [ { "type": "status", "status": "SURVIVE", "rounds": 3 } ] },
   { "id": "golden_bell", "name": "Golden Bell", "branch": "iron_body", "level": 42, "fork": "A", "type": "D", "ap": 2, "qi": 0.15, "cd": 4,

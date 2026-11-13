@@ -242,7 +242,7 @@ class BattleEngineTest {
         Build chain = build("x", Element.LIGHTNING, Map.of("qi_refining", 30, "lightning", 30), Map.of("lightning", "A"), Map.of(), List.of("lightning_bolt"));
         Effect.Damage wrathBolt = (Effect.Damage) player(wrath).skill("lightning_bolt").effects().getFirst();
         Effect.Damage chainBolt = (Effect.Damage) player(chain).skill("lightning_bolt").effects().getFirst();
-        assertEquals(1.7, wrathBolt.power(), 1e-9);
+        assertEquals(1.6, wrathBolt.power(), 1e-9);
         assertNull(wrathBolt.chain(), "Heaven's Wrath Lv 24 drops the chain");
         assertEquals(0.7, chainBolt.chain().jumpPower(), 1e-9, "Lv 16 for both forks");
     }

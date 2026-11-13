@@ -109,7 +109,7 @@ public final class Battle {
     private static final double BASIC_QI = 0.05;
     private static final double GUARD_QI = 0.10;
     private static final int FLEE_AP = 3;
-    private static final double BARRIER_REGEN = 0.10;
+    private static final double BARRIER_REGEN = 0.05;
 
     /** Summons attack the weakest enemy they can reach with every AP. */
     static final Controller SUMMON_AI = new Controller() {
@@ -471,7 +471,15 @@ public final class Battle {
         use.uses++;
         use.ap++;
         log("  " + f.name() + " attacks " + t.name());
-        hit(f, t, basicSpec(f));
+        HitSpec spec = basicSpec(f);
+        if (f.vengeance > 0) {
+            // Basic strikes release Vengeance too: a tank attacks mostly with its fists.
+            spec = new HitSpec(spec.label(), spec.power(), spec.attackValue(), spec.type(), spec.element(), spec.melee(), spec.area(),
+                    spec.unblockable(), spec.sureHit(), spec.heavy(), spec.ignoreDefense(), spec.dealtBonus(), spec.critBonus(),
+                    spec.noReactions(), spec.source(), f.vengeance, spec.skill());
+            f.vengeance = 0;
+        }
+        hit(f, t, spec);
         if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * BASIC_QI));
     }
 
@@ -720,6 +728,11 @@ public final class Battle {
 
     private void strike(Cast c, Effect.Damage d, Fighter t, double power, boolean area, double lifesteal, double extraRaw) {
         Fighter f = c.caster;
+        // Iron Body Lv 10 (Vengeance): the next Iron Body skill releases the damage stored from hits taken.
+        if (f.vengeance > 0 && content.inFamily(c.skill, "iron_body")) {
+            extraRaw += f.vengeance;
+            f.vengeance = 0;
+        }
         HitResult r = hit(f, t, spec(c, power, area, d.ignoreDefense(), extraRaw));
         c.dealt += r.damage();
         c.lastHit = t;
@@ -847,7 +860,7 @@ public final class Battle {
         double damageBonus = 1 + f.passiveSum(Passive.Kind.SUMMON_DAMAGE);
         for (int i = 0; i < count; i++) {
             Fighter s = Fighter.summon(f, su.name() + " " + (f.summons.size() + 1),
-                    (int) Math.round((f.maxHp + f.barrierMax / 2.0) * su.hp() * hpBonus), su.ap(),
+                    (int) Math.round((f.maxHp + f.barrierMax / 4.0) * su.hp() * hpBonus), su.ap(),
                     (int) Math.round(f.attack(AttackType.SOUL) * su.power() * damageBonus), su.rounds(), round);
             fighters.add(s);
             f.summons.add(s);
@@ -923,8 +936,11 @@ public final class Battle {
     private HitSpec counterSpec(Fighter c, double power, String label) {
         AttackType type = c.attack(AttackType.PHYSICAL) >= c.attack(AttackType.IMPACT) ? AttackType.PHYSICAL : AttackType.IMPACT;
         double total = power * (1 + c.passiveSum(Passive.Kind.COUNTER));
+        // Counters, thorns and bursts also release Vengeance.
+        double stored = c.vengeance;
+        c.vengeance = 0;
         return new HitSpec(label, total, c.attack(type), type, null, true, false, false, false, false, 0,
-                c.bodyDamage, 0, true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"), 0, null);
+                c.bodyDamage, 0, true, label.toLowerCase(Locale.ROOT).replace("deflecting palm", "counter"), stored, null);
     }
 
     private HitResult hit(Fighter a, Fighter target, HitSpec s) {
@@ -1070,6 +1086,10 @@ public final class Battle {
     private void takeDamage(Fighter attacker, Fighter t, int damage) {
         if (damage <= 0 || !t.active()) return;
         t.damageTaken += damage;
+        double vengeance = t.passiveSum(Passive.Kind.VENGEANCE);
+        if (vengeance > 0 && attacker != null && attacker.side() != t.side()) {
+            t.vengeance = Math.min(t.maxHp * 0.5, t.vengeance + damage * vengeance);
+        }
         int left = damage;
         if (t.shield > 0) {
             int absorbed = Math.min(t.shield, left);

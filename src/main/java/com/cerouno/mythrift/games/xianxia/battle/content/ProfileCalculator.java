@@ -150,7 +150,7 @@ public final class ProfileCalculator {
                 0.50 * dsShare + 0.0025 * body,
                 0.005 * body + (body >= 21 ? 0.05 : 0),
                 0.10 + 0.001 * qi + (qi >= 21 ? 0.01 : 0),
-                0.0005 * body + (body >= 41 ? 0.01 : 0) + sum(passives, Passive.Kind.REGEN),
+                0.001 * body + (body >= 41 ? 0.01 : 0) + sum(passives, Passive.Kind.REGEN),
                 (body >= 21 ? 0.05 : 0) + sum(passives, Passive.Kind.HEALING),
                 1 - 0.0025 * qi,
                 0.005 * qi + (qi >= 51 ? 0.05 : 0),

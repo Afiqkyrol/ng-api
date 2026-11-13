@@ -31,14 +31,14 @@
   ],
 
   "lightning": [
-    { "level": 10, "name": "Thunder Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "lightning" }, { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 } ] },
+    { "level": 10, "name": "Thunder Cultivator", "passives": [ { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 } ] },
     { "level": 14, "name": "Spark Paralyze 30%", "upgrades": [ { "skill": "spark", "set": { "effects[1].chance": 0.3 } } ] },
     { "level": 16, "name": "Lightning Bolt chain 70%", "upgrades": [ { "skill": "lightning_bolt", "set": { "effects[0].chain.jumpPower": 0.7 } } ] },
     { "level": 18, "name": "Swift Current", "passives": [ { "kind": "INITIATIVE", "value": 0.1 } ] },
     { "level": 20, "fork": "A", "name": "Chain Thunder", "passives": [ { "kind": "SPECIAL", "special": "chain_thunder" } ] },
-    { "level": 20, "fork": "B", "name": "Heaven's Wrath", "passives": [ { "kind": "DAMAGE", "value": 0.3, "single": true, "branch": "lightning" }, { "kind": "CHANCE", "status": "STUN", "value": 0.1 } ] },
+    { "level": 20, "fork": "B", "name": "Heaven's Wrath", "passives": [ { "kind": "DAMAGE", "value": 0.2, "single": true, "branch": "lightning" }, { "kind": "CHANCE", "status": "STUN", "value": 0.1 } ] },
     { "level": 24, "fork": "A", "name": "Chain Lightning +1 jump", "upgrades": [ { "skill": "chain_lightning", "set": { "effects[0].chain.jumps": 5 } } ] },
-    { "level": 24, "fork": "B", "name": "Lightning Bolt 170%, no chain", "upgrades": [ { "skill": "lightning_bolt", "set": { "effects[0].power": 1.7, "effects[0].chain": null } } ] },
+    { "level": 24, "fork": "B", "name": "Lightning Bolt 160%, no chain", "upgrades": [ { "skill": "lightning_bolt", "set": { "effects[0].power": 1.6, "effects[0].chain": null } } ] },
     { "level": 26, "name": "Thunder Step dodge 35%", "upgrades": [ { "skill": "thunder_step", "set": { "effects[0].value": 0.35 } } ] },
     { "level": 28, "name": "Lightning Body", "passives": [ { "kind": "RESIST", "status": "PARALYZE", "value": 0.6 } ] },
     { "level": 30, "name": "Thunder Lord", "passives": [ { "kind": "DAMAGE_VS", "status": "PARALYZE", "value": 0.15, "branch": "lightning" } ] },
@@ -53,7 +53,7 @@
     { "level": 44, "fork": "A", "name": "Thunder Cage Paralyze 30% (its ×2 on Paralyzed isn't simulated)", "upgrades": [ { "skill": "thunder_cage", "add": [ { "type": "status", "status": "PARALYZE", "chance": 0.3, "target": "ALL_ENEMIES" } ] } ] },
     { "level": 44, "fork": "B", "name": "Heaven's Spear Stun 50%", "upgrades": [ { "skill": "heavens_spear", "set": { "effects[1].chance": 0.5 } } ] },
     { "level": 46, "fork": "A", "name": "Chain Lightning falloff 10%", "upgrades": [ { "skill": "chain_lightning", "set": { "effects[0].chain.falloff": 0.1 } } ] },
-    { "level": 46, "fork": "B", "name": "Lightning Bolt 200%", "upgrades": [ { "skill": "lightning_bolt", "set": { "effects[0].power": 2.0 } } ] },
+    { "level": 46, "fork": "B", "name": "Lightning Bolt 180%", "upgrades": [ { "skill": "lightning_bolt", "set": { "effects[0].power": 1.8 } } ] },
     { "level": 48, "name": "Thunder Unbound", "passives": [ { "kind": "ELEMENT_COUNTER", "element": "LIGHTNING", "value": 0.9 } ] },
     { "level": 50, "name": "Thunder Monarch", "passives": [ { "kind": "IGNORE_DEFENSE", "value": 0.2, "branch": "lightning" } ] },
     { "level": 54, "name": "Storm Body 4 rounds", "upgrades": [ { "skill": "storm_body", "set": { "effects[0].rounds": 4, "effects[1].rounds": 4 } } ] },
@@ -92,7 +92,7 @@
 
   "ghost": [
     { "level": 4, "name": "Start with 1 Soul", "passives": [ { "kind": "START", "resource": "SOULS", "value": 1 } ] },
-    { "level": 10, "name": "Ghost Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "ghost" }, { "kind": "SOULS_PER_TURN", "value": 1 }, { "kind": "SUMMON_DAMAGE", "value": 0.1 }, { "kind": "SUMMON_HP", "value": 0.1 } ] },
+    { "level": 10, "name": "Ghost Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "ghost" }, { "kind": "SOULS_PER_TURN", "value": 1 }, { "kind": "SUMMON_DAMAGE", "value": 0.1 }, { "kind": "SUMMON_HP", "value": 0.1 } ] },
     { "level": 14, "name": "Raise Skeleton 40% HP", "upgrades": [ { "skill": "raise_skeleton", "set": { "effects[0].hp": 0.4 } } ] },
     { "level": 16, "name": "Soul Bolt 130%", "upgrades": [ { "skill": "soul_bolt", "set": { "effects[0].power": 1.3 } } ] },
     { "level": 18, "name": "Yin Body (the Soul when a summon dies isn't simulated)", "passives": [ { "kind": "TYPE_TAKEN", "attack": "SOUL", "value": 0.8 } ] },
@@ -124,14 +124,14 @@
   ],
 
   "iron_body": [
-    { "level": 10, "name": "Copper Skin", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 }, { "kind": "COUNTER", "value": 0.2 } ] },
+    { "level": 10, "name": "Copper Skin", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 }, { "kind": "COUNTER", "value": 0.4 }, { "kind": "DAMAGE", "value": 0.4, "branch": "iron_body" }, { "kind": "VENGEANCE", "value": 0.5 } ] },
     { "level": 14, "name": "Shoulder Charge 110%", "upgrades": [ { "skill": "shoulder_charge", "set": { "effects[0].power": 1.1 } } ] },
     { "level": 16, "name": "Iron Skin −35%, 3 rounds", "upgrades": [ { "skill": "iron_skin", "set": { "effects[0].value": -0.35, "effects[0].rounds": 3 } } ] },
     { "level": 18, "name": "Thick Skin", "passives": [ { "kind": "RESIST", "status": "BLEED", "value": 0.5 }, { "kind": "PHYS_DEF_PCT", "value": 0.1 } ] },
     { "level": 20, "fork": "A", "name": "Vajra Body (shorter control isn't simulated)", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 } ] },
     { "level": 20, "fork": "B", "name": "Mountain Body", "passives": [ { "kind": "MAX_HP_PCT", "value": 0.3 }, { "kind": "REGEN", "value": 0.03 } ] },
     { "level": 24, "fork": "A", "name": "Shake Off gives control immunity", "upgrades": [ { "skill": "shake_off", "add": [ { "type": "status", "status": "CONTROL_IMMUNE", "rounds": 1 } ] } ] },
-    { "level": 24, "fork": "B", "name": "Stone Stance heals 8% per AP", "upgrades": [ { "skill": "stone_stance", "set": { "effects[2].perAp": 0.08 } } ] },
+    { "level": 24, "fork": "B", "name": "Stone Stance heals 3% per AP", "upgrades": [ { "skill": "stone_stance", "set": { "effects[2].perAp": 0.03 } } ] },
     { "level": 26, "name": "Iron Counter weakens", "passives": [ { "kind": "SPECIAL", "special": "iron_counter_weaken" } ] },
     { "level": 28, "name": "Qi-Tempered Skin", "passives": [ { "kind": "SPELL_DEF_PHYSIQUE", "value": 0.5 } ] },
     { "level": 30, "name": "Iron Bones", "passives": [ { "kind": "BLOCK", "value": 0.1 }, { "kind": "RESIST", "status": "KNOCKDOWN", "value": 0.6 } ] },
@@ -183,6 +183,7 @@
   ],
 
   "fist": [
+    { "level": 10, "name": "Iron Fist", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "fist" } ] },
     { "level": 14, "name": "Jab 70% (the crit Combo isn't simulated)", "upgrades": [ { "skill": "jab", "set": { "effects[0].power": 0.7 } } ] },
     { "level": 16, "name": "Straight Punch 120%", "upgrades": [ { "skill": "straight_punch", "set": { "effects[0].power": 1.2 } } ] },
     { "level": 18, "name": "Light Feet", "passives": [ { "kind": "DODGE", "value": 0.1 } ] },

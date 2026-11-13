@@ -242,6 +242,15 @@ The simulation's first job is to check builds land in these ranges.
 - Test content: player builds for realms 1, 3 and 6 in `src/main/resources/games/xianxia/sim/builds.json`; enemy builds and groups (wolf pack, bandits, an elite, a boss with a charged attack) in `sim/enemies.json`.
 - Both sides are played by `ScoringAi`, which values each action by expected damage plus a rough worth for statuses, buffs and summons, per AP. It's a baseline: a skill the report shows as unused or weak may only be one the AI misjudges.
 
+## Balance backlog
+
+These are known issues from the last full simulation (2026-11-13, 200 fights per matchup), saved to fix later:
+
+1. **Sword and Spirit Sword are the weakest builds.** They win 22–39% of duels, fall in about 3 turns at realm 6, and do badly against groups (Sword wins 2% against the bandit gang at realm 3). Sword has no defense besides Sword Barrier.
+2. **Ghost is weak at realm 6.** It wins 20% of duels there, against 66% at realm 3.
+3. **Iron Body and the dual build stall.** At realm 6, 20% of their duels are draws (wall against wall).
+4. **The boss beats every solo build** except Fire + Iron (dual). The boss has 4× a peer's HP and a charged attack. Options are a weaker boss, or bosses as companion fights.
+
 ## Open questions
 
 - Show exact numbers in fights all the time, or only behind "Show calculation"?
