@@ -88,6 +88,8 @@ Events are JSON files in `src/main/resources/games/xianxia/events/`, one file pe
 
 That keeps the cost per day of play low.
 
+The AI is also called once when exploring discovers a new place; it writes the place's card, not its numbers (`21-ai-discovery.md`).
+
 ## What the narrator receives
 
 | Part | Content | Cached |

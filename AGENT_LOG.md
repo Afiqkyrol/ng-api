@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 07:30:00
+
+**Task:** Design AI discovery (the user's idea): exploring can find AI-made places, sects, regions and continents.
+
+**Changes:**
+*   `docs/games/xianxia/21-ai-discovery.md`: the engine rolls a skeleton (tier, tables, branches, slots), the AI writes a card (names, history, hook), a validator and a fallback pool; uncharted map slots, continent templates, guardrails, cost limits, the `dt_xx_place` table and a build order.
+*   `00-overview.md`, `12-world-map.md`, `13-events-and-narrator.md`: links to it.
+
+---
+
 ## 2026-11-14 07:00:00
 
 **Task:** Design the setting and tone doc (tone modelled on Renegade Immortal, with original names and lore).
