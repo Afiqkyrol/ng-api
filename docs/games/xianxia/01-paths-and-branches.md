@@ -136,7 +136,7 @@ Lv 60 titles for the element branches are still to be named (Fire: Inferno Sover
 | Bloodline | Transformation | Awakens a beast bloodline, changes form for a few rounds | Beast Blood (brute form: more Physique) / Dragon Blood (scaled form, breath of your root element) | Primordial Beast / True Dragon |
 | Staff | Control | Sweeps, knockdowns, ripostes | Dancing Staff (combos, knockdowns) / Still Staff (ripostes, counters) | Staff Sage / Staff Ancestor |
 
-Fork 2 (Lv 40) options for every branch are still to be designed (Fire is done).
+Every Body branch has its own file in `branches/`, with Fork 2.
 
 ## Hybrids
 
@@ -216,7 +216,7 @@ Design everything; build and balance a first set in the battle simulation: Sword
 
 - Roots, realms, branch points (85 per root) and stat points are settled in `03-realms-and-levels.md`.
 - The root tracks are written in `roots/` (Qi Refining, Body Refining).
-- Branch files are written for Sword, Ghost, all 10 element branches, Iron Body, Blood Refining and Fist Arts (`branches/`); the other branches are still to write (`19-build-plan.md`).
+- Branch files are written for Sword, Ghost, all 10 element branches and all 11 Body branches (`branches/`); the 7 other Qi branches (Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound) are still to write (`19-build-plan.md`).
 - Extra customisation layers proposed but not decided: meridians. (Free stat points and skill slots are now in `03-realms-and-levels.md`.)
 - Only the listed hybrids, or any two branches can merge by automatic rules?
 - Crafting details (recipes, materials, quality) are in `10-crafting.md`.

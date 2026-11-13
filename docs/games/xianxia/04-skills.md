@@ -73,6 +73,7 @@ Reactions (Block 1 AP, Dodge 1 AP, Counter 2 AP, Interrupt 2 AP) and the end-of-
 | Chill (Ice) | Max 3, loses 1 per round: −5% dodge per stack; at 3 the target becomes Frozen |
 | Frozen (Ice) | Control: −2 AP next round and no reactions until that turn ends; sets up Shatter |
 | Blind (Light) | 2 rounds: the target's attacks have a 25% chance to miss, on top of dodge |
+| Poison (Hidden Weapons, Alchemy) | Max 5: 6% of the applier's attack value per stack at the start of the target's turns; loses 1 stack every 2 rounds |
 | Corrosion (Dark) | Max 6, loses 1 per round: −5% physical and spell defense per stack |
 | Sealed meridians | Can't use skills that cost Qi (basic actions and HP-cost skills still work) |
 | Taunt | Single-target enemy attacks must target the taunter |
@@ -108,6 +109,10 @@ Each branch's skills, with their AP, cost, cooldown and level, are in its own fi
 | Spear | `branches/spear.md` | Physical | Ignores defense, interrupts |
 | Archery | `branches/archery.md` | Physical | Ranged, Marks |
 | Shadow | `branches/shadow.md` | Physical | Stealth, crits, clones |
+| Hidden Weapons | `branches/hidden-weapons.md` | Physical | 1 AP needles, Poison, statuses |
+| Shield | `branches/shield.md` | Impact | Cover, Taunt, bashes |
+| Bloodline | `branches/bloodline.md` | Impact | Forms; Dragon Breath in the root element |
+| Staff | `branches/staff.md` | Physical | Knockdowns, ripostes |
 
 **Reaction in this set:** a Lightning hit on a Burning target causes **Overload**: 50% Spell to all enemies, and the target loses its Burn stacks.
 

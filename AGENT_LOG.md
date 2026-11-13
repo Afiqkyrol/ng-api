@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 03:10:00
+
+**Task:** Branch content: write the Hidden Weapons, Shield, Bloodline and Staff branch files (all 11 Body branches now written).
+
+**Changes:**
+*   `docs/games/xianxia/branches/hidden-weapons.md`, `shield.md`, `bloodline.md`, `staff.md`: new, every level to Lv 60 with both forks and Fork 2.
+*   `docs/games/xianxia/04-skills.md`: Poison status; branch table rows.
+*   `docs/games/xianxia/01-paths-and-branches.md`, `19-build-plan.md`: branch lists; branches not yet in the engine.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-14 02:30:00
 
 **Task:** Branch content: write the Saber, Spear, Archery and Shadow branch files.
