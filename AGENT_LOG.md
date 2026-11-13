@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 10:00:00
+
+**Task:** Close the item catalog open questions with the suggested answers; design player choices.
+
+**Changes:**
+*   `docs/games/xianxia/24-item-catalog.md`, `09-items-and-equipment.md`: decided: concealment fools the fight read unless the enemy has more Divine Sense; gear doesn't wear out.
+*   `docs/games/xianxia/25-player-choices.md`: automatic stat focus with banking, manual branch points with an optional auto rule, forks always asked, rare respec items, 3 loadout presets and a Prepare step, the reaction plan builder (5 rules, AP reserve) and 5 templates, auto-battle limits, companion stances, long actions and what stops them.
+*   `18-ui-screens.md`, `00-overview.md`: updated.
+
+---
+
 ## 2026-11-14 09:30:00
 
 **Task:** Close the content pack open questions with the suggested answers; write the tier 1–2 item catalog.

@@ -10,10 +10,10 @@ What each screen shows and does. The UI is a separate front end that talks to th
 | **Starting options** | A new world, or after reincarnation | 3 options (`07-death-and-reincarnation.md`): origin, spirit roots, constitution, starting region, item; past-life insight to pick | Pick one; pick the insight branch |
 | **Main** | Most of the time | The scene text, the region, the day and age, a compact character bar (HP, Qi, realms, injuries) | The actions available here (`00-overview.md`, The core loop) |
 | **Event** | An event is open | The narrated scene and the choices; a choice's check shows its chance ("Physique check, about 60%") | Pick a choice |
-| **Fight** | A fight is open | Both sides with HP, Protective Qi, Qi, statuses; AP left; the round log; whose turn | Skills, Basic Strike, items (3 per fight), Flee, reactions to set, companion orders |
+| **Fight** | A fight is open | Both sides with HP, Protective Qi, Qi, statuses; AP left; the round log; whose turn | Skills, Basic Strike, items (3 per fight), Flee, the reaction plan (templates and rules), auto-battle in normal fights, companion stances (`25-player-choices.md`); a Prepare screen before known fights |
 | **Map** | Opened from Main | The region graph (`12-world-map.md`): tiers, roads with days, controllers, known locations, teleport arrays. Three zoom levels (region, continent, world); fog on uncharted slots (`21-ai-discovery.md`) | Travel, teleport, sea voyage |
-| **Character** | Opened from Main | Stats and shares, derived values, both roots with modifiers, branches with levels and forks, perks, titles, cultivation progress, impurities, karma | Spend free stat points and branch points, choose forks |
-| **Skills** | Opened from Character | Every skill with AP, cost, cooldown and upgrades; the skill slots (`03-realms-and-levels.md`) | Set the loadout |
+| **Character** | Opened from Main | Stats and shares, derived values, both roots with modifiers, branches with levels and forks, perks, titles, cultivation progress, impurities, karma | Set the stat focus or spend banked points, spend branch points (or an auto rule), choose forks (`25-player-choices.md`) |
+| **Skills** | Opened from Character | Every skill with AP, cost, cooldown and upgrades; the skill slots (`03-realms-and-levels.md`) | Set the loadout, 3 presets (`25-player-choices.md`) |
 | **Inventory** | Opened from Main | Gear slots, artifacts, consumables, materials, stones, storage ring space | Equip, bind, use, drop |
 | **Crafting** | At a place with your tool | Known recipes, materials, the score and its parts, the chance of each grade | Craft, pick a bonus from 3 |
 | **Shop / auction** | In a town or city | Goods with prices (`17-economy.md`), your stones and standing | Buy, sell |

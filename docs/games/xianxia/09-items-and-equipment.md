@@ -99,9 +99,11 @@ Every item has a **tier** and a **grade**.
 
 Prices are in `17-economy.md`.
 
+## Decided
+
+- Gear doesn't wear out; carry limits per storage ring are in `24-item-catalog.md`.
+
 ## Open questions
 
 - The reference values per tier, from the simulation (the 12% targets above).
 - Item sets or named artifacts with unique effects, and how rare they are.
-- Whether gear wears out or breaks.
-- Carrying limits per storage ring.

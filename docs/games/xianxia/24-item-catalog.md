@@ -260,8 +260,11 @@ The content pack (`23-tier1-content.md`) used these; they now mean:
 | "Spirit Grass" | Spirit Grass |
 | "a manual page" | One page of a volume 1 manual: 3 pages make the volume (`11-sects-and-factions.md`) |
 
+## Decided
+
+- **Concealment fools the fight read too:** an enemy reading you (Divine Sense, `05-combat.md`) sees one realm lower, unless its Divine Sense share is higher than yours. Old monsters usually see through it.
+- **Gear doesn't wear out.** Replacing it every realm (`09-items-and-equipment.md`) is the sink already.
+
 ## Open questions
 
 - Reference values per tier, still from the simulation (`09-items-and-equipment.md`).
-- Whether the Concealment Talisman's "one realm lower" should also fool enemies' read in fights (Divine Sense, `05-combat.md`).
-- Whether gear wears out: no for now (`09-items-and-equipment.md` keeps it open).
