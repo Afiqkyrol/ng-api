@@ -171,7 +171,7 @@ Applying one element to a target already carrying another element's status trigg
 | Wildfire | Fire on an Entangled target (Wood) | The target's Burn spreads to every other enemy; Entangled ends | With Wood |
 | Shock | Lightning on a Wet target (Water) | Guaranteed Paralyze; Wet ends | With Water |
 | Quench | Fire hit on a Wet target | Wet ends | With Water |
-| Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Planned |
+| Shatter | Physical, Impact or Sword Qi hit on a Frozen target (Ice) | ×2 damage, removes Frozen | With Ice |
 | Others | | | To be designed with the other element branches |
 
 ## Targeting
@@ -256,5 +256,5 @@ These are known issues from the last full simulation (2026-11-13, 200 fights per
 
 - Show exact numbers in fights all the time, or only behind "Show calculation"?
 - Auto-resolve for easy fights (manual for elites and bosses)?
-- The remaining element reactions, and the status Frozen (Ice).
+- More element reactions (Metal, Earth, Wind, Light and Dark have none yet).
 - Whether summons can react (currently: no).
