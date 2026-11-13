@@ -13,7 +13,7 @@ A single-player cultivation game: one life at a time, from a weak mortal toward 
 - **The rules engine decides everything:** fights (`05-combat.md`), rolls, rewards, events, time.
 - **The AI only narrates:** it turns results into prose and dialogue, as ng's game mode does. It can't change the rules or invent loot.
 - If the AI fails, the game still runs with plain text.
-- **Events come from written templates**, filled in with generated NPCs and places (`08-origins-and-roots.md`: NPCs use the same generator as the player).
+- **Events come from written templates** (`13-events-and-narrator.md`), filled in with generated NPCs and places (`08-origins-and-roots.md`: NPCs use the same generator as the player).
 
 ## The core loop
 
@@ -81,11 +81,10 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `10-crafting.md` | The crafting branches, recipes, materials, the quality roll |
 | `11-sects-and-factions.md` | Factions, sect ranks, manuals, standing, karma, companions |
 | `12-world-map.md` | The first continent: regions, roads, factions, the Sunken Palace |
+| `13-events-and-narrator.md` | Event templates, checks and outcomes, when the AI narrates and what it gets |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions
 
-- The event template format, and how many events a region needs.
-- The AI narrator prompts, and what context they get (`../ng/05-ai-narrator.md` as the model).
 - Secret realm structure in detail.
 - Save system: one save per world, with lives as its history?

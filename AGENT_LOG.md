@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 22:15:00
+
+**Task:** Write the events and narrator doc.
+
+**Changes:**
+*   `docs/games/xianxia/13-events-and-narrator.md`: new. Menu input only; JSON event templates (tags, conditions, weight, roles, summary, choices with checks and outcomes, chains); stat-share check formula; event counts per region; AI called only for scenes that matter; narrator inputs and a 2–4k token target; same model setup as ng game mode; narrator rules; NPC facts written by the engine, no AI extractor.
+*   `docs/games/xianxia/00-overview.md`: links, index row, settled open questions removed.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 21:45:00
 
 **Task:** Write the world map doc for the first continent.
