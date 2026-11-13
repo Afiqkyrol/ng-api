@@ -53,6 +53,44 @@ Tighter than before, so the cycle table puts real pressure on them. They replace
 | 5 | 1,500 |
 | 6 | 4,000 |
 
+## The progression simulation (milestone 3)
+
+`ProgressionSimulationTest` plays whole lives through the real service on a scratch database and writes `target/xianxia-sim/progression.md`:
+
+```
+./mvnw test -Dtest=ProgressionSimulationTest -Dxianxia.sim=true -Dxianxia.sim.lives=5
+```
+
+Three bots, each from the 3 first-life starts, play to realm 3 (realm 4 needs tribulations). Every bot answers events with their first choice, auto-battles normal fights (elites by hand), heals, spends branch points on its manuals, sells loot and breaks through when ready:
+- **MEDITATE** (the hermit): only meditates; breaks through with whatever it has.
+- **EXPLORE**: 10 days out per layer meditated; buys and takes pills, and travels to the market for its breakthrough item.
+- **EXPLORE_HEAVY** (the good player): out exploring 30% of its days, as below.
+
+**Run of 15 November 2026** (5 lives each, after the two changes below; medians in years from 16):
+
+| Bot | Start | Realm 2 | Realm 3 | Breakthroughs per success | Chance shown | With an item | Fights / year | Stones / year (realm 1 / 2) |
+|---|---|---|---|---|---|---|---|---|
+| Hermit | Sect's way (Qi) | 2.6 | 35.4 | 5.3 | 44% | 0% | 0 | 0 / 0 |
+| Hermit | Hard road (Body) | 3.4 | 28.6 | 1.7 | 53% | 0% | 0 | 62 / 0 |
+| Hermit | Hunter's eye (Body) | 5.6 | 33.4 | 2.1 | 52% | 0% | 0 | 10 / 0 |
+| Explorer | Sect's way | 3.5 | 39.2 | 3.3 | 45% | 15% | 0.4 | 11 / 9 |
+| Explorer | Hard road | 2.7 | 27.1 | 2.7 | 65% | 33% | 0.4 | 83 / 9 |
+| Explorer | Hunter's eye | 3.8 | 42.9 | 2.3 | 56% | 13% | 0.5 | 18 / 5 |
+| Good player | Sect's way | 1.7 | 15.0 | 1.9 | 61% | 100% | 10 | 141 / 132 |
+| Good player | Hard road | 0.7 | 6.4 | 1.2 | 78% | 100% | 17 | 453 / 208 |
+| Good player | Hunter's eye | 1.4 | 10.8 | 1.8 | 55% | 100% | 10 | 164 / 173 |
+
+Against the targets above (realm 2 at 1–4 years, realm 3 at 12 years for the good player and 24 for the hermit):
+- **The good player is on target** (Qi 15 years, Body 6–11: Body starts lose fewer fights). Fights (0.5 cycles each, 10–17 a year) and pills carry it; it always has its breakthrough item, at 55–78%.
+- **The hermit is 20–50% slow to realm 3** (28–35 years against 24): without an item it breaks through at 44–53%, and a failure costs 30% of the layer, a Heavy injury and sometimes a layer. Left as it is: playing well is meant to be the way up.
+- **The explorer that only takes 10 days per layer** is barely better than the hermit: a realm 2 layer is 1.5 years of meditation, so it fights about once every two years, can't afford its realm 2 item and rarely has its realm 1 one.
+- **Income:** a good player earns about 140–450 stones a year in realm 1 and 130–210 in realm 2. A Foundation Pill (Mid, 83) is a few months of that; a Golden Core Pill (Mid, 513) about 3 years. Only Riverbend's guild sells the realm 1 items and only Cloudrest the realm 2 ones, so breakthroughs pull the player across the map.
+- **Bad luck can end a life in realm 2:** 1 good-player life of 15 failed 7 breakthroughs in a row (each 45% to fail) and died of old age at 134 still in realm 2.
+
+**Changes the simulation made:**
+- **The heart demon's Dao Heart loss** now comes only when the breakthrough fails too (`06-progression.md`). Before, a Qi-focused hermit lost Dao Heart on most attempts, which made each next check harder; Qi hermits needed about 6.5 tries per success.
+- **Pills below your realm** give half as much per tier below (`09-items-and-equipment.md`). A tier 1 pill's cycles at realm 2 were worth 6 times their price, and Body starts reached realm 3 in under 5 years on them.
+
 ## Three players, one root, starting at 16
 
 The ages each reaches a realm, with the cycle table and the lifespans above:

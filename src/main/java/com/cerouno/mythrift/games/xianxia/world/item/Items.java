@@ -137,8 +137,9 @@ public final class Items {
 
     /**
      * A cultivation pill: its cycles go straight to its root, no calendar time (a bath takes its day). The same pill
-     * gives half as much each time it's used again on the same layer; each adds impurities, doubled for a pill one tier
-     * above your realm; two tiers above also risks Qi deviation, a Heavy injury 30% of the time.
+     * gives half as much each time it's used again on the same layer, and half as much per tier below your realm; each adds
+     * impurities, doubled for a pill one tier above your realm; two tiers above also risks Qi deviation, a Heavy injury 30%
+     * of the time.
      */
     private Used usePill(CharacterSheet sheet, String key, ItemDef def, Grade grade, String name, int day, Rng rng) {
         String root = "BODY".equals(def.root()) ? Realms.BODY : Realms.QI;
@@ -146,9 +147,12 @@ public final class Items {
         if (Cultivation.speed(sheet, root) <= 0) throw new IllegalStateException("Without a spirit root it does nothing.");
         String tolerance = def.id() + ":" + root + ":" + sheet.level(root);
         int before = sheet.pillUses.getOrDefault(tolerance, 0);
-        double cycles = def.values().get(grade.ordinal()) / Math.pow(2, before);
         int realm = Math.max(1, Realms.realm(sheet.level(root)));
         int above = def.tierOrOne() - realm;
+        // Half as much for each tier the pill is below your realm: weak pills stop helping strong cultivators
+        // (tuned by the progression simulation, 26-pacing.md).
+        double falloff = above < 0 ? Math.pow(0.5, -above) : 1;
+        double cycles = def.values().get(grade.ordinal()) / Math.pow(2, before) * falloff;
         int impurities = (def.impurities() == null ? 0 : def.impurities().get(grade.ordinal())) * (above >= 1 ? 2 : 1);
         sheet.addItem(key, -1);
         sheet.pillUses.merge(tolerance, 1, Integer::sum);
@@ -157,6 +161,7 @@ public final class Items {
         StringBuilder text = new StringBuilder(String.format(Locale.ROOT, "You take the %s: %.1f cycles of %s at once.", name, cycles,
                 PlainText.rootName(root)));
         if (before > 0) text.append(" Your body has grown used to it.");
+        if (above < 0) text.append(" It's a weak pill for your realm.");
         if (gain.toLevel() > gain.fromLevel()) {
             text.append(" ").append(PlainText.realmName(root, gain.toLevel())).append(", layer ").append((gain.toLevel() - 1) % 10 + 1).append(".");
         }

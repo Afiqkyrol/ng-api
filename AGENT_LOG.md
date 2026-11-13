@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-15 08:00:00
+
+**Task:** Xianxia milestone 3: the progression simulation, and the two rule changes it led to.
+
+**Changes:**
+*   `ProgressionSimulationTest` (runs only with `-Dxianxia.sim=true`): bots (hermit, explorer, good player) play lives from the 3 first-life starts through the real service on a scratch database (`xianxia_sim`) and write `target/xianxia-sim/progression.md`.
+*   `Cultivation.breakthrough`: a failed heart demon check costs 1 Dao Heart only when the breakthrough also fails.
+*   `Items`: a pill gives half as much per tier below your realm.
+*   Docs: `26-pacing.md` (the simulation, its first results and the changes), `06-progression.md`, `09-items-and-equipment.md`, `19-build-plan.md`.
+
+---
+
 ## 2026-11-15 05:00:00
 
 **Task:** Xianxia milestone 6, part 2: sects with ranks, contribution, missions and treasuries.

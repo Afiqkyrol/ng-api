@@ -300,10 +300,7 @@ public final class Cultivation {
         int heartDemon = clamp((int) Math.round(50 + 100 * (stats.daoHeart() / total - parts.heartDemonTarget() / 100.0)));
         boolean passed = rng.nextInt(100) < heartDemon;
         int chance = parts.total();
-        if (!passed) {
-            chance = clamp(chance - 20);
-            sheet.bonusStats.merge(Stat.DAO_HEART, -1, Integer::sum);
-        }
+        if (!passed) chance = clamp(chance - 20);
         if (item != null) sheet.addItem(item, -1);
 
         int roll = rng.nextInt(100) + 1;
@@ -314,6 +311,9 @@ public final class Cultivation {
         }
         Outcome outcome = roll > chance + 30 ? Outcome.BAD_FAILURE : Outcome.FAILURE;
         Injury injury = injure(sheet, Injury.HEAVY, day);
+        // Doubts that win leave a scar: the heart demon costs 1 Dao Heart only when the breakthrough fails too
+        // (tuned by the progression simulation, 26-pacing.md).
+        if (!passed) sheet.bonusStats.merge(Stat.DAO_HEART, -1, Integer::sum);
         if (outcome == Outcome.BAD_FAILURE) {
             sheet.levels.put(root, level - 1);
             sheet.progress.put(root, 0.0);
