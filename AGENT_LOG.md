@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 10:30:00
+
+**Task:** Close the player choices open questions with the suggested answers; design pacing.
+
+**Changes:**
+*   `docs/games/xianxia/26-pacing.md`: a day of meditation becomes a cultivation cycle (20 to 2,700 calendar days by realm), pills and fight rewards skip calendar time, tighter lifespans (100 to 4,000), ages for a wild meditator, a hermit and a good player, real play time targets, progress gates, outgrowing regions, the yearly world tick and seclusion summaries.
+*   `06-progression.md`, `07-death-and-reincarnation.md`, `17-economy.md`: cycles, the new lifespans, the world tick.
+*   `25-player-choices.md`: decided: fast auto-battle, a Qi condition in plans, respec items stay.
+*   `00-overview.md`: doc index.
+
+---
+
 ## 2026-11-14 10:00:00
 
 **Task:** Close the item catalog open questions with the suggested answers; design player choices.

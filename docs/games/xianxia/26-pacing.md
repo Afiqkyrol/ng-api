@@ -1,0 +1,130 @@
+# Pacing: Draft v0.1
+
+How fast a life moves, in game years and in real play time, and what holds progress back. It fixes a problem the prototype showed: meditating in the wild reached Lv 50 in about 3 game years, so lifespans of centuries never mattered. Progression is in `06-progression.md`, the time system in `07-death-and-reincarnation.md`, the economy in `17-economy.md`. All numbers are placeholders until a progression simulation checks them.
+
+## The problem
+
+- A layer costs 100 × 1.2^(L−1) and meditation gives 25 × 1.15^(L−1) per day (`06-progression.md`), so a layer takes 4 days at Lv 1 and 49 days at Lv 60. One root to Lv 60 is about **1,260 days: 3.5 years**.
+- Lifespans run from 120 years (realm 1) to 5,000 (realm 6). Nobody would ever die of old age, and "time takes everything" (`20-setting-and-tone.md`) would mean nothing.
+- Everything else (pills, stones, fight rewards, prices) is measured in "days of meditation" and is balanced against those layer costs. Changing the costs would break all of it.
+
+## The fix: cultivation cycles
+
+**What used to be "a day of meditation" becomes a cultivation cycle.** The cultivation math doesn't change: a cycle gives 25 × 1.15^(L−1), a layer costs the same number of cycles as before, and pills, stones and fights still give cycles. What changes is how long a cycle takes on the calendar:
+
+| Realm of the root being cultivated | Calendar days per cycle | Wild meditation, whole realm |
+|---|---|---|
+| 1. Qi Condensation / Skin Tempering | 20 | 2.7 years |
+| 2. Foundation Establishment / Bone Forging | 90 | 22 years |
+| 3. Core Formation / Marrow Washing | 250 | 92 years |
+| 4. Nascent Soul / Dharma Body | 700 | 400 years |
+| 5. Soul Transformation / Saint Body | 1,400 | 1,200 years |
+| 6. Ascension / Immortal Body | 2,700 | 3,600 years |
+
+- **In the world:** the deeper the realm, the more Qi one circulation through the meridians has to move. A Foundation cultivator's single cycle takes a season; a Nascent Soul's takes two years. This is why old monsters go into seclusion for centuries.
+- **Wherever a doc says "a day of meditation" or "days of meditation"** (`06`, `09`, `10`, `17`, `22`, `23`, `24`), read **cycles**. Prices, D(L) and rewards are unchanged; D(L) is "what a cycle is worth".
+
+### What speeds up the calendar
+
+The cycle's length is fixed; what changes is how many cycles a day of seclusion gives, or whether time passes at all.
+
+| Source | Effect on calendar time |
+|---|---|
+| **Place** | A sect cave ×1.5, a spirit vein ×2–3: more cycles per calendar day (`06-progression.md`) |
+| **Absorbing stones** | ×2 while they last, as before |
+| **Pills** | Their cycles arrive **at once, with no calendar time**. At realm 5 a 12-cycle pill saves 46 years. Tolerance still halves repeats on the same layer |
+| **Fights, treasures, inheritances** | Their cycles arrive at once, as pills do |
+| **Travel, events, injuries, crafting, work** | Calendar days, as written. At high realms they cost almost nothing next to seclusion; at low realms they matter |
+
+So pills and treasures become what they are in the genre: precious because they buy time, the one thing a cultivator can't make.
+
+## Lifespans (revised)
+
+Tighter than before, so the cycle table puts real pressure on them. They replace the table in `06-progression.md`.
+
+| Realm (the higher of your two) | Lifespan |
+|---|---|
+| Mortal | 80 years |
+| 1 | 100 |
+| 2 | 150 |
+| 3 | 300 |
+| 4 | 600 |
+| 5 | 1,500 |
+| 6 | 4,000 |
+
+## Three players, one root, starting at 16
+
+The ages each reaches a realm, with the cycle table and the lifespans above:
+
+| Player | Speed | Realm 2 | 3 | 4 | 5 | 6 | Lv 60 | How the life ends |
+|---|---|---|---|---|---|---|---|---|
+| **Wild meditator** (no resources; 70% of days meditating, the rest travel, injuries and events) | ×0.7 | 20 | 51 | 183 | — | — | — | Dies of old age in realm 4 (needs to reach 750; realm 4's lifespan is 600) |
+| **Hermit** (only meditates, never leaves) | ×1 | 19 | 40 | 133 | 530 | — | — | Dies in realm 5, never reaching 6 (needs to reach 1,743; realm 5's lifespan is 1,500) |
+| **Good player** (spirit veins, stones, pills, fights; 70% meditating) | ×2.1 | 17 | 28 | 72 | 261 | 838 | 2,542 | Reaches Lv 60 with about 1,450 years to spare, if no death fight ends it first |
+
+- **Playing well is the way up.** Meditating alone stalls in realm 4–5. Reaching the top needs the resources only exploring, fighting, sects and trade give.
+- **Dual roots** (both to about 56, `06-progression.md`) take about the same total cycles as one root to 60, so the same targets hold.
+- **Most lives still end early**, by death fights (`07-death-and-reincarnation.md`). Old age is the pressure that keeps a careful player from hiding forever.
+
+## Real play time
+
+Meditation, travel and seclusion are one tap each, so calendar years don't cost real time. Real time comes from the actions that need decisions: fights, events, the Prepare and breakthrough screens.
+
+| Action | Real time (target) |
+|---|---|
+| Normal fight, manual | 1–2 minutes |
+| Normal fight, auto (`25-player-choices.md`) | 15–20 seconds |
+| Elite fight | 3–4 minutes |
+| Boss fight | 6–10 minutes |
+| Event (narrated) | 30–60 seconds |
+| Meditate, travel, shop | A few seconds |
+
+| Milestone | Real play time (target) | What fills it |
+|---|---|---|
+| **Realm 1** | 45–60 minutes | The first hour (tutorial, first fight, first breakthrough); about 15 fights, 8–10 events, maybe one tier 1 boss |
+| **Realm 2** | +2 hours | Two tier 1–2 regions, a sect or a chain, the first named rival |
+| **Realm 3** | +3–4 hours | Tier 2–3 regions, the Sunken Palace's first opening, a sect rank |
+| **A typical life** (ends in realm 3–4) | 5–10 hours | — |
+| **A great life** (realm 6) | 25–40 hours | — |
+| **The whole game** (several lives, Ascension) | 80–150 hours | — |
+
+## What holds progress back
+
+Calendar time is the soft gate. These are the hard ones, each tied to play:
+
+| Gate | Holds back | Opened by |
+|---|---|---|
+| **Breakthrough item** (`24-item-catalog.md`) | Every major breakthrough | Stones (20 × D(tier)), sect contribution, crafting, loot |
+| **Manual volumes** (`11-sects-and-factions.md`) | A branch's next realm, so power stalls even if the root climbs | Sects, shops (volume 1 only), ruins, inheritances, manual pages |
+| **Region tier** | Fights below your tier give almost nothing (`06-progression.md`, Fighting); so do their drops | Travelling to harder regions |
+| **Breakthrough chance and impurities** (`06-progression.md`) | Rushing with pills | Purifying, better items and places, a protector |
+| **Pill tolerance** | Buying a realm | — (it resets each layer) |
+| **Tribulations** (realm 4+) | Realms 4–6 | Preparation: gear, formations, companions |
+
+### Outgrowing a region
+
+- A region should hold a player for about **one realm** of its tier. Tier 1 has 4 regions and about 10 events each (`23-tier1-content.md`), so a player sees 2–3 of them in realm 1 and has reasons to come back in a later life.
+- **Push outward:** once your layer is 5+ above a region's tier range, its fights give a quarter of the cycles and its drops are worth a quarter. The UI marks the region "beneath you".
+- **Pull back:** chains, sects and NPCs you know keep low regions relevant (a debt to repay, a grudge to settle), without fights being worth farming.
+
+## A world that moves while you sit
+
+A life now spans centuries, so the world has to change during it, not only between lives:
+
+- **The world ticks once per calendar year:** NPCs age, break through or die off-screen (`15-npcs.md`); sects roll for growth and wars (`21-ai-discovery.md`, Generated sects over time); beast tides and secret realm schedules advance.
+- **Long seclusion ends with a summary:** coming out after 80 years shows what changed: *"Your master died in the Year 3,104. The Green Reed Sect is now ruled by Su Qing, the girl you once saved from the river."* It's one narrated scene built from the year ticks' results.
+- **Mortals you knew die** of old age within your first realms. The narrator gets these deaths (`20-setting-and-tone.md`, Time takes everything).
+- **Between lives** stays 16 years (`07-death-and-reincarnation.md`), so a new life arrives soon after the old one's death, and the people who knew you may still be alive.
+
+## Fixes this needs elsewhere
+
+- `06-progression.md`: the meditation baseline counts cycles; the lifespan table is replaced by the one above; the "3–4 years to Lv 60" line now reads cycles.
+- `07-death-and-reincarnation.md`: the time system adds calendar days per cycle and the yearly world tick.
+- `17-economy.md`: D(L) is the worth of a cycle (no change to the numbers).
+- The prototype (`cultivation-path.html`): meditation advances the calendar by the realm's days per cycle.
+
+## Open questions
+
+- Whether the yearly world tick is cheap enough for a 2,500-year life (2,500 ticks, mostly NPC rolls); a cheaper option is ticking per 10 years in seclusion.
+- Whether 45–60 minutes for realm 1 is too slow for a first session, or right.
+- A progression simulation that plays the three players above and checks the ages.

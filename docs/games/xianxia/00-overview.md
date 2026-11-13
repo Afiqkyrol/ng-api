@@ -94,6 +94,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `23-tier1-content.md` | Tier 1 locations, encounter tables, 49 events, the Red Ore chain, the lore drip |
 | `24-item-catalog.md` | Tier 1–2 gear, accessories, pills, every realm's breakthrough items, materials, origin items, shop stock, basic recipes, named items |
 | `25-player-choices.md` | Stat focus, branch points, forks, loadout presets, the Prepare step, the reaction plan builder and templates, auto-battle, companion stances, long actions |
+| `26-pacing.md` | Cultivation cycles and calendar time per realm, revised lifespans, three sample players, real play time targets, progress gates, the yearly world tick |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions

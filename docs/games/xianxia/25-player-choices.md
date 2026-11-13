@@ -68,7 +68,7 @@ A plan is an ordered list of up to 5 rules. Each rule is **when** + **do**:
 | Any hit | — |
 | By kind | Single-target, area, melee, ranged, heavy, unblockable (`05-combat.md`, Attack tags) |
 | By attacker | The strongest enemy, a marked enemy (tap an enemy to mark it), the boss |
-| By your state | Your HP below 50% / 30% |
+| By your state | Your HP below 50% / 30%; your Qi below 50% / 30% |
 | A charged skill | Any charged skill you could interrupt |
 
 | Do | AP |
@@ -152,8 +152,8 @@ To keep the game moving, the engine decides these without asking:
 - gathering after a fight (`22-bestiary.md`, Drops);
 - impurities purged while meditating.
 
-## Open questions
+## Decided
 
-- Whether auto-battle should be faster (no animations, a summary only) on mobile.
-- Whether the plan editor needs an "if Qi below X" condition for casters.
-- Whether the Meridian Reforging Pill and Dao Rebirth Elixir should exist at all, or "no respec within a life" stays absolute.
+- **Auto-battle has a fast mode:** no animations, the round log collapsed into a one-line summary ("Won in 4 rounds, −18% HP"), expandable.
+- **The plan editor gets a Qi condition:** *my Qi below 30% / 50%*, so casters can save AP when they can't afford their own skills.
+- **The respec items stay**, rare and late (tier 3+ and 4+). Within a life, a mistake still costs a lot.

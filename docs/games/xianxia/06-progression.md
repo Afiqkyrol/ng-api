@@ -16,7 +16,7 @@ Every source gives **cultivation**, a single pool the player puts into either ro
 
 ### Meditation (the baseline)
 
-- **Meditation gives 25 × 1.15^(layer − 1) cultivation per day**, using the layer of the root being cultivated.
+- **Meditation gives 25 × 1.15^(layer − 1) cultivation per cycle**, using the layer of the root being cultivated. A **cycle** is what earlier drafts called "a day of meditation"; its calendar length grows by realm (`26-pacing.md`). Every "day of meditation" in these docs means a cycle.
 - **Place** multiplies it: wild ×1, a sect cave ×1.5, a spirit vein ×2–3. Good places are owned, rented or fought over.
 - Every other source is measured in **days of meditation** at the player's current layer, so their worth keeps up with the player.
 
@@ -42,7 +42,7 @@ Rare finds from events, ruins and bosses: spirit fruit (a whole layer), a dead m
 
 The cost grows 20% per layer, faster than power (15%) and meditation (15%), so each layer takes a bit longer than the last.
 
-| Layer | Cost | Days of meditation (wild) |
+| Layer | Cost | Cycles of meditation (wild) |
 |---|---|---|
 | 1 | 100 | 4 |
 | 10 | 516 | 5.9 |
@@ -53,7 +53,7 @@ The cost grows 20% per layer, faster than power (15%) and meditation (15%), so e
 | 50 | 758,000 | 32 |
 | 60 | 4.7M | 49 |
 
-Meditating alone in the wild, one root takes about **3–4 years** to reach Lv 60. Good places, pills, stones and fights shorten that a lot. Time matters because of lifespan (below).
+Meditating alone in the wild, one root takes about **1,260 cultivation cycles** to reach Lv 60. A cycle takes 20 to 2,700 calendar days by realm (`26-pacing.md`), so that is about 5,300 years. Good places, pills, stones and fights shorten that a lot. Time matters because of lifespan (below).
 
 **Two roots:** at a 20% cost growth, splitting cultivation in half costs about 4 layers on each root. For the effort of Qi 60, a dual cultivator reaches about **Qi 56 + Body 56** (the simulation's dual builds at 55 + 55 are close enough).
 
@@ -112,21 +112,21 @@ Losing a normal fight is **not death**; it costs time and some loot.
   Each leaves a Crippling injury.
 - Losing a death fight without a way out ends the life and leads to reincarnation (`07-death-and-reincarnation.md`).
 
-## Lifespan (placeholder)
+## Lifespan
 
 Each realm raises the maximum age. The **higher** of your two realms counts.
 
 | Realm | Lifespan |
 |---|---|
 | Mortal | 80 years |
-| 1 | 120 |
-| 2 | 200 |
-| 3 | 500 |
-| 4 | 1,000 |
-| 5 | 2,000 |
-| 6 | 5,000 |
+| 1 | 100 |
+| 2 | 150 |
+| 3 | 300 |
+| 4 | 600 |
+| 5 | 1,500 |
+| 6 | 4,000 |
 
-A cultivator who stays in one realm too long dies of old age. This needs a time system: how many days actions, travel and events take. Until then it's a placeholder.
+A cultivator who stays in one realm too long dies of old age. The revised values and why are in `26-pacing.md`.
 
 ## Open questions
 

@@ -72,13 +72,14 @@ Time is counted in **days**. This is enough for lifespan to matter; a calendar a
 
 | Action | Time |
 |---|---|
-| Meditation | Days, by choice (cultivation per day: `06-progression.md`) |
+| Meditation | Cultivation cycles, by choice; each cycle takes 20–2,700 calendar days by realm (`26-pacing.md`) |
 | Travel | Days per region (placeholder: 1–5 between neighbouring regions) |
 | Injury recovery | The injury's length (`06-progression.md`) |
 | Breakthrough attempt | 1 day (secluded retreats: 3) |
 | Fights, events, shops, talking | No time |
 
 - **Age goes up by 1 every 360 days.** A new life starts at 16.
+- **The world ticks once per calendar year** (NPCs, sects, schedules), and long seclusion ends with a summary of what changed (`26-pacing.md`).
 - Lifespan per realm is in `06-progression.md`; the higher of your two realms counts.
 
 ## Open questions

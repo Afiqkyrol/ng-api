@@ -2,9 +2,9 @@
 
 Prices, income and where spirit stones go. Money and item sources are in `09-items-and-equipment.md`. All numbers are placeholders, to be checked with a progression simulation.
 
-## The anchor: a day of cultivation
+## The anchor: a cycle of cultivation
 
-Everything is priced against **what a day of meditation is worth** at a layer:
+Everything is priced against **what a cultivation cycle is worth** at a layer (a cycle is what earlier drafts called a day of meditation, `26-pacing.md`):
 
 **D(L) = 2 × 1.2^(L − 1) Low spirit stones**
 
