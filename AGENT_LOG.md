@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 00:35:00
+
+**Task:** Write the build plan.
+
+**Changes:**
+*   `docs/games/xianxia/19-build-plan.md`: new. Where the project stands; 10 milestones (battle ready for play, a life that cultivates, a progression simulation, map and fights, events and NPCs, items and sects, the narrator, death and reincarnation, crafting and the Sunken Palace, the whole first continent) with done-when checks; the first playable slice; content still to write; rules while building.
+*   `docs/games/xianxia/00-overview.md`: index row.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-14 00:15:00
 
 **Task:** Write the UI screens doc.

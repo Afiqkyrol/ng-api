@@ -1,0 +1,49 @@
+# Build Plan: Draft v0.1
+
+The order to build the game in, from the battle engine that exists to a full first continent. Each milestone ends with something that runs and is tested. The design docs are listed in `00-overview.md`.
+
+## Where it stands
+
+| Done | Where |
+|---|---|
+| Battle engine: AP rounds, damage, statuses, reactions, summons, Protective Qi | `games/xianxia/battle/engine/` |
+| Battle content: 7 branches (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist) + Spirit Sword, Blood Sword | `src/main/resources/games/xianxia/` (`skills.json`, `branches.json`, `rewards.json`) |
+| Simulation and report: duels, groups, power table | `games/xianxia/battle/sim/` (`05-combat.md`, Battle simulation) |
+| Design docs 00–18, both roots, 7 branch files | `docs/games/xianxia/` |
+
+## Milestones
+
+| # | Milestone | Contents | Done when |
+|---|---|---|---|
+| **1** | **Battle ready for play** | Balance backlog items 1–3 (`05-combat.md`); companions in the simulation and the boss tested as a party fight; the replay controller (`16-save-and-data.md`, Fights by replay) | The simulation's power spread is inside 0.75–1.35 at realms 1, 3 and 6; a fight can stop for player input and resume by replay with the same result |
+| **2** | **A life that cultivates** | Flyway migration for the `dt_xx_` tables; worlds and lives; starting options (`08-origins-and-roots.md`); time and meditation; layers, stat points and branch points; major breakthroughs and injuries (`06-progression.md`); the first API endpoints; plain text only | A new world can be made, a character picked, and meditated to realm 2 through the API, with tests |
+| **3** | **A progression simulation** | A tool like the battle simulation that plays a life with a simple policy (meditate, explore, buy) and reports days per realm, stones, deaths | It reports realm timings and income per realm, used to tune `06-progression.md` and `17-economy.md` |
+| **4** | **Map, exploring, fights** | `regions.json` for tiers 1–2 (`12-world-map.md`); travel; encounter rolls; fights through the API; defeat and injuries; loot | A character can travel the south, fight, lose, heal and come back stronger |
+| **5** | **Events and NPCs** | The event loader and runner (`13-events-and-narrator.md`); about 40 tier 1 events; NPC generation, cards, facts, monthly ticks and rivals (`15-npcs.md`) | Exploring tier 1 regions shows events with choices and checks; NPCs remember the player |
+| **6** | **Items, shops, sects** | Items and gear (`09-items-and-equipment.md`); shops and prices (`17-economy.md`); Green Reed Sect and Jade Spring Sect with ranks, missions, contribution, manuals (`11-sects-and-factions.md`); companions in play | A character can join a sect, take missions, buy gear and learn a branch from a manual |
+| **7** | **The narrator** | The narrator on the same provider setup as ng's game mode; scenes narrated after the result; AI usage tracking (`dt_xx_ai_usage`) | Events and big fights are narrated; the cost per day of play is measured |
+| **8** | **Death and reincarnation** | Death fights and escapes, old age, merit, past-life insight, the 16-year jump with NPC ticks, legacy sites (`07-death-and-reincarnation.md`) | A life can end and the next one starts in a changed world |
+| **9** | **Crafting and the Sunken Palace** | Recipes and quality rolls (`10-crafting.md`); the Sunken Palace (`14-secret-realms.md`) with rival parties | A crafter can make and sell items; the secret realm opens on schedule and can be run |
+| **10** | **The whole first continent** | Regions of tiers 3–6, the big sects, Heaven's Rift and the final tribulation; the UI (`18-ui-screens.md`) | A life can go from mortal to Ascension |
+
+**First playable:** milestones 1, 2, 4 and 5 in tier 1: a character who cultivates, explores the south, fights and meets events, in plain text.
+
+## Content still to write
+
+These run alongside the milestones; each branch file follows the pattern in `01-paths-and-branches.md`, and each is added to the simulation as it's written.
+
+| Content | Count | Needed by |
+|---|---|---|
+| Qi element branches: Water, Wood, Metal, Earth, Ice, Wind, Light, Dark | 8 | Milestone 6 (Water, Wood for the first sects), the rest by 10 |
+| Other Qi branches: Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound (+ Sword, Ghost done) | 7 | Milestone 9 (crafting branches), the rest by 10 |
+| Body branches: Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff (+ Iron Body, Fist, Blood done) | 8 | By 10 |
+| Fork 2 options and Lv 50 titles for the written branches | 7 branches | Milestone 1 (the simulation's realm 6 builds) |
+| Events | About 40 for tier 1, then about 6 per region | Milestones 5 and 10 |
+| Recipes, items, names, traits | Lists | Milestones 5, 6 and 9 |
+
+## Rules while building
+
+- Every milestone keeps the battle simulation passing and its report in range.
+- Content stays in JSON; code reads it, so new content doesn't need code changes.
+- The world engine calls the battle engine, never the other way round (`16-save-and-data.md`, Code layout).
+- Design changes go into the docs in the same commit as the code that follows them.

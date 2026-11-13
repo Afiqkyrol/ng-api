@@ -87,6 +87,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `16-save-and-data.md` | Saves, tables, fights by replay, content files, code layout, API outline |
 | `17-economy.md` | Prices, services, income, the stones-versus-cultivation trade-off |
 | `18-ui-screens.md` | Every screen, what it shows and does, UI rules |
+| `19-build-plan.md` | Milestones from the battle engine to the full first continent; content still to write |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions
