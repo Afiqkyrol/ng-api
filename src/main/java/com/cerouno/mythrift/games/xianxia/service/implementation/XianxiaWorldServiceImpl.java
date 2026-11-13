@@ -341,6 +341,31 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     sheet.focus = focus;
                     scenes.add(scene(life, day, "FOCUS", focus, "Your stat focus is now " + (focus.isEmpty() ? "even." : focus + ".")));
                 }
+                case "STAT_MODE_MANUAL" -> {
+                    Cultivation.startPlacing(sheet, content);
+                    int free = Cultivation.unplaced(sheet, content);
+                    scenes.add(scene(life, day, "FOCUS", Map.of("mode", "MANUAL"),
+                            "You'll place your free stat points yourself. " + free + (free == 1 ? " is" : " are") + " free now."));
+                }
+                case "STAT_MODE_FOCUS" -> {
+                    sheet.placed = null;
+                    scenes.add(scene(life, day, "FOCUS", Map.of("mode", "FOCUS"),
+                            "Your free stat points follow your focus again."));
+                }
+                case "PLACE_STATS" -> {
+                    Map<Stat, Integer> add = new EnumMap<>(Stat.class);
+                    if (request.focus() != null) request.focus().forEach((stat, n) -> {
+                        if (n != null && n > 0) add.put(stat, n);
+                    });
+                    try {
+                        Cultivation.place(sheet, add, content);
+                    } catch (IllegalStateException e) {
+                        throw bad(e.getMessage());
+                    }
+                    scenes.add(scene(life, day, "FOCUS", add, "You place free stat points: " + add.entrySet().stream()
+                            .map(e -> "+" + e.getValue() + " " + PlainText.label(e.getKey().name()))
+                            .collect(java.util.stream.Collectors.joining(", ")) + "."));
+                }
                 case "SPEND_BRANCH_POINTS" -> {
                     if (request.branch() == null) throw bad("Which branch?");
                     int points = request.points() == null ? 1 : request.points();
@@ -1079,7 +1104,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
-                branchInfo(sheet));
+                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content));
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
@@ -1150,7 +1175,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** Status resistances in percent (02-stats.md, Resistances): Divine Sense and Body Refining, plus branch passives. */
     private Map<String, Integer> resistances(CharacterSheet sheet) {
-        Fighter me = Fighter.of(ProfileCalculator.compute(Encounters.playerBuild(sheet, content), content), sheet.name,
+        Fighter me = Fighter.of(ProfileCalculator.compute(Encounters.playerBuild(sheet, content), content,
+                        java.util.function.UnaryOperator.identity(), sheet.placed), sheet.name,
                 Fighter.Side.PLAYER);
         Map<String, Integer> out = new LinkedHashMap<>();
         for (StatusType type : List.of(StatusType.BURN, StatusType.BLEED, StatusType.PARALYZE, StatusType.STUN,

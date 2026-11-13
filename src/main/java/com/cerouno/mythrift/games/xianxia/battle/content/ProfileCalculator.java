@@ -42,13 +42,53 @@ public final class ProfileCalculator {
      * character's bonus stats from its origin and events, and an injury's penalty (06-progression.md).
      */
     public static Profile compute(Build build, Content content, java.util.function.UnaryOperator<Stats> adjust) {
+        return compute(build, content, adjust, null);
+    }
+
+    /**
+     * As above; with {@code placed}, the free stat points are the ones the player placed by hand (stat → points
+     * bought) instead of following the focus, and any not yet placed add nothing.
+     */
+    public static Profile compute(Build build, Content content, java.util.function.UnaryOperator<Stats> adjust,
+                                  Map<Stat, Integer> placed) {
         int qi = build.qi();
         int body = build.body();
 
-        // Stats: every root layer gives growing points; 3/7 are free (spent by focus), 4/7 follow that root's branch
-        // splits weighted by branch level (02-stats.md v0.4). Dao Heart also comes from major breakthroughs.
         double[] acc = new double[Stat.values().length];
         java.util.Arrays.fill(acc, 5);
+        double free = rootPoints(build, content, acc);
+        if (placed != null) {
+            placed.forEach((stat, n) -> {
+                if (stat.buyable() && n != null && n > 0) acc[stat.ordinal()] += n;
+            });
+        } else {
+            spendFreePoints(acc, free, build.focus());
+        }
+        Stats s = new Stats((int) Math.round(acc[0]), (int) Math.round(acc[1]), (int) Math.round(acc[2]),
+                (int) Math.round(acc[3]), (int) Math.round(acc[4]), (int) Math.round(acc[5]));
+        return derive(build, content, adjust.apply(s), qi, body);
+    }
+
+    /** The free stat points a build's root layers give in all (before any are spent). */
+    public static double freePoints(Build build, Content content) {
+        return rootPoints(build, content, new double[Stat.values().length]);
+    }
+
+    /** What a free point split by the focus gives each stat, before rounding (to start placing by hand from it). */
+    public static Map<Stat, Double> focusSplit(double points, Map<Stat, Integer> focus) {
+        double[] acc = new double[Stat.values().length];
+        spendFreePoints(acc, points, focus);
+        Map<Stat, Double> out = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) if (acc[stat.ordinal()] > 0) out.put(stat, acc[stat.ordinal()]);
+        return out;
+    }
+
+    /**
+     * Adds what the root layers give to {@code acc}: every root layer gives growing points; 3/7 are free (spent by
+     * focus or by hand), 4/7 follow that root's branch splits weighted by branch level (02-stats.md v0.4). Dao Heart
+     * also comes from major breakthroughs. Returns the free points.
+     */
+    private static double rootPoints(Build build, Content content, double[] acc) {
         double free = 0;
         for (String root : List.of(Realms.QI, Realms.BODY)) {
             int level = build.levelOf(root);
@@ -70,10 +110,11 @@ public final class ProfileCalculator {
             }
             acc[Stat.DAO_HEART.ordinal()] += Realms.breakthroughDaoHeart(level);
         }
-        spendFreePoints(acc, free, build.focus());
-        Stats s = new Stats((int) Math.round(acc[0]), (int) Math.round(acc[1]), (int) Math.round(acc[2]),
-                (int) Math.round(acc[3]), (int) Math.round(acc[4]), (int) Math.round(acc[5]));
-        s = adjust.apply(s);
+        return free;
+    }
+
+    /** Everything that follows from the six stats: levels, skills, combat values. */
+    private static Profile derive(Build build, Content content, Stats s, int qi, int body) {
 
         // Hybrid levels.
         Map<String, Integer> levels = new HashMap<>(build.levels());

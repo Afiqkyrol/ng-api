@@ -385,6 +385,48 @@ public final class Cultivation {
 
     // ---- Stats ----
 
+    private static Build sheetBuild(CharacterSheet sheet) {
+        return new Build(sheet.name, sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst(),
+                sheet.levels, Map.of(), sheet.focus, List.of());
+    }
+
+    /** Free stat points not placed yet, while placing by hand: the layers' free points less what's been bought. */
+    public static int unplaced(CharacterSheet sheet, Content content) {
+        if (sheet.placed == null) return 0;
+        double free = ProfileCalculator.freePoints(sheetBuild(sheet), content);
+        int spent = sheet.placed.entrySet().stream().mapToInt(e -> e.getValue() * e.getKey().cost()).sum();
+        return Math.max(0, (int) Math.floor(free + 1e-9) - spent);
+    }
+
+    /** Starts placing free stat points by hand, from what the focus has given so far (rounded down), so no stat drops much. */
+    public static void startPlacing(CharacterSheet sheet, Content content) {
+        if (sheet.placed != null) return;
+        double free = ProfileCalculator.freePoints(sheetBuild(sheet), content);
+        Map<Stat, Integer> placed = new EnumMap<>(Stat.class);
+        ProfileCalculator.focusSplit(free, sheet.focus).forEach((stat, points) -> {
+            int whole = (int) Math.floor(points + 1e-9);
+            if (whole > 0) placed.put(stat, whole);
+        });
+        sheet.placed = placed;
+    }
+
+    /** Places free stat points: stat → points to add. Comprehension costs 2 free points a point; Dao Heart can't be bought. */
+    public static void place(CharacterSheet sheet, Map<Stat, Integer> add, Content content) {
+        if (sheet.placed == null) throw new IllegalStateException("Switch to placing points by hand first.");
+        int cost = 0;
+        for (var e : add.entrySet()) {
+            if (e.getValue() == null || e.getValue() <= 0) continue;
+            if (!e.getKey().buyable()) throw new IllegalStateException("Dao Heart can't be bought with free points.");
+            cost += e.getValue() * e.getKey().cost();
+        }
+        if (cost == 0) throw new IllegalStateException("Place at least one point.");
+        int free = unplaced(sheet, content);
+        if (cost > free) throw new IllegalStateException("That needs " + cost + " free points; you have " + free + ".");
+        add.forEach((stat, n) -> {
+            if (n != null && n > 0) sheet.placed.merge(stat, n, Integer::sum);
+        });
+    }
+
     /** The six stats now: from levels and focus, plus bonus stats, lowered by an injury. */
     public static Stats stats(CharacterSheet sheet, Content content, int day) {
         return stats(sheet, content, sheet.injuredOn(day));
@@ -392,9 +434,8 @@ public final class Cultivation {
 
     /** The six stats, with or without the injury's penalty (the Character tab shows both while injured). */
     public static Stats stats(CharacterSheet sheet, Content content, boolean injured) {
-        Build build = new Build(sheet.name, sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst(),
-                sheet.levels, Map.of(), sheet.focus, List.of());
-        Stats base = ProfileCalculator.compute(build, content).stats();
+        Stats base = ProfileCalculator.compute(sheetBuild(sheet), content, java.util.function.UnaryOperator.identity(),
+                sheet.placed).stats();
         double factor = injured && sheet.injury != null ? 1 - sheet.injury.statPenalty() : 1;
         Map<Stat, Integer> out = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) {

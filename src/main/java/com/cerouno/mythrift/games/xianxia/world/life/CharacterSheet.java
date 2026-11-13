@@ -32,6 +32,8 @@ public class CharacterSheet {
     public Map<String, Double> progress = new LinkedHashMap<>();
     /** How free stat points are spent, as weights (25-player-choices.md). */
     public Map<Stat, Integer> focus = new EnumMap<>(Stat.class);
+    /** Free stat points placed by hand (stat → points bought); null while they follow the focus. */
+    public Map<Stat, Integer> placed;
     /** Stats from the origin and from events, on top of what levels give. */
     public Map<Stat, Integer> bonusStats = new EnumMap<>(Stat.class);
     /** Manual volumes owned per branch: a branch can't go past 10 × volumes (11-sects-and-factions.md). */

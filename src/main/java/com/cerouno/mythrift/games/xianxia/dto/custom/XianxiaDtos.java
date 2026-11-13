@@ -168,7 +168,8 @@ public final class XianxiaDtos {
                                 Integer injuryUntil, int impurities, long stones, Map<String, Integer> items,
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
-                                List<String> manualSources, Map<String, BranchInfo> branchInfo) {
+                                List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
+                                int unplaced) {
     }
 
     /**

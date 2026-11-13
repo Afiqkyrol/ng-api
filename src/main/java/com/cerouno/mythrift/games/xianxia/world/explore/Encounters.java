@@ -156,6 +156,7 @@ public final class Encounters {
         }
         fight.label = groupLabel(name, size, entry.elite());
         fight.player = playerBuild(sheet, content);
+        fight.placed = sheet.placed == null ? null : new EnumMap<>(sheet.placed);
         fight.bonusStats = new EnumMap<>(Stat.class);
         fight.bonusStats.putAll(sheet.bonusStats);
         fight.statFactor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
@@ -250,7 +251,7 @@ public final class Encounters {
     public static Battle battle(OpenFight fight, Content content) {
         Battle battle = new Battle(content, new Battle.Options(fight.seed, MAX_ROUNDS, null, fight.deathFight, true));
         UnaryOperator<Stats> adjust = statAdjust(fight.bonusStats, fight.statFactor);
-        var profile = ProfileCalculator.compute(fight.player, content, adjust).withGear(fight.gearAttack, fight.gearPhysDef, fight.gearSpellDef);
+        var profile = ProfileCalculator.compute(fight.player, content, adjust, fight.placed).withGear(fight.gearAttack, fight.gearPhysDef, fight.gearSpellDef);
         Fighter player = Fighter.of(profile, fight.player.name(), Fighter.Side.PLAYER);
         if (fight.hurt > 0) player.loseHpShare(fight.hurt);
         battle.add(player, new ReplayController(fight.moves, ReactionPlan.DEFAULT, new ScoringAi()));

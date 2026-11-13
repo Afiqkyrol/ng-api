@@ -27,6 +27,8 @@ public class OpenFight {
     public int startedDay;
     /** The player's build, bonus stats and injury factor when the fight began: the replay never depends on later changes. */
     public Build player;
+    /** The player's free stat points placed by hand, when they are; null when they follow the focus. */
+    public Map<Stat, Integer> placed;
     public Map<Stat, Integer> bonusStats = new EnumMap<>(Stat.class);
     public double statFactor = 1;
     public List<Enemy> enemies = new ArrayList<>();
