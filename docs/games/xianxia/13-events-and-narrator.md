@@ -43,7 +43,7 @@ Events are JSON files in `src/main/resources/games/xianxia/events/`, one file pe
 | `tags` | Where the event can happen: regions, tiers, or location kinds (`town`, `ruin`, `cave`) |
 | `conditions` | Realm range, root levels, karma range, standing, origin, sect, flags present or absent, age |
 | `weight` | How likely it is against the other events that fit |
-| `roles` | NPCs the event needs. The engine fills each role with an existing NPC who fits (a rival, your master) or generates a new one (`16-npcs.md`) |
+| `roles` | NPCs the event needs. The engine fills each role with an existing NPC who fits (a rival, your master) or generates a new one (`15-npcs.md`) |
 | `summary` | A short hand-written account of the scene. The narrator expands it; the plain-text fallback shows it as is |
 | `choices` | What the player can do. `requires` hides a choice the player can't take |
 | `check` | Optional. Kinds: a **stat share** against a target, a **Dao Heart check** (`03-realms-and-levels.md`), a **Fortune roll**, or a **crafting roll** (`10-crafting.md`) |

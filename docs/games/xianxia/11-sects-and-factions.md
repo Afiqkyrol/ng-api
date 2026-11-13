@@ -107,6 +107,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 - **Up to 2 companions** fight beside you.
 - **Who:** fellow disciples, friends, hired guards (for stones), and beasts (Beast Taming).
 - **Control:** the AI plays them. You give each one an order: **Attack**, **Defend** (guards itself, uses shields and heals), or **Protect** (stays near you and takes hits for you). The order can change on your turn for free.
+- **Strength:** usually 1–3 layers below you (`15-npcs.md`).
 - **Growth:** they get stronger slowly over time, by their own cultivation. Some need you to supply pills or manuals.
 - **Injuries:** a companion at 0 HP gets an injury (`06-progression.md`). In a death fight, a companion can die.
 - **Bonds:** fighting together raises their standing with you; a close companion may join you for good, or follow you across lives as a past-life connection.
@@ -121,5 +122,4 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 - Sect wars: how they start, how long they last, what winning gives.
 - Mission types and their rewards in detail.
 - Marriage and dual cultivation partners.
-- How strong companions are against the player (same realm, or a little below).
 - Master–disciple relations for the player as an Elder.

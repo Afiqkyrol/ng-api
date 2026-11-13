@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 23:05:00
+
+**Task:** Write the NPCs doc.
+
+**Changes:**
+*   `docs/games/xianxia/15-npcs.md`: new. Unnamed and named NPCs (cap about 300 per world); generation with the player's rules (role, realms by tier, branches from faction lists, focus, gear, pinyin names, age, traits, goal); 10 personality traits; the NPC card with affinity and facts; monthly off-screen growth and yearly ticks between lives; 2–4 rivals who grow toward the player; companion strength 1–3 layers below.
+*   `docs/games/xianxia/13-events-and-narrator.md`, `14-secret-realms.md`: links point at `15-npcs.md`.
+*   `docs/games/xianxia/00-overview.md`, `11-sects-and-factions.md`: index row; companion strength settled.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 22:40:00
 
 **Task:** Write the secret realms doc.

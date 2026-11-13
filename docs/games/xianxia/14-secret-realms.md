@@ -44,7 +44,7 @@ A failed trial gives nothing and sometimes a Light injury; a failed heart trial 
 
 ## Rivals
 
-- Each opening generates **3–6 rival parties** from the sects with tokens (`16-npcs.md`): a party is 1–3 disciples under the realm cap.
+- Each opening generates **3–6 rival parties** from the sects with tokens (`15-npcs.md`): a party is 1–3 disciples under the realm cap.
 - **Each rival party also moves through the zones**, one node per day, and takes the treasure nodes it reaches. **The race is real:** a rival that reaches the heart first takes the inheritance.
 - **Meeting a rival party**, by its leader's karma, standing with you and NPC facts:
 
