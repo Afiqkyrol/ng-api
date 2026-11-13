@@ -382,7 +382,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     @Override
     public MapView map() {
         return new MapView(
-                regions.regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line(), r.x(), r.y())).toList(),
+                regions.regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line(), r.x(), r.y(),
+                        r.levelRange() == null ? null : r.levelRange().label())).toList(),
                 regions.roads().stream().map(r -> new MapRoad(r.from(), r.to(), r.days())).toList());
     }
 
@@ -804,7 +805,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             RegionCatalog.Region to = regions.region(road.to());
             return new RoadView(to.id(), to.name(), to.tier(), road.days());
         }).toList();
-        return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet));
+        return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
+                region.levelRange() == null ? null : region.levelRange().label());
     }
 
     /** The fight as the player sees it while it waits for their move. */
@@ -819,7 +821,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             f.statusStacks().forEach((type, stacks) -> statuses.put(type.name(), stacks));
             views.add(new FighterView(i, f.name(), f.side().name(), f.active(), f.hp(), f.maxHp(), f.qi(), f.maxQi(),
                     f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses,
-                    f.element() == null ? null : f.element().name()));
+                    f.element() == null ? null : f.element().name(), levelOf(fight, i)));
         }
         List<FightOption> options = new ArrayList<>();
         Fighter me = progress.waiting();
@@ -834,6 +836,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         return new FightView(fight.label, fight.elite, fight.deathFight, progress.round(), !fight.elite && !fight.deathFight, views, options,
                 progress.log());
+    }
+
+    /** A fighter's level: the player's further-along root, an enemy's from its setup; null for summons. */
+    private static Integer levelOf(OpenFight fight, int index) {
+        if (index == 0) return Math.max(fight.player.levels().getOrDefault(Realms.QI, 0), fight.player.levels().getOrDefault(Realms.BODY, 0));
+        return index - 1 < fight.enemies.size() ? fight.enemies.get(index - 1).level() : null;
     }
 
     /** An option with the fighters it can be aimed at; with none needed, its targets are empty. */

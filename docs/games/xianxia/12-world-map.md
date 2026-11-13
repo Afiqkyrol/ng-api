@@ -98,6 +98,27 @@ Each region is a record with:
 - a **materials list** by tier and grade (`10-crafting.md`);
 - **who controls it**, which sets prices, patrols and how welcome you are (standing, `11-sects-and-factions.md`).
 
+## Enemy levels
+
+Each region sets the levels its enemies come at (`levels` in regions.json), so a place has a fixed danger instead of following the player:
+
+| Region | Levels |
+|---|---|
+| Stonebrook Valley | Qi Condensation 1–5 |
+| Riverbend Town | Qi Condensation 2–6 |
+| Misty Pine Hills | Qi Condensation 3–8 |
+| Old Iron Mine | Qi Condensation 5–10 |
+| Cloudrest City | Qi Condensation 8 – Foundation Establishment 4 |
+| Black Wind Forest | Foundation Establishment 1–5 |
+| Jade Spring Valley | Foundation Establishment 3–8 |
+
+- **Lower is likelier:** a level's weight is hi − level + 1 (in 1–5: 33%, 27%, 20%, 13%, 7%).
+- **A few come from above:** each enemy has a 5% chance to be 1–3 levels over the top (weights 3, 2, 1).
+- **Elite packs:** the alpha stands two levels above the top; the rest roll from the range.
+- **Group size** still follows the player: below the range, a group shrinks so it stays about one peer's worth.
+- **Event fights** keep sizing to the player, so story fights stay fair.
+- The UI shows the range on the Journey and the Map, and each fighter's level in fights.
+
 ## The Sunken Palace (secret realm)
 
 - Opens **every 7 years for 30 days** (placeholder).

@@ -80,8 +80,9 @@ public final class XianxiaDtos {
     }
 
     /** Where the character is, and the roads out (12-world-map.md). */
+    /** @param enemyLevels its enemies' levels, "Qi Condensation 1–5", or null when it sets none */
     public record RegionView(String id, String name, int tier, String controller, String line, List<RoadView> roads,
-                             List<ShopView> shops) {
+                             List<ShopView> shops, String enemyLevels) {
     }
 
     /** A shop here and its shelf (24-item-catalog.md, Shop stock). */
@@ -107,7 +108,8 @@ public final class XianxiaDtos {
     }
 
     /** @param x where it sits on the map, 0–100 from the west; @param y 0–100 from the north */
-    public record MapRegion(String id, String name, int tier, String controller, String line, Integer x, Integer y) {
+    public record MapRegion(String id, String name, int tier, String controller, String line, Integer x, Integer y,
+                            String enemyLevels) {
     }
 
     public record MapRoad(String from, String to, int days) {
@@ -124,7 +126,7 @@ public final class XianxiaDtos {
 
     public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int qi, int maxQi,
                               int barrier, int barrierMax, int ap, int reactionAp, boolean charging,
-                              Map<String, Integer> statuses, String element) {
+                              Map<String, Integer> statuses, String element, Integer level) {
     }
 
     /**
