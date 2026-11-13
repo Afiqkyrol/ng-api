@@ -28,7 +28,7 @@ Every stat has **a part every cultivator wants** and **an offensive part for its
 | | What it is |
 |---|---|
 | **Spiritual root** | A trait rolled at birth: one or more elements and a grade. Matching branches level faster, and their skills get the root match bonus (×1.2, `05-combat.md`). |
-| **Lifespan** | A resource, set mainly by your highest realm. Running out ends the life. Placeholder values in `06-progression.md`; waits for a time system. |
+| **Lifespan** | A resource, set mainly by your highest realm. Running out ends the life. Placeholder values in `06-progression.md`; time and reincarnation in `07-death-and-reincarnation.md`. |
 | **Cultivation base** | The two roots, Qi Refining and Body Refining, each with its own realm (`03-realms-and-levels.md`). Realm matters more than stats, as in the genre. |
 | **Karma, reputation** | World systems, not combat stats. |
 

@@ -145,7 +145,7 @@ A dual cultivator's weaker side is weaker because its skills scale on stats it h
 
 ## Open questions
 
-- **Lifespan per realm**: placeholder values in `06-progression.md`, tied to a time system not yet designed.
+- **Lifespan per realm**: placeholder values in `06-progression.md`; the time system is in `07-death-and-reincarnation.md`.
 - The growth rate (15% per layer) and the breakthrough jump (double points) are starting values for the simulation to tune.
 - Big numbers: an Ascension cultivator has millions of HP. The UI needs short number formats (1.2M).
-- Whether 60 levels and 6 realms per root is the right length for one run.
+- Run length: settled in `07-death-and-reincarnation.md` (one life is one run; most lives end before Lv 60).

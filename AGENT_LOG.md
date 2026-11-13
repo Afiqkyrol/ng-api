@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 18:45:00
+
+**Task:** Write the death and reincarnation doc.
+
+**Changes:**
+*   `docs/games/xianxia/07-death-and-reincarnation.md`: new. One life is one run; death from lost death fights or old age; escapes (Nascent Soul Escape, Undying Body, talismans, guaranteed flee) all cost a Crippling injury and the layer's progress; past-life insight (one Lv 20+ branch gains 1 extra level per 2 points until half its old level), 25% of Dao Heart, codex memories; 16 years pass, legacy sites, past-life enemies; 3 starting options improved by past-life merit; minimal day-based time system.
+*   `docs/games/xianxia/roots/body-refining.md`: Lv 31 gains Undying Body.
+*   `docs/games/xianxia/roots/qi-refining.md`, `06-progression.md`, `03-realms-and-levels.md`, `02-stats.md`: links and settled open questions.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 18:15:00
 
 **Task:** Write the progression doc (cultivation sources, cost per layer, breakthroughs, defeat and injuries).

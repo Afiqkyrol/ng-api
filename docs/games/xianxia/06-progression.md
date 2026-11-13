@@ -110,7 +110,7 @@ Losing a normal fight is **not death**; it costs time and some loot.
   - escape talismans (rare, used up);
   - skills that say "guaranteed" flee.
   Each leaves a Crippling injury.
-- Losing a death fight without a way out ends the life and leads to reincarnation (rules not yet written).
+- Losing a death fight without a way out ends the life and leads to reincarnation (`07-death-and-reincarnation.md`).
 
 ## Lifespan (placeholder)
 
@@ -130,8 +130,5 @@ A cultivator who stays in one realm too long dies of old age. This needs a time 
 
 ## Open questions
 
-- **Run length:** whether 60 levels and 6 realms per root is the right length for one run.
-- A Body Refining equivalent of Nascent Soul Escape (`roots/body-refining.md`, Open questions).
-- Reincarnation: what carries over to the next life.
-- The time system: day lengths for actions, travel and events; it decides how much lifespan matters.
+- Travel days and world events, once the map and the event system exist (the minimal time system is in `07-death-and-reincarnation.md`).
 - The exact numbers (cost growth 20%, meditation 25 per day, injury lengths) are starting values to tune once a progression simulation exists.

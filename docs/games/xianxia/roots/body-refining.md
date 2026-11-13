@@ -27,7 +27,7 @@ Each layer adds the same amount, so the modifiers grow steadily; the big jumps a
 | 1 | **Skin Tempering** | **Tempered Flesh**: Body-side branches open (a branch can't pass this root's level). +5 physical defense |
 | 11 | **Bone Forging** | **Forged Bones**: +5% block |
 | 21 | **Marrow Washing** | **Washed Marrow**: healing received +5%; Bleed and Poison damage taken −5% (on top of the modifiers) |
-| 31 | **Dharma Body** | **Dharma Avatar**: a root skill that doesn't use a slot. 2 AP, once per fight: for 2 rounds you grow into a giant: +15% max HP (healed by that amount) and +10% Body-side damage |
+| 31 | **Dharma Body** | **Dharma Avatar**: a root skill that doesn't use a slot. 2 AP, once per fight: for 2 rounds you grow into a giant: +15% max HP (healed by that amount) and +10% Body-side damage. **Undying Body**: once per realm, if you lose a death fight, you survive at 1 HP with a Crippling injury and lose your current layer's progress instead of the life (`../07-death-and-reincarnation.md`) |
 | 41 | **Saint Body** | **Saint Blood**: +1 point of regeneration; +5% physical defense |
 | 51 | **Ascension** | **Immortal Body**: +10% max HP and +5% Body-side damage |
 
@@ -35,5 +35,4 @@ Body tribulations start from Dharma Body (`../03-realms-and-levels.md`, Breakthr
 
 ## Open questions
 
-- The Qi side's Nascent Soul Escape has no Body equivalent; a body cultivator's protection against death could come from the Dharma Body tribulation instead (to design with the death rules).
 - Iron Body (the branch) and Body Refining (the root) overlap in theme; the root covers what every body cultivator gets, the branch what only tanks get.

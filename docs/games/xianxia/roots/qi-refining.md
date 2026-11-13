@@ -34,4 +34,4 @@ Tribulations start from Nascent Soul (`../03-realms-and-levels.md`, Breakthrough
 
 ## Open questions
 
-- Nascent Soul Escape works outside combat (it changes what a death fight costs); it needs the death and reincarnation rules to be settled.
+- Nascent Soul Escape works outside combat (it changes what a death fight costs); its rules are in `../07-death-and-reincarnation.md` (Escapes).
