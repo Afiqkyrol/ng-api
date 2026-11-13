@@ -104,6 +104,14 @@ After First Steps, a small panel shows **up to 3 suggestions** based on the play
 | `mine.rumour` set | *Something is wrong at the Old Iron Mine.* |
 | Lifespan past 50% | *You're not getting younger.* |
 
+### As built (UI, 16 November 2026)
+
+Built after a playtest note that a new player wouldn't understand the game:
+- **What next** (Paths ahead) sits at the top of the Journey tab: up to 3 suggestions from the character's state, each with the one button that starts it (meditate, break through, heal, spend branch points, get a breakthrough item, join a sect, explore for stones; warnings for impurities and lifespan).
+- **Terms:** game words are underlined; tapping one shows its meaning. The **How to play** tab has the rules in short and every term.
+- **Hint chips** on the first visit, the first event, the first fight, the first breakthrough and the first branch points, each dismissed with "Got it" and remembered per browser. "Show the tips again" on How to play brings them back. They show in every world, not only the first (no setting for it yet).
+- The actions are grouped (Cultivate, Explore, Travel, Recover) with fixed choices (1, 5 or 10 days) instead of number boxes, and each says how long it takes. The shops moved to a **Market** tab.
+
 ## The first breakthrough
 
 The end of the first hour, at about 45–60 minutes: layer 10 reached, a Foundation Pill (or Bone Forging Elixir) in hand.
