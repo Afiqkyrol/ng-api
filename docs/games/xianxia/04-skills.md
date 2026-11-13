@@ -67,6 +67,9 @@ Reactions (Block 1 AP, Dodge 1 AP, Counter 2 AP, Interrupt 2 AP) and the end-of-
 | Paralyze | −2 AP next round |
 | Stun | No AP next round. Afterwards immune to Stun for 2 rounds. Bosses lose 3 AP instead |
 | Knockdown | −1 AP next round |
+| Slow (Water) | −1 AP next round |
+| Wet (Water) | 2 rounds: −20% control resistance; sets up Shock |
+| Entangled (Wood) | 2 rounds: can't dodge or flee; sets up Wildfire |
 | Sealed meridians | Can't use skills that cost Qi (basic actions and HP-cost skills still work) |
 | Taunt | Single-target enemy attacks must target the taunter |
 | Weaken | −25% damage dealt |
@@ -74,7 +77,7 @@ Reactions (Block 1 AP, Dodge 1 AP, Counter 2 AP, Interrupt 2 AP) and the end-of-
 | Shield | Absorbs damage up to its value before HP is lost; disappears when used up or when it expires |
 | Untargetable | Can't be chosen as a target (area attacks still hit unless the skill says otherwise) |
 
-Control effects (Paralyze, Stun, Knockdown, Sealed meridians) are resisted with Divine Sense (Fear, Charm and Illusion with Dao Heart), and each one is weaker every time it is reapplied in the same fight.
+Control effects (Paralyze, Stun, Knockdown, Slow, Sealed meridians) are resisted with Divine Sense (Fear, Charm and Illusion with Dao Heart), and each one is weaker every time it is reapplied in the same fight.
 
 ## Branch skills
 
@@ -89,6 +92,8 @@ Each branch's skills, with their AP, cost, cooldown and level, are in its own fi
 | Iron Body | `branches/iron-body.md` | Impact | Damage reduction, taunts, counters |
 | Blood Refining | `branches/blood-refining.md` | Physical | Pays HP, stronger when hurt |
 | Fist Arts | `branches/fist-arts.md` | Physical | Combo |
+| Water | `branches/water.md` | Spell | Wet, Slow, healing |
+| Wood | `branches/wood.md` | Spell | Entangle, life drain, regeneration |
 
 **Reaction in this set:** a Lightning hit on a Burning target causes **Overload**: 50% Spell to all enemies, and the target loses its Burn stacks.
 

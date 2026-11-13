@@ -168,8 +168,9 @@ Applying one element to a target already carrying another element's status trigg
 | Reaction | Trigger | Effect | Status |
 |---|---|---|---|
 | Overload | Lightning hit on a Burning target | 50% Spell to all enemies; the target loses its Burn | In the first set |
-| Wildfire | Fire on an Entangled target (Wood) | Burn spreads to all enemies | Planned |
-| Shock | Lightning on a Wet target (Water) | Guaranteed Paralyze | Planned |
+| Wildfire | Fire on an Entangled target (Wood) | The target's Burn spreads to every other enemy; Entangled ends | With Wood |
+| Shock | Lightning on a Wet target (Water) | Guaranteed Paralyze; Wet ends | With Water |
+| Quench | Fire hit on a Wet target | Wet ends | With Water |
 | Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Planned |
 | Others | | | To be designed with the other element branches |
 
@@ -255,5 +256,5 @@ These are known issues from the last full simulation (2026-11-13, 200 fights per
 
 - Show exact numbers in fights all the time, or only behind "Show calculation"?
 - Auto-resolve for easy fights (manual for elites and bosses)?
-- The remaining element reactions, and statuses Wet, Entangled and Frozen.
+- The remaining element reactions, and the status Frozen (Ice).
 - Whether summons can react (currently: no).

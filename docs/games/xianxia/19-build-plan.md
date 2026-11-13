@@ -9,7 +9,7 @@ The order to build the game in, from the battle engine that exists to a full fir
 | Battle engine: AP rounds, damage, statuses, reactions, summons, Protective Qi | `games/xianxia/battle/engine/` |
 | Battle content: 7 branches (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist) + Spirit Sword, Blood Sword | `src/main/resources/games/xianxia/` (`skills.json`, `branches.json`, `rewards.json`) |
 | Simulation and report: duels, groups, power table | `games/xianxia/battle/sim/` (`05-combat.md`, Battle simulation) |
-| Design docs 00–18, both roots, 7 branch files | `docs/games/xianxia/` |
+| Design docs 00–18, both roots, 9 branch files | `docs/games/xianxia/` |
 
 ## Milestones
 
@@ -34,10 +34,9 @@ These run alongside the milestones; each branch file follows the pattern in `01-
 
 | Content | Count | Needed by |
 |---|---|---|
-| Qi element branches: Water, Wood, Metal, Earth, Ice, Wind, Light, Dark | 8 | Milestone 6 (Water, Wood for the first sects), the rest by 10 |
+| Qi element branches: Metal, Earth, Ice, Wind, Light, Dark (Water and Wood written) | 6 | By milestone 10 |
 | Other Qi branches: Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound (+ Sword, Ghost done) | 7 | Milestone 9 (crafting branches), the rest by 10 |
 | Body branches: Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff (+ Iron Body, Fist, Blood done) | 8 | By 10 |
-| Fork 2 options and Lv 50 titles for the written branches | 7 branches | Milestone 1 (the simulation's realm 6 builds) |
 | Events | About 40 for tier 1, then about 6 per region | Milestones 5 and 10 |
 | Recipes, items, names, traits | Lists | Milestones 5, 6 and 9 |
 

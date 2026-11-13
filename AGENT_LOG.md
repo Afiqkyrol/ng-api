@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 01:10:00
+
+**Task:** Branch content: write the Water and Wood branch files.
+
+**Changes:**
+*   `docs/games/xianxia/branches/water.md`: new. Wet and Slow, healing; forks Tide / Spring, Fork 2, every level to Lv 60.
+*   `docs/games/xianxia/branches/wood.md`: new. Entangle, life drain, regeneration; forks Verdant / Thorn, Fork 2, every level to Lv 60.
+*   `docs/games/xianxia/04-skills.md`, `05-combat.md`: Slow, Wet and Entangled statuses; Shock, Quench and Wildfire reactions.
+*   `docs/games/xianxia/01-paths-and-branches.md`, `19-build-plan.md`: the 7 first branches already had Fork 2 and Lv 50 titles (stale lines removed); branch list updated.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-14 00:35:00
 
 **Task:** Write the build plan.

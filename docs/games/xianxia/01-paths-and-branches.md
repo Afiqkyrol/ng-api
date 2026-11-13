@@ -216,7 +216,7 @@ Design everything; build and balance a first set in the battle simulation: Sword
 
 - Roots, realms, branch points (85 per root) and stat points are settled in `03-realms-and-levels.md`.
 - The root tracks are written in `roots/` (Qi Refining, Body Refining).
-- Fork 2 options, the Lv 50 titles and the per-level rewards for every branch except Fire; Lv 60 titles for the other element branches.
+- Branch files are written for Sword, Fire, Lightning, Ghost, Iron Body, Blood Refining, Fist Arts, Water and Wood (`branches/`); the other branches are still to write (`19-build-plan.md`).
 - Extra customisation layers proposed but not decided: meridians. (Free stat points and skill slots are now in `03-realms-and-levels.md`.)
 - Only the listed hybrids, or any two branches can merge by automatic rules?
 - Crafting details (recipes, materials, quality) are in `10-crafting.md`.
