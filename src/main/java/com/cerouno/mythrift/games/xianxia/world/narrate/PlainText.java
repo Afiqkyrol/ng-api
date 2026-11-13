@@ -75,6 +75,103 @@ public final class PlainText {
         return sheet.name + " dies of old age at " + age + ". The Wheel turns.";
     }
 
+    // ---- Exploring, travel and fights ----
+
+    /** "green_reed_sect" → "Green Reed Sect". */
+    public static String label(String id) {
+        if (id == null || id.isBlank()) return "";
+        StringBuilder out = new StringBuilder();
+        for (String word : id.split("_")) {
+            if (word.isEmpty()) continue;
+            if (!out.isEmpty()) out.append(' ');
+            out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1).toLowerCase());
+        }
+        return out.toString();
+    }
+
+    /** "wolf_pelt@MID" → "Wolf Pelt (Mid)". */
+    public static String itemName(String id) {
+        int at = id.indexOf('@');
+        return at < 0 ? label(id) : label(id.substring(0, at)) + " (" + label(id.substring(at + 1)) + ")";
+    }
+
+    public static String items(java.util.Map<String, Integer> items) {
+        return String.join(", ", items.entrySet().stream()
+                .map(e -> itemName(e.getKey()) + (e.getValue() > 1 ? " ×" + e.getValue() : "")).toList());
+    }
+
+    private static String ordinalDay(int n) {
+        String[] words = {"first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"};
+        return n >= 1 && n <= words.length ? words[n - 1] : n + "th";
+    }
+
+    /**
+     * @param fightOnDay the day of the outing a fight broke out on, or 0
+     */
+    public static String explore(String region, int days, java.util.Map<String, Integer> gathered, int fightOnDay, String fightLabel) {
+        StringBuilder text = new StringBuilder();
+        if (fightOnDay > 0) {
+            text.append(fightOnDay == 1 ? "You set out into " + region + "." : "You spend " + span(fightOnDay - 1) + " in " + region + ".");
+        } else {
+            text.append("You spend ").append(span(days)).append(" exploring ").append(region).append(".");
+        }
+        if (!gathered.isEmpty()) text.append(" You gather ").append(items(gathered)).append(".");
+        if (fightOnDay > 0) {
+            text.append(fightOnDay == 1 ? " Before the day is out, " : " On the " + ordinalDay(fightOnDay) + " day, ")
+                    .append(lower(fightLabel)).append(single(fightLabel) ? " finds you." : " find you.");
+        } else if (gathered.isEmpty()) {
+            text.append(" Nothing comes of it.");
+        }
+        return text.toString();
+    }
+
+    public static String travel(String from, String to, int days, boolean arrived) {
+        return arrived ? "You take the road from " + from + ". " + span(days) + " later you reach " + to + "."
+                : "You take the road from " + from + " toward " + to + ".";
+    }
+
+    public static String roadFight(String to, int dayOnRoad, String fightLabel) {
+        return "On the " + ordinalDay(dayOnRoad) + " day of the road to " + to + ", " + lower(fightLabel) + (single(fightLabel) ? " blocks the way." : " block the way.");
+    }
+
+    public static String arrive(String to, int days) {
+        return days > 0 ? span(days) + " more on the road, and you reach " + to + "." : "You reach " + to + ".";
+    }
+
+    public static String fightEnd(String label, int rounds, com.cerouno.mythrift.games.xianxia.world.explore.Encounters.Aftermath a) {
+        StringBuilder text = new StringBuilder();
+        switch (a.outcome()) {
+            case PLAYER_WIN -> text.append("It's over in ").append(rounds).append(rounds == 1 ? " round. " : " rounds. ")
+                    .append(label).append(", dealt with.");
+            case ENEMY_FLED -> text.append("After ").append(rounds).append(rounds == 1 ? " round" : " rounds")
+                    .append(" they break and run.");
+            case PLAYER_FLED -> text.append("You get away. Nothing gained, nothing lost but breath.");
+            case DRAW -> text.append("After ").append(rounds).append(" rounds both sides draw back, too tired to finish it.");
+            case ENEMY_WIN -> {
+                text.append("You go down. When you come to, they're gone, and so is some of your purse.");
+                if (a.injury() != null) text.append(" A ").append(a.injury().label()).append(" injury.");
+                if (a.stones() < 0) text.append(" ").append(-a.stones()).append(" stones lost.");
+            }
+        }
+        if (a.gain() != null && a.cycles() > 0) {
+            text.append(String.format(java.util.Locale.ROOT, " The fight settles into your %s (%.1f cycles).", rootName(a.gain().root()), a.cycles()));
+            if (a.gain().toLevel() > a.gain().fromLevel()) {
+                text.append(" ").append(realmName(a.gain().root(), a.gain().toLevel())).append(", layer ").append(layer(a.gain().toLevel())).append(".");
+            }
+        }
+        if (!a.items().isEmpty()) text.append(" You take ").append(items(a.items())).append(".");
+        if (a.stones() > 0) text.append(" ").append(a.stones()).append(" spirit stones.");
+        return text.toString();
+    }
+
+    private static boolean single(String label) {
+        return label.startsWith("A ") || label.startsWith("An ");
+    }
+
+    private static String lower(String label) {
+        return label.isEmpty() ? label : Character.toLowerCase(label.charAt(0)) + label.substring(1);
+    }
+
     private static int layer(int level) {
         return (level - 1) % 10 + 1;
     }

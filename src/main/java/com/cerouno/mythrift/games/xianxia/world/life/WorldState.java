@@ -17,6 +17,8 @@ public class WorldState {
     public long rolls;
     /** World flags that outlive a life (13-events-and-narrator.md). */
     public Map<String, Boolean> flags = new LinkedHashMap<>();
+    /** The fight going on, or null. While it's open, only fight moves can be taken (18-ui-screens.md). */
+    public com.cerouno.mythrift.games.xianxia.world.explore.OpenFight fight;
 
     public WorldState() {
     }

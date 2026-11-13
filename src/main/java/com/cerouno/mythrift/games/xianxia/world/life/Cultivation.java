@@ -182,6 +182,41 @@ public final class Cultivation {
         return new Meditation(root, cycles, (int) Math.ceil(days - 1e-9), from, sheet.level(root), stop);
     }
 
+    /** Cultivation gained without calendar time (a fight, later a pill), in cycles of meditation at the current layer. */
+    public record Gain(String root, double cycles, int fromLevel, int toLevel) {
+    }
+
+    /**
+     * Adds {@code cycles} of meditation's worth to a root at once, taking layers as they fill (06-progression.md, "Every
+     * other source is measured in days of meditation"). Stops at a realm's peak: a major breakthrough is never skipped.
+     */
+    public static Gain gain(CharacterSheet sheet, String root, double cycles) {
+        int from = sheet.level(root);
+        double speed = speed(sheet, root);
+        double left = cycles;
+        while (left > 1e-9 && speed > 0) {
+            int level = sheet.level(root);
+            if (level <= 0 || level >= Realms.MAX_LEVEL) break;
+            double cost = layerCost(level + 1);
+            double have = sheet.progressOf(root);
+            if (level % 10 == 0 && have >= cost) break;
+            double gainPerCycle = perCycle(level) * speed;
+            double needed = (cost - have) / gainPerCycle;
+            if (left < needed) {
+                sheet.progress.put(root, have + left * gainPerCycle);
+                break;
+            }
+            left -= needed;
+            if (level % 10 == 0) {
+                sheet.progress.put(root, cost);
+                break;
+            }
+            sheet.levels.put(root, level + 1);
+            sheet.progress.put(root, 0.0);
+        }
+        return new Gain(root, cycles, from, sheet.level(root));
+    }
+
     // ---- Major breakthroughs ----
 
     /** The item a root's next major breakthrough uses (24-item-catalog.md), from realm 1 → 2 up to 5 → 6. */

@@ -1,0 +1,40 @@
+package com.cerouno.mythrift.games.xianxia.world.explore;
+
+import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
+import com.cerouno.mythrift.games.xianxia.battle.model.Build;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A fight in progress, kept in the world's state (docs/games/xianxia/16-save-and-data.md, "Fights by replay"): its seed,
+ * its setup and the player's moves so far. The battle is rebuilt from these and replayed on every request.
+ */
+public class OpenFight {
+
+    /** One enemy as spawned: its template, its level, the family material it leaves (or null) and its build. */
+    public record Enemy(String template, Bestiary.Kind kind, int level, String drop, Build build) {
+    }
+
+    public long seed;
+    /** "Three Grey Wolves", for the scene text. */
+    public String label;
+    public boolean elite;
+    public String region;
+    public int startedDay;
+    /** The player's build, bonus stats and injury factor when the fight began: the replay never depends on later changes. */
+    public Build player;
+    public Map<Stat, Integer> bonusStats = new EnumMap<>(Stat.class);
+    public double statFactor = 1;
+    public List<Enemy> enemies = new ArrayList<>();
+    public List<Move> moves = new ArrayList<>();
+    /** When the fight broke out on a road: where the road leads and the days of it left. */
+    public String travelTo;
+    public int travelDaysLeft;
+
+    public OpenFight() {
+    }
+}

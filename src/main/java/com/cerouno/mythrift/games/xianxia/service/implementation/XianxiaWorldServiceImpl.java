@@ -5,6 +5,11 @@ import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.core.repository.DtUserRepository;
 import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Action;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
 import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
@@ -17,6 +22,10 @@ import com.cerouno.mythrift.games.xianxia.repository.DtXxLifeRepository;
 import com.cerouno.mythrift.games.xianxia.repository.DtXxSceneRepository;
 import com.cerouno.mythrift.games.xianxia.repository.DtXxWorldRepository;
 import com.cerouno.mythrift.games.xianxia.service.XianxiaWorldService;
+import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
+import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
+import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
+import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
 import com.cerouno.mythrift.games.xianxia.world.life.OriginCatalog;
@@ -42,7 +51,10 @@ import java.util.concurrent.ThreadLocalRandom;
 public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     public static final int MAX_WORLDS = 3;
-    public static final String CONTENT_VER = "0.2";
+    public static final String CONTENT_VER = "0.4";
+    private static final int MAX_EXPLORE_DAYS = 30;
+    private static final int AUTO_MOVES = 40;
+    private static final String HOME_REGION = "stonebrook_valley";
     private static final int MAX_REST_DAYS = 3600;
     private static final int RECENT_SCENES = 5;
 
@@ -52,6 +64,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final DtUserRepository userRepository;
     private final Content content = Content.load();
     private final OriginCatalog origins = OriginCatalog.load();
+    private final Bestiary bestiary = Bestiary.load(content);
+    private final RegionCatalog regions = RegionCatalog.load(bestiary);
     /** Saved JSON may come from an older version, so unknown fields are ignored here. */
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
@@ -166,9 +180,25 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         int day = world.getDay();
         Cultivation.heal(sheet, day);
         List<DtXxScene> scenes = new ArrayList<>();
+        if (!regions.has(sheet.region)) sheet.region = HOME_REGION;
+        boolean fightAction = "FIGHT".equals(request.type()) || "AUTO_FIGHT".equals(request.type());
+        if (state.fight != null && !fightAction) throw bad("A fight is going on. Finish it first.");
+        if (state.fight == null && fightAction) throw bad("There's no fight going on.");
 
         try {
             switch (request.type()) {
+                case "EXPLORE" -> day = explore(world, life, state, sheet, day, request.days() == null ? 1 : request.days(), scenes);
+                case "TRAVEL" -> day = travel(world, life, state, sheet, day, request.to(), scenes);
+                case "FIGHT" -> {
+                    if (request.move() == null || request.move().type() == null) throw bad("Which move?");
+                    day = fightMove(world, life, state, sheet, day, List.of(request.move()), scenes);
+                }
+                case "AUTO_FIGHT" -> {
+                    if (state.fight.elite) throw bad("Auto-battle is for normal fights. This one needs your hand.");
+                    List<Move> autos = new ArrayList<>();
+                    for (int i = 0; i < AUTO_MOVES; i++) autos.add(Move.auto());
+                    day = fightMove(world, life, state, sheet, day, autos, scenes);
+                }
                 case "MEDITATE" -> {
                     String root = root(request.root());
                     Cultivation.Until until = request.until() == null ? Cultivation.Until.LAYER : Cultivation.Until.valueOf(request.until());
@@ -237,6 +267,193 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .map(this::sceneView).getContent();
     }
 
+    @Override
+    public MapView map() {
+        return new MapView(
+                regions.regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line())).toList(),
+                regions.roads().stream().map(r -> new MapRoad(r.from(), r.to(), r.days())).toList());
+    }
+
+    // ---- Exploring, travel and fights (00-overview.md "Exploring", 12-world-map.md, 05-combat.md) ----
+
+    /** Explores day by day: each day rolls an encounter. A fight stops the outing. Returns the day it ends on. */
+    private int explore(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, int days,
+                        List<DtXxScene> scenes) {
+        if (days < 1 || days > MAX_EXPLORE_DAYS) throw bad("Explore for 1 to " + MAX_EXPLORE_DAYS + " days.");
+        RegionCatalog.Region region = regions.region(sheet.region);
+        Rng rng = rng(world, state);
+        int death = Cultivation.deathDay(sheet);
+        Map<String, Integer> gathered = new LinkedHashMap<>();
+        for (int i = 1; i <= days; i++) {
+            day++;
+            if (day >= death) {
+                gathered.forEach(sheet::addItem);
+                scenes.add(scene(life, day, "EXPLORE", Map.of("days", i, "gathered", gathered),
+                        PlainText.explore(region.name(), i, gathered, 0, "")));
+                scenes.add(die(world, life, state, sheet, day));
+                return day;
+            }
+            Encounters.Result result = Encounters.roll(region, rng);
+            if (result == Encounters.Result.GATHER) {
+                gathered.merge(Encounters.gather(region, rng), 1 + rng.nextInt(2), Integer::sum);
+            } else if (result == Encounters.Result.FIGHT) {
+                OpenFight fight = Encounters.open(sheet, region, Encounters.pickFight(region, rng), bestiary, content, rng,
+                        fightSeed(world, state), day);
+                gathered.forEach(sheet::addItem);
+                scenes.add(scene(life, day, "EXPLORE", Map.of("days", i, "gathered", gathered, "fight", fight.label),
+                        PlainText.explore(region.name(), i, gathered, i, fight.label)));
+                return startFight(world, life, state, sheet, day, fight, scenes);
+            }
+        }
+        gathered.forEach(sheet::addItem);
+        scenes.add(scene(life, day, "EXPLORE", Map.of("days", days, "gathered", gathered),
+                PlainText.explore(region.name(), days, gathered, 0, "")));
+        return day;
+    }
+
+    /** Takes a road to a neighbouring region. Each day on it may bring a fight; after the fight the road goes on. */
+    private int travel(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String to,
+                       List<DtXxScene> scenes) {
+        if (to == null) throw bad("Where to?");
+        RegionCatalog.Region from = regions.region(sheet.region);
+        RegionCatalog.Road road = regions.road(from.id(), to)
+                .orElseThrow(() -> bad("No road leads from " + from.name() + " to " + (regions.has(to) ? regions.region(to).name() : to) + "."));
+        RegionCatalog.Region dest = regions.region(to);
+        Rng rng = rng(world, state);
+        int death = Cultivation.deathDay(sheet);
+        for (int i = 1; i <= road.days(); i++) {
+            day++;
+            if (day >= death) {
+                scenes.add(scene(life, day, "TRAVEL", Map.of("from", from.id(), "to", to), PlainText.travel(from.name(), dest.name(), i, false)));
+                scenes.add(die(world, life, state, sheet, day));
+                return day;
+            }
+            if (rng.chance(Encounters.ROAD_FIGHT_CHANCE)) {
+                // The first half of the road belongs to where you left, the rest to where you're going.
+                RegionCatalog.Region side = i <= (road.days() + 1) / 2 ? from : dest;
+                if (side.fights().isEmpty()) side = from.fights().isEmpty() ? dest : from;
+                if (side.fights().isEmpty()) continue;
+                OpenFight fight = Encounters.open(sheet, side, Encounters.pickFight(side, rng), bestiary, content, rng,
+                        fightSeed(world, state), day);
+                fight.travelTo = to;
+                fight.travelDaysLeft = road.days() - i;
+                scenes.add(scene(life, day, "TRAVEL", Map.of("from", from.id(), "to", to, "fight", fight.label),
+                        PlainText.roadFight(dest.name(), i, fight.label)));
+                return startFight(world, life, state, sheet, day, fight, scenes);
+            }
+        }
+        sheet.region = to;
+        scenes.add(scene(life, day, "TRAVEL", Map.of("from", from.id(), "to", to, "days", road.days()),
+                PlainText.travel(from.name(), dest.name(), road.days(), true)));
+        return day;
+    }
+
+    private int startFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, OpenFight fight,
+                           List<DtXxScene> scenes) {
+        state.fight = fight;
+        return advance(world, life, state, sheet, day, scenes);
+    }
+
+    /** Checks and records the player's moves, then plays the fight on; when it ends, applies the result. */
+    private int fightMove(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<Move> moves,
+                          List<DtXxScene> scenes) {
+        OpenFight fight = state.fight;
+        Move move = moves.getFirst();
+        if (move.type() != Move.Type.END && move.type() != Move.Type.PLAN && move.type() != Move.Type.AUTO) {
+            Battle battle = Encounters.battle(fight, content);
+            Battle.Progress progress = battle.play();
+            if (progress.finished()) throw bad("The fight is already over.");
+            String problem = battle.whyNot(progress.waiting(), move.toAction(battle));
+            if (problem != null) throw bad("You can't: " + problem + ".");
+        }
+        if (move.type() == Move.Type.PLAN && move.plan() == null) throw bad("Which reaction plan?");
+        fight.moves.addAll(moves);
+        return advance(world, life, state, sheet, day, scenes);
+    }
+
+    /** Plays the fight as far as the moves go. When it's over: the aftermath, the scene, and the rest of a road. */
+    private int advance(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        OpenFight fight = state.fight;
+        Battle.Progress progress = Encounters.battle(fight, content).play();
+        if (!progress.finished()) return day;
+        Battle.Outcome outcome = progress.result().outcome();
+        int rounds = progress.result().rounds();
+        Encounters.Aftermath aftermath = Encounters.resolve(sheet, fight, outcome, day, rng(world, state));
+        state.fight = null;
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("label", fight.label);
+        result.put("elite", fight.elite);
+        result.put("outcome", outcome.name());
+        result.put("rounds", rounds);
+        result.put("aftermath", aftermath);
+        result.put("log", progress.result().log());
+        scenes.add(scene(life, day, "FIGHT", result, PlainText.fightEnd(fight.label, rounds, aftermath)));
+        if (fight.travelTo != null) {
+            day += fight.travelDaysLeft;
+            sheet.region = fight.travelTo;
+            scenes.add(scene(life, day, "TRAVEL", Map.of("to", fight.travelTo, "days", fight.travelDaysLeft),
+                    PlainText.arrive(regions.region(fight.travelTo).name(), fight.travelDaysLeft)));
+        }
+        return day;
+    }
+
+    private long fightSeed(DtXxWorld world, WorldState state) {
+        return world.getSeed() * 7_919L + state.rolls++;
+    }
+
+    private RegionView regionView(String id) {
+        RegionCatalog.Region region = regions.region(regions.has(id) ? id : HOME_REGION);
+        List<RoadView> roads = regions.roadsFrom(region.id()).stream().map(road -> {
+            RegionCatalog.Region to = regions.region(road.to());
+            return new RoadView(to.id(), to.name(), to.tier(), road.days());
+        }).toList();
+        return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads);
+    }
+
+    /** The fight as the player sees it while it waits for their move. */
+    private FightView fightView(OpenFight fight) {
+        Battle battle = Encounters.battle(fight, content);
+        Battle.Progress progress = battle.play();
+        List<Fighter> fighters = battle.fighters();
+        List<FighterView> views = new ArrayList<>();
+        for (int i = 0; i < fighters.size(); i++) {
+            Fighter f = fighters.get(i);
+            Map<String, Integer> statuses = new LinkedHashMap<>();
+            f.statusStacks().forEach((type, stacks) -> statuses.put(type.name(), stacks));
+            views.add(new FighterView(i, f.name(), f.side().name(), f.active(), f.hp(), f.maxHp(), f.qi(), f.maxQi(),
+                    f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses));
+        }
+        List<FightOption> options = new ArrayList<>();
+        Fighter me = progress.waiting();
+        if (me != null) {
+            for (SkillDef skill : me.skills()) {
+                options.add(option(battle, me, "SKILL", skill.id(), skill.name(), battle.apCost(me, skill), me.cooldown(skill.id()),
+                        t -> Action.skill(skill.id(), t)));
+            }
+            options.add(option(battle, me, "BASIC", null, "Basic Strike", 1, 0, Action::basic));
+            options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, t -> Action.guard()));
+            options.add(option(battle, me, "FLEE", null, "Flee", 3, 0, t -> Action.flee()));
+        }
+        return new FightView(fight.label, fight.elite, progress.round(), !fight.elite, views, options, progress.log());
+    }
+
+    /** An option with the fighters it can be aimed at; with none needed, its targets are empty. */
+    private static FightOption option(Battle battle, Fighter me, String type, String skill, String name, int ap, int cooldown,
+                                      java.util.function.Function<Fighter, Action> action) {
+        String untargeted = battle.whyNot(me, action.apply(null));
+        if (untargeted == null) return new FightOption(type, skill, name, ap, cooldown, List.of(), null);
+        List<Integer> targets = new ArrayList<>();
+        String why = untargeted;
+        for (int i = 0; i < battle.fighters().size(); i++) {
+            Fighter t = battle.fighters().get(i);
+            if (!t.active()) continue;
+            String problem = battle.whyNot(me, action.apply(t));
+            if (problem == null) targets.add(i);
+            else if (t.side() != me.side()) why = problem;
+        }
+        return new FightOption(type, skill, name, ap, cooldown, targets, targets.isEmpty() ? why : null);
+    }
+
     // ---- Helpers ----
 
     private DtXxScene die(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day) {
@@ -283,11 +500,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private WorldView view(DtXxWorld world, DtXxLife life) {
         WorldState state = state(world);
         boolean alive = life != null && "ALIVE".equals(life.getStatus());
-        CharacterView character = alive ? characterView(sheet(life), world.getDay()) : null;
+        CharacterSheet sheet = alive ? sheet(life) : null;
+        CharacterView character = alive ? characterView(sheet, world.getDay()) : null;
         List<SceneView> recent = life == null ? List.of() : sceneRepository
                 .findAllByLifeIdOrderByIdDesc(life.getId(), PageRequest.of(0, RECENT_SCENES)).map(this::sceneView).getContent();
         return new WorldView(world.getId(), world.getName(), world.getDay(), PlainText.date(world.getDay()), status(world, life),
-                life == null ? 0 : life.getNumber(), alive ? List.of() : state.pendingOptions, character, recent);
+                life == null ? 0 : life.getNumber(), alive ? List.of() : state.pendingOptions, character, recent,
+                alive ? regionView(sheet.region) : null, alive && state.fight != null ? fightView(state.fight) : null);
     }
 
     private static String status(DtXxWorld world, DtXxLife life) {

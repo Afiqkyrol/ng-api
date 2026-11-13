@@ -115,6 +115,7 @@ Foreign keys, indexes (`npc` by world and region, `scene` by life and day) and t
 - To continue a fight, the engine rebuilds it from the setup and replays the actions; enemy turns come out the same. This needs no serialising of the engine's internals and keeps rows small.
 - A finished fight's log goes to `dt_xx_scene`; the fight row can then be dropped.
 - **Why:** the engine plays a fight in one loop (`Battle.run()`), but through the API each click is its own request, and the server keeps nothing in memory between them. The fight only ever stops at the player's own choices (their actions and End turn), never on its own: enemy turns run straight through to the player's next decision.
+- **Where it's kept:** the open fight (seed, setup, moves) is a field of the world's `state_json`, since a world has at most one fight open; it's cleared when the fight ends, and the log goes to the `FIGHT` scene's `result_json`. No separate fight table.
 - **Built (milestone 1):** `Battle.play()` with a `ReplayController` on the player's fighter. The controller hands out the recorded `Move`s (`SKILL`, `BASIC`, `GUARD`, `FLEE`, `END`, `PLAN` for the reaction plan, `AUTO` for an auto-battled turn); when they run out, `play()` returns `Progress` waiting for the player, with the battle holding the current state (HP, AP, statuses) and `whyNot` judging the next move before it's recorded. Targets are stored as indexes into the fighter list. `ReplayTest` checks that replaying one move at a time gives exactly the fight the moves came from.
 
 ## Content files

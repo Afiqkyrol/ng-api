@@ -230,6 +230,14 @@ The full tables for each tier 1 region are part of the tier 1 content pack.
 - **Enemy flee** at the template's HP threshold, and packs breaking when the alpha dies.
 - `sim/enemies.json` replaced by templates spawned at levels, so the simulation fights the real roster.
 
+## As built (milestone 4)
+
+- `bestiary.json` holds the tier 1–2 templates above except Herb Thief, Sect Disciple, Sect Patrol, Bone Soldier and Wandering Ghost (their branches have no skills in the engine yet, or they need standing). Regions use Rogue Cultivator renamed for those slots ("Herb Thief", "Duelist").
+- New monster skills in `skills.json`: **Charge**, **Venom Fang**, **Web Spit**, **Screech** and **Coil**, made of existing effects. Until Poison exists, Venom Fang applies Bleed; Screech's AP loss is a 25% Knockdown on every enemy. Thick Hide, Steal, Dive, Pack Hunt, Element Breath and Burrow wait for their engine work.
+- Enemies play with the simulation's scoring AI, not the per-template priority lists; templates' `ai`, `reactions` and `flee` fields aren't read yet. No bosses yet (they need boss scripts).
+- **Spawning:** a normal group is set below the player by its size (1: 2 layers, 2: 3, 3: 5, 4: 6, 5: 7, minus 0–2 more), clamped to the template's range. An elite group is the template's largest group at the player's level, led by an Alpha 2 layers above with its branch at full depth.
+- **Drops:** beasts leave their family material, graded by their layer inside the realm (Low 1–3, Mid 4–6, High 7–9, Peak 10), and half the time a beast core of their realm's order (always for elites); undead leave their material; cultivators carry 0.5 × D(level) stones, ×3 for elites.
+
 ## Decided
 
 - **Order 4+ beasts:** only Beast Taming makes one a permanent companion. Talking (an event) can make one an ally for a single fight, a trade partner or a guide through its territory.

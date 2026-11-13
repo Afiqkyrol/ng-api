@@ -7,8 +7,13 @@ package com.cerouno.mythrift.games.xianxia.battle.engine;
  *
  * @param target index of the target in {@link Battle#fighters()}, or null
  * @param plan   for {@link Type#PLAN}: the reaction plan from now on
+ * @param payWithHp Blood Sword: pay the Qi cost with HP (optional; false when left out)
  */
-public record Move(Type type, String skill, Integer target, String subSkill, boolean payWithHp, ReactionPlan plan) {
+public record Move(Type type, String skill, Integer target, String subSkill, Boolean payWithHp, ReactionPlan plan) {
+
+    public Move {
+        payWithHp = Boolean.TRUE.equals(payWithHp);
+    }
 
     public enum Type {
         SKILL, BASIC, GUARD, FLEE,

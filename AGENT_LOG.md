@@ -4,6 +4,21 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 19:00:00
+
+**Task:** Xianxia milestone 4: the tier 1–2 map, exploring, travel, and fights through the API.
+
+**Changes:**
+*   `regions.json`: the 7 tier 1–2 regions (encounter weights, fights, materials) and their roads. `bestiary.json`: the tier 1–2 enemy templates.
+*   `skills.json`: monster skills Charge, Venom Fang, Web Spit, Screech, Coil.
+*   `world/explore/`: `RegionCatalog`, `Bestiary`, `OpenFight` (kept in the world state), `Encounters` (rolls, spawning to the threat budget, the player's build and skills, the battle by replay, the aftermath).
+*   `Cultivation.gain`: cultivation without calendar time. `ProfileCalculator.compute(build, content, adjust)`: stats adjusted before derived values. `Fighter.statusStacks()`, `fled()`. `Move.payWithHp` optional in JSON.
+*   Service and API: actions EXPLORE, TRAVEL, FIGHT, AUTO_FIGHT; other actions refused while a fight is open; `region` and `fight` in the world view; `GET /xianxia/worlds/map`. `PlainText`: explore, travel and fight lines. Content version 0.4.
+*   Tests: `EncountersTest` (6), and an API test that explores, fights and travels.
+*   Docs: `api.md`, `16-save-and-data.md`, `19-build-plan.md`, `22-bestiary.md` (As built).
+
+---
+
 ## 2026-11-14 16:00:00
 
 **Task:** Note the first xianxia UI screens (built in ng-ui) in the build plan.

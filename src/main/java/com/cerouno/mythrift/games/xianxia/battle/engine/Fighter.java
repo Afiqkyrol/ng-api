@@ -449,6 +449,17 @@ public final class Fighter {
         return statuses.containsKey(type);
     }
 
+    /** The statuses on this fighter now, with their stacks. */
+    public Map<StatusType, Integer> statusStacks() {
+        Map<StatusType, Integer> out = new java.util.EnumMap<>(StatusType.class);
+        statuses.forEach((type, state) -> out.put(type, state.stacks));
+        return out;
+    }
+
+    public boolean fled() {
+        return fled;
+    }
+
     public int stacks(StatusType type) {
         StatusState s = statuses.get(type);
         return s == null ? 0 : s.stacks;

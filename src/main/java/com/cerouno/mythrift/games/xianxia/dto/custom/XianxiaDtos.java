@@ -1,5 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.dto.custom;
 
+import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
 import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
 import com.cerouno.mythrift.games.xianxia.world.life.StartingOption;
 
@@ -26,10 +27,11 @@ public final class XianxiaDtos {
 
     /**
      * One action. {@code type}: MEDITATE (root, until, cycles), BREAKTHROUGH (root), REST (days), SET_FOCUS (focus),
-     * SPEND_BRANCH_POINTS (branch, points). {@code root} is QI or BODY; {@code until} is CYCLES, LAYER or BREAKTHROUGH.
+     * SPEND_BRANCH_POINTS (branch, points), EXPLORE (days), TRAVEL (to), FIGHT (move), AUTO_FIGHT. {@code root} is QI or
+     * BODY; {@code until} is CYCLES, LAYER or BREAKTHROUGH.
      */
     public record ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
-                                Map<Stat, Integer> focus, String branch, Integer points) {
+                                Map<Stat, Integer> focus, String branch, Integer points, String to, Move move) {
     }
 
     // ---- Responses ----
@@ -41,7 +43,46 @@ public final class XianxiaDtos {
      * A world and its current life. {@code status}: CHOOSING (pick one of {@code options}) or ALIVE.
      */
     public record WorldView(Long id, String name, int day, String date, String status, int lifeNumber,
-                            List<StartingOption> options, CharacterView character, List<SceneView> recentScenes) {
+                            List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
+                            RegionView region, FightView fight) {
+    }
+
+    /** Where the character is, and the roads out (12-world-map.md). */
+    public record RegionView(String id, String name, int tier, String controller, String line, List<RoadView> roads) {
+    }
+
+    public record RoadView(String to, String name, int tier, int days) {
+    }
+
+    /** The whole known map, for the Map screen. */
+    public record MapView(List<MapRegion> regions, List<MapRoad> roads) {
+    }
+
+    public record MapRegion(String id, String name, int tier, String controller, String line) {
+    }
+
+    public record MapRoad(String from, String to, int days) {
+    }
+
+    /**
+     * A fight waiting for the player's move (18-ui-screens.md, Fight). Fighters are named by {@code index}, which moves
+     * use as their target; the player is fighter 0.
+     */
+    public record FightView(String label, boolean elite, int round, boolean canAuto, List<FighterView> fighters,
+                            List<FightOption> options, List<String> log) {
+    }
+
+    public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int qi, int maxQi,
+                              int barrier, int barrierMax, int ap, int reactionAp, boolean charging,
+                              Map<String, Integer> statuses) {
+    }
+
+    /**
+     * One thing the player could do now. {@code type}: SKILL, BASIC, GUARD or FLEE. {@code targets}: the fighters it can
+     * be aimed at (empty when it needs no target). {@code whyNot}: why it can't be done now, or null.
+     */
+    public record FightOption(String type, String skill, String name, int ap, int cooldown, List<Integer> targets,
+                              String whyNot) {
     }
 
     public record SceneView(Long id, int day, String date, String kind, String text) {

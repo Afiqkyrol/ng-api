@@ -127,6 +127,79 @@ class XianxiaWorldApiIntegrationTest {
         assertTrue(list.size() >= 1);
     }
 
+    JsonNode world(long worldId) throws Exception {
+        return data(mvc.perform(get("/xianxia/worlds/get").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+    }
+
+    /** Plays an open fight: one move by hand (the first option that can be taken), then auto-battle to the end. */
+    void playFight(long worldId, JsonNode fight) throws Exception {
+        for (JsonNode option : fight.get("options")) {
+            if (!option.get("whyNot").isNull()) continue;
+            String type = option.get("type").asString();
+            if (type.equals("FLEE") || type.equals("GUARD")) continue;
+            String target = option.get("targets").isEmpty() ? "null" : option.get("targets").get(0).asString();
+            String skill = option.get("skill").isNull() ? "null" : "\"" + option.get("skill").asString() + "\"";
+            act(worldId, "\"type\":\"FIGHT\",\"move\":{\"type\":\"%s\",\"skill\":%s,\"target\":%s}".formatted(type, skill, target));
+            break;
+        }
+        JsonNode after = world(worldId);
+        if (!after.get("fight").isNull()) {
+            if (after.get("fight").get("elite").asBoolean()) {
+                // Elites can't be auto-battled: end turns until it's over.
+                for (int i = 0; i < 60 && !world(worldId).get("fight").isNull(); i++) act(worldId, "\"type\":\"FIGHT\",\"move\":{\"type\":\"END\"}");
+            } else {
+                act(worldId, "\"type\":\"AUTO_FIGHT\"");
+            }
+        }
+        assertTrue(world(worldId).get("fight").isNull(), "the fight is over");
+    }
+
+    @Test
+    void exploringBringsFightsThatPlayThroughTheApiAndRoadsLeadOn() throws Exception {
+        long worldId = newWorld("Explorer");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Lin\"}}".formatted(worldId)).andExpect(status().isOk()));
+        // Some cultivation first, so the fights are fair.
+        act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"BREAKTHROUGH\"");
+
+        JsonNode map = data(mvc.perform(get("/xianxia/worlds/map")).andExpect(status().isOk()));
+        assertEquals(7, map.get("regions").size());
+
+        JsonNode start = world(worldId);
+        assertEquals("riverbend_town", start.get("region").get("id").asString());
+        assertTrue(start.get("region").get("roads").size() >= 2);
+
+        int fights = 0;
+        for (int i = 0; i < 40 && fights < 2; i++) {
+            act(worldId, "\"type\":\"EXPLORE\",\"days\":10");
+            JsonNode now = world(worldId);
+            JsonNode fight = now.get("fight");
+            if (fight.isNull()) continue;
+            fights++;
+            assertTrue(fight.get("fighters").size() >= 2);
+            assertEquals("PLAYER", fight.get("fighters").get(0).get("side").asString());
+            assertTrue(fight.get("options").size() >= 3);
+            // While a fight is open, nothing else can be done.
+            postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"REST\",\"days\":1}}".formatted(worldId))
+                    .andExpect(status().isBadRequest());
+            playFight(worldId, fight);
+        }
+        assertTrue(fights >= 1, "exploring found a fight");
+        JsonNode scenes = data(mvc.perform(get("/xianxia/worlds/scenes").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        boolean foughtScene = false;
+        for (JsonNode s : scenes) foughtScene |= s.get("kind").asString().equals("FIGHT");
+        assertTrue(foughtScene);
+
+        // The road to the Old Iron Mine: 2 days, maybe a fight on the way.
+        JsonNode road = act(worldId, "\"type\":\"TRAVEL\",\"to\":\"old_iron_mine\"");
+        if (!road.get("world").get("fight").isNull()) playFight(worldId, road.get("world").get("fight"));
+        assertEquals("old_iron_mine", world(worldId).get("region").get("id").asString());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"TRAVEL\",\"to\":\"heavens_rift\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"AUTO_FIGHT\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void badActionsAreRefusedWithAReason() throws Exception {
         long worldId = newWorld("Refusals");

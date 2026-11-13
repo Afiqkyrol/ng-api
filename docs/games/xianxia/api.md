@@ -2,7 +2,7 @@
 
 The contract between the xianxia game and its UI. Every request needs the login token (`Authorization: Bearer ...`), and each user sees only their own worlds. Requests are wrapped as `{"body": {...}}` and responses use the shared format `{"message": ..., "data": ..., "detailMessage": ...}` (`docs/guidelines/controller_guidelines.md`). A refused action answers **400** with the reason in `detailMessage`; another user's world answers **404**.
 
-Built so far: **milestone 2**, a life that cultivates (`19-build-plan.md`). Plain text only; no fights, events or items yet.
+Built so far: **milestones 2 and 4**: a life that cultivates, and the tier 1–2 map with exploring, travel and fights (`19-build-plan.md`). Plain text only; no events, shops or narrator yet.
 
 ## Endpoints
 
@@ -15,6 +15,7 @@ Built so far: **milestone 2**, a life that cultivates (`19-build-plan.md`). Plai
 | `POST /xianxia/worlds/startLife` | `{ "worldId": 1, "optionKey": "sect_way", "name": "Su Qing" }` | `WorldView` (status `ALIVE`) |
 | `POST /xianxia/worlds/act` | An action (below) | `ActionResult` |
 | `GET /xianxia/worlds/scenes` | `?worldId=&page=0` | `SceneView[]`, newest first, 20 per page |
+| `GET /xianxia/worlds/map` | — | `MapView`: every known region and road |
 
 - At most **3 worlds** per user.
 - A world's first life is offered the 3 designed starts (`hard_road`, `sect_way`, `hunters_eye`) and one `random` option (`28-first-hour.md`). After a death, 3 rolled options (`option_1`…`option_3`), and starting one moves the world 16 years on (`07-death-and-reincarnation.md`).
@@ -30,6 +31,12 @@ Built so far: **milestone 2**, a life that cultivates (`19-build-plan.md`). Plai
 | `REST` | `days` (1–3,600) | Passes time; heals injuries whose time is up |
 | `SET_FOCUS` | `focus`: `{ "ESSENCE": 3, "DIVINE_SENSE": 1 }` (weights 1–10; not `DAO_HEART`) | How free stat points are spent (`25-player-choices.md`) |
 | `SPEND_BRANCH_POINTS` | `branch` (e.g. `sword`), `points` | Raises a branch. Needs its manual; capped by the root's level, 10 per manual volume, and Lv 30 for an element branch without its spirit root |
+| `EXPLORE` | `days` (1–30, default 1) | Explores the current region day by day. Each day rolls its encounter table: a fight, gathering (materials into `items`), or a quiet day (discoveries, meetings and story events come with milestone 5). A fight stops the outing and opens |
+| `TRAVEL` | `to` (a region id on one of `region.roads`) | Takes the road. Each day on it has a 15% chance of a fight (the first half from the region left, the rest from the one ahead); after the fight the road goes on |
+| `FIGHT` | `move`: `{ "type": "SKILL" | "BASIC" | "GUARD" | "FLEE" | "END", "skill": "quick_slash", "target": 2 }` | One move in the open fight. `target` is a fighter's `index`; leave it out when the option's `targets` is empty. `END` ends the turn (AP left is kept for reactions). Refused with the reason when it can't be done |
+| `AUTO_FIGHT` | — | Plays the rest of a normal fight as the auto-battle AI would. Refused for elites |
+
+While a fight is open (`world.fight` isn't null), every other action is refused. When it ends, a `FIGHT` scene says how, and what it gave or cost: a win gives cultivation without calendar time (0.5 cycles, 2 for an elite, less when the enemies were far below) and loot (beasts' materials and cores, cultivators' stones); a defeat leaves a Light injury (Heavy against an elite) and takes 20% of your stones; fleeing or a draw gives nothing.
 
 ## Shapes
 
@@ -41,7 +48,22 @@ WorldView {
   status: CHOOSING | ALIVE, lifeNumber,
   options: StartingOption[]            // while CHOOSING
   character: CharacterView | null,     // while ALIVE
-  recentScenes: SceneView[]            // newest first, up to 5
+  recentScenes: SceneView[],           // newest first, up to 5
+  region: RegionView | null,           // while ALIVE
+  fight: FightView | null              // while a fight is open
+}
+
+RegionView { id, name, tier, controller, line, roads: { to, name, tier, days }[] }
+
+MapView { regions: { id, name, tier, controller, line }[], roads: { from, to, days }[] }
+
+FightView {
+  label ("Three Grey Wolves"), elite, round, canAuto,
+  fighters: { index, name, side: PLAYER | ENEMY, active, hp, maxHp, qi, maxQi, barrier, barrierMax,
+              ap, reactionAp, charging, statuses: { BLEED: 2, ... } }[],   // the player is index 0
+  options: { type: SKILL | BASIC | GUARD | FLEE, skill, name, ap, cooldown,
+             targets: index[] (empty: needs none), whyNot (null: can be done) }[],
+  log: string[]                         // the round-by-round log so far
 }
 
 StartingOption { key, title, line, origin, spiritRoots: Element[], constitution: ORDINARY | STRONG | RARE, perk }
@@ -62,7 +84,7 @@ RootView {
   branchPoints
 }
 
-SceneView { id, day, date, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | DEATH), text }
+SceneView { id, day, date, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | DEATH), text }
 
 ActionResult { scenes: SceneView[] (oldest first), world: WorldView }
 ```

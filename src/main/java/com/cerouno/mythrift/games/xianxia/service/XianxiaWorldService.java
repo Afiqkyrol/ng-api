@@ -3,6 +3,7 @@ package com.cerouno.mythrift.games.xianxia.service;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.ActionRequest;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.ActionResult;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.CreateWorldRequest;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.MapView;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.SceneView;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.StartLifeRequest;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.WorldSummary;
@@ -27,6 +28,9 @@ public interface XianxiaWorldService {
 
     /** Takes one action in the current life. */
     ActionResult act(Long userId, ActionRequest request);
+
+    /** The regions and roads of the map (12-world-map.md). The same for every world for now. */
+    MapView map();
 
     /** A page of the current life's scenes, newest first. */
     List<SceneView> scenes(Long userId, Long worldId, int page);

@@ -1,0 +1,131 @@
+package com.cerouno.mythrift.games.xianxia.world.explore;
+
+import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
+import com.cerouno.mythrift.games.xianxia.world.life.Injury;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Exploring and fights out in the world (docs/games/xianxia/05-combat.md, 06-progression.md, 22-bestiary.md). */
+class EncountersTest {
+
+    private static final Content CONTENT = Content.load();
+    private static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    private static final RegionCatalog REGIONS = RegionCatalog.load(BESTIARY);
+
+    private static CharacterSheet swordsman(int qi, int sword) {
+        CharacterSheet sheet = new CharacterSheet();
+        sheet.name = "Su Qing";
+        sheet.spiritRoots = new ArrayList<>(List.of(Element.METAL));
+        sheet.levels.put(Realms.QI, qi);
+        if (sword > 0) sheet.levels.put("sword", sword);
+        sheet.manuals.put("sword", 2);
+        sheet.focus.put(Stat.ESSENCE, 3);
+        sheet.focus.put(Stat.PHYSIQUE, 1);
+        sheet.stones = 100;
+        return sheet;
+    }
+
+    /** All moves AUTO: the fight plays as the AI would, to its end. */
+    private static Battle.Progress autoPlay(OpenFight fight) {
+        for (int i = 0; i < 40; i++) fight.moves.add(Move.auto());
+        return Encounters.battle(fight, CONTENT).play();
+    }
+
+    @Test
+    void everyFightInEveryRegionSpawnsValidEnemiesAndPlaysOut() {
+        Rng rng = new Rng(7);
+        long seed = 1;
+        for (RegionCatalog.Region region : REGIONS.regions()) {
+            for (RegionCatalog.FightEntry entry : region.fights()) {
+                for (int level : new int[]{1, 5, 10, 15, 20}) {
+                    CharacterSheet sheet = swordsman(level, Math.min(level, 10));
+                    OpenFight fight = Encounters.open(sheet, region, entry, BESTIARY, CONTENT, rng, seed++, 0);
+                    assertFalse(fight.enemies.isEmpty(), entry.template());
+                    Battle.Progress progress = autoPlay(fight);
+                    assertTrue(progress.finished(), region.id() + " " + entry.template() + " at " + level);
+                }
+            }
+        }
+    }
+
+    @Test
+    void groupsAreSetBelowThePlayerByTheirSize() {
+        RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
+        RegionCatalog.FightEntry wolves = new RegionCatalog.FightEntry("grey_wolf", 1, false, null);
+        OpenFight fight = Encounters.open(swordsman(9, 5), valley, wolves, BESTIARY, CONTENT, new Rng(3), 1, 0);
+        int size = fight.enemies.size();
+        for (OpenFight.Enemy e : fight.enemies) {
+            assertTrue(e.level() <= 9 - Encounters.groupOffset(size), "level " + e.level() + " in a group of " + size);
+            assertTrue(e.level() >= 3, "never below the template's range");
+        }
+        RegionCatalog.FightEntry alpha = new RegionCatalog.FightEntry("grey_wolf", 1, true, null);
+        OpenFight elite = Encounters.open(swordsman(9, 5), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
+        assertEquals(4, elite.enemies.size());
+        assertTrue(elite.enemies.getFirst().build().name().startsWith("Alpha"));
+        assertEquals(11, elite.enemies.getFirst().level());
+    }
+
+    @Test
+    void thePlayerFightsWithTheSkillsTheirBranchesReach() {
+        var build = Encounters.playerBuild(swordsman(10, 8), CONTENT);
+        assertTrue(build.skills().contains("sword_qi_wave"));
+        assertTrue(build.skills().size() <= Realms.skillSlots(1));
+        assertTrue(Encounters.playerBuild(swordsman(3, 0), CONTENT).skills().isEmpty());
+    }
+
+    @Test
+    void aWinGivesCultivationAndLootAndADefeatAnInjury() {
+        RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
+        RegionCatalog.FightEntry wolves = new RegionCatalog.FightEntry("grey_wolf", 1, false, null);
+        CharacterSheet sheet = swordsman(9, 6);
+        OpenFight fight = Encounters.open(sheet, valley, wolves, BESTIARY, CONTENT, new Rng(5), 1, 0);
+
+        Encounters.Aftermath win = Encounters.resolve(sheet, fight, Battle.Outcome.PLAYER_WIN, 0, new Rng(1));
+        assertEquals(0.5, win.cycles(), 1e-9);
+        assertTrue(sheet.progressOf(Realms.QI) > 0);
+        assertTrue(win.items().keySet().stream().anyMatch(id -> id.startsWith("wolf_pelt@")));
+        assertTrue(sheet.items.keySet().stream().anyMatch(id -> id.startsWith("wolf_pelt@")));
+
+        Encounters.Aftermath loss = Encounters.resolve(sheet, fight, Battle.Outcome.ENEMY_WIN, 0, new Rng(1));
+        assertEquals(Injury.LIGHT, loss.injury());
+        assertEquals(-20, loss.stones());
+        assertEquals(80, sheet.stones);
+
+        Encounters.Aftermath fled = Encounters.resolve(sheet, fight, Battle.Outcome.PLAYER_FLED, 0, new Rng(1));
+        assertEquals(0, fled.cycles());
+        assertTrue(fled.items().isEmpty());
+    }
+
+    @Test
+    void enemiesFarBelowGiveAlmostNothing() {
+        RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
+        RegionCatalog.FightEntry boar = new RegionCatalog.FightEntry("wild_boar", 1, false, null);
+        CharacterSheet strong = swordsman(30, 10);
+        OpenFight fight = Encounters.open(strong, valley, boar, BESTIARY, CONTENT, new Rng(5), 1, 0);
+        assertTrue(Encounters.threat(strong, fight) <= 0.1);
+    }
+
+    @Test
+    void encounterRollsFollowTheRegionsWeights() {
+        RegionCatalog.Region mine = REGIONS.region("old_iron_mine");
+        Rng rng = new Rng(11);
+        int fights = 0;
+        for (int i = 0; i < 2000; i++) if (Encounters.roll(mine, rng) == Encounters.Result.FIGHT) fights++;
+        assertEquals(0.5, fights / 2000.0, 0.05);
+        assertTrue(Encounters.gather(mine, rng).matches("(iron_ore|spirit_stone_chips|bat_guano)@(LOW|MID|HIGH)"));
+        assertEquals(2, REGIONS.roadsFrom("stonebrook_valley").size());
+        assertTrue(REGIONS.road("misty_pine_hills", "stonebrook_valley").isPresent());
+    }
+}

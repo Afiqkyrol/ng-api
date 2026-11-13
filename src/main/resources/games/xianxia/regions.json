@@ -1,0 +1,100 @@
+{
+  "_doc": "Tier 1-2 regions of the Broken Sky Continent (docs/games/xianxia/12-world-map.md, 23-tier1-content.md). encounters: weights per result; fights: bestiary templates with weights (elite: a stronger group); gather: materials with weights. MEETING and STORY results are quiet days until events exist (milestone 5).",
+  "regions": [
+    {
+      "id": "stonebrook_valley", "name": "Stonebrook Valley", "tier": 1, "controller": null,
+      "line": "Mortal farmland in a river valley. No sect cares about it, which is why bandits do.",
+      "encounters": { "FIGHT": 40, "GATHER": 25, "DISCOVERY": 10, "MEETING": 10, "STORY": 15 },
+      "fights": [
+        { "template": "grey_wolf", "weight": 30 },
+        { "template": "wild_boar", "weight": 25 },
+        { "template": "petty_bandit", "weight": 20 },
+        { "template": "green_bamboo_snake", "weight": 15 },
+        { "template": "grey_wolf", "weight": 7, "elite": true },
+        { "template": "rogue_cultivator", "weight": 3 }
+      ],
+      "gather": [ { "item": "spirit_grass", "weight": 50 }, { "item": "wolf_pelt", "weight": 25 }, { "item": "boar_tusk", "weight": 25 } ]
+    },
+    {
+      "id": "riverbend_town", "name": "Riverbend Town", "tier": 1, "controller": "green_reed_sect",
+      "line": "A market town on the river, under the Green Reed Sect's small and tired protection.",
+      "encounters": { "FIGHT": 15, "GATHER": 10, "DISCOVERY": 5, "MEETING": 35, "STORY": 35 },
+      "fights": [
+        { "template": "petty_bandit", "weight": 50, "name": "Thug" },
+        { "template": "river_crab", "weight": 30 },
+        { "template": "rogue_cultivator", "weight": 20 }
+      ],
+      "gather": [ { "item": "river_reed_root", "weight": 60 }, { "item": "river_jade", "weight": 40 } ]
+    },
+    {
+      "id": "misty_pine_hills", "name": "Misty Pine Hills", "tier": 1, "controller": "stillwater_temple",
+      "line": "Pine slopes wrapped in mist, where the Stillwater Temple rings its bell at dawn and a weak spirit vein runs under the caves.",
+      "encounters": { "FIGHT": 30, "GATHER": 30, "DISCOVERY": 15, "MEETING": 10, "STORY": 15 },
+      "fights": [
+        { "template": "green_bamboo_snake", "weight": 35 },
+        { "template": "spirit_monkey", "weight": 35 },
+        { "template": "rogue_cultivator", "weight": 15 },
+        { "template": "grey_wolf", "weight": 15 }
+      ],
+      "gather": [ { "item": "pine_resin", "weight": 40 }, { "item": "mist_herb", "weight": 40 }, { "item": "monkey_fruit", "weight": 20 } ]
+    },
+    {
+      "id": "old_iron_mine", "name": "Old Iron Mine", "tier": 1, "controller": "blood_river_sect",
+      "line": "A mine the Blood River Sect works with slaves. The deep tunnels below are worse than the guards above.",
+      "encounters": { "FIGHT": 50, "GATHER": 25, "DISCOVERY": 10, "MEETING": 5, "STORY": 10 },
+      "fights": [
+        { "template": "mine_corpse", "weight": 30 },
+        { "template": "cave_bat", "weight": 30 },
+        { "template": "demonic_guard", "weight": 25 },
+        { "template": "rogue_cultivator", "weight": 15, "name": "Prospector" },
+        { "template": "rock_ape", "weight": 5, "elite": true }
+      ],
+      "gather": [ { "item": "iron_ore", "weight": 45 }, { "item": "spirit_stone_chips", "weight": 35 }, { "item": "bat_guano", "weight": 20 } ]
+    },
+    {
+      "id": "cloudrest_city", "name": "Cloudrest City", "tier": 2, "controller": "azure_cloud_sect",
+      "line": "A walled city of auction houses and clan estates, under the Azure Cloud Sect's mountain.",
+      "encounters": { "FIGHT": 15, "GATHER": 0, "DISCOVERY": 5, "MEETING": 40, "STORY": 40 },
+      "fights": [
+        { "template": "rogue_cultivator", "weight": 50, "name": "Duelist" },
+        { "template": "bandit_swordsman", "weight": 30, "name": "Thief" },
+        { "template": "bandit_mage", "weight": 20, "name": "Rival Disciple" }
+      ],
+      "gather": []
+    },
+    {
+      "id": "black_wind_forest", "name": "Black Wind Forest", "tier": 2, "controller": "bandits",
+      "line": "Old forest where the wind never quite stops. Bandit forts hide in it, and worse things than bandits.",
+      "encounters": { "FIGHT": 50, "GATHER": 25, "DISCOVERY": 10, "MEETING": 5, "STORY": 10 },
+      "fights": [
+        { "template": "black_wind_wolf", "weight": 25 },
+        { "template": "shadow_spider", "weight": 20 },
+        { "template": "iron_back_boar", "weight": 15 },
+        { "template": "bandit_swordsman", "weight": 20 },
+        { "template": "bandit_mage", "weight": 12 },
+        { "template": "black_wind_wolf", "weight": 8, "elite": true }
+      ],
+      "gather": [ { "item": "spider_silk", "weight": 35 }, { "item": "cold_iron_ore", "weight": 25 }, { "item": "iron_boar_hide", "weight": 20 }, { "item": "spirit_grass", "weight": 20 } ]
+    },
+    {
+      "id": "jade_spring_valley", "name": "Jade Spring Valley", "tier": 2, "controller": "jade_spring_sect",
+      "line": "Terraced spirit gardens around a spring that still holds Qi. The Jade Spring Sect guards both.",
+      "encounters": { "FIGHT": 30, "GATHER": 30, "DISCOVERY": 10, "MEETING": 15, "STORY": 15 },
+      "fights": [
+        { "template": "water_spirit", "weight": 35 },
+        { "template": "mist_crane", "weight": 30 },
+        { "template": "rogue_cultivator", "weight": 35, "name": "Herb Thief" }
+      ],
+      "gather": [ { "item": "jade_spring_water", "weight": 35 }, { "item": "garden_lotus", "weight": 30 }, { "item": "mist_jade", "weight": 20 }, { "item": "crane_feather", "weight": 15 } ]
+    }
+  ],
+  "roads": [
+    { "from": "stonebrook_valley", "to": "misty_pine_hills", "days": 1 },
+    { "from": "stonebrook_valley", "to": "riverbend_town", "days": 2 },
+    { "from": "riverbend_town", "to": "old_iron_mine", "days": 2 },
+    { "from": "riverbend_town", "to": "cloudrest_city", "days": 3 },
+    { "from": "misty_pine_hills", "to": "black_wind_forest", "days": 2 },
+    { "from": "cloudrest_city", "to": "jade_spring_valley", "days": 2 },
+    { "from": "cloudrest_city", "to": "black_wind_forest", "days": 2 }
+  ]
+}

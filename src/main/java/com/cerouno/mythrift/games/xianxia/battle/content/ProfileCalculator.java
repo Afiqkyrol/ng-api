@@ -34,6 +34,14 @@ public final class ProfileCalculator {
     }
 
     public static Profile compute(Build build, Content content) {
+        return compute(build, content, java.util.function.UnaryOperator.identity());
+    }
+
+    /**
+     * As {@link #compute(Build, Content)}, with the six stats adjusted before anything is derived from them: a
+     * character's bonus stats from its origin and events, and an injury's penalty (06-progression.md).
+     */
+    public static Profile compute(Build build, Content content, java.util.function.UnaryOperator<Stats> adjust) {
         int qi = build.qi();
         int body = build.body();
 
@@ -65,6 +73,7 @@ public final class ProfileCalculator {
         spendFreePoints(acc, free, build.focus());
         Stats s = new Stats((int) Math.round(acc[0]), (int) Math.round(acc[1]), (int) Math.round(acc[2]),
                 (int) Math.round(acc[3]), (int) Math.round(acc[4]), (int) Math.round(acc[5]));
+        s = adjust.apply(s);
 
         // Hybrid levels.
         Map<String, Integer> levels = new HashMap<>(build.levels());
