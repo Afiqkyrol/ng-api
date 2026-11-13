@@ -90,6 +90,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `19-build-plan.md` | Milestones from the battle engine to the full first continent; content still to write |
 | `20-setting-and-tone.md` | Lore, history, the Wheel of Samsara, tone pillars, narrator voice, names, glossary |
 | `21-ai-discovery.md` | AI-made places and events; the infinite frontier; living generated sects; engine skeleton, AI card |
+| `22-bestiary.md` | Enemy kinds, beast orders, the template format, beast skills, the tier 1–2 roster, elites, the first bosses, drops |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions

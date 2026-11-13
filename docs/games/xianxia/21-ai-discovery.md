@@ -198,10 +198,7 @@ CREATE TABLE dt_xx_place (
 - Generated sects rise, fall and go to war between lives (Generated sects over time).
 - The AI writes whole events in a later phase, on top of engine-picked outcomes (AI-written events).
 - The first continent starts with 5 uncharted slots, and the map is infinite (The infinite frontier).
-
-## Open questions
-
-- Whether the player sees any sign that a place was AI-made (no, by default; it should feel like the same world).
-- The map screen for an endless graph: zoom levels (region, continent, world) and how far fog shows (`18-ui-screens.md`).
-- Whether very far frontier regions should give a small bonus (rarer materials, better spirit veins) so exploring outward is worth the lifespan it costs.
-- A per-world storage limit, if a single world ever grows to thousands of places.
+- **No sign that a place was AI-made.** Generated and hand-made places look the same to the player; the world should feel like one world.
+- **The map screen has three zoom levels:** region (locations inside), continent (regions and roads, fog on uncharted slots one step out) and world (continents and known sea routes). Only known places and the slots next to them are drawn (`18-ui-screens.md`).
+- **Far regions pay more.** Every 3 roads away from the continent's heart, a region rolls +1 grade on its materials and spirit veins (up to +2), so exploring outward is worth the lifespan it costs.
+- **Storage limit:** 2,000 places per world. Past it, new slots become dead ends until something is destroyed (a sect falls, a site is emptied). A normal world won't reach it; it stops runaway growth.

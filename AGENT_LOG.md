@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 08:30:00
+
+**Task:** Close the AI discovery open questions with the suggested answers; design the bestiary.
+
+**Changes:**
+*   `docs/games/xianxia/21-ai-discovery.md`: decided: no AI-made sign, three map zoom levels, far regions pay more, 2,000 places per world.
+*   `docs/games/xianxia/18-ui-screens.md`: map zoom levels, fog, sea voyage.
+*   `docs/games/xianxia/22-bestiary.md`: enemy kinds, beast orders (order 4 speaks, 5 takes human form), the template format, 11 new monster skills, 12 beasts, 8 people, 3 mindless templates for tiers 1–2, elite tags, 4 bosses (Bandit Chief Hu, Overseer Gao, Mother of Shadows, Elder Ape), drop tables, engine work list.
+*   `00-overview.md`: doc index.
+
+---
+
 ## 2026-11-14 08:00:00
 
 **Task:** AI discovery decisions: the map is infinite, generated sects change between lives, the AI writes whole events later, 5 starting uncharted slots.

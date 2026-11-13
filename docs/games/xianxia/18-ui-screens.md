@@ -11,7 +11,7 @@ What each screen shows and does. The UI is a separate front end that talks to th
 | **Main** | Most of the time | The scene text, the region, the day and age, a compact character bar (HP, Qi, realms, injuries) | The actions available here (`00-overview.md`, The core loop) |
 | **Event** | An event is open | The narrated scene and the choices; a choice's check shows its chance ("Physique check, about 60%") | Pick a choice |
 | **Fight** | A fight is open | Both sides with HP, Protective Qi, Qi, statuses; AP left; the round log; whose turn | Skills, Basic Strike, items (3 per fight), Flee, reactions to set, companion orders |
-| **Map** | Opened from Main | The region graph (`12-world-map.md`): tiers, roads with days, controllers, known locations, teleport arrays | Travel, teleport |
+| **Map** | Opened from Main | The region graph (`12-world-map.md`): tiers, roads with days, controllers, known locations, teleport arrays. Three zoom levels (region, continent, world); fog on uncharted slots (`21-ai-discovery.md`) | Travel, teleport, sea voyage |
 | **Character** | Opened from Main | Stats and shares, derived values, both roots with modifiers, branches with levels and forks, perks, titles, cultivation progress, impurities, karma | Spend free stat points and branch points, choose forks |
 | **Skills** | Opened from Character | Every skill with AP, cost, cooldown and upgrades; the skill slots (`03-realms-and-levels.md`) | Set the loadout |
 | **Inventory** | Opened from Main | Gear slots, artifacts, consumables, materials, stones, storage ring space | Equip, bind, use, drop |
