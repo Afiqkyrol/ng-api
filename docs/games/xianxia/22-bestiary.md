@@ -117,7 +117,7 @@ People templates use real branches, so they grow automatically as branches are b
 
 | Template | Tier | Root / branch | Profile | Group | Plays as | Regions |
 |---|---|---|---|---|---|---|
-| **Petty Bandit** | 1 | Body Refining / Fist or Saber | Physique 2, Agility 2; shallow | 2–4 | Weak alone, a mob together | Stonebrook Valley, roads |
+| **Petty Bandit** | 1 | Body Refining / Fist (Saber once built) | Physique 2, Agility 2; shallow | 2–4 | Weak alone, a mob together | Stonebrook Valley, roads |
 | **Bandit Swordsman** | 1–2 | Qi Refining / Sword | Essence 2, Physique 2 | 1–2 | The bandits' real fighter | Roads, Black Wind Forest |
 | **Bandit Mage** | 1–2 | Qi Refining / Fire | Essence 3, Physique 1 | 1 | Burns from the back row | Black Wind Forest |
 | **Rogue Cultivator** | 1–2 | Either root / any element or weapon branch | Random focus | 1 | A peer with a random build; may talk first, may rob you | Anywhere |
@@ -230,9 +230,9 @@ The full tables for each tier 1 region are part of the tier 1 content pack.
 - **Enemy flee** at the template's HP threshold, and packs breaking when the alpha dies.
 - `sim/enemies.json` replaced by templates spawned at levels, so the simulation fights the real roster.
 
-## Open questions
+## Decided
 
-- Whether beasts of order 4+ can be tamed only as companions (Beast Taming) or also recruited by talking.
-- Whether the Petty Bandit should use Saber before the Saber branch is in the engine, or Fist only for now.
-- Boss rematches: whether a fled boss (Overseer Gao) returns stronger in the same life or the next.
-- Tier 3–6 rosters: written with their content packs (`19-build-plan.md`).
+- **Order 4+ beasts:** only Beast Taming makes one a permanent companion. Talking (an event) can make one an ally for a single fight, a trade partner or a guide through its territory.
+- **Petty Bandits use Fist** until the Saber branch is in the engine; then their profile switches to Fist or Saber.
+- **A fled boss returns stronger in the same life:** a follow-up event 60–180 days later, with the boss 2–4 layers higher and one new skill. If the life ends first, the boss can appear in a later life as an older named NPC (`15-npcs.md`).
+- **Tier 3–6 rosters** are written with their content packs (`19-build-plan.md`).

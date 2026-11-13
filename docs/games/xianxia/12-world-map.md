@@ -48,10 +48,10 @@ Layout by tier (the road table below is the exact map):
 
 | Tier | Region | Locations | Controlled by | Encounters | Materials |
 |---|---|---|---|---|---|
-| 1 | **Stonebrook Valley** | Villages, a hunter's lodge | Nobody (mortal villages) | Wolves, boars, petty bandits | Common herbs |
+| 1 | **Stonebrook Valley** | Villages, a hunter's lodge, the Old Shrine, a bandit fort | Nobody (mortal villages) | Wolves, boars, petty bandits | Common herbs |
 | 1 | **Riverbend Town** | Market, guild branch, Green Reed Sect gate, docks | Green Reed Sect | Bandits on the roads, rogue cultivators | Fish, river herbs |
 | 1 | **Misty Pine Hills** | Stillwater Temple, caves, a weak spirit vein | Stillwater Temple | Spirit monkeys, snakes, lost travellers | Pine resin, mist herbs |
-| 1 | **Old Iron Mine** | The mine, a slave camp, collapsed tunnels | Blood River Sect (an outpost) | Demonic guards, corpses, cave beasts | Iron ore, low-grade spirit stones |
+| 1 | **Old Iron Mine** | The mine, a slave camp, collapsed tunnels, the Overseer's Hall, the Deep Tunnels (tier 2) | Blood River Sect (an outpost) | Demonic guards, corpses, cave beasts | Iron ore, low-grade spirit stones |
 | 2 | **Cloudrest City** | City, auction house, guild hall, Iron Gate Clan estate, teleport array; Azure Cloud Sect in the mountains above | Azure Cloud Sect, Iron Gate Clan | Duels, thieves, sect recruiters, rival disciples | Bought, not gathered |
 | 2 | **Black Wind Forest** | Bandit forts, a beast den, an old hermit's cave | Bandits | Bandit gangs, alpha wolves, poison spiders | Spider silk, beast cores |
 | 2 | **Jade Spring Valley** | Jade Spring Sect, spirit gardens, a spring with a spirit vein | Jade Spring Sect | Sect patrols, herb thieves, water spirits | Jade spring water, garden herbs |
@@ -117,6 +117,6 @@ Each region is a record with:
 
 - The other continents, and how they open (a sea voyage, a teleport array found in a ruin). Decided: generated from continent templates, no limit (`21-ai-discovery.md`).
 - Decided: the map is infinite. The first continent starts with 5 uncharted slots; every generated region opens more (`21-ai-discovery.md`, The infinite frontier).
-- Locations inside each region in detail, and their encounter tables.
+- Locations inside each region in detail, and their encounter tables: tier 1 done (`23-tier1-content.md`).
 - Region names: English drafts; they could use pinyin instead.
 - Whether the map is shown as a drawn picture or a node graph.

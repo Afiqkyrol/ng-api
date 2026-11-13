@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 09:00:00
+
+**Task:** Close the bestiary open questions with the suggested answers; write the tier 1 content pack.
+
+**Changes:**
+*   `docs/games/xianxia/22-bestiary.md`: decided: order 4+ beasts as companions only through Beast Taming, Petty Bandits use Fist for now, fled bosses return stronger.
+*   `docs/games/xianxia/23-tier1-content.md`: locations and encounter tables for the 4 tier 1 regions, 40 region events, 6 shared events, the 5-step Red Ore chain, a lore-drip table.
+*   `12-world-map.md`, `19-build-plan.md`, `00-overview.md`: updated.
+
+---
+
 ## 2026-11-14 08:30:00
 
 **Task:** Close the AI discovery open questions with the suggested answers; design the bestiary.
