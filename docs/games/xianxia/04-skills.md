@@ -104,6 +104,10 @@ Each branch's skills, with their AP, cost, cooldown and level, are in its own fi
 | Wind | `branches/wind.md` | Spell | Dodge, Tailwind AP, Slow |
 | Light | `branches/light.md` | Spell | Blind, healing, purifying; strong against ghosts |
 | Dark | `branches/dark.md` | Spell | Corrosion, drain, Seals |
+| Saber | `branches/saber.md` | Physical | Armour Break, heavy blows |
+| Spear | `branches/spear.md` | Physical | Ignores defense, interrupts |
+| Archery | `branches/archery.md` | Physical | Ranged, Marks |
+| Shadow | `branches/shadow.md` | Physical | Stealth, crits, clones |
 
 **Reaction in this set:** a Lightning hit on a Burning target causes **Overload**: 50% Spell to all enemies, and the target loses its Burn stacks.
 

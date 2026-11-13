@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 02:30:00
+
+**Task:** Branch content: write the Saber, Spear, Archery and Shadow branch files.
+
+**Changes:**
+*   `docs/games/xianxia/branches/saber.md`, `spear.md`, `archery.md`, `shadow.md`: new, every level to Lv 60 with both forks and Fork 2.
+*   `docs/games/xianxia/02-stats.md`: Saber and Spear attack with Physical (open question settled).
+*   `docs/games/xianxia/04-skills.md`: branch table rows.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-14 01:50:00
 
 **Task:** Branch content: write the Metal, Earth, Ice, Wind, Light and Dark branch files.

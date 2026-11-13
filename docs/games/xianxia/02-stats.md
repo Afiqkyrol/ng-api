@@ -141,7 +141,7 @@ Resistance to a status (Paralyze, Knockdown, fear, Burn, Bleed, Poison…) comes
 
 ## Open questions
 
-- **Weapon branches and Physique.** Settled for Sword: it attacks with Sword Qi (Physique + Essence), because sword cultivators are Qi cultivators. Fist stays Physical. Saber and Spear are decided when they are written.
+- **Weapon branches and Physique.** Settled for Sword: it attacks with Sword Qi (Physique + Essence), because sword cultivators are Qi cultivators. Fist, Saber, Spear, Archery and Shadow attack with Physical (`branches/`).
 - Crit from Comprehension: Comprehension sources are rare, so the share-based formula may need a bigger multiplier.
 - The 15% growth per layer, and the share and log2 factors above, are starting values for the simulation to tune.
 
