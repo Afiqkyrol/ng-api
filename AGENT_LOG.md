@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 14:00:00
+
+**Task:** Xianxia milestone 1, the replay controller (fights through the API stop for the player's choices and resume by replay); decide where the UI lives.
+
+**Changes:**
+*   `battle/engine/Move.java`: a stored player move (SKILL, BASIC, GUARD, FLEE, END, PLAN, AUTO), targets by fighter index.
+*   `battle/engine/ReplayController.java`: hands out recorded moves; throws `AwaitingInput` when they run out; AUTO turns go to a fallback AI.
+*   `Battle.play()` and `Battle.Progress`: finished with a result, or waiting for the player with the current state.
+*   `ReplayTest` (5 tests): one-move-at-a-time replay matches the original fight exactly.
+*   Docs: `16-save-and-data.md` (replay as built, and why), `18-ui-screens.md` (UI lives in ng-ui at `/xianxia`), `19-build-plan.md` (UI built screen by screen as milestones land).
+
+---
+
 ## 2026-11-14 12:30:00
 
 **Task:** Close the first-hour open questions with the suggested answers; build milestone 2 (a life that cultivates).

@@ -114,7 +114,8 @@ Foreign keys, indexes (`npc` by world and region, `scene` by life and day) and t
 - The battle engine (`games/xianxia/battle/`) is deterministic for a seed. A fight in progress is stored as **its seed, its setup and the player's actions so far**.
 - To continue a fight, the engine rebuilds it from the setup and replays the actions; enemy turns come out the same. This needs no serialising of the engine's internals and keeps rows small.
 - A finished fight's log goes to `dt_xx_scene`; the fight row can then be dropped.
-- **Engine change needed:** `Battle.run()` plays a fight to the end, with a `Controller` per fighter. The player's fighter gets a **replay controller** that hands out the recorded actions and, when they run out, makes the battle stop and report "waiting for the player" with the current state. Reactions the player set (`ReactionPlan`) are part of the recorded actions.
+- **Why:** the engine plays a fight in one loop (`Battle.run()`), but through the API each click is its own request, and the server keeps nothing in memory between them. The fight only ever stops at the player's own choices (their actions and End turn), never on its own: enemy turns run straight through to the player's next decision.
+- **Built (milestone 1):** `Battle.play()` with a `ReplayController` on the player's fighter. The controller hands out the recorded `Move`s (`SKILL`, `BASIC`, `GUARD`, `FLEE`, `END`, `PLAN` for the reaction plan, `AUTO` for an auto-battled turn); when they run out, `play()` returns `Progress` waiting for the player, with the battle holding the current state (HP, AP, statuses) and `whyNot` judging the next move before it's recorded. Targets are stored as indexes into the fighter list. `ReplayTest` checks that replaying one move at a time gives exactly the fight the moves came from.
 
 ## Content files
 

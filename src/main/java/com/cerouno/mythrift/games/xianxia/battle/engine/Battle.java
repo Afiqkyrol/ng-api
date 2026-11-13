@@ -180,6 +180,34 @@ public final class Battle {
         return new BattleResult(outcome, round, List.copyOf(log), List.copyOf(fighters), usage);
     }
 
+    /**
+     * Where a fight played by {@link #play()} stands: finished, with its result, or waiting for a fighter with a
+     * {@link ReplayController} to choose its next move.
+     *
+     * @param result  the result when finished, else null
+     * @param waiting the fighter whose move is needed, else null
+     * @param log     the log so far
+     */
+    public record Progress(BattleResult result, Fighter waiting, int round, List<String> log) {
+        public boolean finished() {
+            return result != null;
+        }
+    }
+
+    /**
+     * Plays the fight as far as the recorded moves go (docs/games/xianxia/16-save-and-data.md, "Fights by replay"). While
+     * waiting, this battle holds the state at that moment: {@link #fighters()} with their HP, Qi, AP and statuses, and
+     * {@link #whyNot} answers for the next move.
+     */
+    public Progress play() {
+        try {
+            BattleResult result = run();
+            return new Progress(result, null, round, result.log());
+        } catch (ReplayController.AwaitingInput waiting) {
+            return new Progress(null, waiting.fighter(), round, List.copyOf(log));
+        }
+    }
+
     private List<Fighter> initiativeOrder() {
         Map<Fighter, Integer> rolls = new HashMap<>();
         for (Fighter f : fighters) {

@@ -1,6 +1,6 @@
 # UI Screens: Draft v0.1
 
-What each screen shows and does. The UI is a separate front end that talks to the API in `16-save-and-data.md`; this doc is the contract for what it needs. Layouts are suggestions.
+What each screen shows and does. The UI talks to the API in `16-save-and-data.md`; this doc is the contract for what it needs. Layouts are suggestions.
 
 ## Screens
 
@@ -30,8 +30,11 @@ What each screen shows and does. The UI is a separate front end that talks to th
 - **Narration loads after the result:** the engine result shows at once as plain text, and the narrated text replaces it when ready, so the AI never makes the player wait.
 - **Death is final:** a death screen shows the cause, the life's summary and its merit, then leads to Starting options.
 
+## Where it lives
+
+In **ng-ui**, the existing Mythrift front end (Next.js and Mantine), under its own route `/xianxia`, with the same sign-in as ng's game and story modes. No new app, server or login: the API is already in ng-api under `/xianxia/...`.
+
 ## Open questions
 
 - Mobile layout: the fight screen needs the most room.
-- Whether the UI is part of the existing Mythrift front end or a separate app.
 - Art: portraits for NPCs (the portrait style in use for ng could be reused) or text only.
