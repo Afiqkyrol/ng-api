@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 00:15:00
+
+**Task:** Write the UI screens doc.
+
+**Changes:**
+*   `docs/games/xianxia/18-ui-screens.md`: new. 15 screens (worlds, starting options, main, event, fight, map, character, skills, inventory, crafting, shop, sect, people, chronicle, secret realm) with what each shows and does; UI rules (show numbers, short big numbers, one open thing at a time, narration after the result, death screen).
+*   `docs/games/xianxia/00-overview.md`: index row.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 23:55:00
 
 **Task:** Write the economy doc.

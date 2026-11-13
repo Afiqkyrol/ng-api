@@ -1,0 +1,37 @@
+# UI Screens: Draft v0.1
+
+What each screen shows and does. The UI is a separate front end that talks to the API in `16-save-and-data.md`; this doc is the contract for what it needs. Layouts are suggestions.
+
+## Screens
+
+| Screen | When | Shows | Actions |
+|---|---|---|---|
+| **Worlds** | After sign-in | The user's worlds (up to 3): name, current life number, the character's realms, age, region | New world, continue, delete |
+| **Starting options** | A new world, or after reincarnation | 3 options (`07-death-and-reincarnation.md`): origin, spirit roots, constitution, starting region, item; past-life insight to pick | Pick one; pick the insight branch |
+| **Main** | Most of the time | The scene text, the region, the day and age, a compact character bar (HP, Qi, realms, injuries) | The actions available here (`00-overview.md`, The core loop) |
+| **Event** | An event is open | The narrated scene and the choices; a choice's check shows its chance ("Physique check, about 60%") | Pick a choice |
+| **Fight** | A fight is open | Both sides with HP, Protective Qi, Qi, statuses; AP left; the round log; whose turn | Skills, Basic Strike, items (3 per fight), Flee, reactions to set, companion orders |
+| **Map** | Opened from Main | The region graph (`12-world-map.md`): tiers, roads with days, controllers, known locations, teleport arrays | Travel, teleport |
+| **Character** | Opened from Main | Stats and shares, derived values, both roots with modifiers, branches with levels and forks, perks, titles, cultivation progress, impurities, karma | Spend free stat points and branch points, choose forks |
+| **Skills** | Opened from Character | Every skill with AP, cost, cooldown and upgrades; the skill slots (`03-realms-and-levels.md`) | Set the loadout |
+| **Inventory** | Opened from Main | Gear slots, artifacts, consumables, materials, stones, storage ring space | Equip, bind, use, drop |
+| **Crafting** | At a place with your tool | Known recipes, materials, the score and its parts, the chance of each grade | Craft, pick a bonus from 3 |
+| **Shop / auction** | In a town or city | Goods with prices (`17-economy.md`), your stones and standing | Buy, sell |
+| **Sect** | As a sect member | Rank, contribution, missions, the treasury, the library, your master and companions | Take a mission, spend contribution, ask for a protector |
+| **People** | Opened from Main | Named NPCs you know: cards with realm, faction, affinity, facts; rivals marked | View a card |
+| **Chronicle** | Opened from Main | The scene history of this life, and summaries of past lives | Read, page |
+| **Secret realm** | Inside one | The zone's node map, days left, rival parties seen, what you've found | Choose the next node, leave at an exit |
+
+## Rules for the UI
+
+- **Show the numbers.** Chances, costs and damage are shown, not hidden ("Show calculation" opens the breakdown, `05-combat.md`).
+- **Big numbers** use short formats: 1.2K, 3.4M (`03-realms-and-levels.md`).
+- **One open thing at a time:** while an event or a fight is open, Main is replaced by it (the API refuses other actions).
+- **Narration loads after the result:** the engine result shows at once as plain text, and the narrated text replaces it when ready, so the AI never makes the player wait.
+- **Death is final:** a death screen shows the cause, the life's summary and its merit, then leads to Starting options.
+
+## Open questions
+
+- Mobile layout: the fight screen needs the most room.
+- Whether the UI is part of the existing Mythrift front end or a separate app.
+- Art: portraits for NPCs (the portrait style in use for ng could be reused) or text only.
