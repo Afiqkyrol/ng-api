@@ -1,0 +1,125 @@
+# Sects, Factions and Companions: Draft v0.1
+
+Who the player belongs to, what they owe, how branches are learned, and who fights beside them. All numbers are placeholders.
+
+## Faction types
+
+| Type | What it is | Examples of what it offers |
+|---|---|---|
+| **Righteous sect** | Orthodox cultivators; guard their reputation | Sword, element and Body techniques; good caves; protection |
+| **Demonic sect** | Power at any cost | Blood, Ghost, poison techniques; fast, risky cultivation |
+| **Neutral sect** | Crafting halls, hermit schools, beast valleys | Crafting branches, Beast Taming, rare techniques |
+| **Clan** | A cultivating family | Bloodline branches and clan techniques; members only by birth, marriage or adoption |
+| **Guild** | Merchants, the auction house | Trade, auctions, commissions; anyone can deal with them |
+| **Temple** | Monks and nuns | Body and soul techniques, healing, purification; asks for good karma |
+| **Rogue cultivators** | No faction | Freedom: no duties, no help |
+
+## Joining a sect
+
+- **Entrance trial:** a root check (`08-origins-and-roots.md`: a big sect takes Earth roots and better, a middling one Human roots, a small sect anyone) and a test, a fight or an event. Some trials take anyone who passes the test, whatever their root.
+- **Other ways in:** a recommendation from an elder, a past-life connection (`07-death-and-reincarnation.md`), or the origin (Outer sect disciple, `08-origins-and-roots.md`).
+- **One sect at a time.** Clans, guilds and temples can be joined alongside a sect, unless the sect forbids it.
+
+### Ranks
+
+| Rank | Needs (realm in either root) | Contribution | Gives |
+|---|---|---|---|
+| **Outer disciple** | Pass the trial | – | Basic manuals, a shared cave |
+| **Inner disciple** | Foundation Establishment (realm 2) | 500 | A private cave, the inner library, a protector for breakthroughs |
+| **Core disciple** | Core Formation (realm 3) | 3,000 | A master (an elder who teaches you), the best caves, sect companions |
+| **Elder** | Nascent Soul (realm 4) | 20,000 | A say in sect decisions, disciples of your own, a share of the sect's income |
+
+### Leaving
+
+- **Leaving** with permission is allowed: standing drops to neutral, and you keep what you learned.
+- **Betraying** (leaving to join a rival, stealing techniques, killing members) makes the sect hostile. It may hunt you, and its hunts can be death fights (`07-death-and-reincarnation.md`).
+
+## Contribution
+
+**Earned:**
+
+| Source | Contribution |
+|---|---|
+| Missions: hunting, gathering, escorting, defending, delivering | By tier and danger: about 10 × tier for an easy mission, 50 × tier for a hard one |
+| Donating items | Half the item's value in stones |
+| Sect wars | Large amounts for each victory |
+| Teaching (Elders) | A steady amount per disciple |
+
+**Spent in the sect treasury:**
+- manuals and recipes (`10-crafting.md`);
+- breakthrough items;
+- higher-tier gear (`09-items-and-equipment.md`);
+- time in better caves and on spirit veins;
+- healing.
+
+## What a sect gives and asks
+
+| Gives | Rule |
+|---|---|
+| **Cave** | Meditation ×1.5 and breakthrough +5% (`06-progression.md`); better caves for higher ranks |
+| **Protector** | An elder guards your breakthrough: +5% (`06-progression.md`) |
+| **Healers** | Injuries heal faster |
+| **Library** | The sect's manuals and recipes, bought with contribution |
+| **Companions** | Fellow disciples for missions (below) |
+| **Shelter** | Enemies think twice before attacking a sect's disciple |
+
+| Asks | Rule |
+|---|---|
+| **Missions** | A few a year (placeholder: 4 for outer disciples, 2 for core disciples). Missing them costs contribution and standing |
+| **Sect wars** | When the sect is at war, members fight for it |
+| **Loyalty** | No techniques from a rival sect. Learning one secretly is betrayal if found out |
+
+## Learning branches
+
+- **You need a manual to start a branch.** After that, the branch rises with branch points as usual (`01-paths-and-branches.md`).
+- A manual teaches one branch. Reaching a new realm in that branch needs **the next volume** (one volume per realm, 6 in all). This keeps sects and finds important for the whole run.
+- **Where manuals come from:**
+
+| Source | What |
+|---|---|
+| Sects | Their specialties: a sword sect teaches Sword, a demonic sect Blood and Ghost, a crafting hall Alchemy and Artifact Refining |
+| Clans | Bloodline and clan techniques |
+| Shops | First volumes of common branches only |
+| Inheritances and ruins | Any branch, often rare ones, sometimes several volumes at once |
+| A master | Your master's own branches, if they agree |
+
+- A sect therefore shapes the build: the player who joins a sword sect is on the way to being a sword cultivator.
+
+## Standing and karma
+
+**Standing** is a score per faction, from −100 to +100:
+
+| Standing | Effect |
+|---|---|
+| +50 and up | Trusted: better prices, help when asked, rare goods |
+| +10 to +49 | Friendly |
+| −9 to +9 | Neutral |
+| −10 to −49 | Unfriendly: higher prices, refused service, members may attack |
+| −50 and below | Hostile: hunts you, attacks on sight |
+
+**Karma** is a separate scale, from **righteous** to **demonic**:
+- **Demonic** acts push it down: using demonic techniques, killing innocents, betrayal.
+- **Righteous** acts push it up: protecting the weak, killing demons, keeping oaths.
+- It decides which sects accept you (righteous sects refuse demonic cultivators, and the reverse), how temples treat you, and which events you see. A very demonic karma makes heart demons stronger at breakthroughs (the Dao Heart check, `03-realms-and-levels.md`).
+
+## Companions
+
+- **Up to 2 companions** fight beside you.
+- **Who:** fellow disciples, friends, hired guards (for stones), and beasts (Beast Taming).
+- **Control:** the AI plays them. You give each one an order: **Attack**, **Defend** (guards itself, uses shields and heals), or **Protect** (stays near you and takes hits for you). The order can change on your turn for free.
+- **Growth:** they get stronger slowly over time, by their own cultivation. Some need you to supply pills or manuals.
+- **Injuries:** a companion at 0 HP gets an injury (`06-progression.md`). In a death fight, a companion can die.
+- **Bonds:** fighting together raises their standing with you; a close companion may join you for good, or follow you across lives as a past-life connection.
+
+### Bosses are party fights
+
+- **Boss fights are made for you and 2 companions.** Fighting a boss alone is a hard challenge, not the normal way.
+- This settles backlog item 4 (`05-combat.md`, Balance backlog): the simulation should test bosses against a player with companions.
+
+## Open questions
+
+- Sect wars: how they start, how long they last, what winning gives.
+- Mission types and their rewards in detail.
+- Marriage and dual cultivation partners.
+- How strong companions are against the player (same realm, or a little below).
+- Master–disciple relations for the player as an Elder.

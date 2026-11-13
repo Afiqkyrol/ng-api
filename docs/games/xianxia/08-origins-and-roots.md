@@ -64,7 +64,7 @@ An origin sets where the life starts:
 | **Hunter** | +2 Agility, +1 Physique, +1 Divine Sense | Body | A mountain village near beast lands | Hunting bow |
 | **Merchant's child** | +1 Comprehension, +1 Essence, +1 Divine Sense | Qi | A market town; merchants are friendly | 50 spirit stones |
 | **Outer sect disciple** | +2 Essence, +1 Comprehension | Qi | An outer court of a small sect; the sect is friendly, its rivals are not | Sect token, a Low-grade Qi pill |
-| **Fallen noble clan** | 4 points of your choice | Qi | A ruined clan's estate; the clan that ruined yours is hostile | Clan manual (a branch's first skill) |
+| **Fallen noble clan** | 4 points of your choice | Qi | A ruined clan's estate; the clan that ruined yours is hostile | Clan manual (starts one branch, `11-sects-and-factions.md`) |
 | **Demonic sect slave** | +2 Physique, +2 Dao Heart | Body | A demonic sect's mine; righteous sects distrust you, the demonic sect hunts you | Iron collar (sells for stones) |
 | **Wandering monk's apprentice** | +2 Dao Heart, +1 Divine Sense, +1 Physique | Body | On the road; temples are friendly | Prayer beads (+5% heart demon resistance) |
 | **Scholar's child** | +1 Comprehension, +1 Divine Sense, +1 Essence | Qi | A city; officials are friendly | Old cultivation notes (codex entries) |

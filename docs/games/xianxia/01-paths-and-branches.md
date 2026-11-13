@@ -12,7 +12,7 @@ Qi Refining / Body Refining   Lv 0–60   cultivation bases (roots), raised by c
 
 - **Roots are the cultivation base.** They rise by cultivation, not by points, and each has its own realm (Qi: Qi Condensation…; Body: Skin Tempering…). See `03-realms-and-levels.md`.
 - **Every root layer** upgrades that root's modifiers, gives **1 branch point** for that root's branches and stat points (about 15% more each layer); every major breakthrough gives **+5 branch points**. Qi points only go to Qi branches, Body points only to Body branches.
-- A branch can never be higher than its own root ("the foundation must hold"). There is no other unlock requirement: a new character can put the first point into a branch at root Lv 1.
+- A branch can never be higher than its own root ("the foundation must hold"). The only other requirement is a **manual**: one to start the branch, and the next volume for each new realm of it (`11-sects-and-factions.md`). A new character with a manual can put the first point into a branch at root Lv 1.
 - **Branches shape their root's stat points** with their split of 4 (weighted by branch level), and **every even branch level** gives a reward (pattern below).
 - **Each branch has one perk.** It unlocks at Lv 10 and is upgraded at every stage; every upgrade adds to the previous one, nothing is replaced.
 - **Forks:** two stages offer a choice of two upgrades. The choice is permanent, and can only be changed with a rare item. Fork 2's options depend on the Fork 1 choice.

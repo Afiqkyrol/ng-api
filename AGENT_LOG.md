@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 20:45:00
+
+**Task:** Write the sects, factions and companions doc.
+
+**Changes:**
+*   `docs/games/xianxia/11-sects-and-factions.md`: new. Faction types; entrance trials, ranks (outer, inner, core, elder by realm and contribution), leaving and betrayal; contribution sources and the treasury; what a sect gives and asks; branches need a manual, one volume per realm; standing (−100 to +100) and karma (righteous to demonic); up to 2 AI companions with orders (Attack, Defend, Protect); bosses are party fights.
+*   `docs/games/xianxia/01-paths-and-branches.md`: branches need a manual.
+*   `docs/games/xianxia/05-combat.md`: backlog item 4 decided (bosses are party fights).
+*   `docs/games/xianxia/08-origins-and-roots.md`: clan manual starts a branch.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 20:15:00
 
 **Task:** Write the crafting doc.
