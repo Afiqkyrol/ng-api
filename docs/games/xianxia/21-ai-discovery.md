@@ -27,18 +27,40 @@ So the AI can't break balance: everything it writes is text that the engine's nu
 | **Region** | Rare: found by travelling into an uncharted edge | An **uncharted slot** on the map (below) | Tier from its neighbours ±1, terrain, controller (none, or a generated sect), encounter and material tables | When first entered |
 | **Continent** | Very rare: late game, once per world or per few lives | Across the sea, or through an ancient teleport array | A continent template (below) | The outline when found; each region when first entered |
 
-### Uncharted slots
+### The infinite frontier
 
-- The hand-made map (`12-world-map.md`) keeps fixed **uncharted slots**: edges marked with fog, each with a planned road and a tier range. For example, east of Misty Pine Hills (tier 1–2) and south of the Red Sand Desert (tier 3–4).
-- Travelling into a slot generates its region. The fog lifts, the road becomes a normal road.
-- That keeps the map's shape and tier gradient under the engine's control while the content inside is new.
+The map has no edge. Regions are only generated when first entered, so a world can grow forever and only what a player explores costs anything.
+
+**Uncharted slots** are fog-covered exits on the map, each with a road and a tier range.
+- The hand-made first continent (`12-world-map.md`) starts with **5**, spread around its edges. Draft placement:
+  - east of Misty Pine Hills (tier 1–2);
+  - west of Stonebrook Valley (tier 1–2);
+  - north of Black Wind Forest (tier 2–3);
+  - south of the Red Sand Desert (tier 3–4);
+  - beyond the Ancient Battlefield (tier 5–6).
+- Travelling into a slot generates its region. The fog lifts and the road becomes a normal road.
+- **Every generated region opens 1–3 new uncharted slots** on its far side. The frontier never closes.
+
+**Rules that keep an endless map coherent:**
+
+| Rule | Draft |
+|---|---|
+| **The map is a graph, not a grid** | Regions are nodes and roads are edges, as on the hand-made map. Each region has at most 4 roads |
+| **Tier drift** | A new region's tier is its parent's tier −1, 0 or +1. Moving away from the start leans toward +1 (weights 15 / 45 / 40). The result is clamped to 1–6 |
+| **Tier 6 is the ceiling** | Levels stop at 60 (`03-realms-and-levels.md`), so tiers stop at 6. Past that the frontier gets wider and stranger, not harder: more tier 6 regions with new terrain, sects and treasures |
+| **Distance costs time** | Road length grows with distance from the continent's heart (2–6 days). Far exploration eats lifespan, which matters (`07-death-and-reincarnation.md`) |
+| **Regions belong to continents** | Each continent has a size budget (draft: 30 regions). When it's full, its outer slots become **coasts**: the next step is a sea voyage to a new continent (below) |
+| **Not every slot is a region** | About 1 in 6 slots generates a dead end: an impassable range, a forbidden zone or a sealed ruin. That keeps the map from feeling like a corridor |
+| **Hand-made anchors stay** | Heaven's Rift, the main story and the first continent's fixed regions never change. The frontier grows around them |
 
 ### Continents
 
+- A new continent is reached by a sea voyage from a coast, or through an ancient teleport array found in a ruin. There's no limit on how many: each full continent opens coasts to more.
 - A **continent template** is hand-made: how many regions per tier, the slot layout, how it's reached, and one fixed feature (its own "Heaven's Rift" equivalent, or a reason it has none).
 - The AI names the continent, writes its history (how it lived through the Sky War, `20-setting-and-tone.md`) and its great powers (2–3 big sects as cards).
 - Its regions are generated lazily, one at a time as the player enters them, so a continent costs a few calls, not dozens.
-- First-pass target: 2 continent templates (a sea continent of islands, a cold northern continent), each used once per world.
+- First-pass target: 4 continent templates (a sea continent of islands, a cold northern continent, a desert continent, a continent of floating mountains). Once all four are used in a world, they repeat with different seeds, so no two continents are alike.
+- The continent's tier range comes from where it's reached: a voyage from a tier 4 coast leads to a continent whose landing regions are tier 3–5.
 
 ## The discovery call
 
@@ -93,6 +115,32 @@ So the AI can't break balance: everything it writes is text that the engine's nu
 | **Between lives** | Discoveries stay in the world. In the next life, places your past selves found are marked **"remembered"** on the map (the Unbroken Thread, `20-setting-and-tone.md`): you know where they are, but the world has moved on (16 years of changes apply to them too) |
 | **Legacy** | A sect you founded or a site you made famous can be found by a later life as a generated place that remembers you |
 
+## Generated sects over time
+
+AI-made sects are living factions: they rise, fall and go to war like the hand-made ones (`12-world-map.md`, The map changes over time).
+
+| When | What can happen |
+|---|---|
+| **During a life** | Sect wars with neighbours over a spirit vein or a grudge; a region's controller can change. The engine decides the result from the sects' strength scores, not the AI |
+| **Between lives (16 years)** | Each sect rolls on a change table: grows (more disciples, a higher tier of manuals), shrinks, splits into two, is destroyed, or conquers a neighbour. A sect that lost a war is more likely to fall |
+| **Your influence** | A sect you joined, helped or wronged changes its odds. Destroying a sect's elders in your life makes "destroyed" likely by the next |
+
+- Each change is one short AI call that updates the card's history ("In the Year 3,040 the Withered Lotus Hall was burned by the Blood River Sect. Its last disciples fled east."). The new facts are the engine's; the AI only writes them down.
+- A destroyed sect leaves a **ruin site** that a later life can find, with the sect's last manual or treasure inside.
+- Hand-made sects follow the same rules, except the few the main story needs, which can shrink but never fall.
+
+## AI-written events (later phase)
+
+The AI can also write whole events, not just places. The engine still owns the outcomes.
+
+1. **The engine builds the event skeleton:** the event type (an ambush, a plea, a trade, a trap, a moral choice), 2–4 choices, each with its check (stat, chance) and its outcomes picked from the reward and penalty tables by tier.
+2. **The AI writes the scene text and the choice labels**, using the place's card, the NPCs present and the setting rules. For example, a choice skeleton of "Insight check, success: a herb, failure: Light injury" becomes "Climb down to the glowing moss".
+3. **The validator** checks that every choice from the skeleton has a label, that the labels don't promise anything the outcome doesn't give, and the usual names and tone rules.
+4. **Saved as a reusable template** for that world, so the same event can happen again without another call.
+
+- Hand-written events (`13-events-and-narrator.md`) stay as the core of each tier, especially story chains. AI events fill the infinite frontier, where hand-written content can't keep up.
+- The narrator then narrates the outcome as usual, so an AI event costs one call to write (once) and one to narrate.
+
 ## Guardrails
 
 - **The main story is hand-written.** The AI can't invent anything about the Wheel of Samsara, the Unbroken Thread, the Sky War's truth, Heaven's Rift or Shen Wuya. The prompt lists these as forbidden topics, and the validator checks for their names.
@@ -140,13 +188,20 @@ CREATE TABLE dt_xx_place (
 ## Build order
 
 1. **Hidden sites** first (milestone 5 or right after): the smallest card, used often, tests the whole pipeline (skeleton, prompt, validator, fallback, storage).
-2. **Settlements**, then **regions** in uncharted slots.
-3. **Sects** (need the faction system, milestone 6).
-4. **Continents** last, after the first continent is complete.
+2. **Settlements**, then **regions** in uncharted slots, then the infinite frontier (new slots from generated regions).
+3. **Sects** (need the faction system, milestone 6), then their changes between lives.
+4. **AI-written events** for generated places.
+5. **Continents** last, after the first continent is complete.
+
+## Decided
+
+- Generated sects rise, fall and go to war between lives (Generated sects over time).
+- The AI writes whole events in a later phase, on top of engine-picked outcomes (AI-written events).
+- The first continent starts with 5 uncharted slots, and the map is infinite (The infinite frontier).
 
 ## Open questions
 
 - Whether the player sees any sign that a place was AI-made (no, by default; it should feel like the same world).
-- Whether generated sects can grow, fall or go to war with hand-made ones between lives (good for a living world; needs rules).
-- Whether a later phase lets the AI write whole events (scene and choice labels) on top of engine-picked outcomes, or events stay hand-written templates.
-- How many uncharted slots the first continent gets (draft: 4, one per side, tiers 1–2, 2–3, 3–4, 4–5).
+- The map screen for an endless graph: zoom levels (region, continent, world) and how far fog shows (`18-ui-screens.md`).
+- Whether very far frontier regions should give a small bonus (rarer materials, better spirit veins) so exploring outward is worth the lifespan it costs.
+- A per-world storage limit, if a single world ever grows to thousands of places.

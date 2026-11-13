@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 08:00:00
+
+**Task:** AI discovery decisions: the map is infinite, generated sects change between lives, the AI writes whole events later, 5 starting uncharted slots.
+
+**Changes:**
+*   `docs/games/xianxia/21-ai-discovery.md`: the infinite frontier (each generated region opens 1–3 slots, tier drift clamped to 1–6, continent size budgets and coasts, dead ends), unlimited continents, generated sects over time, AI-written events, a decided list.
+*   `12-world-map.md`, `00-overview.md`: updated.
+
+---
+
 ## 2026-11-14 07:30:00
 
 **Task:** Design AI discovery (the user's idea): exploring can find AI-made places, sects, regions and continents.

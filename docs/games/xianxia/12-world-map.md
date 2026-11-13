@@ -115,8 +115,8 @@ Each region is a record with:
 
 ## Open questions
 
-- The other continents, and how they open (a sea voyage, a teleport array found in a ruin). Draft: generated from continent templates (`21-ai-discovery.md`).
-- Uncharted slots: fog-covered edges where AI-made regions appear (`21-ai-discovery.md`). Draft: 4.
+- The other continents, and how they open (a sea voyage, a teleport array found in a ruin). Decided: generated from continent templates, no limit (`21-ai-discovery.md`).
+- Decided: the map is infinite. The first continent starts with 5 uncharted slots; every generated region opens more (`21-ai-discovery.md`, The infinite frontier).
 - Locations inside each region in detail, and their encounter tables.
 - Region names: English drafts; they could use pinyin instead.
 - Whether the map is shown as a drawn picture or a node graph.
