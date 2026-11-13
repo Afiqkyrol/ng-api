@@ -100,7 +100,7 @@ Lv 60 titles for the element branches are still to be named (Fire: Inferno Sover
 ### Roots and elements
 
 - Common roots: Metal, Wood, Water, Fire, Earth. Rare: Lightning, Ice, Wind. Heavenly: Light, Dark.
-- A branch matching your root levels faster. Without the root you can still learn it, but more slowly or capped (for example at Lv 40, placeholder).
+- With the matching root, an element branch can reach Lv 60 and gets the root match bonus. Without it, the branch stops at Lv 30 (`08-origins-and-roots.md`).
 - Light and Dark oppose each other: each deals extra damage to the other. Light is also strong against ghosts.
 - The full element matchup table (the five-element cycle plus the rare and heavenly elements) belongs in the combat doc.
 
@@ -217,7 +217,6 @@ Design everything; build and balance a first set in the battle simulation: Sword
 - Roots, realms, branch points (85 per root) and stat points are settled in `03-realms-and-levels.md`.
 - The root tracks are written in `roots/` (Qi Refining, Body Refining).
 - Fork 2 options, the Lv 50 titles and the per-level rewards for every branch except Fire; Lv 60 titles for the other element branches.
-- The cap or slower growth for element branches without a matching root.
 - Extra customisation layers proposed but not decided: meridians. (Free stat points and skill slots are now in `03-realms-and-levels.md`.)
 - Only the listed hybrids, or any two branches can merge by automatic rules?
 - Crafting details (recipes, materials, quality) belong in their own doc.

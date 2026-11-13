@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 19:15:00
+
+**Task:** Write the origins and roots doc.
+
+**Changes:**
+*   `docs/games/xianxia/08-origins-and-roots.md`: new. Spirit roots (0–5 elements; Heavenly ×1.5, Earth ×1.2, Human ×1.0, Mixed ×0.7 Qi cultivation; no root can't cultivate Qi), element odds, element branches cap at Lv 30 without the matching root; Body constitutions (Ordinary, Strong ×1.2, Rare ×1.5 with a small perk); 9 origins (+4 stat points, starting root, place, item); root-changing treasures; sects recruit by root quality.
+*   `docs/games/xianxia/01-paths-and-branches.md`, `02-stats.md`, `03-realms-and-levels.md`: the root cap replaces "levels faster" and the Lv 40 placeholder; origin bonuses link; settled open questions removed.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 18:45:00
 
 **Task:** Write the death and reincarnation doc.

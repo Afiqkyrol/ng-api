@@ -27,14 +27,14 @@ Every stat has **a part every cultivator wants** and **an offensive part for its
 
 | | What it is |
 |---|---|
-| **Spiritual root** | A trait rolled at birth: one or more elements and a grade. Matching branches level faster, and their skills get the root match bonus (×1.2, `05-combat.md`). |
+| **Spiritual root** | A trait rolled at birth: 0–5 elements and a grade that sets Qi cultivation speed. Element branches without the matching root stop at Lv 30; with it, their skills get the root match bonus (×1.2, `05-combat.md`). Rules in `08-origins-and-roots.md`, with the Body constitution. |
 | **Lifespan** | A resource, set mainly by your highest realm. Running out ends the life. Placeholder values in `06-progression.md`; time and reincarnation in `07-death-and-reincarnation.md`. |
 | **Cultivation base** | The two roots, Qi Refining and Body Refining, each with its own realm (`03-realms-and-levels.md`). Realm matters more than stats, as in the genre. |
 | **Karma, reputation** | World systems, not combat stats. |
 
 ## Starting stats
 
-Every character starts with **5 in each stat**. Origin bonuses come on top (to be designed).
+Every character starts with **5 in each stat**. Origins add 4 more points on top (`08-origins-and-roots.md`).
 
 ## Stat gains
 
@@ -140,8 +140,6 @@ Resistance to a status (Paralyze, Knockdown, fear, Burn, Bleed, Poison…) comes
 ## Open questions
 
 - **Weapon branches and Physique.** Settled for Sword: it attacks with Sword Qi (Physique + Essence), because sword cultivators are Qi cultivators. Fist stays Physical. Saber and Spear are decided when they are written.
-- Whether matching roots give more stats or only faster levelling (currently: faster levelling only).
-- Origin stat bonuses.
 - Crit from Comprehension: Comprehension sources are rare, so the share-based formula may need a bigger multiplier.
 - The 15% growth per layer, and the share and log2 factors above, are starting values for the simulation to tune.
 

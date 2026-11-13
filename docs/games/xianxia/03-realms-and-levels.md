@@ -18,7 +18,7 @@ v0.3: Qi and Body are **two separate cultivation bases**, each with its own real
 - Fights, events, meditation, pills and treasures give **cultivation**, a single pool. The player chooses which root it goes into.
 - Some resources only help one root: a Foundation Pill only helps Qi Refining, a medicinal bath only Body Refining.
 - **Each layer costs about 20% more cultivation than the last**, a bit faster than its points grow (15%), so each layer takes a little longer. Splitting your cultivation between the two roots costs about 4 layers on each: for the effort of Qi 60, a dual cultivator reaches about **Qi 56 + Body 56**. Sources, costs and breakthrough chances are in `06-progression.md`.
-- A new character starts with one root at Lv 1 (from their origin) and the other at 0.
+- A new character starts with one root at Lv 1 (from their origin) and the other at 0. Spirit roots and the Body constitution multiply cultivation into Qi and Body (`08-origins-and-roots.md`).
 
 ## Realms (per root)
 
