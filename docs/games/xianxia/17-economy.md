@@ -69,7 +69,7 @@ Sect members get their sect's caves, healing and teleports free or for contribut
 
 ## The trade-off
 
-- Stones are money and cultivation at once, so **every purchase is days of cultivation not taken**. A tier 2 High sword is worth about 24 days of stone-boosted meditation at layer 15.
+- Stones are money and cultivation at once, so **every purchase is days of cultivation not taken**. A tier 2 High sword (1,560 stones) is about 60 days of absorbed stones at layer 15: 60 days of cultivation not gained.
 - **Crafters** turn materials and time into stones (`10-crafting.md`); fighters turn risk into stones; sect members turn duty into contribution.
 - **Sinks** keep prices meaningful: absorbing stones, binding and raising gear, rent, teleports, guards, healers.
 
