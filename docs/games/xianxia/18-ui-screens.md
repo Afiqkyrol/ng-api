@@ -47,6 +47,17 @@ A first life played in the browser (a world, the opening, First Steps, a fight, 
 
 Open after it: the Dao Heart share of a focused character is small (Essence 93 against Dao Heart 5 after one realm), so heart demon checks fail most of the time; event fights keep their story's count of enemies, so a Lv 1 character who picks a fight with two peers loses.
 
+## Layout (16 November 2026)
+
+The UI follows the "Cultivation Path" prototype the user preferred over the first build:
+- **Header:** the 修 seal, the world's name, who is living it, and chips for the date, age against lifespan, spirit stones, an injury and a death fight. The narrator toggle sits there too.
+- **Sidebar (left):** both roots with realm, layer, progress and speed, the breakthrough chance at the peak, which root to cultivate into, and the vitals (realm, roots, branch points, stones, karma, impurities, sect, region).
+- **Tabs (right):** Journey (the latest scene, its choices or the action cards, roads, the region's shops, the chronicle newest first), Character (stats with their focus share, branches, gear and what you carry, with use, equip and sell), Map (click a neighbouring region to travel), People, and Sect (only for a member).
+- **Fight:** replaces the tabs. Enemies are cards you tap to target; then the AP diamonds, your vitals, the skills as cards, End turn, Auto-battle, Flee, and the log.
+- Light palette by default, dark when ng-ui is dark. Fonts: Marcellus, Inter, JetBrains Mono and Ma Shan Zheng for the seal.
+
+The Map, People, Sect and Shop modals are gone; only the stat focus editor is still a modal.
+
 ## Open questions
 
 - Mobile layout: the fight screen needs the most room.
