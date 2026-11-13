@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-15 02:00:00
+
+**Task:** Xianxia milestone 6, part 1: items, prices, shops, pills outside fights and gear.
+
+**Changes:**
+*   `items.json` (tier 1-2 items, every breakthrough item, every material and story item the game hands out), `shops.json` (6 shops in 4 regions). Origin items renamed to catalog ids.
+*   `world/item/`: `ItemCatalog`, `ShopCatalog`, `Items` (prices, use: cultivation, healing and cleansing pills with tolerance and impurities; equip and unequip; gear values from a per-tier reference).
+*   `Profile.withGear`; fights take the player's gear (`OpenFight` keeps it). `Cultivation`: impurities slow speed by 1% each and meditation purges 1 per day.
+*   `CharacterSheet`: `equipped`, `pillUses`. Service and API: BUY, SELL, USE, EQUIP, UNEQUIP; shops in the region view; inventory and equipped in the character view. Content version 0.6.
+*   Tests: `ItemsTest` (7), a shop API test; the breakthrough test gets more attempts (a run of failed heart demon checks can drag it out).
+*   Docs: `api.md`, `09-items-and-equipment.md`, `17-economy.md` (As built).
+
+---
+
 ## 2026-11-14 23:00:00
 
 **Task:** Xianxia milestone 5 (most of it): events with choices and checks, named NPCs with facts, the tier 1 event pack, origin openings and First Steps.

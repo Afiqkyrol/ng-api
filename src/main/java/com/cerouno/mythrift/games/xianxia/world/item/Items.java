@@ -1,0 +1,256 @@
+package com.cerouno.mythrift.games.xianxia.world.item;
+
+import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
+import com.cerouno.mythrift.games.xianxia.battle.model.Build;
+import com.cerouno.mythrift.games.xianxia.battle.model.Profile;
+import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
+import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
+import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.ItemDef;
+import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Kind;
+import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
+import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
+import com.cerouno.mythrift.games.xianxia.world.life.Injury;
+import com.cerouno.mythrift.games.xianxia.world.narrate.PlainText;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Prices, using items outside fights, and what gear adds (docs/games/xianxia/09-items-and-equipment.md,
+ * 17-economy.md, 06-progression.md "Pills and impurities"). Pure rules over the sheet; the caller saves.
+ */
+public final class Items {
+
+    public static final String WEAPON = "weapon";
+    public static final String ARMOUR = "armour";
+    /** Share of a shop's price paid when selling to it. */
+    public static final double SELL_SHARE = 0.4;
+
+    private final ItemCatalog catalog;
+    private final double[] refAttack = new double[7];
+    private final double[] refPhysDef = new double[7];
+    private final double[] refSpellDef = new double[7];
+
+    /**
+     * Gear's reference values per tier: a High-grade weapon adds about 12% to the attack of a typical cultivator at
+     * the middle layer of its tier, High armour about 12% to their defense (09-items-and-equipment.md, What gear gives).
+     * The typical cultivator is the average of a Qi and a Body Refiner at that layer with an even focus.
+     */
+    public Items(ItemCatalog catalog, Content content) {
+        this.catalog = catalog;
+        for (int tier = 1; tier <= 6; tier++) {
+            int layer = 10 * tier - 5;
+            double attack = 0;
+            double phys = 0;
+            double spell = 0;
+            for (String root : List.of(Realms.QI, Realms.BODY)) {
+                Profile p = ProfileCalculator.compute(new Build("typical", null, Map.of(root, layer), Map.of(), Map.of(), List.of()), content);
+                attack += p.attack().values().stream().mapToInt(Integer::intValue).max().orElse(0) / 2.0;
+                phys += p.physDef() / 2.0;
+                spell += p.spellDef() / 2.0;
+            }
+            refAttack[tier] = 0.12 * attack;
+            refPhysDef[tier] = 0.12 * phys;
+            refSpellDef[tier] = 0.12 * spell;
+        }
+    }
+
+    public ItemCatalog catalog() {
+        return catalog;
+    }
+
+    // ---- Prices (17-economy.md) ----
+
+    /** D(tier): an item's tier priced at the middle layer of its realm, 10 × tier − 5. */
+    public static double tierD(int tier) {
+        return Encounters.stonesPerDay(10 * tier - 5);
+    }
+
+    /** A shop's price in Low stones for an item of a grade, or 0 when it's not for sale. A manual is its next volume. */
+    public long price(ItemDef def, Grade grade, int volume) {
+        double d = tierD(def.tierOrOne());
+        double g = grade.priceFactor();
+        double price = switch (def.kind()) {
+            case CULT_PILL -> def.values().get(grade.ordinal()) * d * 1.5;
+            case BREAKTHROUGH -> 20 * d * g;
+            case HEAL_PILL, CLEANSE_PILL -> 2 * d * g;
+            case FIGHT_ITEM, MATERIAL -> (def.price() == null ? 1 : def.price()) * d * g;
+            case WEAPON, FOCUS, ARMOUR -> 30 * d * g;
+            case MANUAL -> 50 * tierD(Math.max(1, volume));
+            case KEY -> 0;
+        };
+        return Math.max(def.kind() == Kind.KEY ? 0 : 1, Math.round(price));
+    }
+
+    /** What a shop pays for one: 40% of its price; a key item its own flat price, or 0 when it can't be sold. */
+    public long sellPrice(String key) {
+        ItemDef def = catalog.find(key);
+        if (def == null) return 0;
+        if (def.kind() == Kind.KEY) return def.sell() == null ? 0 : def.sell();
+        if (def.kind() == Kind.MANUAL) return 0;
+        return Math.max(1, Math.round(price(def, ItemCatalog.gradeOf(key), 1) * SELL_SHARE));
+    }
+
+    // ---- Using items outside fights ----
+
+    /** What using an item did: its scene text and the calendar days it took. */
+    public record Used(String text, int days) {
+    }
+
+    public Used use(CharacterSheet sheet, String key, int day, Rng rng) {
+        if (sheet.itemCount(key) <= 0) throw new IllegalStateException("You don't have that.");
+        ItemDef def = catalog.item(key);
+        Grade grade = ItemCatalog.gradeOf(key);
+        String name = PlainText.itemName(key);
+        return switch (def.kind()) {
+            case CULT_PILL -> usePill(sheet, key, def, grade, name, day, rng);
+            case HEAL_PILL -> {
+                if (!sheet.injuredOn(day)) throw new IllegalStateException("You're not injured.");
+                double share = def.values().get(grade.ordinal()) / 100.0;
+                int left = sheet.injuryUntil - day;
+                int cut = Math.max(1, (int) Math.round(left * share));
+                sheet.injuryUntil -= cut;
+                sheet.addItem(key, -1);
+                Cultivation.heal(sheet, day);
+                yield new Used("You swallow the " + name + ". The injury eases: " + PlainText.span(cut) + " sooner.", 0);
+            }
+            case CLEANSE_PILL -> {
+                if (sheet.impurities <= 0) throw new IllegalStateException("There are no impurities to purge.");
+                int purge = (int) Math.round(def.values().get(grade.ordinal()));
+                int before = sheet.impurities;
+                sheet.impurities = Math.max(0, sheet.impurities - purge);
+                sheet.addItem(key, -1);
+                yield new Used("The " + name + " burns through you. " + (before - sheet.impurities) + " impurities purged.", 0);
+            }
+            case BREAKTHROUGH -> throw new IllegalStateException("It's used by a breakthrough, not on its own.");
+            case FIGHT_ITEM -> throw new IllegalStateException("It's for fights, and fights can't use items yet.");
+            case WEAPON, FOCUS, ARMOUR -> throw new IllegalStateException("Equip it instead.");
+            default -> throw new IllegalStateException("It can't be used.");
+        };
+    }
+
+    /**
+     * A cultivation pill: its cycles go straight to its root, no calendar time (a bath takes its day). The same pill
+     * gives half as much each time it's used again on the same layer; each adds impurities, doubled for a pill one tier
+     * above your realm; two tiers above also risks Qi deviation, a Heavy injury 30% of the time.
+     */
+    private Used usePill(CharacterSheet sheet, String key, ItemDef def, Grade grade, String name, int day, Rng rng) {
+        String root = "BODY".equals(def.root()) ? Realms.BODY : Realms.QI;
+        if (sheet.level(root) <= 0) throw new IllegalStateException("Your " + PlainText.rootName(root) + " hasn't begun.");
+        if (Cultivation.speed(sheet, root) <= 0) throw new IllegalStateException("Without a spirit root it does nothing.");
+        String tolerance = def.id() + ":" + root + ":" + sheet.level(root);
+        int before = sheet.pillUses.getOrDefault(tolerance, 0);
+        double cycles = def.values().get(grade.ordinal()) / Math.pow(2, before);
+        int realm = Math.max(1, Realms.realm(sheet.level(root)));
+        int above = def.tierOrOne() - realm;
+        int impurities = (def.impurities() == null ? 0 : def.impurities().get(grade.ordinal())) * (above >= 1 ? 2 : 1);
+        sheet.addItem(key, -1);
+        sheet.pillUses.merge(tolerance, 1, Integer::sum);
+        Cultivation.Gain gain = Cultivation.gain(sheet, root, cycles);
+        sheet.impurities += impurities;
+        StringBuilder text = new StringBuilder(String.format(Locale.ROOT, "You take the %s: %.1f cycles of %s at once.", name, cycles,
+                PlainText.rootName(root)));
+        if (before > 0) text.append(" Your body has grown used to it.");
+        if (gain.toLevel() > gain.fromLevel()) {
+            text.append(" ").append(PlainText.realmName(root, gain.toLevel())).append(", layer ").append((gain.toLevel() - 1) % 10 + 1).append(".");
+        }
+        if (impurities > 0) text.append(" +").append(impurities).append(" impurities.");
+        if (above >= 2 && rng.chance(0.3)) {
+            Injury injury = Cultivation.injure(sheet, Injury.HEAVY, day);
+            text.append(" The pill is too strong: Qi deviation. A ").append(injury.label()).append(" injury.");
+        }
+        return new Used(text.toString(), def.days() == null ? 0 : def.days());
+    }
+
+    // ---- Gear (09-items-and-equipment.md) ----
+
+    public static String slotOf(ItemDef def) {
+        return switch (def.kind()) {
+            case WEAPON, FOCUS -> WEAPON;
+            case ARMOUR -> ARMOUR;
+            default -> null;
+        };
+    }
+
+    /** Equips a carried weapon, focus or armour, putting back what was in its slot. Gear above your realm can't be wielded. */
+    public String equip(CharacterSheet sheet, String key) {
+        if (sheet.itemCount(key) <= 0) throw new IllegalStateException("You don't have that.");
+        ItemDef def = catalog.item(key);
+        String slot = slotOf(def);
+        if (slot == null) throw new IllegalStateException("That can't be equipped.");
+        if (def.tierOrOne() > Math.max(1, sheet.highestRealm())) {
+            throw new IllegalStateException("A tier " + def.tierOrOne() + " item needs realm " + def.tierOrOne() + " to wield.");
+        }
+        String old = sheet.equipped.get(slot);
+        if (old != null) sheet.addItem(old, 1);
+        sheet.addItem(key, -1);
+        sheet.equipped.put(slot, key);
+        return old;
+    }
+
+    public String unequip(CharacterSheet sheet, String slot) {
+        String old = sheet.equipped.remove(slot);
+        if (old == null) throw new IllegalStateException("Nothing is equipped there.");
+        sheet.addItem(old, 1);
+        return old;
+    }
+
+    /** What the equipped gear adds: flat attack per attack type and defense, at its tier's reference value × grade. */
+    public record GearBonus(Map<AttackType, Integer> attack, int physDef, int spellDef) {
+        public static final GearBonus NONE = new GearBonus(Map.of(), 0, 0);
+    }
+
+    public GearBonus gear(Map<String, String> equipped) {
+        Map<AttackType, Integer> attack = new EnumMap<>(AttackType.class);
+        int phys = 0;
+        int spell = 0;
+        for (String key : equipped.values()) {
+            ItemDef def = catalog.find(key);
+            if (def == null) continue;
+            int tier = Math.min(6, def.tierOrOne());
+            double share = ItemCatalog.gradeOf(key).gearShare();
+            if (def.adds() != null) {
+                for (AttackType type : def.adds()) attack.merge(type, (int) Math.round(refAttack[tier] * share), Integer::sum);
+            }
+            if (def.kind() == Kind.ARMOUR) {
+                phys += (int) Math.round(refPhysDef[tier] * share * (def.physical() == null ? 0 : def.physical()));
+                spell += (int) Math.round(refSpellDef[tier] * share * (def.spell() == null ? 0 : def.spell()));
+                if (def.impact() != null && def.impact() > 0) {
+                    attack.merge(AttackType.IMPACT, (int) Math.round(refAttack[tier] * share * def.impact()), Integer::sum);
+                }
+            }
+        }
+        return new GearBonus(attack, phys, spell);
+    }
+
+    /** One line about an item for a shop or the inventory. */
+    public String describe(ItemDef def, Grade grade) {
+        int g = grade.ordinal();
+        return switch (def.kind()) {
+            case CULT_PILL -> String.format(Locale.ROOT, "%s: %.0f cycles at once, +%d impurities", "BODY".equals(def.root()) ? "Body Refining" : "Qi Refining",
+                    def.values().get(g), def.impurities().get(g));
+            case BREAKTHROUGH -> "For the breakthrough out of realm " + def.tierOrOne() + " (" + ("BODY".equals(def.root()) ? "Body" : "Qi") + " Refining)";
+            case HEAL_PILL -> String.format(Locale.ROOT, "Heals an injury %.0f%% faster", def.values().get(g));
+            case CLEANSE_PILL -> String.format(Locale.ROOT, "Purges %.0f impurities", def.values().get(g));
+            case FIGHT_ITEM -> "For fights (not usable yet)";
+            case WEAPON, FOCUS -> {
+                GearBonus b = gear(Map.of(WEAPON, def.id() + "@" + grade.name()));
+                yield "+" + b.attack().values().stream().findFirst().orElse(0) + " to " + String.join(" and ",
+                        def.adds().stream().map(a -> PlainText.label(a.name())).toList()) + " attack · tier " + def.tierOrOne();
+            }
+            case ARMOUR -> {
+                GearBonus b = gear(Map.of(ARMOUR, def.id() + "@" + grade.name()));
+                yield "+" + b.physDef() + " physical, +" + b.spellDef() + " spell defense · tier " + def.tierOrOne();
+            }
+            case MATERIAL -> "A tier " + def.tierOrOne() + " material";
+            case MANUAL -> "Lets you raise " + PlainText.label(def.branch()) + " (the next volume)";
+            case KEY -> "";
+        };
+    }
+}

@@ -8,8 +8,8 @@ import java.util.Map;
 
 /**
  * Everything combat needs from a build: stats, the values derived from them (02-stats.md), root modifiers
- * (roots/*.md), branch passives and the build's skills with their upgrades. Gear isn't in the game yet, so weapon,
- * armour, robe and focus bonuses are 0.
+ * (roots/*.md), branch passives and the build's skills with their upgrades. Gear is added on top with {@link #withGear}
+ * (09-items-and-equipment.md); the simulation fights without it.
  *
  * @param realm          highest realm
  * @param barrier        Protective Qi: the barrier a Qi cultivator starts with (0 without Qi Refining)
@@ -40,5 +40,15 @@ public record Profile(Build build, Stats stats, int qiRealm, int bodyRealm, int 
 
     public int attack(AttackType type) {
         return attack.getOrDefault(type, 0);
+    }
+
+    /** This profile with gear's flat attack (per attack type) and defense added (09-items-and-equipment.md, What gear gives). */
+    public Profile withGear(Map<AttackType, Integer> attackAdd, int physDefAdd, int spellDefAdd) {
+        Map<AttackType, Integer> boosted = new java.util.EnumMap<>(AttackType.class);
+        boosted.putAll(attack);
+        attackAdd.forEach((type, add) -> boosted.merge(type, add, Integer::sum));
+        return new Profile(build, stats, qiRealm, bodyRealm, realm, maxHp, maxQi, barrier, physDef + physDefAdd,
+                spellDef + spellDefAdd, soulDef, boosted, block, ap, summonCap, crit, controlResist, bleedResist, qiRegen, regen,
+                healing, qiCost, qiDamage, bodyDamage, levels, hybridElements, passives, skills, notSimulated);
     }
 }

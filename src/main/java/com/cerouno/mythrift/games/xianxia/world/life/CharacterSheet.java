@@ -47,6 +47,10 @@ public class CharacterSheet {
     public long stones;
     /** Items by id; graded items are {@code id@GRADE} (24-item-catalog.md). */
     public Map<String, Integer> items = new LinkedHashMap<>();
+    /** Gear in use by slot ({@code weapon}, {@code armour}): out of {@link #items} while it's worn. */
+    public Map<String, String> equipped = new LinkedHashMap<>();
+    /** How often each pill was taken on each layer ({@code pill:root:level}), for tolerance (06-progression.md). */
+    public Map<String, Integer> pillUses = new LinkedHashMap<>();
     public String region;
     public String sect;
     public int karma;

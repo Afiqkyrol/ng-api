@@ -27,12 +27,13 @@ public final class XianxiaDtos {
 
     /**
      * One action. {@code type}: MEDITATE (root, until, cycles), BREAKTHROUGH (root), REST (days), SET_FOCUS (focus),
-     * SPEND_BRANCH_POINTS (branch, points), EXPLORE (days), TRAVEL (to), FIGHT (move), AUTO_FIGHT, CHOOSE (choice). {@code root} is QI or
+     * SPEND_BRANCH_POINTS (branch, points), EXPLORE (days), TRAVEL (to), FIGHT (move), AUTO_FIGHT, CHOOSE (choice),
+     * BUY (shop, item, count), SELL (item, count), USE (item), EQUIP (item), UNEQUIP (slot). {@code root} is QI or
      * BODY; {@code until} is CYCLES, LAYER or BREAKTHROUGH.
      */
     public record ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
                                 Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
-                                String choice) {
+                                String choice, String shop, String item, Integer count, String slot) {
     }
 
     // ---- Responses ----
@@ -61,7 +62,23 @@ public final class XianxiaDtos {
     }
 
     /** Where the character is, and the roads out (12-world-map.md). */
-    public record RegionView(String id, String name, int tier, String controller, String line, List<RoadView> roads) {
+    public record RegionView(String id, String name, int tier, String controller, String line, List<RoadView> roads,
+                             List<ShopView> shops) {
+    }
+
+    /** A shop here and its shelf (24-item-catalog.md, Shop stock). */
+    public record ShopView(String id, String name, List<OfferView> offers) {
+    }
+
+    /** @param key what to send as {@code item} to BUY */
+    public record OfferView(String key, String name, String kind, long price, String about) {
+    }
+
+    /**
+     * Something carried. {@code sell}: what a shop pays for one (0: can't be sold); {@code usable}: USE works on it;
+     * {@code slot}: where EQUIP puts it, or null.
+     */
+    public record ItemView(String key, String name, String kind, int count, long sell, boolean usable, String slot, String about) {
     }
 
     public record RoadView(String to, String name, int tier, int days) {
@@ -111,7 +128,7 @@ public final class XianxiaDtos {
                                 RootView qi, RootView body, Map<Stat, Integer> stats, Map<Stat, Integer> focus,
                                 Map<String, Integer> branches, Map<String, Integer> manuals, String injury,
                                 Integer injuryUntil, int impurities, long stones, Map<String, Integer> items,
-                                String region, String sect, int karma) {
+                                String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped) {
     }
 
     /** What an action did: its scenes, newest last, and the world after it. */

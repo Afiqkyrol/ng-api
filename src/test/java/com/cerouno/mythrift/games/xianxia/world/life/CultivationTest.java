@@ -40,7 +40,7 @@ class CultivationTest {
         CharacterSheet orphan = orphan();
         assertEquals(1, orphan.body());
         assertEquals(0, orphan.qi());
-        assertEquals(1, orphan.itemCount("worn_talisman"));
+        assertEquals(1, orphan.itemCount("escape_talisman@LOW"));
         assertEquals("stonebrook_valley", orphan.region);
         assertEquals(2, orphan.bonusStats.get(Stat.PHYSIQUE));
 

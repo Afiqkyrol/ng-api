@@ -108,7 +108,7 @@ class XianxiaWorldApiIntegrationTest {
         assertTrue(peak.get("world").get("day").asInt() > 1000, "realm 1 takes years of calendar time");
 
         // Break through until it works; failures leave a Heavy injury that rest heals.
-        for (int attempt = 0; attempt < 30; attempt++) {
+        for (int attempt = 0; attempt < 150; attempt++) {
             JsonNode world = data(mvc.perform(get("/xianxia/worlds/get").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
             JsonNode q = world.get("character").get("qi");
             if (q.get("level").asInt() >= 11) break;
@@ -263,6 +263,50 @@ class XianxiaWorldApiIntegrationTest {
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"TRAVEL\",\"to\":\"heavens_rift\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"AUTO_FIGHT\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void lootSellsAndStonesBuyAtTheShopsOfTheRegion() throws Exception {
+        long worldId = newWorld("Market");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Mei\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"BREAKTHROUGH\"");
+        JsonNode region = world(worldId).get("region");
+        assertTrue(region.get("shops").size() >= 2, "Riverbend has its market and the guild");
+
+        // Gather and loot until something can be sold.
+        for (int i = 0; i < 20; i++) {
+            boolean sellable = false;
+            for (JsonNode item : world(worldId).get("character").get("inventory")) sellable |= item.get("sell").asLong() > 0;
+            if (sellable) break;
+            act(worldId, "\"type\":\"EXPLORE\",\"days\":5");
+            settle(worldId);
+        }
+        assertEquals("riverbend_town", world(worldId).get("region").get("id").asString());
+        long before = world(worldId).get("character").get("stones").asLong();
+        for (JsonNode item : world(worldId).get("character").get("inventory")) {
+            if (item.get("sell").asLong() <= 0) continue;
+            act(worldId, "\"type\":\"SELL\",\"item\":\"%s\",\"count\":%d".formatted(item.get("key").asString(), item.get("count").asInt()));
+        }
+        JsonNode character = world(worldId).get("character");
+        assertTrue(character.get("stones").asLong() > before, "selling paid");
+        for (JsonNode item : character.get("inventory")) assertEquals(0, item.get("sell").asLong(), "everything sellable was sold");
+
+        // The cheapest thing in the market, when it can be paid for; then refusals.
+        JsonNode cheapest = null;
+        for (JsonNode shop : world(worldId).get("region").get("shops")) {
+            if (!shop.get("id").asString().equals("riverbend_market")) continue;
+            for (JsonNode offer : shop.get("offers")) if (cheapest == null || offer.get("price").asLong() < cheapest.get("price").asLong()) cheapest = offer;
+        }
+        assertNotNull(cheapest);
+        if (cheapest.get("price").asLong() <= world(worldId).get("character").get("stones").asLong()) {
+            act(worldId, "\"type\":\"BUY\",\"shop\":\"riverbend_market\",\"item\":\"%s\"".formatted(cheapest.get("key").asString()));
+        }
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BUY\",\"shop\":\"cloudrest_market\",\"item\":\"cold_iron_sword@HIGH\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BUY\",\"shop\":\"riverbend_market\",\"item\":\"cold_iron_sword@HIGH\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
     }
 

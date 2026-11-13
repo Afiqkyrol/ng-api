@@ -1,0 +1,27 @@
+{
+  "_doc": "Shops of tiers 1-2 (docs/games/xianxia/24-item-catalog.md, Shop stock). Each line sells items by id, or every item of some kinds and tiers, in the grades listed. Stock doesn't run out yet (the design rolls it per visit). Fight items wait until they can be used in fights.",
+  "shops": [
+    { "id": "stonebrook_village", "name": "Stonebrook Village store", "region": "stonebrook_valley",
+      "sells": [ { "items": ["blood_recovery_pill", "antidote_pill", "wolf_hide_vest", "hemp_robe"], "grades": ["LOW"] } ] },
+    { "id": "bai_lodge", "name": "Hunter Bai's Lodge", "region": "stonebrook_valley",
+      "sells": [ { "items": ["pine_bow", "pine_spear", "green_steel_needles", "wolf_hide_wraps"], "grades": ["LOW", "MID"] } ] },
+    { "id": "riverbend_market", "name": "Riverbend Market", "region": "riverbend_town",
+      "sells": [
+        { "kinds": ["WEAPON", "FOCUS", "ARMOUR"], "tiers": [1], "grades": ["LOW", "MID", "HIGH"] },
+        { "kinds": ["CULT_PILL", "HEAL_PILL", "CLEANSE_PILL"], "tiers": [1], "grades": ["LOW", "MID", "HIGH"] },
+        { "items": ["antidote_pill"], "grades": ["LOW", "MID"] },
+        { "kinds": ["MATERIAL"], "tiers": [1], "grades": ["LOW", "MID"] },
+        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water"], "grades": ["LOW"] }
+      ] },
+    { "id": "myriad_treasure_riverbend", "name": "Myriad Treasure Guild", "region": "riverbend_town",
+      "sells": [ { "items": ["foundation_pill", "bone_forging_elixir"], "grades": ["MID", "HIGH"] } ] },
+    { "id": "stillwater_temple", "name": "Stillwater Temple", "region": "misty_pine_hills",
+      "sells": [ { "items": ["blood_recovery_pill", "cleansing_pill"], "grades": ["MID"] } ] },
+    { "id": "cloudrest_market", "name": "Cloudrest City markets", "region": "cloudrest_city",
+      "sells": [
+        { "kinds": ["WEAPON", "FOCUS", "ARMOUR", "CULT_PILL", "HEAL_PILL", "CLEANSE_PILL", "MATERIAL"], "tiers": [1, 2], "grades": ["LOW", "MID", "HIGH", "PEAK"] },
+        { "kinds": ["BREAKTHROUGH"], "tiers": [1, 2], "grades": ["LOW", "MID", "HIGH", "PEAK"] },
+        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water", "manual_wood", "manual_lightning", "manual_iron_body"], "grades": ["LOW"] }
+      ] }
+  ]
+}

@@ -1,13 +1,13 @@
 {
   "origins": [
     { "id": "village_orphan", "name": "Village orphan", "startRoot": "body_refining", "region": "stonebrook_valley",
-      "stats": { "PHYSIQUE": 2, "AGILITY": 1, "DAO_HEART": 1 }, "items": { "worn_talisman": 1 }, "stones": 0 },
+      "stats": { "PHYSIQUE": 2, "AGILITY": 1, "DAO_HEART": 1 }, "items": { "escape_talisman@LOW": 1 }, "stones": 0 },
     { "id": "hunter", "name": "Hunter", "startRoot": "body_refining", "region": "stonebrook_valley",
-      "stats": { "AGILITY": 2, "PHYSIQUE": 1, "DIVINE_SENSE": 1 }, "items": { "hunting_bow": 1 }, "stones": 0 },
+      "stats": { "AGILITY": 2, "PHYSIQUE": 1, "DIVINE_SENSE": 1 }, "items": { "pine_bow@MID": 1 }, "stones": 0 },
     { "id": "merchants_child", "name": "Merchant's child", "startRoot": "qi_refining", "region": "riverbend_town",
       "stats": { "COMPREHENSION": 1, "ESSENCE": 1, "DIVINE_SENSE": 1 }, "items": {}, "stones": 50 },
     { "id": "outer_disciple", "name": "Outer sect disciple", "startRoot": "qi_refining", "region": "riverbend_town",
-      "stats": { "ESSENCE": 2, "COMPREHENSION": 1 }, "items": { "sect_token": 1, "qi_gathering_pill_low": 1 }, "stones": 0,
+      "stats": { "ESSENCE": 2, "COMPREHENSION": 1 }, "items": { "sect_token": 1, "qi_gathering_pill@LOW": 1 }, "stones": 0,
       "sect": "green_reed_sect" },
     { "id": "fallen_noble", "name": "Fallen noble clan", "startRoot": "qi_refining", "region": "cloudrest_city",
       "stats": { "PHYSIQUE": 1, "ESSENCE": 1, "DIVINE_SENSE": 1, "AGILITY": 1 }, "items": {}, "stones": 0,
@@ -19,7 +19,7 @@
     { "id": "scholars_child", "name": "Scholar's child", "startRoot": "qi_refining", "region": "cloudrest_city",
       "stats": { "COMPREHENSION": 1, "DIVINE_SENSE": 1, "ESSENCE": 1 }, "items": { "old_cultivation_notes": 1 }, "stones": 0 },
     { "id": "fisher", "name": "Fisher", "startRoot": "body_refining", "region": "riverbend_town",
-      "stats": { "PHYSIQUE": 2, "AGILITY": 1, "ESSENCE": 1 }, "items": { "fishing_spear": 1 }, "stones": 0 }
+      "stats": { "PHYSIQUE": 2, "AGILITY": 1, "ESSENCE": 1 }, "items": { "pine_spear@LOW": 1 }, "stones": 0 }
   ],
   "firstLife": [
     { "key": "hard_road", "title": "The hard road", "line": "Nobody expects anything of you. Good.",

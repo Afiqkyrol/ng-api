@@ -36,6 +36,10 @@ Built so far: **milestones 2, 4 and most of 5**: a life that cultivates; the tie
 | `TRAVEL` | `to` (a region id on one of `region.roads`) | Takes the road. Each day on it has a 15% chance of a fight (the first half from the region left, the rest from the one ahead); after the fight the road goes on |
 | `FIGHT` | `move`: `{ "type": "SKILL" | "BASIC" | "GUARD" | "FLEE" | "END", "skill": "quick_slash", "target": 2 }` | One move in the open fight. `target` is a fighter's `index`; leave it out when the option's `targets` is empty. `END` ends the turn (AP left is kept for reactions). Refused with the reason when it can't be done |
 | `AUTO_FIGHT` | — | Plays the rest of a normal fight as the auto-battle AI would. Refused for elites |
+| `BUY` | `shop` (an id from `region.shops`), `item` (an offer's `key`), `count` (1–99) | Buys from a shop in this region. A manual is its first volume, and starts that branch |
+| `SELL` | `item` (a carried key), `count` | Sells to any shop in this region for the item's `sell` price (40% of its shop price) |
+| `USE` | `item` | Uses a carried pill: a cultivation pill's cycles go straight to its root (with impurities, and half as much each time on the same layer); a healing pill shortens an injury; a cleansing pill purges impurities |
+| `EQUIP` / `UNEQUIP` | `item` / `slot` (`weapon`, `armour`) | Wears a weapon, focus or armour of your realm's tier or below; its attack and defense count in fights |
 | `CHOOSE` | `choice` (a choice `id` from `world.event.choices`) | Answers the open event. A choice with a check rolls it (the chance shown). Its outcome may start a fight (then `world.fight`) or open the next step of a chain (then a new `world.event`) |
 
 While a fight is open (`world.fight` isn't null), every other action is refused; the same while an event waits for a choice (`world.event`). Exploring's discovery, meeting and story days open an event that fits (`13-events-and-narrator.md`); so does a follow-up that's due. Starting a life opens its origin's opening event. When it ends, a `FIGHT` scene says how, and what it gave or cost: a win gives cultivation without calendar time (0.5 cycles, 2 for an elite, less when the enemies were far below) and loot (beasts' materials and cores, cultivators' stones); a defeat leaves a Light injury (Heavy against an elite) and takes 20% of your stones; fleeing or a draw gives nothing.
@@ -60,7 +64,10 @@ EventView { id, text, choices: { id, label, check ("Divine Sense" | null), chanc
 
 NpcView { id, name, kind, region, life, metDay, facts: string[] }   // facts: met, owes_you, you_owe, friend, grudge, killed_by_you…
 
-RegionView { id, name, tier, controller, line, roads: { to, name, tier, days }[] }
+RegionView { id, name, tier, controller, line, roads: { to, name, tier, days }[],
+             shops: { id, name, offers: { key, name, kind, price, about }[] }[] }
+
+ItemView { key ("wolf_pelt@MID"), name, kind, count, sell (0: can't be sold), usable, slot (weapon | armour | null), about }
 
 MapView { regions: { id, name, tier, controller, line }[], roads: { from, to, days }[] }
 
@@ -82,7 +89,8 @@ CharacterView {
   stats: { PHYSIQUE, ESSENCE, DIVINE_SENSE, AGILITY, COMPREHENSION, DAO_HEART },
   focus, branches: { id: level }, manuals: { id: volumes },
   injury ("Heavy" | null), injuryUntil, impurities, stones, items: { id: count },
-  region, sect, karma
+  region, sect, karma,
+  inventory: ItemView[], equipped: { weapon?: ItemView, armour?: ItemView }
 }
 
 RootView {

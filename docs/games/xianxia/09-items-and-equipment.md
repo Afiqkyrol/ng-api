@@ -99,6 +99,13 @@ Every item has a **tier** and a **grade**.
 
 Prices are in `17-economy.md`.
 
+## As built (milestone 6)
+
+- `items.json` holds the tier 1–2 items of `24-item-catalog.md` (and every breakthrough item); `shops.json` the shops. Items are carried as `id@GRADE`.
+- **Gear:** weapon and focus add flat attack to their attack types; armour adds physical and spell defense (and Impact for vests and plate). The **reference value** is 12% of the best attack (or the defense) of a typical cultivator at the tier's middle layer, the average of a Qi and a Body Refiner with an even focus; grades take 60 / 80 / 100 / 125% of it. Gear above your highest realm can't be worn. A fight keeps the gear it started with.
+- **Not yet:** gear bonuses (the rolled +3–6%), accessories, storage rings and carry limits, soul-binding, losing an item on defeat, and every fight item (combat pills, talismans, flags: they can be carried and sold, but not used until fights take items).
+- **Pills outside fights:** cultivation pills give their cycles at once (no calendar time; the Spirit Spring Bath takes a day), with impurities doubled one tier above your realm and a 30% Qi deviation (Heavy injury) two tiers above. **Tolerance:** the same pill on the same layer gives half as much each time. **Impurities** slow both roots by 1% per point (at most −90%), and meditation purges 1 point per calendar day.
+
 ## Decided
 
 - Gear doesn't wear out; carry limits per storage ring are in `24-item-catalog.md`.

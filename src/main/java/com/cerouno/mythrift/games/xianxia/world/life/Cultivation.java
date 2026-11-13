@@ -81,8 +81,10 @@ public final class Cultivation {
     }
 
     /** Qi Refining follows the spirit roots, Body Refining the constitution. 0 means it can't be cultivated. */
+    /** A root's speed: the spirit root grade or the constitution, less 1% per impurity point (at most −90%). */
     public static double speed(CharacterSheet sheet, String root) {
-        return root.equals(Realms.QI) ? sheet.rootGrade().speed() : sheet.constitution.speed();
+        double base = root.equals(Realms.QI) ? sheet.rootGrade().speed() : sheet.constitution.speed();
+        return base * Math.max(0.1, 1 - sheet.impurities / 100.0);
     }
 
     /** Whether a root sits at the peak of its realm (10, 20 …) with the breakthrough layer's cultivation gathered. */
@@ -179,7 +181,10 @@ public final class Cultivation {
                 }
             }
         }
-        return new Meditation(root, cycles, (int) Math.ceil(days - 1e-9), from, sheet.level(root), stop);
+        int spent = (int) Math.ceil(days - 1e-9);
+        // Meditating purges 1 impurity point per day (06-progression.md, Pills and impurities).
+        sheet.impurities = Math.max(0, sheet.impurities - spent);
+        return new Meditation(root, cycles, spent, from, sheet.level(root), stop);
     }
 
     /** Cultivation gained without calendar time (a fight, later a pill), in cycles of meditation at the current layer. */

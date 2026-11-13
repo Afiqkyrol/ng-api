@@ -29,6 +29,9 @@ import com.cerouno.mythrift.games.xianxia.world.event.Names;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
 import com.cerouno.mythrift.games.xianxia.world.event.OpenEvent;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
+import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
+import com.cerouno.mythrift.games.xianxia.world.item.Items;
+import com.cerouno.mythrift.games.xianxia.world.item.ShopCatalog;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
@@ -57,7 +60,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     public static final int MAX_WORLDS = 3;
-    public static final String CONTENT_VER = "0.5";
+    public static final String CONTENT_VER = "0.6";
     private static final int MAX_EXPLORE_DAYS = 30;
     private static final int AUTO_MOVES = 40;
     private static final String HOME_REGION = "stonebrook_valley";
@@ -75,6 +78,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final RegionCatalog regions = RegionCatalog.load(bestiary);
     private final EventCatalog eventCatalog = EventCatalog.load(bestiary);
     private final Names names = Names.load();
+    private final Items items = new Items(ItemCatalog.load(), content);
+    private final ShopCatalog shops = ShopCatalog.load(items.catalog());
     /** Saved JSON may come from an older version, so unknown fields are ignored here. */
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
@@ -207,6 +212,26 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
         try {
             switch (request.type()) {
+                case "BUY" -> scenes.add(buy(life, sheet, day, request));
+                case "SELL" -> scenes.add(sell(life, sheet, day, request));
+                case "USE" -> {
+                    if (request.item() == null) throw bad("Use what?");
+                    Items.Used used = items.use(sheet, request.item(), day, rng(world, state));
+                    day += used.days();
+                    Cultivation.heal(sheet, day);
+                    scenes.add(scene(life, day, "ITEM", Map.of("used", request.item()), used.text()));
+                }
+                case "EQUIP" -> {
+                    if (request.item() == null) throw bad("Equip what?");
+                    String old = items.equip(sheet, request.item());
+                    scenes.add(scene(life, day, "ITEM", Map.of("equipped", request.item()), "You equip the " + PlainText.itemName(request.item())
+                            + (old == null ? "." : ", and put away the " + PlainText.itemName(old) + ".")));
+                }
+                case "UNEQUIP" -> {
+                    if (request.slot() == null) throw bad("Which slot?");
+                    String old = items.unequip(sheet, request.slot());
+                    scenes.add(scene(life, day, "ITEM", Map.of("unequipped", old), "You put away the " + PlainText.itemName(old) + "."));
+                }
                 case "CHOOSE" -> day = choose(world, life, state, sheet, day, request.choice(), scenes);
                 case "EXPLORE" -> day = explore(world, life, state, sheet, day, request.days() == null ? 1 : request.days(), scenes);
                 case "TRAVEL" -> day = travel(world, life, state, sheet, day, request.to(), scenes);
@@ -385,6 +410,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private int startFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, OpenFight fight,
                            List<DtXxScene> scenes) {
+        Items.GearBonus gear = items.gear(sheet.equipped);
+        fight.gearAttack.putAll(gear.attack());
+        fight.gearPhysDef = gear.physDef();
+        fight.gearSpellDef = gear.spellDef();
         state.fight = fight;
         return advance(world, life, state, sheet, day, scenes);
     }
@@ -554,13 +583,80 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return world.getSeed() * 7_919L + state.rolls++;
     }
 
+    // ---- Shops and items (24-item-catalog.md, 17-economy.md) ----
+
+    private ShopCatalog.Shop shopHere(CharacterSheet sheet, String shopId) {
+        if (shopId == null) throw bad("Which shop?");
+        ShopCatalog.Shop shop = shops.inRegion(sheet.region).stream().filter(s -> s.id().equals(shopId)).findFirst()
+                .orElseThrow(() -> bad("That shop isn't here."));
+        return shop;
+    }
+
+    private DtXxScene buy(DtXxLife life, CharacterSheet sheet, int day, ActionRequest request) {
+        ShopCatalog.Shop shop = shopHere(sheet, request.shop());
+        ShopCatalog.Offer offer = shops.stock(shop.id()).stream().filter(o -> o.key().equals(request.item())).findFirst()
+                .orElseThrow(() -> bad(shop.name() + " doesn't sell that."));
+        int count = request.count() == null ? 1 : request.count();
+        if (count < 1 || count > 99) throw bad("Buy 1 to 99.");
+        if (offer.item().kind() == ItemCatalog.Kind.MANUAL) {
+            String branch = offer.item().branch();
+            if (sheet.manuals.getOrDefault(branch, 0) >= 1) throw bad("Shops only sell first volumes, and you have it.");
+            long price = items.price(offer.item(), offer.grade(), 1);
+            if (sheet.stones < price) throw bad("That costs " + price + " stones; you have " + sheet.stones + ".");
+            sheet.stones -= price;
+            sheet.manuals.put(branch, 1);
+            return scene(life, day, "ITEM", Map.of("bought", offer.key(), "price", price),
+                    "You buy the " + offer.item().name() + ", volume 1, for " + price + " stones. You can raise " + PlainText.label(branch) + " now.");
+        }
+        long price = items.price(offer.item(), offer.grade(), 1) * count;
+        if (sheet.stones < price) throw bad("That costs " + price + " stones; you have " + sheet.stones + ".");
+        sheet.stones -= price;
+        sheet.addItem(offer.key(), count);
+        return scene(life, day, "ITEM", Map.of("bought", offer.key(), "count", count, "price", price),
+                "You buy " + PlainText.itemName(offer.key()) + (count > 1 ? " ×" + count : "") + " for " + price + " stones.");
+    }
+
+    private DtXxScene sell(DtXxLife life, CharacterSheet sheet, int day, ActionRequest request) {
+        if (shops.inRegion(sheet.region).isEmpty()) throw bad("There's nobody to sell to here.");
+        if (request.item() == null) throw bad("Sell what?");
+        int count = request.count() == null ? 1 : request.count();
+        if (count < 1 || count > sheet.itemCount(request.item())) throw bad("You don't have that many.");
+        long each = items.sellPrice(request.item());
+        if (each <= 0) throw bad("Nobody here will buy that.");
+        sheet.addItem(request.item(), -count);
+        sheet.stones += each * count;
+        return scene(life, day, "ITEM", Map.of("sold", request.item(), "count", count, "price", each * count),
+                "You sell " + PlainText.itemName(request.item()) + (count > 1 ? " ×" + count : "") + " for " + each * count + " stones.");
+    }
+
+    private ItemView itemView(String key, int count) {
+        ItemCatalog.ItemDef def = items.catalog().find(key);
+        if (def == null) return new ItemView(key, PlainText.itemName(key), "KEY", count, 0, false, null, "");
+        ItemCatalog.Grade grade = ItemCatalog.gradeOf(key);
+        boolean usable = def.kind() == ItemCatalog.Kind.CULT_PILL || def.kind() == ItemCatalog.Kind.HEAL_PILL
+                || def.kind() == ItemCatalog.Kind.CLEANSE_PILL;
+        return new ItemView(key, def.graded() ? def.name() + " (" + PlainText.label(grade.name()) + ")" : def.name(), def.kind().name(),
+                count, items.sellPrice(key), usable, Items.slotOf(def), items.describe(def, grade));
+    }
+
+    private List<ShopView> shopViews(String region) {
+        List<ShopView> out = new ArrayList<>();
+        for (ShopCatalog.Shop shop : shops.inRegion(region)) {
+            List<OfferView> offers = shops.stock(shop.id()).stream().map(o -> new OfferView(o.key(),
+                    o.item().graded() ? o.item().name() + " (" + PlainText.label(o.grade().name()) + ")" : o.item().name() + ", volume 1",
+                    o.item().kind().name(), items.price(o.item(), o.grade(), 1), items.describe(o.item(), o.grade()))).toList();
+            out.add(new ShopView(shop.id(), shop.name(), offers));
+        }
+        return out;
+    }
+
     private RegionView regionView(String id) {
         RegionCatalog.Region region = regions.region(regions.has(id) ? id : HOME_REGION);
         List<RoadView> roads = regions.roadsFrom(region.id()).stream().map(road -> {
             RegionCatalog.Region to = regions.region(road.to());
             return new RoadView(to.id(), to.name(), to.tier(), road.days());
         }).toList();
-        return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads);
+        return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id()));
     }
 
     /** The fight as the player sees it while it waits for their move. */
@@ -680,7 +776,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.rootGrade().label(), sheet.constitution.name(), sheet.perk, Realms.display(sheet.qi(), sheet.body()),
                 rootView(sheet, Realms.QI, stats), rootView(sheet, Realms.BODY, stats), statMap, sheet.focus, branches,
                 sheet.manuals, sheet.injuredOn(day) ? sheet.injury.label() : null, sheet.injuredOn(day) ? sheet.injuryUntil : null,
-                sheet.impurities, sheet.stones, sheet.items, sheet.region, sheet.sect, sheet.karma);
+                sheet.impurities, sheet.stones, sheet.items, sheet.region, sheet.sect, sheet.karma,
+                sheet.items.entrySet().stream().map(e -> itemView(e.getKey(), e.getValue())).toList(),
+                sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
+                        e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)));
     }
 
     private RootView rootView(CharacterSheet sheet, String root, Stats stats) {

@@ -238,7 +238,8 @@ public final class Encounters {
     public static Battle battle(OpenFight fight, Content content) {
         Battle battle = new Battle(content, new Battle.Options(fight.seed, MAX_ROUNDS, null, false, true));
         UnaryOperator<Stats> adjust = statAdjust(fight.bonusStats, fight.statFactor);
-        Fighter player = Fighter.of(ProfileCalculator.compute(fight.player, content, adjust), fight.player.name(), Fighter.Side.PLAYER);
+        var profile = ProfileCalculator.compute(fight.player, content, adjust).withGear(fight.gearAttack, fight.gearPhysDef, fight.gearSpellDef);
+        Fighter player = Fighter.of(profile, fight.player.name(), Fighter.Side.PLAYER);
         if (fight.hurt > 0) player.loseHpShare(fight.hurt);
         battle.add(player, new ReplayController(fight.moves, ReactionPlan.DEFAULT, new ScoringAi()));
         for (OpenFight.Enemy enemy : fight.enemies) {

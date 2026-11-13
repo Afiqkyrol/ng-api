@@ -73,6 +73,11 @@ Sect members get their sect's caves, healing and teleports free or for contribut
 - **Crafters** turn materials and time into stones (`10-crafting.md`); fighters turn risk into stones; sect members turn duty into contribution.
 - **Sinks** keep prices meaningful: absorbing stones, binding and raising gear, rent, teleports, guards, healers.
 
+## As built (milestone 6)
+
+- Prices are computed, not stored: the table above with D(tier) = D(10 × tier − 5) and the grade multipliers (a cultivation pill's price uses its cycles instead of a grade multiplier). Selling pays 40% (crafting comes later); a few story items have their own price (the Iron Collar, 40) and the rest can't be sold.
+- **Shops** sell what `24-item-catalog.md` lists, without running out (each visit's rolled stock, auctions and services come later). Shops sell first-volume manuals of Fist Arts, Sword, Fire and Water (Riverbend) and every engine branch (Cloudrest), at 50 × D(1).
+
 ## Open questions
 
 - A progression simulation to check that income keeps a normal player buying about one realm's gear set per realm.
