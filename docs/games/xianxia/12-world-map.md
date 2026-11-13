@@ -102,7 +102,7 @@ Each region is a record with:
 
 - Opens **every 7 years for 30 days** (placeholder).
 - **Only cultivators at realm 3 or below can enter** (its seal breaks anyone stronger), so it's an event for young cultivators. The big sects send their best disciples.
-- Inside: a chain of fights and choices, rival disciples, an inheritance at the end. The structure is an open question in `00-overview.md`.
+- Inside: a chain of fights and choices, rival disciples, an inheritance at the end. The structure is in `14-secret-realms.md`.
 
 ## The map changes over time
 

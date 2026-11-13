@@ -82,9 +82,9 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `11-sects-and-factions.md` | Factions, sect ranks, manuals, standing, karma, companions |
 | `12-world-map.md` | The first continent: regions, roads, factions, the Sunken Palace |
 | `13-events-and-narrator.md` | Event templates, checks and outcomes, when the AI narrates and what it gets |
+| `14-secret-realms.md` | Entering, zones and nodes, trials, rival parties, the Sunken Palace |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions
 
-- Secret realm structure in detail.
 - Save system: one save per world, with lives as its history?

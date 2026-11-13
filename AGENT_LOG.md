@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 22:40:00
+
+**Task:** Write the secret realms doc.
+
+**Changes:**
+*   `docs/games/xianxia/14-secret-realms.md`: new. Schedule, realm cap seal, entry tokens, companions; 5 zones of nodes (fight, treasure, trial, rival, rest, exit) with day costs; trials (heart, insight stele, body, sword or element); 3–6 rival parties racing through the zones; losing inside; the heart's boss and one inheritance per opening; the Sunken Palace's zones; later realms.
+*   `docs/games/xianxia/00-overview.md`, `12-world-map.md`: links.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 22:15:00
 
 **Task:** Write the events and narrator doc.
