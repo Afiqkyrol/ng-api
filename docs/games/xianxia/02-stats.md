@@ -84,10 +84,12 @@ Soul def        = Divine Sense × 2 + Dao Heart × 1 + robe          (against So
 Physical atk    = Physique × 2.5 + weapon          (Saber, Fist, Spear, Staff, Archery, ...)
 Sword Qi atk    = (Physique + Essence) × 1.5 + weapon   (Sword skills; against physical def)
 Impact atk      = Physique × 2.5 + armour          (Iron Body, Shield, Bloodline)
-Spell atk       = Essence × 3 + focus artifact
+Spell atk       = Essence × 3 + focus
 Soul atk        = Divine Sense × 3 + focus       (Ghost, Illusion, Sound)
 Craft atk       = Comprehension × 3 + own creation   (Alchemy, Artifact Refining, Formation)
 Hybrid atk      = average of the two branches' attack values   (hybrid skills)
+
+(weapon, focus, armour and robe values: `09-items-and-equipment.md`)
 
 Qi pool         = 50 + Essence × 5          regen 10% per turn
 

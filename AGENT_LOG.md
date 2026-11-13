@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 19:45:00
+
+**Task:** Write the items and equipment doc.
+
+**Changes:**
+*   `docs/games/xianxia/09-items-and-equipment.md`: new. Tiers 1–6 matching realms with Low/Mid/High/Peak grades; no gear above your highest realm, pills above it add impurities or risk Qi deviation; 4 slots (weapon or focus, robe or armour, 2 accessories), artifacts limited by artifact control; base values (High grade about +12% attack or defense at layer 5 of the realm) and 1–2 small bonuses, a full set about +25% power; soul-binding and grade upgrades; consumables with 3 items per fight; spirit stone money (1 / 100 / 10,000) and item sources.
+*   `docs/games/xianxia/02-stats.md`, `04-skills.md`, `05-combat.md`, `06-progression.md`: links and the 3-per-fight limit.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 19:15:00
 
 **Task:** Write the origins and roots doc.

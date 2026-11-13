@@ -53,7 +53,7 @@ Damage then goes through defense, element, root match and crit as in `05-combat.
 |---|---|---|---|
 | Basic Strike | 1 | – | 100% of your highest attack value. Regains 5% Qi |
 | Guard | All remaining (min 1) | – | −50% damage taken until your next round. Regains 10% Qi per AP used |
-| Use item | 1 | – | Pill or talisman. Limited per fight |
+| Use item | 1 | – | Pill or talisman. 3 per fight (`09-items-and-equipment.md`) |
 | Flee | 3 | – | Agility check against the fastest enemy |
 
 Reactions (Block 1 AP, Dodge 1 AP, Counter 2 AP, Interrupt 2 AP) and the end-of-turn reaction plan are as agreed earlier; they belong in the combat doc.

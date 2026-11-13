@@ -63,7 +63,7 @@ Your **highest realm** is the higher of your Qi and Body realms (`03-realms-and-
 | Skill | As listed | See `04-skills.md` |
 | Basic Strike | 1 | 100% of your highest attack value; regains 5% Qi |
 | Guard | All remaining (min 1) | −50% damage taken until your next turn; regains 10% Qi per AP used. Guarding uses up the AP, so it leaves none for reactions |
-| Use item | 1 | Pill or talisman; limited per fight |
+| Use item | 1 | Pill or talisman; 3 per fight (`09-items-and-equipment.md`) |
 | Flee | 3 | See Ending a fight |
 
 ## Reactions

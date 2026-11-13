@@ -99,7 +99,7 @@ Losing a normal fight is **not death**; it costs time and some loot.
 - Companions at 0 HP get the same injuries.
 
 **What defeat takes:**
-- 20% of the spirit stones you carry, and maybe one item you carry. Soul-bound items are never lost.
+- 20% of the spirit stones you carry, and maybe one item you carry. Soul-bound items are never lost (`09-items-and-equipment.md`).
 - Robbers and demonic cultivators take more; a sect elder or a rival who only wanted to win may take nothing.
 
 ### Death
