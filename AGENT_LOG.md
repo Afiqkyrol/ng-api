@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-13 21:45:00
+
+**Task:** Write the world map doc for the first continent.
+
+**Changes:**
+*   `docs/games/xianxia/12-world-map.md`: new. A graph of 14 regions (tiers 1–6) with 17 roads of 1–5 days and 3 teleport arrays; each region's locations, controller, encounters and materials; starting regions by origin; 10 factions with what they take and teach; region data for the engine; the Sunken Palace secret realm (every 7 years, realm 3 and below); how the map changes.
+*   `docs/games/xianxia/00-overview.md`: links, index row, settled open question removed.
+*   `AGENT_LOG.md`: Appended log entry.
+
+---
+
 ## 2026-11-13 21:15:00
 
 **Task:** Write the xianxia overview doc (format, core loop, world, exploring, secret realms, goals).

@@ -37,7 +37,7 @@ Most actions take days, and your age keeps going up (`07-death-and-reincarnation
 - The world is a **map of regions**, each with a **danger tier from 1 to 6** (the item tiers, `09-items-and-equipment.md`).
 - Regions hold towns, sects, beast lands, ruins and spirit veins.
 - **Nothing is locked:** a realm 1 cultivator can walk into a tier 5 region and die there.
-- The first life starts on one continent; more open up in later lives or through events (a teleport array, a sea voyage).
+- The first life starts on one continent (`12-world-map.md`); more open up in later lives or through events (a teleport array, a sea voyage).
 
 ## Exploring
 
@@ -80,11 +80,11 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `09-items-and-equipment.md` | Tiers, grades, slots, consumables, money |
 | `10-crafting.md` | The crafting branches, recipes, materials, the quality roll |
 | `11-sects-and-factions.md` | Factions, sect ranks, manuals, standing, karma, companions |
+| `12-world-map.md` | The first continent: regions, roads, factions, the Sunken Palace |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions
 
-- The world map: regions, their tiers and what's in each.
 - The event template format, and how many events a region needs.
 - The AI narrator prompts, and what context they get (`../ng/05-ai-narrator.md` as the model).
 - Secret realm structure in detail.
