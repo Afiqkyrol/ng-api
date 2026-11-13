@@ -10,7 +10,7 @@ The order to build the game in, from the battle engine that exists to a full fir
 | Battle content: 7 branches (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist) + Spirit Sword, Blood Sword | `src/main/resources/games/xianxia/` (`skills.json`, `branches.json`, `rewards.json`) |
 | Simulation and report: duels, groups, power table | `games/xianxia/battle/sim/` (`05-combat.md`, Battle simulation) |
 | Design docs 00–18, both roots, all 30 branch files | `docs/games/xianxia/` |
-| Branch files not yet in the battle engine: 8 elements (Water, Wood, Metal, Earth, Ice, Wind, Light, Dark) 8 Body branches (Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff) and 7 Qi branches (Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound). New mechanics: statuses Wet, Slow, Entangled, Chill, Frozen, Blind, Corrosion, Poison, Fear, Charm, Confusion, Sleep; reactions Shock, Quench, Wildfire, Shatter; stealth, clones, forms, Cover, talisman uses, allied zones (arrays), songs, puppets and beasts | `branches/` |
+| Branch files not yet in the battle engine: 8 elements (Water, Wood, Metal, Earth, Ice, Wind, Light, Dark), 8 Body branches (Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff) and 7 Qi branches (Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound). New mechanics: statuses Wet, Slow, Entangled, Chill, Frozen, Blind, Corrosion, Poison, Fear, Charm, Confusion, Sleep; reactions Shock, Quench, Wildfire, Shatter; stealth, clones, forms, Cover, talisman uses, allied zones (arrays), songs, puppets and beasts | `branches/` |
 
 ## Milestones
 
@@ -35,7 +35,7 @@ These run alongside the milestones; each branch file follows the pattern in `01-
 
 | Content | Count | Needed by |
 |---|---|---|
-| Hybrid files (Element Weapon template, element pairs, the 16 others) | 23 | By milestone 10; Spirit Sword and Blood Sword are already in the engine |
+| Hybrid files (the Element Weapon template, 7 element pairs, 16 others) | 24 | By milestone 10; Spirit Sword and Blood Sword are already in the engine |
 | Events | About 40 for tier 1, then about 6 per region | Milestones 5 and 10 |
 | Recipes, items, names, traits | Lists | Milestones 5, 6 and 9 |
 
