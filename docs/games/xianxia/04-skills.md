@@ -74,6 +74,7 @@ Reactions (Block 1 AP, Dodge 1 AP, Counter 2 AP, Interrupt 2 AP) and the end-of-
 | Frozen (Ice) | Control: −2 AP next round and no reactions until that turn ends; sets up Shatter |
 | Blind (Light) | 2 rounds: the target's attacks have a 25% chance to miss, on top of dodge |
 | Poison (Hidden Weapons, Alchemy) | Max 5: 6% of the applier's attack value per stack at the start of the target's turns; loses 1 stack every 2 rounds |
+| Fear, Charm, Confusion, Sleep (Illusion) | Mind control, resisted with Dao Heart (`branches/illusion.md`) |
 | Corrosion (Dark) | Max 6, loses 1 per round: −5% physical and spell defense per stack |
 | Sealed meridians | Can't use skills that cost Qi (basic actions and HP-cost skills still work) |
 | Taunt | Single-target enemy attacks must target the taunter |
@@ -117,6 +118,9 @@ Each branch's skills, with their AP, cost, cooldown and level, are in its own fi
 | Formation | `branches/formation.md` | Craft | Killing and guarding arrays |
 | Alchemy | `branches/alchemy.md` | Craft | Pills in combat, Poison |
 | Artifact Refining | `branches/artifact-refining.md` | Craft | Puppets, flying artifacts |
+| Beast Taming | `branches/beast-taming.md` | Soul | A spirit beast, or a herd |
+| Illusion | `branches/illusion.md` | Soul | Fear, Charm, Confusion, Sleep |
+| Sound | `branches/sound.md` | Soul | Songs kept up with AP |
 
 **Reaction in this set:** a Lightning hit on a Burning target causes **Overload**: 50% Spell to all enemies, and the target loses its Burn stacks.
 
