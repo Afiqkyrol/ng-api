@@ -22,6 +22,12 @@ import com.cerouno.mythrift.games.xianxia.repository.DtXxLifeRepository;
 import com.cerouno.mythrift.games.xianxia.repository.DtXxSceneRepository;
 import com.cerouno.mythrift.games.xianxia.repository.DtXxWorldRepository;
 import com.cerouno.mythrift.games.xianxia.service.XianxiaWorldService;
+import com.cerouno.mythrift.games.xianxia.world.event.EventCatalog;
+import com.cerouno.mythrift.games.xianxia.world.event.EventDef;
+import com.cerouno.mythrift.games.xianxia.world.event.Events;
+import com.cerouno.mythrift.games.xianxia.world.event.Names;
+import com.cerouno.mythrift.games.xianxia.world.event.Npc;
+import com.cerouno.mythrift.games.xianxia.world.event.OpenEvent;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
@@ -51,10 +57,11 @@ import java.util.concurrent.ThreadLocalRandom;
 public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     public static final int MAX_WORLDS = 3;
-    public static final String CONTENT_VER = "0.4";
+    public static final String CONTENT_VER = "0.5";
     private static final int MAX_EXPLORE_DAYS = 30;
     private static final int AUTO_MOVES = 40;
     private static final String HOME_REGION = "stonebrook_valley";
+    private static final java.util.Set<String> FIRST_STEPS = java.util.Set.of("hard_road", "sect_way", "hunters_eye");
     private static final int MAX_REST_DAYS = 3600;
     private static final int RECENT_SCENES = 5;
 
@@ -66,6 +73,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final OriginCatalog origins = OriginCatalog.load();
     private final Bestiary bestiary = Bestiary.load(content);
     private final RegionCatalog regions = RegionCatalog.load(bestiary);
+    private final EventCatalog eventCatalog = EventCatalog.load(bestiary);
+    private final Names names = Names.load();
     /** Saved JSON may come from an older version, so unknown fields are ignored here. */
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
@@ -164,6 +173,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         world.setStateJson(write(state));
         scene(life, world.getDay(), "BIRTH", Map.of("option", option.key(), "origin", option.origin()),
                 PlainText.birth(sheet, origins.origin(option.origin()).name()));
+        // Every life opens with its origin's scene; a first life also gets the First Steps chain (28-first-hour.md).
+        if (previous == null && FIRST_STEPS.contains(option.key())) sheet.flags.add("first_steps." + option.key());
+        String opening = "open." + sheet.origin;
+        if (eventCatalog.has(opening)) {
+            openEvent(world, life, state, sheet, world.getDay(), eventCatalog.event(opening), Map.of(), new ArrayList<>());
+        }
+        save(life, sheet);
+        world.setStateJson(write(state));
         return view(world, life);
     }
 
@@ -184,9 +201,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         boolean fightAction = "FIGHT".equals(request.type()) || "AUTO_FIGHT".equals(request.type());
         if (state.fight != null && !fightAction) throw bad("A fight is going on. Finish it first.");
         if (state.fight == null && fightAction) throw bad("There's no fight going on.");
+        boolean chooseAction = "CHOOSE".equals(request.type());
+        if (state.event != null && !chooseAction) throw bad("Something is waiting for your choice.");
+        if (state.event == null && chooseAction) throw bad("There's nothing to choose.");
 
         try {
             switch (request.type()) {
+                case "CHOOSE" -> day = choose(world, life, state, sheet, day, request.choice(), scenes);
                 case "EXPLORE" -> day = explore(world, life, state, sheet, day, request.days() == null ? 1 : request.days(), scenes);
                 case "TRAVEL" -> day = travel(world, life, state, sheet, day, request.to(), scenes);
                 case "FIGHT" -> {
@@ -293,7 +314,21 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 scenes.add(die(world, life, state, sheet, day));
                 return day;
             }
+            CharacterSheet.FollowUp due = Events.dueFollowUp(sheet, day);
+            if (due != null) {
+                stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                openEvent(world, life, state, sheet, day, eventCatalog.event(due.event()), due.roles(), scenes);
+                return day;
+            }
             Encounters.Result result = Encounters.roll(region, rng);
+            if (result == Encounters.Result.DISCOVERY || result == Encounters.Result.MEETING || result == Encounters.Result.STORY) {
+                List<EventDef> fit = Events.eligible(eventCatalog, sheet, state, region.id(), region.tier(), day);
+                if (!fit.isEmpty()) {
+                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    openEvent(world, life, state, sheet, day, Events.pick(fit, rng), Map.of(), scenes);
+                    return day;
+                }
+            }
             if (result == Encounters.Result.GATHER) {
                 gathered.merge(Encounters.gather(region, rng), 1 + rng.nextInt(2), Integer::sum);
             } else if (result == Encounters.Result.FIGHT) {
@@ -388,13 +423,131 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("aftermath", aftermath);
         result.put("log", progress.result().log());
         scenes.add(scene(life, day, "FIGHT", result, PlainText.fightEnd(fight.label, rounds, aftermath)));
-        if (fight.travelTo != null) {
+        if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
+        if (fight.travelTo != null && state.fight == null) {
             day += fight.travelDaysLeft;
             sheet.region = fight.travelTo;
             scenes.add(scene(life, day, "TRAVEL", Map.of("to", fight.travelTo, "days", fight.travelDaysLeft),
                     PlainText.arrive(regions.region(fight.travelTo).name(), fight.travelDaysLeft)));
         }
         return day;
+    }
+
+    // ---- Events (13-events-and-narrator.md) ----
+
+    /** The outing so far, written before an event interrupts it (nothing when it's the first day and nothing was found). */
+    private void stopForEvent(DtXxLife life, RegionCatalog.Region region, CharacterSheet sheet, int day, int daysOut,
+                              Map<String, Integer> gathered, List<DtXxScene> scenes) {
+        gathered.forEach(sheet::addItem);
+        if (!gathered.isEmpty() || daysOut > 1) {
+            scenes.add(scene(life, day, "EXPLORE", Map.of("days", daysOut, "gathered", gathered),
+                    PlainText.explore(region.name(), daysOut, gathered, 0, "")));
+        }
+    }
+
+    private void openEvent(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, EventDef def,
+                           Map<String, Integer> inherit, List<DtXxScene> scenes) {
+        // A chain step whose conditions don't hold is skipped (the first-life steps after an opening in a later life).
+        if (!Events.holds(def.conditions(), sheet, state)) return;
+        OpenEvent open = Events.open(def, sheet, state, sheet.region, day, life.getNumber(), names, rng(world, state), inherit);
+        state.event = open;
+        scenes.add(scene(life, day, "EVENT", Map.of("event", def.id(), "roles", open.roles),
+                Events.fill(def.summary(), def, open.roles, state)));
+    }
+
+    /** Takes a choice of the open event: its check, its outcome, then a fight or the next step if it has one. */
+    private int choose(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String choiceId,
+                       List<DtXxScene> scenes) {
+        OpenEvent open = state.event;
+        EventDef def = eventCatalog.event(open.id);
+        EventDef.Choice choice = Events.offered(def, sheet, state).stream().filter(c -> c.id().equals(choiceId)).findFirst()
+                .orElseThrow(() -> bad("That choice isn't open to you."));
+        boolean success = true;
+        String checkLine = "";
+        if (choice.check() != null) {
+            int chance = Events.chance(Cultivation.stats(sheet, content, day), choice.check());
+            success = rng(world, state).nextInt(100) < chance;
+            checkLine = " (" + PlainText.label(choice.check().stat().name()) + " check, " + chance + "%: " + (success ? "success" : "failure") + ")";
+        }
+        EventDef.Outcome outcome = success ? choice.success() : choice.failure();
+        state.event = null;
+        Events.Applied applied = Events.apply(outcome, def, open.roles, sheet, state, day);
+        day += applied.days();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("event", def.id());
+        result.put("choice", choice.id());
+        result.put("success", success);
+        String text = choice.label() + checkLine + "." + (applied.lines().isEmpty() ? "" : " " + String.join(" ", applied.lines()));
+        scenes.add(scene(life, day, "CHOICE", result, text));
+        if (day >= Cultivation.deathDay(sheet)) {
+            scenes.add(die(world, life, state, sheet, day));
+            return day;
+        }
+        return then(world, life, state, sheet, day, def, open.roles, choice.id(), success, applied, scenes);
+    }
+
+    /** What follows an outcome: a fight it starts, or the next event of a chain. */
+    private int then(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, EventDef def,
+                     Map<String, Integer> roles, String choiceId, boolean success, Events.Applied applied, List<DtXxScene> scenes) {
+        if (applied.fight() != null) {
+            EventDef.Fight f = applied.fight();
+            Bestiary.Template t = bestiary.template(f.template());
+            int size = f.count() == null ? t.group().get(0) : f.count();
+            OpenFight fight = Encounters.openGroup(sheet, sheet.region, t, size, f.name(), f.elite(), content, rng(world, state),
+                    fightSeed(world, state), day);
+            fight.eventId = def.id();
+            fight.choiceId = choiceId;
+            fight.eventSuccess = success;
+            fight.eventRoles = new LinkedHashMap<>(roles);
+            fight.hurt = f.hurt() == null ? 0 : f.hurt();
+            return startFight(world, life, state, sheet, day, fight, scenes);
+        }
+        if (applied.next() != null) openEvent(world, life, state, sheet, day, eventCatalog.event(applied.next()), roles, scenes);
+        return day;
+    }
+
+    /** After a fight an event started: the win, loss or flee outcome of the choice that started it. */
+    private int afterEventFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, OpenFight fight,
+                                Battle.Outcome outcome, List<DtXxScene> scenes) {
+        EventDef def = eventCatalog.event(fight.eventId);
+        EventDef.Choice choice = def.choices().stream().filter(c -> c.id().equals(fight.choiceId)).findFirst().orElse(null);
+        if (choice == null) return day;
+        EventDef.Outcome started = fight.eventSuccess ? choice.success() : choice.failure();
+        if (started == null || started.fight() == null) return day;
+        EventDef.Outcome branch = switch (outcome) {
+            case PLAYER_WIN, ENEMY_FLED -> started.fight().win();
+            case ENEMY_WIN -> started.fight().lose();
+            case PLAYER_FLED, DRAW -> started.fight().flee();
+        };
+        if (branch == null) return day;
+        Events.Applied applied = Events.apply(branch, def, fight.eventRoles, sheet, state, day);
+        day += applied.days();
+        if (!applied.lines().isEmpty()) {
+            scenes.add(scene(life, day, "CHOICE", Map.of("event", def.id(), "after", outcome.name()), String.join(" ", applied.lines())));
+        }
+        if (applied.next() != null) openEvent(world, life, state, sheet, day, eventCatalog.event(applied.next()), fight.eventRoles, scenes);
+        return day;
+    }
+
+    private EventView eventView(OpenEvent open, CharacterSheet sheet, WorldState state, int day) {
+        EventDef def = eventCatalog.event(open.id);
+        Stats stats = Cultivation.stats(sheet, content, day);
+        List<ChoiceView> choices = Events.offered(def, sheet, state).stream().map(c -> new ChoiceView(c.id(), c.label(),
+                c.check() == null ? null : PlainText.label(c.check().stat().name()),
+                c.check() == null ? null : Events.chance(stats, c.check()))).toList();
+        return new EventView(def.id(), Events.fill(def.summary(), def, open.roles, state), choices);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<NpcView> people(Long userId, Long worldId) {
+        WorldState state = state(owned(userId, worldId));
+        List<NpcView> out = new ArrayList<>();
+        for (int i = state.npcs.size() - 1; i >= 0; i--) {
+            Npc n = state.npcs.get(i);
+            out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts)));
+        }
+        return out;
     }
 
     private long fightSeed(DtXxWorld world, WorldState state) {
@@ -506,7 +659,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .findAllByLifeIdOrderByIdDesc(life.getId(), PageRequest.of(0, RECENT_SCENES)).map(this::sceneView).getContent();
         return new WorldView(world.getId(), world.getName(), world.getDay(), PlainText.date(world.getDay()), status(world, life),
                 life == null ? 0 : life.getNumber(), alive ? List.of() : state.pendingOptions, character, recent,
-                alive ? regionView(sheet.region) : null, alive && state.fight != null ? fightView(state.fight) : null);
+                alive ? regionView(sheet.region) : null, alive && state.fight != null ? fightView(state.fight) : null,
+                alive && state.event != null ? eventView(state.event, sheet, state, world.getDay()) : null);
     }
 
     private static String status(DtXxWorld world, DtXxLife life) {

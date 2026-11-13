@@ -231,6 +231,17 @@ The tier 1 events seed the main story without explaining it (`20-setting-and-ton
 | `lore.last_ascension`, `lore.shen_hint` | `t1.storyteller` | Shen Wuya's walk into the Rift; maybe he's still walking |
 | `rb.fisherman.liked` | `rb.old_fisherman` | An old monster who has noticed you, for reasons he won't say |
 
+## As built (milestone 5)
+
+All 49 templates are in `events/` except `t1.wandering_merchant` (needs shops) and `om.slave_escape` (it's the slave origin's opening, `events/openings.json`), plus the follow-ups named above and a few small new ones (`rb.green_reed_servant`, `rb.rigged_dice.expose`, `rb.fake_pills.expose`, `om.trapped.open`, `sb.hunters_test.again`). Stand-ins until their systems exist:
+- **Bosses** fight as an elite of a close template: Bandit Chief Hu (Bandit Swordsman), Overseer Gao (Demonic Guard), the Elder Ape (Rock Ape). Their scripts, Blood Escape and returns come with boss scripts.
+- **Sect disciples** in fights are Rogue Cultivators renamed; the pine ghost is a Demonic Guard renamed.
+- **Hidden sites** (the mist cave, the hermit's hut) give cultivation over some days and a flag instead of a place on the map (`21-ai-discovery.md`).
+- **Items** an event needs and nobody can have yet (healing pills, antidotes) hide their choices; items it gives (the hunter's map, a jade hairpin) are carried but do nothing yet.
+- **The guild commission** is a single choice that takes 6 days; delivery quests come with sect missions.
+- **The trapped fox's** hidden Fortune is a flag until Fortune exists.
+- The Red Ore chain's steps are `ro.camp`, `ro.rebellion`, `ro.hall` and `ro.red_ore` (`events/red_ore.json`).
+
 ## Decided
 
 - **Item names** are now in `24-item-catalog.md` (Placeholder names in the content pack).

@@ -2,7 +2,7 @@
 
 The contract between the xianxia game and its UI. Every request needs the login token (`Authorization: Bearer ...`), and each user sees only their own worlds. Requests are wrapped as `{"body": {...}}` and responses use the shared format `{"message": ..., "data": ..., "detailMessage": ...}` (`docs/guidelines/controller_guidelines.md`). A refused action answers **400** with the reason in `detailMessage`; another user's world answers **404**.
 
-Built so far: **milestones 2 and 4**: a life that cultivates, and the tier 1–2 map with exploring, travel and fights (`19-build-plan.md`). Plain text only; no events, shops or narrator yet.
+Built so far: **milestones 2, 4 and most of 5**: a life that cultivates; the tier 1–2 map with exploring, travel and fights; events with choices, checks and named NPCs (`19-build-plan.md`). Plain text only; no shops or narrator yet.
 
 ## Endpoints
 
@@ -16,6 +16,7 @@ Built so far: **milestones 2 and 4**: a life that cultivates, and the tier 1–2
 | `POST /xianxia/worlds/act` | An action (below) | `ActionResult` |
 | `GET /xianxia/worlds/scenes` | `?worldId=&page=0` | `SceneView[]`, newest first, 20 per page |
 | `GET /xianxia/worlds/map` | — | `MapView`: every known region and road |
+| `GET /xianxia/worlds/people` | `?worldId=` | `NpcView[]`: the named NPCs met in this world, newest first |
 
 - At most **3 worlds** per user.
 - A world's first life is offered the 3 designed starts (`hard_road`, `sect_way`, `hunters_eye`) and one `random` option (`28-first-hour.md`). After a death, 3 rolled options (`option_1`…`option_3`), and starting one moves the world 16 years on (`07-death-and-reincarnation.md`).
@@ -35,8 +36,9 @@ Built so far: **milestones 2 and 4**: a life that cultivates, and the tier 1–2
 | `TRAVEL` | `to` (a region id on one of `region.roads`) | Takes the road. Each day on it has a 15% chance of a fight (the first half from the region left, the rest from the one ahead); after the fight the road goes on |
 | `FIGHT` | `move`: `{ "type": "SKILL" | "BASIC" | "GUARD" | "FLEE" | "END", "skill": "quick_slash", "target": 2 }` | One move in the open fight. `target` is a fighter's `index`; leave it out when the option's `targets` is empty. `END` ends the turn (AP left is kept for reactions). Refused with the reason when it can't be done |
 | `AUTO_FIGHT` | — | Plays the rest of a normal fight as the auto-battle AI would. Refused for elites |
+| `CHOOSE` | `choice` (a choice `id` from `world.event.choices`) | Answers the open event. A choice with a check rolls it (the chance shown). Its outcome may start a fight (then `world.fight`) or open the next step of a chain (then a new `world.event`) |
 
-While a fight is open (`world.fight` isn't null), every other action is refused. When it ends, a `FIGHT` scene says how, and what it gave or cost: a win gives cultivation without calendar time (0.5 cycles, 2 for an elite, less when the enemies were far below) and loot (beasts' materials and cores, cultivators' stones); a defeat leaves a Light injury (Heavy against an elite) and takes 20% of your stones; fleeing or a draw gives nothing.
+While a fight is open (`world.fight` isn't null), every other action is refused; the same while an event waits for a choice (`world.event`). Exploring's discovery, meeting and story days open an event that fits (`13-events-and-narrator.md`); so does a follow-up that's due. Starting a life opens its origin's opening event. When it ends, a `FIGHT` scene says how, and what it gave or cost: a win gives cultivation without calendar time (0.5 cycles, 2 for an elite, less when the enemies were far below) and loot (beasts' materials and cores, cultivators' stones); a defeat leaves a Light injury (Heavy against an elite) and takes 20% of your stones; fleeing or a draw gives nothing.
 
 ## Shapes
 
@@ -50,8 +52,13 @@ WorldView {
   character: CharacterView | null,     // while ALIVE
   recentScenes: SceneView[],           // newest first, up to 5
   region: RegionView | null,           // while ALIVE
-  fight: FightView | null              // while a fight is open
+  fight: FightView | null,             // while a fight is open
+  event: EventView | null              // while an event waits for a choice
 }
+
+EventView { id, text, choices: { id, label, check ("Divine Sense" | null), chance (% | null) }[] }
+
+NpcView { id, name, kind, region, life, metDay, facts: string[] }   // facts: met, owes_you, you_owe, friend, grudge, killed_by_you…
 
 RegionView { id, name, tier, controller, line, roads: { to, name, tier, days }[] }
 
@@ -84,7 +91,7 @@ RootView {
   branchPoints
 }
 
-SceneView { id, day, date, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | DEATH), text }
+SceneView { id, day, date, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | EVENT | CHOICE | DEATH), text }
 
 ActionResult { scenes: SceneView[] (oldest first), world: WorldView }
 ```

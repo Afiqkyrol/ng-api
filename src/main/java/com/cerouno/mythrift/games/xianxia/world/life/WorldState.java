@@ -19,6 +19,11 @@ public class WorldState {
     public Map<String, Boolean> flags = new LinkedHashMap<>();
     /** The fight going on, or null. While it's open, only fight moves can be taken (18-ui-screens.md). */
     public com.cerouno.mythrift.games.xianxia.world.explore.OpenFight fight;
+    /** The event waiting for a choice, or null. */
+    public com.cerouno.mythrift.games.xianxia.world.event.OpenEvent event;
+    /** Named NPCs (15-npcs.md). */
+    public List<com.cerouno.mythrift.games.xianxia.world.event.Npc> npcs = new ArrayList<>();
+    public int nextNpcId = 1;
 
     public WorldState() {
     }

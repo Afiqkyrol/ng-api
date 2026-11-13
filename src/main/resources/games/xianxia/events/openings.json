@@ -1,0 +1,96 @@
+{
+  "_doc": "Every life opens with its origin's scene (28-first-hour.md, Step 1: origin openings). In a first life it leads into First Steps (first_steps.json); a later life gets only the opening.",
+  "events": [
+    {
+      "id": "open.village_orphan", "followUp": true,
+      "roles": { "son": { "kind": "mortal", "name": "the headman's son", "gender": "male" } },
+      "summary": "You sleep in the temple's woodshed. This morning the tax men took the village's grain, and {son} kicks you for being in the way.",
+      "choices": [
+        { "id": "take", "label": "Take it", "success": { "text": "You've taken worse. You get up when he's gone.", "next": "fs.manual.hard_road" } },
+        { "id": "eye", "label": "Look him in the eye", "check": { "stat": "DAO_HEART", "target": 0.18 },
+          "success": { "text": "He looks away first. He won't remember why.", "stats": { "DAO_HEART": 1 }, "next": "fs.manual.hard_road" },
+          "failure": { "text": "He laughs and kicks you again.", "next": "fs.manual.hard_road" } },
+        { "id": "hit", "label": "Hit him back", "success": { "text": "His friends hold you down. He'll remember this, and so will you.", "injury": "light", "facts": { "son": "grudge" }, "next": "fs.manual.hard_road" } }
+      ]
+    },
+    {
+      "id": "open.hunter", "followUp": true,
+      "summary": "Your father's traps have been empty three days running. Something bigger than wolves is on the ridge.",
+      "choices": [
+        { "id": "track", "label": "Follow the tracks",
+          "success": { "fight": { "template": "wild_boar", "count": 1, "name": "Ridge Boar",
+            "win": { "text": "It was only a boar. A big one. Your father would have been proud.", "next": "fs.manual.hunters_eye" },
+            "lose": { "text": "You limp home. The boar is still out there.", "next": "fs.manual.hunters_eye" },
+            "flee": { "next": "fs.manual.hunters_eye" } } } },
+        { "id": "wait", "label": "Wait for your father", "success": { "text": "He doesn't come back that night, or the next.", "flags": ["hunter.father_missing"], "next": "fs.manual.hunters_eye" } }
+      ]
+    },
+    {
+      "id": "open.merchants_child", "followUp": true,
+      "roles": { "partner": { "kind": "merchant", "name": "your father's partner", "gender": "male" } },
+      "summary": "Your father's caravan comes home without him. {partner} offers to look after the business for you.",
+      "choices": [
+        { "id": "accept", "label": "Accept", "success": { "text": "He counts out your share with a sad face and quick hands.", "stones": 3, "facts": { "partner": "you_owe" } } },
+        { "id": "refuse", "label": "Refuse", "success": { "text": "You keep what's left of the business, which isn't much.", "stones": 1, "facts": { "partner": "grudge" }, "flags": ["merchant.independent"] } }
+      ]
+    },
+    {
+      "id": "open.outer_disciple", "followUp": true,
+      "roles": { "zhao": { "key": "zhao_wen", "name": "Senior Brother Zhao Wen", "kind": "disciple", "gender": "male" } },
+      "summary": "Your first morning at the Green Reed gate. {zhao} hands you a broom and laughs.",
+      "choices": [
+        { "id": "sweep", "label": "Sweep", "success": { "text": "The courtyard is long. You learn every crack in it.", "standing": { "green_reed_sect": 1 }, "facts": { "zhao": "met" }, "next": "fs.manual.sect_way" } },
+        { "id": "train", "label": "Ask to train instead", "success": { "text": "He stops laughing and looks at you properly.", "facts": { "zhao": "met" }, "flags": ["zhao.noticed"], "next": "fs.manual.sect_way" } }
+      ]
+    },
+    {
+      "id": "open.fallen_noble", "followUp": true,
+      "summary": "The anniversary of the night your clan fell. The clan that did it sends a gift: an empty box.",
+      "choices": [
+        { "id": "burn", "label": "Burn it", "success": { "text": "It burns well. Lacquer always does.", "flags": ["noble.box_burned"] } },
+        { "id": "keep", "label": "Keep it", "success": { "text": "You put it where you'll see it every morning.", "flags": ["noble.box_kept"] } }
+      ]
+    },
+    {
+      "id": "open.demonic_slave", "followUp": true,
+      "summary": "Tonight the guards at the Old Iron Mine are drunk, and the camp fence has a gap.",
+      "choices": [
+        { "id": "alone", "label": "Run alone", "check": { "stat": "AGILITY", "target": 0.15 },
+          "success": { "text": "Two days later you stumble into Stonebrook Valley, free.", "days": 2, "region": "stonebrook_valley", "flags": ["slave.escaped"] },
+          "failure": { "text": "A guard sees you at the fence. You get back to your mat before he's sure.", "flags": ["slave.tried"] } },
+        { "id": "others", "label": "Take others with you",
+          "success": { "fight": { "template": "demonic_guard", "count": 2,
+            "win": { "text": "Six of you reach Stonebrook Valley.", "days": 2, "region": "stonebrook_valley", "karma": 3, "flags": ["slave.escaped", "mine.rumour"] },
+            "lose": { "text": "Caught. They don't kill you; you're worth more alive.", "flags": ["slave.tried"] } } } },
+        { "id": "stay", "label": "Stay", "success": { "text": "The overseer notices who stayed.", "standing": { "blood_river_sect": 3 }, "flags": ["mine.handed_over"] } }
+      ]
+    },
+    {
+      "id": "open.monk_apprentice", "followUp": true,
+      "summary": "Your master dies on the road, and with his last breath asks you to carry his ashes to Stillwater Temple.",
+      "choices": [
+        { "id": "go", "label": "Carry them to the temple", "success": { "text": "The monks take the urn in silence, and then they take you in.", "days": 3, "region": "misty_pine_hills", "standing": { "stillwater_temple": 3 } } },
+        { "id": "scatter", "label": "Scatter them here, where he fell", "check": { "stat": "DAO_HEART", "target": 0.18 },
+          "success": { "text": "The wind takes him. It feels right.", "stats": { "DAO_HEART": 1 } },
+          "failure": { "text": "You wonder for years whether you should have carried him." } }
+      ]
+    },
+    {
+      "id": "open.scholars_child", "followUp": true,
+      "summary": "Your father's library is being sold to pay his debts. One book glows faintly when you touch it.",
+      "choices": [
+        { "id": "hide", "label": "Hide it", "success": { "text": "It's written in a script you can't read. Yet.", "items": { "glowing_codex": 1 }, "flags": ["scholar.codex"] } },
+        { "id": "tell", "label": "Tell the buyer", "success": { "text": "He pays extra for it, and thanks you for your honesty.", "stones": 2, "karma": 1 } }
+      ]
+    },
+    {
+      "id": "open.fisher", "followUp": true,
+      "summary": "A body floats into your net: a cultivator, still holding a sword.",
+      "choices": [
+        { "id": "sword", "label": "Take the sword", "success": { "text": "It's lighter than it should be.", "items": { "drowned_sword": 1 }, "flags": ["fisher.sword"] } },
+        { "id": "bury", "label": "Bury him", "success": { "text": "You bury him above the flood line.", "karma": 1, "flags": ["fisher.buried"] } },
+        { "id": "report", "label": "Report it to the Green Reed Sect", "success": { "text": "A disciple writes down what you saw and asks too many questions.", "standing": { "green_reed_sect": 1 }, "flags": ["fisher.reported"] } }
+      ]
+    }
+  ]
+}

@@ -73,6 +73,12 @@ What the narrator and events see:
 - Companions grow with the monthly tick, faster when you give them pills or manuals.
 - **Combat profile:** the same as any fighter, built by `ProfileCalculator` from their realms, branches and focus.
 
+## As built (milestone 5)
+
+- Named NPCs are kept in the world's state: id, an optional fixed `key`, name, gender, kind, the region and life they were met in, and their facts about the player. They're made only by event roles so far.
+- **Names:** `names.json` holds 55 family names and 30 given syllables per gender; a given name is one syllable, or two (35%): "Lin Feng", "Su Xueling".
+- **Not yet:** generated realms, branches, traits and goals on the card; affinity; monthly ticks, aging and deaths; rivals; the 300 cap. They come with the narrator and death milestones (7–8), which are what read them.
+
 ## Open questions
 
 - The syllable lists and name rules.

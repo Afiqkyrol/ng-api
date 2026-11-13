@@ -126,6 +126,15 @@ The AI is also called once when exploring discovers a new place; it writes the p
 - There's no AI state extractor, unlike ng: facts come only from outcomes, so they cost nothing and can't go wrong.
 - The narrator reads them from the NPC cards; events read them in `conditions`.
 
+## As built (milestone 5)
+
+- **Files:** `events/index.json` lists the files; each holds `{ "events": [...] }`. Loading checks them: unique ids, every `next` and `followUp` known, every fight's template in the bestiary, every `{role}` in a text defined, a failure for every check.
+- **Fields beyond the example:** `repeatable` with `cooldown` days (otherwise once per life), `worldOnce`, `followUp: true` (only as a follow-up or a chain step, never from exploring). Conditions and `requires` take `minRealm`, `maxRealm`, `rootMin`, `branchMin`, `flags`, `notFlags`, `countMin`, `karmaMin`/`Max`, `origins`, `sect` (an id, `any` or `none`), `standingMin`, `items`, `stones` (× D), `rootGradeMin`/`Max`, and `any` (a list, one must hold).
+- **Outcomes:** `text`, `cult` (cycles, no calendar time), `stones` (× D(level); negative pays), `items`, `karma`, `standing`, `stats` (Dao Heart +1), `injury`, `days`, `flags` (`world:` in front outlives the life), `clearFlags`, `count`, `facts` (on a role's NPC), `joinSect`, `manuals`, `focus`, `region`, `fight` (template, count, name, elite, `hurt`, then `win`/`lose`/`flee` outcomes), `next` (opens now; skipped when its conditions don't hold), `followUp` (comes back 'min–max' days later, the next time you explore, with the same NPCs).
+- **When events happen:** an exploring day that rolls Discovery, Meeting or Story opens an event that fits (weighted), or is a quiet day when none does; a due follow-up comes first. Every life opens with its origin's opening event (`events/openings.json`).
+- **Checks:** the stat-share formula above, shown to the player as "Divine Sense check, about 47%".
+- **NPC roles** are filled with named NPCs: a fixed one by its `key` (Hunter Bai is always the same man), or a new one with a generated name; a role with a `name` but no key is a title ("Lin Feng, the guild clerk,"). A chain's next step or a follow-up keeps the same people.
+
 ## Open questions
 
 - A tool to check event files (ids, flags, roles) when the game loads.

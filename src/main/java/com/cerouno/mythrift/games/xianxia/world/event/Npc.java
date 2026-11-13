@@ -1,0 +1,28 @@
+package com.cerouno.mythrift.games.xianxia.world.event;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * A named NPC, kept in the world's state (docs/games/xianxia/15-npcs.md). Made when an event's role needs someone new,
+ * or the first time a fixed NPC ({@link #key}) appears. Facts about the player come only from event outcomes
+ * (13-events-and-narrator.md, NPC facts).
+ */
+public class Npc {
+
+    public int id;
+    /** A fixed NPC's key ({@code hunter_bai}), or null for a generated one. */
+    public String key;
+    public String name;
+    public String gender;
+    /** mortal, cultivator, monk, merchant, demonic, disciple. */
+    public String kind;
+    public String region;
+    /** The life they were met in: facts are about that life's character. */
+    public int life;
+    public int metDay;
+    public Set<String> facts = new LinkedHashSet<>();
+
+    public Npc() {
+    }
+}

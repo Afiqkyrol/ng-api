@@ -7,8 +7,10 @@ import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The current life's character, stored whole as one JSON column (docs/games/xianxia/16-save-and-data.md). Stats aren't
@@ -50,6 +52,26 @@ public class CharacterSheet {
     public int karma;
     /** The world day this life was born on. It starts at age 16 (07-death-and-reincarnation.md). */
     public int bornDay;
+
+    // ---- Events (13-events-and-narrator.md) ----
+
+    /** This life's flags; world flags live in the world's state. */
+    public Set<String> flags = new LinkedHashSet<>();
+    /** Counters events raise ("bandits beaten"). */
+    public Map<String, Integer> counters = new LinkedHashMap<>();
+    /** Standing per faction, −100 to +100 (11-sects-and-factions.md). */
+    public Map<String, Integer> standing = new LinkedHashMap<>();
+    /** The day each event was last seen in this life. */
+    public Map<String, Integer> eventSeen = new LinkedHashMap<>();
+    /** Events coming back later: the event id and the first day it can come. */
+    public List<FollowUp> followUps = new ArrayList<>();
+
+    /** @param roles the NPCs of the event it follows, by role, carried over */
+    public record FollowUp(String event, int day, Map<String, Integer> roles) {
+        public FollowUp {
+            roles = roles == null ? Map.of() : Map.copyOf(roles);
+        }
+    }
 
     public CharacterSheet() {
     }

@@ -27,11 +27,12 @@ public final class XianxiaDtos {
 
     /**
      * One action. {@code type}: MEDITATE (root, until, cycles), BREAKTHROUGH (root), REST (days), SET_FOCUS (focus),
-     * SPEND_BRANCH_POINTS (branch, points), EXPLORE (days), TRAVEL (to), FIGHT (move), AUTO_FIGHT. {@code root} is QI or
+     * SPEND_BRANCH_POINTS (branch, points), EXPLORE (days), TRAVEL (to), FIGHT (move), AUTO_FIGHT, CHOOSE (choice). {@code root} is QI or
      * BODY; {@code until} is CYCLES, LAYER or BREAKTHROUGH.
      */
     public record ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
-                                Map<Stat, Integer> focus, String branch, Integer points, String to, Move move) {
+                                Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
+                                String choice) {
     }
 
     // ---- Responses ----
@@ -44,7 +45,19 @@ public final class XianxiaDtos {
      */
     public record WorldView(Long id, String name, int day, String date, String status, int lifeNumber,
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
-                            RegionView region, FightView fight) {
+                            RegionView region, FightView fight, EventView event) {
+    }
+
+    /** An event waiting for a choice (18-ui-screens.md, Event). */
+    public record EventView(String id, String text, List<ChoiceView> choices) {
+    }
+
+    /** @param check the stat checked ("Divine Sense"), or null; @param chance its chance in %, or null */
+    public record ChoiceView(String id, String label, String check, Integer chance) {
+    }
+
+    /** A named NPC you've met, and what they hold about you (15-npcs.md, The NPC card). */
+    public record NpcView(int id, String name, String kind, String region, int life, int metDay, List<String> facts) {
     }
 
     /** Where the character is, and the roads out (12-world-map.md). */

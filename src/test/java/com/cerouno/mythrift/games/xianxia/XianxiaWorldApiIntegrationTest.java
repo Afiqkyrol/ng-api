@@ -3,6 +3,7 @@ package com.cerouno.mythrift.games.xianxia;
 import com.cerouno.mythrift.core.constant.AppConstants;
 import com.cerouno.mythrift.core.security.JwtSecurity;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +59,13 @@ class XianxiaWorldApiIntegrationTest {
         jdbc.execute("DROP DATABASE IF EXISTS xianxia_it");
     }
 
+    /** Each test starts with no worlds, so the limit of 3 per user never gets in the way. */
+    @BeforeEach
+    void clearWorlds() throws Exception {
+        JsonNode list = data(mvc.perform(get("/xianxia/worlds/list")).andExpect(status().isOk()));
+        for (JsonNode w : list) postJson("/xianxia/worlds/delete", "{\"body\":{\"worldId\":" + w.get("id").asLong() + "}}").andExpect(status().isOk());
+    }
+
     ResultActions postJson(String path, String body) throws Exception {
         return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
     }
@@ -82,6 +90,7 @@ class XianxiaWorldApiIntegrationTest {
         long worldId = newWorld("Test World");
         JsonNode started = data(postJson("/xianxia/worlds/startLife",
                 "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Su Qing\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
         assertEquals("ALIVE", started.get("status").asString());
         JsonNode character = started.get("character");
         assertEquals("Su Qing", character.get("name").asString());
@@ -154,11 +163,64 @@ class XianxiaWorldApiIntegrationTest {
         assertTrue(world(worldId).get("fight").isNull(), "the fight is over");
     }
 
+    /** Answers any open event with its first choice and plays any fight, until nothing is open. Returns how many events. */
+    int settle(long worldId) throws Exception {
+        int events = 0;
+        for (int i = 0; i < 20; i++) {
+            JsonNode now = world(worldId);
+            if (!now.get("fight").isNull()) {
+                playFight(worldId, now.get("fight"));
+            } else if (!now.get("event").isNull()) {
+                events++;
+                String choice = now.get("event").get("choices").get(0).get("id").asString();
+                act(worldId, "\"type\":\"CHOOSE\",\"choice\":\"" + choice + "\"");
+            } else {
+                return events;
+            }
+        }
+        fail("still something open after 20 rounds");
+        return events;
+    }
+
+    @Test
+    void exploringOpensEventsWhoseChoicesAndNpcsCarryThrough() throws Exception {
+        long worldId = newWorld("Events");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Yun\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"BREAKTHROUGH\"");
+        JsonNode event = null;
+        for (int i = 0; i < 30 && event == null; i++) {
+            act(worldId, "\"type\":\"EXPLORE\",\"days\":5");
+            JsonNode now = world(worldId);
+            if (!now.get("event").isNull()) event = now.get("event");
+            else if (!now.get("fight").isNull()) playFight(worldId, now.get("fight"));
+        }
+        assertNotNull(event, "Riverbend has events");
+        assertFalse(event.get("text").asString().contains("{"));
+        assertTrue(event.get("choices").size() >= 1);
+        // While an event waits, nothing else can be done.
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"EXPLORE\"}}".formatted(worldId)).andExpect(status().isBadRequest());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"CHOOSE\",\"choice\":\"nope\"}}".formatted(worldId)).andExpect(status().isBadRequest());
+        settle(worldId);
+        for (int i = 0; i < 10; i++) {
+            act(worldId, "\"type\":\"EXPLORE\",\"days\":5");
+            settle(worldId);
+        }
+        JsonNode scenes = data(mvc.perform(get("/xianxia/worlds/scenes").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        boolean chose = false;
+        for (JsonNode s : scenes) chose |= s.get("kind").asString().equals("CHOICE");
+        assertTrue(chose);
+        JsonNode people = data(mvc.perform(get("/xianxia/worlds/people").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        assertTrue(people.isArray());
+    }
+
     @Test
     void exploringBringsFightsThatPlayThroughTheApiAndRoadsLeadOn() throws Exception {
         long worldId = newWorld("Explorer");
         data(postJson("/xianxia/worlds/startLife",
                 "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Lin\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
         // Some cultivation first, so the fights are fair.
         act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"BREAKTHROUGH\"");
 
@@ -174,7 +236,10 @@ class XianxiaWorldApiIntegrationTest {
             act(worldId, "\"type\":\"EXPLORE\",\"days\":10");
             JsonNode now = world(worldId);
             JsonNode fight = now.get("fight");
-            if (fight.isNull()) continue;
+            if (fight.isNull()) {
+                settle(worldId);
+                continue;
+            }
             fights++;
             assertTrue(fight.get("fighters").size() >= 2);
             assertEquals("PLAYER", fight.get("fighters").get(0).get("side").asString());
@@ -183,6 +248,7 @@ class XianxiaWorldApiIntegrationTest {
             postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"REST\",\"days\":1}}".formatted(worldId))
                     .andExpect(status().isBadRequest());
             playFight(worldId, fight);
+            settle(worldId);
         }
         assertTrue(fights >= 1, "exploring found a fight");
         JsonNode scenes = data(mvc.perform(get("/xianxia/worlds/scenes").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
@@ -192,7 +258,7 @@ class XianxiaWorldApiIntegrationTest {
 
         // The road to the Old Iron Mine: 2 days, maybe a fight on the way.
         JsonNode road = act(worldId, "\"type\":\"TRAVEL\",\"to\":\"old_iron_mine\"");
-        if (!road.get("world").get("fight").isNull()) playFight(worldId, road.get("world").get("fight"));
+        settle(worldId);
         assertEquals("old_iron_mine", world(worldId).get("region").get("id").asString());
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"TRAVEL\",\"to\":\"heavens_rift\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
@@ -207,10 +273,11 @@ class XianxiaWorldApiIntegrationTest {
                 .andExpect(status().isBadRequest());
         data(postJson("/xianxia/worlds/startLife",
                 "{\"body\":{\"worldId\":%d,\"optionKey\":\"hard_road\",\"name\":\"Han\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
         // A Body start: Qi Refining is at 0, so a breakthrough isn't ready; spending on a branch needs its manual.
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BREAKTHROUGH\",\"root\":\"BODY\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
-        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SPEND_BRANCH_POINTS\",\"branch\":\"fist\",\"points\":1}}".formatted(worldId))
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SPEND_BRANCH_POINTS\",\"branch\":\"sword\",\"points\":1}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"FLY\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());

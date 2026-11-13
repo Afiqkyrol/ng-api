@@ -76,6 +76,13 @@ Every life, first or not, opens with its origin's scene. In a first life it's st
 | **Scholar's child** | Your father's library is being sold to pay his debts. One book glows when you touch it | **Hide it** (a codex manual hint) / **Tell the buyer** (stones, K+1) |
 | **Fisher** | A body floats into your net: a cultivator, still holding a sword | **Take the sword** / **Bury him** / **Report it** (each a different small hook) |
 
+### As built (milestone 5)
+
+- Every origin's opening is an event (`events/openings.json`) that opens when the life starts. In a first life with one of the 3 designed starts, the start's flag (`first_steps.<key>`) lets the opening lead into step 3, the first manual (`events/first_steps.json`), which sets the stat focus from the branch and queues step 4, then step 5. A lost or fled tutorial fight comes back a few days later.
+- **The hunter** is offered **Fist Arts** or **Iron Body** until Archery and Spear are in the battle engine (their branch files exist; their skills don't).
+- Steps 2 (meditating) and 6 (a tier 1 event) happen through normal play; steps 7–8 (town, Paths ahead) come with shops and the UI's hints.
+- **Why it matters for balance:** a character without a branch loses most normal fights from about Lv 8 on (a bare Lv 10 Body Refiner wins about a quarter). With its first branch it wins nearly all of them.
+
 ## Hints
 
 - **Hint chips:** a short line beside the thing it explains, shown the first time it matters (the first AP bar, the first fork, the first breakthrough screen). One at a time; tap to dismiss.

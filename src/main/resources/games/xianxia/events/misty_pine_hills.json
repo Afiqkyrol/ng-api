@@ -1,0 +1,127 @@
+{
+  "_doc": "Misty Pine Hills' events (23-tier1-content.md). Hidden sites are cultivation and a flag until AI discovery exists (21-ai-discovery.md); the pine ghost fights a Demonic Guard renamed until Wandering Ghosts are in the bestiary.",
+  "events": [
+    {
+      "id": "mp.temple_work", "regions": ["misty_pine_hills"], "repeatable": true, "cooldown": 360,
+      "roles": { "monk": { "key": "head_monk", "name": "Head Monk Jingshui", "kind": "monk", "gender": "male" } },
+      "summary": "{monk} offers food and a mat in exchange for thirty days of work around the temple.",
+      "choices": [
+        { "id": "work", "label": "Work", "success": { "text": "Sweeping, hauling water, and meditating between chores.", "days": 30, "cult": 10, "standing": { "stillwater_temple": 2 }, "karma": 1, "facts": { "monk": "met" } } },
+        { "id": "decline", "label": "Decline", "success": {} }
+      ]
+    },
+    {
+      "id": "mp.monkey_thieves", "regions": ["misty_pine_hills"],
+      "summary": "Spirit monkeys drop from the pines and run off with your pack.",
+      "choices": [
+        { "id": "chase", "label": "Chase them",
+          "success": { "fight": { "template": "spirit_monkey", "count": 3,
+            "win": { "text": "Your pack, and two of their fruit for the trouble.", "items": { "monkey_fruit@LOW": 2 } },
+            "lose": { "text": "They chatter at you from the branches, eating your rations." } } } },
+        { "id": "food", "label": "Throw food to distract them", "success": { "text": "They drop the pack for the food." } },
+        { "id": "let", "label": "Let it go", "success": { "text": "Somewhere above you, monkeys are going through your things.", "stones": -0.5 } }
+      ]
+    },
+    {
+      "id": "mp.mist_cave", "regions": ["misty_pine_hills"],
+      "summary": "A cave mouth breathes cold mist. Deeper in, the Qi is thicker.",
+      "choices": [
+        { "id": "enter", "label": "Go in and meditate", "success": { "text": "A thread of a spirit vein runs under the floor. You sit with it until it runs dry.", "days": 10, "cult": 12, "flags": ["mp.mist_cave.used"] } },
+        { "id": "mark", "label": "Mark it for later", "success": { "text": "You cut a sign into the pine by the entrance.", "flags": ["mp.mist_cave.marked"] } }
+      ]
+    },
+    {
+      "id": "mp.lost_travellers", "regions": ["misty_pine_hills"],
+      "roles": { "merchant": { "kind": "merchant" } },
+      "summary": "{merchant} and family are lost in the fog, going in circles around the same three pines.",
+      "choices": [
+        { "id": "guide", "label": "Guide them out", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "You feel the slope of the land through the fog and lead them down.", "karma": 2, "stones": 1, "facts": { "merchant": "owes_you" } },
+          "failure": { "text": "Three days lost with them, then out at last.", "days": 3, "karma": 1, "facts": { "merchant": "met" } } },
+        { "id": "rob", "label": "Rob them", "success": { "stones": 2, "karma": -4, "facts": { "merchant": "grudge" } } },
+        { "id": "ignore", "label": "Ignore them", "success": {} }
+      ]
+    },
+    {
+      "id": "mp.snake_bite", "regions": ["misty_pine_hills"],
+      "roles": { "woodcutter": { "kind": "mortal", "gender": "male" } },
+      "summary": "{woodcutter} lies on the path, his leg swollen black from a snake bite.",
+      "choices": [
+        { "id": "treat", "label": "Treat him", "requires": { "any": [ { "branchMin": { "alchemy": 1 } }, { "items": ["antidote_pill"] } ] },
+          "success": { "text": "The swelling goes down by evening.", "karma": 2, "facts": { "woodcutter": "owes_you" } } },
+        { "id": "carry", "label": "Carry him to the temple", "success": { "text": "The monks take him in.", "days": 2, "karma": 2, "standing": { "stillwater_temple": 1 }, "facts": { "woodcutter": "owes_you" } } },
+        { "id": "walk", "label": "Walk on", "success": { "karma": -2 } }
+      ]
+    },
+    {
+      "id": "mp.monk_debate", "regions": ["misty_pine_hills"],
+      "roles": { "monk": { "kind": "monk", "name": "a young monk", "gender": "male" } },
+      "summary": "{monk} asks you, sincerely, why you cultivate.",
+      "choices": [
+        { "id": "live", "label": "\"To live forever.\"", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "He nods slowly, as if you'd said something sad.", "stats": { "DAO_HEART": 1 }, "flags": ["answer.live_forever"] },
+          "failure": { "text": "The words sound smaller out loud.", "flags": ["answer.live_forever"] } },
+        { "id": "protect", "label": "\"To protect someone.\"", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "\"Then don't forget who,\" he says.", "stats": { "DAO_HEART": 1 }, "flags": ["answer.protect"] },
+          "failure": { "text": "You can't think of anyone's face.", "flags": ["answer.protect"] } },
+        { "id": "defy", "label": "\"To defy the heavens.\"", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "He laughs, delighted. The sky does nothing.", "stats": { "DAO_HEART": 1 }, "flags": ["answer.defy"] },
+          "failure": { "text": "Thunder rolls somewhere far off. Probably nothing.", "flags": ["answer.defy"] } }
+      ]
+    },
+    {
+      "id": "mp.hermits_hut", "regions": ["misty_pine_hills"],
+      "summary": "A hut in a valley the fog never leaves. A broken formation flag lies at the door.",
+      "choices": [
+        { "id": "repair", "label": "Repair the formation", "check": { "stat": "COMPREHENSION", "target": 0.25 },
+          "success": { "text": "The flag hums as it closes the circle. Inside, the hermit left a page of formation notes, and the Qi is calm.", "days": 5, "cult": 8, "flags": ["mp.hermit_hut"] },
+          "failure": { "text": "The flag snaps back at you.", "injury": "light" } },
+        { "id": "repair_skill", "label": "Repair it with your formation craft", "requires": { "branchMin": { "formation": 3 } },
+          "success": { "days": 5, "cult": 8, "flags": ["mp.hermit_hut"] } },
+        { "id": "leave", "label": "Leave", "success": {} }
+      ]
+    },
+    {
+      "id": "mp.pine_ghost", "regions": ["misty_pine_hills"],
+      "summary": "A pale figure stands among the pines at night, repeating a name.",
+      "choices": [
+        { "id": "fight", "label": "Fight it",
+          "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Pine Ghost",
+            "win": { "text": "It comes apart like smoke. Something glitters where it stood.", "items": { "ghost_crystal@LOW": 1 } } } } },
+        { "id": "rites", "label": "Perform the rites for the dead", "requires": { "any": [ { "standingMin": { "stillwater_temple": 10 } }, { "origins": ["monk_apprentice"] } ] },
+          "success": { "text": "The figure bows, and is gone.", "karma": 2, "cult": 5 } },
+        { "id": "ask", "label": "Ask whose name it is", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "A woman's name, and the place she's buried, under the pine split by lightning.", "flags": ["mp.pine_ghost.grave"], "followUp": { "event": "mp.pine_ghost.grave", "minDays": 1, "maxDays": 10 } },
+          "failure": { "text": "It turns its face toward you. You run, and don't remember deciding to.", "injury": "light" } }
+      ]
+    },
+    {
+      "id": "mp.pine_ghost.grave", "followUp": true,
+      "summary": "The pine split by lightning. The earth under it is sunken, and a cracked jade hairpin shows through the needles.",
+      "choices": [
+        { "id": "bury", "label": "Rebury her properly", "success": { "text": "The night is quiet afterwards.", "karma": 3, "cult": 3 } },
+        { "id": "take", "label": "Take the hairpin", "success": { "items": { "jade_hairpin": 1 }, "karma": -1 } }
+      ]
+    },
+    {
+      "id": "mp.vein_squatter", "regions": ["misty_pine_hills"],
+      "roles": { "rogue": { "kind": "cultivator", "gender": "male" } },
+      "summary": "{rogue} sits cross-legged over the weak spirit vein and tells you to find your own.",
+      "choices": [
+        { "id": "share", "label": "Ask to share it", "success": { "text": "He grumbles, then makes room.", "days": 10, "cult": 6, "facts": { "rogue": "met" } } },
+        { "id": "duel", "label": "Duel him for it",
+          "success": { "fight": { "template": "rogue_cultivator", "count": 1,
+            "win": { "text": "The vein is yours for a while, and so is his pouch.", "days": 10, "cult": 10, "stones": 1, "facts": { "rogue": "grudge" } } } } },
+        { "id": "leave", "label": "Leave", "success": {} }
+      ]
+    },
+    {
+      "id": "mp.mist_herb_field", "regions": ["misty_pine_hills"], "conditions": { "notFlags": ["world:mp.herb_field_gone"] },
+      "summary": "A slope of mist herbs that only show themselves in the dawn fog.",
+      "choices": [
+        { "id": "dawn", "label": "Gather at dawn, only the ripe ones", "success": { "items": { "mist_herb@MID": 4 } } },
+        { "id": "all", "label": "Gather everything", "success": { "text": "The slope is bare when the fog lifts.", "items": { "mist_herb@MID": 8 }, "flags": ["world:mp.herb_field_gone"] } }
+      ]
+    }
+  ]
+}

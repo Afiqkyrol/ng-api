@@ -108,16 +108,25 @@ public final class Encounters {
     public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
                                  Bestiary bestiary, Content content, Rng rng, long seed, int day) {
         Bestiary.Template t = bestiary.template(entry.template());
-        int player = playerLevel(sheet);
         int min = t.group().get(0);
         int max = t.group().get(1);
         int size = entry.elite() ? max : min + rng.nextInt(max - min + 1);
-        String name = entry.name() != null ? entry.name() : t.name();
+        // A player below the template's range meets fewer of them, so the group stays about one peer's worth.
+        while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size) < t.minLevel()) size--;
+        return openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), content, rng, seed, day);
+    }
+
+    /** Opens a fight with a set group: {@code size} of a template, sized to the player like any group (an event's fight). */
+    public static OpenFight openGroup(CharacterSheet sheet, String regionId, Bestiary.Template t, int size, String nameOverride,
+                                      boolean elite, Content content, Rng rng, long seed, int day) {
+        int player = playerLevel(sheet);
+        String name = nameOverride != null ? nameOverride : t.name();
+        RegionCatalog.FightEntry entry = new RegionCatalog.FightEntry(t.id(), 1, elite, name);
 
         OpenFight fight = new OpenFight();
         fight.seed = seed;
         fight.elite = entry.elite();
-        fight.region = region.id();
+        fight.region = regionId;
         fight.startedDay = day;
         for (int i = 0; i < size; i++) {
             int level;
@@ -126,7 +135,8 @@ public final class Encounters {
                 level = player + (alpha ? 2 : rng.nextInt(2));
                 level = clamp(level, t.minLevel(), t.maxLevel() + 4);
             } else {
-                level = clamp(player - groupOffset(size) - rng.nextInt(3), t.minLevel(), t.maxLevel());
+                // Below the template's range when the player is: the budget matters more than the bestiary's numbers.
+                level = clamp(player - groupOffset(size) - rng.nextInt(3), 1, t.maxLevel());
             }
             String label = size == 1 ? name : name + " " + (char) ('A' + i);
             if (alpha) label = "Alpha " + label;
@@ -229,6 +239,7 @@ public final class Encounters {
         Battle battle = new Battle(content, new Battle.Options(fight.seed, MAX_ROUNDS, null, false, true));
         UnaryOperator<Stats> adjust = statAdjust(fight.bonusStats, fight.statFactor);
         Fighter player = Fighter.of(ProfileCalculator.compute(fight.player, content, adjust), fight.player.name(), Fighter.Side.PLAYER);
+        if (fight.hurt > 0) player.loseHpShare(fight.hurt);
         battle.add(player, new ReplayController(fight.moves, ReactionPlan.DEFAULT, new ScoringAi()));
         for (OpenFight.Enemy enemy : fight.enemies) {
             battle.add(Fighters.create(content, enemy.build(), Fighter.Side.ENEMY), new ScoringAi());

@@ -29,6 +29,9 @@ public interface XianxiaWorldService {
     /** Takes one action in the current life. */
     ActionResult act(Long userId, ActionRequest request);
 
+    /** The named NPCs this world's lives have met, newest first. */
+    List<com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.NpcView> people(Long userId, Long worldId);
+
     /** The regions and roads of the map (12-world-map.md). The same for every world for now. */
     MapView map();
 

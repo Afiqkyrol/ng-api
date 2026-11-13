@@ -1,0 +1,6 @@
+{
+  "_doc": "Name syllables for generated NPCs (docs/games/xianxia/15-npcs.md, 20-setting-and-tone.md name rules): a family name and a one- or two-syllable given name.",
+  "family": ["Lin", "Su", "Wang", "Li", "Zhang", "Chen", "Zhao", "Liu", "Yang", "Huang", "Zhou", "Wu", "Xu", "Sun", "Ma", "Hu", "Guo", "He", "Gao", "Luo", "Zheng", "Liang", "Xie", "Song", "Tang", "Han", "Feng", "Deng", "Cao", "Peng", "Zeng", "Xiao", "Tian", "Dong", "Pan", "Yuan", "Cai", "Jiang", "Yu", "Du", "Ye", "Cheng", "Wei", "Lu", "Ding", "Ren", "Shen", "Yao", "Qin", "Bai", "Mo", "Fang", "Shi", "Qiu", "Meng"],
+  "male": ["Feng", "Hao", "Jun", "Lei", "Ming", "Tao", "Wei", "Yong", "Bo", "Cheng", "Gang", "Hui", "Jian", "Kai", "Long", "Peng", "Qiang", "Rui", "Shan", "Tian", "Xiang", "Yi", "Zhi", "An", "Heng", "Liang", "Sheng", "Yuan", "Zhen", "Wu"],
+  "female": ["Yue", "Lan", "Mei", "Xue", "Ling", "Qing", "Hua", "Yan", "Jing", "Li", "Na", "Ning", "Ping", "Rou", "Shu", "Ting", "Wan", "Xia", "Yin", "Zhu", "Fei", "Hong", "Jiao", "Lian", "Min", "Qian", "Rong", "Xin", "Ying", "Zhen"]
+}

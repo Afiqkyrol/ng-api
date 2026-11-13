@@ -1,0 +1,156 @@
+{
+  "_doc": "Riverbend Town's events (23-tier1-content.md). The guild commission is simplified to one choice until delivery quests exist.",
+  "events": [
+    {
+      "id": "rb.drowning_child", "regions": ["riverbend_town"], "conditions": { "maxRealm": 2 },
+      "roles": { "mother": { "kind": "mortal", "gender": "female" } },
+      "summary": "A child has fallen into the river by the docks. {mother} screams for help; the current is strong.",
+      "choices": [
+        { "id": "dive", "label": "Dive in after the child", "check": { "stat": "PHYSIQUE", "target": 0.20 },
+          "success": { "text": "You come up with the child coughing in your arms.", "karma": 3, "standing": { "green_reed_sect": 2 }, "facts": { "mother": "owes_you" } },
+          "failure": { "text": "The current slams you into a piling. A boatman fishes you both out.", "injury": "light", "karma": 1 } },
+        { "id": "qi", "label": "Pull the child out with Qi", "requires": { "rootMin": { "qi": 3 } },
+          "success": { "text": "The water parts around a thread of your Qi, and the child rises out of it.", "karma": 3, "facts": { "mother": "owes_you" } } },
+        { "id": "walk", "label": "Walk on", "success": { "karma": -1 } }
+      ]
+    },
+    {
+      "id": "rb.green_reed_trial", "regions": ["riverbend_town"], "repeatable": true, "cooldown": 360,
+      "conditions": { "sect": "none" },
+      "roles": { "examiner": { "kind": "disciple", "name": "the examining disciple" } },
+      "summary": "The Green Reed Sect opens its gate for its yearly trial. Anyone may try. {examiner} looks bored already.",
+      "choices": [
+        { "id": "body", "label": "Test your body", "check": { "stat": "PHYSIQUE", "target": 0.25 },
+          "success": { "text": "The weight stone lifts. The examiner stops looking bored.", "joinSect": "green_reed_sect", "standing": { "green_reed_sect": 10 }, "flags": ["sect.outer"] },
+          "failure": { "text": "You fail, but the sect needs hands. They offer you a servant's place.", "next": "rb.green_reed_servant" } },
+        { "id": "mind", "label": "Test your mind", "check": { "stat": "COMPREHENSION", "target": 0.20 },
+          "success": { "text": "You read the formation on the gate before the incense burns down.", "joinSect": "green_reed_sect", "standing": { "green_reed_sect": 10 }, "flags": ["sect.outer"] },
+          "failure": { "text": "You fail, but the sect needs hands. They offer you a servant's place.", "next": "rb.green_reed_servant" } },
+        { "id": "skip", "label": "Don't try", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.green_reed_servant", "followUp": true,
+      "summary": "A servant disciple of the Green Reed Sect: chores, half the sect's benefits, but you'd be inside the gate.",
+      "choices": [
+        { "id": "accept", "label": "Take it", "success": { "text": "You are given a broom and a straw mat.", "joinSect": "green_reed_sect", "standing": { "green_reed_sect": 3 }, "flags": ["sect.servant"] } },
+        { "id": "refuse", "label": "Walk away", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.guild_commission", "regions": ["riverbend_town"], "repeatable": true, "cooldown": 30,
+      "roles": { "clerk": { "kind": "merchant", "name": "the guild clerk" } },
+      "summary": "{clerk} pins up a delivery: a sealed box of herbs for Stillwater Temple, three days into the hills.",
+      "choices": [
+        { "id": "deliver", "label": "Take it and deliver it", "success": { "text": "The monks sign for the box without a word.", "days": 6, "stones": 2, "standing": { "myriad_treasure_guild": 1 } } },
+        { "id": "peek", "label": "Take it, and open the box on the way", "check": { "stat": "DIVINE_SENSE", "target": 0.15 },
+          "success": { "text": "One pill fewer, and the seal looks untouched.", "days": 6, "stones": 2, "items": { "qi_gathering_pill@LOW": 1 } },
+          "failure": { "text": "The temple notices the broken seal. So does the guild.", "days": 6, "standing": { "myriad_treasure_guild": -3 } } },
+        { "id": "decline", "label": "Decline", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.pickpocket", "regions": ["riverbend_town"],
+      "roles": { "girl": { "kind": "mortal", "gender": "female" } },
+      "summary": "A girl of ten bumps into you in the market. Your pouch is lighter.",
+      "choices": [
+        { "id": "chase", "label": "Chase her", "check": { "stat": "AGILITY", "target": 0.20 },
+          "success": { "text": "You catch her by the collar two alleys on. She hands it back, glaring.", "facts": { "girl": "met" } },
+          "failure": { "text": "She's gone into the crowd like a fish into water.", "stones": -0.5 } },
+        { "id": "let", "label": "Let her keep it", "success": { "text": "Later {girl} finds you and whispers what she's heard in the market.", "stones": -0.5, "karma": 1, "facts": { "girl": "owes_you" }, "flags": ["rb.informant"] } },
+        { "id": "beat", "label": "Catch her and beat her", "success": { "text": "You get your stones back. People stare.", "karma": -2, "facts": { "girl": "grudge" } } }
+      ]
+    },
+    {
+      "id": "rb.rigged_dice", "regions": ["riverbend_town"],
+      "roles": { "owner": { "kind": "mortal", "name": "the dice-house owner", "gender": "male" } },
+      "summary": "A dice house by the docks. The house wins too often.",
+      "choices": [
+        { "id": "honest", "label": "Play honestly", "success": { "text": "The house wins.", "stones": -1 } },
+        { "id": "watch", "label": "Watch the dice with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.25 },
+          "success": { "text": "Weighted, every one. You bet against the weights.", "stones": 3, "facts": { "owner": "grudge" }, "next": "rb.rigged_dice.expose" },
+          "failure": { "text": "Whatever the trick is, you can't see it.", "stones": -1 } },
+        { "id": "leave", "label": "Leave", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.rigged_dice.expose", "followUp": true,
+      "roles": { "owner": { "kind": "mortal", "name": "the dice-house owner", "gender": "male" } },
+      "summary": "{owner} watches you pocket your winnings. The other players don't know why you keep winning.",
+      "choices": [
+        { "id": "expose", "label": "Expose the rig loudly",
+          "success": { "text": "The room turns on the owner. His thugs turn on you.", "karma": 1,
+            "fight": { "template": "petty_bandit", "count": 3, "name": "Dice-House Thug" } } },
+        { "id": "quiet", "label": "Say nothing and go", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.dock_crabs", "regions": ["riverbend_town"], "repeatable": true, "cooldown": 30,
+      "roles": { "master": { "key": "dock_master", "name": "Dock Master Yu", "kind": "mortal", "gender": "male" } },
+      "summary": "{master} offers pay to clear the river crabs nesting under the piers.",
+      "choices": [
+        { "id": "accept", "label": "Accept",
+          "success": { "fight": { "template": "river_crab", "count": 2,
+            "win": { "text": "{master} pays, and throws in a fish.", "stones": 1, "facts": { "master": "met" } } } } },
+        { "id": "decline", "label": "Decline", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.reed_bullies", "regions": ["riverbend_town"],
+      "roles": { "potter": { "kind": "mortal" } },
+      "summary": "Two Green Reed outer disciples are smashing {potter}'s stall because the potter looked at them wrong.",
+      "choices": [
+        { "id": "stop", "label": "Stop them",
+          "success": { "fight": { "template": "rogue_cultivator", "count": 2, "name": "Green Reed Disciple",
+            "win": { "text": "They limp off toward the sect gate, promising trouble.", "standing": { "green_reed_sect": -2 }, "facts": { "potter": "owes_you" } } } } },
+        { "id": "report", "label": "Report them to the sect", "requires": { "sect": "green_reed_sect" }, "check": { "stat": "DAO_HEART", "target": 0.15 },
+          "success": { "text": "An elder hears you out. The two are made to sweep the courtyard for a month.", "standing": { "green_reed_sect": 1 }, "facts": { "potter": "owes_you" } },
+          "failure": { "text": "The elder waves you away. The two disciples heard about it.", "standing": { "green_reed_sect": -1 } } },
+        { "id": "look_away", "label": "Look away", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.mine_rumour", "regions": ["riverbend_town"], "weight": 12,
+      "conditions": { "notFlags": ["mine.rumour"] },
+      "roles": { "miner": { "kind": "mortal", "gender": "male" } },
+      "summary": "At the inn, {miner}, very drunk, swears the Old Iron Mine has red men in it now, and miners who go in don't come out.",
+      "choices": [
+        { "id": "drink", "label": "Buy him another drink", "success": { "text": "He tells you more than he means to: a hidden camp, and red ore that hums.", "stones": -0.1, "flags": ["mine.rumour"], "facts": { "miner": "met" } } },
+        { "id": "ignore", "label": "Ignore him", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.old_fisherman", "regions": ["riverbend_town"], "weight": 3,
+      "roles": { "old": { "key": "old_fisherman", "name": "the old fisherman", "kind": "cultivator", "gender": "male" } },
+      "summary": "An old man fishing off the pier offers you tea. You can't read his cultivation at all.",
+      "choices": [
+        { "id": "sit", "label": "Sit with him", "check": { "stat": "COMPREHENSION", "target": 0.30 },
+          "success": { "text": "He asks a riddle about a river that flows uphill. You answer, and he laughs for a long time.", "cult": 20, "flags": ["world:rb.fisherman.liked"], "facts": { "old": "friend" } },
+          "failure": { "text": "He laughs at your answer, finishes his tea, and is gone.", "facts": { "old": "met" } } },
+        { "id": "leave", "label": "Leave politely", "success": {} },
+        { "id": "rude", "label": "Tell him to mind his line", "success": { "text": "He looks at you once. Your knees hit the boards.", "injury": "light", "karma": -1, "facts": { "old": "met" } } }
+      ]
+    },
+    {
+      "id": "rb.fake_pills", "regions": ["riverbend_town"],
+      "roles": { "seller": { "kind": "merchant", "gender": "male" } },
+      "summary": "A stall sells Foundation Pills at a tenth of the price. {seller} smiles a lot.",
+      "choices": [
+        { "id": "buy", "label": "Buy one", "requires": { "stones": 2 }, "success": { "text": "It dissolves on your tongue. It tastes of honey.", "stones": -2 } },
+        { "id": "check", "label": "Check it with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "Chalk and honey.", "next": "rb.fake_pills.expose" },
+          "failure": { "text": "It looks like a pill. That's all you can tell." } },
+        { "id": "leave", "label": "Walk on", "success": {} }
+      ]
+    },
+    {
+      "id": "rb.fake_pills.expose", "followUp": true,
+      "roles": { "seller": { "kind": "merchant", "gender": "male" } },
+      "summary": "The pills are chalk and honey. {seller} sees that you know.",
+      "choices": [
+        { "id": "expose", "label": "Tell the guild", "success": { "text": "The guild's men take the stall apart.", "standing": { "myriad_treasure_guild": 2 }, "facts": { "seller": "grudge" } } },
+        { "id": "quiet", "label": "Say nothing", "success": {} }
+      ]
+    }
+  ]
+}

@@ -456,6 +456,11 @@ public final class Fighter {
         return out;
     }
 
+    /** Starts the fight hurt: loses this share of max HP, keeping at least 1 (an ambush in the night). */
+    public void loseHpShare(double share) {
+        hp = Math.max(1, hp - (int) Math.round(maxHp * share));
+    }
+
     public boolean fled() {
         return fled;
     }

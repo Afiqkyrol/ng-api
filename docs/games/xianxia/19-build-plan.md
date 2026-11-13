@@ -13,7 +13,8 @@ The order to build the game in, from the battle engine that exists to a full fir
 | **Milestone 2: a life that cultivates.** Worlds and lives (`V35__xx_worlds.sql`), starting options, meditation in cycles, major breakthroughs (to realm 3), injuries, branch points, stat focus, old age; the API (`api.md`) | `games/xianxia/world/life/`, `service/`, `controller/` |
 | **Milestone 1, part: the replay controller.** Fights stop for the player's moves and resume by replay | `battle/engine/` (`Move`, `ReplayController`, `Battle.play()`) |
 | **Milestone 4: map, exploring, fights.** The 7 tier 1–2 regions and roads, the tier 1–2 roster, exploring, travel, fights through the API, defeat and loot | `world/explore/`, `regions.json`, `bestiary.json` |
-| **UI (ng-ui `/xianxia`):** Worlds, Starting options, Main, Character, Map, Fight | ng-ui |
+| **Milestone 5, most of it: events and NPCs.** The event engine, the tier 1 events, origin openings, First Steps, named NPCs with facts | `world/event/`, `events/`, `names.json` |
+| **UI (ng-ui `/xianxia`):** Worlds, Starting options, Main, Character, Map, Fight, Event, People | ng-ui |
 | In the battle engine and simulation: Water and Wood (Wet, Slow, Entangled; Shock, Quench, Wildfire) | `skills.json`, `rewards.json`, `sim/builds.json` |
 | Branch files not yet in the battle engine: 6 elements (Metal, Earth, Ice, Wind, Light, Dark), 8 Body branches (Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff) and 7 Qi branches (Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound). New mechanics: statuses Chill, Frozen, Blind, Corrosion, Poison, Fear, Charm, Confusion, Sleep; reaction Shatter; stealth, clones, forms, Cover, talisman uses, allied zones (arrays), songs, puppets and beasts | `branches/` |
 
@@ -34,9 +35,11 @@ The order to build the game in, from the battle engine that exists to a full fir
 
 **First playable:** milestones 1, 2, 4 and 5 in tier 1: a character who cultivates, explores the south, fights and meets events, in plain text.
 
-**UI along the way:** the UI is built in ng-ui at `/xianxia` (`18-ui-screens.md`), a screen at a time as each milestone's API lands, rather than all at milestone 10: Worlds, Starting options, Main and Character after milestone 2; Map and Fight with milestone 4; Event with milestone 5. Plain and functional first; the look comes later. **Done:** Worlds, Starting options, Main and Character, then Map and Fight (ng-ui `/xianxia`).
+**UI along the way:** the UI is built in ng-ui at `/xianxia` (`18-ui-screens.md`), a screen at a time as each milestone's API lands, rather than all at milestone 10: Worlds, Starting options, Main and Character after milestone 2; Map and Fight with milestone 4; Event with milestone 5. Plain and functional first; the look comes later. **Done:** Worlds, Starting options, Main and Character, then Map and Fight, then Event and People (ng-ui `/xianxia`).
 
 **Milestone 4 done:** `regions.json` (the 7 tier 1–2 regions and their roads) and `bestiary.json` (`22-bestiary.md`, As built); exploring and travel with encounter rolls; fights through the API by replay; defeat with injuries and lost stones; wins with cultivation and loot (`api.md`). Discoveries, meetings and story events are quiet days until milestone 5; bosses wait for boss scripts.
+
+**Milestone 5 progress:** the event engine (`world/event/`), 69 events (45 that exploring finds in tier 1, and 24 openings, chain steps and follow-ups) with the Red Ore chain (`23-tier1-content.md`, As built), origin openings and First Steps steps 1–5 (`28-first-hour.md`, As built), and named NPCs who keep facts about you (`15-npcs.md`, As built). Still to do: NPC generation beyond names, monthly ticks and rivals.
 
 **Milestone 1 progress:** the replay controller is done (`16-save-and-data.md`, Fights by replay). Balance backlog items 1–3 and companions in the simulation are still to do.
 

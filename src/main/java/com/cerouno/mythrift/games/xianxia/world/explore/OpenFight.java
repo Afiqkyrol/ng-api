@@ -34,6 +34,13 @@ public class OpenFight {
     /** When the fight broke out on a road: where the road leads and the days of it left. */
     public String travelTo;
     public int travelDaysLeft;
+    /** When an event started the fight: the event, the choice and whether its check passed, and its NPCs by role. */
+    public String eventId;
+    public String choiceId;
+    public boolean eventSuccess;
+    public Map<String, Integer> eventRoles = new java.util.LinkedHashMap<>();
+    /** The share of HP the player starts the fight without (ambushed in the night). */
+    public double hurt;
 
     public OpenFight() {
     }

@@ -148,7 +148,7 @@ public final class PlainText {
             case PLAYER_FLED -> text.append("You get away. Nothing gained, nothing lost but breath.");
             case DRAW -> text.append("After ").append(rounds).append(" rounds both sides draw back, too tired to finish it.");
             case ENEMY_WIN -> {
-                text.append("You go down. When you come to, they're gone, and so is some of your purse.");
+                text.append(a.stones() < 0 ? "You go down. When you come to, they're gone, and so is some of your purse." : "You go down. When you come to, they're gone.");
                 if (a.injury() != null) text.append(" A ").append(a.injury().label()).append(" injury.");
                 if (a.stones() < 0) text.append(" ").append(-a.stones()).append(" stones lost.");
             }

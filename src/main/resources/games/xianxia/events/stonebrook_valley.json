@@ -1,0 +1,163 @@
+{
+  "_doc": "Stonebrook Valley's events (23-tier1-content.md). cult is in cycles of meditation; stones are × D(level).",
+  "events": [
+    {
+      "id": "sb.wolves_at_the_pen", "regions": ["stonebrook_valley"], "weight": 12,
+      "roles": { "farmer": { "kind": "mortal" } },
+      "summary": "At night, wolves circle a farmer's sheep pen. {farmer} stands at the gate with a pitchfork, shaking.",
+      "choices": [
+        { "id": "fight", "label": "Drive the wolves off",
+          "success": { "fight": { "template": "grey_wolf", "count": 3,
+            "win": { "text": "{farmer} presses a meal and a dry bed on you.", "karma": 2, "facts": { "farmer": "owes_you" } },
+            "lose": { "text": "The wolves take two sheep while you lie in the mud." } } } },
+        { "id": "qi", "label": "Scare them off with a flare of Qi", "requires": { "rootMin": { "qi": 3 } },
+          "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "Your Qi rolls over the field like cold water. The wolves bolt.", "karma": 2, "facts": { "farmer": "owes_you" } },
+          "failure": { "text": "The wolves flinch, then come anyway.", "fight": { "template": "grey_wolf", "count": 3,
+            "win": { "karma": 2, "facts": { "farmer": "owes_you" } } } } },
+        { "id": "walk", "label": "Walk on", "success": { "text": "Behind you the sheep start screaming.", "karma": -1 } }
+      ]
+    },
+    {
+      "id": "sb.hunters_test", "regions": ["stonebrook_valley"],
+      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male" } },
+      "summary": "{bai} looks you over from the lodge porch. \"Bring me a boar tusk you took yourself, and I'll show you the old trails.\"",
+      "choices": [
+        { "id": "tusk", "label": "Hand him a boar tusk", "requires": { "items": ["boar_tusk"] },
+          "success": { "text": "{bai} turns the tusk over, grunts, and draws you a map of Wolf Ridge on a scrap of hide.",
+            "items": { "boar_tusk": -1, "hunters_map": 1 }, "flags": ["sb.bai_map"], "facts": { "bai": "friend" } } },
+        { "id": "accept", "label": "Say you'll come back with one",
+          "success": { "text": "\"Boars root along the river at dusk,\" {bai} says.", "flags": ["sb.bai_test"], "facts": { "bai": "met" },
+            "followUp": { "event": "sb.hunters_test.again", "minDays": 10, "maxDays": 40 } } },
+        { "id": "refuse", "label": "You're not here to hunt", "success": { "facts": { "bai": "met" } } }
+      ]
+    },
+    {
+      "id": "sb.hunters_test.again", "followUp": true,
+      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male" } },
+      "summary": "{bai} waves you over as you pass the lodge. \"Well? Got that tusk?\"",
+      "choices": [
+        { "id": "tusk", "label": "Hand him a boar tusk", "requires": { "items": ["boar_tusk"] },
+          "success": { "text": "{bai} draws you a map of Wolf Ridge on a scrap of hide.", "items": { "boar_tusk": -1, "hunters_map": 1 },
+            "flags": ["sb.bai_map"], "facts": { "bai": "friend" } } },
+        { "id": "not_yet", "label": "Not yet", "success": { "text": "He shrugs. \"Trails aren't going anywhere.\"" } }
+      ]
+    },
+    {
+      "id": "sb.lost_child", "regions": ["stonebrook_valley"],
+      "roles": { "mother": { "kind": "mortal", "gender": "female" } },
+      "summary": "A village boy went up Wolf Ridge for firewood and didn't come back. Dusk is close, and {mother} is already on the path with a lantern.",
+      "choices": [
+        { "id": "senses", "label": "Search with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.25 },
+          "success": { "text": "You find him in a gully with a twisted ankle, and carry him down.", "karma": 3, "facts": { "mother": "owes_you" } },
+          "failure": { "text": "Your senses find wolves first.", "fight": { "template": "grey_wolf", "count": 2,
+            "win": { "text": "The boy was hiding in a tree above them.", "karma": 2, "facts": { "mother": "owes_you" } } } } },
+        { "id": "foot", "label": "Search on foot",
+          "success": { "fight": { "template": "grey_wolf", "count": 3,
+            "win": { "text": "You find the boy afterwards, alive and very quiet.", "karma": 3, "facts": { "mother": "owes_you" } },
+            "lose": { "text": "The villagers find the boy at dawn. They find you too." } } } },
+        { "id": "leave", "label": "It's not your problem", "success": { "karma": -2 } }
+      ]
+    },
+    {
+      "id": "sb.tax_men", "regions": ["stonebrook_valley"],
+      "roles": { "farmer": { "kind": "mortal", "gender": "male" } },
+      "summary": "Two of the Lan Kingdom's tax men are beating {farmer}, who can't pay. They carry swords they barely know how to use.",
+      "choices": [
+        { "id": "stop", "label": "Stop them",
+          "success": { "fight": { "template": "petty_bandit", "count": 2, "name": "Tax Enforcer",
+            "win": { "text": "They run for the road, swearing about the magistrate.", "karma": 2, "flags": ["sb.tax_men.beaten"], "facts": { "farmer": "owes_you" } } } } },
+        { "id": "pay", "label": "Pay his tax", "requires": { "stones": 1 },
+          "success": { "stones": -1, "karma": 2, "facts": { "farmer": "owes_you" } } },
+        { "id": "walk", "label": "Walk on", "success": {} }
+      ]
+    },
+    {
+      "id": "sb.shrine_dream", "regions": ["stonebrook_valley"], "weight": 6,
+      "summary": "You fall asleep at the Old Shrine and dream of a valley of broken swords under a red sky. You wake with your face wet.",
+      "choices": [
+        { "id": "meditate", "label": "Meditate on it", "success": { "text": "The dream fades, but the feeling stays.", "cult": 5, "flags": ["thread.dream_1"] } },
+        { "id": "shake", "label": "Shake it off", "success": { "flags": ["thread.dream_1"] } }
+      ]
+    },
+    {
+      "id": "sb.wounded_cultivator", "regions": ["stonebrook_valley"],
+      "roles": { "rogue": { "kind": "cultivator", "gender": "male" } },
+      "summary": "A rogue cultivator lies in a ditch, a sword wound in his side. His storage pouch is still on his belt.",
+      "choices": [
+        { "id": "heal", "label": "Bind his wound and stay the night", "check": { "stat": "COMPREHENSION", "target": 0.15 },
+          "success": { "text": "By morning {rogue} can stand. \"I won't forget this,\" he says, and means it.", "days": 1, "karma": 3,
+            "facts": { "rogue": "owes_you" }, "followUp": { "event": "sb.wounded_cultivator.repay", "minDays": 30, "maxDays": 90 } },
+          "failure": { "text": "You do what you can. He's gone in the morning without a word.", "days": 1, "karma": 1 } },
+        { "id": "take", "label": "Take the pouch",
+          "success": { "text": "A few stones and a cheap pill. Behind you he groans: he'll live, and he saw your face.", "stones": 1,
+            "items": { "qi_gathering_pill@LOW": 1 }, "karma": -3, "facts": { "rogue": "grudge" } } },
+        { "id": "leave", "label": "Leave him", "success": {} }
+      ]
+    },
+    {
+      "id": "sb.wounded_cultivator.repay", "followUp": true,
+      "summary": "A man you half recognise steps out of the trees: the rogue from the ditch, walking straight now.",
+      "choices": [
+        { "id": "accept", "label": "Hear him out", "success": { "text": "He presses a worn manual page and a pouch into your hands. \"A debt's a debt.\"",
+          "cult": 8, "stones": 2 } }
+      ]
+    },
+    {
+      "id": "sb.bridge_toll", "regions": ["stonebrook_valley"], "repeatable": true, "cooldown": 40,
+      "conditions": { "notFlags": ["world:sb.fort_fallen"] },
+      "summary": "Three bandits block the stone bridge and want a \"toll\".",
+      "choices": [
+        { "id": "pay", "label": "Pay", "requires": { "stones": 0.5 }, "success": { "stones": -0.5 } },
+        { "id": "fight", "label": "Fight",
+          "success": { "fight": { "template": "petty_bandit", "count": 3,
+            "win": { "text": "Their pockets were fuller than the toll.", "stones": 0.5, "count": { "sb.bandits": 1 } } } } },
+        { "id": "talk", "label": "Talk them down", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "Something in your face makes them step aside. One of them even tells you where the fort is.", "flags": ["sb.fort_found"] },
+          "failure": { "text": "They laugh, and draw.", "fight": { "template": "petty_bandit", "count": 3,
+            "win": { "stones": 0.5, "count": { "sb.bandits": 1 } } } } }
+      ]
+    },
+    {
+      "id": "sb.bandit_fort", "regions": ["stonebrook_valley"], "weight": 14,
+      "conditions": { "notFlags": ["world:sb.fort_fallen"], "any": [ { "flags": ["sb.fort_found"] }, { "countMin": { "sb.bandits": 2 } } ] },
+      "roles": { "hu": { "key": "bandit_chief_hu", "name": "Bandit Chief Hu \"Iron Jaw\"", "kind": "cultivator", "gender": "male" } },
+      "summary": "The bandits' fort sits on a hill above the valley, behind a rotting palisade. Somewhere inside, {hu} is laughing.",
+      "choices": [
+        { "id": "attack", "label": "Attack",
+          "success": { "fight": { "template": "bandit_swordsman", "count": 1, "name": "Bandit Chief Hu", "elite": true,
+            "win": { "text": "Iron Jaw goes down for good. The valley will sleep better.", "karma": 3, "stones": 5,
+              "flags": ["world:sb.fort_fallen"], "facts": { "hu": "killed_by_you" } },
+            "lose": { "text": "Hu has you thrown down the hill.", "facts": { "hu": "grudge" } } } } },
+        { "id": "sneak", "label": "Sneak in for the stash", "check": { "stat": "AGILITY", "target": 0.25 },
+          "success": { "text": "You're over the palisade and out again with his strongbox before the dogs wake.", "stones": 5, "facts": { "hu": "grudge" } },
+          "failure": { "text": "A dog wakes. Then everyone does.", "fight": { "template": "bandit_swordsman", "count": 1, "name": "Bandit Chief Hu",
+            "elite": true, "hurt": 0.2,
+            "win": { "karma": 3, "stones": 5, "flags": ["world:sb.fort_fallen"], "facts": { "hu": "killed_by_you" } } } } },
+        { "id": "leave", "label": "Leave it", "success": {} }
+      ]
+    },
+    {
+      "id": "sb.harvest_festival", "regions": ["stonebrook_valley"],
+      "roles": { "elder": { "kind": "mortal", "name": "the village elder" } },
+      "summary": "The village holds its harvest festival. {elder} asks, a little afraid, whether the immortal would bless the fields.",
+      "choices": [
+        { "id": "show", "label": "Show your cultivation", "success": { "text": "The village bows. Word will get around.", "karma": 1, "flags": ["noticed"], "facts": { "elder": "met" } } },
+        { "id": "bless", "label": "Bless the fields quietly", "requires": { "branchMin": { "wood": 1 } },
+          "success": { "text": "Green comes back into the stubble overnight.", "karma": 2, "facts": { "elder": "owes_you" } } },
+        { "id": "traveller", "label": "Say you're just a traveller", "success": {} }
+      ]
+    },
+    {
+      "id": "sb.cliff_herb", "regions": ["stonebrook_valley"],
+      "summary": "A herb glows on a cliff face above the river.",
+      "choices": [
+        { "id": "climb", "label": "Climb", "check": { "stat": "AGILITY", "target": 0.25 },
+          "success": { "items": { "spirit_grass@MID": 1 } },
+          "failure": { "text": "The rock gives way under your hand.", "injury": "light" } },
+        { "id": "qi", "label": "Pluck it with Qi", "requires": { "rootMin": { "qi": 5 } }, "success": { "items": { "spirit_grass@MID": 1 } } },
+        { "id": "leave", "label": "Leave it", "success": {} }
+      ]
+    }
+  ]
+}

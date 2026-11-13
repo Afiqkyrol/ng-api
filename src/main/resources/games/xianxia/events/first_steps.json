@@ -1,0 +1,72 @@
+{
+  "_doc": "First Steps, the first life's guided chain (28-first-hour.md): the first manual (step 3) and the first two fights (steps 4-5). Steps 1, 2 and 6 are the opening, meditation and a normal tier 1 event; steps 7-8 come with shops. Until Archery and Spear are in the battle engine, the hunter is offered Fist Arts or Iron Body.",
+  "events": [
+    {
+      "id": "fs.manual.hard_road", "followUp": true, "conditions": { "flags": ["first_steps.hard_road"] },
+      "roles": { "rogue": { "kind": "cultivator", "gender": "male" } },
+      "summary": "A dying rogue cultivator lies in the ditch by the road, past saving. {rogue} catches your sleeve. \"Bury me, and take these.\" Two worn manuals.",
+      "choices": [
+        { "id": "fist_bury", "label": "Bury him, and keep the Fist Arts manual",
+          "success": { "text": "You dig until dark. Spend branch points on Fist Arts from your character panel.", "karma": 1, "manuals": { "fist": 1 },
+            "focus": { "PHYSIQUE": 3, "AGILITY": 1 }, "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
+        { "id": "iron_bury", "label": "Bury him, and keep the Iron Body manual",
+          "success": { "text": "You dig until dark. Spend branch points on Iron Body from your character panel.", "karma": 1, "manuals": { "iron_body": 1 },
+            "focus": { "PHYSIQUE": 4 }, "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
+        { "id": "fist_take", "label": "Just take the Fist Arts manual",
+          "success": { "text": "Spend branch points on Fist Arts from your character panel.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 3, "AGILITY": 1 },
+            "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
+        { "id": "iron_take", "label": "Just take the Iron Body manual",
+          "success": { "text": "Spend branch points on Iron Body from your character panel.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
+            "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
+      ]
+    },
+    {
+      "id": "fs.manual.sect_way", "followUp": true, "conditions": { "flags": ["first_steps.sect_way"] },
+      "roles": { "mo": { "key": "elder_mo_tie", "name": "Elder Mo Tie", "kind": "cultivator", "gender": "male" } },
+      "summary": "{mo} of the Green Reed Sect drops two manuals on the table in front of the new outer disciples. \"Pick one. Don't waste my time.\"",
+      "choices": [
+        { "id": "wood", "label": "Wood (Qi Refining, uses your Wood root)",
+          "success": { "text": "Spend branch points on Wood from your character panel.", "manuals": { "wood": 1 }, "focus": { "ESSENCE": 3, "DIVINE_SENSE": 1 },
+            "flags": ["seen.fist"], "facts": { "mo": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
+        { "id": "fist", "label": "Fist Arts (Body Refining: it rises once you start Body Refining)",
+          "success": { "text": "A Body branch: it needs Body Refining layers before it can rise.", "manuals": { "fist": 1 }, "flags": ["seen.wood"], "facts": { "mo": "met" },
+            "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
+      ]
+    },
+    {
+      "id": "fs.manual.hunters_eye", "followUp": true, "conditions": { "flags": ["first_steps.hunters_eye"] },
+      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male" } },
+      "summary": "{bai} gives you his old notes on fighting, and a stranger's manual he found on a corpse in the hills. \"One's for hitting things. The other's for being hit.\"",
+      "choices": [
+        { "id": "fist", "label": "Fist Arts",
+          "success": { "text": "Spend branch points on Fist Arts from your character panel.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 2, "AGILITY": 2 },
+            "flags": ["seen.iron_body"], "facts": { "bai": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
+        { "id": "iron", "label": "Iron Body",
+          "success": { "text": "Spend branch points on Iron Body from your character panel.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
+            "flags": ["seen.fist"], "facts": { "bai": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
+      ]
+    },
+    {
+      "id": "fs.first_fight", "followUp": true,
+      "summary": "A lone grey wolf, thin from a hard winter, watches you from the edge of the trees. It won't let you pass.",
+      "choices": [
+        { "id": "fight", "label": "Face it",
+          "success": { "fight": { "template": "grey_wolf", "count": 1,
+            "win": { "text": "Your first real fight. Your hands shake afterwards, but not during.", "followUp": { "event": "fs.second_fight", "minDays": 2, "maxDays": 6 } },
+            "lose": { "text": "It takes your food and leaves you bleeding. Rest, then try again.", "followUp": { "event": "fs.first_fight", "minDays": 3, "maxDays": 6 } },
+            "flee": { "followUp": { "event": "fs.first_fight", "minDays": 2, "maxDays": 5 } } } } }
+      ]
+    },
+    {
+      "id": "fs.second_fight", "followUp": true,
+      "summary": "Two wolves this time, and they've learned to circle.",
+      "choices": [
+        { "id": "fight", "label": "Face them",
+          "success": { "fight": { "template": "grey_wolf", "count": 2,
+            "win": { "text": "You know what you're doing now, a little. The rest of the valley is yours to find.", "cult": 2, "flags": ["first_steps.done"] },
+            "lose": { "text": "Not yet. Rest, grow, and come back.", "followUp": { "event": "fs.second_fight", "minDays": 5, "maxDays": 10 } },
+            "flee": { "followUp": { "event": "fs.second_fight", "minDays": 3, "maxDays": 6 } } } } }
+      ]
+    }
+  ]
+}

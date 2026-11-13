@@ -4,6 +4,21 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 23:00:00
+
+**Task:** Xianxia milestone 5 (most of it): events with choices and checks, named NPCs with facts, the tier 1 event pack, origin openings and First Steps.
+
+**Changes:**
+*   `world/event/`: `EventDef` (templates, conditions, choices, checks, outcomes), `EventCatalog` (loads `events/index.json`, checks references), `Events` (eligibility, roles, checks, outcomes, follow-ups), `OpenEvent`, `Npc`, `Names`.
+*   Content: `events/` (openings, First Steps, Stonebrook, Riverbend, Misty Pine, Old Iron Mine, the Red Ore chain, shared tier 1), `names.json`.
+*   `CharacterSheet`: life flags, counters, standing, events seen, follow-ups. `WorldState`: the open event, named NPCs. `OpenFight`: the event behind a fight, and `hurt`. `Fighter.loseHpShare`.
+*   `Encounters`: `openGroup` for event fights; a player below a template's range meets a smaller, lower group.
+*   Service and API: `CHOOSE`, exploring opens events and due follow-ups, an opening event at the start of every life, event fights' win/lose/flee outcomes, `event` in the world view, `GET /xianxia/worlds/people`. Content version 0.5. `PlainText` fixes.
+*   Tests: `EventsTest` (8); the API tests answer events and clear worlds before each test, plus an events test.
+*   Docs: `api.md`, `13`, `15`, `19`, `22`, `23`, `28` (As built sections).
+
+---
+
 ## 2026-11-14 19:00:00
 
 **Task:** Xianxia milestone 4: the tier 1–2 map, exploring, travel, and fights through the API.

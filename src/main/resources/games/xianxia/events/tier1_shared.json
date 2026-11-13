@@ -1,0 +1,60 @@
+{
+  "_doc": "Shared tier 1 events (23-tier1-content.md). The wandering merchant and the rogue's trade come with shops (milestone 6); the trapped fox's hidden Fortune is a flag until Fortune is a stat.",
+  "events": [
+    {
+      "id": "t1.ambush", "tiers": [1], "repeatable": true, "cooldown": 30, "weight": 6,
+      "summary": "Bandits on the road ahead, spread out the way people do when they've done this before.",
+      "choices": [
+        { "id": "fight", "label": "Fight", "success": { "fight": { "template": "petty_bandit", "count": 3, "win": { "stones": 0.5 } } } },
+        { "id": "flee", "label": "Run for it", "check": { "stat": "AGILITY", "target": 0.20 },
+          "success": { "text": "You're off the road and into the trees before they close." },
+          "failure": { "text": "They catch you at the ford.", "fight": { "template": "petty_bandit", "count": 3 } } },
+        { "id": "pay", "label": "Pay them", "requires": { "stones": 1 }, "success": { "stones": -1 } }
+      ]
+    },
+    {
+      "id": "t1.rogue_meeting", "tiers": [1],
+      "roles": { "rogue": { "kind": "cultivator", "gender": "male" } },
+      "summary": "{rogue} sits at the same campfire. He keeps looking at your pouch.",
+      "choices": [
+        { "id": "share", "label": "Share the fire", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "He talks half the night: rumours, old roads, a cave in the hills nobody uses.", "flags": ["rumour.cave"], "facts": { "rogue": "met" } },
+          "failure": { "text": "You wake to a knife.", "fight": { "template": "rogue_cultivator", "count": 1, "hurt": 0.1, "win": { "facts": { "rogue": "grudge" } } } } },
+        { "id": "attack", "label": "Attack first", "success": { "karma": -2, "fight": { "template": "rogue_cultivator", "count": 1, "win": { "stones": 1 } } } },
+        { "id": "leave", "label": "Move on before dark", "success": {} }
+      ]
+    },
+    {
+      "id": "t1.trapped_fox", "tiers": [1],
+      "summary": "A fox kit with a strange white tail is caught in a hunter's snare.",
+      "choices": [
+        { "id": "free", "label": "Free it", "success": { "text": "It follows you for a mile, then vanishes.", "karma": 1, "flags": ["fortune.fox"] } },
+        { "id": "sell", "label": "Sell it to the hunter", "success": { "stones": 1 } },
+        { "id": "leave", "label": "Leave it", "success": {} }
+      ]
+    },
+    {
+      "id": "t1.azure_scout", "tiers": [1], "weight": 6,
+      "roles": { "scout": { "kind": "disciple", "name": "an Azure Cloud scout" } },
+      "summary": "{scout} catches your wrist without asking and reads your roots.",
+      "choices": [
+        { "id": "worthy", "label": "Let him look", "requires": { "rootGradeMin": "EARTH" },
+          "success": { "text": "His eyebrows rise. \"Come to Cloudrest for the trial.\"", "flags": ["azure.invited"], "facts": { "scout": "met" } } },
+        { "id": "trash", "label": "Let him look", "requires": { "rootGradeMax": "HUMAN" }, "check": { "stat": "DAO_HEART", "target": 0.15 },
+          "success": { "text": "\"Mortal trash.\" He walks off. You find you don't mind. Spite is a fine fuel.", "stats": { "DAO_HEART": 1 } },
+          "failure": { "text": "\"Mortal trash.\" It stays with you for days." } },
+        { "id": "pull", "label": "Pull your wrist away", "success": {} }
+      ]
+    },
+    {
+      "id": "t1.storyteller", "tiers": [1],
+      "summary": "A blind storyteller at a village well tells the tale of Patriarch Shen Wuya walking into Heaven's Rift.",
+      "choices": [
+        { "id": "listen", "label": "Listen", "success": { "text": "Three thousand years, and nobody has followed him.", "flags": ["lore.last_ascension"] } },
+        { "id": "ask", "label": "Ask what he thinks happened", "check": { "stat": "COMPREHENSION", "target": 0.20 },
+          "success": { "text": "He turns his blind eyes toward the north. \"Maybe he's still walking.\"", "flags": ["lore.last_ascension", "lore.shen_hint"] },
+          "failure": { "text": "\"He ascended, child. That's what the story says.\"", "flags": ["lore.last_ascension"] } }
+      ]
+    }
+  ]
+}

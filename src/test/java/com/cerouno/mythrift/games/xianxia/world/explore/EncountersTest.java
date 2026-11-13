@@ -68,7 +68,12 @@ class EncountersTest {
         int size = fight.enemies.size();
         for (OpenFight.Enemy e : fight.enemies) {
             assertTrue(e.level() <= 9 - Encounters.groupOffset(size), "level " + e.level() + " in a group of " + size);
-            assertTrue(e.level() >= 3, "never below the template's range");
+            assertTrue(e.level() >= 1);
+        }
+        // A player below the template's range meets a smaller group (grey wolves start at Lv 3).
+        for (int seed = 0; seed < 20; seed++) {
+            OpenFight weak = Encounters.open(swordsman(4, 2), valley, wolves, BESTIARY, CONTENT, new Rng(seed), 1, 0);
+            assertEquals(1, weak.enemies.size(), "a Lv 4 player meets one wolf");
         }
         RegionCatalog.FightEntry alpha = new RegionCatalog.FightEntry("grey_wolf", 1, true, null);
         OpenFight elite = Encounters.open(swordsman(9, 5), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);

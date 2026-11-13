@@ -1,0 +1,118 @@
+{
+  "_doc": "Old Iron Mine's events (23-tier1-content.md). The Elder Ape is a Rock Ape elite until boss scripts exist; om.slave_escape (the slave origin's opening) comes with the origin openings.",
+  "events": [
+    {
+      "id": "om.escaped_slave", "regions": ["old_iron_mine"],
+      "roles": { "slave": { "kind": "mortal", "gender": "male" } },
+      "summary": "A man in chains runs past you. Torchlight and shouts follow.",
+      "choices": [
+        { "id": "hide", "label": "Hide him", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "You fold your Qi over his until the torches pass. {slave} tells you about the camp before he goes.", "karma": 3,
+            "facts": { "slave": "owes_you" }, "flags": ["mine.slave_friend", "mine.rumour"] },
+          "failure": { "text": "The guards feel the ripple in the air.", "fight": { "template": "demonic_guard", "count": 2,
+            "win": { "karma": 2, "standing": { "blood_river_sect": -2 }, "facts": { "slave": "owes_you" }, "flags": ["mine.rumour"] } } } },
+        { "id": "hand_over", "label": "Hand him over", "success": { "text": "The guards pay you. {slave} doesn't look at you.", "stones": 1, "karma": -3,
+          "standing": { "blood_river_sect": 1 }, "flags": ["mine.handed_over"], "facts": { "slave": "grudge" } } },
+        { "id": "fight", "label": "Fight the guards",
+          "success": { "fight": { "template": "demonic_guard", "count": 2,
+            "win": { "text": "{slave} runs for the hills, free.", "karma": 2, "standing": { "blood_river_sect": -2 }, "facts": { "slave": "owes_you" }, "flags": ["mine.rumour"] } } } }
+      ]
+    },
+    {
+      "id": "om.ore_cart", "regions": ["old_iron_mine"], "repeatable": true, "cooldown": 60,
+      "summary": "An unguarded cart of spirit stone ore waits at a tunnel mouth.",
+      "choices": [
+        { "id": "take", "label": "Take some", "check": { "stat": "AGILITY", "target": 0.20 },
+          "success": { "stones": 2 },
+          "failure": { "text": "The cart wasn't as unguarded as it looked.", "fight": { "template": "demonic_guard", "count": 2 } } },
+        { "id": "leave", "label": "Leave it", "success": {} }
+      ]
+    },
+    {
+      "id": "om.trapped", "regions": ["old_iron_mine"],
+      "summary": "Behind a rockfall, someone is tapping on stone.",
+      "choices": [
+        { "id": "dig", "label": "Dig", "check": { "stat": "PHYSIQUE", "target": 0.20 },
+          "success": { "text": "Three days of digging. Then the last stone comes away.", "days": 3, "next": "om.trapped.open" },
+          "failure": { "text": "Five days of digging, and your hands are raw. Then the last stone comes away.", "days": 5, "next": "om.trapped.open" } },
+        { "id": "leave", "label": "Leave it", "success": {} }
+      ]
+    },
+    {
+      "id": "om.trapped.open", "followUp": true,
+      "roles": { "miner": { "kind": "mortal", "gender": "male" } },
+      "summary": "The tapping stops. In the dark behind the rockfall, something breathes.",
+      "choices": [
+        { "id": "call", "label": "Call out", "check": { "stat": "DAO_HEART", "target": 0.10 },
+          "success": { "text": "{miner} crawls out into the light, weeping.", "karma": 2, "facts": { "miner": "owes_you" } },
+          "failure": { "text": "It wasn't a miner tapping.", "fight": { "template": "mine_corpse", "count": 2 } } }
+      ]
+    },
+    {
+      "id": "om.corpse_pit", "regions": ["old_iron_mine"],
+      "summary": "A pit of dead slaves. Some of them are moving.",
+      "choices": [
+        { "id": "fight", "label": "Go down and end it", "success": { "fight": { "template": "mine_corpse", "count": 3,
+          "win": { "text": "They lie still now.", "items": { "bone_dust@LOW": 2 } } } } },
+        { "id": "burn", "label": "Burn the pit", "requires": { "branchMin": { "fire": 1 } }, "success": { "text": "The pit burns all night.", "karma": 1, "flags": ["world:om.pit_burned"] } },
+        { "id": "leave", "label": "Leave", "success": {} }
+      ]
+    },
+    {
+      "id": "om.recruiter", "regions": ["old_iron_mine"],
+      "conditions": { "sect": "none", "any": [ { "karmaMax": 0 }, { "origins": ["demonic_slave"] }, { "flags": ["mine.handed_over"] } ] },
+      "roles": { "recruiter": { "kind": "demonic", "name": "a man in red robes", "gender": "male" } },
+      "summary": "{recruiter} watches you from the tunnel mouth, then offers you a place in the Blood River Sect.",
+      "choices": [
+        { "id": "accept", "label": "Accept", "success": { "text": "He smiles with too many teeth.", "joinSect": "blood_river_sect", "standing": { "blood_river_sect": 5 }, "flags": ["mine.blood_river_side", "sect.outer"], "facts": { "recruiter": "met" } } },
+        { "id": "refuse", "label": "Refuse", "success": { "facts": { "recruiter": "met" } } },
+        { "id": "insult", "label": "Refuse, and tell him what you think of his sect",
+          "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Blood River Veteran", "elite": true,
+            "win": { "facts": { "recruiter": "grudge" }, "standing": { "blood_river_sect": -3 } } } } }
+      ]
+    },
+    {
+      "id": "om.bat_tunnel", "regions": ["old_iron_mine"], "repeatable": true, "cooldown": 60,
+      "summary": "The tunnel ahead is black with bats.",
+      "choices": [
+        { "id": "push", "label": "Push through", "success": { "fight": { "template": "cave_bat", "count": 4,
+          "win": { "items": { "bat_guano@LOW": 2 } } } } },
+        { "id": "around", "label": "Go around", "success": { "days": 1 } }
+      ]
+    },
+    {
+      "id": "om.inscriptions", "regions": ["old_iron_mine"],
+      "summary": "Deep in a side tunnel, older than the mine: carvings of two armies under a breaking sky.",
+      "choices": [
+        { "id": "study", "label": "Study them", "check": { "stat": "COMPREHENSION", "target": 0.25 },
+          "success": { "text": "Not demons. Immortals, on both sides.", "cult": 15, "flags": ["lore.sky_war_1"] },
+          "failure": { "text": "The carvings blur the longer you look." } },
+        { "id": "copy", "label": "Copy them to sell", "success": { "text": "The guild will want these.", "stones": 2 } }
+      ]
+    },
+    {
+      "id": "om.prospector", "regions": ["old_iron_mine"],
+      "roles": { "prospector": { "kind": "cultivator", "gender": "male" } },
+      "summary": "{prospector} found a seam of spirit stone chips and wants a partner to guard it.",
+      "choices": [
+        { "id": "partner", "label": "Partner with him", "check": { "stat": "DIVINE_SENSE", "target": 0.10 },
+          "success": { "text": "Ten days of work, split fairly.", "days": 10, "stones": 3, "facts": { "prospector": "friend" } },
+          "failure": { "text": "On the last night you catch him reaching for your throat.", "days": 10,
+            "fight": { "template": "rogue_cultivator", "count": 1, "name": "Prospector", "win": { "stones": 4, "facts": { "prospector": "grudge" } } } } },
+        { "id": "take", "label": "Take the seam yourself", "success": { "fight": { "template": "rogue_cultivator", "count": 1, "name": "Prospector",
+          "win": { "stones": 4, "karma": -2, "facts": { "prospector": "grudge" } } } } },
+        { "id": "decline", "label": "Decline", "success": {} }
+      ]
+    },
+    {
+      "id": "om.deep_tunnels", "regions": ["old_iron_mine"], "conditions": { "minRealm": 2, "notFlags": ["world:om.ape_dead"] },
+      "summary": "A sealed passage at the bottom of the mine has cracked. Something huge breathes beyond it.",
+      "choices": [
+        { "id": "enter", "label": "Go in", "success": { "fight": { "template": "rock_ape", "count": 1, "name": "Elder Ape of the Deep Tunnels", "elite": true,
+          "win": { "text": "The Elder Ape falls. Its den is full of old bones and older ore.", "stones": 6, "items": { "ape_bone@HIGH": 1, "cold_iron_ore@MID": 3 }, "flags": ["world:om.ape_dead"] } } } },
+        { "id": "seal", "label": "Seal it again", "requires": { "branchMin": { "formation": 5 } }, "success": { "karma": 1, "stones": 3 } },
+        { "id": "leave", "label": "Leave it", "success": {} }
+      ]
+    }
+  ]
+}

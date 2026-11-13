@@ -1,0 +1,57 @@
+{
+  "_doc": "The Red Ore chain (23-tier1-content.md, The first chain). Step 1 is rb.mine_rumour or om.escaped_slave (flag mine.rumour). Overseer Gao is a Demonic Guard elite until boss scripts exist; his Blood Escape and return as a rival come with them.",
+  "events": [
+    {
+      "id": "ro.camp", "regions": ["old_iron_mine"], "weight": 20,
+      "conditions": { "flags": ["mine.rumour"], "notFlags": ["ro.camp_found", "world:mine.freed", "world:mine.rebellion_failed"] },
+      "summary": "Behind a false wall of timber you find it: the hidden camp. Slaves dig red ore that hums with blood Qi. The dead are thrown in a pit.",
+      "choices": [
+        { "id": "watch", "label": "Watch, and learn the guard shifts", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "Two shifts, and the night one drinks.", "flags": ["ro.camp_found", "mine.shifts"], "followUp": { "event": "ro.rebellion", "minDays": 3, "maxDays": 15 } },
+          "failure": { "text": "You learn little, and get out unseen.", "flags": ["ro.camp_found"], "followUp": { "event": "ro.rebellion", "minDays": 3, "maxDays": 15 } } },
+        { "id": "free", "label": "Free a few now",
+          "success": { "fight": { "template": "demonic_guard", "count": 2,
+            "win": { "text": "Four slaves run for the hills. The camp will be on guard now.", "karma": 2, "flags": ["ro.camp_found", "mine.alert"],
+              "followUp": { "event": "ro.rebellion", "minDays": 3, "maxDays": 15 } },
+            "lose": { "text": "You wake outside the mine with a split head.", "flags": ["ro.camp_found", "mine.alert"], "followUp": { "event": "ro.rebellion", "minDays": 10, "maxDays": 30 } } } } },
+        { "id": "report", "label": "Report it to the Green Reed Sect", "success": { "text": "The sect is slow, but it listens.", "days": 4, "standing": { "green_reed_sect": 2 },
+          "flags": ["ro.camp_found", "mine.reported"], "followUp": { "event": "ro.rebellion", "minDays": 5, "maxDays": 20 } } }
+      ]
+    },
+    {
+      "id": "ro.rebellion", "followUp": true,
+      "roles": { "leader": { "key": "rebel_leader", "name": "Old Kang", "kind": "mortal", "gender": "male" } },
+      "summary": "{leader}, who leads the slaves, finds you at the edge of the mine. \"We rise on the new moon. Will you strike the hall when we do?\"",
+      "choices": [
+        { "id": "agree", "label": "Agree", "success": { "text": "On the new moon the camp erupts.", "days": 5, "facts": { "leader": "friend" }, "next": "ro.hall" } },
+        { "id": "betray", "label": "Betray them to the overseer",
+          "success": { "text": "The rising dies before it starts. Overseer Gao pays you in his own coin: a page of Blood River technique.", "karma": -6,
+            "standing": { "blood_river_sect": 5 }, "cult": 10, "flags": ["world:mine.rebellion_failed", "world:mine.rebels_betrayed"], "facts": { "leader": "killed_by_you" } } },
+        { "id": "refuse", "label": "Refuse", "success": { "text": "They rise without you, and fail. You hear the screaming from the road.", "karma": -1, "flags": ["world:mine.rebellion_failed"] } }
+      ]
+    },
+    {
+      "id": "ro.hall", "followUp": true,
+      "roles": { "gao": { "key": "overseer_gao", "name": "Overseer Gao", "kind": "demonic", "gender": "male" } },
+      "summary": "The rebellion starts. {gao} comes out of his hall, smiling.",
+      "choices": [
+        { "id": "fight", "label": "Fight him", "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Overseer Gao", "elite": true,
+          "win": { "text": "Gao falls in his own doorway. The camp goes quiet, then starts to cheer.", "facts": { "gao": "killed_by_you" }, "next": "ro.red_ore" },
+          "lose": { "text": "Gao leaves you alive, which is worse. The rebellion is put down by morning.", "injury": "heavy", "flags": ["world:mine.rebellion_failed"], "facts": { "gao": "grudge" } },
+          "flee": { "text": "You run. The rebellion dies behind you.", "flags": ["world:mine.rebellion_failed"], "facts": { "gao": "grudge" } } } } }
+      ]
+    },
+    {
+      "id": "ro.red_ore", "followUp": true,
+      "summary": "The camp is free. The red ore is still there, stacked in carts, worth a fortune to the right buyer.",
+      "choices": [
+        { "id": "destroy", "label": "Free the slaves and destroy the ore",
+          "success": { "text": "You break the ore into the river. It bleeds red for a mile.", "karma": 5, "standing": { "green_reed_sect": 3, "blood_river_sect": -10 }, "flags": ["world:mine.freed"] } },
+        { "id": "keep", "label": "Free the slaves, keep the ore",
+          "success": { "text": "Somewhere, someone in the Blood River Sect will want to know who sold it.", "karma": 2, "stones": 10, "standing": { "blood_river_sect": -10 }, "flags": ["world:mine.freed", "mine.ore_sold"] } },
+        { "id": "enslave", "label": "Keep the slaves working, for yourself",
+          "success": { "text": "They look at you the way they looked at Gao.", "karma": -8, "stones": 15, "flags": ["world:mine.new_master"] } }
+      ]
+    }
+  ]
+}
