@@ -4,6 +4,15 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 16:00:00
+
+**Task:** Note the first xianxia UI screens (built in ng-ui) in the build plan.
+
+**Changes:**
+*   `docs/games/xianxia/19-build-plan.md`: Worlds, Starting options, Main and Character marked done.
+
+---
+
 ## 2026-11-14 14:00:00
 
 **Task:** Xianxia milestone 1, the replay controller (fights through the API stop for the player's choices and resume by replay); decide where the UI lives.

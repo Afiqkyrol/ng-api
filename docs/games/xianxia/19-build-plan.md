@@ -31,7 +31,7 @@ The order to build the game in, from the battle engine that exists to a full fir
 
 **First playable:** milestones 1, 2, 4 and 5 in tier 1: a character who cultivates, explores the south, fights and meets events, in plain text.
 
-**UI along the way:** the UI is built in ng-ui at `/xianxia` (`18-ui-screens.md`), a screen at a time as each milestone's API lands, rather than all at milestone 10: Worlds, Starting options, Main and Character after milestone 2; Map and Fight with milestone 4; Event with milestone 5. Plain and functional first; the look comes later.
+**UI along the way:** the UI is built in ng-ui at `/xianxia` (`18-ui-screens.md`), a screen at a time as each milestone's API lands, rather than all at milestone 10: Worlds, Starting options, Main and Character after milestone 2; Map and Fight with milestone 4; Event with milestone 5. Plain and functional first; the look comes later. **Done:** Worlds, Starting options, Main and Character (ng-ui `/xianxia`).
 
 **Milestone 1 progress:** the replay controller is done (`16-save-and-data.md`, Fights by replay). Balance backlog items 1–3 and companions in the simulation are still to do.
 
