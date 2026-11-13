@@ -27,6 +27,8 @@ import com.cerouno.mythrift.games.xianxia.world.event.EventDef;
 import com.cerouno.mythrift.games.xianxia.world.event.Events;
 import com.cerouno.mythrift.games.xianxia.world.event.Names;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
+import com.cerouno.mythrift.games.xianxia.world.event.NpcTicks;
+import com.cerouno.mythrift.games.xianxia.world.life.Reincarnation;
 import com.cerouno.mythrift.games.xianxia.world.event.OpenEvent;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
@@ -68,7 +70,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     public static final int MAX_WORLDS = 3;
-    public static final String CONTENT_VER = "0.7";
+    public static final String CONTENT_VER = "0.8";
     private static final int MAX_EXPLORE_DAYS = 30;
     private static final int AUTO_MOVES = 40;
     private static final String HOME_REGION = "stonebrook_valley";
@@ -179,7 +181,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (previous != null && "ALIVE".equals(previous.getStatus())) throw bad("This world's life is still going.");
 
         // A new life after a death is born soon after it and starts at 16: 16 years pass (07-death-and-reincarnation.md).
-        if (previous != null) world.setDay(world.getDay() + Cultivation.START_AGE * Cultivation.DAYS_PER_YEAR);
+        List<String> between = new ArrayList<>();
+        if (previous != null) {
+            world.setDay(world.getDay() + Cultivation.START_AGE * Cultivation.DAYS_PER_YEAR);
+            Reincarnation.lootLegacies(state, rng(world, state));
+            between = NpcTicks.tick(state, world.getDay(), rng(world, state));
+        }
         String name = request.name() == null || request.name().isBlank() ? "Nameless" : request.name().trim();
         CharacterSheet sheet = Cultivation.newLife(option, origins, world.getDay(), name.length() > 40 ? name.substring(0, 40) : name);
 
@@ -195,6 +202,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         world.setStateJson(write(state));
         scene(life, world.getDay(), "BIRTH", Map.of("option", option.key(), "origin", option.origin()),
                 PlainText.birth(sheet, origins.origin(option.origin()).name()));
+        try {
+            Reincarnation.begin(sheet, state, request.insight());
+        } catch (IllegalStateException e) {
+            throw bad(e.getMessage());
+        }
+        for (String line : between) scene(life, world.getDay(), "NEWS", Map.of(), line.replace("News reaches you", "In the years between"));
         // Every life opens with its origin's scene; a first life also gets the First Steps chain (28-first-hour.md).
         if (previous == null && FIRST_STEPS.contains(option.key())) sheet.flags.add("first_steps." + option.key());
         String opening = "open." + sheet.origin;
@@ -280,7 +293,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     day = fightMove(world, life, state, sheet, day, List.of(request.move()), scenes);
                 }
                 case "AUTO_FIGHT" -> {
-                    if (state.fight.elite) throw bad("Auto-battle is for normal fights. This one needs your hand.");
+                    if (state.fight.elite || state.fight.deathFight) throw bad("Auto-battle is for normal fights. This one needs your hand.");
                     List<Move> autos = new ArrayList<>();
                     for (int i = 0; i < AUTO_MOVES; i++) autos.add(Move.auto());
                     day = fightMove(world, life, state, sheet, day, autos, scenes);
@@ -339,6 +352,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             throw bad(e.getMessage());
         }
 
+        if ("ALIVE".equals(life.getStatus())) {
+            for (String line : NpcTicks.tick(state, day, rng(world, state))) scenes.add(scene(life, day, "NEWS", Map.of(), line));
+            int realm = sheet.highestRealm();
+            if (Cultivation.age(sheet, day) >= Cultivation.lifespanYears(sheet) * 0.9 && sheet.oldAgeWarned < Math.max(1, realm)) {
+                sheet.oldAgeWarned = Math.max(1, realm);
+                scenes.add(scene(life, day, "NEWS", Map.of("warning", "old_age"), PlainText.oldAgeWarning(sheet, day)));
+            }
+        }
         world.setDay(day);
         world.setStateJson(write(state));
         save(life, sheet);
@@ -395,6 +416,23 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     openEvent(world, life, state, sheet, day, Events.pick(fit, rng), Map.of(), scenes);
                     return day;
                 }
+            }
+            WorldState.Legacy legacy = state.legacies.stream()
+                    .filter(l -> !l.found && l.region.equals(region.id()) && l.life < life.getNumber()).findFirst().orElse(null);
+            if (legacy != null && rng.chance(0.1)) {
+                legacy.found = true;
+                String found;
+                if (legacy.looted) {
+                    found = "A cave mouth you've never seen, and yet your feet knew the way. Inside, someone has been here first: nothing left but a cold hearth.";
+                } else {
+                    legacy.items.forEach(sheet::addItem);
+                    sheet.stones += legacy.stones;
+                    found = "A cave mouth you've never seen, and yet your feet knew the way. Inside, under dust, the things a past life left behind"
+                            + (legacy.items.isEmpty() ? "" : ": " + PlainText.items(legacy.items))
+                            + (legacy.stones > 0 ? (legacy.items.isEmpty() ? ": " : ", and ") + legacy.stones + " spirit stones" : "") + ".";
+                }
+                scenes.add(scene(life, day, "LEGACY", Map.of("life", legacy.life, "looted", legacy.looted), found));
+                continue;
             }
             if (result == Encounters.Result.GATHER) {
                 gathered.merge(Encounters.gather(region, rng), 1 + rng.nextInt(2), Integer::sum);
@@ -485,6 +523,19 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (!progress.finished()) return day;
         Battle.Outcome outcome = progress.result().outcome();
         int rounds = progress.result().rounds();
+        if (fight.deathFight && outcome == Battle.Outcome.ENEMY_WIN) {
+            state.fight = null;
+            Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
+            if (escape == null) {
+                scenes.add(die(world, life, state, sheet, day, "DEATH_FIGHT",
+                        "You go down, and this time you don't get up. " + fight.label + " made sure of it. The Wheel turns."));
+                return day;
+            }
+            scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "escape", escape.name(),
+                    "log", progress.result().log()), escape.text() + " A Crippling injury, and your progress on this layer is gone."));
+            if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
+            return day;
+        }
         Encounters.Aftermath aftermath = Encounters.resolve(sheet, fight, outcome, day, rng(world, state));
         state.fight = null;
         Map<String, Object> result = new LinkedHashMap<>();
@@ -578,6 +629,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             fight.eventSuccess = success;
             fight.eventRoles = new LinkedHashMap<>(roles);
             fight.hurt = f.hurt() == null ? 0 : f.hurt();
+            fight.deathFight = f.death();
             return startFight(world, life, state, sheet, day, fight, scenes);
         }
         if (applied.next() != null) openEvent(world, life, state, sheet, day, eventCatalog.event(applied.next()), roles, scenes);
@@ -624,7 +676,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         List<NpcView> out = new ArrayList<>();
         for (int i = state.npcs.size() - 1; i >= 0; i--) {
             Npc n = state.npcs.get(i);
-            out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts)));
+            int asOf = n.alive ? state.tickedYear * Cultivation.DAYS_PER_YEAR : n.diedDay;
+            out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts), n.alive,
+                    Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level)));
         }
         return out;
     }
@@ -771,7 +825,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, t -> Action.guard()));
             options.add(option(battle, me, "FLEE", null, "Flee", 3, 0, t -> Action.flee()));
         }
-        return new FightView(fight.label, fight.elite, progress.round(), !fight.elite, views, options, progress.log());
+        return new FightView(fight.label, fight.elite, fight.deathFight, progress.round(), !fight.elite && !fight.deathFight, views, options,
+                progress.log());
     }
 
     /** An option with the fighters it can be aimed at; with none needed, its targets are empty. */
@@ -794,12 +849,21 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     // ---- Helpers ----
 
     private DtXxScene die(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day) {
+        return die(world, life, state, sheet, day, "OLD_AGE", PlainText.death(sheet, Cultivation.age(sheet, day)));
+    }
+
+    /** The life ends: its merit, the insight it offers, the Dao Heart it passes on, its legacy site, the next options. */
+    private DtXxScene die(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String cause, String text) {
+        int merit = Reincarnation.merit(sheet);
         life.setStatus("DEAD");
         life.setDiedDay(day);
-        life.setCause("OLD_AGE");
-        life.setMerit(Math.max(sheet.qi(), sheet.body()));
-        state.pendingOptions = StartingOptions.rolled(origins, rng(world, state));
-        return scene(life, day, "DEATH", Map.of("cause", "OLD_AGE"), PlainText.death(sheet, Cultivation.age(sheet, day)));
+        life.setCause(cause);
+        life.setMerit(merit);
+        state.fight = null;
+        state.event = null;
+        Reincarnation.onDeath(sheet, state, life.getNumber(), Cultivation.stats(sheet, content, day).daoHeart(), content);
+        state.pendingOptions = Reincarnation.options(origins, rng(world, state), merit);
+        return scene(life, day, "DEATH", Map.of("cause", cause, "merit", merit), text);
     }
 
     private DtXxWorld owned(Long userId, Long worldId) {
@@ -957,7 +1021,17 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new WorldView(world.getId(), world.getName(), world.getDay(), PlainText.date(world.getDay()), status(world, life),
                 life == null ? 0 : life.getNumber(), alive ? List.of() : state.pendingOptions, character, recent,
                 alive ? regionView(sheet.region) : null, alive && state.fight != null ? fightView(state.fight) : null,
-                alive && state.event != null ? eventView(state.event, sheet, state, world.getDay()) : null);
+                alive && state.event != null ? eventView(state.event, sheet, state, world.getDay()) : null,
+                !alive && life != null ? pastLifeView(life, state) : null);
+    }
+
+    private PastLifeView pastLifeView(DtXxLife life, WorldState state) {
+        CharacterSheet sheet = sheet(life);
+        int died = life.getDiedDay() == null ? sheet.bornDay : life.getDiedDay();
+        java.util.function.Function<WorldState.Insight, InsightView> view = i -> i == null ? null
+                : new InsightView(i.branch(), content.findBranch(i.branch()) == null ? PlainText.label(i.branch()) : content.findBranch(i.branch()).name(), i.level());
+        return new PastLifeView(life.getNumber(), sheet.name, life.getCause(), Cultivation.age(sheet, died), Realms.display(sheet.qi(), sheet.body()),
+                life.getMerit(), state.insightOffer.stream().map(view).toList(), view.apply(state.insight), state.daoHeartCarry);
     }
 
     private static String status(DtXxWorld world, DtXxLife life) {

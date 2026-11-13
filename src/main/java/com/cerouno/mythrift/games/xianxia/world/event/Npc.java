@@ -23,6 +23,14 @@ public class Npc {
     public int metDay;
     public Set<String> facts = new LinkedHashSet<>();
 
+    // ---- Growth off-screen (15-npcs.md) ----
+
+    /** The world day they were born, their root level (0: a mortal) and whether they still live. */
+    public int bornDay;
+    public int level;
+    public boolean alive = true;
+    public int diedDay;
+
     public Npc() {
     }
 }

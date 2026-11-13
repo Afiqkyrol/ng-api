@@ -71,6 +71,13 @@ public final class PlainText {
         return "You rest for " + span(days) + "." + (healed ? " The injury has healed." : "");
     }
 
+    /** Shown once per realm when a life reaches 90% of its lifespan (07-death-and-reincarnation.md). */
+    public static String oldAgeWarning(CharacterSheet sheet, int day) {
+        int left = Cultivation.lifespanYears(sheet) - Cultivation.age(sheet, day);
+        return "Your hair has gone white at the temples, and the cold reaches your bones sooner than it used to. "
+                + (left <= 1 ? "A year at most, unless you break through." : "Perhaps " + left + " years remain, unless you break through.");
+    }
+
     public static String death(CharacterSheet sheet, int age) {
         return sheet.name + " dies of old age at " + age + ". The Wheel turns.";
     }

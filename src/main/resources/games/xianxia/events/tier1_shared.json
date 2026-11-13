@@ -13,6 +13,22 @@
       ]
     },
     {
+      "id": "t1.demonic_ambush", "tiers": [1], "weight": 3,
+      "conditions": { "minRealm": 1, "notFlags": ["world:mine.freed"], "any": [ { "flags": ["mine.rumour"] }, { "flags": ["slave.escaped"] }, { "flags": ["ro.camp_found"] } ] },
+      "summary": "Two figures in red step out of the dusk ahead of you, and two more behind. Blood River hunters. They don't ask your name; they already know it.",
+      "choices": [
+        { "id": "fight", "label": "Fight for your life",
+          "success": { "fight": { "template": "demonic_guard", "count": 2, "name": "Blood River Hunter", "death": true,
+            "win": { "text": "The last hunter dies cursing your name. They'll send others.", "stones": 1, "karma": 1, "flags": ["blood_river.hunted"] } } } },
+        { "id": "run", "label": "Run", "check": { "stat": "AGILITY", "target": 0.25 },
+          "success": { "text": "You lose them in the dark." },
+          "failure": { "text": "They were waiting for that.", "fight": { "template": "demonic_guard", "count": 2, "name": "Blood River Hunter", "death": true, "hurt": 0.1,
+            "win": { "text": "You live. They don't.", "stones": 1, "flags": ["blood_river.hunted"] } } } },
+        { "id": "pay", "label": "Offer them everything in your pouch", "requires": { "stones": 3 },
+          "success": { "text": "They count it slowly, then let you walk. This time.", "stones": -3 } }
+      ]
+    },
+    {
       "id": "t1.rogue_meeting", "tiers": [1],
       "roles": { "rogue": { "kind": "cultivator", "gender": "male" } },
       "summary": "{rogue} sits at the same campfire. He keeps looking at your pouch.",

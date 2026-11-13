@@ -347,7 +347,11 @@ public final class Cultivation {
         int spent = 0;
         for (var e : sheet.levels.entrySet()) {
             BranchDef def = content.findBranch(e.getKey());
-            if (def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root())) spent += e.getValue();
+            if (def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root())) {
+                spent += e.getValue();
+                // A past life's insight gave some of this branch's levels for free.
+                if (e.getKey().equals(sheet.insightBranch)) spent -= sheet.insightBonus;
+            }
         }
         return Realms.branchPoints(sheet.level(root)) - spent;
     }
@@ -373,8 +377,10 @@ public final class Cultivation {
         int target = sheet.level(branchId) + points;
         int cap = branchCap(sheet, branch);
         if (target > cap) throw new IllegalStateException(branch.name() + " can't pass Lv " + cap + " yet (its root's level, its manual volumes or its element).");
-        sheet.levels.put(branchId, target);
-        return target;
+        int bonus = Math.min(Reincarnation.insightBonus(sheet, branchId, points, sheet.level(branchId)), cap - target);
+        sheet.insightBonus += Math.max(0, bonus);
+        sheet.levels.put(branchId, target + Math.max(0, bonus));
+        return target + Math.max(0, bonus);
     }
 
     // ---- Stats ----

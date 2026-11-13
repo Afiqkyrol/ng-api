@@ -164,6 +164,7 @@ public final class Events {
         npc.region = region;
         npc.life = life;
         npc.metDay = day;
+        NpcTicks.born(npc, day, rng);
         state.npcs.add(npc);
         return npc;
     }

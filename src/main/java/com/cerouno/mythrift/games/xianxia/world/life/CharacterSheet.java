@@ -78,6 +78,18 @@ public class CharacterSheet {
     /** Events coming back later: the event id and the first day it can come. */
     public List<FollowUp> followUps = new ArrayList<>();
 
+    // ---- Death and the next life (07-death-and-reincarnation.md) ----
+
+    /** A past life's insight: the branch, the level it speeds up to (half the old level), and what it has given so far. */
+    public String insightBranch;
+    public int insightCap;
+    public int insightCarry;
+    public int insightBonus;
+    /** Root escapes used, by root and realm ({@code qi_refining:4}): once per realm. */
+    public Set<String> escapesUsed = new LinkedHashSet<>();
+    /** The realm whose old-age warning has been shown. */
+    public int oldAgeWarned;
+
     /** @param roles the NPCs of the event it follows, by role, carried over */
     public record FollowUp(String event, int day, Map<String, Integer> roles) {
         public FollowUp {

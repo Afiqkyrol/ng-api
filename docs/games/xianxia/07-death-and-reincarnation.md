@@ -82,6 +82,16 @@ Time is counted in **days**. This is enough for lifespan to matter; a calendar a
 - **The world ticks once per calendar year** (NPCs, sects, schedules), and long seclusion ends with a summary of what changed (`26-pacing.md`).
 - Lifespan per realm is in `06-progression.md`; the higher of your two realms counts.
 
+## As built (milestone 8)
+
+- **Death fights** are marked in event files (`"death": true` on a fight): Overseer Gao's hall, insulting the Blood River recruiter, and the new `t1.demonic_ambush` (Blood River hunters, once you've crossed them; you can pay or try to run). No fleeing and no auto-battle. Losing one uses an escape if there is one (an escape talisman, then Nascent Soul Escape or Undying Body once per realm from Lv 31): a Crippling injury and the current layer's progress lost. Without one, the life ends.
+- **A death** records its cause and merit, offers past-life insight for every branch at Lv 20+, keeps 25% of the Dao Heart for the next life, and leaves a **legacy site** where it died: everything carried and worn, and the stones (not the sect token).
+- **The next life:** the 3 options are improved by merit as in the table above (a good root is two roots; a rare root is one root, half the time a rare element). The insight chosen replaces the old one, or the old one is kept: its branch gains 1 extra level per 2 points until half its old level, and those levels cost no branch points. Before the new life starts, each legacy site may be looted (20%, 40% with over 500 stones in it).
+- **Legacy sites** are found while exploring their region (10% a day): the things come back, or an empty cave if it was looted.
+- **Old age** warns once per realm at 90% of the lifespan.
+- **The world moves on:** named NPCs tick once per world year (`15-npcs.md`, As built), through the 16 years between lives too; the deaths of people who held something about you come as news.
+- **Not yet:** past-life enemies recognising your soul, the killer's grudge, merit from deeds, the codex of seen skills.
+
 ## Open questions
 
 - Whether past-life merit should also come from deeds, not just levels (needs the event system).

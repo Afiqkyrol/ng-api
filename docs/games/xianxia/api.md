@@ -2,7 +2,7 @@
 
 The contract between the xianxia game and its UI. Every request needs the login token (`Authorization: Bearer ...`), and each user sees only their own worlds. Requests are wrapped as `{"body": {...}}` and responses use the shared format `{"message": ..., "data": ..., "detailMessage": ...}` (`docs/guidelines/controller_guidelines.md`). A refused action answers **400** with the reason in `detailMessage`; another user's world answers **404**.
 
-Built so far: **milestones 2–4, 6, 7 and most of 5**: a life that cultivates; the tier 1–2 map with exploring, travel and fights; events with choices, checks and named NPCs; items, shops, gear and sects; the narrator (`19-build-plan.md`).
+Built so far: **milestones 2–4 and 6–8, and most of 5**: a life that cultivates; the tier 1–2 map with exploring, travel and fights; events with choices, checks and named NPCs; items, shops, gear and sects; the narrator; death and reincarnation (`19-build-plan.md`).
 
 ## Endpoints
 
@@ -12,7 +12,7 @@ Built so far: **milestones 2–4, 6, 7 and most of 5**: a life that cultivates; 
 | `POST /xianxia/worlds/create` | `{ "name": "..." }` | `WorldView` (status `CHOOSING`, with `options`) |
 | `GET /xianxia/worlds/get` | `?worldId=` | `WorldView` |
 | `POST /xianxia/worlds/delete` | `{ "worldId": 1 }` | `null` |
-| `POST /xianxia/worlds/startLife` | `{ "worldId": 1, "optionKey": "sect_way", "name": "Su Qing" }` | `WorldView` (status `ALIVE`) |
+| `POST /xianxia/worlds/startLife` | `{ "worldId": 1, "optionKey": "sect_way", "name": "Su Qing", "insight": null }` | `WorldView` (status `ALIVE`). After a death, `insight` may name a branch from `pastLife.insightOffer` to carry instead of the one kept |
 | `POST /xianxia/worlds/act` | An action (below) | `ActionResult` |
 | `GET /xianxia/worlds/scenes` | `?worldId=&page=0` | `SceneView[]`, newest first, 20 per page |
 | `GET /xianxia/worlds/map` | — | `MapView`: every known region and road |
@@ -64,12 +64,16 @@ WorldView {
   recentScenes: SceneView[],           // newest first, up to 5
   region: RegionView | null,           // while ALIVE
   fight: FightView | null,             // while a fight is open
-  event: EventView | null              // while an event waits for a choice
+  event: EventView | null,             // while an event waits for a choice
+  pastLife: PastLifeView | null        // while choosing after a death
 }
+
+PastLifeView { number, name, cause (OLD_AGE | DEATH_FIGHT), age, realm, merit,
+               insightOffer: { branch, name, level }[], insightKept: { branch, name, level } | null, daoHeartCarried }
 
 EventView { id, text, choices: { id, label, check ("Divine Sense" | null), chance (% | null) }[] }
 
-NpcView { id, name, kind, region, life, metDay, facts: string[] }
+NpcView { id, name, kind, region, life, metDay, facts: string[], alive, age, realm }
 
 UsageView { calls, scenesNarrated, inputTokens, outputTokens, costUsd, costPerScene, yearsPlayed, costPerYear }   // facts: met, owes_you, you_owe, friend, grudge, killed_by_you…
 
@@ -81,7 +85,7 @@ ItemView { key ("wolf_pelt@MID"), name, kind, count, sell (0: can't be sold), us
 MapView { regions: { id, name, tier, controller, line }[], roads: { from, to, days }[] }
 
 FightView {
-  label ("Three Grey Wolves"), elite, round, canAuto,
+  label ("Three Grey Wolves"), elite, death (a death fight: no fleeing, no auto-battle), round, canAuto,
   fighters: { index, name, side: PLAYER | ENEMY, active, hp, maxHp, qi, maxQi, barrier, barrierMax,
               ap, reactionAp, charging, statuses: { BLEED: 2, ... } }[],   // the player is index 0
   options: { type: SKILL | BASIC | GUARD | FLEE, skill, name, ap, cooldown,
@@ -116,7 +120,7 @@ RootView {
   branchPoints
 }
 
-SceneView { id, day, date, text (the narration once written, else the plain text), narratable, narrated, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | EVENT | CHOICE | SECT | ITEM | DEATH), text }
+SceneView { id, day, date, text (the narration once written, else the plain text), narratable, narrated, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | EVENT | CHOICE | SECT | ITEM | NEWS | LEGACY | DEATH), text }
 
 ActionResult { scenes: SceneView[] (oldest first), world: WorldView }
 ```

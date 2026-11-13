@@ -236,7 +236,7 @@ public final class Encounters {
 
     /** The fight rebuilt from its setup, with the player's moves to replay (the player is fighter 0). */
     public static Battle battle(OpenFight fight, Content content) {
-        Battle battle = new Battle(content, new Battle.Options(fight.seed, MAX_ROUNDS, null, false, true));
+        Battle battle = new Battle(content, new Battle.Options(fight.seed, MAX_ROUNDS, null, fight.deathFight, true));
         UnaryOperator<Stats> adjust = statAdjust(fight.bonusStats, fight.statFactor);
         var profile = ProfileCalculator.compute(fight.player, content, adjust).withGear(fight.gearAttack, fight.gearPhysDef, fight.gearSpellDef);
         Fighter player = Fighter.of(profile, fight.player.name(), Fighter.Side.PLAYER);

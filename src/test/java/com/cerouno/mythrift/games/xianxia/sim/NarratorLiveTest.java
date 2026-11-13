@@ -51,7 +51,7 @@ class NarratorLiveTest {
         for (int i = 0; i < 100; i++) {
             WorldView now = svc.get(USER, w);
             if (now.fight() != null) {
-                svc.act(USER, now.fight().elite() ? req(w, "FIGHT", null, Move.end(), null, null, null) : req(w, "AUTO_FIGHT", null, null, null, null, null));
+                svc.act(USER, now.fight().elite() || now.fight().death() ? req(w, "FIGHT", null, Move.end(), null, null, null) : req(w, "AUTO_FIGHT", null, null, null, null, null));
             } else if (now.event() != null) {
                 svc.act(USER, req(w, "CHOOSE", now.event().choices().getFirst().id(), null, null, null, null));
             } else {
@@ -65,7 +65,7 @@ class NarratorLiveTest {
         int wanted = Integer.getInteger("xianxia.narrate.scenes", 12);
         for (WorldSummary s : svc.list(USER)) svc.delete(USER, s.id());
         long w = svc.create(USER, new CreateWorldRequest("Live")).id();
-        svc.startLife(USER, new StartLifeRequest(w, "hard_road", "Han Li"));
+        svc.startLife(USER, new StartLifeRequest(w, "hard_road", "Han Li", null));
         settle(w);
         // Play until there are enough narratable scenes: explore, meditate to the peak, break through.
         for (int i = 0; i < 60; i++) {

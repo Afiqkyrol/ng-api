@@ -25,6 +25,35 @@ public class WorldState {
     public List<com.cerouno.mythrift.games.xianxia.world.event.Npc> npcs = new ArrayList<>();
     public int nextNpcId = 1;
 
+    // ---- Death and the next life (07-death-and-reincarnation.md) ----
+
+    /** A past life's insight that can be kept: a branch and its old level. */
+    public record Insight(String branch, int level) {
+    }
+
+    /** The insight the next life starts with, if kept; and the branches the last death offered in its place. */
+    public Insight insight;
+    public List<Insight> insightOffer = new ArrayList<>();
+    /** The Dao Heart the next life starts with: 25% of the last life's. */
+    public int daoHeartCarry;
+    /** Where past lives left their things (legacy sites). */
+    public List<Legacy> legacies = new ArrayList<>();
+    /** The last world year whose tick has run. */
+    public int tickedYear;
+
+    /** A past life's belongings where it died. {@code looted}: someone got there first; {@code found}: this site is done. */
+    public static class Legacy {
+        public int life;
+        public String region;
+        public Map<String, Integer> items = new LinkedHashMap<>();
+        public long stones;
+        public boolean looted;
+        public boolean found;
+
+        public Legacy() {
+        }
+    }
+
     public WorldState() {
     }
 }

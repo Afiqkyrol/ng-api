@@ -77,7 +77,8 @@ What the narrator and events see:
 
 - Named NPCs are kept in the world's state: id, an optional fixed `key`, name, gender, kind, the region and life they were met in, and their facts about the player. They're made only by event roles so far.
 - **Names:** `names.json` holds 55 family names and 30 given syllables per gender; a given name is one syllable, or two (35%): "Lin Feng", "Su Xueling".
-- **Not yet:** generated realms, branches, traits and goals on the card; affinity; monthly ticks, aging and deaths; rivals; the 300 cap. They come with the narrator and death milestones (7–8), which are what read them.
+- **Growth off-screen (milestone 8):** a new NPC gets an age (mortals 18–58, cultivators 18–48) and a root level by kind (mortals none; most cultivators Lv 2–11, disciples and monks 3–12, demonic 6–14). **Once per world year** (not monthly: `26-pacing.md` ticks yearly): cultivators gain a layer 80% of the time in realm 1, half that each realm after; everyone ages; they die of old age at their realm's lifespan (mortals 80) or by their kind's yearly danger (1–4%). The death of an NPC with a fact like `owes_you`, `friend` or `grudge` reaches the player as news. The People screen shows age and realm, or the age they died at.
+- **Not yet:** branches, traits and goals on the card; affinity; rivals; the 300 cap.
 
 ## Open questions
 

@@ -35,9 +35,9 @@
       "roles": { "gao": { "key": "overseer_gao", "name": "Overseer Gao", "kind": "demonic", "gender": "male" } },
       "summary": "The rebellion starts. {gao} comes out of his hall, smiling.",
       "choices": [
-        { "id": "fight", "label": "Fight him", "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Overseer Gao", "elite": true,
+        { "id": "fight", "label": "Fight him", "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Overseer Gao", "elite": true, "death": true,
           "win": { "text": "Gao falls in his own doorway. The camp goes quiet, then starts to cheer.", "facts": { "gao": "killed_by_you" }, "next": "ro.red_ore" },
-          "lose": { "text": "Gao leaves you alive, which is worse. The rebellion is put down by morning.", "injury": "heavy", "flags": ["world:mine.rebellion_failed"], "facts": { "gao": "grudge" } },
+          "lose": { "text": "The rebellion is put down by morning.", "flags": ["world:mine.rebellion_failed"], "facts": { "gao": "grudge" } },
           "flee": { "text": "You run. The rebellion dies behind you.", "flags": ["world:mine.rebellion_failed"], "facts": { "gao": "grudge" } } } } }
       ]
     },

@@ -160,14 +160,15 @@ class XianxiaWorldApiIntegrationTest {
         }
         JsonNode after = world(worldId);
         if (!after.get("fight").isNull()) {
-            if (after.get("fight").get("elite").asBoolean()) {
+            if (after.get("fight").get("elite").asBoolean() || after.get("fight").get("death").asBoolean()) {
                 // Elites can't be auto-battled: end turns until it's over.
                 for (int i = 0; i < 60 && !world(worldId).get("fight").isNull(); i++) act(worldId, "\"type\":\"FIGHT\",\"move\":{\"type\":\"END\"}");
             } else {
                 act(worldId, "\"type\":\"AUTO_FIGHT\"");
             }
         }
-        assertTrue(world(worldId).get("fight").isNull(), "the fight is over");
+        JsonNode end = world(worldId);
+        assertTrue(end.get("fight").isNull() || !"ALIVE".equals(end.get("status").asString()), "the fight is over");
     }
 
     /** Answers any open event with its first choice and plays any fight, until nothing is open. Returns how many events. */
@@ -394,6 +395,39 @@ class XianxiaWorldApiIntegrationTest {
         mvc.perform(post("/xianxia/worlds/narrate").contentType(MediaType.APPLICATION_JSON).header("Authorization", "Bearer " + otherToken)
                 .content("{\"body\":{\"worldId\":%d,\"sceneId\":%d}}".formatted(worldId, choice.get("id").asLong())))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aLifeEndsInOldAgeAndTheNextBeginsSixteenYearsOnWithWhatItLeft() throws Exception {
+        long worldId = newWorld("Wheel");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"hard_road\",\"name\":\"Old Han\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        boolean warned = false;
+        for (int i = 0; i < 40 && "ALIVE".equals(world(worldId).get("status").asString()); i++) {
+            JsonNode rest = act(worldId, "\"type\":\"REST\",\"days\":3600");
+            for (JsonNode sc : rest.get("scenes")) warned |= sc.get("text").asString().contains("hair has gone white");
+        }
+        assertTrue(warned, "a warning at 90% of the lifespan");
+        JsonNode dead = world(worldId);
+        assertEquals("CHOOSING", dead.get("status").asString());
+        JsonNode past = dead.get("pastLife");
+        assertEquals("Old Han", past.get("name").asString());
+        assertEquals("OLD_AGE", past.get("cause").asString());
+        assertEquals(100, past.get("age").asInt(), "a realm 1 lifespan");
+        assertEquals(3, dead.get("options").size());
+        int diedOn = dead.get("day").asInt();
+        // Nothing can be done until the next life is chosen.
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"REST\",\"days\":1}}".formatted(worldId)).andExpect(status().isBadRequest());
+
+        JsonNode next = data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"option_1\",\"name\":\"Young Li\"}}".formatted(worldId)).andExpect(status().isOk()));
+        assertEquals("ALIVE", next.get("status").asString());
+        assertEquals(2, next.get("lifeNumber").asInt());
+        assertEquals(diedOn + 16 * 360, next.get("day").asInt());
+        assertEquals(16, next.get("character").get("age").asInt());
+        postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"option_2\",\"name\":\"Again\"}}".formatted(worldId)).andExpect(status().isBadRequest());
     }
 
     @Test

@@ -126,11 +126,12 @@ public record EventDef(String id, List<String> regions, List<Integer> tiers, Con
      * A fight an event starts: {@code count} of a bestiary template, sized to the player like any group.
      *
      * @param name a name for them here ("Tax Enforcer")
-     * @param hurt the player starts the fight with this share of HP lost
+     * @param hurt  the player starts the fight with this share of HP lost
+     * @param death a death fight: no fleeing, and losing ends the life unless an escape saves it (07-death-and-reincarnation.md)
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Fight(String template, Integer count, String name, boolean elite, Double hurt, Outcome win, Outcome lose,
-                        Outcome flee) {
+                        Outcome flee, boolean death) {
     }
 
     /** An event that comes back between {@code minDays} and {@code maxDays} later, the next time you explore. */

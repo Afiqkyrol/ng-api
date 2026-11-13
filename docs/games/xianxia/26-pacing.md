@@ -87,6 +87,8 @@ Against the targets above (realm 2 at 1–4 years, realm 3 at 12 years for the g
 - **Income:** a good player earns about 140–450 stones a year in realm 1 and 130–210 in realm 2. A Foundation Pill (Mid, 83) is a few months of that; a Golden Core Pill (Mid, 513) about 3 years. Only Riverbend's guild sells the realm 1 items and only Cloudrest the realm 2 ones, so breakthroughs pull the player across the map.
 - **Bad luck can end a life in realm 2:** 1 good-player life of 15 failed 7 breakthroughs in a row (each 45% to fail) and died of old age at 134 still in realm 2.
 
+**Re-run after the seed fix of milestone 8** (4 lives each): the good player reaches realm 3 in 8–14 years, the hermit in 29–50, the explorer in 22–47; the same picture.
+
 **Changes the simulation made:**
 - **The heart demon's Dao Heart loss** now comes only when the breakthrough fails too (`06-progression.md`). Before, a Qi-focused hermit lost Dao Heart on most attempts, which made each next check harder; Qi hermits needed about 6.5 tries per success.
 - **Pills below your realm** give half as much per tier below (`09-items-and-equipment.md`). A tier 1 pill's cycles at realm 2 were worth 6 times their price, and Body starts reached realm 3 in under 5 years on them.

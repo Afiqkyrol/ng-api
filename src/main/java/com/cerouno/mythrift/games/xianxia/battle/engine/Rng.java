@@ -9,7 +9,19 @@ public final class Rng {
     private final Random random;
 
     public Rng(long seed) {
-        this.random = new Random(seed);
+        this.random = new Random(mix(seed));
+    }
+
+    /**
+     * Scrambles the seed first: java.util.Random's first values barely change between neighbouring seeds, and the game
+     * seeds each action with a running count (world seed × 1,000,003 + rolls), so without this, the first roll of each
+     * action followed the one before (found by the reincarnation tests, milestone 8). The finaliser of SplitMix64.
+     */
+    static long mix(long seed) {
+        long z = seed + 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
     }
 
     /** 0 to bound − 1. */

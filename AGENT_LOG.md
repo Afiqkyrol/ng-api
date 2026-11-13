@@ -4,6 +4,22 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-15 14:00:00
+
+**Task:** Xianxia milestone 8: death and reincarnation.
+
+**Changes:**
+*   `world/life/Reincarnation`: escapes from a lost death fight, merit, the insight offer and its faster levels, the Dao Heart carried, legacy sites and their looting, merit-improved options.
+*   `world/event/NpcTicks`: NPC ages and levels, yearly ticks (growth, old age, danger), news of deaths that matter. `Npc` gains born day, level, alive and died day; new NPCs are born with them.
+*   `CharacterSheet`: insight fields, escapes used, the old-age warning. `WorldState`: insight, its offer, the Dao Heart to carry, legacies, the last ticked year. `Cultivation`: insight levels in branch spending and points.
+*   Death fights: `death` on event fights and `OpenFight`; no flee or auto-battle; content marks Gao's hall and the recruiter's insult, and adds `t1.demonic_ambush`.
+*   Service and API: death with a cause; a lost death fight escapes or ends the life; ticks and news after every action and across the 16 years; the old-age warning; legacy sites found while exploring; `insight` on startLife; `pastLife` in the world view; NPC age, realm and death in People; `death` in the fight view. Content version 0.8.
+*   `Rng`: the seed is scrambled (SplitMix64's finaliser); neighbouring seeds gave nearly the same first roll.
+*   Tests: `ReincarnationTest` (6), an API test of death by old age and the next life; the bots fight death fights by hand. The progression simulation re-run.
+*   Docs: `api.md`, `07-death-and-reincarnation.md`, `15-npcs.md`, `19-build-plan.md`, `26-pacing.md`.
+
+---
+
 ## 2026-11-15 11:00:00
 
 **Task:** Xianxia milestone 7: the narrator, and measuring what it costs.

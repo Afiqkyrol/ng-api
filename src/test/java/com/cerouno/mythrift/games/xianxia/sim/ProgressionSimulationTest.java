@@ -145,7 +145,7 @@ class ProgressionSimulationTest {
             WorldView now = svc.get(USER, w);
             if (!"ALIVE".equals(now.status())) return;
             if (now.fight() != null) {
-                if (!now.fight().elite()) {
+                if (!now.fight().elite() && !now.fight().death()) {
                     act(life, req(w, "AUTO_FIGHT"));
                     continue;
                 }
@@ -286,7 +286,7 @@ class ProgressionSimulationTest {
         life.policy = policy;
         for (WorldSummary s : svc.list(USER)) svc.delete(USER, s.id());
         long w = svc.create(USER, new CreateWorldRequest("Sim")).id();
-        svc.startLife(USER, new StartLifeRequest(w, start, "Sim"));
+        svc.startLife(USER, new StartLifeRequest(w, start, "Sim", null));
         int born = svc.get(USER, w).day();
         for (int step = 0; step < MAX_ACTIONS; step++) {
             settle(life, w);

@@ -67,7 +67,7 @@
         { "id": "accept", "label": "Accept", "success": { "text": "He smiles with too many teeth.", "joinSect": "blood_river_sect", "standing": { "blood_river_sect": 5 }, "flags": ["mine.blood_river_side", "sect.outer"], "facts": { "recruiter": "met" } } },
         { "id": "refuse", "label": "Refuse", "success": { "facts": { "recruiter": "met" } } },
         { "id": "insult", "label": "Refuse, and tell him what you think of his sect",
-          "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Blood River Veteran", "elite": true,
+          "success": { "fight": { "template": "demonic_guard", "count": 1, "name": "Blood River Veteran", "elite": true, "death": true,
             "win": { "facts": { "recruiter": "grudge" }, "standing": { "blood_river_sect": -3 } } } } }
       ]
     },

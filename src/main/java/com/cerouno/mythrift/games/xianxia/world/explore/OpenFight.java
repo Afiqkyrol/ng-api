@@ -41,6 +41,8 @@ public class OpenFight {
     public Map<String, Integer> eventRoles = new java.util.LinkedHashMap<>();
     /** The share of HP the player starts the fight without (ambushed in the night). */
     public double hurt;
+    /** A death fight: no fleeing, and losing ends the life unless an escape saves it. */
+    public boolean deathFight;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;

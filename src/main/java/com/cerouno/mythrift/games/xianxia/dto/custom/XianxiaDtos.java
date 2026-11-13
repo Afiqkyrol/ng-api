@@ -26,7 +26,7 @@ public final class XianxiaDtos {
     }
 
     /** Picks one of the pending starting options by its key, and names the character. */
-    public record StartLifeRequest(Long worldId, String optionKey, String name) {
+    public record StartLifeRequest(Long worldId, String optionKey, String name, String insight) {
     }
 
     /**
@@ -51,7 +51,19 @@ public final class XianxiaDtos {
      */
     public record WorldView(Long id, String name, int day, String date, String status, int lifeNumber,
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
-                            RegionView region, FightView fight, EventView event) {
+                            RegionView region, FightView fight, EventView event, PastLifeView pastLife) {
+    }
+
+    /**
+     * The life that just ended, shown while choosing the next (07-death-and-reincarnation.md). {@code insightOffer}:
+     * branches at Lv 20+ that may become the next life's insight (send one as {@code insight} to startLife);
+     * {@code insightKept}: the insight carried now, kept if none is chosen.
+     */
+    public record PastLifeView(int number, String name, String cause, int age, String realm, int merit, List<InsightView> insightOffer,
+                               InsightView insightKept, int daoHeartCarried) {
+    }
+
+    public record InsightView(String branch, String name, int level) {
     }
 
     /** An event waiting for a choice (18-ui-screens.md, Event). */
@@ -63,7 +75,8 @@ public final class XianxiaDtos {
     }
 
     /** A named NPC you've met, and what they hold about you (15-npcs.md, The NPC card). */
-    public record NpcView(int id, String name, String kind, String region, int life, int metDay, List<String> facts) {
+    public record NpcView(int id, String name, String kind, String region, int life, int metDay, List<String> facts, boolean alive,
+                          int age, String realm) {
     }
 
     /** Where the character is, and the roads out (12-world-map.md). */
@@ -103,7 +116,8 @@ public final class XianxiaDtos {
      * A fight waiting for the player's move (18-ui-screens.md, Fight). Fighters are named by {@code index}, which moves
      * use as their target; the player is fighter 0.
      */
-    public record FightView(String label, boolean elite, int round, boolean canAuto, List<FighterView> fighters,
+    /** @param death a death fight: no fleeing, and losing ends the life unless an escape saves it */
+    public record FightView(String label, boolean elite, boolean death, int round, boolean canAuto, List<FighterView> fighters,
                             List<FightOption> options, List<String> log) {
     }
 
