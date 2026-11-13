@@ -2,7 +2,7 @@
 
 The contract between the xianxia game and its UI. Every request needs the login token (`Authorization: Bearer ...`), and each user sees only their own worlds. Requests are wrapped as `{"body": {...}}` and responses use the shared format `{"message": ..., "data": ..., "detailMessage": ...}` (`docs/guidelines/controller_guidelines.md`). A refused action answers **400** with the reason in `detailMessage`; another user's world answers **404**.
 
-Built so far: **milestones 2, 4, 6 and most of 5**: a life that cultivates; the tier 1–2 map with exploring, travel and fights; events with choices, checks and named NPCs; items, shops, gear and sects (`19-build-plan.md`). Plain text only; no narrator yet.
+Built so far: **milestones 2–4, 6, 7 and most of 5**: a life that cultivates; the tier 1–2 map with exploring, travel and fights; events with choices, checks and named NPCs; items, shops, gear and sects; the narrator (`19-build-plan.md`).
 
 ## Endpoints
 
@@ -16,6 +16,8 @@ Built so far: **milestones 2, 4, 6 and most of 5**: a life that cultivates; the 
 | `POST /xianxia/worlds/act` | An action (below) | `ActionResult` |
 | `GET /xianxia/worlds/scenes` | `?worldId=&page=0` | `SceneView[]`, newest first, 20 per page |
 | `GET /xianxia/worlds/map` | — | `MapView`: every known region and road |
+| `POST /xianxia/worlds/narrate` | `{ "worldId": 1, "sceneId": 42 }` | `SceneView`: the narrator writes a scene whose `narratable` is true, once, and keeps it. If the model fails, the scene comes back with its plain text and can be asked for again |
+| `GET /xianxia/worlds/usage` | `?worldId=` | `UsageView`: what the narrator has cost this world |
 | `GET /xianxia/worlds/people` | `?worldId=` | `NpcView[]`: the named NPCs met in this world, newest first |
 
 - At most **3 worlds** per user.
@@ -67,7 +69,9 @@ WorldView {
 
 EventView { id, text, choices: { id, label, check ("Divine Sense" | null), chance (% | null) }[] }
 
-NpcView { id, name, kind, region, life, metDay, facts: string[] }   // facts: met, owes_you, you_owe, friend, grudge, killed_by_you…
+NpcView { id, name, kind, region, life, metDay, facts: string[] }
+
+UsageView { calls, scenesNarrated, inputTokens, outputTokens, costUsd, costPerScene, yearsPlayed, costPerYear }   // facts: met, owes_you, you_owe, friend, grudge, killed_by_you…
 
 RegionView { id, name, tier, controller, line, roads: { to, name, tier, days }[],
              shops: { id, name, offers: { key, name, kind, price, about }[] }[] }
@@ -112,7 +116,7 @@ RootView {
   branchPoints
 }
 
-SceneView { id, day, date, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | EVENT | CHOICE | SECT | ITEM | DEATH), text }
+SceneView { id, day, date, text (the narration once written, else the plain text), narratable, narrated, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | EVENT | CHOICE | SECT | ITEM | DEATH), text }
 
 ActionResult { scenes: SceneView[] (oldest first), world: WorldView }
 ```

@@ -120,6 +120,14 @@ The AI is also called once when exploring discovers a new place; it writes the p
 - End each scene at a point where the player can act.
 - If the AI fails or times out, the game shows the plain text instead.
 
+## As built (milestone 7)
+
+- **On request, after the result.** Every action returns its scenes in plain text at once. Scenes the narrator writes are marked `narratable`: an event's outcome (`CHOICE`), a major breakthrough, a death, an elite fight. The UI asks `POST /xianxia/worlds/narrate` for each new one and swaps the prose in when it arrives (it can take 1–10 seconds, sometimes 30+). The narration is kept beside the plain text (`dt_xx_scene.narration`); a failed call leaves the plain text and costs nothing more. Each browser can turn the narrator off.
+- **Model:** game mode's provider through ng's `AiService.write` (today Gemini 3.1 Flash-Lite with its quota fallback; the Anthropic fast model if `app.ai.game.provider` is `anthropic`). Each call is saved to `dt_xx_ai_usage`; `GET /xianxia/worlds/usage` sums a world's.
+- **The prompt** (`world/narrate/Narrator`): the rules above and the voice of `20-setting-and-tone.md` (which wins on length: 2–4 sentences, up to 6, at most 120 words), then the character card, the region, the event's NPCs with their facts, the two scenes before (as context only), the event's setup and the exact engine line, with UI hints and check numbers taken out.
+- **Fights inside events:** a choice that starts a fight is narrated up to the moment it begins, without a winner; the outcome after the fight is narrated as an aftermath, told how the fight ended. Without this the narrator wrote fights it hadn't seen, and once had the player win one they lost.
+- **Measured** (`NarratorLiveTest`, 24 scenes on 15 November 2026): about 800 tokens in and 105 out per scene, **$0.00035 a scene**. At 60–100 narrated scenes in an evening's play that's $0.02–0.04.
+
 ## NPC facts (no AI)
 
 - The engine writes facts about the player on NPC records from outcomes: `met`, `owes_you`, `you_owe`, `grudge`, `sworn_enemy`, `friend`, `master`, `disciple`, `killed_by_you` (on their family or sect).

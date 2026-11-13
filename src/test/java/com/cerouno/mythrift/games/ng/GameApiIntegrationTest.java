@@ -171,6 +171,11 @@ class GameApiIntegrationTest {
             return "summary";
         }
 
+        @Override
+        public String write(String role, String system, String user) {
+            return "written";
+        }
+
         String lastPlayerView;
         String lastConversation;
         String lastQuestion;

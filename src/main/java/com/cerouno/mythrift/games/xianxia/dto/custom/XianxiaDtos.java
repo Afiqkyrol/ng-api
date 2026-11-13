@@ -21,6 +21,10 @@ public final class XianxiaDtos {
     public record WorldIdRequest(Long worldId) {
     }
 
+    /** Asks the narrator to write a scene (13-events-and-narrator.md). */
+    public record NarrateRequest(Long worldId, Long sceneId) {
+    }
+
     /** Picks one of the pending starting options by its key, and names the character. */
     public record StartLifeRequest(Long worldId, String optionKey, String name) {
     }
@@ -116,7 +120,17 @@ public final class XianxiaDtos {
                               String whyNot) {
     }
 
-    public record SceneView(Long id, int day, String date, String kind, String text) {
+    /**
+     * @param text       the narration when there is one, else the plain text
+     * @param narratable the narrator writes this kind of scene (an event's outcome, a breakthrough, a death, an elite fight)
+     * @param narrated   the narration has been written
+     */
+    public record SceneView(Long id, int day, String date, String kind, String text, boolean narratable, boolean narrated) {
+    }
+
+    /** What the narrator has cost this world: calls, tokens, dollars, and per scene and per year of play. */
+    public record UsageView(int calls, int scenesNarrated, long inputTokens, long outputTokens, double costUsd, double costPerScene,
+                            double yearsPlayed, double costPerYear) {
     }
 
     public record RootView(String id, int level, int realm, String realmName, double progress, double nextLayerCost,

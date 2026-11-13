@@ -103,8 +103,10 @@ CREATE TABLE dt_xx_scene (
 );
 
 CREATE TABLE dt_xx_ai_usage (
-    -- the same columns as dt_ai_usage, with world_id instead of game_id
+    -- the same columns as dt_ai_usage, with world_id and scene_id (both ON DELETE SET NULL, so costs
+    -- outlive a deleted world) instead of game_id, and duration_ms
 );
+-- Built in V36__xx_narration.sql, which also adds dt_xx_scene.narration (the narrator's text, beside the plain text).
 ```
 
 Foreign keys, indexes (`npc` by world and region, `scene` by life and day) and the audit columns follow the existing migrations (`src/main/resources/db/migration/`).

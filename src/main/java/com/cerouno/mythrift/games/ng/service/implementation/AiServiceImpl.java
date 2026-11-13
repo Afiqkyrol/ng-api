@@ -577,6 +577,11 @@ public class AiServiceImpl implements AiService {
     }
 
     @Override
+    public String write(String role, String system, String user) {
+        return text(role, fastModel, system, user, false);
+    }
+
+    @Override
     public String summarize(String previousSummary, String recentTurns) {
         String user = "## Previous summary\n" + (previousSummary == null ? "(none)" : previousSummary) + "\n\n## Recent scenes\n" + recentTurns;
         return text("summary", fastModel, SUMMARY_SYSTEM, user, false);

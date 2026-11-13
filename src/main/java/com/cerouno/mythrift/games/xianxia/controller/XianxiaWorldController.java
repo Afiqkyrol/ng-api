@@ -7,6 +7,7 @@ import com.cerouno.mythrift.core.security.SecurityAuth;
 import com.cerouno.mythrift.core.utility.ResponseBuilder;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.ActionRequest;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.CreateWorldRequest;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.NarrateRequest;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.StartLifeRequest;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.WorldIdRequest;
 import com.cerouno.mythrift.games.xianxia.service.XianxiaWorldService;
@@ -67,6 +68,16 @@ public class XianxiaWorldController {
     @PostMapping("/act")
     public ResponseEntity<?> act(@RequestBody RequestDto<ActionRequest> request, HttpServletRequest http) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.act(SecurityAuth.ExtractUserId(http), bodyOf(request)));
+    }
+
+    @PostMapping("/narrate")
+    public ResponseEntity<?> narrate(@RequestBody RequestDto<NarrateRequest> request, HttpServletRequest http) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.narrate(SecurityAuth.ExtractUserId(http), bodyOf(request)));
+    }
+
+    @GetMapping("/usage")
+    public ResponseEntity<?> usage(@RequestParam Long worldId, HttpServletRequest http) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.usage(SecurityAuth.ExtractUserId(http), worldId));
     }
 
     @GetMapping("/people")

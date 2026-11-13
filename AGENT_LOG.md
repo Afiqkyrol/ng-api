@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-15 11:00:00
+
+**Task:** Xianxia milestone 7: the narrator, and measuring what it costs.
+
+**Changes:**
+*   `V36__xx_narration.sql`: `dt_xx_scene.narration`; `dt_xx_ai_usage` (world and scene, ON DELETE SET NULL). Entity, DTO, mapper and repository for the usage table; `narration` on the scene entity, DTO and mapper.
+*   ng: `AiService.write(role, system, user)` (game mode's provider and fast model, for other games' own prompts); `AiUsageTracker.takeCalls()` and a public `Call` record with its cost. The ng test stub implements `write`.
+*   `world/narrate/Narrator`: which scenes are narrated, the system prompt (rules and voice), the scene prompt (character, region, NPCs and facts, context, setup, the exact result), fights inside events.
+*   Service and API: `POST /xianxia/worlds/narrate`, `GET /xianxia/worlds/usage`; scenes carry `narratable` and `narrated`; choice results keep their roles and whether they start a fight; deleting a world keeps its usage rows.
+*   Tests: `NarratorTest` (4), a narrator API test with a mocked AI, and `NarratorLiveTest` (real model, only with `-Dxianxia.narrate.live=true`; two runs of 12 scenes, about $0.004 each).
+*   Docs: `api.md`, `13-events-and-narrator.md`, `16-save-and-data.md`, `19-build-plan.md`.
+
+---
+
 ## 2026-11-15 08:00:00
 
 **Task:** Xianxia milestone 3: the progression simulation, and the two rule changes it led to.

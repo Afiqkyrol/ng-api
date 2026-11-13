@@ -23,6 +23,7 @@ public class DtXxSceneMapper {
         dto.setKind(entity.getKind());
         dto.setResultJson(entity.getResultJson());
         dto.setText(entity.getText());
+        dto.setNarration(entity.getNarration());
         dto.setNarrated(entity.getNarrated());
         dto.setCreatedAt(DateTimeHelper.toCurrentTimeZone(entity.getCreatedAt()));
         dto.setMaintainAt(DateTimeHelper.toCurrentTimeZone(entity.getMaintainAt()));

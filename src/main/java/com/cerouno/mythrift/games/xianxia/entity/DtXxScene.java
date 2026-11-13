@@ -33,6 +33,10 @@ public class DtXxScene {
     @Column(name = "text", nullable = false, columnDefinition = "TEXT")
     private String text;
 
+    /** The narrator's version of the scene, or null; {@link #text} stays as the plain-text fallback. */
+    @Column(name = "narration", columnDefinition = "TEXT")
+    private String narration;
+
     @Column(name = "narrated", nullable = false)
     private Boolean narrated;
 
@@ -109,6 +113,14 @@ public class DtXxScene {
 
     public void setText(String text) {
         this.text = text;
+    }
+
+    public String getNarration() {
+        return narration;
+    }
+
+    public void setNarration(String narration) {
+        this.narration = narration;
     }
 
     public Boolean getNarrated() {

@@ -12,6 +12,7 @@ public class DtXxSceneDto {
     private String kind;
     private String resultJson;
     private String text;
+    private String narration;
     private Boolean narrated;
     private DtUserDto createdBy;
     private LocalDateTime createdAt;
@@ -59,6 +60,14 @@ public class DtXxSceneDto {
 
     public void setResultJson(String resultJson) {
         this.resultJson = resultJson;
+    }
+
+    public String getNarration() {
+        return narration;
+    }
+
+    public void setNarration(String narration) {
+        this.narration = narration;
     }
 
     public String getText() {

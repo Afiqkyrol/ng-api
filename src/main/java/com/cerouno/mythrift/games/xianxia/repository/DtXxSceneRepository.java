@@ -12,4 +12,6 @@ import java.util.List;
 public interface DtXxSceneRepository extends JpaRepository<DtXxScene, Long> {
     Page<DtXxScene> findAllByLifeIdOrderByIdDesc(Long lifeId, Pageable pageable);
     List<DtXxScene> findAllByLifeWorldId(Long worldId);
+
+    List<DtXxScene> findTop4ByLifeIdAndIdLessThanOrderByIdDesc(Long lifeId, Long id);
 }

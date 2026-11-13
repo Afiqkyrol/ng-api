@@ -14,6 +14,7 @@ The order to build the game in, from the battle engine that exists to a full fir
 | **Milestone 1, part: the replay controller.** Fights stop for the player's moves and resume by replay | `battle/engine/` (`Move`, `ReplayController`, `Battle.play()`) |
 | **Milestone 4: map, exploring, fights.** The 7 tier 1–2 regions and roads, the tier 1–2 roster, exploring, travel, fights through the API, defeat and loot | `world/explore/`, `regions.json`, `bestiary.json` |
 | **Milestone 5, most of it: events and NPCs.** The event engine, the tier 1 events, origin openings, First Steps, named NPCs with facts | `world/event/`, `events/`, `names.json` |
+| **Milestone 7: the narrator.** Narrated scenes on request, usage per world | `world/narrate/Narrator`, `V36__xx_narration.sql` |
 | **Milestone 3: a progression simulation.** Bots play lives through the service; realm timings, breakthroughs, fights and income per realm | `src/test/.../sim/ProgressionSimulationTest` |
 | **Milestone 6: items, shops, sects.** Items and prices, shops, pills, gear in fights; two sects with ranks, missions and treasuries | `world/item/`, `world/sect/`, `items.json`, `shops.json`, `sects.json` |
 | **UI (ng-ui `/xianxia`):** Worlds, Starting options, Main, Character, Map, Fight, Event, People, Shop, Inventory, Sect | ng-ui |
@@ -40,6 +41,8 @@ The order to build the game in, from the battle engine that exists to a full fir
 **UI along the way:** the UI is built in ng-ui at `/xianxia` (`18-ui-screens.md`), a screen at a time as each milestone's API lands, rather than all at milestone 10: Worlds, Starting options, Main and Character after milestone 2; Map and Fight with milestone 4; Event with milestone 5. Plain and functional first; the look comes later. **Done:** Worlds, Starting options, Main and Character, then Map and Fight, then Event and People, then Shop, Inventory and Sect (ng-ui `/xianxia`).
 
 **Milestone 4 done:** `regions.json` (the 7 tier 1–2 regions and their roads) and `bestiary.json` (`22-bestiary.md`, As built); exploring and travel with encounter rolls; fights through the API by replay; defeat with injuries and lost stones; wins with cultivation and loot (`api.md`). Discoveries, meetings and story events are quiet days until milestone 5; bosses wait for boss scripts.
+
+**Milestone 7 done:** the narrator (`13-events-and-narrator.md`, As built): event outcomes, breakthroughs, deaths and elite fights narrated on request after the result, on game mode's provider, with usage kept in `dt_xx_ai_usage` (V36). Measured at about $0.00035 a scene. Not yet: narrating meetings and discovered places, the card for an AI-discovered place (`21-ai-discovery.md`).
 
 **Milestone 3 done:** the progression simulation (`26-pacing.md`, The progression simulation): bots play lives through the service and report realm timings, breakthroughs, fights and income per realm. It changed two rules (the heart demon's Dao Heart loss, pills below your realm).
 

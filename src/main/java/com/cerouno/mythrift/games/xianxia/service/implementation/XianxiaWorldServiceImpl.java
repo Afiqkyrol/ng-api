@@ -33,6 +33,13 @@ import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;
 import com.cerouno.mythrift.games.xianxia.world.item.ShopCatalog;
 import com.cerouno.mythrift.games.xianxia.world.sect.Sects;
+import com.cerouno.mythrift.games.xianxia.world.narrate.Narrator;
+import com.cerouno.mythrift.games.xianxia.entity.DtXxAiUsage;
+import com.cerouno.mythrift.games.xianxia.repository.DtXxAiUsageRepository;
+import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
+import com.cerouno.mythrift.games.ng.service.AiService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
@@ -73,6 +80,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final DtXxLifeRepository lifeRepository;
     private final DtXxSceneRepository sceneRepository;
     private final DtUserRepository userRepository;
+    private final DtXxAiUsageRepository usageRepository;
+    private final AiService ai;
+    private final AiUsageTracker usageTracker;
+    private static final Logger log = LoggerFactory.getLogger(XianxiaWorldServiceImpl.class);
     private final Content content = Content.load();
     private final OriginCatalog origins = OriginCatalog.load();
     private final Bestiary bestiary = Bestiary.load(content);
@@ -86,7 +97,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
     public XianxiaWorldServiceImpl(DtXxWorldRepository worldRepository, DtXxLifeRepository lifeRepository,
-                                   DtXxSceneRepository sceneRepository, DtUserRepository userRepository) {
+                                   DtXxSceneRepository sceneRepository, DtUserRepository userRepository,
+                                   DtXxAiUsageRepository usageRepository, AiService ai, AiUsageTracker usageTracker) {
+        this.usageRepository = usageRepository;
+        this.ai = ai;
+        this.usageTracker = usageTracker;
         this.worldRepository = worldRepository;
         this.lifeRepository = lifeRepository;
         this.sceneRepository = sceneRepository;
@@ -538,6 +553,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("event", def.id());
         result.put("choice", choice.id());
         result.put("success", success);
+        result.put("roles", open.roles);
+        result.put("startsFight", applied.fight() != null);
         String text = choice.label() + checkLine + "." + (applied.lines().isEmpty() ? "" : " " + String.join(" ", applied.lines()));
         scenes.add(scene(life, day, "CHOICE", result, text));
         if (day >= Cultivation.deathDay(sheet)) {
@@ -584,7 +601,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         Events.Applied applied = Events.apply(branch, def, fight.eventRoles, sheet, state, day);
         day += applied.days();
         if (!applied.lines().isEmpty()) {
-            scenes.add(scene(life, day, "CHOICE", Map.of("event", def.id(), "after", outcome.name()), String.join(" ", applied.lines())));
+            scenes.add(scene(life, day, "CHOICE", Map.of("event", def.id(), "after", outcome.name(), "roles", fight.eventRoles),
+                    String.join(" ", applied.lines())));
         }
         if (applied.next() != null) openEvent(world, life, state, sheet, day, eventCatalog.event(applied.next()), fight.eventRoles, scenes);
         return day;
@@ -813,7 +831,120 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private SceneView sceneView(DtXxScene scene) {
-        return new SceneView(scene.getId(), scene.getDay(), PlainText.date(scene.getDay()), scene.getKind(), scene.getText());
+        boolean narrated = scene.getNarration() != null;
+        return new SceneView(scene.getId(), scene.getDay(), PlainText.date(scene.getDay()), scene.getKind(),
+                narrated ? scene.getNarration() : scene.getText(), narratable(scene), narrated);
+    }
+
+    private static boolean narratable(DtXxScene scene) {
+        return Narrator.narratable(scene.getKind(), scene.getResultJson() != null && scene.getResultJson().contains("\"elite\":true"));
+    }
+
+    // ---- The narrator (13-events-and-narrator.md) ----
+
+    @Override
+    public SceneView narrate(Long userId, NarrateRequest request) {
+        if (request == null || request.sceneId() == null) throw bad("Which scene?");
+        DtXxWorld world = owned(userId, request.worldId());
+        DtXxScene scene = sceneRepository.findById(request.sceneId())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Scene not found."));
+        Long lifeId = scene.getLife().getId();
+        DtXxLife life = lifeRepository.findById(lifeId).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Scene not found."));
+        if (!life.getWorld().getId().equals(world.getId())) throw new BusinessException(HttpStatus.NOT_FOUND, "Scene not found.");
+        if (scene.getNarration() != null) return sceneView(scene);
+        if (!narratable(scene)) throw bad("The narrator doesn't write that kind of scene.");
+
+        CharacterSheet sheet = sheet(life);
+        WorldState state = state(world);
+        List<DtXxScene> before = sceneRepository.findTop4ByLifeIdAndIdLessThanOrderByIdDesc(lifeId, scene.getId());
+        String setup = null;
+        List<Npc> people = new ArrayList<>();
+        Map<String, Object> result = readMap(scene.getResultJson());
+        if ("CHOICE".equals(scene.getKind())) {
+            // The event's own scene is the setup; its NPCs are the people in it.
+            for (DtXxScene s : before) {
+                if (!"EVENT".equals(s.getKind())) continue;
+                Map<String, Object> ev = readMap(s.getResultJson());
+                if (!String.valueOf(ev.get("event")).equals(String.valueOf(result.get("event")))) continue;
+                setup = s.getText();
+                if (ev.get("roles") instanceof Map<?, ?> roles) {
+                    for (Object id : roles.values()) {
+                        Npc npc = id instanceof Number n ? Events.npc(state, n.intValue()) : null;
+                        if (npc != null) people.add(npc);
+                    }
+                }
+                break;
+            }
+        }
+        if (people.isEmpty() && result.get("roles") instanceof Map<?, ?> roles) {
+            for (Object id : roles.values()) {
+                Npc npc = id instanceof Number n ? Events.npc(state, n.intValue()) : null;
+                if (npc != null) people.add(npc);
+            }
+        }
+        final String setupText = setup;
+        List<String> recent = before.stream().filter(s -> setupText == null || !s.getText().equals(setupText)).limit(2)
+                .map(s -> s.getNarration() != null ? s.getNarration() : s.getText()).toList().reversed();
+        RegionCatalog.Region region = regions.has(sheet.region) ? regions.region(sheet.region) : null;
+        String prompt = Narrator.prompt(sheet, scene.getDay(), region == null ? null : region.name(), region == null ? null : region.line(),
+                people, recent, scene.getKind(), setup, scene.getText(), Boolean.TRUE.equals(result.get("startsFight")),
+                result.get("after") == null ? null : String.valueOf(result.get("after")));
+
+        usageTracker.start();
+        String text = null;
+        try {
+            text = ai.write(Narrator.ROLE, Narrator.SYSTEM, prompt);
+        } catch (RuntimeException e) {
+            log.warn("Narrator failed for scene {}: {}", scene.getId(), e.getMessage());
+        } finally {
+            saveUsage(world, scene, usageTracker.takeCalls());
+        }
+        if (text == null || text.isBlank()) return sceneView(scene);
+        scene.setNarration(text.trim());
+        scene.setNarrated(true);
+        sceneRepository.save(scene);
+        return sceneView(scene);
+    }
+
+    private void saveUsage(DtXxWorld world, DtXxScene scene, List<AiUsageTracker.Call> calls) {
+        for (AiUsageTracker.Call call : calls) {
+            DtXxAiUsage row = new DtXxAiUsage();
+            row.setWorld(world);
+            row.setScene(scene);
+            row.setRole(call.role());
+            row.setModel(call.model());
+            row.setInputTokens(call.input());
+            row.setOutputTokens(call.output());
+            row.setCacheReadTokens(call.cacheRead());
+            row.setCacheWriteTokens(call.cacheWrite());
+            row.setCostMicroUsd(call.costMicroUsd());
+            row.setDurationMs(call.durationMs());
+            row.setCreatedBy(world.getUser());
+            usageRepository.save(row);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UsageView usage(Long userId, Long worldId) {
+        DtXxWorld world = owned(userId, worldId);
+        List<DtXxAiUsage> rows = usageRepository.findAllByWorldId(worldId);
+        long in = rows.stream().mapToLong(r -> r.getInputTokens() + r.getCacheReadTokens() + r.getCacheWriteTokens()).sum();
+        long out = rows.stream().mapToLong(DtXxAiUsage::getOutputTokens).sum();
+        double cost = rows.stream().mapToLong(DtXxAiUsage::getCostMicroUsd).sum() / 1_000_000.0;
+        int scenes = (int) sceneRepository.findAllByLifeWorldId(worldId).stream().filter(s -> s.getNarration() != null).count();
+        double years = world.getDay() / (double) Cultivation.DAYS_PER_YEAR;
+        return new UsageView(rows.size(), scenes, in, out, cost, scenes == 0 ? 0 : cost / scenes, years, years <= 0 ? 0 : cost / years);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> readMap(String jsonText) {
+        try {
+            Object value = json.readValue(jsonText, Object.class);
+            return value instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+        } catch (RuntimeException e) {
+            return Map.of();
+        }
     }
 
     private WorldView view(DtXxWorld world, DtXxLife life) {

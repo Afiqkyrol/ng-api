@@ -22,7 +22,11 @@ public class AiUsageTracker {
 
     private static final Logger log = LoggerFactory.getLogger(AiUsageTracker.class);
 
-    private record Call(String role, String model, long input, long output, long cacheRead, long cacheWrite, Long durationMs) {
+    /** One AI call's usage. */
+    public record Call(String role, String model, long input, long output, long cacheRead, long cacheWrite, Long durationMs) {
+        public long costMicroUsd() {
+            return AiUsageTracker.costMicroUsd(model, input, output, cacheRead, cacheWrite);
+        }
     }
 
     private record Prices(double input, double output, double cacheRead) {
@@ -68,6 +72,17 @@ public class AiUsageTracker {
     public static long costMicroUsd(String model, long input, long output, long cacheRead, long cacheWrite) {
         Prices p = prices(model);
         return Math.round(input * p.input() + output * p.output() + cacheRead * p.cacheRead() + cacheWrite * p.input() * 1.25);
+    }
+
+    /**
+     * Hands over this request's calls without saving them, for a game that keeps its own usage table (xianxia's
+     * dt_xx_ai_usage).
+     */
+    public List<Call> takeCalls() {
+        List<Call> taken = new ArrayList<>(calls.get());
+        calls.remove();
+        requestStart.remove();
+        return taken;
     }
 
     /** Saves this request's calls. gameId is null when a new game failed to be created. A failure here never affects the game. */

@@ -15,12 +15,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.cerouno.mythrift.games.ng.service.AiService;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -53,6 +57,9 @@ class XianxiaWorldApiIntegrationTest {
     ObjectMapper json;
     @Autowired
     JdbcTemplate jdbc;
+    /** The narrator's model, faked: no real AI calls in tests. */
+    @MockitoBean
+    AiService ai;
 
     @AfterAll
     void dropScratchDatabase() {
@@ -337,6 +344,56 @@ class XianxiaWorldApiIntegrationTest {
                 .andExpect(status().isBadRequest());
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"TREASURY_BUY\",\"item\":\"manual:fist:2\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theNarratorWritesChosenScenesOnceAndThePlainTextStaysWhenItFails() throws Exception {
+        long worldId = newWorld("Narrated");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Wen\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        JsonNode scenes = data(mvc.perform(get("/xianxia/worlds/scenes").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        JsonNode choice = null;
+        JsonNode birth = null;
+        for (JsonNode sc : scenes) {
+            if (sc.get("kind").asString().equals("CHOICE") && choice == null) choice = sc;
+            if (sc.get("kind").asString().equals("BIRTH")) birth = sc;
+        }
+        assertNotNull(choice);
+        assertTrue(choice.get("narratable").asBoolean());
+        assertFalse(choice.get("narrated").asBoolean());
+        assertFalse(birth.get("narratable").asBoolean());
+
+        // The model fails: the plain text stays, and the scene can be asked for again.
+        when(ai.write(anyString(), anyString(), anyString())).thenThrow(new RuntimeException("quota"));
+        JsonNode failed = data(postJson("/xianxia/worlds/narrate", "{\"body\":{\"worldId\":%d,\"sceneId\":%d}}".formatted(worldId, choice.get("id").asLong()))
+                .andExpect(status().isOk()));
+        assertFalse(failed.get("narrated").asBoolean());
+        assertEquals(choice.get("text").asString(), failed.get("text").asString());
+
+        reset(ai);
+        when(ai.write(anyString(), anyString(), anyString())).thenReturn("The broom was older than you. You swept anyway.");
+        JsonNode narrated = data(postJson("/xianxia/worlds/narrate", "{\"body\":{\"worldId\":%d,\"sceneId\":%d}}".formatted(worldId, choice.get("id").asLong()))
+                .andExpect(status().isOk()));
+        assertTrue(narrated.get("narrated").asBoolean());
+        assertEquals("The broom was older than you. You swept anyway.", narrated.get("text").asString());
+        // Asked again: the kept narration, no second call.
+        data(postJson("/xianxia/worlds/narrate", "{\"body\":{\"worldId\":%d,\"sceneId\":%d}}".formatted(worldId, choice.get("id").asLong())).andExpect(status().isOk()));
+        verify(ai, times(1)).write(anyString(), anyString(), anyString());
+        // The prompt carries the rules and the result.
+        org.mockito.ArgumentCaptor<String> prompt = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(ai).write(eq("xianxia.narrator"), contains("Narrate exactly the engine result"), prompt.capture());
+        assertTrue(prompt.getValue().contains("Wen"));
+        assertTrue(prompt.getValue().contains("WHAT THE PLAYER CHOSE"));
+
+        postJson("/xianxia/worlds/narrate", "{\"body\":{\"worldId\":%d,\"sceneId\":%d}}".formatted(worldId, birth.get("id").asLong()))
+                .andExpect(status().isBadRequest());
+        JsonNode usage = data(mvc.perform(get("/xianxia/worlds/usage").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        assertEquals(1, usage.get("scenesNarrated").asInt());
+        String otherToken = JwtSecurity.generateToken(999L, AppConstants.ROLE_ADMIN);
+        mvc.perform(post("/xianxia/worlds/narrate").contentType(MediaType.APPLICATION_JSON).header("Authorization", "Bearer " + otherToken)
+                .content("{\"body\":{\"worldId\":%d,\"sceneId\":%d}}".formatted(worldId, choice.get("id").asLong())))
+                .andExpect(status().isNotFound());
     }
 
     @Test

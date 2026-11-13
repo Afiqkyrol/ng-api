@@ -32,6 +32,16 @@ public interface XianxiaWorldService {
     /** The named NPCs this world's lives have met, newest first. */
     List<com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.NpcView> people(Long userId, Long worldId);
 
+    /**
+     * Has the narrator write a scene the engine already decided, and keeps it. If the model fails, the plain text stays
+     * and the scene can be asked for again.
+     */
+    com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.SceneView narrate(Long userId,
+            com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.NarrateRequest request);
+
+    /** What the narrator has cost this world. */
+    com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.UsageView usage(Long userId, Long worldId);
+
     /** The regions and roads of the map (12-world-map.md). The same for every world for now. */
     MapView map();
 

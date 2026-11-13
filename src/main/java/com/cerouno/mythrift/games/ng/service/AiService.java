@@ -43,6 +43,12 @@ public interface AiService {
 
     String summarize(String previousSummary, String recentTurns);
 
+    /**
+     * Free text from a system prompt and one user message, on game mode's provider (app.ai.game.provider) and its fast
+     * model. Used by other games that bring their own prompts (the xianxia narrator, docs/games/xianxia/13-events-and-narrator.md).
+     */
+    String write(String role, String system, String user);
+
     /** Suggested next responses. playerView must only hold what the player has already been shown. */
     List<String> suggestOptions(String playerView);
 
