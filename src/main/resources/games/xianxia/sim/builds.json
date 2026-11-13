@@ -13,6 +13,10 @@
     "skills": ["blood_strike", "blood_rush", "blood_shield", "leech_cut"] },
   { "name": "Fist", "root": "METAL", "levels": { "body_refining": 10, "fist": 10 }, "focus": { "PHYSIQUE": 2, "AGILITY": 2 },
     "skills": ["jab", "straight_punch", "deflecting_palm", "sweeping_kick"] },
+  { "name": "Water", "root": "WATER", "levels": { "qi_refining": 10, "water": 10 }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
+    "skills": ["water_bullet", "tidal_wave", "spring_water", "water_prison"] },
+  { "name": "Wood", "root": "WOOD", "levels": { "qi_refining": 10, "wood": 10 }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
+    "skills": ["vine_whip", "entangling_roots", "bark_skin", "life_drain"] },
 
   { "name": "Sword", "root": "METAL", "levels": { "qi_refining": 30, "sword": 30, "fire": 10 }, "forks": { "sword": "A" }, "focus": { "ESSENCE": 2, "PHYSIQUE": 2 },
     "skills": ["quick_slash", "piercing_thrust", "sword_barrier", "sword_qi_wave", "intent_release", "sword_riding"] },
@@ -32,6 +36,10 @@
     "skills": ["quick_slash", "piercing_thrust", "sword_qi_wave", "intent_release", "fireball", "spell_blade"] },
   { "name": "Blood Sword", "root": "METAL", "levels": { "qi_refining": 25, "sword": 25, "fire": 10, "body_refining": 25, "blood": 25, "fist": 10 }, "forks": { "sword": "A", "blood": "A" }, "focus": { "PHYSIQUE": 3, "ESSENCE": 1 },
     "skills": ["quick_slash", "piercing_thrust", "intent_release", "blood_rush", "leech_cut", "crimson_edge"] },
+  { "name": "Water", "root": "WATER", "levels": { "qi_refining": 30, "water": 30, "lightning": 10 }, "forks": { "water": "A" }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
+    "skills": ["water_bullet", "tidal_wave", "spring_water", "water_prison", "whirlpool", "spark"] },
+  { "name": "Wood", "root": "WOOD", "levels": { "qi_refining": 30, "wood": 30, "fire": 10 }, "forks": { "wood": "B" }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
+    "skills": ["vine_whip", "entangling_roots", "bark_skin", "life_drain", "thorn_volley", "fireball"] },
 
   { "name": "Sword", "root": "METAL", "levels": { "qi_refining": 60, "sword": 60, "fire": 25 }, "forks": { "sword": "A", "sword:2": "A", "fire": "A" }, "focus": { "ESSENCE": 2, "PHYSIQUE": 2 },
     "skills": ["quick_slash", "piercing_thrust", "sword_barrier", "intent_release", "flying_swords", "unity_of_man_and_sword", "sword_domain", "heaven_severing_sword"] },
@@ -53,5 +61,9 @@
     "skills": ["quick_slash", "piercing_thrust", "intent_release", "flying_swords", "blood_rush", "leech_cut", "crimson_edge", "blood_moon_slash"] },
   { "name": "Fire + Iron (dual)", "root": "FIRE", "levels": { "qi_refining": 55, "fire": 55, "lightning": 20, "body_refining": 55, "iron_body": 55, "fist": 20 },
     "forks": { "fire": "A", "fire:2": "B", "iron_body": "A", "iron_body:2": "A", "lightning": "A", "fist": "A" }, "focus": { "ESSENCE": 2, "PHYSIQUE": 2 },
-    "skills": ["fireball", "ember_flick", "blazing_wave", "meteor", "pyroclasm", "shoulder_charge", "iron_skin", "golden_bell"] }
+    "skills": ["fireball", "ember_flick", "blazing_wave", "meteor", "pyroclasm", "shoulder_charge", "iron_skin", "golden_bell"] },
+  { "name": "Water", "root": "WATER", "levels": { "qi_refining": 60, "water": 60, "lightning": 25 }, "forks": { "water": "A", "water:2": "B", "lightning": "A" }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
+    "skills": ["water_bullet", "tidal_wave", "water_prison", "whirlpool", "great_flood", "maelstrom", "heavenly_deluge", "ocean_collapse"] },
+  { "name": "Wood", "root": "WOOD", "levels": { "qi_refining": 60, "wood": 60, "fire": 25 }, "forks": { "wood": "B", "wood:2": "A", "fire": "A" }, "focus": { "ESSENCE": 3, "PHYSIQUE": 1 },
+    "skills": ["vine_whip", "entangling_roots", "bark_skin", "life_drain", "forest_wrath", "thousand_thorns", "forest_domain", "bramble_hell"] }
 ]

@@ -3,8 +3,8 @@
   { "id": "body_refining", "name": "Body Refining", "kind": "ROOT" },
 
   { "id": "fire", "name": "Fire Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "FIRE", "gains": { "ESSENCE": 3, "DIVINE_SENSE": 1 } },
-  { "id": "water", "name": "Water Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "WATER", "gains": { "ESSENCE": 2, "DIVINE_SENSE": 1, "COMPREHENSION": 1 } },
-  { "id": "wood", "name": "Wood Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "WOOD", "gains": { "PHYSIQUE": 2, "ESSENCE": 2 } },
+  { "id": "water", "name": "Water Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "WATER", "gains": { "ESSENCE": 2, "DIVINE_SENSE": 2 } },
+  { "id": "wood", "name": "Wood Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "WOOD", "gains": { "ESSENCE": 2, "PHYSIQUE": 1, "DIVINE_SENSE": 1 } },
   { "id": "metal", "name": "Metal Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "METAL", "gains": { "PHYSIQUE": 1, "ESSENCE": 2, "DIVINE_SENSE": 1 } },
   { "id": "earth", "name": "Earth Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "EARTH", "gains": { "PHYSIQUE": 2, "ESSENCE": 2 } },
   { "id": "lightning", "name": "Lightning Cultivation", "kind": "BRANCH", "root": "qi_refining", "attack": "SPELL", "element": "LIGHTNING", "gains": { "ESSENCE": 2, "AGILITY": 2 } },

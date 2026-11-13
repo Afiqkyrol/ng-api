@@ -10,7 +10,8 @@ The order to build the game in, from the battle engine that exists to a full fir
 | Battle content: 7 branches (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist) + Spirit Sword, Blood Sword | `src/main/resources/games/xianxia/` (`skills.json`, `branches.json`, `rewards.json`) |
 | Simulation and report: duels, groups, power table | `games/xianxia/battle/sim/` (`05-combat.md`, Battle simulation) |
 | Design docs 00–18, both roots, all 30 branch files | `docs/games/xianxia/` |
-| Branch files not yet in the battle engine: 8 elements (Water, Wood, Metal, Earth, Ice, Wind, Light, Dark), 8 Body branches (Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff) and 7 Qi branches (Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound). New mechanics: statuses Wet, Slow, Entangled, Chill, Frozen, Blind, Corrosion, Poison, Fear, Charm, Confusion, Sleep; reactions Shock, Quench, Wildfire, Shatter; stealth, clones, forms, Cover, talisman uses, allied zones (arrays), songs, puppets and beasts | `branches/` |
+| In the battle engine and simulation: Water and Wood (Wet, Slow, Entangled; Shock, Quench, Wildfire) | `skills.json`, `rewards.json`, `sim/builds.json` |
+| Branch files not yet in the battle engine: 6 elements (Metal, Earth, Ice, Wind, Light, Dark), 8 Body branches (Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff) and 7 Qi branches (Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound). New mechanics: statuses Chill, Frozen, Blind, Corrosion, Poison, Fear, Charm, Confusion, Sleep; reaction Shatter; stealth, clones, forms, Cover, talisman uses, allied zones (arrays), songs, puppets and beasts | `branches/` |
 
 ## Milestones
 

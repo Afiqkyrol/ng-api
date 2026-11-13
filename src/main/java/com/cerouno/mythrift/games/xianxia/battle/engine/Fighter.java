@@ -538,6 +538,8 @@ public final class Fighter {
     /** Resistance to a status from every source, capped at 75%. */
     double resist(StatusType type) {
         double base = type.control() ? controlResist : type == StatusType.BLEED ? bleedResist : 0;
+        // Water: Wet lowers control resistance by 20 points.
+        if (type.control() && has(StatusType.WET)) base = Math.max(0, base - 0.2);
         double branch = passiveSum(Passive.Kind.RESIST, p -> p.status() == type && intent >= p.whileIntent());
         return Math.min(RESIST_CAP, base + branch);
     }

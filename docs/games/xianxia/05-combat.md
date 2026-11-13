@@ -135,6 +135,7 @@ For every hit, in this order:
 - Healing is not reduced by defense.
 - There is no realm or layer suppression: a higher cultivator wins through bigger stats (`03-realms-and-levels.md`). Defense compares the defense with the hit's attack value, so it works the same at every realm.
 - A hit always deals at least 1 damage unless it was dodged, blocked to 0 by a shield, or the target is immune.
+- **A dodged hit carries none of its skill's statuses** (no Burn, Wet or Entangle from a dodged Fireball, Water Bullet or Entangling Roots).
 
 ## Elements
 
@@ -251,6 +252,9 @@ These are known issues from the last full simulation (2026-11-13, 200 fights per
 2. **Ghost is weak at realm 6.** It wins 20% of duels there, against 66% at realm 3.
 3. **Iron Body and the dual build stall.** At realm 6, 20% of their duels are draws (wall against wall).
 4. **The boss beats every solo build** except Fire + Iron (dual). The boss has 4× a peer's HP and a charged attack. **Decided:** bosses are party fights for the player and 2 companions (`11-sects-and-factions.md`); the simulation needs companions to test them.
+
+5. **Lv 46 "hits twice" on 1 AP skills** doubles their damage per AP. In Water it made Water Bullet 98% of the branch's damage at realm 6, so Water's became Whirlpool +40%. The same upgrade is in Light, Dark, Wind, Shadow, Alchemy, Artifact Refining, Illusion and Sound; replace it as each goes into the engine.
+6. **Since a dodged hit no longer applies its statuses** (2026-11-14), Ghost at realm 3 has a power index of 1.88 and Iron Body 1.5–1.6 at realms 3 and 6.
 
 ## Open questions
 

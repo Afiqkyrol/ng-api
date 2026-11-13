@@ -220,6 +220,9 @@ public final class ScoringAi implements Controller {
             case ARMOR_BREAK -> enemy ? 0.15 * myDpt(me) * Math.max(1, s.rounds()) : 0;
             case MARK -> enemy ? 0.3 * myDpt(me) * 1.5 : 0;
             case STATIC -> 0.15 * threat;
+            case SLOW -> enemy ? s.chance() * dptPerAp(on) : 0;
+            case WET -> enemy ? 0.1 * myDpt(me) + (me.level("lightning") > 0 ? 0.6 * dptPerAp(on) : 0) : 0;
+            case ENTANGLED -> enemy ? s.chance() * (0.15 * myDpt(me) + (me.level("fire") > 0 ? 0.2 * myDpt(me) : 0)) : 0;
             case TAUNT -> battle.alliesOf(me).stream().anyMatch(a -> a != me && !a.isSummon()) ? 0.5 * threat * me.hp() / me.maxHp() : 0;
             case UNTARGETABLE -> threat * (1.2 * (1 - me.hp() / (double) me.maxHp()) + 0.1);
             case UNTARGETABLE_MELEE -> threat * 0.6 * (1.2 * (1 - me.hp() / (double) me.maxHp()) + 0.1);

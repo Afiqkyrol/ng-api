@@ -13,11 +13,17 @@ public enum StatusType {
     STUN(Kind.CONTROL, 1),
     KNOCKDOWN(Kind.CONTROL, 1),
     SEALED(Kind.CONTROL, 1),
+    /** Water: −1 AP next turn. */
+    SLOW(Kind.CONTROL, 1),
     // Debuffs and marks.
     WEAKEN,
     ARMOR_BREAK,
     MARK,
     STATIC,
+    /** Water: −20% control resistance; Lightning on it triggers Shock, Fire removes it. */
+    WET(Kind.OTHER, 1, 2),
+    /** Wood: can't dodge or flee; Fire on it triggers Wildfire. */
+    ENTANGLED(Kind.OTHER, 1, 2),
     // Self statuses.
     TAUNT,
     UNTARGETABLE,
@@ -42,14 +48,25 @@ public enum StatusType {
 
     private final Kind kind;
     private final int maxStacks;
+    private final int defaultRounds;
 
     StatusType() {
         this(Kind.OTHER, 1);
     }
 
     StatusType(Kind kind, int maxStacks) {
+        this(kind, maxStacks, 0);
+    }
+
+    StatusType(Kind kind, int maxStacks, int defaultRounds) {
         this.kind = kind;
         this.maxStacks = maxStacks;
+        this.defaultRounds = defaultRounds;
+    }
+
+    /** How long the status lasts when a skill doesn't say (0: until removed). */
+    public int defaultRounds() {
+        return defaultRounds;
     }
 
     public boolean dot() {
@@ -62,7 +79,7 @@ public enum StatusType {
 
     /** Control that turns into lost AP instead of staying on the fighter. */
     public boolean costsAp() {
-        return this == PARALYZE || this == STUN || this == KNOCKDOWN;
+        return this == PARALYZE || this == STUN || this == KNOCKDOWN || this == SLOW;
     }
 
     public int maxStacks() {

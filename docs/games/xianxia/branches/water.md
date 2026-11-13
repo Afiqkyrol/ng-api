@@ -17,7 +17,7 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 | Lv | Type | Reward |
 |---|---|---|
 | 2 | Skill | **Water Bullet**: 1 AP, 4% Qi. 70%, Wet |
-| 4 | Skill | **Tidal Wave**: 3 AP, 15% Qi, CD 1. 70% to all enemies, Wet |
+| 4 | Skill | **Tidal Wave**: 3 AP, 15% Qi, CD 1. 80% to all enemies, Wet |
 | 6 | Skill | **Spring Water**: 2 AP, 10% Qi, CD 2. Heals an ally (or you) 15% of max HP and removes Burn and Bleed |
 | 8 | Skill | **Water Prison**: 2 AP, 12% Qi, CD 3. 60%; Slow (100% on a Wet target, 50% otherwise) |
 | **10** | **Stage** | **Water Cultivator** (title). Perk: Wet enemies take +10% from your water skills |
@@ -44,7 +44,7 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 | Lv | Type | A. Tide | B. Spring |
 |---|---|---|---|
 | 22 | Skill | **Mist Veil**: 2 AP, 12% Qi, CD 4. You and your allies: +15% dodge for 2 rounds | same |
-| 24 | Upgrade | Tidal Wave: 70% → 90% | Spring Water: heals all allies (60% of its value on the others) |
+| 24 | Upgrade | Tidal Wave: 80% → 100% | Spring Water: heals all allies (60% of its value on the others) |
 | 26 | Upgrade | Water Prison: cooldown 3 → 2 | same |
 | 28 | Passive | **Undertow**: enemies you Slowed take +15% from you until their turn ends | **Living Spring**: you regenerate 2% of max HP at the start of each of your turns |
 | **30** | **Stage** | **Tide Lord** (title). Perk: +10% → +20% against Wet enemies | same |
@@ -53,7 +53,7 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 
 | Lv | Type | A. Tide | B. Spring |
 |---|---|---|---|
-| 32 | Skill | **Great Flood**: 4 AP, 25% Qi, CD 3. 150% to all enemies, Wet | same |
+| 32 | Skill | **Great Flood**: 4 AP, 25% Qi, CD 3. 170% to all enemies, Wet | same |
 | 34 | Upgrade | Mist Veil: +15% → +25% dodge | same |
 | 36 | Upgrade | Whirlpool: the splash 40% → 60% | Spring Water: cooldown 2 → 1 |
 | 38 | Passive | **Water Mirror**: spell damage taken −15% | same |
@@ -74,9 +74,9 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 |---|---|---|---|
 | 42 | Skill | **Maelstrom**: 3 AP, 20% Qi, CD 3. 200% to the target and Slow; 100% to every other Wet enemy | **Water of Life**: 3 AP, 20% Qi, CD 4. Heals all allies 25% of max HP and removes Burn and Bleed |
 | 44 | Upgrade | Maelstrom: 200% → 240% | Water of Life: 25% → 30% |
-| 46 | Upgrade | Water Bullet: hits twice | same |
+| 46 | Upgrade | Whirlpool: 100% → 140% | same |
 | 48 | Passive | **Boundless Water**: Earth no longer counters your water (×0.75 → ×0.9) | same |
-| **50** | **Stage** | **Water Monarch** (title). Perk: Wet enemies deal −10% damage | same |
+| **50** | **Stage** | **Water Monarch** (title). Perk: Wet enemies deal −10% damage; water skills +15% | same |
 
 ## Realm 6: Ascension (Lv 51–60)
 
@@ -84,7 +84,7 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 |---|---|---|---|
 | 52 | Skill | **Heavenly Deluge**: 3 AP, 20% Qi, CD 5. Zone for 3 rounds: every enemy becomes Wet each round and takes 40% | same |
 | 54 | Upgrade | Heavenly Deluge: lasts 4 rounds | same |
-| 56 | Upgrade | Great Flood: 150% → 180% | Spring Water: heals 20% → 30% |
+| 56 | Upgrade | Great Flood: 170% → 200% | Spring Water: heals 20% → 30% |
 | 58 | Passive | **Ocean Heart**: water attacks against you deal ×0.5 | same |
 | **60** | **Stage** | **Sovereign of Tides** (title) + capstone **Ocean Collapse**: 5 AP, 40% Qi, CD 4. 250% to all enemies, Slow on all | **Eternal Spring** (title) + capstone **Spring of Eternity**: 4 AP, 35% Qi, once per fight. Heals all allies 60% of max HP, removes Burn and Bleed; for 2 rounds allies take −30% damage |
 

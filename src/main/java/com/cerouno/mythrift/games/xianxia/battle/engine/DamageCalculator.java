@@ -52,7 +52,7 @@ final class DamageCalculator {
         double root = s.element() != null && s.element() == a.element ? 1.2 : 1.0;
 
         double dealt = Math.max(0, 1 + a.modSum(ModStat.DAMAGE_DEALT) + a.elementBonus(s.element())
-                + (a.has(StatusType.WEAKEN) ? WEAKEN : 0) + s.dealtBonus() + vsBonus);
+                + (a.has(StatusType.WEAKEN) ? WEAKEN : 0) + s.dealtBonus() + vsBonus + wetPenalty(a));
 
         Fighter.StatusState mark = t.statuses.get(StatusType.MARK);
         double taken = t.modProduct(ModStat.DAMAGE_TAKEN)
@@ -67,6 +67,12 @@ final class DamageCalculator {
 
         long total = Math.round(raw * defense * element * root * dealt * critMult * taken);
         return new Breakdown(raw, defense, element, root, dealt, critMult, taken, (int) Math.min(Integer.MAX_VALUE, total));
+    }
+
+    /** Water Lv 50 (Water Monarch): Wet enemies deal −10%. */
+    private static double wetPenalty(Fighter a) {
+        Fighter.StatusState wet = a.statuses.get(StatusType.WET);
+        return wet != null && wet.by != null && wet.by != a && wet.by.special("water_monarch") ? -0.10 : 0;
     }
 
     /** Sword Heart Fork 2 B (Sword Ward): Intent held reduces damage taken by 6% per stack. */

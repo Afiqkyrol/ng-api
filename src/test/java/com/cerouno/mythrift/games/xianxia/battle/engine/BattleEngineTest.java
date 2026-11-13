@@ -408,6 +408,96 @@ class BattleEngineTest {
         assertFalse(dummy.has(StatusType.BURN));
     }
 
+    private static Build waterMage() {
+        return build("Water Mage", Element.WATER, Map.of("qi_refining", 10, "water", 8, "lightning", 2), Map.of(),
+                Map.of(Stat.ESSENCE, 1), List.of("water_bullet", "water_prison", "spark"));
+    }
+
+    private static Build woodMage() {
+        return build("Wood Mage", Element.WOOD, Map.of("qi_refining", 10, "wood", 4, "fire", 4), Map.of(),
+                Map.of(Stat.ESSENCE, 1), List.of("vine_whip", "entangling_roots", "ember_flick"));
+    }
+
+    @Test
+    void lightningOnAWetTargetShocks() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(3, 2, Fighter.Side.PLAYER, false));
+        Fighter dummy = enemy(ironDummy());
+        battle.add(player(waterMage()), new Script().on(1, b -> Action.skill("water_bullet", dummy), b -> Action.skill("spark", dummy)));
+        battle.add(dummy, new Script());
+        List<String> log = battle.run().log();
+        assertTrue(log.stream().anyMatch(l -> l.contains("Shock on")), String.join("\n", log));
+        assertFalse(dummy.has(StatusType.WET));
+    }
+
+    @Test
+    void waterSlowAlwaysTriesOnAWetTarget() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(4, 1, Fighter.Side.PLAYER, false));
+        Fighter dummy = enemy(ghost());
+        battle.add(player(waterMage()), new Script().on(1, b -> Action.skill("water_bullet", dummy), b -> Action.skill("water_prison", dummy)));
+        battle.add(dummy, new Script());
+        List<String> log = battle.run().log();
+        assertTrue(log.stream().anyMatch(l -> l.contains("is slowed")), String.join("\n", log));
+    }
+
+    @Test
+    void fireOnAnEntangledTargetSpreadsBurn() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(3, 1, Fighter.Side.PLAYER, false));
+        Fighter first = enemy(ironDummy());
+        Fighter second = enemy(ironDummy());
+        battle.add(player(woodMage()), new Script().on(1, b -> Action.skill("entangling_roots", first), b -> Action.skill("ember_flick", first)));
+        battle.add(first, new Script());
+        battle.add(second, new Script());
+        List<String> log = battle.run().log();
+        assertTrue(log.stream().anyMatch(l -> l.contains("Wildfire")), String.join("\n", log));
+        // The second dummy catches the spread Burn, then the first gets Ember Flick's own.
+        assertEquals(2, log.stream().filter(l -> l.contains("has 1 burn")).count(), String.join("\n", log));
+        assertFalse(first.has(StatusType.ENTANGLED));
+        assertTrue(second.active());
+    }
+
+    @Test
+    void entangledFightersCantDodge() {
+        int checked = 0;
+        for (long seed = 1; seed <= 30; seed++) {
+            Battle battle = new Battle(CONTENT, new Battle.Options(seed, 2, Fighter.Side.PLAYER, false));
+            Fighter target = enemy(lightningMage());
+            battle.add(player(woodMage()), new Script()
+                    .on(1, b -> Action.skill("entangling_roots", target))
+                    .on(2, b -> Action.skill("vine_whip", target), b -> Action.skill("vine_whip", target), b -> Action.skill("vine_whip", target)));
+            battle.add(target, new Script().plan(ReactionPlan.of(new ReactionPlan.Rule(ReactionPlan.Reaction.DODGE, ReactionPlan.When.ANY, false))));
+            List<String> log = battle.run().log();
+            int entangled = indexOf(log, "is entangled");
+            if (entangled < 0) continue;
+            checked++;
+            assertFalse(log.subList(entangled, log.size()).stream().anyMatch(l -> l.contains("dodge")), String.join("\n", log));
+        }
+        assertTrue(checked > 0);
+    }
+
+    @Test
+    void aDodgedHitCarriesNoStatus() {
+        int dodges = 0;
+        for (long seed = 1; seed <= 30; seed++) {
+            Battle battle = new Battle(CONTENT, new Battle.Options(seed, 2, Fighter.Side.PLAYER, false));
+            Fighter target = enemy(lightningMage());
+            battle.add(player(woodMage()), new Script().on(2, b -> Action.skill("entangling_roots", target)));
+            battle.add(target, new Script().plan(ReactionPlan.of(new ReactionPlan.Rule(ReactionPlan.Reaction.DODGE, ReactionPlan.When.ANY, false))));
+            List<String> log = battle.run().log();
+            int dodged = indexOf(log, "dodges");
+            if (dodged < 0) continue;
+            dodges++;
+            assertFalse(log.get(dodged + 1).contains("is entangled"), String.join("\n", log));
+        }
+        assertTrue(dodges > 0);
+    }
+
+    private static int indexOf(List<String> log, String text) {
+        for (int i = 0; i < log.size(); i++) {
+            if (log.get(i).contains(text)) return i;
+        }
+        return -1;
+    }
+
     // ---------------------------------------------------- Branch mechanics
 
     @Test

@@ -80,6 +80,8 @@ public final class Battle {
         int dealt;
         boolean killed;
         Fighter lastHit;
+        /** Enemies that dodged this cast: its statuses don't land on them. */
+        final java.util.Set<Fighter> dodged = new java.util.HashSet<>();
 
         Cast(Fighter caster, SkillDef skill, Fighter target, String subSkill, int spent, int apCost, int hpPaid) {
             this.caster = caster;
@@ -95,11 +97,15 @@ public final class Battle {
     private static final class ZoneState {
         final Fighter owner;
         final Effect.Zone def;
+        final Element element;
+        final String label;
         int rounds;
 
-        ZoneState(Fighter owner, Effect.Zone def) {
+        ZoneState(Fighter owner, Effect.Zone def, Element element, String label) {
             this.owner = owner;
             this.def = def;
+            this.element = element;
+            this.label = label;
             this.rounds = def.rounds();
         }
     }
@@ -212,6 +218,13 @@ public final class Battle {
         f.turns++;
         tickDot(f, StatusType.BURN, 0.10, false);
         tickDot(f, StatusType.BLEED, 0.05, true);
+        Fighter.StatusState vines = f.statuses.get(StatusType.ENTANGLED);
+        if (vines != null && vines.by != null && vines.by != f && vines.by.special("strangling_vines") && f.active()) {
+            int choke = Math.max(1, (int) Math.round(f.maxHp * 0.03));
+            log("  the vines choke " + f.name() + " (" + choke + ")");
+            use(vines.by, "strangling vines").damage += choke;
+            takeDamage(vines.by, f, choke);
+        }
         if (!f.active()) return;
         if (f.isSummon() && f.summonRoundsLeft > 0 && f.turns > f.summonRoundsLeft) {
             f.defeated = true;
@@ -222,8 +235,8 @@ public final class Battle {
             if (zone.owner != f) continue;
             for (Fighter e : enemiesOf(f)) {
                 if (zone.def.power() > 0) {
-                    hit(f, e, new HitSpec("Sea of Flames", zone.def.power(), f.attack(AttackType.SPELL), AttackType.SPELL,
-                            Element.FIRE, false, true, false, false, false, 0, f.qiDamage, 0, true, "zone", 0, null));
+                    hit(f, e, new HitSpec(zone.label, zone.def.power(), f.attack(AttackType.SPELL), AttackType.SPELL,
+                            zone.element, false, true, false, false, false, 0, f.qiDamage, 0, true, "zone", 0, null));
                 }
                 if (e.active()) applyStatus(f, e, zone.def.status(), zone.def.stacks(), 0, 1, 0, statusSource(f, zone.def.status()));
             }
@@ -402,6 +415,7 @@ public final class Battle {
             case GUARD -> f.ap < 1 ? "not enough AP" : null;
             case FLEE -> f.isSummon() ? "summons can't flee"
                     : options.deathFight() ? "there's no escape from a death fight"
+                    : f.has(StatusType.ENTANGLED) ? "entangled"
                     : f.ap < FLEE_AP ? "not enough AP" : null;
             case SKILL -> {
                 SkillDef skill = f.skill(action.skill());
@@ -610,7 +624,9 @@ public final class Battle {
             case Effect.Damage d -> damage(c, d);
             case Effect.ApplyStatus s -> {
                 for (Fighter t : targets(c, s.target())) {
-                    applyStatus(f, t, s.status(), s.stacks(), s.rounds(), s.chance(), s.value(), statusSource(f, s.status()));
+                    if (c.dodged.contains(t)) continue;
+                    double chance = s.status() == StatusType.SLOW && t.has(StatusType.WET) && elementOf(f, c.skill) == Element.WATER ? 1 : s.chance();
+                    applyStatus(f, t, s.status(), s.stacks(), s.rounds(), chance, s.value(), statusSource(f, s.status()));
                 }
             }
             case Effect.Modifier m -> {
@@ -628,7 +644,13 @@ public final class Battle {
             }
             case Effect.Heal h -> {
                 if (h.ifKill() && !c.killed) return;
-                for (Fighter t : targets(c, h.target())) heal(t, (int) Math.round(t.maxHp * (h.maxHp() + h.perAp() * c.apCost)));
+                // Spring, Verdant: healing you do +30%.
+                double done = 1 + f.specialValue("heal_done");
+                for (Fighter t : targets(c, h.target())) {
+                    heal(t, (int) Math.round(t.maxHp * (h.maxHp() + h.perAp() * c.apCost) * done));
+                    // Water Fork 1 B (Spring): Spring Water also shields its target for 10% of max HP.
+                    if (f.special("spring_shield") && c.skill.id().equals("spring_water")) giveShield(t, (int) Math.round(t.maxHp * 0.10), 2);
+                }
             }
             case Effect.Gain g -> gain(c, g);
             case Effect.Ap a -> {
@@ -646,7 +668,7 @@ public final class Battle {
                 }
             }
             case Effect.Zone z -> {
-                zones.add(new ZoneState(f, z));
+                zones.add(new ZoneState(f, z, elementOf(f, c.skill), c.skill.name()));
                 log("    a zone of " + z.status().name().toLowerCase(Locale.ROOT) + " covers the enemies for " + z.rounds() + " rounds");
             }
             case Effect.HitGuard g -> {
@@ -734,6 +756,8 @@ public final class Battle {
             f.vengeance = 0;
         }
         HitResult r = hit(f, t, spec(c, power, area, d.ignoreDefense(), extraRaw));
+        if (r.dodged()) c.dodged.add(t);
+        else c.dodged.remove(t);
         c.dealt += r.damage();
         c.lastHit = t;
         if (r.killed()) c.killed = true;
@@ -741,6 +765,9 @@ public final class Battle {
         // Sword Lv 58: sword crits give +1 Intent.
         if (r.crit() && f.special("sword_crit_intent") && content.inFamily(c.skill, "sword")) gainIntent(f, 1);
         if (r.dodged() || !t.active()) return;
+        if (area && f.special("tide") && t.has(StatusType.WET) && elementOf(f, c.skill) == Element.WATER) {
+            applyStatus(f, t, StatusType.SLOW, 1, 0, 1, 0, 0);
+        }
         if (d.applyElement() == Effect.ElementApply.EACH_HIT) applyElementStatus(f, elementOf(f, c.skill), t);
         if (d.applyElement() == Effect.ElementApply.NONE && content.inFamily(c.skill, "sword") && f.level("element_sword") >= BranchDef.HYBRID_UNLOCK) {
             applyElementStatus(f, f.hybridElements.get("element_sword"), t);
@@ -799,6 +826,8 @@ public final class Battle {
         switch (element) {
             case FIRE -> applyStatus(f, t, StatusType.BURN, 1, 0, 1, 0, statusSource(f, StatusType.BURN));
             case LIGHTNING -> applyStatus(f, t, StatusType.PARALYZE, 1, 0, 0.15, 0, 0);
+            case WATER -> applyStatus(f, t, StatusType.WET, 1, 0, 1, 0, 0);
+            case WOOD -> applyStatus(f, t, StatusType.ENTANGLED, 1, 0, 0.2, 0, 0);
             default -> {
             }
         }
@@ -916,6 +945,13 @@ public final class Battle {
                 }
             }
             case "spell_blade" -> cast(f, f.skill(c.subSkill), c.target, null, false, true);
+            case "whirlpool" -> {
+                for (Fighter e : others(f, c.target)) {
+                    if (!e.has(StatusType.WET)) continue;
+                    HitResult r = hit(f, e, spec(c, sp.power(), true, 0, 0));
+                    if (r.killed()) c.killed = true;
+                }
+            }
             default -> throw new IllegalStateException("Unknown special effect " + sp.id());
         }
     }
@@ -959,6 +995,8 @@ public final class Battle {
             return HitResult.MISS;
         }
         boolean hadBurn = t.stacks(StatusType.BURN) > 0;
+        boolean wasWet = t.has(StatusType.WET);
+        boolean wasEntangled = t.has(StatusType.ENTANGLED);
 
         double reduction = 0;
         double guardCounter = 0;
@@ -1027,6 +1065,22 @@ public final class Battle {
                 }
             }
         }
+        // Wood Fork 1 B (Thorn): attackers take 15% of your Spell attack, Entangled attackers double.
+        if (!s.noReactions() && t.side() != a.side() && t.active() && a.active() && t.special("thorn_aura")) {
+            double power = 0.15 * (a.has(StatusType.ENTANGLED) ? 2 : 1);
+            hit(t, a, new HitSpec("Thorns", power, t.attack(AttackType.SPELL), AttackType.SPELL, Element.WOOD, false, false,
+                    false, true, false, 0, t.qiDamage, 0, true, "thorns", 0, null));
+            // Thorn Fork 2 B (Iron Thorns): the thorns also send back 20% of the damage taken.
+            if (t.special("iron_thorns") && damage > 0 && a.active()) {
+                int reflected = (int) Math.round(damage * 0.2);
+                use(t, "reflect").damage += reflected;
+                takeDamage(t, a, reflected);
+            }
+        }
+        // Wood Thorn Lv 28 (Bramble Armour): melee attackers have a 20% chance to be Entangled.
+        if (s.melee() && !s.noReactions() && t.side() != a.side() && a.active() && t.special("bramble")) {
+            applyStatus(t, a, StatusType.ENTANGLED, 1, 0, 0.2, 0, 0);
+        }
         if (s.melee() && !s.noReactions() && t.active() && a.active()) {
             if (guardCounter > 0) hit(t, a, counterSpec(t, guardCounter, "Riposte"));
             if (counter) {
@@ -1050,6 +1104,21 @@ public final class Battle {
                         false, false, false, 0, 0, 0, true, "overload", 0, null));
             }
         }
+        if (!s.noReactions() && wasWet && t.active() && (s.element() == Element.LIGHTNING || s.element() == Element.FIRE)) {
+            t.remove(StatusType.WET);
+            if (s.element() == Element.LIGHTNING) {
+                log("    Shock on " + t.name() + "!");
+                applyStatus(a, t, StatusType.PARALYZE, 1, 0, 1, 0, 0);
+            } else {
+                log("    the fire dries " + t.name());
+            }
+        }
+        if (!s.noReactions() && wasEntangled && s.element() == Element.FIRE && t.side() != a.side()) {
+            t.remove(StatusType.ENTANGLED);
+            int stacks = Math.max(1, t.stacks(StatusType.BURN));
+            log("    Wildfire! The vines on " + t.name() + " catch fire");
+            for (Fighter other : others(a, t)) applyStatus(a, other, StatusType.BURN, stacks, 0, 1, 0, statusSource(a, StatusType.BURN));
+        }
         return new HitResult(damage, false, crit, t.defeated);
     }
 
@@ -1066,7 +1135,7 @@ public final class Battle {
                 case CHARGED -> false;
             };
             boolean allowed = switch (rule.reaction()) {
-                case DODGE -> !s.area() && !s.sureHit();
+                case DODGE -> !s.area() && !s.sureHit() && !t.has(StatusType.ENTANGLED);
                 case BLOCK -> !s.unblockable() && !s.sureHit();
                 case COUNTER -> s.melee() && !s.sureHit();
                 case INTERRUPT -> false;
@@ -1129,7 +1198,10 @@ public final class Battle {
             log("    a phoenix feather shields " + t.name() + " (" + amount + ")");
         }
         if (t.hp > 0) return;
-        if (t.has(StatusType.SURVIVE)) {
+        if (t.special("rebirth_seed") && t.onceUsed.add("rebirth_seed")) {
+            t.hp = Math.max(1, (int) Math.round(t.maxHp * 0.2));
+            log("    a seed of life sprouts in " + t.name() + " (" + t.hp + " HP)");
+        } else if (t.has(StatusType.SURVIVE)) {
             double heal = t.statuses.get(StatusType.SURVIVE).value;
             t.remove(StatusType.SURVIVE);
             t.hp = Math.max(1, (int) Math.round(t.maxHp * heal));
@@ -1195,6 +1267,13 @@ public final class Battle {
         }
     }
 
+    private void giveShield(Fighter t, int amount, int rounds) {
+        if (!t.active() || amount <= 0) return;
+        t.shield = Math.max(t.shield, amount);
+        t.shieldRounds = Math.max(t.shieldRounds, rounds);
+        log("    " + t.name() + " gains a " + amount + " shield");
+    }
+
     private void addMod(Fighter t, Effect.Modifier m) {
         if (m.stat() == ModStat.MAX_HP) {
             int extra = (int) Math.round(t.maxHp * m.value());
@@ -1230,6 +1309,11 @@ public final class Battle {
                 case KNOCKDOWN -> {
                     if (loseAp(t, 1)) log("    " + t.name() + " is knocked down (−1 AP next turn)");
                 }
+                case SLOW -> {
+                    // Water Fork 2 Tide B (Riptide): Slow takes 2 AP.
+                    int amount = source.special("riptide") ? 2 : 1;
+                    if (loseAp(t, amount)) log("    " + t.name() + " is slowed (−" + amount + " AP next turn)");
+                }
                 case STUN -> stun(t);
                 default -> {
                     t.addStatus(type, 1, Math.max(1, rounds), 0, 0);
@@ -1238,8 +1322,10 @@ public final class Battle {
             }
             return;
         }
+        if (chance < 1 && !rng.chance(chance * (1 - t.resist(type)))) return;
         int max = type.dot() ? source.maxStacks(type) : type.maxStacks();
-        t.addStatus(type, stacks, rounds, value, sourceValue, source, max);
+        t.addStatus(type, stacks, rounds > 0 ? rounds : type.defaultRounds(), value, sourceValue, source, max);
+        if (type == StatusType.WET || type == StatusType.ENTANGLED) log("    " + t.name() + " is " + type.name().toLowerCase(Locale.ROOT));
         if (type.dot()) log("    " + t.name() + " has " + t.stacks(type) + " " + type.name().toLowerCase(Locale.ROOT));
     }
 

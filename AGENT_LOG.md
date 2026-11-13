@@ -4,6 +4,27 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 06:00:00
+
+**Task:** Engine work: put Water and Wood into the battle engine and simulation.
+
+**Changes:**
+*   `content/StatusType.java`: Wet, Entangled (2 rounds by default) and Slow (control, −1 AP); statuses can have a default length.
+*   `engine/Fighter.java`: Wet lowers control resistance by 20 points.
+*   `engine/Battle.java`: Shock (Lightning on Wet: Paralyze), Quench (Fire dries Wet), Wildfire (Fire on Entangled spreads Burn); Entangled can't dodge or flee; Slow and Riptide; Water's Slow always lands on Wet; Tide, Spring's shield, healing-done bonus, Whirlpool, Thorn aura, Iron Thorns, Bramble Armour, Strangling Vines, Rebirth Seed; zones use their skill's name and element; non-control statuses with a chance now roll it; element hybrids apply Wet and Entangled. **Bug fix:** a dodged hit no longer applies its skill's statuses.
+*   `engine/DamageCalculator.java`: Water Monarch (Wet enemies deal −10%).
+*   `sim/ScoringAi.java`: values for Wet, Entangled and Slow.
+*   `skills.json`, `rewards.json`, `branches.json`: every Water and Wood skill and reward to Lv 60; their stat splits from the branch files.
+*   `sim/builds.json`: Water and Wood builds at realms 1, 3 and 6.
+*   `BattleEngineTest.java`: Shock, Water Slow on Wet, Wildfire, Entangled can't dodge, dodged hits carry no status.
+*   `docs/games/xianxia/branches/water.md`: Tidal Wave 80% (Tide 100%), Great Flood 170% (200% at Lv 56), Lv 46 Whirlpool 140% (was Water Bullet hits twice), Water Monarch +15% water damage.
+*   `docs/games/xianxia/05-combat.md`, `19-build-plan.md`: the dodge rule, backlog items 5 and 6, engine status.
+*   `AGENT_LOG.md`: Appended log entry.
+
+**Checked:** xianxia tests pass (35). Simulation, 200 fights per matchup: power index Water 1.05 / 0.95 / 0.80 and Wood 0.97 / 0.90 / 0.88 at realms 1 / 3 / 6.
+
+---
+
 ## 2026-11-14 04:30:00
 
 **Task:** Branch content: write the Beast Taming, Illusion and Sound branch files (all 30 branches now written).
