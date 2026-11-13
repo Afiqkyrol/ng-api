@@ -114,8 +114,8 @@ The first playtest checks:
 - where players quit in the first hour;
 - which first-life option is picked, and whether "the hard road" is too hard.
 
-## Open questions
+## Decided
 
-- Whether the random first-life button should be hidden until the first death, to keep new players on the three designed starts.
-- The per-origin heart demon texts (9 of them) and the 3 First Steps versions are content still to write in full.
-- Whether a first-life player who dies before realm 2 gets a short "what carried over" explainer on the reincarnation screen.
+- **The random first-life option is shown**, last and marked "A life unwritten", so experienced players aren't forced into the designed starts. The API offers it (`api.md`).
+- **The 9 heart demon texts and 3 First Steps versions** are content written with milestone 5 (`19-build-plan.md`).
+- **A first life that dies before realm 2** gets a short "what carried over" note on the reincarnation screen (milestone 8).

@@ -148,6 +148,8 @@ The world engine calls the battle engine; the battle engine never calls the worl
 
 ## API outline
 
+The built endpoints and their shapes are in `api.md` (milestone 2 uses `/xianxia/worlds/list|create|get|delete|startLife|act|scenes` with the project's `RequestDto` bodies). The outline below is the plan for later milestones.
+
 | Method and path | Does |
 |---|---|
 | `GET /xianxia/worlds` | The user's worlds |

@@ -7,7 +7,7 @@ The backend for Mythrift (https://mythrift.cerouno.dev): one Spring Boot app tha
 | Code | Game | Package | Docs |
 |---|---|---|---|
 | `ng` | Novel Game: isekai RPG (game mode) and AI story chat (story mode) | `com.cerouno.mythrift.games.ng` | [`games/ng/`](games/ng/00-overview.md), API: [`games/ng/api.md`](games/ng/api.md) |
-| `xianxia` | Xianxia cultivation game (in design; battle engine and simulation only) | `com.cerouno.mythrift.games.xianxia` | [`games/xianxia/`](games/xianxia/00-overview.md) |
+| `xianxia` | Xianxia cultivation game (battle engine and simulation; worlds, lives and cultivation through the API) | `com.cerouno.mythrift.games.xianxia` | [`games/xianxia/`](games/xianxia/00-overview.md), API: [`games/xianxia/api.md`](games/xianxia/api.md) |
 
 ## Code layout
 
@@ -27,6 +27,11 @@ src/main/java/com/cerouno/mythrift/
       controller/          /games /turns /state /catalog /chat /story
       entity/ dto/ mapper/ repository/ service/
       engine/              rules, prompts, Gemini and AI usage tracking
+    xianxia/               Xianxia cultivation game
+      controller/          /xianxia/worlds
+      entity/ dto/ mapper/ repository/ service/
+      battle/              the battle engine and simulation
+      world/               the world engine: life (cultivation, breakthroughs), narrate (plain text)
 ```
 
 Rules: a game may use `core`; `core` never imports from a game; games never import from each other. See

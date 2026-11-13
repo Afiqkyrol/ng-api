@@ -9,7 +9,8 @@ The order to build the game in, from the battle engine that exists to a full fir
 | Battle engine: AP rounds, damage, statuses, reactions, summons, Protective Qi | `games/xianxia/battle/engine/` |
 | Battle content: 7 branches (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist) + Spirit Sword, Blood Sword | `src/main/resources/games/xianxia/` (`skills.json`, `branches.json`, `rewards.json`) |
 | Simulation and report: duels, groups, power table | `games/xianxia/battle/sim/` (`05-combat.md`, Battle simulation) |
-| Design docs 00–18, both roots, all 30 branch files | `docs/games/xianxia/` |
+| Design docs 00–28, both roots, all 30 branch files | `docs/games/xianxia/` |
+| **Milestone 2: a life that cultivates.** Worlds and lives (`V35__xx_worlds.sql`), starting options, meditation in cycles, major breakthroughs (to realm 3), injuries, branch points, stat focus, old age; the API (`api.md`) | `games/xianxia/world/life/`, `service/`, `controller/` |
 | In the battle engine and simulation: Water and Wood (Wet, Slow, Entangled; Shock, Quench, Wildfire) | `skills.json`, `rewards.json`, `sim/builds.json` |
 | Branch files not yet in the battle engine: 6 elements (Metal, Earth, Ice, Wind, Light, Dark), 8 Body branches (Saber, Spear, Archery, Shadow, Hidden Weapons, Shield, Bloodline, Staff) and 7 Qi branches (Talisman, Formation, Alchemy, Artifact Refining, Beast Taming, Illusion, Sound). New mechanics: statuses Chill, Frozen, Blind, Corrosion, Poison, Fear, Charm, Confusion, Sleep; reaction Shatter; stealth, clones, forms, Cover, talisman uses, allied zones (arrays), songs, puppets and beasts | `branches/` |
 

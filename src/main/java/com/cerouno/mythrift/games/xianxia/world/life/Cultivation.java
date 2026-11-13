@@ -1,0 +1,378 @@
+package com.cerouno.mythrift.games.xianxia.world.life;
+
+import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
+import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.battle.model.Build;
+import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The rules of a cultivating life: layer costs, meditation in cultivation cycles, the calendar, major breakthroughs,
+ * injuries, branch points and lifespan (docs/games/xianxia/06-progression.md, 26-pacing.md). Pure rules: the caller
+ * owns the world day and saves the sheet.
+ */
+public final class Cultivation {
+
+    /** Calendar days one cultivation cycle takes, by the realm of the root being cultivated (26-pacing.md). */
+    static final int[] DAYS_PER_CYCLE = {20, 20, 90, 250, 700, 1400, 2700};
+    /** Lifespan in years by the higher realm; index 0 is a mortal (26-pacing.md). */
+    static final int[] LIFESPAN = {80, 100, 150, 300, 600, 1500, 4000};
+    public static final int DAYS_PER_YEAR = 360;
+    public static final int START_AGE = 16;
+    /** Breakthroughs into realm 4 and up need a tribulation, which comes with death fights (milestone 8). */
+    public static final int HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION = 3;
+
+    private static final String[] QI_ITEMS = {"foundation_pill", "golden_core_pill", "soul_infant_fruit", "soul_transformation_pill", "heaven_crossing_pill"};
+    private static final String[] BODY_ITEMS = {"bone_forging_elixir", "marrow_washing_bath", "dharma_body_essence", "saint_blood_pearl", "immortal_bone_lotus"};
+    private static final String[] GRADES = {"PEAK", "HIGH", "MID", "LOW"};
+
+    private Cultivation() {
+    }
+
+    // ---- A new life ----
+
+    /** The character a starting option makes, born on the given world day at age 16. */
+    public static CharacterSheet newLife(StartingOption option, OriginCatalog catalog, int bornDay, String name) {
+        OriginCatalog.Origin origin = catalog.origin(option.origin());
+        CharacterSheet sheet = new CharacterSheet();
+        sheet.name = name;
+        sheet.origin = origin.id();
+        sheet.spiritRoots = new ArrayList<>(option.spiritRoots());
+        sheet.constitution = option.constitution();
+        sheet.perk = option.perk();
+        // An origin that starts Qi needs a spirit root; without one it starts Body instead (08-origins-and-roots.md).
+        String start = origin.startRoot().equals(Realms.QI) && option.spiritRoots().isEmpty() ? Realms.BODY : origin.startRoot();
+        sheet.levels.put(Realms.QI, start.equals(Realms.QI) ? 1 : 0);
+        sheet.levels.put(Realms.BODY, start.equals(Realms.BODY) ? 1 : 0);
+        sheet.bonusStats.putAll(origin.stats());
+        sheet.items.putAll(origin.items());
+        sheet.manuals.putAll(origin.manuals());
+        sheet.stones = origin.stones();
+        sheet.region = origin.region();
+        sheet.sect = origin.sect();
+        sheet.bornDay = bornDay;
+        return sheet;
+    }
+
+    // ---- Costs and speed ----
+
+    /** Cultivation to complete layer L: 100 × 1.2^(L − 1), ×3 on a breakthrough layer (11, 21 … 51). */
+    public static double layerCost(int layer) {
+        double cost = 100 * Math.pow(1.2, layer - 1);
+        return Realms.breakthroughLayer(layer) ? cost * 3 : cost;
+    }
+
+    /** Cultivation one cycle of meditation gives at a root level: 25 × 1.15^(L − 1); a level-0 root uses layer 1. */
+    public static double perCycle(int rootLevel) {
+        return 25 * Math.pow(1.15, Math.max(1, rootLevel) - 1);
+    }
+
+    /** Calendar days per cycle while cultivating a root at this level. */
+    public static int daysPerCycle(int rootLevel) {
+        return DAYS_PER_CYCLE[Math.max(1, Realms.realm(Math.max(1, rootLevel)))];
+    }
+
+    /** Qi Refining follows the spirit roots, Body Refining the constitution. 0 means it can't be cultivated. */
+    public static double speed(CharacterSheet sheet, String root) {
+        return root.equals(Realms.QI) ? sheet.rootGrade().speed() : sheet.constitution.speed();
+    }
+
+    /** Whether a root sits at the peak of its realm (10, 20 …) with the breakthrough layer's cultivation gathered. */
+    public static boolean breakthroughReady(CharacterSheet sheet, String root) {
+        int level = sheet.level(root);
+        return level > 0 && level < Realms.MAX_LEVEL && level % 10 == 0 && sheet.progressOf(root) >= layerCost(level + 1);
+    }
+
+    // ---- Meditation ----
+
+    public enum Until { CYCLES, LAYER, BREAKTHROUGH }
+
+    public enum Stop {
+        /** The asked cycles are done. */
+        DONE,
+        /** A layer was gained and the player asked to stop there. */
+        LAYER,
+        /** The realm's peak is reached and the breakthrough's cultivation gathered; a major breakthrough waits. */
+        BREAKTHROUGH_READY,
+        /** The root is at Lv 60. */
+        MAX_LEVEL,
+        /** The character's lifespan ran out. */
+        OLD_AGE
+    }
+
+    /** What a meditation did: cycles and calendar days spent, layers gained (minor breakthroughs), why it stopped. */
+    public record Meditation(String root, double cycles, int days, int fromLevel, int toLevel, Stop stop) {
+    }
+
+    /**
+     * Meditates one root. {@code until} picks the stop: after {@code maxCycles} cycles, after one layer, or when a major
+     * breakthrough is ready. Every case also stops at a realm's peak and at the end of the lifespan.
+     *
+     * @param day   the world day it starts on
+     * @param place the place's speed: wild 1, a sect cave 1.5, a spirit vein 2–3 (06-progression.md)
+     */
+    public static Meditation meditate(CharacterSheet sheet, String root, Until until, double maxCycles, int day, double place) {
+        if (!root.equals(Realms.QI) && !root.equals(Realms.BODY)) throw new IllegalArgumentException("Unknown root " + root);
+        double speed = speed(sheet, root);
+        if (speed <= 0) throw new IllegalStateException("No spirit root: Qi Refining can't be cultivated.");
+        if (sheet.injury == Injury.CRIPPLING && day < sheet.injurySince + 10) {
+            throw new IllegalStateException("A Crippling injury stops meditation for its first 10 days.");
+        }
+        int from = sheet.level(root);
+        int deathDay = deathDay(sheet);
+        double cyclesLeft = until == Until.CYCLES ? maxCycles : Double.MAX_VALUE;
+        double cycles = 0;
+        double days = 0;
+        Stop stop = Stop.DONE;
+        while (true) {
+            int level = sheet.level(root);
+            if (level >= Realms.MAX_LEVEL) {
+                stop = Stop.MAX_LEVEL;
+                break;
+            }
+            double cost = layerCost(level + 1);
+            if (level > 0 && level % 10 == 0 && sheet.progressOf(root) >= cost) {
+                stop = Stop.BREAKTHROUGH_READY;
+                break;
+            }
+            if (cyclesLeft <= 1e-9) {
+                stop = Stop.DONE;
+                break;
+            }
+            double gainPerCycle = perCycle(level) * speed * place;
+            double needed = (cost - sheet.progressOf(root)) / gainPerCycle;
+            double step = Math.min(needed, cyclesLeft);
+            int perCycleDays = daysPerCycle(level);
+            double stepDays = step * perCycleDays;
+            if (day + days + stepDays >= deathDay) {
+                double allowed = Math.max(0, (deathDay - day - days) / perCycleDays);
+                sheet.progress.put(root, sheet.progressOf(root) + allowed * gainPerCycle);
+                cycles += allowed;
+                days = deathDay - day;
+                stop = Stop.OLD_AGE;
+                break;
+            }
+            cycles += step;
+            days += stepDays;
+            cyclesLeft -= step;
+            sheet.progress.put(root, sheet.progressOf(root) + step * gainPerCycle);
+            if (step >= needed - 1e-9) {
+                if (level > 0 && level % 10 == 0) {
+                    // The breakthrough layer's cultivation is gathered; the breakthrough itself is the player's choice.
+                    sheet.progress.put(root, cost);
+                    stop = Stop.BREAKTHROUGH_READY;
+                    break;
+                }
+                sheet.levels.put(root, level + 1);
+                sheet.progress.put(root, 0.0);
+                if (until == Until.LAYER) {
+                    stop = Stop.LAYER;
+                    break;
+                }
+            }
+        }
+        return new Meditation(root, cycles, (int) Math.ceil(days - 1e-9), from, sheet.level(root), stop);
+    }
+
+    // ---- Major breakthroughs ----
+
+    /** The item a root's next major breakthrough uses (24-item-catalog.md), from realm 1 → 2 up to 5 → 6. */
+    public static String breakthroughItem(String root, int realm) {
+        String[] items = root.equals(Realms.QI) ? QI_ITEMS : BODY_ITEMS;
+        return realm >= 1 && realm <= items.length ? items[realm - 1] : null;
+    }
+
+    /** The best-graded breakthrough item the character carries for this root's next realm, as {@code id@GRADE}, or null. */
+    public static String bestBreakthroughItem(CharacterSheet sheet, String root) {
+        String id = breakthroughItem(root, Realms.realm(sheet.level(root)));
+        if (id == null) return null;
+        for (String grade : GRADES) {
+            if (sheet.itemCount(id + "@" + grade) > 0) return id + "@" + grade;
+        }
+        return null;
+    }
+
+    /** The parts of a breakthrough's success chance, in percent (06-progression.md, Breakthroughs). */
+    public record Chance(int base, int realm, int stat, int item, int place, int protector, int impurities, int heartDemonTarget) {
+        public int total() {
+            return clamp(base + realm + stat + item + place + protector - impurities);
+        }
+    }
+
+    /**
+     * The success chance. Body Refining adds +2% per realm reached and up to +15% from the Physique share; Qi Refining
+     * up to +15% from the Comprehension share. Without an item the attempt is still allowed at −25% (a bare breakthrough).
+     */
+    public static Chance chance(CharacterSheet sheet, String root, String item, Stats stats, int place, int protector) {
+        int realm = Realms.realm(sheet.level(root));
+        double total = Math.max(1, sum(stats));
+        double share = root.equals(Realms.QI) ? stats.comprehension() / total : stats.physique() / total;
+        int statBonus = (int) Math.round(Math.min(15, (root.equals(Realms.QI) ? 50 : 30) * share));
+        int itemBonus = item == null ? -25 : switch (item.substring(item.indexOf('@') + 1)) {
+            case "PEAK" -> 20;
+            case "HIGH" -> 10;
+            case "MID" -> 5;
+            default -> 0;
+        };
+        return new Chance(60, 2 * realm, statBonus, itemBonus, place, protector, sheet.impurities, 10 + 3 * (realm - 1));
+    }
+
+    public enum Outcome { SUCCESS, FAILURE, BAD_FAILURE }
+
+    /** What a breakthrough did. {@code heartDemonPassed} is the Dao Heart check; {@code roll} is 1–100 against the chance. */
+    public record Breakthrough(String root, int fromLevel, int toLevel, String itemUsed, int heartDemonChance,
+                               boolean heartDemonPassed, int chance, int roll, Outcome outcome, Injury injury) {
+    }
+
+    /**
+     * Attempts a root's major breakthrough. First the heart demon: a Dao Heart check (50% + 100% × (Dao Heart share −
+     * target)); failing it costs −20% on the success roll and 1 Dao Heart. Then the roll: success raises the root into
+     * the new realm; failure uses the item, loses 30% of the gathered cultivation and leaves a Heavy injury; missing by
+     * 30 or more also drops one layer (never out of the realm).
+     */
+    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, Content content) {
+        if (!breakthroughReady(sheet, root)) throw new IllegalStateException("No breakthrough is ready on this root.");
+        if (sheet.injuredOn(day) && sheet.injury.blocksBreakthrough()) {
+            throw new IllegalStateException("A " + sheet.injury.label() + " injury stops breakthrough attempts until it heals.");
+        }
+        int level = sheet.level(root);
+        if (Realms.realm(level) >= HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION) {
+            throw new IllegalStateException("Breaking into realm 4 needs a tribulation, which isn't in the game yet.");
+        }
+        Stats stats = stats(sheet, content, day);
+        String item = bestBreakthroughItem(sheet, root);
+        Chance parts = chance(sheet, root, item, stats, 0, 0);
+
+        double total = Math.max(1, sum(stats));
+        int heartDemon = clamp((int) Math.round(50 + 100 * (stats.daoHeart() / total - parts.heartDemonTarget() / 100.0)));
+        boolean passed = rng.nextInt(100) < heartDemon;
+        int chance = parts.total();
+        if (!passed) {
+            chance = clamp(chance - 20);
+            sheet.bonusStats.merge(Stat.DAO_HEART, -1, Integer::sum);
+        }
+        if (item != null) sheet.addItem(item, -1);
+
+        int roll = rng.nextInt(100) + 1;
+        if (roll <= chance) {
+            sheet.levels.put(root, level + 1);
+            sheet.progress.put(root, 0.0);
+            return new Breakthrough(root, level, level + 1, item, heartDemon, passed, chance, roll, Outcome.SUCCESS, null);
+        }
+        Outcome outcome = roll > chance + 30 ? Outcome.BAD_FAILURE : Outcome.FAILURE;
+        Injury injury = injure(sheet, Injury.HEAVY, day);
+        if (outcome == Outcome.BAD_FAILURE) {
+            sheet.levels.put(root, level - 1);
+            sheet.progress.put(root, 0.0);
+        } else {
+            sheet.progress.put(root, sheet.progressOf(root) * 0.7);
+        }
+        return new Breakthrough(root, level, sheet.level(root), item, heartDemon, passed, chance, roll, outcome, injury);
+    }
+
+    // ---- Injuries ----
+
+    /** Gives an injury; a new one while injured goes up one tier and starts over. Returns the injury now carried. */
+    public static Injury injure(CharacterSheet sheet, Injury tier, int day) {
+        Injury next = tier;
+        if (sheet.injuredOn(day) && sheet.injury.worse().compareTo(next) > 0) next = sheet.injury.worse();
+        sheet.injury = next;
+        sheet.injurySince = day;
+        sheet.injuryUntil = day + next.days();
+        return next;
+    }
+
+    /** Clears an injury whose time has passed. */
+    public static void heal(CharacterSheet sheet, int day) {
+        if (sheet.injury != null && day >= sheet.injuryUntil) sheet.injury = null;
+    }
+
+    // ---- Branch points ----
+
+    /** Branch points a root has given (1 per layer, +5 per major breakthrough) minus those spent on its branches. */
+    public static int branchPoints(CharacterSheet sheet, String root, Content content) {
+        int spent = 0;
+        for (var e : sheet.levels.entrySet()) {
+            BranchDef def = content.findBranch(e.getKey());
+            if (def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root())) spent += e.getValue();
+        }
+        return Realms.branchPoints(sheet.level(root)) - spent;
+    }
+
+    /**
+     * The highest level a branch can reach now: its root's level, 10 per manual volume owned, and Lv 30 for an element
+     * branch without the matching spirit root (08-origins-and-roots.md).
+     */
+    public static int branchCap(CharacterSheet sheet, BranchDef branch) {
+        int cap = Math.min(sheet.level(branch.root()), 10 * sheet.manuals.getOrDefault(branch.id(), 0));
+        if (branch.element() != null && !sheet.spiritRoots.contains(branch.element())) cap = Math.min(cap, 30);
+        return cap;
+    }
+
+    /** Spends branch points on a branch; returns its new level. */
+    public static int spendBranchPoints(CharacterSheet sheet, String branchId, int points, Content content) {
+        BranchDef branch = content.findBranch(branchId);
+        if (branch == null || branch.kind() != BranchDef.Kind.BRANCH) throw new IllegalArgumentException("Unknown branch " + branchId);
+        if (points <= 0) throw new IllegalArgumentException("Spend at least 1 point.");
+        if (sheet.manuals.getOrDefault(branchId, 0) == 0) throw new IllegalStateException("You need a manual to start " + branch.name() + ".");
+        int available = branchPoints(sheet, branch.root(), content);
+        if (points > available) throw new IllegalStateException("Only " + available + " branch points are free on that root.");
+        int target = sheet.level(branchId) + points;
+        int cap = branchCap(sheet, branch);
+        if (target > cap) throw new IllegalStateException(branch.name() + " can't pass Lv " + cap + " yet (its root's level, its manual volumes or its element).");
+        sheet.levels.put(branchId, target);
+        return target;
+    }
+
+    // ---- Stats ----
+
+    /** The six stats now: from levels and focus, plus bonus stats, lowered by an injury. */
+    public static Stats stats(CharacterSheet sheet, Content content, int day) {
+        Build build = new Build(sheet.name, sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst(),
+                sheet.levels, Map.of(), sheet.focus, List.of());
+        Stats base = ProfileCalculator.compute(build, content).stats();
+        double factor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
+        Map<Stat, Integer> out = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) {
+            int value = base.get(stat) + sheet.bonusStats.getOrDefault(stat, 0);
+            out.put(stat, (int) Math.round(Math.max(0, value) * factor));
+        }
+        return new Stats(out.get(Stat.PHYSIQUE), out.get(Stat.ESSENCE), out.get(Stat.DIVINE_SENSE), out.get(Stat.AGILITY),
+                out.get(Stat.COMPREHENSION), out.get(Stat.DAO_HEART));
+    }
+
+    // ---- Age and lifespan ----
+
+    public static int ageDays(CharacterSheet sheet, int day) {
+        return START_AGE * DAYS_PER_YEAR + (day - sheet.bornDay);
+    }
+
+    public static int age(CharacterSheet sheet, int day) {
+        return ageDays(sheet, day) / DAYS_PER_YEAR;
+    }
+
+    public static int lifespanYears(CharacterSheet sheet) {
+        return LIFESPAN[sheet.highestRealm()];
+    }
+
+    /** The world day the character dies of old age at its current realm. */
+    public static int deathDay(CharacterSheet sheet) {
+        return sheet.bornDay + (lifespanYears(sheet) - START_AGE) * DAYS_PER_YEAR;
+    }
+
+    private static int sum(Stats s) {
+        return s.physique() + s.essence() + s.divineSense() + s.agility() + s.comprehension() + s.daoHeart();
+    }
+
+    private static int clamp(int percent) {
+        return Math.max(5, Math.min(95, percent));
+    }
+}

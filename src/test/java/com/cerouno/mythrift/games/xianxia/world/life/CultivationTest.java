@@ -1,0 +1,202 @@
+package com.cerouno.mythrift.games.xianxia.world.life;
+
+import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CultivationTest {
+
+    private static final Content CONTENT = Content.load();
+    private static final OriginCatalog ORIGINS = OriginCatalog.load();
+
+    private static CharacterSheet orphan() {
+        StartingOption option = StartingOptions.firstLife(ORIGINS, new Rng(1)).getFirst();
+        return Cultivation.newLife(option, ORIGINS, 0, "Han");
+    }
+
+    private static CharacterSheet disciple() {
+        StartingOption option = StartingOptions.firstLife(ORIGINS, new Rng(1)).get(1);
+        return Cultivation.newLife(option, ORIGINS, 0, "Su");
+    }
+
+    @Test
+    void firstLifeOffersTheThreeDesignedStartsAndOneRandom() {
+        List<StartingOption> options = StartingOptions.firstLife(ORIGINS, new Rng(7));
+        assertEquals(List.of("hard_road", "sect_way", "hunters_eye", "random"), options.stream().map(StartingOption::key).toList());
+        assertEquals(RootGrade.MIXED, options.getFirst().rootGrade());
+        assertEquals(Constitution.STRONG, options.getFirst().constitution());
+    }
+
+    @Test
+    void newLifeStartsTheOriginsRootAndCarriesItsKit() {
+        CharacterSheet orphan = orphan();
+        assertEquals(1, orphan.body());
+        assertEquals(0, orphan.qi());
+        assertEquals(1, orphan.itemCount("worn_talisman"));
+        assertEquals("stonebrook_valley", orphan.region);
+        assertEquals(2, orphan.bonusStats.get(Stat.PHYSIQUE));
+
+        CharacterSheet disciple = disciple();
+        assertEquals(1, disciple.qi());
+        assertEquals("green_reed_sect", disciple.sect);
+    }
+
+    @Test
+    void anOriginThatStartsQiStartsBodyWithoutASpiritRoot() {
+        StartingOption noRoot = new StartingOption("x", "x", "x", "merchants_child", List.of(), Constitution.STRONG, null);
+        CharacterSheet sheet = Cultivation.newLife(noRoot, ORIGINS, 0, "Mo");
+        assertEquals(0, sheet.qi());
+        assertEquals(1, sheet.body());
+        assertThrows(IllegalStateException.class, () -> Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1));
+    }
+
+    @Test
+    void costsAndCalendarFollowThePacingDoc() {
+        assertEquals(100, Cultivation.layerCost(1), 1e-6);
+        assertEquals(100 * Math.pow(1.2, 10) * 3, Cultivation.layerCost(11), 1e-6);
+        assertEquals(20, Cultivation.daysPerCycle(5));
+        assertEquals(90, Cultivation.daysPerCycle(11));
+        assertEquals(2700, Cultivation.daysPerCycle(55));
+    }
+
+    @Test
+    void meditationGainsLayersAndStopsAtTheRealmPeak() {
+        CharacterSheet sheet = disciple();
+        Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
+        assertEquals(Cultivation.Stop.BREAKTHROUGH_READY, m.stop());
+        assertEquals(10, sheet.qi());
+        assertTrue(Cultivation.breakthroughReady(sheet, Realms.QI));
+        // Lv 1 → 10 plus the breakthrough layer's cultivation (×3) at a Human root: about 73 cycles of 20 days, 4 years.
+        assertEquals(72.6, m.cycles(), 0.5);
+        assertEquals(1453, m.days(), 10);
+
+        Cultivation.Meditation again = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.CYCLES, 5, m.days(), 1);
+        assertEquals(Cultivation.Stop.BREAKTHROUGH_READY, again.stop());
+        assertEquals(0, again.cycles(), 1e-9);
+    }
+
+    @Test
+    void untilLayerStopsAfterOneLayerAndRootSpeedMatters() {
+        CharacterSheet human = disciple();
+        Cultivation.Meditation m = Cultivation.meditate(human, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
+        assertEquals(Cultivation.Stop.LAYER, m.stop());
+        assertEquals(2, human.qi());
+        assertEquals(4.8, m.cycles(), 1e-6); // layer 2 costs 120 at 25 per cycle
+
+        CharacterSheet strong = orphan(); // Strong constitution: Body ×1.2
+        Cultivation.Meditation b = Cultivation.meditate(strong, Realms.BODY, Cultivation.Until.LAYER, 0, 0, 1);
+        assertEquals(4.8 / 1.2, b.cycles(), 1e-6);
+    }
+
+    @Test
+    void cyclesModeSpendsExactlyTheCyclesAsked() {
+        CharacterSheet sheet = disciple();
+        Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.CYCLES, 6, 0, 1);
+        assertEquals(Cultivation.Stop.DONE, m.stop());
+        assertEquals(6, m.cycles(), 1e-6);
+        assertEquals(120, m.days());
+        assertEquals(2, sheet.qi());
+    }
+
+    @Test
+    void breakthroughSucceedsOrFailsByTheRules() {
+        int successes = 0;
+        int failures = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            CharacterSheet sheet = disciple();
+            sheet.addItem("foundation_pill@MID", 1);
+            Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
+            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed), CONTENT);
+            assertEquals("foundation_pill@MID", b.itemUsed());
+            assertEquals(0, sheet.itemCount("foundation_pill@MID"));
+            if (b.outcome() == Cultivation.Outcome.SUCCESS) {
+                successes++;
+                assertEquals(11, sheet.qi());
+                assertEquals(Realms.realm(11), 2);
+            } else {
+                failures++;
+                assertEquals(Injury.HEAVY, sheet.injury);
+                assertTrue(sheet.qi() == 10 || sheet.qi() == 9);
+                assertThrows(IllegalStateException.class, () -> Cultivation.breakthrough(sheet, Realms.QI, 1001, new Rng(1), CONTENT));
+            }
+        }
+        assertTrue(successes > 60 && failures > 20, "successes " + successes + ", failures " + failures);
+    }
+
+    @Test
+    void aBareBreakthroughIsAllowedButHarder() {
+        CharacterSheet sheet = disciple();
+        Stats stats = Cultivation.stats(sheet, CONTENT, 0);
+        Cultivation.Chance bare = Cultivation.chance(sheet, Realms.QI, null, stats, 0, 0);
+        Cultivation.Chance mid = Cultivation.chance(sheet, Realms.QI, "foundation_pill@MID", stats, 0, 0);
+        assertEquals(30, mid.total() - bare.total());
+    }
+
+    @Test
+    void injuriesEscalateAndHeal() {
+        CharacterSheet sheet = orphan();
+        assertEquals(Injury.LIGHT, Cultivation.injure(sheet, Injury.LIGHT, 0));
+        assertEquals(Injury.HEAVY, Cultivation.injure(sheet, Injury.LIGHT, 1));
+        assertEquals(11, sheet.injuryUntil);
+        Cultivation.heal(sheet, 11);
+        assertNull(sheet.injury);
+    }
+
+    @Test
+    void branchPointsNeedAManualAndRespectTheCap() {
+        CharacterSheet sheet = orphan();
+        assertEquals(1, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
+        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 1, CONTENT));
+        sheet.manuals.put("fist", 1);
+        assertEquals(1, Cultivation.spendBranchPoints(sheet, "fist", 1, CONTENT));
+        assertEquals(0, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
+        Cultivation.meditate(sheet, Realms.BODY, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
+        assertEquals(9, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
+        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 10, CONTENT));
+        assertEquals(10, Cultivation.spendBranchPoints(sheet, "fist", 9, CONTENT));
+    }
+
+    @Test
+    void elementBranchesWithoutTheRootStopAt30() {
+        CharacterSheet sheet = disciple(); // Wood, Water, Earth
+        sheet.manuals.put("fire", 6);
+        sheet.levels.put(Realms.QI, 45);
+        assertEquals(30, Cultivation.branchCap(sheet, CONTENT.branch("fire")));
+        sheet.manuals.put("wood", 6);
+        assertEquals(45, Cultivation.branchCap(sheet, CONTENT.branch("wood")));
+    }
+
+    @Test
+    void statsComeFromLevelsAndBonusesAndInjuriesLowerThem() {
+        CharacterSheet sheet = orphan();
+        Stats healthy = Cultivation.stats(sheet, CONTENT, 0);
+        assertTrue(healthy.physique() > 5 + 2);
+        Cultivation.injure(sheet, Injury.HEAVY, 0);
+        Stats hurt = Cultivation.stats(sheet, CONTENT, 0);
+        assertTrue(hurt.physique() < healthy.physique());
+    }
+
+    @Test
+    void oldAgeEndsMeditation() {
+        StartingOption option = new StartingOption("x", "x", "x", "merchants_child", List.of(Element.FIRE, Element.WATER, Element.WOOD, Element.EARTH),
+                Constitution.ORDINARY, null);
+        CharacterSheet sheet = Cultivation.newLife(option, ORIGINS, 0, "Old");
+        sheet.levels.put(Realms.QI, 20);
+        sheet.progress.put(Realms.QI, 0.0);
+        // Realm 2: lifespan 150, born at 16 → dies on day (150 − 16) × 360.
+        int death = Cultivation.deathDay(sheet);
+        assertEquals((150 - 16) * 360, death);
+        Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.BREAKTHROUGH, 0, death - 100, 1);
+        assertEquals(Cultivation.Stop.OLD_AGE, m.stop());
+        assertEquals(100, m.days());
+        assertEquals(150, Cultivation.age(sheet, death));
+    }
+}

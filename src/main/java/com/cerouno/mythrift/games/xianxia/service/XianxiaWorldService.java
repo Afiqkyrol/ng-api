@@ -1,0 +1,33 @@
+package com.cerouno.mythrift.games.xianxia.service;
+
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.ActionRequest;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.ActionResult;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.CreateWorldRequest;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.SceneView;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.StartLifeRequest;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.WorldSummary;
+import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.WorldView;
+
+import java.util.List;
+
+/** Worlds, lives and the actions of a life (docs/games/xianxia/api.md). Every call is for one user's own worlds. */
+public interface XianxiaWorldService {
+
+    List<WorldSummary> list(Long userId);
+
+    /** Makes a world and rolls its first life's starting options. At most 3 worlds per user. */
+    WorldView create(Long userId, CreateWorldRequest request);
+
+    WorldView get(Long userId, Long worldId);
+
+    void delete(Long userId, Long worldId);
+
+    /** Picks a pending starting option and begins the life. */
+    WorldView startLife(Long userId, StartLifeRequest request);
+
+    /** Takes one action in the current life. */
+    ActionResult act(Long userId, ActionRequest request);
+
+    /** A page of the current life's scenes, newest first. */
+    List<SceneView> scenes(Long userId, Long worldId, int page);
+}

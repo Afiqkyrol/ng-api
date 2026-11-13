@@ -74,6 +74,12 @@ Meditating alone in the wild, one root takes about **1,260 cultivation cycles** 
 | Impurities | −1% per point |
 | Limits | 5% to 95% |
 
+**As built (milestone 2):**
+- **Stat bonus:** Qi Refining +50 × Comprehension share, Body Refining +30 × Physique share, each at most +15%.
+- **No item:** a bare breakthrough is allowed at **−25%**.
+- **Heart demon:** a Dao Heart check first, 50% + 100% × (Dao Heart share − target), target 10% for realm 1 → 2 and +3% per realm after. Failing it costs −20% on the success roll and 1 Dao Heart (it doesn't fail the breakthrough on its own).
+- **The roll** is 1–100 against the chance; a bad failure is a miss by more than 30.
+
 **Failure (Qi deviation):**
 
 | Result | Chance | Cost |

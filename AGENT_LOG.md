@@ -4,6 +4,21 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-14 12:30:00
+
+**Task:** Close the first-hour open questions with the suggested answers; build milestone 2 (a life that cultivates).
+
+**Changes:**
+*   `V35__xx_worlds.sql`: `dt_xx_world`, `dt_xx_life`, `dt_xx_scene`.
+*   `games/xianxia/entity|dto|mapper|repository`: `DtXxWorld`, `DtXxLife`, `DtXxScene` in the project style.
+*   `games/xianxia/world/life/`: `Cultivation` (layer costs, meditation in cycles with calendar days per realm, major breakthroughs with the heart demon check and Qi deviation, injuries, branch points and caps, stats through `ProfileCalculator`, lifespan), `CharacterSheet`, `WorldState`, `StartingOptions` (first-life starts and rolled options), `OriginCatalog`, `RootGrade`, `Constitution`, `Injury`. `world/narrate/PlainText`: scene lines and the Decline calendar.
+*   `resources/games/xianxia/origins.json`: the 9 origins and the 3 first-life starts.
+*   `XianxiaWorldService` and `XianxiaWorldController` (`/xianxia/worlds/list|create|get|delete|startLife|act|scenes`), per user, max 3 worlds.
+*   Tests: `CultivationTest` (14), `XianxiaWorldApiIntegrationTest` (3: a life to realm 2 through the API, refusals, ownership and delete). Full suite passes.
+*   Docs: `api.md` (new), `06-progression.md` (breakthrough details as built), `16-save-and-data.md`, `19-build-plan.md`, `26-pacing.md`, `28-first-hour.md`, `docs/README.md`.
+
+---
+
 ## 2026-11-14 11:30:00
 
 **Task:** Close the sect missions open questions with the suggested answers; design the first hour.

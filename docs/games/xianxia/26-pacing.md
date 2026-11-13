@@ -21,6 +21,7 @@ How fast a life moves, in game years and in real play time, and what holds progr
 | 5. Soul Transformation / Saint Body | 1,400 | 1,200 years |
 | 6. Ascension / Immortal Body | 2,700 | 3,600 years |
 
+- **The breakthrough layer** (11, 21 …) is gathered at the peak of the old realm, at the old realm's calendar rate, so wild realm 1 in the engine is about 73 cycles (4 years) and realm 2 a little shorter than the table. The progression simulation will retune the table.
 - **In the world:** the deeper the realm, the more Qi one circulation through the meridians has to move. A Foundation cultivator's single cycle takes a season; a Nascent Soul's takes two years. This is why old monsters go into seclusion for centuries.
 - **Wherever a doc says "a day of meditation" or "days of meditation"** (`06`, `09`, `10`, `17`, `22`, `23`, `24`), read **cycles**. Prices, D(L) and rewards are unchanged; D(L) is "what a cycle is worth".
 

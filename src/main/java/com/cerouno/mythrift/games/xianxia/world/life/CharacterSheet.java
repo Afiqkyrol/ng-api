@@ -1,0 +1,94 @@
+package com.cerouno.mythrift.games.xianxia.world.life;
+
+import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The current life's character, stored whole as one JSON column (docs/games/xianxia/16-save-and-data.md). Stats aren't
+ * stored: they follow from the levels, the stat focus and the bonus stats (02-stats.md), through the battle engine's
+ * {@code ProfileCalculator}.
+ */
+public class CharacterSheet {
+
+    public String name;
+    public String origin;
+    public List<Element> spiritRoots = new ArrayList<>();
+    public Constitution constitution = Constitution.ORDINARY;
+    /** A Rare constitution's perk, or null. */
+    public String perk;
+
+    /** Root levels ({@code qi_refining}, {@code body_refining}) and branch levels by id. */
+    public Map<String, Integer> levels = new LinkedHashMap<>();
+    /** Cultivation gathered toward each root's next layer. */
+    public Map<String, Double> progress = new LinkedHashMap<>();
+    /** How free stat points are spent, as weights (25-player-choices.md). */
+    public Map<Stat, Integer> focus = new EnumMap<>(Stat.class);
+    /** Stats from the origin and from events, on top of what levels give. */
+    public Map<Stat, Integer> bonusStats = new EnumMap<>(Stat.class);
+    /** Manual volumes owned per branch: a branch can't go past 10 × volumes (11-sects-and-factions.md). */
+    public Map<String, Integer> manuals = new LinkedHashMap<>();
+
+    public int impurities;
+    /** LIGHT, HEAVY or CRIPPLING; null when healthy. */
+    public Injury injury;
+    /** The world day the injury started and ends. */
+    public int injurySince;
+    public int injuryUntil;
+
+    public long stones;
+    /** Items by id; graded items are {@code id@GRADE} (24-item-catalog.md). */
+    public Map<String, Integer> items = new LinkedHashMap<>();
+    public String region;
+    public String sect;
+    public int karma;
+    /** The world day this life was born on. It starts at age 16 (07-death-and-reincarnation.md). */
+    public int bornDay;
+
+    public CharacterSheet() {
+    }
+
+    public int level(String id) {
+        return levels.getOrDefault(id, 0);
+    }
+
+    public int qi() {
+        return level(Realms.QI);
+    }
+
+    public int body() {
+        return level(Realms.BODY);
+    }
+
+    public int highestRealm() {
+        return Math.max(Realms.realm(qi()), Realms.realm(body()));
+    }
+
+    public double progressOf(String root) {
+        return progress.getOrDefault(root, 0.0);
+    }
+
+    public RootGrade rootGrade() {
+        return RootGrade.of(spiritRoots.size());
+    }
+
+    public boolean injuredOn(int day) {
+        return injury != null && day < injuryUntil;
+    }
+
+    public int itemCount(String id) {
+        return items.getOrDefault(id, 0);
+    }
+
+    public void addItem(String id, int count) {
+        int next = itemCount(id) + count;
+        if (next <= 0) items.remove(id);
+        else items.put(id, next);
+    }
+}
