@@ -152,13 +152,26 @@ public final class PlainText {
                     .append(label).append(", dealt with.");
             case ENEMY_FLED -> text.append("After ").append(rounds).append(rounds == 1 ? " round" : " rounds")
                     .append(" they break and run.");
-            case PLAYER_FLED -> text.append("You get away. Nothing gained, nothing lost but breath.");
+            case PLAYER_FLED -> {
+                if (a.injury() == null) text.append("You get away clean. Nothing gained, nothing lost but breath.");
+                else text.append("You get away, but not whole. A ").append(a.injury().label()).append(" injury.");
+            }
             case DRAW -> text.append("After ").append(rounds).append(" rounds both sides draw back, too tired to finish it.");
             case ENEMY_WIN -> {
                 text.append(a.stones() < 0 ? "You go down. When you come to, they're gone, and so is some of your purse." : "You go down. When you come to, they're gone.");
                 if (a.injury() != null) text.append(" A ").append(a.injury().label()).append(" injury.");
                 if (a.stones() < 0) text.append(" ").append(-a.stones()).append(" stones lost.");
+                if (a.itemsLost() != null && !a.itemsLost().isEmpty()) {
+                    text.append(" They took ").append(items(a.itemsLost())).append(".");
+                }
             }
+        }
+        if (a.layerLost() != null) {
+            var loss = a.layerLost();
+            text.append(" Your ").append(rootName(loss.root())).append(" falls from ")
+                    .append(realmName(loss.root(), loss.fromLevel())).append(", layer ").append(layer(loss.fromLevel()))
+                    .append(", to ").append(realmName(loss.root(), loss.toLevel())).append(", layer ").append(layer(loss.toLevel()))
+                    .append(": a layer of cultivation lost.");
         }
         if (a.gain() != null && a.cycles() > 0) {
             text.append(String.format(java.util.Locale.ROOT, " The fight settles into your %s (%.1f cycles).", rootName(a.gain().root()), a.cycles()));
@@ -169,6 +182,12 @@ public final class PlainText {
         if (!a.items().isEmpty()) text.append(" You take ").append(items(a.items())).append(".");
         if (a.stones() > 0) text.append(" ").append(a.stones()).append(" spirit stones.");
         return text.toString();
+    }
+
+    /** A killer's fight begins: it means to kill, it can be fled, losing is death. */
+    public static String lethal(String label) {
+        return label + (single(label) ? " means" : " mean") + " to kill you. This is a fight to the death: if it goes"
+                + " badly, flee while you can.";
     }
 
     private static boolean single(String label) {

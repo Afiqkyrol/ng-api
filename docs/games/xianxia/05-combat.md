@@ -203,6 +203,22 @@ Applying one element to a target already carrying another element's status trigg
 
 **Death fights** are marked before they start: tribulations, life-or-death duels, demonic ambushes. Fleeing is impossible except with skills that say "guaranteed", and losing ends the life, which leads to reincarnation.
 
+## Stakes
+
+What a fight costs when it goes badly (`Encounters.resolve`, decided 17 November 2026).
+
+| Ending | Cost |
+|---|---|
+| Fled at full HP | Nothing |
+| Fled under full HP | A Light injury |
+| Fled under 50% HP | A Heavy injury |
+| Fled under 20% HP | A Heavy injury and a layer of cultivation |
+| Knocked out (not a death fight) | A Heavy injury, a layer of cultivation, a fifth of the stones carried, and each stack of goods carried has a 1 in 3 chance to be taken (tokens and keys stay) |
+| Lost a death fight | The life ends, unless an escape (an Escape Talisman, a Nascent Soul or an Undying Body) saves it: a Crippling injury and the layer's progress |
+
+- **A layer of cultivation:** the further-along root falls one level and its progress on the layer is gone (not below level 1). Its arts can't stay above it, and art points spent beyond what the lower root gives come back off the highest arts.
+- **Killers:** from the player's realm 2, some enemies fight to kill: demonic guards (30%), bandit swordsmen and bandit mages (25%), rogue cultivators (10%). The fight is announced as one, has no Auto-battle, and losing it is death as in a death fight, but it can be fled. Story duels and bosses stay unfleeable.
+
 ## Encounters
 
 An encounter is built to a **threat budget**. The realm an enemy shows is always its real realm; enemies differ in how deep their cultivation is (layers, techniques), not in hidden multipliers.

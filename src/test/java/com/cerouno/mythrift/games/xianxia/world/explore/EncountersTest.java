@@ -109,7 +109,7 @@ class EncountersTest {
         assertTrue(sheet.items.keySet().stream().anyMatch(id -> id.startsWith("wolf_pelt@")));
 
         Encounters.Aftermath loss = Encounters.resolve(sheet, fight, Battle.Outcome.ENEMY_WIN, 0, new Rng(1));
-        assertEquals(Injury.LIGHT, loss.injury());
+        assertEquals(Injury.HEAVY, loss.injury(), "a knockout is a Heavy injury now");
         assertEquals(-20, loss.stones());
         assertEquals(80, sheet.stones);
 

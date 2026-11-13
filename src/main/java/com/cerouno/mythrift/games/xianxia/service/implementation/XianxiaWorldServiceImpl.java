@@ -296,7 +296,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     day = fightMove(world, life, state, sheet, day, List.of(request.move()), scenes);
                 }
                 case "AUTO_FIGHT" -> {
-                    if (state.fight.elite || state.fight.deathFight) throw bad("Auto-battle is for normal fights. This one needs your hand.");
+                    if (state.fight.elite || state.fight.deathFight || state.fight.lethal) throw bad("Auto-battle is for normal fights. This one needs your hand.");
                     List<Move> autos = new ArrayList<>();
                     for (int i = 0; i < AUTO_MOVES; i++) autos.add(Move.auto());
                     day = fightMove(world, life, state, sheet, day, autos, scenes);
@@ -525,6 +525,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         fight.gearPhysDef = gear.physDef();
         fight.gearSpellDef = gear.spellDef();
         state.fight = fight;
+        if (fight.lethal) {
+            scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "lethal", true),
+                    PlainText.lethal(fight.label)));
+        }
         return advance(world, life, state, sheet, day, scenes);
     }
 
@@ -548,11 +552,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** Plays the fight as far as the moves go. When it's over: the aftermath, the scene, and the rest of a road. */
     private int advance(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
         OpenFight fight = state.fight;
-        Battle.Progress progress = Encounters.battle(fight, content).play();
+        Battle battle = Encounters.battle(fight, content);
+        Battle.Progress progress = battle.play();
         if (!progress.finished()) return day;
         Battle.Outcome outcome = progress.result().outcome();
         int rounds = progress.result().rounds();
-        if (fight.deathFight && outcome == Battle.Outcome.ENEMY_WIN) {
+        Fighter me = battle.fighters().getFirst();
+        double hpShare = me.maxHp() > 0 ? (double) me.hp() / me.maxHp() : 1;
+        if ((fight.deathFight || fight.lethal) && outcome == Battle.Outcome.ENEMY_WIN) {
             state.fight = null;
             Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
             if (escape == null) {
@@ -565,7 +572,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
             return day;
         }
-        Encounters.Aftermath aftermath = Encounters.resolve(sheet, fight, outcome, day, rng(world, state));
+        Encounters.Aftermath aftermath = Encounters.resolve(sheet, fight, outcome, day, rng(world, state), hpShare, content);
         state.fight = null;
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("label", fight.label);
@@ -859,7 +866,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, null, t -> Action.guard()));
             options.add(option(battle, me, "FLEE", null, "Flee", 3, 0, null, t -> Action.flee()));
         }
-        return new FightView(fight.label, fight.elite, fight.deathFight, progress.round(), !fight.elite && !fight.deathFight, views, options,
+        return new FightView(fight.label, fight.elite, fight.deathFight || fight.lethal, progress.round(),
+                !fight.elite && !fight.deathFight && !fight.lethal, views, options,
                 progress.log());
     }
 

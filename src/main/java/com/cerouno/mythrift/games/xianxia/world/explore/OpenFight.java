@@ -45,6 +45,8 @@ public class OpenFight {
     public double hurt;
     /** A death fight: no fleeing, and losing ends the life unless an escape saves it. */
     public boolean deathFight;
+    /** A killer's fight (some enemies, from realm 2): fleeing is allowed, but losing is death, as in a death fight. */
+    public boolean lethal;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;

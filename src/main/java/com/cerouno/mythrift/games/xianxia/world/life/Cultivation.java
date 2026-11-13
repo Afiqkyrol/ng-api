@@ -383,6 +383,41 @@ public final class Cultivation {
         return target + Math.max(0, bonus);
     }
 
+    // ---- Losing a layer ----
+
+    /** How many levels "losing a layer" takes from a root. */
+    public static final int LAYER_LOSS_LEVELS = 1;
+
+    /** What losing a layer took: the root, and its level before and after. */
+    public record LayerLoss(String root, int fromLevel, int toLevel) {
+    }
+
+    /**
+     * Loses a layer of cultivation (a bad flight or a knockout): the further-along root falls {@link #LAYER_LOSS_LEVELS}
+     * level, not below 1, and its progress on the layer is gone. Its arts can't stay above it, and art points spent
+     * beyond what the lower root gives are taken back from the highest arts. Null when there was nothing to lose.
+     */
+    public static LayerLoss loseLayer(CharacterSheet sheet, Content content) {
+        String root = sheet.body() > sheet.qi() ? Realms.BODY : Realms.QI;
+        int from = sheet.level(root);
+        if (from <= 1) return null;
+        int to = Math.max(1, from - LAYER_LOSS_LEVELS);
+        sheet.levels.put(root, to);
+        sheet.progress.put(root, 0.0);
+        List<String> arts = sheet.levels.keySet().stream().filter(id -> {
+            BranchDef def = content.findBranch(id);
+            return def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root());
+        }).toList();
+        for (String id : arts) if (sheet.level(id) > to) sheet.levels.put(id, to);
+        while (branchPoints(sheet, root, content) < 0) {
+            String highest = arts.stream().filter(id -> sheet.level(id) > 0)
+                    .max(java.util.Comparator.comparingInt(sheet::level)).orElse(null);
+            if (highest == null) break;
+            sheet.levels.put(highest, sheet.level(highest) - 1);
+        }
+        return new LayerLoss(root, from, to);
+    }
+
     // ---- Stats ----
 
     private static Build sheetBuild(CharacterSheet sheet) {

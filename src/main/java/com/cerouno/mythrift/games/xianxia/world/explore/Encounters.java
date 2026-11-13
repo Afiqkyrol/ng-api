@@ -96,6 +96,13 @@ public final class Encounters {
         };
     }
 
+    /**
+     * Enemies that may fight to kill, from the player's realm 2 on, and how often (05-combat.md, Stakes): losing to one
+     * ends the life, though they can be fled.
+     */
+    static final Map<String, Double> KILLERS = Map.of(
+            "demonic_guard", 0.3, "bandit_swordsman", 0.25, "bandit_mage", 0.25, "rogue_cultivator", 0.1);
+
     /** The player's level for the threat budget: the further-along root. */
     public static int playerLevel(CharacterSheet sheet) {
         return Math.max(1, Math.max(sheet.qi(), sheet.body()));
@@ -116,7 +123,10 @@ public final class Encounters {
         // A player below the range meets fewer of them, so the group stays about one peer's worth.
         int floor = range != null ? range.lo() : t.minLevel();
         while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size) < floor) size--;
-        return openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, content, rng, seed, day);
+        OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, content, rng, seed, day);
+        Double killer = KILLERS.get(t.id());
+        if (killer != null && !entry.elite() && sheet.highestRealm() >= 2 && rng.chance(killer)) fight.lethal = true;
+        return fight;
     }
 
     /** Opens a fight with a set group: {@code size} of a template, sized to the player like any group (an event's fight). */
@@ -282,9 +292,16 @@ public final class Encounters {
      * @param stones stones gained (negative: lost)
      * @param injury the injury taken, or null
      */
+    /**
+     * @param layerLost what losing a layer took (a bad flight or a knockout), or null
+     * @param itemsLost what the player lost when knocked out
+     */
     public record Aftermath(Battle.Outcome outcome, double cycles, Cultivation.Gain gain, Map<String, Integer> items,
-                            long stones, Injury injury) {
+                            long stones, Injury injury, Cultivation.LayerLoss layerLost, Map<String, Integer> itemsLost) {
     }
+
+    /** The chance each carried stack is lost when knocked out (graded goods only; tokens and keys stay). */
+    static final double KNOCKOUT_ITEM_LOSS = 1.0 / 3;
 
     /**
      * Applies a fight's result to the character. A win gives cultivation (0.5 cycles for a normal fight, 2 for an elite,
@@ -293,7 +310,22 @@ public final class Encounters {
      * elite) and costs 20% of the stones carried. Fleeing or a draw gives nothing.
      */
     public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Battle.Outcome outcome, int day, Rng rng) {
+        return resolve(sheet, fight, outcome, day, rng, 1, null);
+    }
+
+    /**
+     * The result of a finished fight (05-combat.md, Stakes). Fleeing costs by the HP left when you get away: under 20%,
+     * a Heavy injury and a layer; under 50%, a Heavy injury; under full, a Light one; at full, nothing. Knocked out in
+     * a fight that isn't to the death: a Heavy injury, a layer, a fifth of your stones and some of what you carry.
+     *
+     * @param hpShare the player's HP when the fight ended, as a share of the most
+     * @param content to lose a layer (its arts); null skips the layer loss
+     */
+    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Battle.Outcome outcome, int day, Rng rng,
+                                    double hpShare, com.cerouno.mythrift.games.xianxia.battle.content.Content content) {
         Map<String, Integer> items = new LinkedHashMap<>();
+        Map<String, Integer> itemsLost = new LinkedHashMap<>();
+        Cultivation.LayerLoss layerLost = null;
         long stones = 0;
         double cycles = 0;
         Cultivation.Gain gain = null;
@@ -321,15 +353,33 @@ public final class Encounters {
                 sheet.stones += stones;
             }
             case ENEMY_WIN -> {
-                injury = Cultivation.injure(sheet, fight.elite ? Injury.HEAVY : Injury.LIGHT, day);
+                injury = Cultivation.injure(sheet, Injury.HEAVY, day);
                 long lost = Math.round(sheet.stones * 0.2);
                 sheet.stones -= lost;
                 stones = -lost;
+                if (content != null) layerLost = Cultivation.loseLayer(sheet, content);
+                for (var e : List.copyOf(sheet.items.entrySet())) {
+                    if (!e.getKey().contains("@") || e.getValue() <= 0) continue;
+                    if (rng.chance(KNOCKOUT_ITEM_LOSS)) {
+                        itemsLost.put(e.getKey(), e.getValue());
+                        sheet.addItem(e.getKey(), -e.getValue());
+                    }
+                }
             }
-            case PLAYER_FLED, DRAW -> {
+            case PLAYER_FLED -> {
+                if (hpShare < 0.2) {
+                    injury = Cultivation.injure(sheet, Injury.HEAVY, day);
+                    if (content != null) layerLost = Cultivation.loseLayer(sheet, content);
+                } else if (hpShare < 0.5) {
+                    injury = Cultivation.injure(sheet, Injury.HEAVY, day);
+                } else if (hpShare < 0.999) {
+                    injury = Cultivation.injure(sheet, Injury.LIGHT, day);
+                }
+            }
+            case DRAW -> {
             }
         }
-        return new Aftermath(outcome, cycles, gain, items, stones, injury);
+        return new Aftermath(outcome, cycles, gain, items, stones, injury, layerLost, itemsLost);
     }
 
     /** 1 when the enemies were about one peer's worth; less the further below the player they were. */
