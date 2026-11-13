@@ -258,7 +258,7 @@ public final class Items {
                 yield "+" + b.physDef() + " physical, +" + b.spellDef() + " spell defense · tier " + def.tierOrOne();
             }
             case MATERIAL -> "A tier " + def.tierOrOne() + " material";
-            case MANUAL -> "Lets you raise " + PlainText.label(def.branch()) + " (the next volume)";
+            case MANUAL -> "Volume 1: learn " + PlainText.label(def.branch()) + " and raise it to Lv 10. Later volumes come from sects and events";
             case KEY -> "";
         };
     }

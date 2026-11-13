@@ -781,10 +781,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 count, items.sellPrice(key), usable, Items.slotOf(def), items.describe(def, grade));
     }
 
-    private List<ShopView> shopViews(String region) {
+    /** The region's shops. Shops sell only a manual's first volume, so one the character already has isn't offered. */
+    private List<ShopView> shopViews(String region, CharacterSheet sheet) {
         List<ShopView> out = new ArrayList<>();
         for (ShopCatalog.Shop shop : shops.inRegion(region)) {
-            List<OfferView> offers = shops.stock(shop.id()).stream().map(o -> new OfferView(o.key(),
+            List<OfferView> offers = shops.stock(shop.id()).stream()
+                    .filter(o -> o.item().kind() != ItemCatalog.Kind.MANUAL || sheet.manuals.getOrDefault(o.item().branch(), 0) < 1)
+                    .map(o -> new OfferView(o.key(),
                     o.item().graded() ? o.item().name() + " (" + PlainText.label(o.grade().name()) + ")" : o.item().name() + ", volume 1",
                     o.item().kind().name(), items.price(o.item(), o.grade(), 1), items.describe(o.item(), o.grade()))).toList();
             out.add(new ShopView(shop.id(), shop.name(), offers));
@@ -792,13 +795,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return out;
     }
 
-    private RegionView regionView(String id) {
+    private RegionView regionView(String id, CharacterSheet sheet) {
         RegionCatalog.Region region = regions.region(regions.has(id) ? id : HOME_REGION);
         List<RoadView> roads = regions.roadsFrom(region.id()).stream().map(road -> {
             RegionCatalog.Region to = regions.region(road.to());
             return new RoadView(to.id(), to.name(), to.tier(), road.days());
         }).toList();
-        return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id()));
+        return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet));
     }
 
     /** The fight as the player sees it while it waits for their move. */
@@ -1020,7 +1023,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .findAllByLifeIdOrderByIdDesc(life.getId(), PageRequest.of(0, RECENT_SCENES)).map(this::sceneView).getContent();
         return new WorldView(world.getId(), world.getName(), world.getDay(), PlainText.date(world.getDay()), status(world, life),
                 life == null ? 0 : life.getNumber(), alive ? List.of() : state.pendingOptions, character, recent,
-                alive ? regionView(sheet.region) : null, alive && state.fight != null ? fightView(state.fight) : null,
+                alive ? regionView(sheet.region, sheet) : null, alive && state.fight != null ? fightView(state.fight) : null,
                 alive && state.event != null ? eventView(state.event, sheet, state, world.getDay()) : null,
                 !alive && life != null ? pastLifeView(life, state) : null);
     }
