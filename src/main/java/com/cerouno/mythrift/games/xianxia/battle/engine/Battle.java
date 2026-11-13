@@ -1499,6 +1499,11 @@ public final class Battle {
         return b.kind() == BranchDef.Kind.HYBRID ? content.partAttack(b.parts().getFirst()) : b.attack();
     }
 
+    /** A skill's element as this fighter uses it (a hybrid branch's current element), or null when neutral. */
+    public Element skillElement(Fighter f, SkillDef s) {
+        return elementOf(f, s);
+    }
+
     private Element elementOf(Fighter f, SkillDef s) {
         BranchDef b = content.branch(s.branch());
         if (b.element() != null) return b.element();

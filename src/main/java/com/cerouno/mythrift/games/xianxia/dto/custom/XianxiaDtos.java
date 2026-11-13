@@ -124,15 +124,19 @@ public final class XianxiaDtos {
 
     public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int qi, int maxQi,
                               int barrier, int barrierMax, int ap, int reactionAp, boolean charging,
-                              Map<String, Integer> statuses) {
+                              Map<String, Integer> statuses, String element) {
     }
 
     /**
      * One thing the player could do now. {@code type}: SKILL, BASIC, GUARD or FLEE. {@code targets}: the fighters it can
      * be aimed at (empty when it needs no target). {@code whyNot}: why it can't be done now, or null.
      */
+    /**
+     * @param element the skill's element, or null when neutral
+     * @param versus  the element multiplier against each target it isn't ×1 against (fighter index → 1.3, 0.75 or 0.8)
+     */
     public record FightOption(String type, String skill, String name, int ap, int cooldown, List<Integer> targets,
-                              String whyNot) {
+                              String whyNot, String element, Map<Integer, Double> versus) {
     }
 
     /**

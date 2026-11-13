@@ -3,6 +3,7 @@ package com.cerouno.mythrift.games.xianxia.service.implementation;
 import com.cerouno.mythrift.core.entity.DtUser;
 import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.core.repository.DtUserRepository;
+import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
@@ -815,18 +816,19 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Map<String, Integer> statuses = new LinkedHashMap<>();
             f.statusStacks().forEach((type, stacks) -> statuses.put(type.name(), stacks));
             views.add(new FighterView(i, f.name(), f.side().name(), f.active(), f.hp(), f.maxHp(), f.qi(), f.maxQi(),
-                    f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses));
+                    f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses,
+                    f.element() == null ? null : f.element().name()));
         }
         List<FightOption> options = new ArrayList<>();
         Fighter me = progress.waiting();
         if (me != null) {
             for (SkillDef skill : me.skills()) {
                 options.add(option(battle, me, "SKILL", skill.id(), skill.name(), battle.apCost(me, skill), me.cooldown(skill.id()),
-                        t -> Action.skill(skill.id(), t)));
+                        battle.skillElement(me, skill), t -> Action.skill(skill.id(), t)));
             }
-            options.add(option(battle, me, "BASIC", null, "Basic Strike", 1, 0, Action::basic));
-            options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, t -> Action.guard()));
-            options.add(option(battle, me, "FLEE", null, "Flee", 3, 0, t -> Action.flee()));
+            options.add(option(battle, me, "BASIC", null, "Basic Strike", 1, 0, null, Action::basic));
+            options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, null, t -> Action.guard()));
+            options.add(option(battle, me, "FLEE", null, "Flee", 3, 0, null, t -> Action.flee()));
         }
         return new FightView(fight.label, fight.elite, fight.deathFight, progress.round(), !fight.elite && !fight.deathFight, views, options,
                 progress.log());
@@ -834,9 +836,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** An option with the fighters it can be aimed at; with none needed, its targets are empty. */
     private static FightOption option(Battle battle, Fighter me, String type, String skill, String name, int ap, int cooldown,
-                                      java.util.function.Function<Fighter, Action> action) {
+                                      Element element, java.util.function.Function<Fighter, Action> action) {
+        String el = element == null ? null : element.name();
         String untargeted = battle.whyNot(me, action.apply(null));
-        if (untargeted == null) return new FightOption(type, skill, name, ap, cooldown, List.of(), null);
+        if (untargeted == null) return new FightOption(type, skill, name, ap, cooldown, List.of(), null, el, Map.of());
         List<Integer> targets = new ArrayList<>();
         String why = untargeted;
         for (int i = 0; i < battle.fighters().size(); i++) {
@@ -846,7 +849,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (problem == null) targets.add(i);
             else if (t.side() != me.side()) why = problem;
         }
-        return new FightOption(type, skill, name, ap, cooldown, targets, targets.isEmpty() ? why : null);
+        // What the element does against each target (05-combat.md, Elements)
+        Map<Integer, Double> versus = new LinkedHashMap<>();
+        for (int i : targets) {
+            Fighter t = battle.fighters().get(i);
+            double m = Element.multiplier(element, t.element(), t.undead());
+            if (m != 1.0) versus.put(i, m);
+        }
+        return new FightOption(type, skill, name, ap, cooldown, targets, targets.isEmpty() ? why : null, el, versus);
     }
 
     // ---- Helpers ----

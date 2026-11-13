@@ -399,6 +399,11 @@ public final class Fighter {
         return element;
     }
 
+    /** Undead and ghosts: Light counters them whatever their element. */
+    public boolean undead() {
+        return undead;
+    }
+
     public boolean boss() {
         return boss;
     }
