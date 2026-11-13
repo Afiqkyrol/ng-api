@@ -33,7 +33,7 @@
       "id": "rb.green_reed_servant", "followUp": true,
       "summary": "A servant disciple of the Green Reed Sect: chores, half the sect's benefits, but you'd be inside the gate.",
       "choices": [
-        { "id": "accept", "label": "Take it", "success": { "text": "You are given a broom and a straw mat.", "joinSect": "green_reed_sect", "standing": { "green_reed_sect": 3 }, "flags": ["sect.servant"] } },
+        { "id": "accept", "label": "Take it", "success": { "text": "You are given a broom and a straw mat.", "joinSect": "green_reed_sect", "sectRank": "SERVANT", "standing": { "green_reed_sect": 3 } } },
         { "id": "refuse", "label": "Walk away", "success": {} }
       ]
     },

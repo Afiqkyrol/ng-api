@@ -1,0 +1,22 @@
+{
+  "_doc": "Jade Spring Valley's events (27-sect-missions.md, Jade Spring Sect). The sect takes Human roots and better; its trial tests the mind. The rest of the tier 2 pack comes later.",
+  "events": [
+    {
+      "id": "js.trial", "regions": ["jade_spring_valley"], "repeatable": true, "cooldown": 360, "weight": 20,
+      "conditions": { "sect": "none" },
+      "roles": { "gu": { "key": "elder_gu_lan", "name": "Elder Gu Lan", "kind": "cultivator", "gender": "female" } },
+      "summary": "The Jade Spring Sect holds its entrance trial by the spring. {gu}, the head alchemist, sets a bowl of murky water before each hopeful. \"Tell me what is in it.\"",
+      "choices": [
+        { "id": "read", "label": "Read the water with your senses", "requires": { "rootGradeMin": "HUMAN" }, "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "Seven herbs, one of them poison. Elder Gu almost smiles.", "joinSect": "jade_spring_sect", "standing": { "jade_spring_sect": 10 }, "facts": { "gu": "met" } },
+          "failure": { "text": "\"Come back next year,\" she says, already looking past you.", "facts": { "gu": "met" } } },
+        { "id": "reason", "label": "Reason it out from the colour and the smell", "requires": { "rootGradeMin": "HUMAN" }, "check": { "stat": "COMPREHENSION", "target": 0.20 },
+          "success": { "text": "\"Clumsy, but right.\" You're in.", "joinSect": "jade_spring_sect", "standing": { "jade_spring_sect": 8 }, "facts": { "gu": "met" } },
+          "failure": { "text": "\"Wrong, and slow.\"", "facts": { "gu": "met" } } },
+        { "id": "turned_away", "label": "Step forward", "requires": { "rootGradeMax": "MIXED" },
+          "success": { "text": "A disciple reads your roots at the gate and waves you off before you reach the bowl. Human roots or better.", "karma": 0 } },
+        { "id": "leave", "label": "Watch, and leave", "success": {} }
+      ]
+    }
+  ]
+}

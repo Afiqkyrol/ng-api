@@ -53,6 +53,14 @@ public class CharacterSheet {
     public Map<String, Integer> pillUses = new LinkedHashMap<>();
     public String region;
     public String sect;
+    /** The rank in the sect (11-sects-and-factions.md, Ranks); null with a sect means an outer disciple. */
+    public String sectRank;
+    /** Contribution to spend, and all ever earned in this sect (ranks need what was earned). */
+    public int contribution;
+    public int contributionEarned;
+    /** Missions taken from the board (27-sect-missions.md), and the day each mission was last finished. */
+    public List<com.cerouno.mythrift.games.xianxia.world.sect.Sects.Active> missions = new ArrayList<>();
+    public Map<String, Integer> missionDone = new LinkedHashMap<>();
     public int karma;
     /** The world day this life was born on. It starts at age 16 (07-death-and-reincarnation.md). */
     public int bornDay;

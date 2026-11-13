@@ -118,6 +118,13 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 - **Boss fights are made for you and 2 companions.** Fighting a boss alone is a hard challenge, not the normal way.
 - This settles backlog item 4 (`05-combat.md`, Balance backlog): the simulation should test bosses against a player with companions.
 
+## As built (milestone 6)
+
+- `sects.json` holds the **Green Reed Sect** (Riverbend Town, anyone; Fist Arts and Wood) and the **Jade Spring Sect** (Jade Spring Valley, Human roots and better; Water, Alchemy, Formation). Joining is by event: `rb.green_reed_trial` (or its servant's place), `js.trial`, `om.recruiter` (Blood River, no sect data yet), or the Outer sect disciple origin.
+- **Ranks:** Servant, Outer, Inner, Core, Elder. The next rank needs its realm and the contribution **earned** in all (100 for a servant to become an outer disciple; 500, 3,000 and 20,000 as above); spending contribution doesn't undo a promotion.
+- **At the sect:** meditation ×1.5 (the cave), breakthroughs +5% (the cave) and +5% more for inner disciples and above (a protector).
+- **Not yet:** healers, sect companions, leaving and betrayal, duty quotas and seclusion leave, sect wars, donating items.
+
 ## Decided
 
 - Sect wars, mission types, duties, the treasury and the first two sects are in `27-sect-missions.md`.

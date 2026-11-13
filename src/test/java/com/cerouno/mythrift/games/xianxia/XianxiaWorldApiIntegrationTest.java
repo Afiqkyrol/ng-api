@@ -105,7 +105,7 @@ class XianxiaWorldApiIntegrationTest {
         JsonNode qi = peak.get("world").get("character").get("qi");
         assertEquals(10, qi.get("level").asInt());
         assertTrue(qi.get("breakthroughReady").asBoolean());
-        assertTrue(peak.get("world").get("day").asInt() > 1000, "realm 1 takes years of calendar time");
+        assertTrue(peak.get("world").get("day").asInt() > 900, "realm 1 takes years of calendar time, even in the sect cave (×1.5)");
 
         // Break through until it works; failures leave a Heavy injury that rest heals.
         for (int attempt = 0; attempt < 150; attempt++) {
@@ -307,6 +307,35 @@ class XianxiaWorldApiIntegrationTest {
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BUY\",\"shop\":\"cloudrest_market\",\"item\":\"cold_iron_sword@HIGH\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BUY\",\"shop\":\"riverbend_market\",\"item\":\"cold_iron_sword@HIGH\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aSectDiscipleTakesMissionsAndSpendsContribution() throws Exception {
+        long worldId = newWorld("Sect");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Tao\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        JsonNode sect = world(worldId).get("character").get("sectView");
+        assertEquals("green_reed_sect", sect.get("id").asString());
+        assertEquals("Outer disciple", sect.get("rank").asString());
+        assertTrue(sect.get("here").asBoolean());
+        assertTrue(sect.get("board").size() >= 5);
+        assertEquals(1.5, sect.get("cave").asDouble());
+
+        act(worldId, "\"type\":\"TAKE_MISSION\",\"mission\":\"gr.night_watch\"");
+        assertEquals(1, world(worldId).get("character").get("sectView").get("active").size());
+        int dayBefore = world(worldId).get("day").asInt();
+        act(worldId, "\"type\":\"GUARD_DUTY\",\"mission\":\"gr.night_watch\"");
+        JsonNode after = world(worldId);
+        assertEquals(dayBefore + 30, after.get("day").asInt());
+        assertEquals(10, after.get("character").get("sectView").get("contribution").asInt());
+
+        act(worldId, "\"type\":\"TREASURY_BUY\",\"item\":\"manual:fist:1\"");
+        assertEquals(1, world(worldId).get("character").get("manuals").get("fist").asInt());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"PROMOTE\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"TREASURY_BUY\",\"item\":\"manual:fist:2\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
     }
 

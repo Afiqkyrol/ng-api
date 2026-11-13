@@ -2,7 +2,7 @@
 
 The contract between the xianxia game and its UI. Every request needs the login token (`Authorization: Bearer ...`), and each user sees only their own worlds. Requests are wrapped as `{"body": {...}}` and responses use the shared format `{"message": ..., "data": ..., "detailMessage": ...}` (`docs/guidelines/controller_guidelines.md`). A refused action answers **400** with the reason in `detailMessage`; another user's world answers **404**.
 
-Built so far: **milestones 2, 4 and most of 5**: a life that cultivates; the tier 1–2 map with exploring, travel and fights; events with choices, checks and named NPCs (`19-build-plan.md`). Plain text only; no shops or narrator yet.
+Built so far: **milestones 2, 4, 6 and most of 5**: a life that cultivates; the tier 1–2 map with exploring, travel and fights; events with choices, checks and named NPCs; items, shops, gear and sects (`19-build-plan.md`). Plain text only; no narrator yet.
 
 ## Endpoints
 
@@ -40,6 +40,11 @@ Built so far: **milestones 2, 4 and most of 5**: a life that cultivates; the tie
 | `SELL` | `item` (a carried key), `count` | Sells to any shop in this region for the item's `sell` price (40% of its shop price) |
 | `USE` | `item` | Uses a carried pill: a cultivation pill's cycles go straight to its root (with impurities, and half as much each time on the same layer); a healing pill shortens an injury; a cleansing pill purges impurities |
 | `EQUIP` / `UNEQUIP` | `item` / `slot` (`weapon`, `armour`) | Wears a weapon, focus or armour of your realm's tier or below; its attack and defense count in fights |
+| `TAKE_MISSION` | `mission` (an id from `sectView.board`) | Takes a mission at your sect's gate; 2 at a time |
+| `HAND_IN` | `mission` | Hands in a gathering mission's materials at the sect (the lowest grades that qualify go first) |
+| `GUARD_DUTY` | `mission` | Stands a guard mission's days at the sect |
+| `TREASURY_BUY` | `item` (a `key` from `sectView.treasury`, e.g. `manual:fist:2` or `foundation_pill@MID`) | Buys from the sect's treasury with contribution |
+| `PROMOTE` | — | Takes the next rank at the sect, when its realm and contribution earned are met |
 | `CHOOSE` | `choice` (a choice `id` from `world.event.choices`) | Answers the open event. A choice with a check rolls it (the chance shown). Its outcome may start a fight (then `world.fight`) or open the next step of a chain (then a new `world.event`) |
 
 While a fight is open (`world.fight` isn't null), every other action is refused; the same while an event waits for a choice (`world.event`). Exploring's discovery, meeting and story days open an event that fits (`13-events-and-narrator.md`); so does a follow-up that's due. Starting a life opens its origin's opening event. When it ends, a `FIGHT` scene says how, and what it gave or cost: a win gives cultivation without calendar time (0.5 cycles, 2 for an elite, less when the enemies were far below) and loot (beasts' materials and cores, cultivators' stones); a defeat leaves a Light injury (Heavy against an elite) and takes 20% of your stones; fleeing or a draw gives nothing.
@@ -90,8 +95,16 @@ CharacterView {
   focus, branches: { id: level }, manuals: { id: volumes },
   injury ("Heavy" | null), injuryUntil, impurities, stones, items: { id: count },
   region, sect, karma,
-  inventory: ItemView[], equipped: { weapon?: ItemView, armour?: ItemView }
+  inventory: ItemView[], equipped: { weapon?: ItemView, armour?: ItemView },
+  sectView: SectView | null
 }
+
+SectView {
+  id, name, rank, contribution, earned, nextRank, promotion (why not yet | null), here, cave,
+  board: MissionView[], active: MissionView[], treasury: { key, name, price, about, locked }[]
+}
+
+MissionView { id, title, type: HUNT | GATHER | DELIVER | GUARD, about, reward, deadline (days), progress, whyNot }
 
 RootView {
   id, level, realm, realmName, progress, nextLayerCost, perCycle, daysPerCycle, speed,
@@ -99,7 +112,7 @@ RootView {
   branchPoints
 }
 
-SceneView { id, day, date, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | EVENT | CHOICE | DEATH), text }
+SceneView { id, day, date, kind (BIRTH | MEDITATE | BREAKTHROUGH | REST | FOCUS | BRANCH | EXPLORE | TRAVEL | FIGHT | EVENT | CHOICE | SECT | ITEM | DEATH), text }
 
 ActionResult { scenes: SceneView[] (oldest first), world: WorldView }
 ```

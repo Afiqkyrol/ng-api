@@ -151,7 +151,7 @@ class EventsTest {
         EventDef def = CATALOG.event("sb.cliff_herb");
         Events.apply(new EventDef.Outcome(null, 5.0, 2.0, Map.of("spirit_grass@MID", 1), "light", -2, 3,
                 List.of("a.flag", "world:b.flag"), null, Map.of("n", 1), null, Map.of("green_reed_sect", 4), Map.of(Stat.DAO_HEART, 1),
-                "green_reed_sect", null, null, null, Map.of("fist", 1), Map.of(Stat.PHYSIQUE, 3), "riverbend_town"), def, Map.of(), sheet, state, 0);
+                "green_reed_sect", null, null, null, Map.of("fist", 1), Map.of(Stat.PHYSIQUE, 3), "riverbend_town", null), def, Map.of(), sheet, state, 0);
         assertTrue(sheet.progressOf(Realms.QI) > 0);
         assertEquals(50 + Events.stones(sheet, 2.0), sheet.stones);
         assertEquals(1, sheet.itemCount("spirit_grass@MID"));

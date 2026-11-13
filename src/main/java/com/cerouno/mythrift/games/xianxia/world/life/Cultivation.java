@@ -279,6 +279,11 @@ public final class Cultivation {
      * 30 or more also drops one layer (never out of the realm).
      */
     public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, Content content) {
+        return breakthrough(sheet, root, day, rng, content, 0, 0);
+    }
+
+    /** As above, with a place's bonus (a sect cave +5%) and a protector's (+5%, 06-progression.md). */
+    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, Content content, int place, int protector) {
         if (!breakthroughReady(sheet, root)) throw new IllegalStateException("No breakthrough is ready on this root.");
         if (sheet.injuredOn(day) && sheet.injury.blocksBreakthrough()) {
             throw new IllegalStateException("A " + sheet.injury.label() + " injury stops breakthrough attempts until it heals.");
@@ -289,7 +294,7 @@ public final class Cultivation {
         }
         Stats stats = stats(sheet, content, day);
         String item = bestBreakthroughItem(sheet, root);
-        Chance parts = chance(sheet, root, item, stats, 0, 0);
+        Chance parts = chance(sheet, root, item, stats, place, protector);
 
         double total = Math.max(1, sum(stats));
         int heartDemon = clamp((int) Math.round(50 + 100 * (stats.daoHeart() / total - parts.heartDemonTarget() / 100.0)));

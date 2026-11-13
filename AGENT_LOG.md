@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-15 05:00:00
+
+**Task:** Xianxia milestone 6, part 2: sects with ranks, contribution, missions and treasuries.
+
+**Changes:**
+*   `sects.json`: the Green Reed and Jade Spring sects (teaches, cave, treasury, mission board). `events/jade_spring_valley.json`: the Jade Spring trial.
+*   `world/sect/Sects`: ranks and promotion, the treasury (contribution prices, rank locks, volume 1 free), missions (take, hunt kills, gather hand-in, deliver on arrival, guard duty, deadlines).
+*   `CharacterSheet`: sect rank, contribution, missions. `Cultivation.breakthrough` takes place and protector bonuses. Events: `sectRank` on `joinSect`.
+*   Service and API: TAKE_MISSION, HAND_IN, GUARD_DUTY, TREASURY_BUY, PROMOTE; meditation ×1.5 and breakthroughs +5% (+5% protector from inner) at the sect; hunts count after won fights, deliveries on arrival, deadlines checked every action; `sectView` in the character view. Content version 0.7.
+*   Tests: `SectsTest` (5), a sect API test.
+*   Docs: `api.md`, `11-sects-and-factions.md`, `27-sect-missions.md`, `19-build-plan.md` (milestone 6 done).
+
+---
+
 ## 2026-11-15 02:00:00
 
 **Task:** Xianxia milestone 6, part 1: items, prices, shops, pills outside fights and gear.

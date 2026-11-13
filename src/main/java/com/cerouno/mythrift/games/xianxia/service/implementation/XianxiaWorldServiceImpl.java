@@ -32,6 +32,7 @@ import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;
 import com.cerouno.mythrift.games.xianxia.world.item.ShopCatalog;
+import com.cerouno.mythrift.games.xianxia.world.sect.Sects;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
@@ -60,7 +61,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     public static final int MAX_WORLDS = 3;
-    public static final String CONTENT_VER = "0.6";
+    public static final String CONTENT_VER = "0.7";
     private static final int MAX_EXPLORE_DAYS = 30;
     private static final int AUTO_MOVES = 40;
     private static final String HOME_REGION = "stonebrook_valley";
@@ -80,6 +81,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final Names names = Names.load();
     private final Items items = new Items(ItemCatalog.load(), content);
     private final ShopCatalog shops = ShopCatalog.load(items.catalog());
+    private final Sects sects = Sects.load(items);
     /** Saved JSON may come from an older version, so unknown fields are ignored here. */
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
@@ -210,8 +212,31 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (state.event != null && !chooseAction) throw bad("Something is waiting for your choice.");
         if (state.event == null && chooseAction) throw bad("There's nothing to choose.");
 
+        for (String line : sects.expire(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("expired", true), line));
+
         try {
             switch (request.type()) {
+                case "TAKE_MISSION" -> scenes.add(scene(life, day, "SECT", Map.of("took", String.valueOf(request.mission())),
+                        sects.take(sheet, request.mission(), day)));
+                case "HAND_IN" -> scenes.add(scene(life, day, "SECT", Map.of("handedIn", String.valueOf(request.mission())),
+                        sects.handIn(sheet, request.mission(), day)));
+                case "GUARD_DUTY" -> {
+                    Sects.Guarded guarded = sects.guard(sheet, request.mission(), day);
+                    if (day + guarded.days() >= Cultivation.deathDay(sheet)) throw bad("You don't have that many days left.");
+                    day += guarded.days();
+                    Cultivation.heal(sheet, day);
+                    scenes.add(scene(life, day, "SECT", Map.of("guarded", String.valueOf(request.mission())), guarded.text()));
+                }
+                case "TREASURY_BUY" -> {
+                    if (!sects.atSect(sheet)) throw bad("The treasury is at your sect.");
+                    if (request.item() == null) throw bad("Which treasure?");
+                    scenes.add(scene(life, day, "SECT", Map.of("bought", request.item()), sects.buy(sheet, request.item())));
+                }
+                case "PROMOTE" -> {
+                    if (!sects.atSect(sheet)) throw bad("Ranks are given at your sect.");
+                    Sects.Rank rank = sects.promote(sheet);
+                    scenes.add(scene(life, day, "SECT", Map.of("rank", rank.name()), "The sect raises you to " + rank.label() + "."));
+                }
                 case "BUY" -> scenes.add(buy(life, sheet, day, request));
                 case "SELL" -> scenes.add(sell(life, sheet, day, request));
                 case "USE" -> {
@@ -250,7 +275,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Cultivation.Until until = request.until() == null ? Cultivation.Until.LAYER : Cultivation.Until.valueOf(request.until());
                     double cycles = request.cycles() == null ? 0 : request.cycles();
                     if (until == Cultivation.Until.CYCLES && (cycles <= 0 || cycles > 10_000)) throw bad("Meditate for 1 to 10,000 cycles.");
-                    Cultivation.Meditation m = Cultivation.meditate(sheet, root, until, cycles, day, 1);
+                    double place = sects.atSect(sheet) ? sects.sect(sheet.sect).cave() : 1;
+                    Cultivation.Meditation m = Cultivation.meditate(sheet, root, until, cycles, day, place);
                     day += m.days();
                     Cultivation.heal(sheet, day);
                     scenes.add(scene(life, day, "MEDITATE", m, PlainText.meditation(m, sheet)));
@@ -258,7 +284,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 }
                 case "BREAKTHROUGH" -> {
                     String root = root(request.root());
-                    Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, root, day, rng(world, state), content);
+                    Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, root, day, rng(world, state), content,
+                            cavePlace(sheet), protector(sheet));
                     day += 1;
                     scenes.add(scene(life, day, "BREAKTHROUGH", b, PlainText.breakthrough(b)));
                 }
@@ -405,6 +432,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         sheet.region = to;
         scenes.add(scene(life, day, "TRAVEL", Map.of("from", from.id(), "to", to, "days", road.days()),
                 PlainText.travel(from.name(), dest.name(), road.days(), true)));
+        for (String line : sects.onArrive(sheet, to, day)) scenes.add(scene(life, day, "SECT", Map.of("arrived", to), line));
         return day;
     }
 
@@ -452,12 +480,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("aftermath", aftermath);
         result.put("log", progress.result().log());
         scenes.add(scene(life, day, "FIGHT", result, PlainText.fightEnd(fight.label, rounds, aftermath)));
+        if (outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED) {
+            for (String line : sects.onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
+        }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
         if (fight.travelTo != null && state.fight == null) {
             day += fight.travelDaysLeft;
             sheet.region = fight.travelTo;
             scenes.add(scene(life, day, "TRAVEL", Map.of("to", fight.travelTo, "days", fight.travelDaysLeft),
                     PlainText.arrive(regions.region(fight.travelTo).name(), fight.travelDaysLeft)));
+            for (String line : sects.onArrive(sheet, fight.travelTo, day)) scenes.add(scene(life, day, "SECT", Map.of("arrived", fight.travelTo), line));
         }
         return day;
     }
@@ -629,6 +661,44 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 "You sell " + PlainText.itemName(request.item()) + (count > 1 ? " ×" + count : "") + " for " + each * count + " stones.");
     }
 
+    // ---- Sects (11-sects-and-factions.md, 27-sect-missions.md) ----
+
+    /** A sect cave: +5% to a breakthrough taken there. */
+    private int cavePlace(CharacterSheet sheet) {
+        return sects.atSect(sheet) ? 5 : 0;
+    }
+
+    /** An elder guards the breakthroughs of inner disciples and above, at the sect: +5%. */
+    private int protector(CharacterSheet sheet) {
+        return sects.atSect(sheet) && sects.rank(sheet).ordinal() >= Sects.Rank.INNER.ordinal() ? 5 : 0;
+    }
+
+    private SectView sectView(CharacterSheet sheet, int day) {
+        Sects.Sect sect = sects.sect(sheet.sect);
+        if (sect == null) return null;
+        boolean here = sects.atSect(sheet);
+        Sects.Rank rank = sects.rank(sheet);
+        List<MissionView> board = here ? sect.missions().stream().map(m -> new MissionView(m.id(), m.title(), m.type().name(),
+                Sects.about(m), m.reward(), m.deadline(), null, sects.takeProblem(sheet, m, day))).toList() : List.of();
+        List<MissionView> active = new ArrayList<>();
+        for (Sects.Active a : sheet.missions) {
+            Sects.Mission m = sects.mission(sheet.sect, a.id());
+            if (m == null) continue;
+            String progress = switch (m.type()) {
+                case HUNT -> a.progress() + " of " + m.countOrOne();
+                case GATHER -> "hand in at the sect";
+                case DELIVER -> "carry it to " + PlainText.label(m.region());
+                case GUARD -> m.days() + " days at the sect";
+            };
+            active.add(new MissionView(m.id(), m.title(), m.type().name(), Sects.about(m), m.reward(), a.deadline() - day, progress, null));
+        }
+        List<TreasureView> treasury = here ? sects.treasury(sheet).stream()
+                .map(o -> new TreasureView(o.key(), o.name(), o.price(), o.about(), o.locked())).toList() : List.of();
+        Sects.Rank next = rank.next();
+        return new SectView(sect.id(), sect.name(), rank.label(), sheet.contribution, sheet.contributionEarned,
+                next == null ? null : next.label(), sects.promotionProblem(sheet), here, sect.cave(), board, active, treasury);
+    }
+
     private ItemView itemView(String key, int count) {
         ItemCatalog.ItemDef def = items.catalog().find(key);
         if (def == null) return new ItemView(key, PlainText.itemName(key), "KEY", count, 0, false, null, "");
@@ -779,14 +849,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.impurities, sheet.stones, sheet.items, sheet.region, sheet.sect, sheet.karma,
                 sheet.items.entrySet().stream().map(e -> itemView(e.getKey(), e.getValue())).toList(),
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
-                        e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)));
+                        e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
+                sectView(sheet, day));
     }
 
     private RootView rootView(CharacterSheet sheet, String root, Stats stats) {
         int level = sheet.level(root);
         boolean ready = Cultivation.breakthroughReady(sheet, root);
         String item = ready ? Cultivation.bestBreakthroughItem(sheet, root) : null;
-        Integer chance = ready ? Cultivation.chance(sheet, root, item, stats, 0, 0).total() : null;
+        Integer chance = ready ? Cultivation.chance(sheet, root, item, stats, cavePlace(sheet), protector(sheet)).total() : null;
         return new RootView(root, level, Realms.realm(level), PlainText.realmName(root, level), sheet.progressOf(root),
                 level >= Realms.MAX_LEVEL ? 0 : Cultivation.layerCost(level + 1), Cultivation.perCycle(level),
                 Cultivation.daysPerCycle(level), Cultivation.speed(sheet, root), ready, item, chance,

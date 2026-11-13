@@ -1,0 +1,40 @@
+{
+  "_doc": "Sects of tiers 1-2 (docs/games/xianxia/11-sects-and-factions.md, 27-sect-missions.md). treasury: manuals by branch and volume, and items by key, priced in contribution as (stone price / D(tier)) x 2 x tier; volume 1 of a taught branch is free on joining. missions: HUNT (defeat count of a template in a region), GATHER (hand in count of an item at a grade or better), DELIVER (reach a region), GUARD (days at the sect). reward is contribution; deadline is calendar days; rank is the lowest rank that may take it.",
+  "sects": [
+    {
+      "id": "green_reed_sect", "name": "Green Reed Sect", "region": "riverbend_town", "rootGradeMin": null, "cave": 1.5,
+      "teaches": ["fist", "wood"],
+      "treasury": [
+        { "manual": "fist", "volumes": [1, 2] }, { "manual": "wood", "volumes": [1, 2] },
+        { "item": "foundation_pill@MID" }, { "item": "bone_forging_elixir@MID" },
+        { "item": "wolf_hide_wraps@HIGH" }, { "item": "wolf_hide_vest@HIGH" }, { "item": "pine_staff@HIGH" }, { "item": "pine_shield@HIGH" },
+        { "item": "blood_recovery_pill@MID" }, { "item": "qi_gathering_pill@MID" }, { "item": "blood_essence_pill@MID" }
+      ],
+      "missions": [
+        { "id": "gr.wolves", "title": "Wolves on the Stonebrook road", "type": "HUNT", "template": "grey_wolf", "region": "stonebrook_valley", "count": 6, "reward": 25, "deadline": 60 },
+        { "id": "gr.reed_roots", "title": "Reed roots for the sect kitchen", "type": "GATHER", "item": "river_reed_root", "grade": "LOW", "count": 5, "reward": 15, "deadline": 90 },
+        { "id": "gr.night_watch", "title": "Night watch on the docks", "type": "GUARD", "days": 30, "reward": 10, "deadline": 60 },
+        { "id": "gr.letter", "title": "A letter to Stillwater Temple", "type": "DELIVER", "region": "misty_pine_hills", "reward": 15, "stones": 2, "deadline": 15 },
+        { "id": "gr.crabs", "title": "Crabs under the sect's own pier", "type": "HUNT", "template": "river_crab", "region": "riverbend_town", "count": 3, "reward": 15, "deadline": 60 },
+        { "id": "gr.mine_corpses", "title": "Whatever walks in the old mine", "type": "HUNT", "template": "mine_corpse", "region": "old_iron_mine", "count": 4, "reward": 30, "deadline": 90 }
+      ]
+    },
+    {
+      "id": "jade_spring_sect", "name": "Jade Spring Sect", "region": "jade_spring_valley", "rootGradeMin": "HUMAN", "cave": 1.5,
+      "teaches": ["water", "alchemy", "formation"],
+      "treasury": [
+        { "manual": "water", "volumes": [1, 2, 3] }, { "manual": "alchemy", "volumes": [1, 2, 3] }, { "manual": "formation", "volumes": [1, 2, 3] },
+        { "item": "golden_core_pill@MID" }, { "item": "foundation_pill@MID" },
+        { "item": "mist_jade_orb@HIGH" }, { "item": "spirit_silk_robe@HIGH" },
+        { "item": "spirit_spring_bath@MID" }, { "item": "cleansing_pill@MID" }, { "item": "foundation_building_pill@MID" }
+      ],
+      "missions": [
+        { "id": "js.herb_thieves", "title": "Herb thieves in the lower garden", "type": "HUNT", "template": "rogue_cultivator", "region": "jade_spring_valley", "count": 2, "reward": 50, "deadline": 60 },
+        { "id": "js.spring_water", "title": "Jade spring water for the furnace hall", "type": "GATHER", "item": "jade_spring_water", "grade": "MID", "count": 4, "reward": 35, "deadline": 90 },
+        { "id": "js.water_spirits", "title": "The spring's water spirits have gone wild", "type": "HUNT", "template": "water_spirit", "region": "jade_spring_valley", "count": 3, "reward": 60, "deadline": 60 },
+        { "id": "js.garden_guard", "title": "Guard the spirit garden", "type": "GUARD", "days": 30, "reward": 20, "deadline": 60 },
+        { "id": "js.cloudrest", "title": "A sealed box for Cloudrest", "type": "DELIVER", "region": "cloudrest_city", "reward": 30, "stones": 2, "deadline": 15 }
+      ]
+    }
+  ]
+}

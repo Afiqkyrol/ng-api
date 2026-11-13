@@ -164,6 +164,13 @@ A middling righteous sect built around a spring on a spirit vein. Famous for its
 - Fellow disciples (`11-sects-and-factions.md`, Companions) can be asked along on a mission: one companion for an outer disciple, two from inner. They take a share of the reward (a third each).
 - **Companion stances** are in `25-player-choices.md` (they replace the Attack / Defend / Protect orders in `11-sects-and-factions.md`).
 
+## As built (milestone 6)
+
+- **Mission types built:** Hunt (kills of the template in its region count from any won fight), Gather (hand in at the sect, any grade at or above the one asked), Deliver (done on arriving in the region; no road ambush roll yet), Guard duty (its days pass at the sect; its events don't fire yet). Escort, Defend, Investigate, Craft, Apprehend and Secret realm come later.
+- **The board** is the sect's whole mission list; a finished mission comes back after 30 days. 2 can be held. A mission past its deadline fails: half its reward lost from contribution, standing −2. A finished one gives standing +1.
+- **The treasury** uses the formula above: a manual's next volume (100 × volume; volume 1 free), items at (stone price ÷ D(tier)) × 2 × tier. An item or volume more than one tier above your rank's realm is locked.
+- Green Reed's board: the Stonebrook wolves, reed roots, night watch, the letter to Stillwater, crabs under the pier, the mine's corpses. Jade Spring's: herb thieves (Rogue Cultivators), spring water (Mid+), the wild water spirits, the garden guard, a box for Cloudrest.
+
 ## Decided
 
 - **A player Elder runs a mission board for their own disciples** (a later milestone, with the master–disciple rules in `11-sects-and-factions.md`): you post missions, NPC disciples take them, and their results are rolled at the tick.

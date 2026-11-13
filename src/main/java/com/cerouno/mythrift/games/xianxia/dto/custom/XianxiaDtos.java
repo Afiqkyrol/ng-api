@@ -28,12 +28,13 @@ public final class XianxiaDtos {
     /**
      * One action. {@code type}: MEDITATE (root, until, cycles), BREAKTHROUGH (root), REST (days), SET_FOCUS (focus),
      * SPEND_BRANCH_POINTS (branch, points), EXPLORE (days), TRAVEL (to), FIGHT (move), AUTO_FIGHT, CHOOSE (choice),
-     * BUY (shop, item, count), SELL (item, count), USE (item), EQUIP (item), UNEQUIP (slot). {@code root} is QI or
+     * BUY (shop, item, count), SELL (item, count), USE (item), EQUIP (item), UNEQUIP (slot), TAKE_MISSION (mission),
+     * HAND_IN (mission), GUARD_DUTY (mission), TREASURY_BUY (item), PROMOTE. {@code root} is QI or
      * BODY; {@code until} is CYCLES, LAYER or BREAKTHROUGH.
      */
     public record ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
                                 Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
-                                String choice, String shop, String item, Integer count, String slot) {
+                                String choice, String shop, String item, Integer count, String slot, String mission) {
     }
 
     // ---- Responses ----
@@ -128,7 +129,24 @@ public final class XianxiaDtos {
                                 RootView qi, RootView body, Map<Stat, Integer> stats, Map<Stat, Integer> focus,
                                 Map<String, Integer> branches, Map<String, Integer> manuals, String injury,
                                 Integer injuryUntil, int impurities, long stones, Map<String, Integer> items,
-                                String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped) {
+                                String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
+                                SectView sectView) {
+    }
+
+    /**
+     * The character's sect (11-sects-and-factions.md, 27-sect-missions.md). {@code here}: at the sect, where the board,
+     * the treasury, the cave (meditation ×{@code cave}) and hand-ins are.
+     */
+    public record SectView(String id, String name, String rank, int contribution, int earned, String nextRank, String promotion,
+                           boolean here, double cave, List<MissionView> board, List<MissionView> active, List<TreasureView> treasury) {
+    }
+
+    /** @param progress how far along an active mission is ("2 of 6"); @param whyNot why it can't be taken, or null */
+    public record MissionView(String id, String title, String type, String about, int reward, int deadline, String progress,
+                              String whyNot) {
+    }
+
+    public record TreasureView(String key, String name, int price, String about, String locked) {
     }
 
     /** What an action did: its scenes, newest last, and the world after it. */

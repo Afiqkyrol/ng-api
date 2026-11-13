@@ -280,7 +280,9 @@ public final class Events {
             lines.add("A " + injury.label() + " injury.");
         }
         if (o.joinSect() != null) {
-            sheet.sect = o.joinSect();
+            com.cerouno.mythrift.games.xianxia.world.sect.Sects.join(sheet, o.joinSect(),
+                    o.sectRank() == null ? com.cerouno.mythrift.games.xianxia.world.sect.Sects.Rank.OUTER
+                            : com.cerouno.mythrift.games.xianxia.world.sect.Sects.Rank.valueOf(o.sectRank()));
             lines.add("You are now of the " + PlainText.label(o.joinSect()) + ".");
         }
         if (o.manuals() != null) {

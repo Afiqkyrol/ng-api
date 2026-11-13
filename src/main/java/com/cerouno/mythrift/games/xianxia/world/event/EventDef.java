@@ -112,13 +112,14 @@ public record EventDef(String id, List<String> regions, List<Integer> tiers, Con
      * @param manuals   manual volumes gained per branch (a manual is what lets a branch be raised)
      * @param focus     sets the stat focus (the first manual sets it from its branch, 28-first-hour.md)
      * @param region    moves the character to a region (an escape, a journey)
+     * @param sectRank  the rank {@code joinSect} joins at (default OUTER; SERVANT for a servant's place)
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Outcome(String text, Double cult, Double stones, Map<String, Integer> items, String injury, Integer karma,
                           Integer days, List<String> flags, List<String> clearFlags, Map<String, Integer> count,
                           Map<String, String> facts, Map<String, Integer> standing, Map<Stat, Integer> stats,
                           String joinSect, Fight fight, String next, FollowUp followUp, Map<String, Integer> manuals,
-                          Map<Stat, Integer> focus, String region) {
+                          Map<Stat, Integer> focus, String region, String sectRank) {
     }
 
     /**
