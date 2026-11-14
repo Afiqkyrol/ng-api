@@ -30,6 +30,9 @@ public class Npc {
     public int level;
     /** The art it fights with as a companion (given when it first joins you). */
     public String art;
+    /** Two traits and a goal (15-npcs.md, The NPC card). */
+    public java.util.List<String> traits = new java.util.ArrayList<>();
+    public String goal;
     public boolean alive = true;
     public int diedDay;
 

@@ -64,6 +64,12 @@ public class CharacterSheet {
     public java.util.List<CompanionState> companions = new java.util.ArrayList<>();
     /** The day a rival last came for a duel. */
     public int rivalDay;
+    /** Sect duty (11-sects-and-factions.md): the year last checked, the contribution earned then, missed years in a row. */
+    public int dutyYear;
+    public int dutyMark;
+    public int dutyStrikes;
+    /** Seclusion leave: no duty until this day. */
+    public int seclusionUntil;
     /** The skills taken into fights, in order; null: picked for you (the highest-level ones that fit). */
     public java.util.List<String> loadout;
     /** How often each pill was taken on each layer ({@code pill:root:level}), for tolerance (06-progression.md). */

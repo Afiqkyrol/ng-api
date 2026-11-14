@@ -459,6 +459,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 }
                 case "FULFIL_COMMISSION" -> scenes.add(fulfil(life, state, sheet, day, request.choice()));
                 case "LEAVE_SECT" -> scenes.add(leaveSect(life, sheet, day));
+                case "SECLUSION" -> scenes.add(seclusion(life, sheet, day, request.points()));
                 case "DONATE" -> scenes.add(donate(life, sheet, day, request));
                 case "SECT_HEAL" -> scenes.add(sectHeal(life, sheet, day));
                 case "INVITE_COMPANION" -> scenes.add(invite(life, state, sheet, day, request.choice()));
@@ -493,8 +494,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         if ("ALIVE".equals(life.getStatus())) {
             for (String line : NpcTicks.tick(state, day, rng(world, state))) scenes.add(scene(life, day, "NEWS", Map.of(), line));
+            java.util.Set<Integer> keep = new java.util.HashSet<>();
+            sheet.companions.forEach(c -> keep.add(c.npcId));
+            NpcTicks.forget(state.npcs, keep);
+            // NPCs from before personalities get theirs, the same every time
+            for (Npc n : state.npcs) if (n.traits.isEmpty()) NpcTicks.personality(n, new Rng(n.id * 7919L + 13));
             for (String line : keepRivals(world, life, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("rivals", true), line));
             for (String line : warTick(world, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("war", true), line));
+            for (String line : dutyTick(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("duty", true), line));
             int realm = sheet.highestRealm();
             if (Cultivation.age(sheet, day) >= Cultivation.lifespanYears(sheet) * 0.9 && sheet.oldAgeWarned < Math.max(1, realm)) {
                 sheet.oldAgeWarned = Math.max(1, realm);
@@ -962,7 +969,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             boolean companion = sheetNow != null && sheetNow.companions.stream().anyMatch(c -> c.npcId == npc.id);
             out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts), n.alive,
                     Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level),
-                    sheetNow != null && !companion && inviteWhyNot(sheetNow, n) == null, companion));
+                    sheetNow != null && !companion && inviteWhyNot(sheetNow, n) == null, companion, List.copyOf(n.traits), n.goal,
+                    NpcTicks.affinity(n)));
         }
         return out;
     }
@@ -1042,6 +1050,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         String name = card != null ? card[0] : "The " + PlainText.label(teaches.getFirst()) + " Hall of " + region.name().replaceFirst("^The ", "");
         Sects.Sect sect = Sects.generate(id, name, region.id(), region.tier(), parent.id(), teaches, hunt, gather, treasure);
         state.foundSects.add(sect);
+        state.foundSectLines.put(id, card != null ? card[1] : "A small sect that keeps to its valleys and trusts no one from the old lands.");
         List<Sects.Sect> sectsNow = new ArrayList<>(state.foundSects);
         sectsNow.addAll(warSects(state));
         worldSects.set(baseSects.with(sectsNow));
@@ -1310,6 +1319,21 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (why != null) throw bad("You can't enter: " + why + ".");
         state.realm = SecretRealms.enter(realm, sheet, state.flags, day, rng(world, state), sects(), names);
         SecretRealms.Run run = state.realm;
+        // Your rivals, if they're under the seal, come too: alone, racing you
+        for (Npc n : rivals(state, life)) {
+            if (Realms.realm(n.level) > realm.realmCap()) continue;
+            SecretRealms.Rival r = new SecretRealms.Rival();
+            r.name = n.name;
+            r.sect = "rival";
+            r.sectName = "your rivals";
+            r.size = 1;
+            r.speed = 0.75;
+            r.progress = 0;
+            r.npcId = n.id;
+            r.attitude = n.facts.contains("grudge") || n.facts.contains("beaten_by_you") && n.traits.contains("vengeful")
+                    ? SecretRealms.Attitude.HOSTILE : SecretRealms.Attitude.NEUTRAL;
+            run.rivals.add(r);
+        }
         scenes.add(scene(life, day, "REALM", Map.of("realm", realm.id(), "entered", true, "rivals", run.rivals.size()),
                 (realm.enterText() == null ? "You hand your token to the gate, and it lets you through. " : realm.enterText() + " ")
                         + run.rivals.size() + " other parties are inside already. " + realm.zones().getFirst().name() + "."));
@@ -1481,6 +1505,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 SecretRealms.Rival rival = run.rivals.get(Integer.parseInt(node.detail));
                 rival.beaten = true;
                 boolean killed = rival.attitude == SecretRealms.Attitude.HOSTILE;
+                if (rival.npcId != null) {
+                    Npc rn = Events.npc(state, rival.npcId);
+                    if (rn != null) {
+                        rn.facts.add("beaten_by_you");
+                        sheet.flags.add("deed:rival:" + rn.id + ":" + day);
+                        if (killed) {
+                            rn.alive = false;
+                            rn.diedDay = day;
+                            rn.facts.add("killed_by_you");
+                        }
+                    }
+                }
                 sheet.standing.merge(rival.sect, killed ? -10 : -2, Integer::sum);
                 if (rival.holdsInheritance) {
                     rival.holdsInheritance = false;
@@ -1683,7 +1719,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .map(o -> new TreasureView(o.key(), o.name(), o.price(), o.about(), o.locked())).toList() : List.of();
         Sects.Rank next = rank.next();
         return new SectView(sect.id(), sect.name(), rank.label(), sheet.contribution, sheet.contributionEarned,
-                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day), warLine(sheet));
+                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day), warLine(sheet), dutyLine(sheet, day));
     }
 
     private ItemView itemView(String key, int count) {
@@ -1744,7 +1780,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (Sects.Sect sect : here.foundSects) {
                 if (!sect.region().equals(region.id())) continue;
                 boolean member = sect.id().equals(sheet.sect);
-                sites.add(new SiteView("sect:" + sect.id(), "SECT", sect.name(), "Teaches "
+                sites.add(new SiteView("sect:" + sect.id(), "SECT", sect.name(), here.foundSectLines.getOrDefault(sect.id(), "") + " Teaches "
                         + String.join(", ", sect.teaches().stream().map(PlainText::label).toList()) + (member ? ". Your sect." : "."), false,
                         sheet.sect == null ? "Ask to join" : null));
             }
@@ -2407,6 +2443,70 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         scenes.add(scene(life, day, "RIVAL", Map.of("rival", rivalId, "won", won), won
                 ? n.name + " wipes the blood from their lip and bows, barely. \"Next time.\""
                 : n.name + " sheathes their weapon. \"Come back when you're worth the walk.\""));
+    }
+
+    // ---- Duty and seclusion (11-sects-and-factions.md) ----
+
+    /** Contribution an inner disciple or above must earn each world year, unless in seclusion. */
+    static final int DUTY_QUOTA = 60;
+
+    private boolean owesDuty(CharacterSheet sheet, int day) {
+        return sheet.sect != null && sects().sect(sheet.sect) != null && sects().rank(sheet).ordinal() >= Sects.Rank.INNER.ordinal()
+                && day >= sheet.seclusionUntil;
+    }
+
+    /** Once a world year: a member who owes duty and earned less than the quota gets a warning; twice in a row, a rank lower. */
+    private List<String> dutyTick(CharacterSheet sheet, int day) {
+        List<String> out = new ArrayList<>();
+        int year = day / Cultivation.DAYS_PER_YEAR;
+        if (sheet.dutyYear == 0 || sheet.sect == null) {
+            sheet.dutyYear = year;
+            sheet.dutyMark = sheet.contributionEarned;
+            return out;
+        }
+        while (sheet.dutyYear < year) {
+            sheet.dutyYear++;
+            int earned = sheet.contributionEarned - sheet.dutyMark;
+            sheet.dutyMark = sheet.contributionEarned;
+            if (!owesDuty(sheet, sheet.dutyYear * Cultivation.DAYS_PER_YEAR)) {
+                sheet.dutyStrikes = 0;
+                continue;
+            }
+            if (earned >= DUTY_QUOTA) {
+                sheet.dutyStrikes = 0;
+                continue;
+            }
+            sheet.dutyStrikes++;
+            if (sheet.dutyStrikes == 1) {
+                out.add("A deacon reminds you that an " + sects().rank(sheet).label().toLowerCase(java.util.Locale.ROOT) + " owes the sect "
+                        + DUTY_QUOTA + " contribution a year. You earned " + earned + ". Next year, they won't remind you.");
+            } else {
+                Sects.Rank down = Sects.Rank.values()[Math.max(Sects.Rank.OUTER.ordinal(), sects().rank(sheet).ordinal() - 1)];
+                sheet.sectRank = down.name();
+                sheet.dutyStrikes = 0;
+                out.add("Two years without doing your share. The sect takes back your rank: you are a " + down.label().toLowerCase(java.util.Locale.ROOT) + " again.");
+            }
+        }
+        return out;
+    }
+
+    private String dutyLine(CharacterSheet sheet, int day) {
+        if (day < sheet.seclusionUntil) return "In seclusion until " + PlainText.date(sheet.seclusionUntil) + ": no duty owed.";
+        if (!owesDuty(sheet, day)) return null;
+        int earned = sheet.contributionEarned - sheet.dutyMark;
+        return "Duty: " + Math.min(earned, DUTY_QUOTA) + " of " + DUTY_QUOTA + " contribution this year"
+                + (sheet.dutyStrikes > 0 ? " (warned once already)" : "") + ".";
+    }
+
+    /** SECLUSION: leave from duty for 1 to 5 years, asked at the sect (for cultivating in peace). */
+    private DtXxScene seclusion(DtXxLife life, CharacterSheet sheet, int day, Integer years) {
+        if (!sects().atSect(sheet)) throw bad("Seclusion is asked for at your own sect.");
+        int y = years == null ? 1 : years;
+        if (y < 1 || y > 5) throw bad("Seclusion is 1 to 5 years.");
+        sheet.seclusionUntil = day + y * Cultivation.DAYS_PER_YEAR;
+        sheet.dutyStrikes = 0;
+        return scene(life, day, "SECT", Map.of("seclusion", y), "The hall grants you " + y + (y == 1 ? " year" : " years")
+                + " of seclusion. No one will ask for your share until " + PlainText.date(sheet.seclusionUntil) + ".");
     }
 
     // ---- Leaving, donating, the healer (11-sects-and-factions.md) ----

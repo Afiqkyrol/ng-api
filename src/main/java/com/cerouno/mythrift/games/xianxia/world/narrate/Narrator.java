@@ -106,6 +106,8 @@ public final class Narrator {
                 List<String> facts = npc.facts.stream().filter(f -> !f.equals("met")).map(f -> f.replace('_', ' ')).toList();
                 p.append(facts.isEmpty() ? (npc.facts.contains("met") ? ": has met the player before" : ": a stranger")
                         : ": " + String.join(", ", facts) + " (toward the player)");
+                if (!npc.traits.isEmpty()) p.append("; ").append(String.join(" and ", npc.traits));
+                if (npc.goal != null) p.append("; wants to ").append(npc.goal);
                 p.append("\n");
             }
             p.append("\n");

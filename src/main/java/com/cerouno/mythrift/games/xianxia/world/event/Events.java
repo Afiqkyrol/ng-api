@@ -167,6 +167,7 @@ public final class Events {
         npc.life = life;
         npc.metDay = day;
         NpcTicks.born(npc, day, rng);
+        NpcTicks.personality(npc, rng);
         if (spec.level() != null) npc.level = spec.level();
         if (spec.age() != null) npc.bornDay = day - spec.age() * com.cerouno.mythrift.games.xianxia.world.life.Cultivation.DAYS_PER_YEAR;
         state.npcs.add(npc);

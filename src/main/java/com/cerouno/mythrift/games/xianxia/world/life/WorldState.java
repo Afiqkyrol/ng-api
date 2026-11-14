@@ -74,6 +74,8 @@ public class WorldState {
     public List<com.cerouno.mythrift.games.xianxia.world.explore.Frontier.Continent> continents = new ArrayList<>();
     /** Sects found with discovered regions. */
     public List<com.cerouno.mythrift.games.xianxia.world.sect.Sects.Sect> foundSects = new ArrayList<>();
+    /** What each found sect is like, in a line (its card). */
+    public Map<String, String> foundSectLines = new LinkedHashMap<>();
     public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region> discovered = new ArrayList<>();
     public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Road> discoveredRoads = new ArrayList<>();
     /** Named NPCs (15-npcs.md). */

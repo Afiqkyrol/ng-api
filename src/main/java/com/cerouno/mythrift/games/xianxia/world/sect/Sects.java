@@ -162,6 +162,8 @@ public final class Sects {
         sheet.contribution = 0;
         sheet.contributionEarned = 0;
         sheet.missions.clear();
+        sheet.dutyYear = 0;
+        sheet.dutyStrikes = 0;
     }
 
     // ---- Ranks ----

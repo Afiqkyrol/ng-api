@@ -113,6 +113,8 @@ public final class SecretRealms {
         /** Met already (a friendly party shares once). */
         public boolean met;
         public boolean holdsInheritance;
+        /** A rival of yours who came in too (15-npcs.md, Rivals), by NPC id; null for a sect's party. */
+        public Integer npcId;
 
         public Rival() {
         }

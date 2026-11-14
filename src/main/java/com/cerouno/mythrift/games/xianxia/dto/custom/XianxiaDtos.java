@@ -102,7 +102,7 @@ public final class XianxiaDtos {
     /** A named NPC you've met, and what they hold about you (15-npcs.md, The NPC card). */
     /** @param canInvite a friend who would travel with you; @param companion travelling with you now */
     public record NpcView(int id, String name, String kind, String region, int life, int metDay, List<String> facts, boolean alive,
-                          int age, String realm, boolean canInvite, boolean companion) {
+                          int age, String realm, boolean canInvite, boolean companion, List<String> traits, String goal, int affinity) {
     }
 
     /** A companion: who, how strong, its art and stance, and whether it can fight now. */
@@ -289,7 +289,7 @@ public final class XianxiaDtos {
      */
     public record SectView(String id, String name, String rank, int contribution, int earned, String nextRank, String promotion,
                            boolean here, double cave, List<MissionView> board, List<MissionView> active, List<TreasureView> treasury,
-                           Integer healCost, String war) {
+                           Integer healCost, String war, String duty) {
     }
 
     /** @param progress how far along an active mission is ("2 of 6"); @param whyNot why it can't be taken, or null */

@@ -80,7 +80,10 @@ What the narrator and events see:
 - **Growth off-screen (milestone 8):** a new NPC gets an age (mortals 18–58, cultivators 18–48) and a root level by kind (mortals none; most cultivators Lv 2–11, disciples and monks 3–12, demonic 6–14). **Once per world year** (not monthly: `26-pacing.md` ticks yearly): cultivators gain a layer 80% of the time in realm 1, half that each realm after; everyone ages; they die of old age at their realm's lifespan (mortals 80) or by their kind's yearly danger (1–4%). The death of an NPC with a fact like `owes_you`, `friend` or `grudge` reaches the player as news. The People screen shows age and realm, or the age they died at.
 - **Rivals (built 14 November 2026):** once a life reaches Lv 3, two rivals of the same age appear (news names them and their art): one kept 1–2 layers ahead, one 1–2 behind, adjusted whenever you act. On a meeting while exploring, a rival may come for a duel to first blood (30%, at most every 90 days); the result goes on their card (beaten by you / beat you).
 - **Companions' arts:** an NPC that fights beside you, or a rival, gets an art (its sect's, or one suited to its kind).
-- **Not yet:** traits and goals on the card; affinity; rivals in secret realms and sect contests; the 300 cap.
+- **The card (built):** every named NPC has 2 traits (from the table) and a goal by kind; ambitious ones grow faster, lazy ones slower. **Affinity** (−100 to +100) is read from what they hold about you and their traits (a vengeful one hates harder). The narrator sees traits and goals; the People tab shows all three.
+- **The cap (built):** past 300 named NPCs, the least important are forgotten: the dead first, then the oldest met, never anyone who holds something about you (friend, grudge, rival…), a fixed NPC or a companion.
+- **Rivals in secret realms (built):** a rival under the seal enters with you as a party of one; hostile if they hold a grudge (or are vengeful and you beat them).
+- **Not yet:** sect contests.
 
 ## Open questions
 
