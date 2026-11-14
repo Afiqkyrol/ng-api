@@ -72,7 +72,7 @@ Qi pills for Qi Refining, baths and elixirs for Body Refining (`06-progression.m
 |---|---|---|---|---|
 | **Qi Gathering Pill** | Qi | 1 | 3 / 5 / 8 / 12 | 4 / 3 / 2 / 1 |
 | **Blood Essence Pill** | Body | 1 | 3 / 5 / 8 / 12 | 4 / 3 / 2 / 1 |
-| **Foundation Building Pill** (not the breakthrough pill) | Qi | 2 | 4 / 6 / 10 / 15 | 4 / 3 / 2 / 1 |
+| **Foundation Nourishing Pill** (not the breakthrough pill) | Qi | 2 | 4 / 6 / 10 / 15 | 4 / 3 / 2 / 1 |
 | **Iron Bone Paste** | Body | 2 | 4 / 6 / 10 / 15 | 4 / 3 / 2 / 1 |
 | **Spirit Spring Bath** | Body | 2 | 6 / 9 / 14 / 20 (takes 1 day) | 2 / 1 / 1 / 0 |
 
@@ -145,7 +145,7 @@ Every material has a tier and a grade. Tier 1–2 materials and where they come 
 | **1st Order Beast Core** | 1 | Core | Tier 1 beasts | Every tier 1 recipe's catalyst; Foundation Pill and Bone Forging Elixir |
 | **Bone Dust** | 1 | Undead | Mine Corpses | Blood Refining and Ghost recipes |
 | **Jade Spring Water** | 2 | Herb | Jade Spring Valley | Spirit Spring Bath, Golden Core Pill |
-| **Garden Lotus** | 2 | Herb | Jade Spring gardens | Golden Core Pill, Foundation Building Pill |
+| **Garden Lotus** | 2 | Herb | Jade Spring gardens | Golden Core Pill, Foundation Nourishing Pill |
 | **Cold Iron Ore** | 2 | Ore | Old Iron Mine (Deep Tunnels), Black Wind Forest | Cold Iron gear |
 | **Mist Jade** | 2 | Ore | Jade Spring Valley | Tier 2 orbs and accessories |
 | **Spider Silk, Shadow Silk** | 2 | Beast part | Shadow Spiders (Mother of Shadows: shadow silk) | Spirit Silk Robe, Binding Talisman |
@@ -196,7 +196,7 @@ Each crafting branch unlocks these when it reaches the tier (`10-crafting.md`, R
 | Blood Recovery Pill | 1 | Spirit Grass ×2 |
 | Qi Restoring Pill | 1 | Mist Herb ×2 |
 | Antidote Pill | 1 | River Reed Root, Snake Venom |
-| Foundation Building Pill | 2 | Garden Lotus ×2, a 2nd Order Beast Core |
+| Foundation Nourishing Pill | 2 | Garden Lotus ×2, a 2nd Order Beast Core |
 | Iron Bone Paste | 2 | Ape Bone, Spirit Grass ×2, a 2nd Order Beast Core |
 | Cleansing Pill | 2 | River Reed Root ×2, Jade Spring Water |
 

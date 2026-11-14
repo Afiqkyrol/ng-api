@@ -108,6 +108,24 @@ public final class PlainText {
     // ---- Exploring, travel and fights ----
 
     /** "green_reed_sect" → "Green Reed Sect". */
+    /** "a" or "an" before a word, by its first letter. */
+    public static String article(String word) {
+        return word != null && !word.isEmpty() && "AEIOUaeiou".indexOf(word.charAt(0)) >= 0 ? "an" : "a";
+    }
+
+    /** An English plural of a name's last word: Grey Wolf → Grey Wolves, Mine Corpse → Mine Corpses, Crab → Crabs. */
+    public static String plural(String name) {
+        if (name == null || name.isEmpty()) return "";
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        if (lower.endsWith("man")) return name.substring(0, name.length() - 3) + "men";
+        if (lower.endsWith("lf") || lower.endsWith("af")) return name.substring(0, name.length() - 1) + "ves";
+        if (lower.endsWith("s") || lower.endsWith("x") || lower.endsWith("ch") || lower.endsWith("sh")) return name + "es";
+        if (lower.endsWith("y") && lower.length() > 1 && "aeiou".indexOf(lower.charAt(lower.length() - 2)) < 0) {
+            return name.substring(0, name.length() - 1) + "ies";
+        }
+        return name + "s";
+    }
+
     public static String label(String id) {
         if (id == null || id.isBlank()) return "";
         StringBuilder out = new StringBuilder();

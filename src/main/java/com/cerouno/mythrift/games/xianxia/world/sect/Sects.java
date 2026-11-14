@@ -269,7 +269,7 @@ public final class Sects {
 
     public static String about(Mission m) {
         return switch (m.type()) {
-            case HUNT -> "Defeat " + m.countOrOne() + " " + PlainText.label(m.template()) + (m.countOrOne() > 1 ? "s" : "") + " in " + PlainText.label(m.region()) + ".";
+            case HUNT -> "Defeat " + m.countOrOne() + " " + (m.countOrOne() > 1 ? PlainText.plural(PlainText.label(m.template())) : PlainText.label(m.template())) + " in " + PlainText.label(m.region()) + ".";
             case GATHER -> "Bring " + m.countOrOne() + " " + PlainText.label(m.item()) + " of " + PlainText.label(m.grade().name()) + " grade or better.";
             case DELIVER -> "Carry a sealed letter to " + PlainText.label(m.region()) + ".";
             case GUARD -> "Stand guard for " + m.days() + " days.";

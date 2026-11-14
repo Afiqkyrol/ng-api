@@ -2407,7 +2407,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (int i = 0; i < 2; i++) {
                 Npc n = Events.npcFor(new EventDef.Role(null, null, i == 0 ? "disciple" : "cultivator", null, null, null), state,
                         sheet.region, day, life.getNumber(), this.names, rng);
-                n.bornDay = sheet.bornDay;
+                // The same age as you: a sheet's bornDay is the day its life began, at START_AGE
+                n.bornDay = sheet.bornDay - Cultivation.START_AGE * Cultivation.DAYS_PER_YEAR;
                 n.level = level + (i == 0 ? 1 : -1);
                 n.facts.add("rival");
                 n.facts.add("rival:" + life.getNumber());
@@ -2695,7 +2696,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private Long hireCost(CharacterSheet sheet) {
         if (shops().inRegion(sheet.region).isEmpty()) return null;
         int tier = regions().has(sheet.region) ? regions().region(sheet.region).tier() : 1;
-        return Math.max(2, Math.round(Items.tierD(tier) * 10));
+        // The guard is near your level, so the price follows it: ten days of what a cultivator of its level earns, and never
+        // less than the town's going rate (a Core Formation guard went for the 41 stones of a tier 1 town before).
+        long byLevel = Math.round(10 * Encounters.stonesPerDay(Math.max(1, Encounters.playerLevel(sheet) - 2)));
+        return Math.max(Math.max(2, Math.round(Items.tierD(tier) * 10)), byLevel);
     }
 
     private DtXxScene hireGuard(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day) {

@@ -212,7 +212,7 @@ public final class SecretRealms {
     public static String whyNotEnter(Realm realm, CharacterSheet sheet, Map<String, Boolean> flags, int day) {
         if (!realm.region().equals(sheet.region)) return "its gate is at " + realm.region();
         Opening now = current(realm, day);
-        if (now == null) return "it's sealed until day " + next(realm, day).startDay();
+        if (now == null) return "it's sealed until " + com.cerouno.mythrift.games.xianxia.world.narrate.PlainText.date(next(realm, day).startDay());
         if (Boolean.TRUE.equals(flags.get(enteredFlag(realm, now.index())))) return "you've already been inside this opening";
         if (Realms.realm(sheet.qi()) > realm.realmCap() || Realms.realm(sheet.body()) > realm.realmCap()) {
             return "the seal keeps out anyone past realm " + realm.realmCap();

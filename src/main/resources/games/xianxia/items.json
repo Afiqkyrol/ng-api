@@ -3,7 +3,7 @@
   "items": [
     { "id": "qi_gathering_pill", "name": "Qi Gathering Pill", "kind": "CULT_PILL", "tier": 1, "root": "QI", "values": [ 3, 5, 8, 12 ], "impurities": [ 4, 3, 2, 1 ] },
     { "id": "blood_essence_pill", "name": "Blood Essence Pill", "kind": "CULT_PILL", "tier": 1, "root": "BODY", "values": [ 3, 5, 8, 12 ], "impurities": [ 4, 3, 2, 1 ] },
-    { "id": "foundation_building_pill", "name": "Foundation Building Pill", "kind": "CULT_PILL", "tier": 2, "root": "QI", "values": [ 4, 6, 10, 15 ], "impurities": [ 4, 3, 2, 1 ] },
+    { "id": "foundation_building_pill", "name": "Foundation Nourishing Pill", "kind": "CULT_PILL", "tier": 2, "root": "QI", "values": [ 4, 6, 10, 15 ], "impurities": [ 4, 3, 2, 1 ] },
     { "id": "iron_bone_paste", "name": "Iron Bone Paste", "kind": "CULT_PILL", "tier": 2, "root": "BODY", "values": [ 4, 6, 10, 15 ], "impurities": [ 4, 3, 2, 1 ] },
     { "id": "spirit_spring_bath", "name": "Spirit Spring Bath", "kind": "CULT_PILL", "tier": 2, "root": "BODY", "values": [ 6, 9, 14, 20 ], "impurities": [ 2, 1, 1, 0 ], "days": 1 },
     { "id": "foundation_pill", "name": "Foundation Pill", "kind": "BREAKTHROUGH", "tier": 1, "root": "QI" },

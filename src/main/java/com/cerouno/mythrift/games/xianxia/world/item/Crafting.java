@@ -188,7 +188,10 @@ public final class Crafting {
         if (level <= 0) return "Needs the " + art + " art";
         if (maxTier(level) < r.tier()) return "Needs " + art + " Lv " + ((r.tier() - 1) * 10 + 1);
         if (r.rare() && sheet.itemCount("recipe_" + r.item()) <= 0) return "Needs its recipe scroll";
-        if (tool == null) return "Needs a " + items.catalog().item(TOOLS.get(r.art())).name();
+        if (tool == null) {
+            String name = items.catalog().item(TOOLS.get(r.art())).name();
+            return "Needs " + com.cerouno.mythrift.games.xianxia.world.narrate.PlainText.article(name) + " " + name;
+        }
         if (materials == null) return "Not enough materials";
         if (sheet.stones < stones) return "Needs " + stones + " spirit stones of fuel";
         return null;

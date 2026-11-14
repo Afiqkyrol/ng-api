@@ -90,7 +90,7 @@ class CraftingTest {
     void noToolNoArtOrNoMaterialsMeansNoCraft() {
         CharacterSheet noTool = alchemist(5);
         noTool.addItem("alchemy_furnace@LOW", -1);
-        assertEquals("Needs a Alchemy Furnace", option(noTool, "r.qi_gathering_pill").whyNot());
+        assertEquals("Needs an Alchemy Furnace", option(noTool, "r.qi_gathering_pill").whyNot());
 
         CharacterSheet noHerbs = alchemist(5);
         noHerbs.addItem("mist_herb@MID", -5);
