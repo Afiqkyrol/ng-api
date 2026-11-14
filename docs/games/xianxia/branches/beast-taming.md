@@ -2,7 +2,7 @@
 
 Qi side. Attack value: **Soul** (Divine Sense) for your own skills; your beast fights with its own profile. Role: a **spirit beast** that fights beside you and grows with you. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Divine Sense, 1 Physique, 1 Agility**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Physique, 2 Divine Sense**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Forks:** Lv 20 (Beast Bond or Herd Master) and Lv 40 (two options per Lv 20 choice).
 - Taught by the Hundred Beast Valley (`../12-world-map.md`).
 

@@ -2,7 +2,7 @@
 
 Body side, weapon branch. Attack value: **Physical** (Physique). Role: **ranged** aimed shots and **Marks**. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **2 Physique, 1 Agility, 1 Divine Sense**.
+- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **2 Agility, 1 Physique, 1 Divine Sense**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Forks:** Lv 20 (Divine Archer or Rain of Arrows) and Lv 40 (two options per Lv 20 choice).
 - **Weapon:** needs a bow in the weapon slot (`../09-items-and-equipment.md`).
 - **Ranged:** archery attacks aren't melee, so melee-only reactions, counters and thorns don't answer them.

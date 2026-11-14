@@ -567,9 +567,9 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.1 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "saber": [
-    { "level": 10, "name": "Saber Wielder", "passives": [{ "kind": "DAMAGE", "value": 0.3, "branch": "saber" }] },
+    { "level": 10, "name": "Saber Wielder", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "saber" }] },
     { "level": 14, "name": "Heavy Chop 130% → 156%", "upgrades": [{ "skill": "heavy_chop", "set": { "effects[0].power": 1.56 } }] },
-    { "level": 16, "name": "Quick Draw 95% → 114%", "upgrades": [{ "skill": "quick_draw", "set": { "effects[0].power": 1.14 } }] },
+    { "level": 16, "name": "Quick Draw 85% → 102%", "upgrades": [{ "skill": "quick_draw", "set": { "effects[0].power": 1.02 } }] },
     { "level": 18, "name": "Saber Wielder's Way", "passives": [{ "kind": "CRIT", "value": 0.05 }] },
     { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.15, "branch": "saber", "area": true },{ "kind": "DAMAGE", "value": 0.1, "single": true }] },
     { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.15, "branch": "saber", "single": true },{ "kind": "CRIT", "value": 0.05 }] },

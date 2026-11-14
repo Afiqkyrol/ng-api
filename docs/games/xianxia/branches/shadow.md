@@ -2,7 +2,7 @@
 
 Body side. Attack value: **Physical** (Physique). Role: assassin: **stealth**, crits and high dodge. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **3 Agility, 1 Physique**.
+- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **2 Agility, 1 Physique, 1 Divine Sense**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Forks:** Lv 20 (Shadow Blade or Phantom) and Lv 40 (two options per Lv 20 choice).
 
 **Stealth:** you're Untargetable (area attacks still hit) until you attack or it runs out. Your first attack from stealth **always crits** and ends stealth.

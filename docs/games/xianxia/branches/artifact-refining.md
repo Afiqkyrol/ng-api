@@ -2,7 +2,7 @@
 
 Qi side, crafting branch. Attack value: **Craft** (Comprehension + your best self-made artifact or puppet, `../10-crafting.md`). Role: **puppets** that fight for you, or **flying artifacts** and better gear. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Comprehension, 1 Divine Sense, 1 Essence**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Comprehension, 1 Physique, 1 Essence**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Forks:** Lv 20 (Puppeteer or Treasure Master) and Lv 40 (two options per Lv 20 choice).
 - **Crafting:** the branch level sets the highest tier of gear, artifacts and puppets you can make, and raises bound items' grades (`../10-crafting.md`).
 

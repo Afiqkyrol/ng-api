@@ -2,7 +2,7 @@
 
 Body side. Attack value: **Impact** (Physique + armour). Role: **transformation**: awakens a beast bloodline and changes form for a few rounds. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **3 Physique, 1 Agility**.
+- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **2 Physique, 1 Agility, 1 Dao Heart**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Forks:** Lv 20 (Beast Blood or Dragon Blood) and Lv 40 (two options per Lv 20 choice).
 - Taught only by clans (the Iron Gate Clan, `../12-world-map.md`) and inheritances: a bloodline is born, not bought (`../11-sects-and-factions.md`).
 

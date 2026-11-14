@@ -2,7 +2,7 @@
 
 Qi side. Attack value: **Soul** (Divine Sense). Role: mind control: **Fear**, **Charm**, **Confusion** and **Sleep**. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **3 Divine Sense, 1 Essence**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Divine Sense, 1 Dao Heart, 1 Comprehension**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Forks:** Lv 20 (Dream Weaver or Heart Demon) and Lv 40 (two options per Lv 20 choice).
 
 **Mind statuses** are control resisted with **Dao Heart** instead of Divine Sense (`../04-skills.md`), and get weaker each time in a fight:

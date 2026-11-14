@@ -4,7 +4,7 @@ Qi side, element branch, element **Wind**, rare root. Attack value: **Spell** (E
 
 The level pattern every branch follows is in `../01-paths-and-branches.md` (Branch levels). Skill costs, statuses and the damage order are in `../04-skills.md` and `../05-combat.md`. All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Essence, 2 Agility**.
+- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Agility, 1 Essence, 1 Divine Sense**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Even levels:** the reward listed below.
 - **Forks:** Lv 20 (Gale or Tempest) and Lv 40 (two options that depend on the Lv 20 choice).
 

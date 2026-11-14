@@ -23,7 +23,7 @@
   { "id": "iron_body", "name": "Iron Body", "kind": "BRANCH", "root": "body_refining", "attack": "IMPACT", "gains": { "PHYSIQUE": 2, "DIVINE_SENSE": 1, "DAO_HEART": 1 } },
   { "id": "fist", "name": "Fist Arts", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "PHYSIQUE": 2, "AGILITY": 2 } },
   { "id": "blood", "name": "Blood Refining", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "PHYSIQUE": 2, "AGILITY": 2 } },
-  { "id": "saber", "name": "Saber Cultivation", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "PHYSIQUE": 2, "AGILITY": 1, "DIVINE_SENSE": 1 } },
+  { "id": "saber", "name": "Saber Cultivation", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "PHYSIQUE": 3, "AGILITY": 1 } },
   { "id": "spear", "name": "Spear Cultivation", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "PHYSIQUE": 2, "AGILITY": 2 } },
   { "id": "archery", "name": "Archery", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "PHYSIQUE": 1, "AGILITY": 2, "DIVINE_SENSE": 1 } },
   { "id": "shadow", "name": "Shadow Arts", "kind": "BRANCH", "root": "body_refining", "attack": "PHYSICAL", "gains": { "PHYSIQUE": 1, "AGILITY": 2, "DIVINE_SENSE": 1 } },
