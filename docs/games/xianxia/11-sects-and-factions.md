@@ -124,7 +124,8 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 - **Ranks:** Servant, Outer, Inner, Core, Elder. The next rank needs its realm and the contribution **earned** in all (100 for a servant to become an outer disciple; 500, 3,000 and 20,000 as above); spending contribution doesn't undo a promotion.
 - **At the sect:** meditation ×1.5 (the cave), breakthroughs +5% (the cave) and +5% more for inner disciples and above (a protector).
 - **Companions (built 14 November 2026):** up to 2. `INVITE_COMPANION` a living cultivator who calls you friend, owes you or is sworn to you; `HIRE_GUARD` in a town with a market (10 × D(tier) stones for 60 days, a cultivator 1–3 layers below you); `SECT_COMPANION` at your own sect as an inner disciple or above (a fellow disciple of a sect art, one at a time). Each fights with the art it was given (its sect's, or one suited to its kind) at its own level, which grows with the yearly tick. `SET_STANCE` FOLLOW (leans toward your last target), PROTECT (toward healing and shielding you and the enemy that hit you), SUPPORT (heals and buffs before attacks) or FREE. A companion at 0 HP sits out fights for 30 days; in a death fight or a killer's fight it dies. Ten wins together and it's sworn to you (a hired guard stops costing anything). Companions don't join tribulations. `DISMISS_COMPANION` parts ways.
-- **Not yet:** healers, leaving and betrayal, duty quotas and seclusion leave, sect wars, donating items.
+- **Leaving, donating and the healer (built):** `LEAVE_SECT` walks out (rank, contribution, missions and a sect companion gone; −15 standing). `DONATE` an item at your sect for twice its sell price in contribution (it counts toward ranks). `SECT_HEAL` at your sect clears an injury for 20 / 60 / 150 contribution (Light / Heavy / Crippling).
+- **Not yet:** leaving and betrayal, duty quotas and seclusion leave, sect wars, donating items.
 
 ## Decided
 

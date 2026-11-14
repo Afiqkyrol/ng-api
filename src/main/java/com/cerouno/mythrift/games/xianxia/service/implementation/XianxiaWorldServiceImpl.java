@@ -455,6 +455,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "CRAFT", made, text));
                     if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
+                case "LEAVE_SECT" -> scenes.add(leaveSect(life, sheet, day));
+                case "DONATE" -> scenes.add(donate(life, sheet, day, request));
+                case "SECT_HEAL" -> scenes.add(sectHeal(life, sheet, day));
                 case "INVITE_COMPANION" -> scenes.add(invite(life, state, sheet, day, request.choice()));
                 case "HIRE_GUARD" -> scenes.add(hireGuard(world, life, state, sheet, day));
                 case "SECT_COMPANION" -> scenes.add(sectCompanion(world, life, state, sheet, day));
@@ -1586,7 +1589,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .map(o -> new TreasureView(o.key(), o.name(), o.price(), o.about(), o.locked())).toList() : List.of();
         Sects.Rank next = rank.next();
         return new SectView(sect.id(), sect.name(), rank.label(), sheet.contribution, sheet.contributionEarned,
-                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury);
+                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day));
     }
 
     private ItemView itemView(String key, int count) {
@@ -1977,6 +1980,63 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
+    // ---- Leaving, donating, the healer (11-sects-and-factions.md) ----
+
+    /** LEAVE_SECT: you walk out of the gate. Rank, contribution and missions are gone, and the sect remembers. */
+    private DtXxScene leaveSect(DtXxLife life, CharacterSheet sheet, int day) {
+        Sects.Sect sect = sects().sect(sheet.sect);
+        if (sect == null) throw bad("You belong to no sect.");
+        sheet.standing.merge(sect.id(), -15, Integer::sum);
+        sheet.flags.add("left:" + sect.id());
+        sheet.sect = null;
+        sheet.sectRank = null;
+        sheet.contribution = 0;
+        sheet.contributionEarned = 0;
+        sheet.missions.clear();
+        sheet.companions.removeIf(c -> "SECT".equals(c.source));
+        return scene(life, day, "SECT", Map.of("left", sect.id()), "You hand back your token and walk out of the "
+                + sect.name() + "'s gate. Nobody stops you. Some of them will remember it.");
+    }
+
+    /** DONATE: items given to your sect's stores, at your sect: contribution worth twice what a shop would pay. */
+    private DtXxScene donate(DtXxLife life, CharacterSheet sheet, int day, ActionRequest request) {
+        if (!sects().atSect(sheet)) throw bad("Donations are made at your own sect.");
+        if (request.item() == null) throw bad("Donate what?");
+        int count = request.count() == null ? 1 : request.count();
+        if (count < 1 || count > sheet.itemCount(request.item())) throw bad("You don't have that many.");
+        if (sheet.bound.contains(request.item())) throw bad("It's soul-bound to you.");
+        long each = items.sellPrice(request.item());
+        if (each <= 0) throw bad("The stores have no use for that.");
+        int gained = (int) Math.max(1, each * count * 2);
+        sheet.addItem(request.item(), -count);
+        sheet.contribution += gained;
+        sheet.contributionEarned += gained;
+        return scene(life, day, "SECT", Map.of("donated", request.item(), "count", count, "contribution", gained),
+                "The steward records " + PlainText.itemName(request.item()) + (count > 1 ? " ×" + count : "") + " in the stores. +" + gained + " contribution.");
+    }
+
+    /** The sect healer's price in contribution: 20 for a Light injury, 60 Heavy, 150 Crippling; null when there's nothing to heal here. */
+    private Integer healCost(CharacterSheet sheet, int day) {
+        if (!sects().atSect(sheet) || !sheet.injuredOn(day)) return null;
+        return switch (sheet.injury) {
+            case LIGHT -> 20;
+            case HEAVY -> 60;
+            case CRIPPLING -> 150;
+        };
+    }
+
+    private DtXxScene sectHeal(DtXxLife life, CharacterSheet sheet, int day) {
+        Integer cost = healCost(sheet, day);
+        if (cost == null) throw bad("The healer sees disciples with injuries, at their own sect.");
+        if (sheet.contribution < cost) throw bad("The healer asks " + cost + " contribution; you have " + sheet.contribution + ".");
+        sheet.contribution -= cost;
+        String was = sheet.injury.label();
+        sheet.injury = null;
+        sheet.injuryUntil = day;
+        return scene(life, day, "SECT", Map.of("healed", was, "contribution", cost), "The sect healer works needles and pills into you for an afternoon. The "
+                + was + " injury is gone (" + cost + " contribution).");
+    }
+
     // ---- Companions (11-sects-and-factions.md, 15-npcs.md, 25-player-choices.md) ----
 
     public static final int MAX_COMPANIONS = 2;

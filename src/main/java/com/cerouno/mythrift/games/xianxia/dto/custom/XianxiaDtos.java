@@ -280,7 +280,8 @@ public final class XianxiaDtos {
      * the treasury, the cave (meditation ×{@code cave}) and hand-ins are.
      */
     public record SectView(String id, String name, String rank, int contribution, int earned, String nextRank, String promotion,
-                           boolean here, double cave, List<MissionView> board, List<MissionView> active, List<TreasureView> treasury) {
+                           boolean here, double cave, List<MissionView> board, List<MissionView> active, List<TreasureView> treasury,
+                           Integer healCost) {
     }
 
     /** @param progress how far along an active mission is ("2 of 6"); @param whyNot why it can't be taken, or null */

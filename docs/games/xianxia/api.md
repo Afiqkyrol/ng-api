@@ -31,6 +31,9 @@ Built so far: **milestones 2–4 and 6–8, and most of 5**: a life that cultiva
 |---|---|---|
 | `MEDITATE` | `root`: `QI` or `BODY`; `until`: `LAYER` (default), `BREAKTHROUGH` or `CYCLES`; `cycles` (1–10,000, with `CYCLES`) | Meditates in the wild. Stops after one layer, at a realm's peak with the breakthrough's cultivation gathered, after the cycles, or at death of old age. Calendar time per cycle grows with the realm (`26-pacing.md`) |
 | `BREAKTHROUGH` | `root` | A major breakthrough, when `breakthroughReady`. Uses the best breakthrough item carried, or none at −25%. Takes 1 day. From realm 3, a successful roll calls Heaven's Tribulation instead: a death fight against 2/3/4 bolts of heavenly lightning (into realm 4/5/6) at the new level. Win and the root steps up, with Dao Heart (that layer's stat points ÷ 3 × 1.5); lose and the life ends unless an escape saves it; a draw keeps the old level. The root view shows `tribulationBolts` |
+| `LEAVE_SECT` | — | Leaves your sect |
+| `DONATE` | `item`, `count` | At your sect: items for contribution (2 × sell price) |
+| `SECT_HEAL` | — | At your sect, injured: the healer, for contribution (`sectView.healCost`) |
 | `INVITE_COMPANION` | `choice` (an NPC id) | A friend who travels with you (`people[].canInvite`); up to 2 companions |
 | `HIRE_GUARD` | — | In a town with a market: a guard for 60 days (`character.party.hireCost`) |
 | `SECT_COMPANION` | — | At your sect, inner disciple or above: a fellow disciple (`party.canAskSect`) |
