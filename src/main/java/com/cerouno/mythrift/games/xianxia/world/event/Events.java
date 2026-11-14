@@ -40,6 +40,8 @@ public final class Events {
 
     public static boolean holds(EventDef.Conditions c, CharacterSheet sheet, WorldState state) {
         if (c == null) return true;
+        // A place found in this region (21-ai-discovery.md): a village, a hidden market, a rogue camp…
+        if (c.site() != null && state.sites.stream().noneMatch(x -> x.region.equals(sheet.region) && x.kind.name().equals(c.site()))) return false;
         int realm = sheet.highestRealm();
         if (c.minRealm() != null && realm < c.minRealm()) return false;
         if (c.maxRealm() != null && realm > c.maxRealm()) return false;

@@ -1,4 +1,4 @@
 {
   "_doc": "The event files to load (docs/games/xianxia/13-events-and-narrator.md, 23-tier1-content.md).",
-  "files": ["openings.json", "first_steps.json", "stonebrook_valley.json", "riverbend_town.json", "misty_pine_hills.json", "old_iron_mine.json", "jade_spring_valley.json", "black_wind_forest.json", "cloudrest_city.json", "red_ore.json", "tier1_shared.json", "tier3_6.json"]
+  "files": ["openings.json", "first_steps.json", "stonebrook_valley.json", "riverbend_town.json", "misty_pine_hills.json", "old_iron_mine.json", "jade_spring_valley.json", "black_wind_forest.json", "cloudrest_city.json", "red_ore.json", "tier1_shared.json", "tier3_6.json", "wandering.json"]
 }

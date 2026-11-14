@@ -60,7 +60,7 @@ public record EventDef(String id, List<String> regions, List<Integer> tiers, Con
                              List<String> flags, List<String> notFlags, Map<String, Integer> countMin, Integer karmaMin,
                              Integer karmaMax, List<String> origins, String sect, Map<String, Integer> standingMin,
                              List<String> items, Double stones, String rootGradeMin, String rootGradeMax,
-                             List<Conditions> any) {
+                             List<Conditions> any, String site) {
     }
 
     /**
