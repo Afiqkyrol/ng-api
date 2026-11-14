@@ -272,6 +272,16 @@ public final class Battle {
         tickDot(f, StatusType.BURN, 0.10, false);
         tickDot(f, StatusType.BLEED, 0.05, true);
         tickConditions(f);
+        if (f.innerDamage > 0 && f.active()) {
+            int inner = f.innerDamage;
+            f.innerDamage = 0;
+            int shield = f.shield;
+            f.shield = 0;
+            log("  the palm's force wakes inside " + f.name() + " (" + inner + ")");
+            if (f.innerBy != null) use(f.innerBy, "inner damage").damage += inner;
+            takeDamage(f.innerBy, f, inner);
+            f.shield = shield;
+        }
         if (f.active() && f.special("soul_rending") && f.mods.stream().anyMatch(m -> m.skill != null && m.skill.startsWith("song_"))) {
             log("  " + f.name() + "'s melody cuts at every enemy");
             // Sound Fork 2 B-A (Shattering Note): the melody 30% → 50%
@@ -942,6 +952,8 @@ public final class Battle {
             applyStatus(a, t, StatusType.WET, 1, 0, 1, 0, 0);
             applyStatus(a, t, StatusType.PARALYZE, 1, 0, 0.2, 0, 0);
         }
+        // Fire Lv 14: a Fireball crit adds +1 more Burn
+        if (crit && a.special("fireball_crit_burn") && skill.id().equals("fireball")) applyStatus(a, t, StatusType.BURN, 1, 0, 1, 0, statusSource(a, StatusType.BURN));
         // Lightning Lv 56 B: Lightning Bolt crits Stun
         if (crit && a.special("bolt_stun") && skill.id().equals("lightning_bolt")) applyStatus(a, t, StatusType.STUN, 1, 0, 1, 0, 0);
         // Metal Fork 2 B-B (Unbreakable Will): after a crit, damage taken −20% until your next turn
@@ -1202,6 +1214,15 @@ public final class Battle {
         if (r.damage() > 0 && lifesteal > 0) heal(f, (int) Math.round(r.damage() * lifesteal));
         // Sword Lv 58: sword crits give +1 Intent.
         if (r.crit() && f.special("sword_crit_intent") && content.inFamily(c.skill, "sword")) gainIntent(f, 1);
+        // Fist Lv 14 (Jab) and Lv 58 (Mind of the Fist): a crit, +1 more Combo
+        if (r.crit() && (f.special("fist_crit_combo") && content.inFamily(c.skill, "fist") || f.special("jab_crit_combo") && c.skill.id().equals("jab"))) {
+            f.combo = Math.min(f.resourceMax(Resource.COMBO), f.combo + 1);
+        }
+        // Fist Fork 1 B (Palm Master): 20% of your fist damage hits again at the start of the target's turn, through shields
+        if (r.damage() > 0 && f.special("palm_master") && content.inFamily(c.skill, "fist") && t.active()) {
+            t.innerDamage += (int) Math.round(r.damage() * 0.2);
+            t.innerBy = f;
+        }
         // Sword Lv 46: a Quick Slash crit, +1 more Intent
         if (r.crit() && f.special("quick_slash_intent") && c.skill.id().equals("quick_slash")) gainIntent(f, 1);
         // Saber Fork 2 B-B (Storm of Steel): each enemy an area saber skill hits, +5% to the next skill (max +25%)
@@ -1639,7 +1660,11 @@ public final class Battle {
             if (blocked && t.special("block_bash") && a.active()) hit(t, a, counterSpec(t, 0.3, "Shield bash"));
             if (blocked && t.has(StatusType.DEFLECT)) {
                 double power = t.statuses.get(StatusType.DEFLECT).value > 0 ? t.statuses.get(StatusType.DEFLECT).value : 0.5;
+                // Fist Fork 2 B-B (Iron Palm Guard): its counters hit through shields
+                int shield = a.shield;
+                if (t.special("palm_guard_pierce")) a.shield = 0;
                 hit(t, a, counterSpec(t, power, "Deflecting Palm"));
+                if (t.special("palm_guard_pierce") && a.active()) a.shield = shield;
             }
         }
         if (s.element() == Element.LIGHTNING && hadBurn && !s.noReactions() && a.active()) {
@@ -1690,6 +1715,8 @@ public final class Battle {
         if (crit && low && a.special("executioner")) return 2;
         if (crit && a.special("heart_needle") && (t.pendingApLoss > 0 || t.pendingStun)) return 2;
         if (a.stormCast && !s.area() && content.inFamily(s.skill(), "lightning")) return 2;
+        // Thunder Cage: Paralyzed enemies take ×2 from it
+        if (s.skill().id().equals("thunder_cage") && (t.pendingApLoss > 0 || t.pendingStun)) return 2;
         // Archery Lv 10 (Archer): your crits on Marked enemies +20%
         if (crit && a.special("marked_crits") && t.has(StatusType.MARK)) return 1.2;
         return 1;
@@ -1773,6 +1800,10 @@ public final class Battle {
             int absorbed = Math.min(t.shield, left);
             t.shield -= absorbed;
             left -= absorbed;
+            if (t.featherBurn && absorbed > 0 && attacker != null && attacker.side() != t.side() && attacker.active()) {
+                applyStatus(t, attacker, StatusType.BURN, 2, 0, 1, 0, statusSource(t, StatusType.BURN));
+            }
+            if (t.shield == 0) t.featherBurn = false;
             // Earth Fork 2 A-B (Reflecting Stone): the attacker takes 30% of what your shield absorbed
             if (t.shieldBy != null && t.shieldBy.special("reflecting_stone") && attacker != null && attacker.side() != t.side()
                     && attacker.active() && absorbed > 0) {
@@ -1815,6 +1846,7 @@ public final class Battle {
             t.shield = Math.max(t.shield, amount);
             t.shieldRounds = 2;
             log("    a phoenix feather shields " + t.name() + " (" + amount + ")");
+            t.featherBurn = t.special("undying_flame");
             if (t.special("phoenix_cleanse")) {
                 cleanse(t, new Effect.Cleanse(Effect.CleanseKind.CONTROL, 0, Target.SELF));
                 cleanse(t, new Effect.Cleanse(Effect.CleanseKind.DOT, 0, Target.SELF));
@@ -1881,6 +1913,10 @@ public final class Battle {
             }
         }
         deathForks(t);
+        // Ghost Lv 18 (Yin Body): +1 Soul when one of your summons dies
+        if (t.isSummon() && t.owner() != null && t.owner().active() && t.owner().special("yin_body")) {
+            t.owner().souls = Math.min(t.owner().resourceMax(Resource.SOULS), t.owner().souls + 1);
+        }
         // Inferno: a Burning enemy's stacks spread to the others when it dies.
         Fighter.StatusState burn = t.statuses.get(StatusType.BURN);
         if (burn != null && burn.by != null && burn.by.active() && burn.by.special("inferno")) {
@@ -2045,7 +2081,7 @@ public final class Battle {
                     if (t.pendingStun && source.special("fault_line")) applyStatus(source, t, StatusType.ARMOR_BREAK, 1, 2, 1, 0, 0);
                 }
                 default -> {
-                    t.addStatus(type, 1, Math.max(1, rounds), 0, 0);
+                    t.addStatus(type, 1, Math.max(1, t.special("vajra_body") ? rounds - 1 : rounds), 0, 0);
                     log("    " + t.name() + " is " + type.name().toLowerCase(Locale.ROOT));
                     // Talisman Fork 2 B-B (Bind the Body): the Sealed are also Slowed
                     if (type == StatusType.SEALED && source.special("bind_the_body") && loseAp(t, 1)) log("    the seal binds the body too (−1 AP next turn)");
@@ -2093,6 +2129,8 @@ public final class Battle {
         int turns = rounds > 0 ? rounds : def.rounds();
         // Dark Fork A (Abyss): your Corrosion lasts twice as long
         if (source != null && "corrosion".equals(id) && source.special("abyss")) turns *= 2;
+        // Iron Body Fork 1 A (Vajra Body): control on you lasts 1 turn less
+        if (control && t.special("vajra_body")) turns = Math.max(1, turns - 1);
         // Illusion Fork 2 A-A (Endless Dream): Sleep holds one more turn, unless it's hit
         if (source != null && "sleep".equals(id) && source.special("endless_dream")) turns += 1;
         if (now == null) {

@@ -64,6 +64,8 @@ Lightning won 73–90% of duels in the first simulation, mostly through AP trick
 | Heaven's Wrath | **A. Thunder Tribulation** | Every 3rd lightning skill you use strikes twice (second hit 50%) |
 | Heaven's Wrath | **B. Gathering Storm** | You can charge any single-target lightning skill: it goes off at the start of your next turn for ×2 |
 
+In the engine (Lv 40): there's no charge action for **Gathering Storm**: ending a turn with 2 or more AP unspent is the charge, and the next single-target lightning skill deals ×2. Chains don't jump back to an enemy they already hit unless you took **Conductor**.
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Chain Thunder | B. Heaven's Wrath |

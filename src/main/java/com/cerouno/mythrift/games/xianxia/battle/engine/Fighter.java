@@ -235,6 +235,11 @@ public final class Fighter {
     int corpseGuardRound = -1;
     /** Iron Body Fork 2 B-A (Deep Roots): guarded or held Stone Stance last turn. */
     boolean braced;
+    /** Fire Fork 2 B-A (Undying Flame): the Phoenix Feather shield is up; who hits it burns. */
+    boolean featherBurn;
+    /** Fist Fork 1 B (Palm Master): inner damage that lands at the start of this fighter's turn, through shields. */
+    int innerDamage;
+    Fighter innerBy;
     /** Earth Fork 2 A-B (Reflecting Stone): who made the shield this fighter holds. */
     Fighter shieldBy;
     /** The arrays that guard (Formation Fork 2 B). */

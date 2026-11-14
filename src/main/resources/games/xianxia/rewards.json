@@ -1,7 +1,7 @@
 {
   "fire": [
     { "level": 10, "name": "Flame Cultivator", "passives": [ { "kind": "DAMAGE_VS", "status": "BURN", "value": 0.1, "branch": "fire" }, { "kind": "SPECIAL", "special": "burn_fresh" } ] },
-    { "level": 14, "name": "Fireball 140% (the crit Burn isn't simulated)", "upgrades": [ { "skill": "fireball", "set": { "effects[0].power": 1.4 } } ] },
+    { "level": 14, "name": "Fireball 140%, a crit +1 Burn", "upgrades": [ { "skill": "fireball", "set": { "effects[0].power": 1.4 } } ], "passives": [ { "kind": "SPECIAL", "special": "fireball_crit_burn" } ] },
     { "level": 16, "name": "Flame Shield 25%, 3 Burn", "upgrades": [ { "skill": "flame_shield", "set": { "effects[0].maxHp": 0.25, "effects[0].onBreakStacks": 3 } } ] },
     { "level": 18, "name": "Fire Body", "passives": [ { "kind": "MAX_STACKS", "status": "BURN", "value": 6 }, { "kind": "RESIST", "status": "BURN", "value": 0.3 } ] },
     { "level": 20, "fork": "A", "name": "Inferno", "passives": [ { "kind": "SPECIAL", "special": "inferno" }, { "kind": "DAMAGE", "value": 0.2, "area": true, "branch": "fire" } ] },
@@ -17,7 +17,7 @@
     { "level": 38, "name": "Ember Heart", "passives": [ { "kind": "SPECIAL", "special": "ember_heart" } ] },
     { "level": 40, "fork": "A", "fork2": "A", "name": "True Flame", "passives": [ { "kind": "SPECIAL", "special": "true_flame" } ] },
     { "level": 40, "fork": "A", "fork2": "B", "name": "Wildfire", "passives": [ { "kind": "SPECIAL", "special": "wildfire" } ] },
-    { "level": 40, "fork": "B", "fork2": "A", "name": "Undying Flame (the 30% shield; burning attackers isn't simulated)", "passives": [ { "kind": "SPECIAL", "special": "phoenix_feather", "value": 0.3 } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Undying Flame", "passives": [ { "kind": "SPECIAL", "special": "phoenix_feather", "value": 0.3 }, { "kind": "SPECIAL", "special": "undying_flame" } ] },
     { "level": 40, "fork": "B", "fork2": "B", "name": "Sacred Fire", "passives": [ { "kind": "SPECIAL", "special": "sacred_fire" } ] },
     { "level": 44, "name": "Great Fireball", "upgrades": [ { "skill": "fireball", "set": { "effects[0].power": 1.6 } } ] },
     { "level": 46, "fork": "A", "name": "Meteor hits twice", "upgrades": [ { "skill": "meteor", "add": [ { "type": "damage", "power": 1.25 } ] } ] },
@@ -50,7 +50,7 @@
     { "level": 40, "fork": "A", "fork2": "B", "name": "Conductor", "passives": [ { "kind": "SPECIAL", "special": "conductor" } ] },
     { "level": 40, "fork": "B", "fork2": "A", "name": "Thunder Tribulation", "passives": [ { "kind": "SPECIAL", "special": "thunder_tribulation" } ] },
     { "level": 40, "fork": "B", "fork2": "B", "name": "Gathering Storm (ending a turn with 2+ AP unspent charges the next single-target lightning skill: ×2)", "passives": [ { "kind": "SPECIAL", "special": "gathering_storm" } ] },
-    { "level": 44, "fork": "A", "name": "Thunder Cage Paralyze 30% (its ×2 on Paralyzed isn't simulated)", "upgrades": [ { "skill": "thunder_cage", "add": [ { "type": "status", "status": "PARALYZE", "chance": 0.3, "target": "ALL_ENEMIES" } ] } ] },
+    { "level": 44, "fork": "A", "name": "Thunder Cage Paralyze 30%", "upgrades": [ { "skill": "thunder_cage", "add": [ { "type": "status", "status": "PARALYZE", "chance": 0.3, "target": "ALL_ENEMIES" } ] } ] },
     { "level": 44, "fork": "B", "name": "Heaven's Spear Stun 50%", "upgrades": [ { "skill": "heavens_spear", "set": { "effects[1].chance": 0.5 } } ] },
     { "level": 46, "fork": "A", "name": "Chain Lightning falloff 10%", "upgrades": [ { "skill": "chain_lightning", "set": { "effects[0].chain.falloff": 0.1 } } ] },
     { "level": 46, "fork": "B", "name": "Lightning Bolt 180%", "upgrades": [ { "skill": "lightning_bolt", "set": { "effects[0].power": 1.8 } } ] },
@@ -97,7 +97,7 @@
     { "level": 10, "name": "Ghost Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "ghost" }, { "kind": "SOULS_PER_TURN", "value": 1 }, { "kind": "SUMMON_DAMAGE", "value": 0.1 }, { "kind": "SUMMON_HP", "value": 0.1 } ] },
     { "level": 14, "name": "Raise Skeleton 40% HP", "upgrades": [ { "skill": "raise_skeleton", "set": { "effects[0].hp": 0.4 } } ] },
     { "level": 16, "name": "Soul Bolt 130%", "upgrades": [ { "skill": "soul_bolt", "set": { "effects[0].power": 1.3 } } ] },
-    { "level": 18, "name": "Yin Body (the Soul when a summon dies isn't simulated)", "passives": [ { "kind": "TYPE_TAKEN", "attack": "SOUL", "value": 0.8 } ] },
+    { "level": 18, "name": "Yin Body", "passives": [ { "kind": "TYPE_TAKEN", "attack": "SOUL", "value": 0.8 }, { "kind": "SPECIAL", "special": "yin_body" } ] },
     { "level": 20, "fork": "A", "name": "Corpse Refiner", "upgrades": [ { "skill": "raise_skeleton", "set": { "effects[0].hp": 0.6, "effects[0].power": 0.8 } } ] },
     { "level": 20, "fork": "B", "name": "Soul Weaver", "passives": [ { "kind": "IGNORE_DEFENSE", "value": 0.3, "branch": "ghost" } ],
       "upgrades": [ { "skill": "soul_harvest", "set": { "effects[1].ifTargetBelow": 0.5 } } ] },
@@ -130,7 +130,7 @@
     { "level": 14, "name": "Shoulder Charge 110%", "upgrades": [ { "skill": "shoulder_charge", "set": { "effects[0].power": 1.1 } } ] },
     { "level": 16, "name": "Iron Skin −35%, 3 rounds", "upgrades": [ { "skill": "iron_skin", "set": { "effects[0].value": -0.35, "effects[0].rounds": 3 } } ] },
     { "level": 18, "name": "Thick Skin", "passives": [ { "kind": "RESIST", "status": "BLEED", "value": 0.5 }, { "kind": "PHYS_DEF_PCT", "value": 0.1 } ] },
-    { "level": 20, "fork": "A", "name": "Vajra Body (shorter control isn't simulated)", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 } ] },
+    { "level": 20, "fork": "A", "name": "Vajra Body", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 }, { "kind": "SPECIAL", "special": "vajra_body" } ] },
     { "level": 20, "fork": "B", "name": "Mountain Body", "passives": [ { "kind": "MAX_HP_PCT", "value": 0.3 }, { "kind": "REGEN", "value": 0.03 } ] },
     { "level": 24, "fork": "A", "name": "Shake Off gives control immunity", "upgrades": [ { "skill": "shake_off", "add": [ { "type": "status", "status": "CONTROL_IMMUNE", "rounds": 1 } ] } ] },
     { "level": 24, "fork": "B", "name": "Stone Stance heals 3% per AP", "upgrades": [ { "skill": "stone_stance", "set": { "effects[2].perAp": 0.03 } } ] },
@@ -186,11 +186,11 @@
 
   "fist": [
     { "level": 10, "name": "Iron Fist", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "fist" } ] },
-    { "level": 14, "name": "Jab 70% (the crit Combo isn't simulated)", "upgrades": [ { "skill": "jab", "set": { "effects[0].power": 0.7 } } ] },
+    { "level": 14, "name": "Jab 70%, a crit +1 Combo", "upgrades": [ { "skill": "jab", "set": { "effects[0].power": 0.7 } } ], "passives": [ { "kind": "SPECIAL", "special": "jab_crit_combo" } ] },
     { "level": 16, "name": "Straight Punch 120%", "upgrades": [ { "skill": "straight_punch", "set": { "effects[0].power": 1.2 } } ] },
     { "level": 18, "name": "Light Feet", "passives": [ { "kind": "DODGE", "value": 0.1 } ] },
     { "level": 20, "fork": "A", "name": "Fist Saint", "passives": [ { "kind": "RESOURCE_MAX", "resource": "COMBO", "value": 8 }, { "kind": "COMBO_BONUS", "value": 0.12 } ] },
-    { "level": 20, "fork": "B", "name": "Palm Master (the follow-up inner damage isn't simulated)",
+    { "level": 20, "fork": "B", "name": "Palm Master", "passives": [ { "kind": "SPECIAL", "special": "palm_master" } ],
       "upgrades": [ { "skill": "inner_palm", "set": { "effects[0].ignoreDefense": 0.5 } }, { "skill": "vibrating_palm", "set": { "effects[0].ignoreDefense": 0.5 } } ] },
     { "level": 24, "fork": "A", "name": "Sweeping Kick counts as 2 Combo", "passives": [ { "kind": "SPECIAL", "special": "kick_combo" } ] },
     { "level": 24, "fork": "B", "name": "Inner Palm ignores 70%", "upgrades": [ { "skill": "inner_palm", "set": { "effects[0].ignoreDefense": 0.7 } } ] },
@@ -205,7 +205,7 @@
     { "level": 40, "fork": "B", "fork2": "A", "name": "Meridian Breaker",
       "upgrades": [ { "skill": "inner_palm", "add": [ { "type": "status", "status": "SEALED", "chance": 0.25, "rounds": 1, "target": "TARGET" } ] },
                     { "skill": "vibrating_palm", "add": [ { "type": "status", "status": "SEALED", "chance": 0.25, "rounds": 1, "target": "TARGET" } ] } ] },
-    { "level": 40, "fork": "B", "fork2": "B", "name": "Iron Palm Guard (counters through shields isn't simulated)",
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Iron Palm Guard", "passives": [ { "kind": "SPECIAL", "special": "palm_guard_pierce" } ],
       "upgrades": [ { "skill": "deflecting_palm", "add": [ { "type": "modifier", "stat": "BLOCK", "value": 0.2, "rounds": 1 } ] } ] },
     { "level": 44, "fork": "A", "name": "Chain Fist +20% per Combo", "upgrades": [ { "skill": "chain_fist", "set": { "effects[0].bonus.powerPer": 0.2 } } ] },
     { "level": 44, "fork": "B", "name": "Vibrating Palm follow-up 130%", "upgrades": [ { "skill": "vibrating_palm", "set": { "effects[1].power": 1.3 } } ] },
@@ -215,7 +215,7 @@
     { "level": 54, "name": "Dragon Ascending Strike +25% per Combo", "upgrades": [ { "skill": "dragon_ascending_strike", "set": { "effects[0].bonus.powerPer": 0.25 } } ] },
     { "level": 56, "fork": "A", "name": "Flurry hits count as 2 Combo", "passives": [ { "kind": "SPECIAL", "special": "flurry_combo" } ] },
     { "level": 56, "fork": "B", "name": "Vibrating Palm no cooldown", "upgrades": [ { "skill": "vibrating_palm", "set": { "cd": 0 } } ] },
-    { "level": 58, "name": "Mind of the Fist (the crit Combo isn't simulated)", "passives": [ { "kind": "RESIST", "status": "KNOCKDOWN", "value": 0.6 } ] }
+    { "level": 58, "name": "Mind of the Fist", "passives": [ { "kind": "RESIST", "status": "KNOCKDOWN", "value": 0.6 }, { "kind": "SPECIAL", "special": "fist_crit_combo" } ] }
   ],
   "water": [
     { "level": 10, "name": "Water Cultivator", "passives": [ { "kind": "DAMAGE_VS", "status": "WET", "value": 0.1, "branch": "water" } ] },
