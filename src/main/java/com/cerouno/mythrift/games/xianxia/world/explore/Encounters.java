@@ -179,6 +179,26 @@ public final class Encounters {
         return fight;
     }
 
+    /** A one-on-one fight against a person with a build of their own (a rival's duel), with the player set up as for any fight. */
+    public static OpenFight openDuel(CharacterSheet sheet, String regionId, String label, Build enemy, int level, Content content,
+                                     long seed, int day) {
+        OpenFight fight = new OpenFight();
+        fight.seed = seed;
+        fight.region = regionId;
+        fight.startedDay = day;
+        fight.enemies.add(new OpenFight.Enemy("rogue_cultivator", Bestiary.Kind.PERSON, level, null, enemy));
+        fight.label = label;
+        fight.player = playerBuild(sheet, content);
+        sheet.items.forEach((key, count) -> {
+            if (count != null && count > 0 && com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.usable(key)) fight.pack.put(key, count);
+        });
+        fight.placed = sheet.placed == null ? null : new EnumMap<>(sheet.placed);
+        fight.bonusStats = new EnumMap<>(Stat.class);
+        fight.bonusStats.putAll(sheet.bonusStats);
+        fight.statFactor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
+        return fight;
+    }
+
     private static String groupLabel(String name, int size, boolean elite) {
         String count = switch (size) {
             case 1 -> "A";

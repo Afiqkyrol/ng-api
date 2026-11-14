@@ -484,6 +484,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
         if ("ALIVE".equals(life.getStatus())) {
             for (String line : NpcTicks.tick(state, day, rng(world, state))) scenes.add(scene(life, day, "NEWS", Map.of(), line));
+            for (String line : keepRivals(world, life, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("rivals", true), line));
             int realm = sheet.highestRealm();
             if (Cultivation.age(sheet, day) >= Cultivation.lifespanYears(sheet) * 0.9 && sheet.oldAgeWarned < Math.max(1, realm)) {
                 sheet.oldAgeWarned = Math.max(1, realm);
@@ -564,6 +565,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 stopForEvent(life, region, sheet, day, i, gathered, scenes);
                 findSite(world, life, state, region, day, rng, scenes);
                 return day;
+            }
+            if (result == Encounters.Result.MEETING && state.fight == null) {
+                Npc rival = rivalChallenge(state, sheet, life, day, rng);
+                if (rival != null) {
+                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    return rivalDuel(world, life, state, sheet, day, rival, scenes);
+                }
             }
             if (result == Encounters.Result.DISCOVERY || result == Encounters.Result.MEETING || result == Encounters.Result.STORY) {
                 List<EventDef> fit = Events.eligible(eventCatalog, sheet, state, region.id(), region.tier(), day);
@@ -764,6 +772,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (String line : sects().onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
+        if (fight.rivalId != null) rivalAfter(life, state, sheet, fight.rivalId, won, day, scenes);
         if (fight.siteId != null && won) day = siteTreasure(world, life, state, sheet, day, fight.siteId, scenes);
         if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
         if (fight.travelTo != null && state.fight == null) {
@@ -1980,6 +1989,81 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
+    // ---- Rivals (15-npcs.md, Rivals) ----
+
+    static final int RIVAL_COOLDOWN = 90;
+    static final double RIVAL_CHANCE = 0.3;
+
+    private List<Npc> rivals(WorldState state, DtXxLife life) {
+        return state.npcs.stream().filter(n -> n.alive && n.facts.contains("rival:" + life.getNumber())).toList();
+    }
+
+    /**
+     * Two rivals a life, once the character has cultivated a little: of about the same age and realm, one kept a step
+     * ahead, one a step behind, never more than 2 layers off, so they measure how you're doing.
+     */
+    private List<String> keepRivals(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day) {
+        List<String> out = new ArrayList<>();
+        int level = Encounters.playerLevel(sheet);
+        if (level < 3) return out;
+        List<Npc> now = rivals(state, life);
+        boolean any = state.npcs.stream().anyMatch(n -> n.facts.contains("rival:" + life.getNumber()));
+        if (!any) {
+            Rng rng = rng(world, state);
+            List<String> names = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                Npc n = Events.npcFor(new EventDef.Role(null, null, i == 0 ? "disciple" : "cultivator", null, null, null), state,
+                        sheet.region, day, life.getNumber(), this.names, rng);
+                n.bornDay = sheet.bornDay;
+                n.level = level + (i == 0 ? 1 : -1);
+                n.facts.add("rival");
+                n.facts.add("rival:" + life.getNumber());
+                n.facts.add(i == 0 ? "ahead" : "behind");
+                artFor(n, null, rng);
+                names.add(n.name + " (" + PlainText.label(n.art) + ")");
+            }
+            out.add("People have started to measure themselves against you. Two names keep coming up beside yours: "
+                    + String.join(" and ", names) + ". Your rivals, whether you like it or not.");
+            return out;
+        }
+        for (Npc n : now) {
+            int lo = n.facts.contains("ahead") ? level + 1 : level - 2;
+            int hi = n.facts.contains("ahead") ? level + 2 : level - 1;
+            n.level = Math.max(1, Math.min(60, Math.max(lo, Math.min(hi, n.level))));
+        }
+        return out;
+    }
+
+    /** A rival who comes looking for you on a meeting, now and then. */
+    private Npc rivalChallenge(WorldState state, CharacterSheet sheet, DtXxLife life, int day, Rng rng) {
+        if (day - sheet.rivalDay < RIVAL_COOLDOWN || !rng.chance(RIVAL_CHANCE)) return null;
+        List<Npc> list = rivals(state, life);
+        return list.isEmpty() ? null : rng.pick(list);
+    }
+
+    private int rivalDuel(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, Npc rival,
+                          List<DtXxScene> scenes) {
+        sheet.rivalDay = day;
+        String art = artFor(rival, null, rng(world, state));
+        OpenFight fight = Encounters.openDuel(sheet, sheet.region, rival.name + ", your rival",
+                Encounters.npcBuild(rival.name, art, rival.level, content), rival.level, content, fightSeed(world, state), day);
+        fight.rivalId = rival.id;
+        boolean ahead = rival.level > Encounters.playerLevel(sheet);
+        scenes.add(scene(life, day, "RIVAL", Map.of("rival", rival.id), rival.name + " steps into the road. \""
+                + (ahead ? "Still behind me, I see. Let's make sure of it." : "I've been training. Let's see who's ahead now.")
+                + "\" A duel, to first blood."));
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    private void rivalAfter(DtXxLife life, WorldState state, CharacterSheet sheet, int rivalId, boolean won, int day, List<DtXxScene> scenes) {
+        Npc n = Events.npc(state, rivalId);
+        if (n == null) return;
+        n.facts.add(won ? "beaten_by_you" : "beat_you");
+        scenes.add(scene(life, day, "RIVAL", Map.of("rival", rivalId, "won", won), won
+                ? n.name + " wipes the blood from their lip and bows, barely. \"Next time.\""
+                : n.name + " sheathes their weapon. \"Come back when you're worth the walk.\""));
+    }
+
     // ---- Leaving, donating, the healer (11-sects-and-factions.md) ----
 
     /** LEAVE_SECT: you walk out of the gate. Rank, contribution and missions are gone, and the sect remembers. */

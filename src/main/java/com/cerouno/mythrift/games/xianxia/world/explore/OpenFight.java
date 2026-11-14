@@ -65,6 +65,8 @@ public class OpenFight {
     public boolean inRealm;
     /** A site's guardian: winning opens its treasure. */
     public String siteId;
+    /** A rival's duel: the rival's NPC id. */
+    public Integer rivalId;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;

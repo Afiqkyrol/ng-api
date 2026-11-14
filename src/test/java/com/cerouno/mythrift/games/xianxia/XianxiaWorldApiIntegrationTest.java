@@ -270,6 +270,28 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void twoRivalsAppearAndStayNearYourLevel() throws Exception {
+        long worldId = newWorld("Rivals");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Yu\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 8);
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+        act(worldId, "\"type\":\"REST\",\"days\":1");
+        JsonNode people = data(mvc.perform(get("/xianxia/worlds/people").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        int rivals = 0;
+        for (JsonNode n : people) {
+            boolean rival = false;
+            for (JsonNode f : n.get("facts")) rival |= f.asString().equals("rival");
+            if (rival) rivals++;
+        }
+        assertEquals(2, rivals);
+    }
+
+    @Test
     void aHiredGuardFightsBesideYou() throws Exception {
         long worldId = newWorld("Party");
         data(postJson("/xianxia/worlds/startLife",
