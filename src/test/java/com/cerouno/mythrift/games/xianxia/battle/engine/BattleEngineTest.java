@@ -226,6 +226,25 @@ class BattleEngineTest {
     }
 
     @Test
+    void sleepIsCastOnAChosenEnemyAndLands() {
+        assertTrue(CONTENT.skill("sleep").needsEnemy(), "a condition on the target needs a target");
+        assertTrue(CONTENT.skill("terror").needsEnemy());
+        Build illusionist = build("Illusionist", Element.METAL, Map.of("qi_refining", 20, "illusion", 20), Map.of(),
+                Map.of(Stat.DIVINE_SENSE, 1), List.of("sleep"));
+        int slept = 0;
+        for (int seed = 1; seed <= 20; seed++) {
+            Battle battle = new Battle(CONTENT, new Battle.Options(seed, 1, Fighter.Side.PLAYER, false));
+            Fighter caster = player(illusionist);
+            Fighter dummy = enemy(ironDummy());
+            battle.add(caster, new Script().on(1, x -> Action.skill("sleep", dummy)));
+            battle.add(dummy, new Script());
+            battle.run();
+            if (dummy.hasNamed("sleep")) slept++;
+        }
+        assertTrue(slept > 0, "Sleep (50%, less the dummy's resistance) landed at least once in 20 fights");
+    }
+
+    @Test
     void theAiStrikesTheSummonerNotThePuppets() {
         Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
         Fighter ghost = player(ghost());

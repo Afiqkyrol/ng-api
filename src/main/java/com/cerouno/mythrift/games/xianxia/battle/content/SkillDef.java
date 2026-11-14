@@ -53,6 +53,8 @@ public record SkillDef(String id, String name, String branch, int level, String 
             case Effect.Modifier m -> m.target() == Target.TARGET;
             case Effect.Ap a -> a.target() == Target.TARGET;
             case Effect.Detonate d -> !d.all();
+            // A data status put on the chosen enemy (Sleep, Terror, Charm): without this they had no target and did nothing.
+            case Effect.Condition c -> c.target() == Target.TARGET;
             default -> false;
         });
     }
@@ -64,6 +66,7 @@ public record SkillDef(String id, String name, String branch, int level, String 
             case Effect.Cleanse c -> c.target() == Target.ALLY;
             case Effect.ApplyStatus s -> s.target() == Target.ALLY;
             case Effect.Modifier m -> m.target() == Target.ALLY;
+            case Effect.Condition c -> c.target() == Target.ALLY;
             default -> false;
         });
     }

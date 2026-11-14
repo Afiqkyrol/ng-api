@@ -204,6 +204,19 @@ public final class ScoringAi implements Controller {
         double threat = threat(battle, me);
         double hpNeed = 0.5 + (1 - me.hp() / (double) me.maxHp());
         return switch (effect) {
+            case Effect.Condition c -> {
+                List<Fighter> on = switch (c.target()) {
+                    case TARGET -> target == null ? List.of() : List.of(target);
+                    case ALL_ENEMIES -> battle.enemiesOf(me);
+                    case RANDOM_ENEMY, RANDOM_ENEMIES -> battle.enemiesOf(me).stream().limit(1).toList();
+                    case ALL_ALLIES -> battle.alliesOf(me).stream().filter(f -> !f.isSummon()).toList();
+                    case ALLY -> target == null ? List.of(me) : List.of(target);
+                    default -> List.of(me);
+                };
+                double total = 0;
+                for (Fighter f : on) total += conditionValue(battle, me, f, c, threat, hpNeed);
+                yield total;
+            }
             case Effect.ApplyStatus s -> {
                 List<Fighter> on = switch (s.target()) {
                     case TARGET -> target == null ? List.of() : List.of(target);
@@ -293,6 +306,53 @@ public final class ScoringAi implements Controller {
             case BERSERK_HEART -> 0.3 * myDpt(me);
             default -> 0;
         };
+    }
+
+    /**
+     * A data status's worth (statuses.json), read from what it's made of, in the same units as damage: what it takes from
+     * an enemy (lost AP and turns, weaker hits, softer defense, damage each turn) or gives an ally. Without it every skill
+     * that only put on a data status scored nothing, and Illusion, Dark and others never cast their kits.
+     */
+    private double conditionValue(Battle battle, Fighter me, Fighter on, Effect.Condition c, double threat, double hpNeed) {
+        com.cerouno.mythrift.games.xianxia.battle.content.StatusDef d = battle.content().condition(c.id());
+        if (d == null || !on.active()) return 0;
+        boolean enemy = on.side() != me.side();
+        int have = on.stacksNamed(c.id());
+        int stacks = Math.min(c.stacks(), d.maxStacks() - have);
+        // Already on at full stacks: refreshing it is worth little.
+        if (stacks <= 0) return d.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.CONTROL ? 0 : 0.1 * myDpt(me);
+        int rounds = Math.max(1, c.rounds() > 0 ? c.rounds() : d.rounds());
+        double chance = c.chance();
+        if (d.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.CONTROL && enemy) {
+            if (on.has(StatusType.CONTROL_IMMUNE)) return 0;
+            chance *= 0.8 * (on.boss() ? 0.5 : 1);
+        }
+        double v = 0;
+        double theirDpt = myDpt(on);
+        if (enemy) {
+            if (d.skipTurn()) v += theirDpt * rounds * (d.breakOnHit() ? 0.6 : 1);
+            v += d.apLoss() * dptPerAp(on);
+            if (d.flags().contains(StatusType.NO_ATTACK)) v += theirDpt * rounds * 0.8;
+            for (var m : d.mods()) {
+                double x = m.value() * stacks * rounds;
+                v += switch (m.stat()) {
+                    case DAMAGE_DEALT -> -x * theirDpt * 0.8;
+                    case DEFENSE -> -x * myDpt(me) * 0.5;
+                    case DODGE -> -x * myDpt(me) * 0.6;
+                    case DAMAGE_TAKEN, PHYSICAL_TAKEN -> x * myDpt(me) * 0.5;
+                    default -> 0;
+                };
+            }
+            if (d.tick() != null && d.tick().damage() > 0) v += d.tick().damage() * stacks * rounds * on.hpUnit();
+        } else {
+            if (d.hpOnApply() != null || d.hpOnEnd() != null) return 0;
+            for (var m : d.mods()) v += modValue(on, new Effect.Modifier(m.stat(), m.value() * stacks, rounds, Target.SELF, null), threat, hpNeed);
+            if (d.tick() != null && d.tick().heal() > 0) {
+                v += Math.min(on.maxHp() - on.hp(), d.tick().heal() * stacks * rounds * on.hpUnit()) * hpNeed;
+            }
+            if (d.flags().contains(StatusType.UNTARGETABLE) || d.flags().contains(StatusType.DAMAGE_IMMUNE)) v += threat * rounds * hpNeed;
+        }
+        return Math.max(0, v * chance);
     }
 
     private double modValue(Fighter me, Effect.Modifier m, double threat, double hpNeed) {
