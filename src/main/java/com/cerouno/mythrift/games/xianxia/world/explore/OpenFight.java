@@ -19,6 +19,13 @@ public class OpenFight {
     public record Enemy(String template, Bestiary.Kind kind, int level, String drop, Build build) {
     }
 
+    /** A companion as it came into the fight: its NPC, build and stance (fixed, so every replay is the same). */
+    public record Companion(int npcId, int level, Build build, String stance) {
+    }
+
+    /** The companions fighting beside the player, after it in the fighter list. */
+    public List<Companion> companions = new ArrayList<>();
+
     public long seed;
     /** "Three Grey Wolves", for the scene text. */
     public String label;

@@ -28,6 +28,8 @@ public class Npc {
     /** The world day they were born, their root level (0: a mortal) and whether they still live. */
     public int bornDay;
     public int level;
+    /** The art it fights with as a companion (given when it first joins you). */
+    public String art;
     public boolean alive = true;
     public int diedDay;
 

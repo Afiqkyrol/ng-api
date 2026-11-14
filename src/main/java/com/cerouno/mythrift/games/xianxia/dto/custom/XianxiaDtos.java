@@ -100,8 +100,18 @@ public final class XianxiaDtos {
     }
 
     /** A named NPC you've met, and what they hold about you (15-npcs.md, The NPC card). */
+    /** @param canInvite a friend who would travel with you; @param companion travelling with you now */
     public record NpcView(int id, String name, String kind, String region, int life, int metDay, List<String> facts, boolean alive,
-                          int age, String realm) {
+                          int age, String realm, boolean canInvite, boolean companion) {
+    }
+
+    /** A companion: who, how strong, its art and stance, and whether it can fight now. */
+    public record CompanionView(int npcId, String name, int level, String realm, String art, String stance, String source,
+                                Integer hiredUntil, Integer injuredUntil, int bond) {
+    }
+
+    /** The party: up to 2 companions, and where more can be found now. */
+    public record PartyView(List<CompanionView> companions, int max, Long hireCost, boolean canAskSect) {
     }
 
     /** Where the character is, and the roads out (12-world-map.md). */
@@ -212,7 +222,7 @@ public final class XianxiaDtos {
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
                                 int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
-                                Skillbook skillbook) {
+                                Skillbook skillbook, PartyView party) {
     }
 
     /**

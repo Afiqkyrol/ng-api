@@ -151,7 +151,7 @@ public final class Events {
         return open;
     }
 
-    static Npc npcFor(EventDef.Role spec, WorldState state, String region, int day, int life, Names names, Rng rng) {
+    public static Npc npcFor(EventDef.Role spec, WorldState state, String region, int day, int life, Names names, Rng rng) {
         if (spec.key() != null) {
             for (Npc npc : state.npcs) if (spec.key().equals(npc.key)) return npc;
         }

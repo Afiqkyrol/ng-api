@@ -123,7 +123,8 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 - `sects.json` holds the **Green Reed Sect** (Riverbend Town, anyone; Fist Arts and Wood) and the **Jade Spring Sect** (Jade Spring Valley, Human roots and better; Water, Alchemy, Formation). Joining is by event: `rb.green_reed_trial` (or its servant's place), `js.trial`, `om.recruiter` (Blood River, no sect data yet), or the Outer sect disciple origin.
 - **Ranks:** Servant, Outer, Inner, Core, Elder. The next rank needs its realm and the contribution **earned** in all (100 for a servant to become an outer disciple; 500, 3,000 and 20,000 as above); spending contribution doesn't undo a promotion.
 - **At the sect:** meditation ×1.5 (the cave), breakthroughs +5% (the cave) and +5% more for inner disciples and above (a protector).
-- **Not yet:** healers, sect companions, leaving and betrayal, duty quotas and seclusion leave, sect wars, donating items.
+- **Companions (built 14 November 2026):** up to 2. `INVITE_COMPANION` a living cultivator who calls you friend, owes you or is sworn to you; `HIRE_GUARD` in a town with a market (10 × D(tier) stones for 60 days, a cultivator 1–3 layers below you); `SECT_COMPANION` at your own sect as an inner disciple or above (a fellow disciple of a sect art, one at a time). Each fights with the art it was given (its sect's, or one suited to its kind) at its own level, which grows with the yearly tick. `SET_STANCE` FOLLOW (leans toward your last target), PROTECT (toward healing and shielding you and the enemy that hit you), SUPPORT (heals and buffs before attacks) or FREE. A companion at 0 HP sits out fights for 30 days; in a death fight or a killer's fight it dies. Ten wins together and it's sworn to you (a hired guard stops costing anything). Companions don't join tribulations. `DISMISS_COMPANION` parts ways.
+- **Not yet:** healers, leaving and betrayal, duty quotas and seclusion leave, sect wars, donating items.
 
 ## Decided
 

@@ -1095,6 +1095,10 @@ public final class Battle {
                 t = link;
             }
         }
+        if (a.side() != t.side()) {
+            a.lastTarget = t;
+            t.lastAttacker = a;
+        }
         if (t.has(StatusType.DAMAGE_IMMUNE)) {
             log("    " + t.name() + " is immune to " + s.label());
             return HitResult.MISS;

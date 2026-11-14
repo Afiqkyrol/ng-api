@@ -60,6 +60,8 @@ public class CharacterSheet {
     public Map<String, Integer> made = new LinkedHashMap<>();
     /** Soul-bound items, by key (09-items-and-equipment.md): never lost on defeat; must be unbound to sell. */
     public java.util.Set<String> bound = new java.util.LinkedHashSet<>();
+    /** Up to 2 companions (11-sects-and-factions.md). */
+    public java.util.List<CompanionState> companions = new java.util.ArrayList<>();
     /** The skills taken into fights, in order; null: picked for you (the highest-level ones that fit). */
     public java.util.List<String> loadout;
     /** How often each pill was taken on each layer ({@code pill:root:level}), for tolerance (06-progression.md). */

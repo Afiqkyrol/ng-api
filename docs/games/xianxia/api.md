@@ -31,6 +31,11 @@ Built so far: **milestones 2–4 and 6–8, and most of 5**: a life that cultiva
 |---|---|---|
 | `MEDITATE` | `root`: `QI` or `BODY`; `until`: `LAYER` (default), `BREAKTHROUGH` or `CYCLES`; `cycles` (1–10,000, with `CYCLES`) | Meditates in the wild. Stops after one layer, at a realm's peak with the breakthrough's cultivation gathered, after the cycles, or at death of old age. Calendar time per cycle grows with the realm (`26-pacing.md`) |
 | `BREAKTHROUGH` | `root` | A major breakthrough, when `breakthroughReady`. Uses the best breakthrough item carried, or none at −25%. Takes 1 day. From realm 3, a successful roll calls Heaven's Tribulation instead: a death fight against 2/3/4 bolts of heavenly lightning (into realm 4/5/6) at the new level. Win and the root steps up, with Dao Heart (that layer's stat points ÷ 3 × 1.5); lose and the life ends unless an escape saves it; a draw keeps the old level. The root view shows `tribulationBolts` |
+| `INVITE_COMPANION` | `choice` (an NPC id) | A friend who travels with you (`people[].canInvite`); up to 2 companions |
+| `HIRE_GUARD` | — | In a town with a market: a guard for 60 days (`character.party.hireCost`) |
+| `SECT_COMPANION` | — | At your sect, inner disciple or above: a fellow disciple (`party.canAskSect`) |
+| `SET_STANCE` | `choice` (NPC id), `slot` (FOLLOW, PROTECT, SUPPORT, FREE) | How a companion fights |
+| `DISMISS_COMPANION` | `choice` (NPC id) | Parts ways |
 | `BIND`, `UNBIND` | `item` | Soul-binds a piece of gear you carry or wear (1 day, 10 × D(tier) stones), or frees it (1 day). Bound items can't be lost on defeat or sold |
 | `REFINE_BOUND` | `item` | Raises a bound piece one grade with its recipe's materials (Artifact Refining at its tier) |
 | `CHOOSE_FORK` | `branch`, `choice` (A or B), `slot` ("2" for the Lv 40 fork) | An art's path, once a life: Lv 20 (the fork), then Lv 40 (its second fork, by the first). The fork skills (Lv 42, 60) and fork rewards follow it. `character.skillbook.arts[].fork1/fork2` show the options and whether they're open |

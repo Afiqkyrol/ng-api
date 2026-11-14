@@ -206,6 +206,17 @@ public final class Fighter {
     }
 
     final Map<String, Condition> conditions = new java.util.LinkedHashMap<>();
+    /** The enemy it last attacked, and the one that last attacked it (companion stances follow these). */
+    Fighter lastTarget;
+    Fighter lastAttacker;
+
+    public Fighter lastTarget() {
+        return lastTarget;
+    }
+
+    public Fighter lastAttacker() {
+        return lastAttacker;
+    }
     /** How often each data control status has landed: each time it's weaker. */
     final Map<String, Integer> conditionCount = new HashMap<>();
     final List<Mod> mods = new ArrayList<>();

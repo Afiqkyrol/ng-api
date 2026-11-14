@@ -231,6 +231,23 @@ public final class Encounters {
     }
 
     /** The player's build: levels and focus from the sheet, and the highest skills its branches reach, up to its slots. */
+    /** An NPC's build for a fight beside the player: its level in its root and its art, its art's split, its best skills. */
+    public static Build npcBuild(String name, String art, int level, Content content) {
+        BranchDef def = content.branch(art);
+        Map<String, Integer> levels = new LinkedHashMap<>();
+        levels.put(def.root(), level);
+        levels.put(art, level);
+        Map<Stat, Integer> focus = new java.util.EnumMap<>(Stat.class);
+        def.gains().forEach((stat, w) -> {
+            if (stat.buyable()) focus.put(stat, w);
+        });
+        if (!focus.containsKey(Stat.PHYSIQUE)) focus.put(Stat.PHYSIQUE, 1);
+        List<String> candidates = content.skills().stream()
+                .filter(s -> s.branch().equals(art) && s.fork() == null && s.level() <= level)
+                .sorted(Comparator.comparingInt(SkillDef::level).reversed()).map(SkillDef::id).toList();
+        return withSkills(name, def.element(), levels, focus, candidates, Integer.MAX_VALUE, content);
+    }
+
     public static Build playerBuild(CharacterSheet sheet, Content content) {
         Map<String, Integer> levels = new LinkedHashMap<>();
         sheet.levels.forEach((id, level) -> {
@@ -298,6 +315,10 @@ public final class Encounters {
         player.carry(fight.pack);
         if (fight.hurt > 0) player.loseHpShare(fight.hurt);
         battle.add(player, new ReplayController(fight.moves, ReactionPlan.DEFAULT, new ScoringAi()));
+        for (OpenFight.Companion c : fight.companions) {
+            battle.add(Fighters.create(content, c.build(), Fighter.Side.PLAYER),
+                    new ScoringAi(ScoringAi.Stance.valueOf(c.stance()), player));
+        }
         for (OpenFight.Enemy enemy : fight.enemies) {
             battle.add(Fighters.create(content, enemy.build(), Fighter.Side.ENEMY), new ScoringAi());
         }

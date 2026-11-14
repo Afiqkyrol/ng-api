@@ -56,6 +56,7 @@ import com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
 import com.cerouno.mythrift.games.xianxia.world.life.ForkCatalog;
+import com.cerouno.mythrift.games.xianxia.world.life.CompanionState;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 import com.cerouno.mythrift.games.xianxia.world.life.OriginCatalog;
 import com.cerouno.mythrift.games.xianxia.world.life.StartingOption;
@@ -285,6 +286,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (state.realm == null && "REALM_NODE".equals(request.type())) throw bad("You're not inside a secret realm.");
 
         for (String line : sects().expire(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("expired", true), line));
+        for (String line : companionsLeave(state, sheet, day)) scenes.add(scene(life, day, "COMPANION", Map.of("left", true), line));
 
         try {
             switch (request.type()) {
@@ -453,6 +455,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "CRAFT", made, text));
                     if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
+                case "INVITE_COMPANION" -> scenes.add(invite(life, state, sheet, day, request.choice()));
+                case "HIRE_GUARD" -> scenes.add(hireGuard(world, life, state, sheet, day));
+                case "SECT_COMPANION" -> scenes.add(sectCompanion(world, life, state, sheet, day));
+                case "DISMISS_COMPANION" -> scenes.add(dismiss(life, state, sheet, day, request.choice()));
+                case "SET_STANCE" -> scenes.add(setStance(life, state, sheet, day, request.choice(), request.slot()));
                 case "BIND" -> day = bind(life, sheet, day, request.item(), scenes);
                 case "UNBIND" -> day = unbind(life, sheet, day, request.item(), scenes);
                 case "REFINE_BOUND" -> day = refineBound(life, sheet, day, request.item(), scenes);
@@ -646,6 +653,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private int startFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, OpenFight fight,
                            List<DtXxScene> scenes) {
+        if (fight.tribulationRoot == null && !fight.ascension) addCompanions(state, sheet, fight, day);
         Items.GearBonus gear = items.gear(sheet.equipped);
         fight.gearAttack.putAll(gear.attack());
         int own = items.ownCreation(sheet);
@@ -690,6 +698,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         double hpShare = me.maxHp() > 0 ? (double) me.hp() / me.maxHp() : 1;
         // The fight items used are gone from the pack
         me.itemsUsed().forEach((key, n) -> sheet.addItem(key, -Math.min(n, sheet.itemCount(key))));
+        companionsAfter(life, state, sheet, fight, battle, outcome, day, scenes);
         if ((fight.deathFight || fight.lethal) && outcome == Battle.Outcome.ENEMY_WIN) {
             state.fight = null;
             Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
@@ -876,13 +885,19 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     @Override
     @Transactional(readOnly = true)
     public List<NpcView> people(Long userId, Long worldId) {
-        WorldState state = state(owned(userId, worldId));
+        DtXxWorld world = owned(userId, worldId);
+        WorldState state = state(world);
+        CharacterSheet sheetNow = lifeRepository.findFirstByWorldIdOrderByNumberDesc(world.getId())
+                .filter(l -> "ALIVE".equals(l.getStatus())).map(this::sheet).orElse(null);
         List<NpcView> out = new ArrayList<>();
         for (int i = state.npcs.size() - 1; i >= 0; i--) {
             Npc n = state.npcs.get(i);
             int asOf = n.alive ? state.tickedYear * Cultivation.DAYS_PER_YEAR : n.diedDay;
+            final Npc npc = n;
+            boolean companion = sheetNow != null && sheetNow.companions.stream().anyMatch(c -> c.npcId == npc.id);
             out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts), n.alive,
-                    Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level)));
+                    Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level),
+                    sheetNow != null && !companion && inviteWhyNot(sheetNow, n) == null, companion));
         }
         return out;
     }
@@ -1192,7 +1207,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** What can be done inside a secret realm: its nodes, fights and the pack; not travel, meditation or trade. */
     private static final java.util.Set<String> REALM_ACTIONS = java.util.Set.of("REALM_NODE", "FIGHT", "AUTO_FIGHT", "CHOOSE",
             "USE", "EQUIP", "UNEQUIP", "SET_FOCUS", "STAT_MODE_MANUAL", "STAT_MODE_FOCUS", "PLACE_STATS", "SPEND_BRANCH_POINTS",
-            "CHOOSE_FORK", "SET_LOADOUT");
+            "CHOOSE_FORK", "SET_LOADOUT", "SET_STANCE");
 
     private int enterRealm(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
         SecretRealms.Realm realm = secretRealms.inRegion(sheet.region);
@@ -1680,7 +1695,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** A fighter's level: the player's further-along root, an enemy's from its setup; null for summons. */
     private static Integer levelOf(OpenFight fight, int index) {
         if (index == 0) return Math.max(fight.player.levels().getOrDefault(Realms.QI, 0), fight.player.levels().getOrDefault(Realms.BODY, 0));
-        return index - 1 < fight.enemies.size() ? fight.enemies.get(index - 1).level() : null;
+        int companions = fight.companions.size();
+        if (index <= companions) return fight.companions.get(index - 1).level();
+        int e = index - 1 - companions;
+        return e < fight.enemies.size() ? fight.enemies.get(e).level() : null;
     }
 
     /** An option with the fighters it can be aimed at; with none needed, its targets are empty. */
@@ -1804,6 +1822,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
         CharacterSheet sheet = sheet(life);
         WorldState state = state(world);
+        CharacterSheet sheetNow = lifeRepository.findFirstByWorldIdOrderByNumberDesc(world.getId())
+                .filter(l -> "ALIVE".equals(l.getStatus())).map(this::sheet).orElse(null);
         List<DtXxScene> before = sceneRepository.findTop4ByLifeIdAndIdLessThanOrderByIdDesc(lifeId, scene.getId());
         String setup = null;
         List<Npc> people = new ArrayList<>();
@@ -1942,7 +1962,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
-                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day), skillbook(sheet));
+                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day), skillbook(sheet), partyView(sheet, day));
     }
 
     /** The recipes of the crafting arts the character has, with what each needs and the chances now. */
@@ -1957,6 +1977,195 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
+    // ---- Companions (11-sects-and-factions.md, 15-npcs.md, 25-player-choices.md) ----
+
+    public static final int MAX_COMPANIONS = 2;
+    /** Days a hired guard stays for its fee, and the injury a fallen companion carries. */
+    static final int HIRE_DAYS = 60;
+    static final int COMPANION_INJURY_DAYS = 30;
+
+    /** Why an NPC won't travel with you now, or null: a living cultivator who calls you friend or owes you. */
+    private String inviteWhyNot(CharacterSheet sheet, Npc n) {
+        if (!n.alive) return "they're dead";
+        if (n.level <= 0) return "a mortal can't keep up";
+        if (!n.facts.contains("friend") && !n.facts.contains("owes_you") && !n.facts.contains("sworn")) return "they aren't close enough to you";
+        if (sheet.companions.size() >= MAX_COMPANIONS) return "you travel with " + MAX_COMPANIONS + " already";
+        return null;
+    }
+
+    private Npc npcOrBad(WorldState state, String id) {
+        try {
+            Npc n = Events.npc(state, Integer.parseInt(String.valueOf(id)));
+            if (n == null) throw bad("No such person.");
+            return n;
+        } catch (NumberFormatException e) {
+            throw bad("Who?");
+        }
+    }
+
+    /** The art an NPC fights with: its sect's, else one suited to its kind. */
+    private String artFor(Npc n, String sectId, Rng rng) {
+        if (n.art != null) return n.art;
+        Sects.Sect sect = sects().sect(sectId);
+        List<String> pool = sect != null && !sect.teaches().isEmpty() ? sect.teaches()
+                : "demonic".equals(n.kind) ? List.of("blood", "ghost", "dark")
+                : "monk".equals(n.kind) ? List.of("iron_body", "fist", "light")
+                : List.of("sword", "fist", "fire", "water", "spear", "saber", "wood", "lightning");
+        n.art = rng.pick(pool);
+        return n.art;
+    }
+
+    private DtXxScene invite(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id) {
+        Npc n = npcOrBad(state, id);
+        if (sheet.companions.stream().anyMatch(c -> c.npcId == n.id)) throw bad(n.name + " is with you already.");
+        String why = inviteWhyNot(sheet, n);
+        if (why != null) throw bad("Not now: " + why + ".");
+        sheet.companions.add(new CompanionState(n.id, "FRIEND", 0));
+        return scene(life, day, "COMPANION", Map.of("joined", n.id), "You send word to " + n.name + ". They come, and walk the road beside you.");
+    }
+
+    /** A guard for hire in a town with a market: a cultivator 1–3 layers below you, for 60 days. */
+    private Long hireCost(CharacterSheet sheet) {
+        if (shops().inRegion(sheet.region).isEmpty()) return null;
+        int tier = regions().has(sheet.region) ? regions().region(sheet.region).tier() : 1;
+        return Math.max(2, Math.round(Items.tierD(tier) * 10));
+    }
+
+    private DtXxScene hireGuard(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day) {
+        Long cost = hireCost(sheet);
+        if (cost == null) throw bad("There's no one for hire here: try a town with a market.");
+        if (sheet.companions.size() >= MAX_COMPANIONS) throw bad("You travel with " + MAX_COMPANIONS + " already.");
+        if (sheet.stones < cost) throw bad("A guard costs " + cost + " stones for " + HIRE_DAYS + " days; you have " + sheet.stones + ".");
+        Rng rng = rng(world, state);
+        Npc n = Events.npcFor(new EventDef.Role(null, null, "cultivator", null, null, null), state, sheet.region, day, life.getNumber(), names, rng);
+        n.level = Math.max(1, Encounters.playerLevel(sheet) - 1 - rng.nextInt(3));
+        n.facts.add("hired");
+        artFor(n, null, rng);
+        sheet.stones -= cost;
+        sheet.companions.add(new CompanionState(n.id, "HIRED", day + HIRE_DAYS));
+        return scene(life, day, "COMPANION", Map.of("hired", n.id, "stones", cost), "For " + cost + " stones, " + n.name
+                + " (" + PlainText.realmName(Realms.QI, n.level) + ", " + PlainText.label(n.art) + ") will guard your back for " + HIRE_DAYS + " days.");
+    }
+
+    /** At your sect, an inner disciple or above can ask for a fellow disciple to travel with them. */
+    private boolean canAskSect(CharacterSheet sheet) {
+        return sects().atSect(sheet) && sects().rank(sheet).ordinal() >= Sects.Rank.INNER.ordinal()
+                && sheet.companions.size() < MAX_COMPANIONS
+                && sheet.companions.stream().noneMatch(c -> "SECT".equals(c.source));
+    }
+
+    private DtXxScene sectCompanion(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day) {
+        if (!canAskSect(sheet)) throw bad("Only an inner disciple at their own sect can ask for a companion, one at a time.");
+        Rng rng = rng(world, state);
+        Npc n = Events.npcFor(new EventDef.Role(null, null, "disciple", null, null, null), state, sheet.region, day, life.getNumber(), names, rng);
+        n.level = Math.max(1, Encounters.playerLevel(sheet) - 1 - rng.nextInt(3));
+        n.facts.add("friend");
+        n.facts.add("sect:" + sheet.sect);
+        artFor(n, sheet.sect, rng);
+        sheet.companions.add(new CompanionState(n.id, "SECT", 0));
+        return scene(life, day, "COMPANION", Map.of("joined", n.id), "The hall assigns you " + n.name + ", a "
+                + PlainText.realmName(Realms.QI, n.level) + " disciple of " + PlainText.label(n.art) + ". \"Senior, I'll follow your lead.\"");
+    }
+
+    private DtXxScene dismiss(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id) {
+        Npc n = npcOrBad(state, id);
+        if (!sheet.companions.removeIf(c -> c.npcId == n.id)) throw bad(n.name + " isn't travelling with you.");
+        return scene(life, day, "COMPANION", Map.of("left", n.id), n.name + " goes their own way.");
+    }
+
+    private DtXxScene setStance(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id, String stance) {
+        Npc n = npcOrBad(state, id);
+        CompanionState c = sheet.companions.stream().filter(x -> x.npcId == n.id).findFirst().orElseThrow(() -> bad(n.name + " isn't with you."));
+        try {
+            c.stance = CompanionState.Stance.valueOf(String.valueOf(stance).toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw bad("A stance is FOLLOW, PROTECT, SUPPORT or FREE.");
+        }
+        String what = switch (c.stance) {
+            case FOLLOW -> "will strike whatever you strike";
+            case PROTECT -> "will guard you first";
+            case SUPPORT -> "will heal and help before attacking";
+            case FREE -> "will fight their own way";
+        };
+        return scene(life, day, "COMPANION", Map.of("stance", c.stance.name()), n.name + " " + what + ".");
+    }
+
+    /** Hired guards whose time is up, and companions who died off-screen, leave. */
+    private List<String> companionsLeave(WorldState state, CharacterSheet sheet, int day) {
+        List<String> out = new ArrayList<>();
+        sheet.companions.removeIf(c -> {
+            Npc n = Events.npc(state, c.npcId);
+            if (n == null || !n.alive) {
+                if (n != null) out.add(n.name + " won't be walking with you again.");
+                return true;
+            }
+            if (c.hiredUntil > 0 && day >= c.hiredUntil) {
+                out.add(n.name + "'s hire is up. They take their leave.");
+                return true;
+            }
+            return false;
+        });
+        return out;
+    }
+
+    /** The companions able to fight join the fight, built from their level and art. */
+    private void addCompanions(WorldState state, CharacterSheet sheet, OpenFight fight, int day) {
+        for (CompanionState c : sheet.companions) {
+            Npc n = Events.npc(state, c.npcId);
+            if (n == null || !n.alive || n.level <= 0 || day < c.injuredUntil) continue;
+            String art = n.art != null ? n.art : "fist";
+            fight.companions.add(new OpenFight.Companion(n.id, n.level, Encounters.npcBuild(n.name, art, n.level, content), c.stance.name()));
+        }
+    }
+
+    /** After a fight: fallen companions are injured (or, in a death fight, die); a win together builds the bond. */
+    private void companionsAfter(DtXxLife life, WorldState state, CharacterSheet sheet, OpenFight fight, Battle battle,
+                                 Battle.Outcome outcome, int day, List<DtXxScene> scenes) {
+        boolean won = outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED;
+        for (int i = 0; i < fight.companions.size(); i++) {
+            OpenFight.Companion fc = fight.companions.get(i);
+            Fighter f = battle.fighters().get(1 + i);
+            Npc n = Events.npc(state, fc.npcId());
+            CompanionState c = sheet.companions.stream().filter(x -> x.npcId == fc.npcId()).findFirst().orElse(null);
+            if (n == null || c == null) continue;
+            if (!f.active()) {
+                if (fight.deathFight || fight.lethal) {
+                    n.alive = false;
+                    n.diedDay = day;
+                    sheet.companions.remove(c);
+                    scenes.add(scene(life, day, "COMPANION", Map.of("died", n.id), n.name + " falls, and doesn't rise. You'll carry that."));
+                } else {
+                    c.injuredUntil = day + COMPANION_INJURY_DAYS;
+                    scenes.add(scene(life, day, "COMPANION", Map.of("injured", n.id), n.name + " is hurt and will sit out fights for "
+                            + COMPANION_INJURY_DAYS + " days."));
+                }
+            } else if (won) {
+                c.bond++;
+                if (c.bond == CompanionState.SWORN_AT) {
+                    n.facts.add("sworn");
+                    c.hiredUntil = 0;
+                    scenes.add(scene(life, day, "COMPANION", Map.of("sworn", n.id), "After so many fights side by side, " + n.name
+                            + " swears to walk with you for nothing. Brothers and sisters in the Dao."));
+                }
+            }
+        }
+    }
+
+    private PartyView partyView(CharacterSheet sheet, int day) {
+        WorldState state = currentState.get();
+        List<CompanionView> out = new ArrayList<>();
+        if (state != null) {
+            for (CompanionState c : sheet.companions) {
+                Npc n = Events.npc(state, c.npcId);
+                if (n == null) continue;
+                out.add(new CompanionView(n.id, n.name, n.level, n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level),
+                        n.art == null ? null : PlainText.label(n.art), c.stance.name(), c.source,
+                        c.hiredUntil > 0 ? c.hiredUntil : null, day < c.injuredUntil ? c.injuredUntil : null, c.bond));
+            }
+        }
+        return new PartyView(out, MAX_COMPANIONS, sheet.companions.size() < MAX_COMPANIONS ? hireCost(sheet) : null, canAskSect(sheet));
+    }
+
     // ---- Soul-binding (09-items-and-equipment.md) ----
 
     /** Whether the character has an item, carried or worn. */

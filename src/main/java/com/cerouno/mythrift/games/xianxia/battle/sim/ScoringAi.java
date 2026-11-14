@@ -28,6 +28,38 @@ public final class ScoringAi implements Controller {
     private record Choice(Action action, double score, int ap) {
     }
 
+    /** How a companion plays (25-player-choices.md, Companion orders); null: its own priorities. */
+    public enum Stance { FOLLOW, PROTECT, SUPPORT, FREE }
+
+    private final Stance stance;
+    private final Fighter leader;
+
+    public ScoringAi() {
+        this(null, null);
+    }
+
+    /** A companion's AI: its choices lean by its stance toward the leader (the player). */
+    public ScoringAi(Stance stance, Fighter leader) {
+        this.stance = stance;
+        this.leader = leader;
+    }
+
+    private double lean(Fighter me, SkillDef skill, Action action) {
+        if (stance == null || stance == Stance.FREE || leader == null) return 1;
+        Fighter target = action.target();
+        boolean onAlly = target != null && target.side() == me.side();
+        boolean deals = skill == null || skill.dealsDamage();
+        return switch (stance) {
+            case FOLLOW -> target != null && target == leader.lastTarget() ? 1.6 : 1;
+            case PROTECT -> target == leader ? 2.0
+                    : target != null && target == leader.lastAttacker() ? 1.4
+                    : skill != null && skill.effects().stream().anyMatch(e -> e instanceof Effect.ApplyStatus st
+                    && st.status() == com.cerouno.mythrift.games.xianxia.battle.content.StatusType.TAUNT) ? 1.5 : 1;
+            case SUPPORT -> onAlly ? 1.8 : deals ? 0.7 : 1.2;
+            default -> 1;
+        };
+    }
+
     @Override
     public Action next(Battle battle, Fighter me) {
         List<Choice> choices = new ArrayList<>();
@@ -36,6 +68,7 @@ public final class ScoringAi implements Controller {
                 if (battle.whyNot(me, action) != null) continue;
                 int ap = battle.apCost(me, skill);
                 double value = value(battle, me, skill, action) - cost(battle, me, skill);
+                if (value > 0) value *= lean(me, skill, action);
                 choices.add(new Choice(action, value / Math.max(0.5, ap), ap));
             }
         }
@@ -44,7 +77,7 @@ public final class ScoringAi implements Controller {
             Action basic = Action.basic(t);
             if (battle.whyNot(me, basic) != null) continue;
             double damage = battle.estimateBasic(me, t);
-            choices.add(new Choice(basic, damage + killBonus(damage, t), 1));
+            choices.add(new Choice(basic, (damage + killBonus(damage, t)) * lean(me, null, basic), 1));
         }
 
         double basicScore = choices.stream().filter(c -> c.action().kind() == Action.Kind.BASIC)

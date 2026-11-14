@@ -270,6 +270,44 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void aHiredGuardFightsBesideYou() throws Exception {
+        long worldId = newWorld("Party");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Bo\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        sheet.put("region", "riverbend_town").put("stones", 500);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 6);
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+
+        JsonNode party = world(worldId).get("character").get("party");
+        assertTrue(party.get("hireCost").asLong() > 0, "Riverbend has guards for hire");
+        act(worldId, "\"type\":\"HIRE_GUARD\"");
+        party = world(worldId).get("character").get("party");
+        assertEquals(1, party.get("companions").size());
+        int guard = party.get("companions").get(0).get("npcId").asInt();
+        act(worldId, "\"type\":\"SET_STANCE\",\"choice\":\"" + guard + "\",\"slot\":\"PROTECT\"");
+        assertEquals("PROTECT", world(worldId).get("character").get("party").get("companions").get(0).get("stance").asString());
+
+        boolean together = false;
+        for (int i = 0; i < 30 && !together; i++) {
+            act(worldId, "\"type\":\"EXPLORE\",\"days\":5");
+            JsonNode fight = world(worldId).get("fight");
+            if (!fight.isNull()) {
+                int allies = 0;
+                for (JsonNode f : fight.get("fighters")) if (f.get("side").asString().equals("PLAYER")) allies++;
+                together = allies >= 2;
+            }
+            settle(worldId);
+            if (!"ALIVE".equals(world(worldId).get("status").asString())) return;
+        }
+        assertTrue(together, "the guard joins a fight");
+        act(worldId, "\"type\":\"DISMISS_COMPANION\",\"choice\":\"" + guard + "\"");
+    }
+
+    @Test
     void soulBoundGearCantBeSoldUntilUnbound() throws Exception {
         long worldId = newWorld("Bound");
         data(postJson("/xianxia/worlds/startLife",
