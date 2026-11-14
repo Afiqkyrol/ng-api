@@ -107,6 +107,9 @@ public final class ScoringAi implements Controller {
         boolean counterBuild = me.level("iron_body") >= 8 || me.skills().stream().anyMatch(s -> s.id().equals("deflecting_palm"));
         if (counterBuild) {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.COUNTER, ReactionPlan.When.MELEE, false));
+        } else if (me.level("shield") >= 1) {
+            // Shield Arts: the block is the art (it feeds Guard, and Raise Shield builds on it): block first, dodge never
+            rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.BLOCK, ReactionPlan.When.ANY, false));
         } else if (me.agility() >= enemyAgility * 1.3) {
             rules.add(new ReactionPlan.Rule(ReactionPlan.Reaction.DODGE, ReactionPlan.When.SINGLE_TARGET, false));
         } else {

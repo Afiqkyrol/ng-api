@@ -268,6 +268,18 @@ class BattleEngineTest {
     }
 
     @Test
+    void aShieldFighterBlocksFirst() {
+        Build shield = build("Shield", Element.EARTH, Map.of("body_refining", 10, "shield", 10), Map.of(), Map.of(Stat.PHYSIQUE, 1),
+                List.of("shield_bash"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(shield);
+        battle.add(f, new Script());
+        battle.add(enemy(ironDummy()), new Script());
+        var plan = new com.cerouno.mythrift.games.xianxia.battle.sim.ScoringAi().reactionPlan(battle, f);
+        assertEquals(ReactionPlan.Reaction.BLOCK, plan.rules().getFirst().reaction(), "the block is the art");
+    }
+
+    @Test
     void illusionHitsABrokenMindHarder() {
         Build illusionist = build("Illusionist", Element.METAL, Map.of("qi_refining", 10, "illusion", 10), Map.of(),
                 Map.of(Stat.DIVINE_SENSE, 1), List.of("mind_spike"));

@@ -91,4 +91,6 @@ Body side. Attack value: **Impact** (Physique + armour). Role: protector: **bloc
 
 ## Guard (Nov 2026)
 
-Every blow you block with Shield Arts gives **1 Guard** (max 5), and so do Raise Shield and Cover. **Shield Bash** and **Shield Charge** spend all of it, **+30% power a point**. A protector alone had nothing that turned blocking into damage; now the block is the setup and the bash the answer. (Realm-3 duel win rate in the sim: 15% → 25%; Shield is still the weakest weapon art alone, and strongest beside allies.)
+Every blow you block with Shield Arts gives **1 Guard** (max 5), and so do Raise Shield and Cover. **Shield Bash** and **Shield Charge** spend all of it, **+15% power a point**. A protector alone had nothing that turned blocking into damage; now the block is the setup and the bash the answer. 
+
+**Solo pass (Nov 2026):** the data had Shield gaining 2 Physique : 2 Divine Sense, against this doc's 3 : 1; Physique is its attack (Impact), its HP and its block (40% + 60% × Physique share), so half its gains went nowhere. Now 3 : 1 as written. The AI also blocks first with Shield Arts (it tried to dodge first, like any fighter). Guard back to +15% a point, since blocks are now common (6.5 a fight, from 2.5). Duel win rate in the sim, with free points spread 2 : 2: realm 1 11% → 47%, realm 3 25% → 71%. A Shield that puts every free point in Physique too is near Iron Body (77–89%).
