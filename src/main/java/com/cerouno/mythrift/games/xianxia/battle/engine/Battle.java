@@ -544,8 +544,9 @@ public final class Battle {
         if (f.skill(s.id()) == null) return s.name() + " isn't equipped";
         if (f.cooldown(s.id()) > 0) return s.name() + " is on cooldown (" + f.cooldown(s.id()) + ")";
         if (s.limit() == SkillDef.Limit.ONCE_PER_ROUND && f.usedThisRound.contains(s.id())) return s.name() + " was already used this round";
-        if (s.limit() == SkillDef.Limit.ONCE_PER_FIGHT && f.usedThisFight.contains(s.id())
-                && !(secondUse(f, s) && !f.usedThisFight.contains(s.id() + "#2"))) return s.name() + " was already used this fight";
+        if (s.limit() == SkillDef.Limit.ONCE_PER_FIGHT && usesThisFight(f, s) >= usesAllowed(f, s)) {
+            return s.name() + (usesAllowed(f, s) > 1 ? " was already used " + usesAllowed(f, s) + " times this fight" : " was already used this fight");
+        }
         if (!free && (s.apAll() ? f.ap < Math.max(1, s.ap()) : f.ap < apCost(f, s))) return "not enough AP";
         if (s.effects().stream().anyMatch(e -> e instanceof Effect.Special sp && sp.id().equals("merge"))
                 && f.summons().stream().noneMatch(Fighter::active)) return "no beast to merge with";
@@ -760,7 +761,7 @@ public final class Battle {
         }
         if (s.cd() > 0) f.cooldowns.put(s.id(), s.cd());
         f.usedThisRound.add(s.id());
-        if (!f.usedThisFight.add(s.id()) && secondUse(f, s)) f.usedThisFight.add(s.id() + "#2");
+        f.usedThisFight.add(usesThisFight(f, s) == 0 ? s.id() : s.id() + "#" + (usesThisFight(f, s) + 1));
         SkillUse use = use(f, s.id());
         use.uses++;
         use.ap += ap;
@@ -1000,9 +1001,20 @@ public final class Battle {
         return s.id().equals("raise_skeleton") && f.special("corpse_raise") && !corpses.isEmpty();
     }
 
-    /** Talisman Fork B (Seal Master): Binding Talisman can be used twice a fight. */
-    private boolean secondUse(Fighter f, SkillDef s) {
-        return f.special("binding_twice") && s.id().equals("binding_talisman");
+    /**
+     * Uses a once-per-fight skill has: Talisman Lv 10 (Talisman Master) gives every talisman +1; Talisman Fork B (Seal
+     * Master) Binding Talisman +1 more.
+     */
+    private int usesAllowed(Fighter f, SkillDef s) {
+        return 1 + (f.special("talisman_master") && content.inFamily(s, "talisman") ? 1 : 0)
+                + (f.special("binding_twice") && s.id().equals("binding_talisman") ? 1 : 0);
+    }
+
+    private static int usesThisFight(Fighter f, SkillDef s) {
+        if (!f.usedThisFight.contains(s.id())) return 0;
+        int n = 1;
+        while (f.usedThisFight.contains(s.id() + "#" + (n + 1))) n++;
+        return n;
     }
 
     private void offerInterrupts(Fighter caster) {
@@ -1231,7 +1243,7 @@ public final class Battle {
         if (r.killed() && f.special("chain_detonation") && content.inFamily(c.skill, "talisman")) {
             f.cooldowns.remove(c.skill.id());
             f.usedThisFight.remove(c.skill.id());
-            f.usedThisFight.remove(c.skill.id() + "#2");
+            f.usedThisFight.removeIf(u -> u.startsWith(c.skill.id() + "#"));
             log("    the talisman's script runs on: " + c.skill.name() + " is ready again");
         }
         if (r.dodged() || !t.active()) return;

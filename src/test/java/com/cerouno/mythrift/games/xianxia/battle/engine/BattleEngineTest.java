@@ -350,7 +350,9 @@ class BattleEngineTest {
         battle.run();
         f.ap = 5;
         assertTrue(f.usedThisFight.contains("binding_talisman#2"), "used a second time");
-        assertNotNull(battle.whyNot(f, Action.skill("binding_talisman", dummy)), "but not a third");
+        assertNull(battle.whyNot(f, Action.skill("binding_talisman", dummy)), "a third: Talisman Master and Seal Master each +1");
+        f.usedThisFight.add("binding_talisman#3");
+        assertNotNull(battle.whyNot(f, Action.skill("binding_talisman", dummy)), "but not a fourth");
     }
 
     @Test

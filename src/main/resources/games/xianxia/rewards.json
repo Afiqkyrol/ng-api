@@ -442,7 +442,7 @@
   ],
   "talisman": [
     { "level": 1, "name": "Prepared Talismans: your first 3 talismans each fight cost no AP", "passives": [{ "kind": "PREPARED", "value": 3, "branch": "talisman" }] },
-    { "level": 10, "name": "Talisman Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "talisman" }] },
+    { "level": 10, "name": "Talisman Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "talisman" }, { "kind": "SPECIAL", "special": "talisman_master" }] },
     { "level": 14, "name": "Fire Talisman 90% → 108%", "upgrades": [{ "skill": "fire_talisman", "set": { "effects[0].power": 1.08 } }] },
     { "level": 16, "name": "Thunder Talisman 80% → 96%", "upgrades": [{ "skill": "thunder_talisman", "set": { "effects[0].power": 0.96 } }] },
     { "level": 18, "name": "Talisman Master's Way", "passives": [{ "kind": "QI_COST", "value": -0.15 }] },
