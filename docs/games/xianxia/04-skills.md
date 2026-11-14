@@ -174,6 +174,10 @@ Every branch now has its 12 skills in `skills.json` (Lv 2, 4, 6, 8, 12, 22, 32, 
 
 **Balance (battle simulation, power index at realm 3, 1.00 = typical):** Ghost 4.6, Iron Body 2.3, Beast Taming 1.8, Lightning 1.8, Blood Sword 1.8, Wood 1.7, Fire 1.6, Water 1.6, Ice 1.5, Fist 1.4, Sword 1.4, Bloodline 1.3, Light 1.3, Metal 1.2, Sound 1.2, Earth 1.2, Blood 1.2, Illusion 0.9, Talisman 0.8, Spear 0.8, Staff 0.7, Saber 0.7, Dark 0.7, Shield 0.7, Wind 0.6, Artifact 0.6, Formation 0.5, Alchemy 0.4, Shadow 0.4, Archery 0.3, Hidden Weapons 0.3. The weakest (the agile Body branches and the crafting branches) are already +30–60% on their damage; they need their own mechanics (stealth, crits, poison) more than bigger numbers. A balance pass after the game is complete.
 
+## The other hybrids (built 2026-11-14)
+
+Every hybrid of `01-paths-and-branches.md` is now in the game: the Element Weapon template for Saber, Spear, Staff, Archery and Hidden Weapons; the element pairs (Firestorm, Storm, Blade Rampart, Black Ice, Dawn Flame, Yin-Yang Balance, and Five Elements Harmony, which needs all five common elements); and the others (Sword Body, Ghost Sword, Formation Sword, Corpse Lord, Undying Body, Yin Sorcerer, Rune Warrior, Array Breaker, Poison Fist, Puppet General, Beast Warrior, Shadow Illusionist, Battle Monk, War Bard, Alchemist Warrior). Each has two skills, at Lv 15 and at its top level (30 cross-side, 35 same-side), and a ladder: +10% to its skills at 15, a fork at 20/25 (+10% to its area or its single-target skills), and the title at 30/35 (+10% and +5% max HP). Their skills use the same stand-ins as the branches. Fork requirements such as "Ghost (Corpse)" aren't checked yet: any Ghost and Iron Body make a Corpse Lord.
+
 ## Not written yet
 
 The hybrids below. (The branch list that was here is done; see above.) Written after the first set is balanced in the simulation. Each branch follows the same pattern: 9–10 skills (4–5 attack, 1–2 defense, 1 mobility, 1 utility, deliberate gaps allowed) plus two Lv 60 capstones.

@@ -742,5 +742,167 @@
     { "level": 54, "fork": "A", "name": "Heaven-Toppling Staff 300% → 360%", "upgrades": [{ "skill": "heaven_toppling_staff", "set": { "effects[0].power": 3.6 } }] },
     { "level": 54, "fork": "B", "name": "Stillness of the Void cooldown 5 → 4", "upgrades": [{ "skill": "stillness_of_the_void", "set": { "cd": 4 } }] },
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+  ],
+  "element_saber": [
+    { "level": 15, "name": "Element Saber perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_saber" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_saber", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_saber", "single": true }] },
+    { "level": 30, "name": "Element Saber Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_saber" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "element_spear": [
+    { "level": 15, "name": "Element Spear perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_spear" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_spear", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_spear", "single": true }] },
+    { "level": 30, "name": "Element Spear Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_spear" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "element_staff": [
+    { "level": 15, "name": "Element Staff perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_staff" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_staff", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_staff", "single": true }] },
+    { "level": 30, "name": "Element Staff Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_staff" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "element_archery": [
+    { "level": 15, "name": "Element Arrow perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_archery" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_archery", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_archery", "single": true }] },
+    { "level": 30, "name": "Element Arrow Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_archery" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "element_hidden_weapons": [
+    { "level": 15, "name": "Element Needle perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_hidden_weapons" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_hidden_weapons", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_hidden_weapons", "single": true }] },
+    { "level": 30, "name": "Element Needle Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "element_hidden_weapons" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "firestorm": [
+    { "level": 15, "name": "Firestorm perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "firestorm" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "firestorm", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "firestorm", "single": true }] },
+    { "level": 35, "name": "Firestorm Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "firestorm" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "storm": [
+    { "level": 15, "name": "Storm perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "storm" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "storm", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "storm", "single": true }] },
+    { "level": 35, "name": "Storm Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "storm" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "blade_rampart": [
+    { "level": 15, "name": "Blade Rampart perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "blade_rampart" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "blade_rampart", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "blade_rampart", "single": true }] },
+    { "level": 35, "name": "Blade Rampart Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "blade_rampart" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "black_ice": [
+    { "level": 15, "name": "Black Ice perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "black_ice" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "black_ice", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "black_ice", "single": true }] },
+    { "level": 35, "name": "Black Ice Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "black_ice" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "dawn_flame": [
+    { "level": 15, "name": "Dawn Flame perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dawn_flame" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dawn_flame", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dawn_flame", "single": true }] },
+    { "level": 35, "name": "Dawn Flame Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dawn_flame" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "yin_yang": [
+    { "level": 15, "name": "Yin-Yang Balance perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_yang" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_yang", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_yang", "single": true }] },
+    { "level": 35, "name": "Yin-Yang Balance Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_yang" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "five_elements": [
+    { "level": 15, "name": "Five Elements Harmony perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "five_elements" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "five_elements", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "five_elements", "single": true }] },
+    { "level": 35, "name": "Five Elements Harmony Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "five_elements" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "sword_body": [
+    { "level": 15, "name": "Sword Body perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sword_body" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sword_body", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sword_body", "single": true }] },
+    { "level": 30, "name": "Sword Body Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sword_body" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "ghost_sword": [
+    { "level": 15, "name": "Ghost Sword perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ghost_sword" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ghost_sword", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ghost_sword", "single": true }] },
+    { "level": 35, "name": "Ghost Sword Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ghost_sword" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "formation_sword": [
+    { "level": 15, "name": "Formation Sword perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation_sword" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation_sword", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation_sword", "single": true }] },
+    { "level": 35, "name": "Formation Sword Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation_sword" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "corpse_lord": [
+    { "level": 15, "name": "Corpse Lord perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "corpse_lord" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "corpse_lord", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "corpse_lord", "single": true }] },
+    { "level": 30, "name": "Corpse Lord Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "corpse_lord" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "undying_body": [
+    { "level": 15, "name": "Undying Body perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "undying_body" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "undying_body", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "undying_body", "single": true }] },
+    { "level": 30, "name": "Undying Body Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "undying_body" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "yin_sorcerer": [
+    { "level": 15, "name": "Yin Sorcerer perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_sorcerer" }] },
+    { "level": 25, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_sorcerer", "area": true }] },
+    { "level": 25, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_sorcerer", "single": true }] },
+    { "level": 35, "name": "Yin Sorcerer Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "yin_sorcerer" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "rune_warrior": [
+    { "level": 15, "name": "Rune Warrior perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "rune_warrior" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "rune_warrior", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "rune_warrior", "single": true }] },
+    { "level": 30, "name": "Rune Warrior Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "rune_warrior" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "array_breaker": [
+    { "level": 15, "name": "Array Breaker perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "array_breaker" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "array_breaker", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "array_breaker", "single": true }] },
+    { "level": 30, "name": "Array Breaker Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "array_breaker" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "poison_fist": [
+    { "level": 15, "name": "Poison Fist perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "poison_fist" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "poison_fist", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "poison_fist", "single": true }] },
+    { "level": 30, "name": "Poison Fist Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "poison_fist" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "puppet_general": [
+    { "level": 15, "name": "Puppet General perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "puppet_general" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "puppet_general", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "puppet_general", "single": true }] },
+    { "level": 30, "name": "Puppet General Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "puppet_general" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "beast_warrior": [
+    { "level": 15, "name": "Beast Warrior perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast_warrior" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast_warrior", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast_warrior", "single": true }] },
+    { "level": 30, "name": "Beast Warrior Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast_warrior" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "shadow_illusionist": [
+    { "level": 15, "name": "Shadow Illusionist perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow_illusionist" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow_illusionist", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow_illusionist", "single": true }] },
+    { "level": 30, "name": "Shadow Illusionist Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow_illusionist" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "battle_monk": [
+    { "level": 15, "name": "Battle Monk perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "battle_monk" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "battle_monk", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "battle_monk", "single": true }] },
+    { "level": 30, "name": "Battle Monk Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "battle_monk" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "war_bard": [
+    { "level": 15, "name": "War Bard perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "war_bard" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "war_bard", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "war_bard", "single": true }] },
+    { "level": 30, "name": "War Bard Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "war_bard" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
+  ],
+  "alchemist_warrior": [
+    { "level": 15, "name": "Alchemist Warrior perk", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemist_warrior" }] },
+    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemist_warrior", "area": true }] },
+    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemist_warrior", "single": true }] },
+    { "level": 30, "name": "Alchemist Warrior Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemist_warrior" },{ "kind": "MAX_HP_PCT", "value": 0.05 }] }
   ]
 }

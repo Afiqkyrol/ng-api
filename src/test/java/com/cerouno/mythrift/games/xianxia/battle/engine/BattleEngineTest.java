@@ -116,7 +116,7 @@ class BattleEngineTest {
 
     @Test
     void contentLoads() {
-        assertEquals(36, CONTENT.branches().size(), "2 roots, 30 branches, the NPC-only monster branch, 3 hybrids");
+        assertEquals(63, CONTENT.branches().size(), "2 roots, 30 branches, the NPC-only monster branch, 30 hybrids");
         assertTrue(CONTENT.skills().size() >= 80);
         CONTENT.skills().forEach(s -> assertNotNull(CONTENT.branch(s.branch()), s.id()));
         for (String branch : List.of("fire", "sword", "lightning", "ghost", "iron_body", "blood", "fist")) {

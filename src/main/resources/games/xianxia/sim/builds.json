@@ -107,5 +107,7 @@
   {"name": "Bloodline", "root": "EARTH", "levels": {"body_refining": 10, "bloodline": 10}, "focus": {"PHYSIQUE": 2, "AGILITY": 1}, "skills": ["blood_awakening", "claw_rend", "bestial_roar", "savage_charge"]},
   {"name": "Bloodline", "root": "EARTH", "levels": {"body_refining": 30, "bloodline": 30}, "forks": {"bloodline": "A"}, "focus": {"PHYSIQUE": 2, "AGILITY": 1}, "skills": ["blood_awakening", "claw_rend", "bestial_roar", "savage_charge", "rending_frenzy", "primal_leap"]},
   {"name": "Staff", "root": "EARTH", "levels": {"body_refining": 10, "staff": 10}, "focus": {"PHYSIQUE": 2, "AGILITY": 2}, "skills": ["staff_strike", "sweep", "riposte_stance_staff", "spinning_staff"]},
-  {"name": "Staff", "root": "EARTH", "levels": {"body_refining": 30, "staff": 30}, "forks": {"staff": "A"}, "focus": {"PHYSIQUE": 2, "AGILITY": 2}, "skills": ["staff_strike", "sweep", "riposte_stance_staff", "spinning_staff", "pole_vault", "pinning_strike"]}
+  {"name": "Staff", "root": "EARTH", "levels": {"body_refining": 30, "staff": 30}, "forks": {"staff": "A"}, "focus": {"PHYSIQUE": 2, "AGILITY": 2}, "skills": ["staff_strike", "sweep", "riposte_stance_staff", "spinning_staff", "pole_vault", "pinning_strike"]},
+  {"name": "Storm (hybrid)", "root": "WATER", "levels": {"qi_refining": 30, "water": 20, "lightning": 20}, "forks": {"water": "A"}, "focus": {"ESSENCE": 3, "PHYSIQUE": 1}, "skills": ["water_bullet", "tidal_wave", "spark", "lightning_bolt", "stormcall"]},
+  {"name": "Poison Fist (hybrid)", "root": "WOOD", "levels": {"qi_refining": 25, "alchemy": 20, "body_refining": 25, "fist": 25}, "forks": {"fist": "A"}, "focus": {"PHYSIQUE": 2, "AGILITY": 1, "COMPREHENSION": 1}, "skills": ["jab", "straight_punch", "toxic_powder", "venom_palm", "poison_cloud"]}
 ]
