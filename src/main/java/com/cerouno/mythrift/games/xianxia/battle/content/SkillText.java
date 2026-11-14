@@ -81,7 +81,12 @@ public final class SkillText {
                     + (t.status() != null ? (t.power() > 0 || t.reflect() > 0 ? " and " : "get ") + word(t.status().name()) : "")
                     + (t.rounds() > 0 ? " for " + t.rounds() + (t.rounds() == 1 ? " round" : " rounds") : "");
             case Effect.Discount d -> "your " + word(d.branch()) + " skills cost " + d.amount() + " AP less" + (d.uses() > 0 ? " for " + d.uses() + " skill" + (d.uses() > 1 ? "s" : "") : "");
-            case Effect.Special sp -> word(sp.id());
+            case Effect.Special sp -> switch (sp.id()) {
+                case "merge" -> "merge with your beast for 3 rounds: its HP is added to yours (it needs a beast out)";
+                case "corpse_explosion" -> "a corpse (or your weakest summon) explodes for " + pct(sp.power()) + " to every enemy";
+                case "whirlpool" -> pct(sp.power()) + " to every other Wet enemy";
+                default -> word(sp.id());
+            };
             case Effect.Condition co -> (co.chance() < 1 ? pct(co.chance()) + " chance of " : "")
                     + (co.stacks() > 1 ? "+" + co.stacks() + " " : "") + co.id().replace('_', ' ') + who(co.target())
                     + (co.rounds() > 0 ? " for " + co.rounds() + (co.rounds() == 1 ? " round" : " rounds") : "");
