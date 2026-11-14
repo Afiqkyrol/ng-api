@@ -203,16 +203,7 @@ public final class XianxiaDtos {
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
-                                int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
-                                List<HybridView> hybrids) {
-    }
-
-    /**
-     * A hybrid art one of whose parts you have (01-paths-and-branches.md, Hybrids): its level is the lower of its parts',
-     * it opens at Lv 15 and tops out at {@code top}; {@code skills}: "Lv 15 · Stormcall".
-     */
-    public record HybridView(String id, String name, List<String> needs, int level, int unlockAt, int top, boolean active,
-                             List<String> skills) {
+                                int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked) {
     }
 
     /**

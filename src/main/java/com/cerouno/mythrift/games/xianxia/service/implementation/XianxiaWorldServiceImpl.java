@@ -1924,7 +1924,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
-                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day), hybridViews(sheet));
+                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day));
     }
 
     /** The recipes of the crafting arts the character has, with what each needs and the chances now. */
@@ -1939,41 +1939,6 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
-    /** The hybrids within reach: any with a part the character has started. */
-    private List<HybridView> hybridViews(CharacterSheet sheet) {
-        List<HybridView> out = new ArrayList<>();
-        for (BranchDef h : content.hybrids()) {
-            if (h.npcOnly()) continue;
-            List<String> needs = new ArrayList<>();
-            int level = Integer.MAX_VALUE;
-            boolean started = false;
-            for (String part : h.parts()) {
-                int lv;
-                String name;
-                if (BranchDef.ANY_ELEMENT.equals(part)) {
-                    lv = 0;
-                    for (BranchDef b : content.branches()) {
-                        if (b.kind() == BranchDef.Kind.BRANCH && b.element() != null) lv = Math.max(lv, sheet.level(b.id()));
-                    }
-                    name = "an element art";
-                } else {
-                    lv = sheet.level(part);
-                    name = content.branch(part).name();
-                }
-                if (lv > 0) started = true;
-                level = Math.min(level, lv);
-                needs.add(name + " Lv " + lv);
-            }
-            if (!started) continue;
-            int top = h.crossSide() ? 30 : 35;
-            List<String> skills = content.skills().stream().filter(s -> s.branch().equals(h.id()))
-                    .map(s -> "Lv " + s.level() + " · " + s.name()).toList();
-            out.add(new HybridView(h.id(), h.name(), needs, level, BranchDef.HYBRID_UNLOCK, top, level >= BranchDef.HYBRID_UNLOCK, skills));
-        }
-        out.sort(java.util.Comparator.comparing(HybridView::active).reversed().thenComparing(HybridView::level, java.util.Comparator.reverseOrder()));
-        return out;
-    }
-
     private Map<String, BranchInfo> branchInfo(CharacterSheet sheet) {
         java.util.Set<String> ids = new java.util.LinkedHashSet<>(sheet.manuals.keySet());
         sheet.levels.keySet().stream().filter(id -> !id.equals(Realms.QI) && !id.equals(Realms.BODY)).forEach(ids::add);

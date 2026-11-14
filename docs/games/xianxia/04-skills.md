@@ -138,9 +138,9 @@ Shared skills + the fork skill, without capstones (A attack, D defense, M mobili
 | Blood | 4 | 1 | 2 | 2 | 9 |
 | Fist | 6 + fork skill | 1 | 1 | 0 | 9 |
 
-## Hybrids
+## Hybrids (removed)
 
-Hybrid skills use the **Hybrid** attack value (the average of both branches' values), so they reward investing in both.
+Removed from the game on 2026-11-14 (see `01-paths-and-branches.md`). Hybrid skills used the **Hybrid** attack value (the average of both branches' values), so they reward investing in both.
 
 ### Element Weapon: Sword (Spirit Sword, same-side)
 
@@ -174,7 +174,9 @@ Every branch now has its 12 skills in `skills.json` (Lv 2, 4, 6, 8, 12, 22, 32, 
 
 **Balance (battle simulation, power index at realm 3, 1.00 = typical):** Ghost 4.6, Iron Body 2.3, Beast Taming 1.8, Lightning 1.8, Blood Sword 1.8, Wood 1.7, Fire 1.6, Water 1.6, Ice 1.5, Fist 1.4, Sword 1.4, Bloodline 1.3, Light 1.3, Metal 1.2, Sound 1.2, Earth 1.2, Blood 1.2, Illusion 0.9, Talisman 0.8, Spear 0.8, Staff 0.7, Saber 0.7, Dark 0.7, Shield 0.7, Wind 0.6, Artifact 0.6, Formation 0.5, Alchemy 0.4, Shadow 0.4, Archery 0.3, Hidden Weapons 0.3. The weakest (the agile Body branches and the crafting branches) are already +30–60% on their damage; they need their own mechanics (stealth, crits, poison) more than bigger numbers. A balance pass after the game is complete.
 
-## The other hybrids (built 2026-11-14)
+## The other hybrids (built, then removed 2026-11-14)
+
+**Removed:** no fixed dual arts in the game (see `01-paths-and-branches.md`, Hybrids). The three first hybrids went too. What follows is the record of what was built.
 
 Every hybrid of `01-paths-and-branches.md` is now in the game: the Element Weapon template for Saber, Spear, Staff, Archery and Hidden Weapons; the element pairs (Firestorm, Storm, Blade Rampart, Black Ice, Dawn Flame, Yin-Yang Balance, and Five Elements Harmony, which needs all five common elements); and the others (Sword Body, Ghost Sword, Formation Sword, Corpse Lord, Undying Body, Yin Sorcerer, Rune Warrior, Array Breaker, Poison Fist, Puppet General, Beast Warrior, Shadow Illusionist, Battle Monk, War Bard, Alchemist Warrior). Each has two skills, at Lv 15 and at its top level (30 cross-side, 35 same-side), and a ladder: +10% to its skills at 15, a fork at 20/25 (+10% to its area or its single-target skills), and the title at 30/35 (+10% and +5% max HP). Their skills use the same stand-ins as the branches. Fork requirements such as "Ghost (Corpse)" aren't checked yet: any Ghost and Iron Body make a Corpse Lord.
 

@@ -41,7 +41,7 @@ class BattleEngineTest {
     private static Build fireSwordsman() {
         return build("Fire Swordsman", Element.FIRE, Map.of("qi_refining", 30, "sword", 20, "fire", 20), Map.of(),
                 Map.of(Stat.ESSENCE, 1),
-                List.of("quick_slash", "intent_release", "sword_qi_wave", "fireball", "ember_flick", "spell_blade"));
+                List.of("quick_slash", "intent_release", "sword_qi_wave", "fireball", "ember_flick"));
     }
 
     /** Body Refining 30 (Marrow Washing) and Iron Body 30, every free point in Physique. */
@@ -116,7 +116,7 @@ class BattleEngineTest {
 
     @Test
     void contentLoads() {
-        assertEquals(63, CONTENT.branches().size(), "2 roots, 30 branches, the NPC-only monster branch, 30 hybrids");
+        assertEquals(33, CONTENT.branches().size(), "2 roots, 30 branches and the NPC-only monster branch; no fixed hybrids");
         assertTrue(CONTENT.skills().size() >= 80);
         CONTENT.skills().forEach(s -> assertNotNull(CONTENT.branch(s.branch()), s.id()));
         for (String branch : List.of("fire", "sword", "lightning", "ghost", "iron_body", "blood", "fist")) {
@@ -151,8 +151,6 @@ class BattleEngineTest {
         assertEquals(0.40 + 0.60 * phys / total, p.block(), 1e-9, "40% + 60% × Physique share");
         assertEquals(0.05 + 0.50 * 5 / total, p.crit(), 1e-9, "5% + 50% × Comprehension share");
         assertEquals(7, p.ap(), "4 + realm 3; Agility share under 10%");
-        assertEquals(20, p.level("element_sword"), "Spirit Sword follows the lower of Sword 20 and Fire 20");
-        assertEquals(Element.FIRE, p.hybridElements().get("element_sword"));
         assertEquals("", errors(fireSwordsman()));
     }
 
@@ -167,10 +165,10 @@ class BattleEngineTest {
     }
 
     @Test
-    void sameSideHybridsKeepTheRootsPoints() {
+    void howPointsAreSplitDoesntChangeTheRootsPoints() {
         Build pure = build("Pure", Element.FIRE, Map.of("qi_refining", 60, "fire", 60, "sword", 25), Map.of(), Map.of(Stat.ESSENCE, 1), List.of());
-        Build hybrid = build("Hybrid", Element.FIRE, Map.of("qi_refining", 60, "fire", 43, "sword", 42), Map.of(), Map.of(Stat.ESSENCE, 1), List.of());
-        assertEquals(sum(ProfileCalculator.compute(pure, CONTENT)), sum(ProfileCalculator.compute(hybrid, CONTENT)), 3,
+        Build wide = build("Wide", Element.FIRE, Map.of("qi_refining", 60, "fire", 43, "sword", 42), Map.of(), Map.of(Stat.ESSENCE, 1), List.of());
+        assertEquals(sum(ProfileCalculator.compute(pure, CONTENT)), sum(ProfileCalculator.compute(wide, CONTENT)), 3,
                 "branches only decide where the points go");
     }
 
@@ -514,21 +512,6 @@ class BattleEngineTest {
         assertTrue(log.stream().anyMatch(l -> l.contains("Fire Swordsman's turn") && l.contains("3 Intent")), "capped at 3 below Sword Lv 30");
         assertTrue(log.stream().anyMatch(l -> l.contains("uses Intent Release") && l.contains("3 intent")));
         assertEquals(0, swordsman.intent());
-    }
-
-    @Test
-    void spellBladeCastsAnElementSkillForNoAp() {
-        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
-        Fighter dummy = enemy(ironDummy());
-        Fighter swordsman = player(fireSwordsman());
-        swordsman.intent = 2;
-        battle.add(swordsman, new Script().on(1, b -> Action.spellBlade(dummy, "fireball")));
-        battle.add(dummy, new Script());
-        List<String> log = battle.run().log();
-        assertTrue(log.stream().anyMatch(l -> l.contains("uses Fireball on Iron Dummy (0 AP")), String.join("\n", log));
-        assertTrue(log.contains("    Iron Dummy has 1 burn"));
-        int cost = (int) Math.ceil(swordsman.maxQi() * 0.08 * (1 - 0.0025 * 30));
-        assertEquals(swordsman.maxQi() - cost, swordsman.qi(), "the Qi cost is still paid, with Qi Refining's discount");
     }
 
     @Test

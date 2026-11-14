@@ -140,6 +140,8 @@ Every Body branch has its own file in `branches/`, with Fork 2.
 
 ## Hybrids
 
+> **Removed (14 November 2026, the player's call):** there are no fixed dual arts. Players raise whatever arts they think suit their build (one deep, two even, three…), and how the arts combine is theirs to find, as in Divinity: Original Sin 2: through the element reactions (Wet + Lightning, Fire + Entangled…) and how one art's skills set up another's. Raising Lightning and Fist is a "thunder fist" in all but name. The design below is kept for reference only; none of it is in the game.
+
 A hybrid perk unlocks when both of its branches reach Lv 15. It follows the same pattern, based on the **lower** of the two branch levels.
 
 **Cross-side hybrids** (one Qi branch + one Body branch) have lower milestones, because they need both roots and so cost more points. Both columns are set so the builds in `03-realms-and-levels.md` (What builds look like) can reach the top hybrid title:
