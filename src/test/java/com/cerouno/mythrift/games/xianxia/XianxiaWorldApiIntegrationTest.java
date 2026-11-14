@@ -230,6 +230,46 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void forksAreChosenOnceAndTheLoadoutIsTheFightersSkills() throws Exception {
+        long worldId = newWorld("Loadout");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Han\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 22).put("fire", 22);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("manuals")).put("fire", 3);
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+
+        JsonNode book = world(worldId).get("character").get("skillbook");
+        assertTrue(book.get("auto").asBoolean());
+        JsonNode fire = null;
+        for (JsonNode a : book.get("arts")) if (a.get("art").asString().equals("fire")) fire = a;
+        assertNotNull(fire);
+        assertTrue(fire.get("fork1").get("open").asBoolean(), "Fire Lv 22 can choose its Lv 20 path");
+        assertFalse(fire.get("fork2").get("open").asBoolean());
+        assertEquals("Inferno", fire.get("fork1").get("options").get(0).get("name").asString());
+
+        act(worldId, "\"type\":\"CHOOSE_FORK\",\"branch\":\"fire\",\"choice\":\"A\"");
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"CHOOSE_FORK\",\"branch\":\"fire\",\"choice\":\"B\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        book = world(worldId).get("character").get("skillbook");
+        for (JsonNode a : book.get("arts")) if (a.get("art").asString().equals("fire")) fire = a;
+        assertEquals("A", fire.get("fork1").get("chosen").asString());
+
+        act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[\"fireball\",\"ember_flick\"]");
+        book = world(worldId).get("character").get("skillbook");
+        assertFalse(book.get("auto").asBoolean());
+        assertEquals(2, book.get("loadout").size());
+        assertEquals("fireball", book.get("loadout").get(0).asString());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SET_LOADOUT\",\"skills\":[\"meteor\"]}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[]");
+        assertTrue(world(worldId).get("character").get("skillbook").get("auto").asBoolean());
+    }
+
+    @Test
     void aCoastLeadsToANewContinent() throws Exception {
         long worldId = newWorld("Voyage");
         data(postJson("/xianxia/worlds/startLife",

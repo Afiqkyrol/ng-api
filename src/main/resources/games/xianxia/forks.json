@@ -1,0 +1,1085 @@
+{
+ "_doc": "Each art's fork options (docs/games/xianxia/branches): fork1 at Lv 20 (A or B); fork2 at Lv 40, by the fork 1 taken. Names and what they do, for the player; the numbers are in rewards.json and skills.json.",
+ "forks": {
+  "alchemy": {
+   "fork1": {
+    "A": {
+     "name": "Pill Sage",
+     "about": "The party's medicine chest",
+     "perk": "Healing and buffs you give +30%; you can use 1 more item per fight"
+    },
+    "B": {
+     "name": "Poison Master",
+     "about": "A cloud of slow death",
+     "perk": "Poison max 5 → 8 on your targets; your Poison ticks +25%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Heaven's Remedy",
+      "about": "Quick Remedy heals every ally"
+     },
+     "B": {
+      "name": "Ten-Thousand Herb Body",
+      "about": "You regenerate 3% of max HP at the start of your turns"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Plague",
+      "about": "When a Poisoned enemy dies, its Poison spreads to every other enemy"
+     },
+     "B": {
+      "name": "Venom Burst",
+      "about": "Corrosive Elixir also deals 40% per Poison stack on the target"
+     }
+    }
+   }
+  },
+  "archery": {
+   "fork1": {
+    "A": {
+     "name": "Divine Archer",
+     "about": "One arrow, one kill",
+     "perk": "Single-target archery skills +25%; Aimed Shot always crits on a Marked target"
+    },
+    "B": {
+     "name": "Rain of Arrows",
+     "about": "A sky full of arrows",
+     "perk": "Area archery skills +25%; Volley +2 arrows"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Killing Shot",
+      "about": "Aimed Shot deals ×2 to targets below 30% HP"
+     },
+     "B": {
+      "name": "Mark of Death",
+      "about": "Hunter's Mark lasts until the target dies, then moves to another enemy"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Arrow Storm",
+      "about": "Volley has no cooldown"
+     },
+     "B": {
+      "name": "Pinning Arrows",
+      "about": "Volley arrows have a 10% chance of Knockdown"
+     }
+    }
+   }
+  },
+  "artifact": {
+   "fork1": {
+    "A": {
+     "name": "Puppeteer",
+     "about": "A small army of wood and iron",
+     "perk": "Puppets +30% HP and damage; +1 summon cap for puppets"
+    },
+    "B": {
+     "name": "Treasure Master",
+     "about": "A cultivator armed with their own treasures",
+     "perk": "Gear you made gives +10% more base value (../09-items-and-equipment.md); artifact skills +25%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "War Puppets",
+      "about": "Puppets act with 3 AP"
+     },
+     "B": {
+      "name": "Self-Destruct",
+      "about": "When a puppet is destroyed, it explodes for 100% to every enemy"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Treasure Soul",
+      "about": "Your weapon's and armour's bonuses count double in combat"
+     },
+     "B": {
+      "name": "Sky-Splitting Artifacts",
+      "about": "Artifact Barrage ignores 30% defense"
+     }
+    }
+   }
+  },
+  "beast": {
+   "fork1": {
+    "A": {
+     "name": "Beast Bond",
+     "about": "One great beast and its master, as one",
+     "perk": "Your buffs also apply to your beast, and its buffs to you; your beast +20% more"
+    },
+    "B": {
+     "name": "Herd Master",
+     "about": "A pack that surrounds the enemy",
+     "perk": "Instead of one beast, 3 smaller beasts (30% of your max HP each, attacking for 40%)"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Merge",
+      "about": "New skill Merge (3 AP, once per fight): merge with your beast for 3 rounds: its HP is added to yours and you deal +30%"
+     },
+     "B": {
+      "name": "Alpha Command",
+      "about": "Your beast always acts first in the round"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Stampede",
+      "about": "4 herd beasts instead of 3"
+     },
+     "B": {
+      "name": "Pack Tactics",
+      "about": "Each beast that attacks a target gives the next attack on it +10% (resets each round)"
+     }
+    }
+   }
+  },
+  "blood": {
+   "fork1": {
+    "A": {
+     "name": "Blood Demon",
+     "about": "Drains life to pay for the next skill",
+     "perk": "All your damage heals you for 10% of the damage dealt"
+    },
+    "B": {
+     "name": "Berserker",
+     "about": "Lives at low HP and hits hardest there",
+     "perk": "+1% damage per 1% of HP missing (doubled); below 30% HP, −20% damage taken"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Blood Sea",
+      "about": "Healing beyond your max HP becomes a shield (up to 20% of max HP)"
+     },
+     "B": {
+      "name": "Blood Puppet",
+      "about": "Bleed on enemies heals you for 50% of the damage it deals"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Undying Rage",
+      "about": "Once per fight, the hit that would take you below 10% HP leaves you at 10%, and for 1 round you can't go lower"
+     },
+     "B": {
+      "name": "Frenzied Tempo",
+      "about": "Below 50% HP, Blood Rush costs no HP"
+     }
+    }
+   }
+  },
+  "bloodline": {
+   "fork1": {
+    "A": {
+     "name": "Beast Blood",
+     "about": "A beast that tears through the front line",
+     "perk": "Brute form: Impact attack +25% and max HP +10% more in form"
+    },
+    "B": {
+     "name": "Dragon Blood",
+     "about": "A dragon's heir with the breath of its root",
+     "perk": "Scaled form: −15% damage taken in form, and the skill Dragon Breath (2 AP, 10% Qi, only in form: 120% Spell to all enemies in your root element, applying its status)"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Pack Alpha",
+      "about": "In form, your allies deal +10% damage"
+     },
+     "B": {
+      "name": "Unending Hunger",
+      "about": "In form, your hits heal you 15% of the damage dealt"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Dragon Might",
+      "about": "Dragon Breath ignores 30% spell defense"
+     },
+     "B": {
+      "name": "Dragon's Majesty",
+      "about": "Entering form Weakens every enemy for 1 round"
+     }
+    }
+   }
+  },
+  "dark": {
+   "fork1": {
+    "A": {
+     "name": "Abyss",
+     "about": "Darkness that eats through any defense over time",
+     "perk": "Corrosion max 6 → 8, and your Corrosion loses a stack only every 2 rounds"
+    },
+    "B": {
+     "name": "Eclipse",
+     "about": "Curses that shut a cultivator's techniques down",
+     "perk": "Your dark skills have a 20% chance to Seal meridians for 1 round; your hits remove one timed buff from the target"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Erosion",
+      "about": "Corrosion −5% → −7% defense per stack"
+     },
+     "B": {
+      "name": "Black Hole",
+      "about": "When a Corroded enemy dies, its stacks spread to every other enemy"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Total Eclipse",
+      "about": "Your Seals last 2 rounds"
+     },
+     "B": {
+      "name": "Soul Theft",
+      "about": "Buffs you remove from enemies are given to you"
+     }
+    }
+   }
+  },
+  "earth": {
+   "fork1": {
+    "A": {
+     "name": "Bedrock",
+     "about": "A wall the party hides behind",
+     "perk": "Shields you make +20% more (+40%) and last 1 round longer"
+    },
+    "B": {
+     "name": "Quake",
+     "about": "Ground that throws whole groups off their feet",
+     "perk": "Stun and Knockdown chances from your skills +15%; area earth skills +20%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Unmovable",
+      "about": "Stun and Knockdown resistance 30% → 60%"
+     },
+     "B": {
+      "name": "Reflecting Stone",
+      "about": "When a shield you made absorbs a hit, the attacker takes 30% of what it absorbed"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Fault Line",
+      "about": "Your Stuns also Armour Break the target for 2 rounds"
+     },
+     "B": {
+      "name": "Tremor",
+      "about": "Every earth skill has a 10% chance to Knock down every enemy"
+     }
+    }
+   }
+  },
+  "fire": {
+   "fork1": {
+    "A": {
+     "name": "Inferno",
+     "about": "Wide fires that keep spreading",
+     "perk": "When a Burning enemy dies, its stacks spread to the other enemies. Area skills +20%"
+    },
+    "B": {
+     "name": "Phoenix",
+     "about": "A fire mage that outlasts the fight",
+     "perk": "Heal 20% of the Burn damage you deal. Burn resistance 60%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "True Flame",
+      "about": "Your Burn can't be cleansed and its damage goes through shields"
+     },
+     "B": {
+      "name": "Wildfire",
+      "about": "Every Burn detonation puts 1 Burn on every other enemy"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Undying Flame",
+      "about": "Phoenix Feather's shield is 30% of max HP, and attackers who hit it get 2 Burn"
+     },
+     "B": {
+      "name": "Sacred Fire",
+      "about": "Your Burn healing also heals your allies"
+     }
+    }
+   }
+  },
+  "fist": {
+   "fork1": {
+    "A": {
+     "name": "Fist Saint",
+     "about": "Long chains of fast strikes",
+     "perk": "Combo max 5 → 8, and each Combo gives +12% instead of +10%"
+    },
+    "B": {
+     "name": "Palm Master",
+     "about": "Fewer, heavier qi-infused palms that wound from inside",
+     "perk": "Palm skills (Deflecting Palm, Inner Palm, the fork skill) ignore +20% defense; 20% of your Fist damage hits again at the start of the target's turn, through shields"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Unbroken Chain",
+      "about": "Half your Combo (rounded down) carries over to your next turn"
+     },
+     "B": {
+      "name": "Counter Fist",
+      "about": "Your counters add Combo and count as Fist skills, so a combo can be built on the enemy's turn"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Meridian Breaker",
+      "about": "Palm skills have a 25% chance to apply Sealed meridians for 1 round"
+     },
+     "B": {
+      "name": "Iron Palm Guard",
+      "about": "Deflecting Palm also gives +20% block, and its counters hit through shields"
+     }
+    }
+   }
+  },
+  "formation": {
+   "fork1": {
+    "A": {
+     "name": "Killing Array",
+     "about": "A battlefield that kills whoever stands on it",
+     "perk": "Killing arrays +30%; enemies in your killing arrays take +10% from your allies"
+    },
+    "B": {
+     "name": "Guardian Array",
+     "about": "A fortress drawn on the ground",
+     "perk": "Guarding arrays +50% effect; you and your allies get +10% dodge while one is active"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Ten Directions",
+      "about": "Killing arrays strike twice each round (second strike 50%)"
+     },
+     "B": {
+      "name": "Blood Array",
+      "about": "Damage from your killing arrays heals you 20% of it"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Unbreakable Formation",
+      "about": "You and your allies in a guarding array get +30% control resistance"
+     },
+     "B": {
+      "name": "Reversal Array",
+      "about": "20% of the damage your guarding arrays prevent is dealt back to the attacker"
+     }
+    }
+   }
+  },
+  "ghost": {
+   "fork1": {
+    "A": {
+     "name": "Corpse Refiner",
+     "about": "Tough corpse soldiers hold the line",
+     "perk": "Your Skeletons become Corpse Soldiers: +50% HP, attack 60% → 80%"
+    },
+    "B": {
+     "name": "Soul Weaver",
+     "about": "You attack souls directly; ghosts support you",
+     "perk": "Your soul damage ignores 30% soul defense; Soul Harvest works below 50% HP"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Corpse Guard",
+      "about": "Once per round, one of your summons takes a single-target hit meant for you"
+     },
+     "B": {
+      "name": "Rotting Touch",
+      "about": "Your summons' attacks Weaken the target for 1 round"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Soul Eater",
+      "about": "When you defeat an enemy, heal 15% of max HP and gain +1 Soul"
+     },
+     "B": {
+      "name": "Nightmare Chorus",
+      "about": "Each Soul you hold gives +5% soul damage (so keeping Souls is a choice too)"
+     }
+    }
+   }
+  },
+  "hidden_weapons": {
+   "fork1": {
+    "A": {
+     "name": "Thousand Needles",
+     "about": "Clouds of needles that stack every status",
+     "perk": "Needle Fan +3 needles; Poison max 5 → 8 on your targets"
+    },
+    "B": {
+     "name": "Silent Needle",
+     "about": "One needle, in the right place",
+     "perk": "Hidden weapon attacks can't be dodged; +15% crit"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Poison Cloud",
+      "about": "When a Poisoned enemy dies, its Poison spreads to every other enemy"
+     },
+     "B": {
+      "name": "Toxic Overload",
+      "about": "At max Poison, the target takes ×2 from Poison ticks"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Heart Needle",
+      "about": "Your crits on Paralyzed enemies deal ×2"
+     },
+     "B": {
+      "name": "Ghost Needle",
+      "about": "Your first hidden weapon hit in each fight Seals meridians for 2 rounds (resisted as usual)"
+     }
+    }
+   }
+  },
+  "ice": {
+   "fork1": {
+    "A": {
+     "name": "Frost",
+     "about": "Cold that slows a whole battlefield down",
+     "perk": "Each Chill stack also gives −5% damage dealt; Blizzard +20%"
+    },
+    "B": {
+     "name": "Shatter",
+     "about": "Freeze, then break; the burst version",
+     "perk": "Your ice skills Shatter Frozen targets too (×2, Frozen ends)"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Eternal Winter",
+      "about": "Frozen takes 3 AP instead of 2"
+     },
+     "B": {
+      "name": "Hailstorm",
+      "about": "Blizzard hits a second time for 50%"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Splinters",
+      "about": "A Shatter also deals 50% to every other enemy"
+     },
+     "B": {
+      "name": "Cold Snap",
+      "about": "Once per turn, a Shatter refunds 1 AP"
+     }
+    }
+   }
+  },
+  "illusion": {
+   "fork1": {
+    "A": {
+     "name": "Dream Weaver",
+     "about": "Puts a whole fight to sleep, then wakes it painfully",
+     "perk": "Sleep and Confusion chances +20%; the hit that wakes a sleeping enemy deals ×1.5"
+    },
+    "B": {
+     "name": "Heart Demon",
+     "about": "Fear that drives enemies mad",
+     "perk": "Terror chance +20%; Feared enemies lose 3% of max HP at the start of their turns"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Endless Dream",
+      "about": "Sleep lasts until the target is hit, up to 2 turns"
+     },
+     "B": {
+      "name": "Shared Dream",
+      "about": "Sleep also falls on one more enemy"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Heart Devourer",
+      "about": "When a Feared enemy dies, every enemy has to resist Fear"
+     },
+     "B": {
+      "name": "Inner Demon",
+      "about": "Charmed enemies' attacks on their allies deal +50%"
+     }
+    }
+   }
+  },
+  "iron_body": {
+   "fork1": {
+    "A": {
+     "name": "Vajra Body",
+     "about": "Unbreakable: almost nothing gets through or stops you",
+     "perk": "−10% more damage taken (20% total); control effects on you last 1 turn less"
+    },
+    "B": {
+     "name": "Mountain Body",
+     "about": "Huge HP that keeps coming back",
+     "perk": "+30% max HP; regain 3% of max HP at the start of each turn"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Immovable",
+      "about": "AP loss resistance 60% (Paralyze, Knockdown, Tide…)"
+     },
+     "B": {
+      "name": "Vajra Thorns",
+      "about": "Hits you block reflect 20% of their damage"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Deep Roots",
+      "about": "Regeneration is doubled while you Guard or use Stone Stance"
+     },
+     "B": {
+      "name": "Towering Mountain",
+      "about": "While you are standing, enemy area attacks deal −30% to your allies"
+     }
+    }
+   }
+  },
+  "light": {
+   "fork1": {
+    "A": {
+     "name": "Radiance",
+     "about": "A sun that burns whole groups and leaves them blind",
+     "perk": "Area light skills +20%; Blind chances from your skills +15%"
+    },
+    "B": {
+     "name": "Sanctuary",
+     "about": "A protector who purifies and shields the party",
+     "perk": "Healing you do +30%; Holy Light also gives the target a shield of 10% of max HP"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Blinding Glory",
+      "about": "Blinded enemies also deal −10% damage"
+     },
+     "B": {
+      "name": "Prism",
+      "about": "Light Ray splits to 2 more enemies at 50%"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Sacred Ground",
+      "about": "Halo also removes every debuff from you and your allies"
+     },
+     "B": {
+      "name": "Martyr's Light",
+      "about": "Once per fight, the first ally who would fall survives at 1 HP"
+     }
+    }
+   }
+  },
+  "lightning": {
+   "fork1": {
+    "A": {
+     "name": "Chain Thunder",
+     "about": "Lightning that spreads through a whole group",
+     "perk": "Chains jump 1 more time and lose half as much per jump"
+    },
+    "B": {
+     "name": "Heaven's Wrath",
+     "about": "One huge strike that ends a fight",
+     "perk": "Single-target lightning skills +20%; Stun chances from your skills +10%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Static Field",
+      "about": "Enemies hit by your chains pay 1 AP more for reactions on their next turn"
+     },
+     "B": {
+      "name": "Conductor",
+      "about": "Chains can jump back to an enemy already hit (not twice in a row)"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Thunder Tribulation",
+      "about": "Every 3rd lightning skill you use strikes twice (second hit 50%)"
+     },
+     "B": {
+      "name": "Gathering Storm",
+      "about": "You can charge any single-target lightning skill: it goes off at the start of your next turn for ×2"
+     }
+    }
+   }
+  },
+  "metal": {
+   "fork1": {
+    "A": {
+     "name": "Blade Rain",
+     "about": "A storm of small cuts that bleeds everything",
+     "perk": "Your skills that add Bleed add 1 more; Blade Storm +2 hits"
+    },
+    "B": {
+     "name": "Steel Will",
+     "about": "Few, exact strikes that crack any armour",
+     "perk": "Your crits deal +30% and Armour Break the target for 2 rounds"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Endless Blades",
+      "about": "Blade Storm has no cooldown"
+     },
+     "B": {
+      "name": "Hemorrhage",
+      "about": "Bleed max 5 → 8 stacks on your targets"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Executioner",
+      "about": "Your crits on targets below 30% HP deal ×2"
+     },
+     "B": {
+      "name": "Unbreakable Will",
+      "about": "After you crit, damage taken −20% until your next turn"
+     }
+    }
+   }
+  },
+  "saber": {
+   "fork1": {
+    "A": {
+     "name": "Saber Saint",
+     "about": "One cut that ends it",
+     "perk": "Single-target saber skills +25%; your saber crits deal +20%"
+    },
+    "B": {
+     "name": "Whirlwind",
+     "about": "Wide sweeps through a crowd",
+     "perk": "Area saber skills +25%; Cleave hits every enemy at 100%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "One Cut",
+      "about": "Your first saber skill in each fight always crits"
+     },
+     "B": {
+      "name": "Unstoppable",
+      "about": "Your saber skills can't be blocked"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Endless Spin",
+      "about": "Cleave hits a second time for 50%"
+     },
+     "B": {
+      "name": "Storm of Steel",
+      "about": "Each enemy hit by an area saber skill gives your next skill +5% (max +25%)"
+     }
+    }
+   }
+  },
+  "shadow": {
+   "fork1": {
+    "A": {
+     "name": "Shadow Blade",
+     "about": "Strike from nowhere, end it in one blow",
+     "perk": "Crit damage +30% with shadow skills"
+    },
+    "B": {
+     "name": "Phantom",
+     "about": "Never where the blade lands",
+     "perk": "The first time each round you dodge, a clone appears (max 2): each clone takes one hit meant for you"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Death Blossom",
+      "about": "Crits from stealth also add 3 Bleed"
+     },
+     "B": {
+      "name": "Throat Cut",
+      "about": "Attacks from stealth Seal meridians for 1 round"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Hall of Mirrors",
+      "about": "Clones max 2 → 3"
+     },
+     "B": {
+      "name": "Shadow Swap",
+      "about": "When a clone takes a hit, your next attack deals +25%"
+     }
+    }
+   }
+  },
+  "shield": {
+   "fork1": {
+    "A": {
+     "name": "Bulwark",
+     "about": "The wall the party stands behind",
+     "perk": "Cover protects every ally at once; damage you take while covering −20%"
+    },
+    "B": {
+     "name": "Shield Breaker",
+     "about": "A shield used as a hammer",
+     "perk": "Shield Bash and Shield Charge +25%; their Knockdown and Stun chances +15%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Guardian",
+      "about": "Once per fight, when an ally would fall, you take the killing hit instead"
+     },
+     "B": {
+      "name": "Rampart",
+      "about": "Each block heals you 3% of max HP"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Shield Quake",
+      "about": "Shield Charge also hits every other enemy for 60%"
+     },
+     "B": {
+      "name": "Crushing Rim",
+      "about": "Shield Bash Armour Breaks for 2 rounds"
+     }
+    }
+   }
+  },
+  "sound": {
+   "fork1": {
+    "A": {
+     "name": "War Song",
+     "about": "The musician the party fights to",
+     "perk": "You can play 2 songs at once; song effects +25%"
+    },
+    "B": {
+     "name": "Soul-Rending Melody",
+     "about": "Music that tears souls",
+     "perk": "While you play a song, every enemy takes 30% at the start of your turns; Discordant Note's Slow 30% → 50%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Anthem",
+      "about": "While you play a song, you and your allies also take −10% damage"
+     },
+     "B": {
+      "name": "Harmony",
+      "about": "While you play two songs, both are +20% stronger"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Shattering Note",
+      "about": "The melody's damage 30% → 50%"
+     },
+     "B": {
+      "name": "Silence",
+      "about": "Each round the melody has a 20% chance to Seal a random enemy's meridians"
+     }
+    }
+   }
+  },
+  "spear": {
+   "fork1": {
+    "A": {
+     "name": "Dragon Spear",
+     "about": "Thrusts that go through any armour",
+     "perk": "Single-target spear skills +20% and ignore 10% more defense"
+    },
+    "B": {
+     "name": "Halberd",
+     "about": "A long blade that controls the field",
+     "perk": "Sweeping Spear Knockdown 20% → 40%; area spear skills +20%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Through and Through",
+      "about": "Single-target spear skills also hit one more enemy at 50%"
+     },
+     "B": {
+      "name": "Dragon's Wrath",
+      "about": "Your spear crits have a 20% chance to Stun"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Reap",
+      "about": "Your Knockdowns also Armour Break for 2 rounds"
+     },
+     "B": {
+      "name": "Interceptor",
+      "about": "Interrupting a charged attack also Knocks the enemy down"
+     }
+    }
+   }
+  },
+  "staff": {
+   "fork1": {
+    "A": {
+     "name": "Dancing Staff",
+     "about": "A whirl of strikes that keeps enemies on the ground",
+     "perk": "Each staff skill in a turn gives the next one +10% (max +30%); Knockdown chances +10% more"
+    },
+    "B": {
+     "name": "Still Staff",
+     "about": "Waits, then answers every blow",
+     "perk": "Counters +40%; Riposte Stance holds for 3 hits"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Endless Dance",
+      "about": "The per-skill bonus max +30% → +50%"
+     },
+     "B": {
+      "name": "Whirling Defense",
+      "about": "After 3 staff skills in a turn, +20% dodge until your next turn"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Thousand Ripostes",
+      "about": "Counters have a 20% chance of Knockdown"
+     },
+     "B": {
+      "name": "Immovable",
+      "about": "While Riposte Stance holds, Knockdown and Stun resistance +30%"
+     }
+    }
+   }
+  },
+  "sword": {
+   "fork1": {
+    "A": {
+     "name": "Sword Heart",
+     "about": "One sword, huge finishers",
+     "perk": "+20% sword damage (30% total); a finisher that spends max Intent deals ×1.5"
+    },
+    "B": {
+     "name": "Myriad Swords",
+     "about": "A flying sword swarm that hits many",
+     "perk": "+10% sword damage (20% total); every sword skill also hits 1 random extra enemy for 50%"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Unbroken Edge",
+      "about": "+10% crit with sword skills; sword crits deal ×1.8 instead of ×1.5"
+     },
+     "B": {
+      "name": "Sword Ward",
+      "about": "Intent you hold reduces damage you take by 6% per stack"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Endless Swords",
+      "about": "The Myriad extra hit goes to 2 random enemies instead of 1"
+     },
+     "B": {
+      "name": "Orbiting Swords",
+      "about": "At the start of your turn, each Intent you hold fires a flying sword at a random enemy for 40%"
+     }
+    }
+   }
+  },
+  "talisman": {
+   "fork1": {
+    "A": {
+     "name": "Battle Talisman",
+     "about": "A rain of exploding paper",
+     "perk": "Talisman damage +25%; Talisman Barrage +2 talismans"
+    },
+    "B": {
+     "name": "Seal Master",
+     "about": "Shuts down an enemy's techniques",
+     "perk": "Seal chances +25%; Binding Talisman +1 use and its Seal lasts 2 rounds"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Chain Detonation",
+      "about": "When a talisman hit kills, that talisman's use comes back"
+     },
+     "B": {
+      "name": "Five Elements Script",
+      "about": "Talisman Barrage applies all three statuses on every hit"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Heaven Sealing Script",
+      "about": "Sealed enemies also can't react"
+     },
+     "B": {
+      "name": "Bind the Body",
+      "about": "Sealed enemies are also Slowed (−1 AP)"
+     }
+    }
+   }
+  },
+  "water": {
+   "fork1": {
+    "A": {
+     "name": "Tide",
+     "about": "Waves that drown a whole group's turns",
+     "perk": "Area water skills +20%; they Slow every Wet enemy they hit"
+    },
+    "B": {
+     "name": "Spring",
+     "about": "The healer who keeps a party standing",
+     "perk": "Healing you do +30%; Spring Water also gives the target a shield of 10% of max HP"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Tsunami",
+      "about": "Great Flood hits a second time for 50%"
+     },
+     "B": {
+      "name": "Riptide",
+      "about": "Your Slow takes 2 AP instead of 1"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Fountain of Life",
+      "about": "Healing past full HP becomes a shield (up to 20% of max HP)"
+     },
+     "B": {
+      "name": "Purifying Spring",
+      "about": "Spring Water also removes the AP loss waiting from Paralyze, Stun, Knockdown and Slow"
+     }
+    }
+   }
+  },
+  "wind": {
+   "fork1": {
+    "A": {
+     "name": "Gale",
+     "about": "A blur that never stops attacking",
+     "perk": "Tailwind can also come from a wind skill that crits or kills (still at most +1 AP per round)"
+    },
+    "B": {
+     "name": "Tempest",
+     "about": "A storm that takes the enemies' time away",
+     "perk": "Area wind skills +20%; they have a 30% chance to Slow each enemy hit"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "Gale Force",
+      "about": "When Tailwind triggers, your next skill also deals +20%"
+     },
+     "B": {
+      "name": "Phantom Wind",
+      "about": "After you dodge, counter for 60% (once per round)"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Storm Wall",
+      "about": "Slow chance 30% → 50%"
+     },
+     "B": {
+      "name": "Howling Winds",
+      "about": "Slowed enemies also get −10% dodge"
+     }
+    }
+   }
+  },
+  "wood": {
+   "fork1": {
+    "A": {
+     "name": "Verdant",
+     "about": "A cultivator who can't be worn down",
+     "perk": "Healing you do and receive +30%"
+    },
+    "B": {
+     "name": "Thorn",
+     "about": "A bramble that punishes every blow",
+     "perk": "Attackers who hit you take 15% of your Spell attack; Entangled attackers take double"
+    }
+   },
+   "fork2": {
+    "A": {
+     "A": {
+      "name": "World Tree",
+      "about": "Your regeneration also heals your allies at the start of your turns"
+     },
+     "B": {
+      "name": "Rebirth Seed",
+      "about": "Once per fight, the first time you would fall, you survive at 20% HP"
+     }
+    },
+    "B": {
+     "A": {
+      "name": "Strangling Vines",
+      "about": "Entangled enemies lose 3% of max HP at the start of their turns"
+     },
+     "B": {
+      "name": "Iron Thorns",
+      "about": "Your thorns also send back 20% of the damage you take"
+     }
+    }
+   }
+  }
+ }
+}

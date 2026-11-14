@@ -38,7 +38,13 @@ public final class XianxiaDtos {
      */
     public record ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
                                 Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
-                                String choice, String shop, String item, Integer count, String slot, String mission) {
+                                String choice, String shop, String item, Integer count, String slot, String mission,
+                                List<String> skills) {
+        public ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
+                             Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
+                             String choice, String shop, String item, Integer count, String slot, String mission) {
+            this(worldId, type, root, until, cycles, days, focus, branch, points, to, move, choice, shop, item, count, slot, mission, null);
+        }
     }
 
     // ---- Responses ----
@@ -203,7 +209,30 @@ public final class XianxiaDtos {
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
-                                int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked) {
+                                int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
+                                Skillbook skillbook) {
+    }
+
+    /**
+     * Every art's skills, its forks, and the loadout (25-player-choices.md): {@code slots} skills go into a fight;
+     * {@code loadout} is what goes in now; {@code auto} when the game picks them (the highest-level ones that fit).
+     */
+    public record Skillbook(int slots, boolean auto, List<String> loadout, List<ArtSkills> arts) {
+    }
+
+    public record ArtSkills(String art, String name, int level, List<SkillView> skills, ForkView fork1, ForkView fork2) {
+    }
+
+    /** @param unlocked its art's level and fork reached; @param equipped in the loadout now */
+    public record SkillView(String id, String name, int level, String type, String cost, String about, String fork,
+                            boolean unlocked, boolean equipped) {
+    }
+
+    /** A fork: at {@code level}, choose A or B once a life. {@code open}: it can be chosen now. */
+    public record ForkView(int level, String chosen, boolean open, String why, List<ForkOption> options) {
+    }
+
+    public record ForkOption(String id, String name, String about) {
     }
 
     /**

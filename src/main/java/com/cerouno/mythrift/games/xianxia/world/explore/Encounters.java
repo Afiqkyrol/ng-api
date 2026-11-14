@@ -236,12 +236,38 @@ public final class Encounters {
         sheet.levels.forEach((id, level) -> {
             if (level > 0) levels.put(id, level);
         });
-        List<String> candidates = content.skills().stream()
-                .filter(s -> s.fork() == null && !s.branch().equals(Realms.QI) && !s.branch().equals(Realms.BODY)
-                        && levels.getOrDefault(s.branch(), 0) >= s.level())
-                .sorted(Comparator.comparingInt(SkillDef::level).reversed()).map(SkillDef::id).toList();
+        Map<String, String> forks = forksHeld(sheet, content);
+        List<String> available = availableSkills(sheet, content, forks);
+        // The loadout the player set (what of it is still theirs), else the highest-level skills that fit
+        List<String> candidates = sheet.loadout != null
+                ? sheet.loadout.stream().filter(available::contains).toList()
+                : available;
         Element element = sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst();
-        return withSkills(sheet.name, element, levels, sheet.focus, candidates, Integer.MAX_VALUE, content);
+        Build bare = withSkills(sheet.name, element, levels, sheet.focus, candidates, Integer.MAX_VALUE, content);
+        return new Build(bare.name(), bare.root(), bare.levels(), forks, bare.focus(), bare.skills());
+    }
+
+    /** The fork choices that still hold: an art that lost levels below its fork keeps the choice but not its effect. */
+    public static Map<String, String> forksHeld(CharacterSheet sheet, Content content) {
+        Map<String, String> out = new LinkedHashMap<>();
+        sheet.forks.forEach((key, choice) -> {
+            boolean second = key.endsWith(":2");
+            String art = second ? key.substring(0, key.length() - 2) : key;
+            BranchDef b = content.findBranch(art);
+            if (b == null) return;
+            int need = second ? BranchDef.FORK_2 : b.forkLevel();
+            if (sheet.level(art) >= need) out.put(key, choice);
+        });
+        return out;
+    }
+
+    /** Every skill the character can take into a fight now, highest level first: its art's level reached, its fork chosen. */
+    public static List<String> availableSkills(CharacterSheet sheet, Content content, Map<String, String> forks) {
+        return content.skills().stream()
+                .filter(s -> !s.branch().equals(Realms.QI) && !s.branch().equals(Realms.BODY)
+                        && sheet.level(s.branch()) >= s.level()
+                        && (s.fork() == null || s.fork().equals(forks.get(s.branch()))))
+                .sorted(Comparator.comparingInt(SkillDef::level).reversed()).map(SkillDef::id).toList();
     }
 
     /** Adds skills one at a time while the build stays valid and slots remain. */
