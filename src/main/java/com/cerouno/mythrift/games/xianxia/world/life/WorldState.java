@@ -25,6 +25,9 @@ public class WorldState {
     public com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms.Run realm;
     /** The frontier's uncharted exits (null until first needed), and the regions and roads found through them. */
     public List<com.cerouno.mythrift.games.xianxia.world.explore.Frontier.Slot> frontier;
+    /** Hidden sites and settlements found while exploring (21-ai-discovery.md). */
+    public List<com.cerouno.mythrift.games.xianxia.world.explore.Sites.Site> sites = new ArrayList<>();
+    public int nextSite = 1;
     public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region> discovered = new ArrayList<>();
     public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Road> discoveredRoads = new ArrayList<>();
     /** Named NPCs (15-npcs.md). */

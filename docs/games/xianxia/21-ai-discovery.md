@@ -209,4 +209,13 @@ CREATE TABLE dt_xx_place (
 - **First travel** rolls a dead end (1 in 6: half the road's days, and the exit closes) or **generates the region**: tier by the drift rule within the exit's range, one of 7 terrains, 3–4 bestiary templates of the tier plus an elite, 2–3 materials of the tier, the enemy levels of the hand-made regions of that tier, the parent's encounter weights (no meetings yet), and 1–3 new exits further out (none once the continent has 30 regions). Roads run 3–6 days.
 - **The card:** one AI call (role `xianxia.discovery`) writes the name and one line; the engine checks the length, words, no digits and that the name is new in the world. If the call fails or the card breaks a rule, a generated name ("The Withered Mire") and a terrain line stand. The usage is tracked like the narrator's.
 - **Saved as canon** in the world's state (`discovered`, `discoveredRoads`, `frontier`); the map endpoint takes `worldId` and shows the world's own map with its fog.
-- **Not yet:** hidden sites, settlements and generated sects; events of their own in generated regions (their encounters are fights, gathering and stories for now); continents and sea voyages; "remembered" places across lives.
+- **Not yet:** generated sects; events of their own in generated regions (their encounters are fights, gathering and stories for now); continents and sea voyages; "remembered" places across lives.
+
+## As built (14 November 2026): hidden sites and settlements
+
+- A **discovery** result while exploring has a 35% chance of being a new place (at most 3 per region), else an event as before. The kind: ruin 20%, cave 18%, cave dwelling 14%, shrine 14%, spirit vein 10%, village 10%, hidden market 7%, rogue camp 7%. One AI call names it and writes its line (the same rules as regions); a generated name stands in.
+- **Ruins, caves and cave dwellings:** "Search it" starts an elite fight with a guardian of the region; winning opens the treasure once: 3 materials of the tier (Mid or High), 3 × D(tier) spirit stones, and half the time a piece of gear with a rolled bonus.
+- **Shrines:** pray once a life: a Dao Heart check (24%… target 20%) for Dao Heart +2.
+- **Spirit veins:** meditation in that region goes ×1.3 outside a sect, for every life after.
+- **Settlements** keep a shop of their tier beside the region's: a village pills and materials, a hidden market fight items, breakthrough items, flags and accessories (Mid+), a rogue camp gear and accessories.
+- Not yet: their NPCs (2–3 from the NPC generator) and settlement events.

@@ -41,7 +41,10 @@ public final class ShopCatalog {
     private final Map<String, Shop> shops = new LinkedHashMap<>();
     private final Map<String, List<Offer>> stock = new LinkedHashMap<>();
 
+    private final ItemCatalog items;
+
     private ShopCatalog(File file, ItemCatalog items) {
+        this.items = items;
         for (Shop shop : file.shops()) {
             shops.put(shop.id(), shop);
             Set<String> seen = new LinkedHashSet<>();
@@ -67,6 +70,14 @@ public final class ShopCatalog {
             }
             stock.put(shop.id(), List.copyOf(offers));
         }
+    }
+
+    /** These shops with a world's own added (the shops of settlements it discovered). */
+    public ShopCatalog with(List<Shop> extra) {
+        if (extra == null || extra.isEmpty()) return this;
+        List<Shop> all = new ArrayList<>(shops.values());
+        all.addAll(extra);
+        return new ShopCatalog(new File(all), items);
     }
 
     public static ShopCatalog load(ItemCatalog items) {

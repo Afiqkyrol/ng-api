@@ -56,6 +56,8 @@ public class OpenFight {
     public boolean ascension;
     /** A fight inside a secret realm: losing throws you out with half of what you found. */
     public boolean inRealm;
+    /** A site's guardian: winning opens its treasure. */
+    public String siteId;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;

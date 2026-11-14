@@ -50,6 +50,7 @@ import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
 import com.cerouno.mythrift.games.xianxia.world.explore.Frontier;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
+import com.cerouno.mythrift.games.xianxia.world.explore.Sites;
 import com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
@@ -109,7 +110,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final EventCatalog eventCatalog = EventCatalog.load(bestiary);
     private final Names names = Names.load();
     private final Items items = new Items(ItemCatalog.load(), content);
-    private final ShopCatalog shops = ShopCatalog.load(items.catalog());
+    private final ShopCatalog baseShops = ShopCatalog.load(items.catalog());
+    /** The shops of the world being served: the hand-made ones and its settlements', set with its map. */
+    private final ThreadLocal<ShopCatalog> worldShops = new ThreadLocal<>();
+
+    private ShopCatalog shops() {
+        ShopCatalog s = worldShops.get();
+        return s == null ? baseShops : s;
+    }
     private final Sects sects = Sects.load(items);
     private final SecretRealms secretRealms = SecretRealms.load(items.catalog(), bestiary);
     private final com.cerouno.mythrift.games.xianxia.world.item.Crafting crafting =
@@ -327,6 +335,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     double cycles = request.cycles() == null ? 0 : request.cycles();
                     if (until == Cultivation.Until.CYCLES && (cycles <= 0 || cycles > 10_000)) throw bad("Meditate for 1 to 10,000 cycles.");
                     double place = sects.atSect(sheet) ? sects.sect(sheet.sect).cave() : day < sheet.gatherUntil ? 1.2 : 1;
+                    if (!sects.atSect(sheet) && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
+                        place = Math.max(place, Sites.SPIRIT_VEIN);
+                    }
                     Cultivation.Meditation m = Cultivation.meditate(sheet, root, until, cycles, day, place);
                     day += m.days();
                     Cultivation.heal(sheet, day);
@@ -348,6 +359,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     }
                 }
                 case "ENTER_REALM" -> day = enterRealm(world, life, state, sheet, day, scenes);
+                case "VISIT_SITE" -> day = visitSite(world, life, state, sheet, day, request.choice(), scenes);
                 case "REALM_NODE" -> day = realmNode(world, life, state, sheet, day, request.choice(), scenes);
                 case "ASCEND" -> {
                     String why = Cultivation.whyNotAscend(sheet, day);
@@ -516,6 +528,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 return day;
             }
             Encounters.Result result = Encounters.roll(region, rng);
+            if (result == Encounters.Result.DISCOVERY && rng.chance(Sites.NEW_PLACE_CHANCE)
+                    && state.sites.stream().filter(x -> x.region.equals(region.id())).count() < Sites.PER_REGION) {
+                stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                findSite(world, life, state, region, day, rng, scenes);
+                return day;
+            }
             if (result == Encounters.Result.DISCOVERY || result == Encounters.Result.MEETING || result == Encounters.Result.STORY) {
                 List<EventDef> fit = Events.eligible(eventCatalog, sheet, state, region.id(), region.tier(), day);
                 if (!fit.isEmpty()) {
@@ -710,6 +728,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (String line : sects.onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
+        if (fight.siteId != null && won) day = siteTreasure(world, life, state, sheet, day, fight.siteId, scenes);
         if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
         if (fight.travelTo != null && state.fight == null) {
             day += fight.travelDaysLeft;
@@ -862,6 +881,109 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return def.id() + "@" + grade + (bonus == null ? "" : "~" + bonus);
     }
 
+    // ---- Hidden sites and settlements (21-ai-discovery.md, What can be discovered) ----
+
+    private List<ShopCatalog.Shop> settlementShops(WorldState state) {
+        List<ShopCatalog.Shop> out = new ArrayList<>();
+        for (Sites.Site site : state.sites) {
+            ShopCatalog.Shop shop = Sites.shop(site);
+            if (shop != null) out.add(shop);
+        }
+        return out;
+    }
+
+    /** A new place in the region: rolled by the engine, named by the AI when it can be. */
+    private void findSite(DtXxWorld world, DtXxLife life, WorldState state, RegionCatalog.Region region, int day, Rng rng,
+                          List<DtXxScene> scenes) {
+        Sites.Site site = Sites.create("s" + state.nextSite++, region.id(), region.tier(), Sites.rollKind(rng), day, rng);
+        java.util.Set<String> used = usedNames();
+        String[] card = writeCard(world, Sites.prompt(site, region.name(), used), used);
+        if (card != null) {
+            site.name = card[0];
+            site.line = card[1];
+        }
+        state.sites.add(site);
+        worldShops.set(baseShops.with(settlementShops(state)));
+        String what = switch (site.kind) {
+            case VILLAGE, HIDDEN_MARKET, ROGUE_CAMP -> " Its people trade with you now: its stalls are with the region's shops.";
+            case SPIRIT_VEIN -> " From now on, meditation in " + region.name() + " goes ×" + Sites.SPIRIT_VEIN + " (outside a sect).";
+            case SHRINE -> " You can pray there, once a life.";
+            default -> " Whatever guards it is still there. Its treasure waits for someone who can take it.";
+        };
+        scenes.add(scene(life, day, "DISCOVERY", Map.of("site", site.id, "kind", site.kind.name(), "named", card != null),
+                "Off the path, a " + site.kind.label() + " no map shows: " + site.name + ". " + site.line + what));
+    }
+
+    private String siteAction(Sites.Site site, CharacterSheet sheet) {
+        return switch (site.kind) {
+            case RUIN, CAVE, CAVE_DWELLING -> site.looted ? null : "Search it";
+            case SHRINE -> sheet.flags.contains("shrine:" + site.id) ? null : "Pray";
+            default -> null;
+        };
+    }
+
+    private int visitSite(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id,
+                          List<DtXxScene> scenes) {
+        Sites.Site site = state.sites.stream().filter(x -> x.id.equals(id)).findFirst().orElseThrow(() -> bad("No such place."));
+        if (!site.region.equals(sheet.region)) throw bad(site.name + " isn't here.");
+        Rng rng = rng(world, state);
+        switch (site.kind) {
+            case RUIN, CAVE, CAVE_DWELLING -> {
+                if (site.looted) throw bad("There's nothing left in " + site.name + ".");
+                RegionCatalog.Region region = regions().region(site.region);
+                if (region.fights().isEmpty()) return siteTreasure(world, life, state, sheet, day + 1, site.id, scenes);
+                Bestiary.Template t = bestiary.template(rng.pick(region.fights()).template());
+                OpenFight fight = Encounters.openGroup(sheet, region.id(), t, 1, "Guardian of " + site.name, true,
+                        region.levelRange(), content, rng, fightSeed(world, state), day + 1);
+                fight.siteId = site.id;
+                scenes.add(scene(life, day + 1, "SITE", Map.of("site", site.id), "You go into " + site.name + ". Something there wakes."));
+                return startFight(world, life, state, sheet, day + 1, fight, scenes);
+            }
+            case SHRINE -> {
+                if (!sheet.flags.add("shrine:" + site.id)) throw bad("You've prayed at " + site.name + " in this life already.");
+                int chance = Events.chance(Cultivation.stats(sheet, content, day), new EventDef.Check(Stat.DAO_HEART, 0.2));
+                boolean passed = rng.nextInt(100) < chance;
+                if (passed) sheet.bonusStats.merge(Stat.DAO_HEART, 2, Integer::sum);
+                scenes.add(scene(life, day + 1, "SITE", Map.of("site", site.id, "passed", passed), passed
+                        ? "You kneel at " + site.name + " until the incense burns out, and something answers (Dao Heart check, " + chance + "%: success). Dao Heart +2."
+                        : "You kneel at " + site.name + " until the incense burns out. Nothing answers (Dao Heart check, " + chance + "%: failure)."));
+                return day + 1;
+            }
+            default -> throw bad("There's nothing to do at " + site.name + " but trade or meditate nearby.");
+        }
+    }
+
+    /** A site's treasure: materials of its tier, spirit stones, and maybe a piece of gear. */
+    private int siteTreasure(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id,
+                             List<DtXxScene> scenes) {
+        Sites.Site site = state.sites.stream().filter(x -> x.id.equals(id)).findFirst().orElse(null);
+        if (site == null || site.looted) return day;
+        site.looted = true;
+        Rng rng = rng(world, state);
+        Map<String, Integer> found = new LinkedHashMap<>();
+        List<ItemCatalog.ItemDef> mats = items.catalog().items().stream()
+                .filter(d -> d.kind() == ItemCatalog.Kind.MATERIAL && d.tierOrOne() == site.tier).toList();
+        for (int i = 0; i < 3 && !mats.isEmpty(); i++) {
+            found.merge(rng.pick(mats).id() + "@" + (rng.nextInt(100) < 60 ? "MID" : "HIGH"), 1, Integer::sum);
+        }
+        if (rng.chance(0.5)) {
+            List<ItemCatalog.ItemDef> gear = items.catalog().items().stream().filter(d -> d.tierOrOne() == site.tier
+                    && (d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.FOCUS || d.kind() == ItemCatalog.Kind.ARMOUR
+                    || d.kind() == ItemCatalog.Kind.ACCESSORY)).toList();
+            if (!gear.isEmpty()) {
+                ItemCatalog.ItemDef def = rng.pick(gear);
+                String bonus = items.rollBonus(def, rng);
+                found.merge(def.id() + "@" + (rng.nextInt(100) < 70 ? "MID" : "HIGH") + (bonus == null ? "" : "~" + bonus), 1, Integer::sum);
+            }
+        }
+        long stones = Math.max(1, Math.round(Items.tierD(site.tier) * 3));
+        found.forEach(sheet::addItem);
+        sheet.stones += stones;
+        scenes.add(scene(life, day, "SITE", Map.of("site", site.id, "found", found, "stones", stones),
+                "Deep in " + site.name + ", what it kept: " + PlainText.items(found) + ", and " + stones + " spirit stones."));
+        return day;
+    }
+
     // ---- The frontier (21-ai-discovery.md) ----
 
     /** The world's uncharted exits, made from the anchors the first time they're needed. */
@@ -920,12 +1042,26 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** The AI's card for a new region: its name and line, or null when it fails the rules (the generated ones stand). */
     private String[] writeCard(DtXxWorld world, Frontier.Generated g, RegionCatalog.Region parent) {
+        java.util.Set<String> used = usedNames();
+        List<String> enemies = g.region().fights().stream().map(f -> bestiary.template(f.template()).name()).distinct().toList();
+        return writeCard(world, Frontier.prompt(g, parent.name(), used, enemies), used);
+    }
+
+    /** Every place name the world already has: regions, sites, sects. */
+    private java.util.Set<String> usedNames() {
         java.util.Set<String> used = new java.util.LinkedHashSet<>();
         regions().regions().forEach(r -> used.add(r.name()));
-        List<String> enemies = g.region().fights().stream().map(f -> bestiary.template(f.template()).name()).distinct().toList();
+        WorldState st = currentState.get();
+        if (st != null) st.sites.forEach(x -> used.add(x.name));
+        sects.all().forEach(x -> used.add(x.name()));
+        return used;
+    }
+
+    /** One discovery call: a name and a line, checked against the rules, or null. */
+    private String[] writeCard(DtXxWorld world, String prompt, java.util.Set<String> used) {
         usageTracker.start();
         try {
-            String text = ai.write(Frontier.ROLE, Frontier.SYSTEM, Frontier.prompt(g, parent.name(), used, enemies));
+            String text = ai.write(Frontier.ROLE, Frontier.SYSTEM, prompt);
             if (text == null || text.isBlank()) return null;
             int a = text.indexOf('{');
             int b = text.lastIndexOf('}');
@@ -1242,14 +1378,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private ShopCatalog.Shop shopHere(CharacterSheet sheet, String shopId) {
         if (shopId == null) throw bad("Which shop?");
-        ShopCatalog.Shop shop = shops.inRegion(sheet.region).stream().filter(s -> s.id().equals(shopId)).findFirst()
+        ShopCatalog.Shop shop = shops().inRegion(sheet.region).stream().filter(s -> s.id().equals(shopId)).findFirst()
                 .orElseThrow(() -> bad("That shop isn't here."));
         return shop;
     }
 
     private DtXxScene buy(DtXxLife life, CharacterSheet sheet, int day, ActionRequest request) {
         ShopCatalog.Shop shop = shopHere(sheet, request.shop());
-        ShopCatalog.Offer offer = shops.stock(shop.id()).stream().filter(o -> o.key().equals(request.item())).findFirst()
+        ShopCatalog.Offer offer = shops().stock(shop.id()).stream().filter(o -> o.key().equals(request.item())).findFirst()
                 .orElseThrow(() -> bad(shop.name() + " doesn't sell that."));
         int count = request.count() == null ? 1 : request.count();
         if (count < 1 || count > 99) throw bad("Buy 1 to 99.");
@@ -1276,7 +1412,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private DtXxScene sell(DtXxLife life, CharacterSheet sheet, int day, ActionRequest request) {
-        if (shops.inRegion(sheet.region).isEmpty()) throw bad("There's nobody to sell to here.");
+        if (shops().inRegion(sheet.region).isEmpty()) throw bad("There's nobody to sell to here.");
         if (request.item() == null) throw bad("Sell what?");
         int count = request.count() == null ? 1 : request.count();
         if (count < 1 || count > sheet.itemCount(request.item())) throw bad("You don't have that many.");
@@ -1346,8 +1482,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** The region's shops. Shops sell only a manual's first volume, so one the character already has isn't offered. */
     private List<ShopView> shopViews(String region, CharacterSheet sheet) {
         List<ShopView> out = new ArrayList<>();
-        for (ShopCatalog.Shop shop : shops.inRegion(region)) {
-            List<OfferView> offers = shops.stock(shop.id()).stream()
+        for (ShopCatalog.Shop shop : shops().inRegion(region)) {
+            List<OfferView> offers = shops().stock(shop.id()).stream()
                     .filter(o -> o.item().kind() != ItemCatalog.Kind.MANUAL || sheet.manuals.getOrDefault(o.item().branch(), 0) < shop.volumeCap())
                     .map(o -> {
                         int volume = o.item().kind() == ItemCatalog.Kind.MANUAL ? sheet.manuals.getOrDefault(o.item().branch(), 0) + 1 : 1;
@@ -1373,8 +1509,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             roads.add(new RoadView(slot.id, "Uncharted lands", slot.lo, slot.days, null, null,
                     "unknown, tier " + slot.lo + (slot.hi > slot.lo ? "–" + slot.hi : ""), true));
         }
+        WorldState here = currentState.get();
+        List<SiteView> sites = here == null ? List.of() : here.sites.stream().filter(x -> x.region.equals(region.id()))
+                .map(x -> new SiteView(x.id, x.kind.name(), x.name, x.line, x.looted, siteAction(x, sheet))).toList();
         return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
-                region.levelRange() == null ? null : region.levelRange().label());
+                region.levelRange() == null ? null : region.levelRange().label(), sites);
     }
 
     /** The fight as the player sees it while it waits for their move. */
@@ -1734,8 +1873,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
      */
     private List<String> manualSources(CharacterSheet sheet) {
         List<String> out = new ArrayList<>();
-        for (ShopCatalog.Shop shop : shops.all()) {
-            List<String> names = shops.stock(shop.id()).stream()
+        for (ShopCatalog.Shop shop : shops().all()) {
+            List<String> names = shops().stock(shop.id()).stream()
                     .filter(o -> o.item().kind() == ItemCatalog.Kind.MANUAL)
                     .filter(o -> sheet.manuals.getOrDefault(o.item().branch(), 0) < 1)
                     .filter(o -> shop.volumeCap() >= 1)
@@ -1797,6 +1936,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private WorldState state(DtXxWorld world) {
         WorldState state = json.readValue(world.getStateJson(), WorldState.class);
         worldRegions.set(baseRegions.with(state.discovered, state.discoveredRoads));
+        worldShops.set(baseShops.with(settlementShops(state)));
         currentState.set(state);
         return state;
     }
