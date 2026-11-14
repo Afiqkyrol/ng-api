@@ -166,9 +166,17 @@ Hybrid skills use the **Hybrid** attack value (the average of both branches' val
 | 15 | A | Crimson Edge | 2 | 8% HP | – | 140%, +1 Intent, +1 Bleed |
 | 30 | A | Blood Moon Slash | 4 | 20% HP | 4 | Spends all Intent: 120% + 60% per Intent to all enemies, heals 50% of the total dealt |
 
+## The other 21 branches (built 2026-11-14)
+
+Every branch now has its 12 skills in `skills.json` (Lv 2, 4, 6, 8, 12, 22, 32, two at 42, 52, two at 60), taken from its `branches/*.md` page, and a reward ladder in `rewards.json`: +10% damage perks at Lv 10, 30 and 50, two flavour passives per branch (e.g. Metal: crit and crit damage; Shield: block and physical defense), fork bonuses at Lv 20 (+15% to area or to single-target skills), Max HP at 38 and 58, and +20% power upgrades of the branch's own skills at 14, 16, 24, 26, 34, 36, 44, 46 and 54.
+
+**Stand-ins.** Mechanics the engine doesn't have yet use the nearest one it has, until they are written: Chill → Slow; Frozen → Stun; Corrosion → Armour Break; Blind → Weaken; Poison → Bleed; Fear, Charm, Sleep and Confusion → Stun (Charm also Weaken); stealth → Untargetable; songs and guarding arrays → timed modifiers on all allies; killing arrays → zones; talisman uses → a cooldown (2 uses) or once per fight (1 use); illusory copies and clones → hit guards; crit chance on a skill → more power. Shadow and Hidden Weapons now take a point of Physique in their stat split (they had none and fell in a couple of hits).
+
+**Balance (battle simulation, power index at realm 3, 1.00 = typical):** Ghost 4.6, Iron Body 2.3, Beast Taming 1.8, Lightning 1.8, Blood Sword 1.8, Wood 1.7, Fire 1.6, Water 1.6, Ice 1.5, Fist 1.4, Sword 1.4, Bloodline 1.3, Light 1.3, Metal 1.2, Sound 1.2, Earth 1.2, Blood 1.2, Illusion 0.9, Talisman 0.8, Spear 0.8, Staff 0.7, Saber 0.7, Dark 0.7, Shield 0.7, Wind 0.6, Artifact 0.6, Formation 0.5, Alchemy 0.4, Shadow 0.4, Archery 0.3, Hidden Weapons 0.3. The weakest (the agile Body branches and the crafting branches) are already +30–60% on their damage; they need their own mechanics (stealth, crits, poison) more than bigger numbers. A balance pass after the game is complete.
+
 ## Not written yet
 
-Written after the first set is balanced in the simulation. Each branch follows the same pattern: 9–10 skills (4–5 attack, 1–2 defense, 1 mobility, 1 utility, deliberate gaps allowed) plus two Lv 60 capstones.
+The hybrids below. (The branch list that was here is done; see above.) Written after the first set is balanced in the simulation. Each branch follows the same pattern: 9–10 skills (4–5 attack, 1–2 defense, 1 mobility, 1 utility, deliberate gaps allowed) plus two Lv 60 capstones.
 
 ### Branches (23)
 

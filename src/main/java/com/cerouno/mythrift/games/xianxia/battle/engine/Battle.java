@@ -266,7 +266,7 @@ public final class Battle {
                     hit(f, e, new HitSpec(zone.label, zone.def.power(), f.attack(AttackType.SPELL), AttackType.SPELL,
                             zone.element, false, true, false, false, false, 0, f.qiDamage, 0, true, "zone", 0, null));
                 }
-                if (e.active()) applyStatus(f, e, zone.def.status(), zone.def.stacks(), 0, 1, 0, statusSource(f, zone.def.status()));
+                if (e.active() && zone.def.status() != null) applyStatus(f, e, zone.def.status(), zone.def.stacks(), 0, 1, 0, statusSource(f, zone.def.status()));
             }
             if (--zone.rounds <= 0) zones.remove(zone);
         }
@@ -758,7 +758,7 @@ public final class Battle {
             }
             case Effect.Zone z -> {
                 zones.add(new ZoneState(f, z, elementOf(f, c.skill), c.skill.name()));
-                log("    a zone of " + z.status().name().toLowerCase(Locale.ROOT) + " covers the enemies for " + z.rounds() + " rounds");
+                log("    a zone of " + (z.status() == null ? "force" : z.status().name().toLowerCase(Locale.ROOT)) + " covers the enemies for " + z.rounds() + " rounds");
             }
             case Effect.HitGuard g -> {
                 int charges = g.chargesFromIntent() ? f.intent : g.charges();
