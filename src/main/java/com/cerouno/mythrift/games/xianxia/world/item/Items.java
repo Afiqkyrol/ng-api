@@ -86,7 +86,9 @@ public final class Items {
             case FIGHT_ITEM, MATERIAL -> (def.price() == null ? 1 : def.price()) * d * g;
             case WEAPON, FOCUS, ARMOUR -> 30 * d * g;
             case MANUAL -> 50 * tierD(Math.max(1, volume));
-            case KEY -> 0;
+            case TOOL -> (def.price() == null ? 10 : def.price()) * d * g;
+            // A key item sells only when it has a price (a recipe scroll); otherwise it is not for sale
+            case KEY -> def.price() == null ? 0 : def.price() * d;
         };
         return Math.max(def.kind() == Kind.KEY ? 0 : 1, Math.round(price));
     }
@@ -134,6 +136,7 @@ public final class Items {
             case BREAKTHROUGH -> throw new IllegalStateException("It's used by a breakthrough, not on its own.");
             case FIGHT_ITEM -> throw new IllegalStateException("It's for fights: use it from the Items row during one.");
             case WEAPON, FOCUS, ARMOUR -> throw new IllegalStateException("Equip it instead.");
+            case TOOL -> throw new IllegalStateException("It is used when you craft, from the Craft tab.");
             default -> throw new IllegalStateException("It can't be used.");
         };
     }
@@ -260,6 +263,7 @@ public final class Items {
                 yield "+" + b.physDef() + " physical, +" + b.spellDef() + " spell defense · tier " + def.tierOrOne();
             }
             case MATERIAL -> "A tier " + def.tierOrOne() + " material";
+            case TOOL -> "A tool for " + PlainText.label(def.branch()) + ": +" + new int[]{0, 5, 10, 20}[g] + " to the quality of what you craft";
             case MANUAL -> "Volume 1: learn " + PlainText.label(def.branch()) + " and raise it to Lv 10. Later volumes come from sects and events";
             case KEY -> "";
         };

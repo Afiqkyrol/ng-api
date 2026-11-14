@@ -11,17 +11,21 @@
         { "kinds": ["CULT_PILL", "HEAL_PILL", "CLEANSE_PILL"], "tiers": [1], "grades": ["LOW", "MID", "HIGH"] },
         { "items": ["antidote_pill"], "grades": ["LOW", "MID"] },
         { "kinds": ["MATERIAL"], "tiers": [1], "grades": ["LOW", "MID"] },
-        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water"], "grades": ["LOW"] }
+        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water"], "grades": ["LOW"] },
+        { "items": ["alchemy_furnace", "artifact_forge", "talisman_brush"], "grades": ["LOW", "MID"] }
       ] },
     { "id": "myriad_treasure_riverbend", "name": "Myriad Treasure Guild", "region": "riverbend_town",
-      "sells": [ { "items": ["foundation_pill", "bone_forging_elixir"], "grades": ["MID", "HIGH"] } ] },
+      "sells": [ { "items": ["foundation_pill", "bone_forging_elixir"], "grades": ["MID", "HIGH"] },
+        { "items": ["recipe_foundation_pill", "recipe_bone_forging_elixir"], "grades": ["LOW"] } ] },
     { "id": "stillwater_temple", "name": "Stillwater Temple", "region": "misty_pine_hills",
       "sells": [ { "items": ["blood_recovery_pill", "cleansing_pill"], "grades": ["MID"] } ] },
     { "id": "cloudrest_market", "name": "Cloudrest City markets", "region": "cloudrest_city",
       "sells": [
         { "kinds": ["WEAPON", "FOCUS", "ARMOUR", "CULT_PILL", "HEAL_PILL", "CLEANSE_PILL", "MATERIAL"], "tiers": [1, 2], "grades": ["LOW", "MID", "HIGH", "PEAK"] },
         { "kinds": ["BREAKTHROUGH"], "tiers": [1, 2], "grades": ["LOW", "MID", "HIGH", "PEAK"] },
-        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water", "manual_wood", "manual_lightning", "manual_iron_body", "manual_ghost", "manual_blood"], "grades": ["LOW"] }
+        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water", "manual_wood", "manual_lightning", "manual_iron_body", "manual_ghost", "manual_blood", "manual_talisman", "manual_artifact"], "grades": ["LOW"] },
+        { "items": ["alchemy_furnace", "artifact_forge", "talisman_brush"], "grades": ["LOW", "MID", "HIGH", "PEAK"] },
+        { "items": ["recipe_escape_talisman"], "grades": ["LOW"] }
       ] }
   ]
 }

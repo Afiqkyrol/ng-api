@@ -171,7 +171,20 @@ public final class XianxiaDtos {
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
-                                int unplaced) {
+                                int unplaced, List<CraftView> crafts) {
+    }
+
+    /**
+     * A recipe the character can work on (10-crafting.md).
+     *
+     * @param chances percent chances of FAIL, LOW, MID, HIGH and PEAK with what they carry now
+     * @param whyNot  why it can't be crafted now, or null
+     */
+    public record CraftView(String id, String name, String art, int tier, int batch, int days, long stones,
+                            List<MaterialNeed> materials, Map<String, Integer> chances, String whyNot) {
+    }
+
+    public record MaterialNeed(String id, String name, int need, int have) {
     }
 
     /**

@@ -1,0 +1,240 @@
+package com.cerouno.mythrift.games.xianxia.world.item;
+
+import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
+import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.ItemDef;
+import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Kind;
+import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
+import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
+import com.cerouno.mythrift.games.xianxia.world.life.Injury;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import tools.jackson.core.type.TypeReference;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Crafting (docs/games/xianxia/10-crafting.md): an art (Alchemy, Talisman, Artifact Refining), its tool, a recipe of its
+ * tier, materials of any grade and spirit stones for fuel. Each attempt rolls 1–100 plus a crafting score for the grade
+ * of what comes out, or a failure that loses the materials.
+ */
+public final class Crafting {
+
+    /** The arts that craft, and what their tool is called. */
+    public static final Map<String, String> TOOLS = Map.of("alchemy", "alchemy_furnace", "artifact", "artifact_forge",
+            "talisman", "talisman_brush");
+
+    /**
+     * A recipe: {@code item} made by {@code art} at {@code tier}, from base materials (any grade) and their counts.
+     *
+     * @param rare needs its scroll ({@code recipe_<item>}) carried
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Recipe(String id, String art, String item, int tier, Map<String, Integer> materials, boolean rare) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record File(List<Recipe> recipes) {
+    }
+
+    /** A recipe as the character stands: what it needs, what they have, their chances, and why it can't be made. */
+    public record Option(Recipe recipe, String name, int batch, int days, long stones, Map<String, Integer> have,
+                         Map<String, Integer> chances, String whyNot) {
+    }
+
+    /** What an attempt made: the item key and count (none on a failure), and what it cost. */
+    public record Result(String recipe, String made, int count, int roll, int score, int days, long stones,
+                         Map<String, Integer> used, Injury injury) {
+    }
+
+    private final Map<String, Recipe> recipes = new LinkedHashMap<>();
+    private final Items items;
+
+    private Crafting(File file, Items items) {
+        this.items = items;
+        for (Recipe r : file.recipes()) {
+            items.catalog().item(r.item());
+            r.materials().keySet().forEach(m -> items.catalog().item(m));
+            if (!TOOLS.containsKey(r.art())) throw new IllegalStateException("Recipe " + r.id() + ": unknown crafting art " + r.art());
+            recipes.put(r.id(), r);
+        }
+    }
+
+    public static Crafting load(Items items) {
+        return new Crafting(Content.read(Content.mapper(), "recipes.json", new TypeReference<File>() {
+        }), items);
+    }
+
+    public List<Recipe> recipes() {
+        return List.copyOf(recipes.values());
+    }
+
+    public Recipe recipe(String id) {
+        Recipe r = recipes.get(id);
+        if (r == null) throw new IllegalArgumentException("Unknown recipe " + id);
+        return r;
+    }
+
+    // ---- The numbers (10-crafting.md, The quality roll)
+
+    private static final int[] TOOL_BONUS = {0, 5, 10, 20};
+    private static final int[] MATERIAL_BONUS = {0, 5, 10, 15};
+
+    /** The highest tier an art level can make: Lv 1–10 tier 1, 11–20 tier 2, … */
+    public static int maxTier(int level) {
+        return level <= 0 ? 0 : (level - 1) / 10 + 1;
+    }
+
+    /** How many come out of one attempt: pills 3, talismans 5; breakthrough pills, the escape talisman and gear 1. */
+    int batch(ItemDef def) {
+        if (def.kind() == Kind.BREAKTHROUGH || def.id().equals("escape_talisman")) return 1;
+        return switch (def.kind()) {
+            case CULT_PILL, HEAL_PILL, CLEANSE_PILL -> 3;
+            case FIGHT_ITEM -> def.id().endsWith("_talisman") ? 5 : 3;
+            default -> 1;
+        };
+    }
+
+    /** Days an attempt takes: pills and talismans 1, gear 2 + tier. */
+    int days(ItemDef def) {
+        return switch (def.kind()) {
+            case WEAPON, FOCUS, ARMOUR -> 2 + def.tierOrOne();
+            default -> 1;
+        };
+    }
+
+    /** Spirit stones burnt as fuel: half a day's income at the recipe's tier, at least 1. */
+    static long fuel(int tier) {
+        return Math.max(1, Math.round(Items.tierD(tier) * 0.5));
+    }
+
+    /** The carried tool for an art: the best grade, or null. */
+    String tool(CharacterSheet sheet, String art) {
+        String id = TOOLS.get(art);
+        for (int g = 3; g >= 0; g--) {
+            String key = id + "@" + Grade.values()[g].name();
+            if (sheet.itemCount(key) > 0) return key;
+        }
+        return null;
+    }
+
+    /** For each material: the carried keys to use, best grade first, or null when there aren't enough. */
+    Map<String, Integer> pick(CharacterSheet sheet, Recipe r) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (var m : r.materials().entrySet()) {
+            int need = m.getValue();
+            for (int g = 3; g >= 0 && need > 0; g--) {
+                String key = m.getKey() + "@" + Grade.values()[g].name();
+                int take = Math.min(need, sheet.itemCount(key));
+                if (take > 0) {
+                    out.put(key, take);
+                    need -= take;
+                }
+            }
+            if (need > 0) return null;
+        }
+        return out;
+    }
+
+    /** The crafting score for a recipe with these materials and this tool (the roll adds 1–100). */
+    int score(CharacterSheet sheet, Recipe r, Map<String, Integer> materials, String tool, Content content, int day) {
+        int level = sheet.level(r.art());
+        int top = maxTier(level);
+        int withinTier = Math.max(0, Math.min(10, level - (r.tier() - 1) * 10));
+        int score = 5 * (r.tier() < top ? 10 : withinTier) + 20 * Math.max(0, top - r.tier());
+        Stats st = Cultivation.stats(sheet, content, day);
+        double total = Math.max(1, st.physique() + st.essence() + st.divineSense() + st.agility() + st.comprehension() + st.daoHeart());
+        score += (int) Math.round(100 * st.comprehension() / total);
+        if (tool != null) score += TOOL_BONUS[ItemCatalog.gradeOf(tool).ordinal()];
+        int lowest = materials.keySet().stream().mapToInt(k -> ItemCatalog.gradeOf(k).ordinal()).min().orElse(0);
+        return score + MATERIAL_BONUS[lowest];
+    }
+
+    /** The grade a total makes, or null for a failure. */
+    static Grade gradeFor(int total) {
+        if (total < 50) return null;
+        if (total < 90) return Grade.LOW;
+        if (total < 120) return Grade.MID;
+        if (total < 150) return Grade.HIGH;
+        return Grade.PEAK;
+    }
+
+    /** Percent chances of failure and of each grade, for a score (the roll is 1–100). */
+    static Map<String, Integer> chances(int score) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        out.put("FAIL", 0);
+        for (Grade g : Grade.values()) out.put(g.name(), 0);
+        for (int roll = 1; roll <= 100; roll++) {
+            Grade g = gradeFor(roll + score);
+            out.merge(g == null ? "FAIL" : g.name(), 1, Integer::sum);
+        }
+        return out;
+    }
+
+    /** Why the character can't craft a recipe now, or null. */
+    String whyNot(CharacterSheet sheet, Recipe r, Map<String, Integer> materials, String tool, long stones) {
+        String art = com.cerouno.mythrift.games.xianxia.world.narrate.PlainText.label(r.art());
+        int level = sheet.level(r.art());
+        if (level <= 0) return "Needs the " + art + " art";
+        if (maxTier(level) < r.tier()) return "Needs " + art + " Lv " + ((r.tier() - 1) * 10 + 1);
+        if (r.rare() && sheet.itemCount("recipe_" + r.item()) <= 0) return "Needs its recipe scroll";
+        if (tool == null) return "Needs a " + items.catalog().item(TOOLS.get(r.art())).name();
+        if (materials == null) return "Not enough materials";
+        if (sheet.stones < stones) return "Needs " + stones + " spirit stones of fuel";
+        return null;
+    }
+
+    /** Every recipe of the arts the character knows (a rare one only once its scroll is carried), with its state. */
+    public List<Option> options(CharacterSheet sheet, Content content, int day) {
+        List<Option> out = new ArrayList<>();
+        for (Recipe r : recipes.values()) {
+            if (sheet.level(r.art()) <= 0 && sheet.manuals.getOrDefault(r.art(), 0) <= 0) continue;
+            if (r.rare() && sheet.itemCount("recipe_" + r.item()) <= 0) continue;
+            ItemDef def = items.catalog().item(r.item());
+            Map<String, Integer> materials = pick(sheet, r);
+            String tool = tool(sheet, r.art());
+            long stones = fuel(r.tier());
+            Map<String, Integer> have = new LinkedHashMap<>();
+            r.materials().keySet().forEach(m -> {
+                int n = 0;
+                for (Grade g : Grade.values()) n += sheet.itemCount(m + "@" + g.name());
+                have.put(m, n);
+            });
+            Map<String, Integer> chances = sheet.level(r.art()) > 0
+                    ? chances(score(sheet, r, materials == null ? Map.of() : materials, tool, content, day)) : Map.of();
+            out.add(new Option(r, def.name(), batch(def), days(def), stones, have, chances,
+                    whyNot(sheet, r, materials, tool, stones)));
+        }
+        return out;
+    }
+
+    /** One attempt: spends the materials and fuel, rolls, and puts what was made in the pack. */
+    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day) {
+        Recipe r = recipe(recipeId);
+        ItemDef def = items.catalog().item(r.item());
+        Map<String, Integer> materials = pick(sheet, r);
+        String tool = tool(sheet, r.art());
+        long stones = fuel(r.tier());
+        String problem = whyNot(sheet, r, materials, tool, stones);
+        if (problem != null) throw new IllegalStateException(problem + ".");
+        int score = score(sheet, r, materials, tool, content, day);
+        materials.forEach((key, n) -> sheet.addItem(key, -n));
+        sheet.stones -= stones;
+        int roll = rng.nextInt(100) + 1;
+        Grade grade = gradeFor(roll + score);
+        int days = days(def);
+        if (grade == null) {
+            // A failure on 1–5 is a furnace explosion, a cracked forge, a backlash
+            Injury injury = roll <= 5 ? Cultivation.injure(sheet, Injury.LIGHT, day + days) : null;
+            return new Result(recipeId, null, 0, roll, score, days, stones, materials, injury);
+        }
+        String key = def.id() + "@" + grade.name();
+        int count = batch(def);
+        sheet.addItem(key, count);
+        return new Result(recipeId, key, count, roll, score, days, stones, materials, null);
+    }
+}

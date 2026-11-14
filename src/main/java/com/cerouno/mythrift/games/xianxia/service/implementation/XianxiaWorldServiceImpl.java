@@ -99,6 +99,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final Items items = new Items(ItemCatalog.load(), content);
     private final ShopCatalog shops = ShopCatalog.load(items.catalog());
     private final Sects sects = Sects.load(items);
+    private final com.cerouno.mythrift.games.xianxia.world.item.Crafting crafting =
+            com.cerouno.mythrift.games.xianxia.world.item.Crafting.load(items);
     /** Saved JSON may come from an older version, so unknown fields are ignored here. */
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
@@ -366,6 +368,30 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "FOCUS", add, "You place free stat points: " + add.entrySet().stream()
                             .map(e -> "+" + e.getValue() + " " + PlainText.label(e.getKey().name()))
                             .collect(java.util.stream.Collectors.joining(", ")) + "."));
+                }
+                case "CRAFT" -> {
+                    if (request.item() == null) throw bad("Craft what?");
+                    com.cerouno.mythrift.games.xianxia.world.item.Crafting.Result made;
+                    try {
+                        made = crafting.craft(sheet, request.item(), rng(world, state), content, day);
+                    } catch (IllegalStateException | IllegalArgumentException e) {
+                        throw bad(e.getMessage());
+                    }
+                    int death = Cultivation.deathDay(sheet);
+                    boolean dies = day + made.days() >= death;
+                    day = Math.min(day + made.days(), death);
+                    String where = switch (crafting.recipe(request.item()).art()) {
+                        case "alchemy" -> "at the furnace";
+                        case "talisman" -> "over the talisman paper";
+                        default -> "at the forge";
+                    };
+                    String text = "You spend " + PlainText.span(made.days()) + " " + where + ". "
+                            + (made.made() != null
+                            ? "Out comes " + PlainText.itemName(made.made()) + (made.count() > 1 ? " ×" + made.count() : "") + "."
+                            : "It fails" + (made.injury() != null ? " with a bang: a Light injury" : "") + ". The materials are gone.")
+                            + " (" + made.stones() + " stones of fuel; roll " + made.roll() + " + skill " + made.score() + ".)";
+                    scenes.add(scene(life, day, "CRAFT", made, text));
+                    if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
                 case "SPEND_BRANCH_POINTS" -> {
                     if (request.branch() == null) throw bad("Which branch?");
@@ -1142,7 +1168,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
-                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content));
+                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day));
+    }
+
+    /** The recipes of the crafting arts the character has, with what each needs and the chances now. */
+    private List<CraftView> craftViews(CharacterSheet sheet, int day) {
+        return crafting.options(sheet, content, day).stream().map(o -> new CraftView(o.recipe().id(), o.name(), o.recipe().art(),
+                o.recipe().tier(), o.batch(), o.days(), o.stones(),
+                o.recipe().materials().entrySet().stream().map(m -> new MaterialNeed(m.getKey(),
+                        items.catalog().item(m.getKey()).name(), m.getValue(), o.have().getOrDefault(m.getKey(), 0))).toList(),
+                o.chances(), o.whyNot())).toList();
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */

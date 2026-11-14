@@ -93,8 +93,18 @@ A bought or looted item doesn't count, so a crafter's combat power comes from wh
 - **Commissions:** NPCs and sects ask for items (a Foundation Pill for a sect's disciple, a sword for a rival). They pay in stones, contribution or favours, and raise your standing.
 - A rich crafter can buy what they can't make; a poor one sells to fund their own cultivation.
 
+## As built (milestone 9, 14 November 2026)
+
+- **Arts that craft:** Alchemy, Talisman and Artifact Refining. Formation waits for formation flags to have battle effects.
+- **Recipes** (`recipes.json`, 50): every tier 1–2 pill, fight item and piece of gear has a basic recipe. The breakthrough pills (Foundation Pill, Bone Forging Elixir, Golden Core Pill, Marrow Washing Bath) and the Escape Talisman are **rare**: they need their recipe scroll carried (`recipe_<item>`, a key item). Scrolls: the Myriad Treasure Guild in Riverbend (tier 1), the Jade Spring treasury (tier 2), Cloudrest's markets (the Escape Talisman).
+- **Tools** are items of their own kind (Alchemy Furnace, Artifact Forge, Talisman Brush). One must be carried, and the best grade carried counts.
+- **Materials** are named without a grade: an attempt uses the best grade you carry of each, and the lowest of those sets the material bonus.
+- **Fuel:** half a day's income at the recipe's tier in spirit stones, at least 1.
+- **Batches:** pills 3, talismans 5; breakthrough pills, the Escape Talisman and gear 1. **Days:** pills and talismans 1, gear 2 + tier.
+- **The roll and score** are as above; a failure on 1–5 is a Light injury.
+- **Not yet:** a self-made pill's −1 impurity, crafted gear's bonus choice (gear bonuses aren't in the game yet), "own creation" in combat (the crafting arts have no skills yet), commissions, and Formation.
+
 ## Open questions
 
-- The basic recipe list per branch and tier.
 - Rare recipes with unique items (named pills, legendary artifacts).
 - Whether two crafters can work together on one item.

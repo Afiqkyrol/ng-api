@@ -24,6 +24,7 @@
       "teaches": ["water", "alchemy", "formation"],
       "treasury": [
         { "manual": "water", "volumes": [1, 2, 3] }, { "manual": "alchemy", "volumes": [1, 2, 3] }, { "manual": "formation", "volumes": [1, 2, 3] },
+        { "item": "recipe_golden_core_pill" }, { "item": "recipe_marrow_washing_bath" }, { "item": "alchemy_furnace@HIGH" },
         { "item": "golden_core_pill@MID" }, { "item": "foundation_pill@MID" },
         { "item": "mist_jade_orb@HIGH" }, { "item": "spirit_silk_robe@HIGH" },
         { "item": "spirit_spring_bath@MID" }, { "item": "cleansing_pill@MID" }, { "item": "foundation_building_pill@MID" }
