@@ -268,6 +268,43 @@ class BattleEngineTest {
     }
 
     @Test
+    void abyssCorrosionStacksHigherAndLastsLonger() {
+        Build dark = build("Dark", Element.DARK, Map.of("qi_refining", 20, "dark", 20), Map.of("dark", "A"), Map.of(Stat.ESSENCE, 1),
+                List.of("shadow_bolt"));
+        Build plainDark = build("Dark", Element.DARK, Map.of("qi_refining", 20, "dark", 20), Map.of("dark", "B"), Map.of(Stat.ESSENCE, 1),
+                List.of("shadow_bolt"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter abyss = player(dark);
+        Fighter other = player(plainDark);
+        Fighter a = enemy(ironDummy());
+        Fighter b = enemy(ironDummy());
+        battle.add(abyss, new Script());
+        battle.add(other, new Script());
+        battle.add(a, new Script());
+        battle.add(b, new Script());
+        battle.applyCondition(abyss, a, "corrosion", 10, 0, 1);
+        battle.applyCondition(other, b, "corrosion", 10, 0, 1);
+        assertEquals(8, a.stacksNamed("corrosion"), "Abyss: max 8");
+        assertEquals(5, b.stacksNamed("corrosion"), "otherwise max 5");
+        assertEquals(2 * b.conditions.get("corrosion").rounds, a.conditions.get("corrosion").rounds, "Abyss: twice as long");
+    }
+
+    @Test
+    void sealMasterBindsTwiceAFight() {
+        Build talisman = build("Talisman", Element.METAL, Map.of("qi_refining", 20, "talisman", 20), Map.of("talisman", "B"),
+                Map.of(Stat.ESSENCE, 1), List.of("binding_talisman"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(talisman);
+        Fighter dummy = enemy(ironDummy());
+        battle.add(f, new Script().on(1, x -> Action.skill("binding_talisman", dummy), x -> Action.skill("binding_talisman", dummy)));
+        battle.add(dummy, new Script());
+        battle.run();
+        f.ap = 5;
+        assertTrue(f.usedThisFight.contains("binding_talisman#2"), "used a second time");
+        assertNotNull(battle.whyNot(f, Action.skill("binding_talisman", dummy)), "but not a third");
+    }
+
+    @Test
     void aSpearHitBreaksACharge() {
         Build spear = build("Spear", Element.EARTH, Map.of("body_refining", 10, "spear", 10), Map.of(), Map.of(Stat.AGILITY, 1),
                 List.of("thrust"));

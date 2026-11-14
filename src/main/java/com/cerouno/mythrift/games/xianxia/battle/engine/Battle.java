@@ -264,6 +264,10 @@ public final class Battle {
         tickDot(f, StatusType.BURN, 0.10, false);
         tickDot(f, StatusType.BLEED, 0.05, true);
         tickConditions(f);
+        if (f.active() && f.special("soul_rending") && f.mods.stream().anyMatch(m -> m.skill != null && m.skill.startsWith("song_"))) {
+            log("  " + f.name() + "'s melody cuts at every enemy");
+            for (Fighter e : List.copyOf(enemiesOf(f))) if (e.active()) hit(f, e, counterSpec(f, 0.3, "Soul-Rending Melody"));
+        }
         Fighter.StatusState vines = f.statuses.get(StatusType.ENTANGLED);
         if (vines != null && vines.by != null && vines.by != f && vines.by.special("strangling_vines") && f.active()) {
             int choke = Math.max(1, (int) Math.round(f.hpUnit() * 0.03));
@@ -480,7 +484,8 @@ public final class Battle {
         if (f.skill(s.id()) == null) return s.name() + " isn't equipped";
         if (f.cooldown(s.id()) > 0) return s.name() + " is on cooldown (" + f.cooldown(s.id()) + ")";
         if (s.limit() == SkillDef.Limit.ONCE_PER_ROUND && f.usedThisRound.contains(s.id())) return s.name() + " was already used this round";
-        if (s.limit() == SkillDef.Limit.ONCE_PER_FIGHT && f.usedThisFight.contains(s.id())) return s.name() + " was already used this fight";
+        if (s.limit() == SkillDef.Limit.ONCE_PER_FIGHT && f.usedThisFight.contains(s.id())
+                && !(secondUse(f, s) && !f.usedThisFight.contains(s.id() + "#2"))) return s.name() + " was already used this fight";
         if (!free && (s.apAll() ? f.ap < Math.max(1, s.ap()) : f.ap < apCost(f, s))) return "not enough AP";
         if (payHp && !(content.inFamily(s, "sword") && f.level("blood_sword") >= BranchDef.HYBRID_UNLOCK)) return "only Blood Sword can pay Sword skills with HP";
         int qiCost = payHp ? 0 : qiCost(f, s);
@@ -559,7 +564,8 @@ public final class Battle {
     private String itemProblem(Fighter f, String key, Fighter target) {
         if (key == null || !FightItems.usable(key)) return "that can't be used in a fight";
         if (f.pack.getOrDefault(key, 0) <= 0) return "you have none left";
-        if (f.itemsUsedCount() >= FightItems.PER_FIGHT) return "only " + FightItems.PER_FIGHT + " items a fight";
+        int items = FightItems.PER_FIGHT + (f.special("pill_sage") ? 1 : 0);
+        if (f.itemsUsedCount() >= items) return "only " + items + " items a fight";
         if (f.ap < 1) return "not enough AP";
         if (FightItems.aimed(key)) {
             if (target == null) return "needs a target";
@@ -673,7 +679,7 @@ public final class Battle {
         }
         if (s.cd() > 0) f.cooldowns.put(s.id(), s.cd());
         f.usedThisRound.add(s.id());
-        f.usedThisFight.add(s.id());
+        if (!f.usedThisFight.add(s.id()) && secondUse(f, s)) f.usedThisFight.add(s.id() + "#2");
         SkillUse use = use(f, s.id());
         use.uses++;
         use.ap += ap;
@@ -724,6 +730,64 @@ public final class Battle {
         checkEnd();
     }
 
+    /** Fork perks on a hit that landed (Metal Steel Will, Dark Eclipse, Wind Tempest and Gale). */
+    private void forkOnHit(Fighter a, Fighter t, HitSpec s, boolean crit) {
+        SkillDef skill = s.skill();
+        // Metal Fork B (Steel Will): metal crits Armour Break the target for 2 rounds
+        if (crit && a.special("steel_will") && content.inFamily(skill, "metal")) applyStatus(a, t, StatusType.ARMOR_BREAK, 1, 2, 1, 0, 0);
+        // Dark Fork B (Eclipse): 20% chance to Seal for 1 round; the hit tears off one timed buff
+        if (a.special("eclipse") && content.inFamily(skill, "dark")) {
+            applyStatus(a, t, StatusType.SEALED, 1, 1, 0.2, 0, 0);
+            Fighter.Mod buff = t.mods.stream().filter(m -> m.rounds > 0 && isBuff(m.stat, m.value)).findFirst().orElse(null);
+            if (buff != null) {
+                if (buff.stat == ModStat.MAX_HP && buff.hpAdded > 0) {
+                    t.maxHp -= buff.hpAdded;
+                    t.hp = Math.min(t.hp, t.maxHp);
+                }
+                t.mods.remove(buff);
+                log("    the dark strips a blessing from " + t.name());
+            }
+        }
+        // Wind Fork B (Tempest): area wind skills Slow each enemy hit, 30%
+        if (s.area() && a.special("tempest") && content.inFamily(skill, "wind")) applyStatus(a, t, StatusType.SLOW, 1, 0, 0.3, 0, 0);
+        // Wind Fork A (Gale): a wind skill that crits or kills also gives Tailwind
+        if (a.special("gale") && content.inFamily(skill, "wind") && (crit || t.defeated)) tailwind(a);
+    }
+
+    /** Wind Lv 10 (Tailwind): +1 AP at the start of the next turn, at most once a round. */
+    private void tailwind(Fighter f) {
+        if (f.tailwindRound == round) return;
+        f.tailwindRound = round;
+        f.pendingApGain += 1;
+        log("    the wind is at " + f.name() + "'s back (+1 AP next turn)");
+    }
+
+    /** A clone that takes one hit meant for you (Shadow Fork B, Phantom). */
+    private static final Effect.HitGuard PHANTOM = new Effect.HitGuard(1, false, 1.0, 0, null, 0, false, 2, 0);
+
+    /** Shadow Fork B (Phantom): the first dodge each round leaves a clone (at most 2). */
+    private void phantom(Fighter f) {
+        if (f.phantomRound == round) return;
+        if (f.guards.stream().filter(g -> g.def == PHANTOM && g.charges > 0).count() >= 2) return;
+        f.phantomRound = round;
+        f.guards.add(new Fighter.GuardState(PHANTOM, 1));
+        log("    a shadow of " + f.name() + " stays where it stood");
+    }
+
+    /** Whether a modifier helps whoever carries it (less damage taken, or more of anything else). */
+    private static boolean isBuff(ModStat stat, double value) {
+        return stat == ModStat.DAMAGE_TAKEN || stat == ModStat.PHYSICAL_TAKEN ? value < 0 : value > 0;
+    }
+
+    private static boolean isBuff(Effect.Modifier m) {
+        return isBuff(m.stat(), m.value());
+    }
+
+    /** Talisman Fork B (Seal Master): Binding Talisman can be used twice a fight. */
+    private boolean secondUse(Fighter f, SkillDef s) {
+        return f.special("binding_twice") && s.id().equals("binding_talisman");
+    }
+
     private void offerInterrupts(Fighter caster) {
         for (Fighter e : enemiesOf(caster)) {
             int cost = 2 + (e.has(StatusType.STATIC) ? 1 : 0);
@@ -746,16 +810,21 @@ public final class Battle {
                 for (Fighter t : targets(c, s.target())) {
                     if (c.dodged.contains(t)) continue;
                     double chance = s.status() == StatusType.SLOW && t.has(StatusType.WET) && elementOf(f, c.skill) == Element.WATER ? 1 : s.chance();
-                    applyStatus(f, t, s.status(), s.stacks(), s.rounds(), chance, s.value(), statusSource(f, s.status()));
+                    int stacks = s.stacks() + (s.status() == StatusType.BLEED && f.special("blade_rain") ? 1 : 0);
+                    applyStatus(f, t, s.status(), stacks, s.rounds(), chance, s.value(), statusSource(f, s.status()));
                 }
             }
             case Effect.Modifier m -> {
-                for (Fighter t : targets(c, m.target())) addMod(t, m, c.skill.id());
+                Effect.Modifier given = f.special("pill_sage") && isBuff(m)
+                        ? new Effect.Modifier(m.stat(), m.value() * 1.3, m.rounds(), m.target(), m.element()) : m;
+                for (Fighter t : targets(c, m.target())) addMod(t, given, c.skill.id());
             }
             case Effect.Shield sh -> {
                 int amount = (int) Math.round(sh.maxHp() * f.hpUnit() + sh.hpPaid() * c.hpPaid / f.toughness);
+                boolean bedrock = f.special("bedrock");
+                if (bedrock) amount = (int) Math.round(amount * 1.2);
                 f.shield = Math.max(f.shield, amount);
-                f.shieldRounds = sh.rounds();
+                f.shieldRounds = sh.rounds() + (bedrock ? 1 : 0);
                 f.shieldBreak = sh.onBreak();
                 f.shieldBreakStacks = sh.onBreakStacks();
                 f.shieldBurst = sh.burst();
@@ -770,6 +839,8 @@ public final class Battle {
                     heal(t, (int) Math.round(t.hpUnit() * (h.maxHp() + h.perAp() * c.apCost) * done));
                     // Water Fork 1 B (Spring): Spring Water also shields its target for 10% of max HP.
                     if (f.special("spring_shield") && c.skill.id().equals("spring_water")) giveShield(t, (int) Math.round(t.hpUnit() * 0.10), 2);
+                    // Light Fork B (Sanctuary): Holy Light also shields its target for 10% of max HP
+                    if (f.special("sanctuary") && c.skill.id().equals("holy_light")) giveShield(t, (int) Math.round(t.hpUnit() * 0.10), 2);
                 }
             }
             case Effect.Gain g -> gain(c, g);
@@ -1124,7 +1195,7 @@ public final class Battle {
             log("    " + t.name() + " is immune to " + s.label());
             return HitResult.MISS;
         }
-        List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> primed = primedReactions(t, s);
+        List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> primed = primedReactions(a, t, s);
         boolean hadBurn = t.stacks(StatusType.BURN) > 0;
         boolean wasWet = t.has(StatusType.WET);
         boolean wasEntangled = t.has(StatusType.ENTANGLED);
@@ -1147,11 +1218,14 @@ public final class Battle {
             } else {
                 ReactionPlan.Reaction r = chooseReaction(t, s);
                 if (r == ReactionPlan.Reaction.DODGE) {
-                    double chance = dodgeChance(a, t, s);
+                    double chance = a.special("silent_needle") && s.skill() != null && content.inFamily(s.skill(), "hidden_weapons")
+                            ? 0 : dodgeChance(a, t, s);
                     use(t, "dodge tried").uses++;
                     if (rng.chance(chance)) {
                         use(t, "dodge worked").uses++;
                         log(String.format(Locale.ROOT, "    %s dodges %s's %s (%.0f%%)", t.name(), a.name(), s.label(), chance * 100));
+                        if (t.special("tailwind")) tailwind(t);
+                        if (t.special("phantom")) phantom(t);
                         return new HitResult(0, true, false, false);
                     }
                     reaction = String.format(Locale.ROOT, " (dodge failed, %.0f%%)", chance * 100);
@@ -1170,7 +1244,8 @@ public final class Battle {
             }
         }
 
-        boolean crit = rng.chance(critChance(a, s));
+        boolean crit = a.special("divine_archer") && s.skill() != null && s.skill().id().equals("aimed_shot") && t.has(StatusType.MARK)
+                || rng.chance(critChance(a, s));
         DamageCalculator.Breakdown b = DamageCalculator.compute(a, t, s, vsBonus(a, t, s), crit ? critMult(a, s) : 1, fury());
         int damage = reduction >= 1 ? 0 : Math.max(1, (int) Math.round(b.total() * (1 - reduction)));
         // Iron Body Lv 58: once per fight, a hit worth over 30% of max HP is halved.
@@ -1252,6 +1327,7 @@ public final class Battle {
             log("    Wildfire! The vines on " + t.name() + " catch fire");
             for (Fighter other : others(a, t)) applyStatus(a, other, StatusType.BURN, stacks, 0, 1, 0, statusSource(a, StatusType.BURN));
         }
+        if (damage > 0 && s.skill() != null && t.active()) forkOnHit(a, t, s, crit);
         // Spear Lv 10 (Spear Cultivator): any spear hit catches a charging enemy and breaks the charge
         if (damage > 0 && t.charging != null && t.active() && s.skill() != null && content.inFamily(s.skill(), "spear")
                 && a.special("spear_interrupt")) {
@@ -1505,6 +1581,10 @@ public final class Battle {
     void applyCondition(Fighter source, Fighter t, String id, int stacks, int rounds, double chance) {
         com.cerouno.mythrift.games.xianxia.battle.content.StatusDef def = content.condition(id);
         if (def == null || !t.active()) return;
+        // Passives naming a data status (special = its id): more chance to land, more stacks
+        if (source != null && chance < 1) chance += source.passiveSum(Passive.Kind.CHANCE, p -> id.equals(p.special()));
+        int max = source == null ? def.maxStacks()
+                : Math.max(def.maxStacks(), (int) source.passiveMax(Passive.Kind.MAX_STACKS, p -> id.equals(p.special()), def.maxStacks()));
         boolean control = def.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.CONTROL;
         if (control) {
             if (t.has(StatusType.CONTROL_IMMUNE)) {
@@ -1520,11 +1600,13 @@ public final class Battle {
         }
         Fighter.Condition now = t.conditions.get(id);
         int turns = rounds > 0 ? rounds : def.rounds();
+        // Dark Fork A (Abyss): your Corrosion lasts twice as long
+        if (source != null && "corrosion".equals(id) && source.special("abyss")) turns *= 2;
         if (now == null) {
-            now = new Fighter.Condition(def, Math.min(def.maxStacks(), stacks), turns, source);
+            now = new Fighter.Condition(def, Math.min(max, stacks), turns, source);
             t.conditions.put(id, now);
         } else {
-            now.stacks = Math.min(def.maxStacks(), now.stacks + stacks);
+            now.stacks = Math.min(max, now.stacks + stacks);
             now.rounds = Math.max(now.rounds, turns);
         }
         log("    " + t.name() + (def.maxStacks() > 1 ? " has " + now.stacks + " " + def.name().toLowerCase(Locale.ROOT)
@@ -1548,8 +1630,18 @@ public final class Battle {
         for (Fighter.Condition c : List.copyOf(f.conditions.values())) {
             if (!f.active()) return;
             var tick = c.def.tick();
+            // Illusion Fork B (Heart Demon): the feared lose 3% of max HP at the start of their turns
+            if ("fear".equals(c.def.id()) && c.by != null && c.by != f && c.by.special("heart_demon")) {
+                int dread = Math.max(1, (int) Math.round(f.hpUnit() * 0.03));
+                log("  dread gnaws at " + f.name() + " (" + dread + ")");
+                use(c.by, "heart demon").damage += dread;
+                takeDamage(c.by, f, dread);
+                if (!f.active()) return;
+            }
             if (tick != null && tick.damage() > 0) {
-                int damage = Math.max(1, (int) Math.round(f.hpUnit() * tick.damage() * c.stacks));
+                // Alchemy Fork B (Poison Master): your Poison ticks +25%
+                double strength = "poison".equals(c.def.id()) && c.by != null && c.by.special("poison_master") ? 1.25 : 1;
+                int damage = Math.max(1, (int) Math.round(f.hpUnit() * tick.damage() * c.stacks * strength));
                 log(String.format(Locale.ROOT, "  %s takes %d %s damage (%d stacks)", f.name(), damage, c.def.name().toLowerCase(Locale.ROOT), c.stacks));
                 if (c.by != null && c.by != f) use(c.by, c.def.name().toLowerCase(Locale.ROOT)).damage += damage;
                 takeDamage(c.by, f, damage);
@@ -1582,13 +1674,14 @@ public final class Battle {
     }
 
     /** The HIT reactions this hit can set off, judged by what the target carries before it lands. */
-    private List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> primedReactions(Fighter t, HitSpec s) {
+    private List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> primedReactions(Fighter a, Fighter t, HitSpec s) {
         List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> out = new ArrayList<>();
         if (s.noReactions()) return out;
         for (var r : content.reactions()) {
             if (r.on() != com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef.Trigger.HIT) continue;
             if (r.element() != null && r.element() != s.element()) continue;
             if (r.attack() != null && r.attack() != s.type()) continue;
+            if (r.special() != null && !a.special(r.special())) continue;
             if (t.hasNamed(r.has())) out.add(r);
         }
         return out;
@@ -1610,6 +1703,7 @@ public final class Battle {
                 case STACKS -> applied.equals(r.has()) && t.stacksNamed(r.has()) >= Math.max(1, r.stacks());
                 case HIT -> false;
             };
+            if (fires && r.special() != null && (source == null || !source.special(r.special()))) fires = false;
             if (fires) react(source, t, r, 0);
             if (!t.active()) return;
         }

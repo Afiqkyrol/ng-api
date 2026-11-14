@@ -22,7 +22,7 @@ import com.cerouno.mythrift.games.xianxia.battle.model.Element;
  */
 public record ReactionDef(String id, String name, Trigger on, String has, Element element, AttackType attack, String applied,
                           int stacks, boolean consume, double hitDamage, double maxHpDamage, String apply, int applyStacks,
-                          int applyRounds, boolean spread, String text, String about) {
+                          int applyRounds, boolean spread, String text, String about, String special) {
 
     public enum Trigger { HIT, APPLY, STACKS }
 }

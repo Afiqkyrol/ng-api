@@ -91,3 +91,6 @@ Dragon Breath uses your main spirit root's element (`../08-origins-and-roots.md`
 - **Skills:** 9 + capstone; 6 attack (Claw Rend, Savage Charge, Rending Frenzy, Titanic Rampage, the fork skill, the capstone), 2 forms (Blood Awakening, Ancestral Form), 1 debuff (Bestial Roar), 1 mobility (Primal Leap).
 - **The rhythm:** strong in form, ordinary out of it; timing Blood Awakening is the skill.
 - **Dragon Blood is a cross-side bridge:** a Body branch that deals Spell damage in the root's element, so it rewards a cultivator with a good spirit root.
+
+
+**Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Fork B (Dragon Blood) in the game: Dragon Breath is 120% to all enemies in the art's own attack, usable outside the form too; the root element and its status aren't built yet.

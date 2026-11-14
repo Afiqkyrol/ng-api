@@ -89,7 +89,7 @@ final class DamageCalculator {
         double root = s.element() != null && s.element() == a.element ? 1.2 : 1.0;
 
         double dealtBefore = Math.max(0, 1 + a.modSum(ModStat.DAMAGE_DEALT) + a.elementBonus(s.element())
-                + (a.has(StatusType.WEAKEN) ? WEAKEN : 0) + s.dealtBonus() + vsBonus + wetPenalty(a));
+                + (a.has(StatusType.WEAKEN) ? WEAKEN : 0) + s.dealtBonus() + vsBonus + wetPenalty(a) + frostPenalty(a));
         double dealt = diminish(dealtBefore);
 
         Fighter.StatusState mark = t.statuses.get(StatusType.MARK);
@@ -107,6 +107,12 @@ final class DamageCalculator {
         long total = Math.round(raw * defense * element * root * dealt * critMult * taken * fury);
         return new Breakdown(raw, defense, element, root, dealt, dealtBefore, critMult, taken, takenBefore, fury,
                 (int) Math.min(Integer.MAX_VALUE, total));
+    }
+
+    /** Ice Fork A (Frost): each Chill stack put on by a Frost caster, −5% damage dealt. */
+    private static double frostPenalty(Fighter a) {
+        Fighter.Condition chill = a.conditions.get("chill");
+        return chill != null && chill.by != null && chill.by != a && chill.by.special("frost") ? -0.05 * chill.stacks : 0;
     }
 
     /** Water Lv 50 (Water Monarch): Wet enemies deal −10%. */

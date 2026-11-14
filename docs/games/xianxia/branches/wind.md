@@ -97,3 +97,6 @@ Extra AP is the strongest effect in an AP system (`../04-skills.md`, Open questi
 
 - **Skill mix:** 6 attack (Wind Blade, Crosswind Slash, Gust, Vacuum Blade, Typhoon, Heaven's Gale), 1 mobility (Wind Step), 1 defense (Wind Barrier), plus the fork skill.
 - **Watch in the simulation:** Tailwind with high dodge. Dodge is capped at 85% (`../05-combat.md`), and Tailwind gives at most +1 AP per round.
+
+
+**Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Tailwind (Lv 10) and Gale (Fork A) are in the game now: the first dodge each round, or with Gale a wind skill that crits or kills, gives +1 AP next turn, at most once a round.

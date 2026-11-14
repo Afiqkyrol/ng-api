@@ -89,3 +89,6 @@ Qi side, crafting branch. Attack value: **Craft** (Comprehension + your best sel
 - **Skills:** 9 + capstone; 5 attack (Flying Dagger, Artifact Barrage, Treasure Explosion, Myriad Treasures or the capstone), 3 puppets (Wooden, Iron, Golden War), 1 support (Repair), 1 defense (Defensive Bell), 1 zone (Artifact Domain).
 - **Against Ghost:** both summon; Ghost's summons come from souls and corpses, Artifact Refining's from the workshop, and they can be repaired.
 - Taught by the Oasis Furnace Hall (`../12-world-map.md`).
+
+
+**Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Fork B (Treasure Master) in the game: artifact skills +25%; the "+10% base value on gear you made" half isn't built yet.

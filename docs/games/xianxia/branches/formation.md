@@ -89,3 +89,6 @@ Qi side, crafting branch. Attack value: **Craft** (Comprehension + your best sel
 - **Skills:** 9 + capstone; 5 killing arrays, 3 guarding arrays (Guarding, Spirit Gathering, the fork skill for Guardian), 1 burst (Array Burst).
 - **Slow to start, strong to hold:** arrays pay off over several rounds, so Formation suits long fights and bosses.
 - Taught by the Jade Spring Sect (`../12-world-map.md`).
+
+
+**Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Fork A (Killing Array) in the game: killing arrays +30%; the "+10% from your allies" half isn't built yet.

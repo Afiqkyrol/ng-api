@@ -206,6 +206,10 @@ public final class Fighter {
     boolean firstFistThisTurn;
     /** Staff skills used this turn (Dancing Staff: each gives the next +10%). */
     int staffChain;
+    /** The round Tailwind last gave AP (Wind: once a round). */
+    int tailwindRound = -1;
+    /** The round a Phantom clone last appeared (Shadow Fork B: once a round). */
+    int phantomRound = -1;
     ReactionPlan plan = ReactionPlan.NONE;
     Charging charging;
     final EnumMap<StatusType, StatusState> statuses = new EnumMap<>(StatusType.class);

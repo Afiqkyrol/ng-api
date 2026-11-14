@@ -101,3 +101,6 @@ Dark is an element, not a path: a Dark cultivator isn't demonic by itself. Karma
 - **Skill mix:** 5 attack (Shadow Bolt, Qi Siphon, Dark Wave, Abyssal Spear, Endless Night), 2 curses (Curse of Weakness, Shadow Bind), 1 mobility (Shadow Veil), plus the fork skill.
 - **Against Ghost:** Ghost commands souls and summons; Dark corrodes and curses the enemy itself.
 - Qi Siphon is the only Qi drain in the game so far; watch it against Qi builds in long fights.
+
+
+**Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Fork A (Abyss) in the game: Corrosion max 8, and yours lasts twice as long (a status's stacks run out together, so "a stack every 2 rounds" became twice the rounds).

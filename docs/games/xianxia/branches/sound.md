@@ -88,3 +88,6 @@ Qi side. Attack value: **Soul** (Divine Sense). Role: party buffs and enemy debu
 
 - **Skills:** 9 + capstone; 4 songs (Courage, Rest, Swiftness, Heroes for War Song), 5 attack (Sound Blade, Discordant Note, Sonic Boom, Requiem Chord, Funeral Dirge for the Melody), 1 burst buff (Symphony of Heaven).
 - **The AP trade:** a song costs 1 AP every turn; it's worth it in a party of 3 (`../11-sects-and-factions.md`), less so alone. Music Monarch (Lv 50) turns the AP cost into Qi.
+
+
+**Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Fork A (War Song) in the game: song effects +25%; nothing limits songs to one at a time, so the "two songs" half is already true. It's a party fork: alone it adds little (Soul-Rending Melody, Fork B, is the solo one).

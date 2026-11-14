@@ -88,3 +88,6 @@ Qi side. Attack value: **Soul** (Divine Sense) for your own skills; your beast f
 
 - **Skills:** 9 + capstone; the beast itself (Lv 2), 4 commands or attacks (Command: Attack, Pack Hunt, Beast Fury, the capstone), 2 support (Mend Beast, Feral Howl), 1 protection (Beast Guard), 1 buff (Beast King's Roar), plus the fork skill.
 - **The beast is a character:** it's named, it can die in a death fight (`../07-death-and-reincarnation.md`), and a strong bond may carry into the next life as a past-life connection (`../11-sects-and-factions.md`, Companions).
+
+
+**Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Fork A (Beast Bond) in the game: your beast +20% HP and damage; buffs on all allies reach it already, but your self-buffs and its buffs aren't shared yet.
