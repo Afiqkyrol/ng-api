@@ -65,9 +65,25 @@ public final class RegionCatalog {
      * @param x          where it sits on the map, 0–100 from the west (null: placed by tier)
      * @param y          0–100 from the north
      * @param levels     [lo, hi]: the levels its enemies come at (null: set against the player, the old rule)
+     * @param continent  the continent it's on (null: the first, the Broken Sky Continent)
      */
     public record Region(String id, String name, int tier, String controller, String line, Map<String, Integer> encounters,
-                         List<FightEntry> fights, List<GatherEntry> gather, Integer x, Integer y, List<Integer> levels) {
+                         List<FightEntry> fights, List<GatherEntry> gather, Integer x, Integer y, List<Integer> levels,
+                         String continent) {
+        public static final String FIRST_CONTINENT = "broken_sky";
+
+        public String continentOrFirst() {
+            return continent == null ? FIRST_CONTINENT : continent;
+        }
+
+        public Region named(String newName, String newLine) {
+            return new Region(id, newName, tier, controller, newLine, encounters, fights, gather, x, y, levels, continent);
+        }
+
+        public Region ruledBy(String sect) {
+            return new Region(id, name, tier, sect, line, encounters, fights, gather, x, y, levels, continent);
+        }
+
         public Region {
             encounters = encounters == null ? Map.of() : Map.copyOf(encounters);
             fights = fights == null ? List.of() : List.copyOf(fights);

@@ -209,7 +209,7 @@ CREATE TABLE dt_xx_place (
 - **First travel** rolls a dead end (1 in 6: half the road's days, and the exit closes) or **generates the region**: tier by the drift rule within the exit's range, one of 7 terrains, 3–4 bestiary templates of the tier plus an elite, 2–3 materials of the tier, the enemy levels of the hand-made regions of that tier, the parent's encounter weights (no meetings yet), and 1–3 new exits further out (none once the continent has 30 regions). Roads run 3–6 days.
 - **The card:** one AI call (role `xianxia.discovery`) writes the name and one line; the engine checks the length, words, no digits and that the name is new in the world. If the call fails or the card breaks a rule, a generated name ("The Withered Mire") and a terrain line stand. The usage is tracked like the narrator's.
 - **Saved as canon** in the world's state (`discovered`, `discoveredRoads`, `frontier`); the map endpoint takes `worldId` and shows the world's own map with its fog.
-- **Not yet:** events of their own in generated regions (their encounters are fights, gathering and stories for now); continents and sea voyages; "remembered" places across lives.
+- **Not yet:** events of their own in generated regions (their encounters are fights, gathering and stories for now); "remembered" places across lives.
 
 ## As built (14 November 2026): hidden sites and settlements
 
@@ -225,3 +225,10 @@ CREATE TABLE dt_xx_place (
 - A discovered region of tier 2+ has a 30% chance of a sect that rules it (its controller). The engine picks 2–3 arts it teaches, a treasury of their manuals up to volume tier + 1 and the cultivation and breakthrough pills of its tier (Mid), a cave of ×(1.4 + 0.1 × tier), and four missions: a hunt of the region's first enemy, a gathering of its first material, a 30-day guard duty and a delivery to the region it was found from. The AI names it; else "The Ice Hall of …".
 - It shows in the region's places with "Ask to join" for anyone in no sect at realm tier − 1 or above (outer disciple). From then on it is a sect like the others: ranks, contribution, the board, the treasury.
 - Not yet: its history and customs card, its own events, and wars between sects.
+
+## As built (14 November 2026): continents
+
+- Every region belongs to a continent (the hand-made ones to the Broken Sky Continent). Once a continent holds 30 regions, a new region on it opens a **coast** instead of exits: travelling it is a 12-day sea voyage (never a dead end).
+- The voyage reaches a **new continent** from the four templates in turn (the Sea of Ten Thousand Isles, the Frozen North, the Endless Dunes, the Floating Mountains; then again with II, III…). Its terrains come from its template; the AI names it and writes its line, else the template's. Its landing region is made like any other (tier from the coast ±1), and its exits lead inland; it fills up to its own 30 regions and its own coasts.
+- The Map shows one continent at a time, with a switch between those found; coasts are drawn as "~".
+- Not yet: ancient teleport arrays as the other way across, and each continent's fixed feature (its own Heaven's Rift).

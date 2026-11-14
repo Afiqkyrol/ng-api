@@ -36,6 +36,10 @@ public final class Frontier {
         /** A dead end: an impassable range or a sealed ruin. */
         public boolean deadEnd;
         public String deadEndText;
+        /** A coast: the way on is a sea voyage to a new continent. */
+        public boolean coast;
+        /** The continent it leads into (null: the first). */
+        public String continent;
 
         public Slot() {
         }
@@ -74,6 +78,10 @@ public final class Frontier {
     }
 
     public enum Terrain {
+        ISLES("Isles", "Archipelago", "Reefs"),
+        TUNDRA("Wastes", "Tundra", "Icefields"),
+        DUNES("Dunes", "Sands", "Wastes"),
+        FLOATING("Sky Islands", "Floating Peaks", "Cloud Reaches"),
         FOREST("Woods", "Forest", "Thicket"),
         MOUNTAINS("Peaks", "Ridge", "Crags"),
         MARSH("Mire", "Fens", "Marsh"),
@@ -93,21 +101,84 @@ public final class Frontier {
             "Frostbound", "Drifting", "Broken", "Thousand-Echo", "Sunless", "Bitter", "Golden", "Weeping", "Iron", "Moonlit",
             "Coiled", "Pale", "Sleeping"};
 
-    private static final Map<Terrain, String[]> LINES = Map.of(
-            Terrain.FOREST, new String[]{"Old trees grown so close the light comes through green and late.",
-                    "A forest nobody has mapped, where the paths close behind you."},
-            Terrain.MOUNTAINS, new String[]{"Bare stone teeth above the clouds, and caves in every one.",
-                    "Peaks where the wind carries Qi like snow."},
-            Terrain.MARSH, new String[]{"Still water, rotting reeds, and things that breathe under them.",
-                    "A marsh that swallows roads, and the people who build them."},
-            Terrain.PLAINS, new String[]{"Grass to the horizon, and the bones of whatever crossed it last.",
-                    "An open plain where you can see a storm, or a rider, a day off."},
-            Terrain.CAVES, new String[]{"A country underground, lit by glowing moss and older things.",
-                    "Caverns that go down further than anyone has followed them."},
-            Terrain.VALLEY, new String[]{"A hidden valley with its own weather and its own rules.",
-                    "A gorge so deep the river at its bottom is only a sound."},
-            Terrain.RUINS, new String[]{"The ruins of a sect that fell in the Sky War, still guarded.",
-                    "Fallen halls under creeping vines; the formations are not all dead."});
+    /** The four continent templates (21-ai-discovery.md, Continents): their name and the land they're made of. */
+    public enum ContinentTemplate {
+        ISLANDS("The Sea of Ten Thousand Isles", "An ocean of islands, each with its own sect and its own storms.",
+                List.of(Terrain.ISLES, Terrain.MARSH, Terrain.FOREST, Terrain.CAVES)),
+        NORTH("The Frozen North", "A continent of ice and long nights, where Qi freezes in the lungs.",
+                List.of(Terrain.TUNDRA, Terrain.MOUNTAINS, Terrain.CAVES, Terrain.VALLEY)),
+        DESERT("The Endless Dunes", "Sand over the bones of an empire that fell when the sky broke.",
+                List.of(Terrain.DUNES, Terrain.RUINS, Terrain.VALLEY, Terrain.CAVES)),
+        FLOATING("The Floating Mountains", "Mountains torn loose in the Sky War, still drifting on rivers of Qi.",
+                List.of(Terrain.FLOATING, Terrain.MOUNTAINS, Terrain.RUINS, Terrain.FOREST));
+
+        public final String name;
+        public final String line;
+        public final List<Terrain> terrains;
+
+        ContinentTemplate(String name, String line, List<Terrain> terrains) {
+            this.name = name;
+            this.line = line;
+            this.terrains = terrains;
+        }
+    }
+
+    /** A continent found by voyage: its id, template and name. */
+    public static class Continent {
+        public String id;
+        public ContinentTemplate template;
+        public String name;
+        public String line;
+
+        public Continent() {
+        }
+    }
+
+    /** A sea voyage's length in days. */
+    public static final int VOYAGE_DAYS = 12;
+
+    /** The continent the n-th voyage reaches (1 = the first new one): the templates in turn. */
+    public static Continent continent(int n) {
+        Continent c = new Continent();
+        c.id = "continent_" + n;
+        c.template = ContinentTemplate.values()[(n - 1) % ContinentTemplate.values().length];
+        c.name = c.template.name + (n > ContinentTemplate.values().length ? " " + roman(1 + (n - 1) / ContinentTemplate.values().length) : "");
+        c.line = c.template.line;
+        return c;
+    }
+
+    private static String roman(int n) {
+        return switch (n) {
+            case 2 -> "II";
+            case 3 -> "III";
+            case 4 -> "IV";
+            default -> String.valueOf(n);
+        };
+    }
+
+    private static final Map<Terrain, String[]> LINES = Map.ofEntries(
+            Map.entry(Terrain.ISLES, new String[]{"Islands strung across a grey sea, each one somebody's fortress.",
+                    "Reefs and sea caves where the tide brings in more than fish."}),
+            Map.entry(Terrain.TUNDRA, new String[]{"White silence to the horizon, and tracks in it that aren't wolves'.",
+                    "Icefields where the cold is a kind of Qi, and it is hungry."}),
+            Map.entry(Terrain.DUNES, new String[]{"Dunes that walk at night and bury whatever stops.",
+                    "A sea of sand with the tops of towers showing through."}),
+            Map.entry(Terrain.FLOATING, new String[]{"Islands of rock adrift in the clouds, chained together by old formations.",
+                    "Peaks that float, and the long fall under them."}),
+            Map.entry(Terrain.FOREST, new String[]{"Old trees grown so close the light comes through green and late.",
+                    "A forest nobody has mapped, where the paths close behind you."}),
+            Map.entry(Terrain.MOUNTAINS, new String[]{"Bare stone teeth above the clouds, and caves in every one.",
+                    "Peaks where the wind carries Qi like snow."}),
+            Map.entry(Terrain.MARSH, new String[]{"Still water, rotting reeds, and things that breathe under them.",
+                    "A marsh that swallows roads, and the people who build them."}),
+            Map.entry(Terrain.PLAINS, new String[]{"Grass to the horizon, and the bones of whatever crossed it last.",
+                    "An open plain where you can see a storm, or a rider, a day off."}),
+            Map.entry(Terrain.CAVES, new String[]{"A country underground, lit by glowing moss and older things.",
+                    "Caverns that go down further than anyone has followed them."}),
+            Map.entry(Terrain.VALLEY, new String[]{"A hidden valley with its own weather and its own rules.",
+                    "A gorge so deep the river at its bottom is only a sound."}),
+            Map.entry(Terrain.RUINS, new String[]{"The ruins of a sect that fell in the Sky War, still guarded.",
+                    "Fallen halls under creeping vines; the formations are not all dead."}));
 
     private static final String[] DEAD_ENDS = {
             "The road ends at a range no road crosses: sheer, endless, and humming with an old killing formation.",
@@ -133,8 +204,19 @@ public final class Frontier {
      */
     public static Generated generate(Slot slot, RegionCatalog.Region parent, RegionCatalog catalog, Bestiary bestiary,
                                      ItemCatalog items, int index, int regionCount, Rng rng) {
+        return generate(slot, parent, catalog, bestiary, items, index, regionCount, null, rng);
+    }
+
+    /**
+     * As above, on a continent: {@code template} (null on the first) sets the terrains. {@code regionCount} is how many
+     * regions the continent has; once it's full, the new region's far side is a coast.
+     */
+    public static Generated generate(Slot slot, RegionCatalog.Region parent, RegionCatalog catalog, Bestiary bestiary,
+                                     ItemCatalog items, int index, int regionCount, ContinentTemplate template, Rng rng) {
         int tier = tier(parent.tier(), slot, rng);
-        Terrain terrain = Terrain.values()[rng.nextInt(Terrain.values().length)];
+        List<Terrain> terrains = template != null ? template.terrains
+                : List.of(Terrain.FOREST, Terrain.MOUNTAINS, Terrain.MARSH, Terrain.PLAINS, Terrain.CAVES, Terrain.VALLEY, Terrain.RUINS);
+        Terrain terrain = terrains.get(rng.nextInt(terrains.size()));
         String id = "gen_" + index;
 
         // Enemies: templates of the tier (or the nearest tier that has some)
@@ -181,13 +263,20 @@ public final class Frontier {
         if (encounters.isEmpty()) encounters = Map.of("FIGHT", 45, "GATHER", 30, "DISCOVERY", 15, "STORY", 10);
         encounters.put("MEETING", 0);
 
+        String continent = slot.continent != null ? slot.continent : parent.continent();
         RegionCatalog.Region region = new RegionCatalog.Region(id, fallbackName(terrain, rng), tier, null,
-                fallbackLine(terrain, rng), encounters, fights, gather, slot.x, slot.y, List.of(lo, hi));
-        List<RegionCatalog.Road> roads = List.of(new RegionCatalog.Road(slot.from, id, slot.days));
+                fallbackLine(terrain, rng), encounters, fights, gather, slot.x, slot.y, List.of(lo, hi), continent);
+        List<RegionCatalog.Road> roads = List.of(new RegionCatalog.Road(slot.from, id, slot.coast ? VOYAGE_DAYS : slot.days));
 
         // New exits beyond it, away from the continent's heart
         List<Slot> slots = new ArrayList<>();
-        if (regionCount < CONTINENT_BUDGET) {
+        if (regionCount >= CONTINENT_BUDGET) {
+            // The continent is full: its far side is a coast, and the way on is the sea
+            Slot coast = Slot.of(id + "_coast", id, Math.max(1, tier - 1), Math.min(6, tier + 1), VOYAGE_DAYS,
+                    slot.x < 50 ? slot.x - 12 : slot.x + 12, slot.y);
+            coast.coast = true;
+            slots.add(coast);
+        } else {
             int n = 1 + rng.nextInt(3);
             int dirX = slot.x < 50 ? -1 : 1;
             for (int i = 0; i < n; i++) {

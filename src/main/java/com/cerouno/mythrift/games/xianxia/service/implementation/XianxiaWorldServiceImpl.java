@@ -495,18 +495,21 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             state = state(world);
         }
         List<MapSlot> slots = state == null || state.frontier == null ? List.of() : state.frontier.stream().filter(Frontier.Slot::open)
-                .map(f -> new MapSlot(f.id, f.from, "tier " + f.lo + (f.hi > f.lo ? "–" + f.hi : ""), f.x, f.y)).toList();
+                .map(f -> new MapSlot(f.id, f.from, (f.coast ? "a sea voyage, " : "") + "tier " + f.lo + (f.hi > f.lo ? "–" + f.hi : ""), f.x, f.y, f.coast)).toList();
         if (state == null) slots = Frontier.anchors().stream()
-                .map(f -> new MapSlot(f.id, f.from, "tier " + f.lo + "–" + f.hi, f.x, f.y)).toList();
+                .map(f -> new MapSlot(f.id, f.from, "tier " + f.lo + "–" + f.hi, f.x, f.y, false)).toList();
         final List<MapSlot> uncharted = slots;
-        return map(uncharted);
+        List<MapContinent> continents = new ArrayList<>();
+        continents.add(new MapContinent(RegionCatalog.Region.FIRST_CONTINENT, "The Broken Sky Continent", "Where it began."));
+        if (state != null) state.continents.forEach(c -> continents.add(new MapContinent(c.id, c.name, c.line)));
+        return map(uncharted, continents);
     }
 
-    private MapView map(List<MapSlot> uncharted) {
+    private MapView map(List<MapSlot> uncharted, List<MapContinent> continents) {
         return new MapView(
                 regions().regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line(), r.x(), r.y(),
-                        r.levelRange() == null ? null : r.levelRange().label())).toList(),
-                regions().roads().stream().map(r -> new MapRoad(r.from(), r.to(), r.days())).toList(), uncharted);
+                        r.levelRange() == null ? null : r.levelRange().label(), r.continentOrFirst())).toList(),
+                regions().roads().stream().map(r -> new MapRoad(r.from(), r.to(), r.days())).toList(), uncharted, continents);
     }
 
     // ---- Exploring, travel and fights (00-overview.md "Exploring", 12-world-map.md, 05-combat.md) ----
@@ -590,7 +593,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private int travel(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String to,
                        List<DtXxScene> scenes) {
         if (to == null) throw bad("Where to?");
-        if (to.startsWith("frontier_") || to.startsWith("gen_") && to.indexOf('_', 4) > 0) {
+        final String target = to;
+        if (!regions().has(to) && frontier(state).stream().anyMatch(x -> x.id.equals(target))) {
             String found = discover(world, life, state, sheet, day, to, scenes);
             if (found == null) return day + Math.max(1, frontierSlot(state, to).days / 2);
             return travel(world, life, state, sheet, day, found, scenes);
@@ -1060,26 +1064,36 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (slot.deadEnd) throw bad("That way is a dead end.");
         if (!slot.from.equals(sheet.region)) throw bad("That way doesn't start here.");
         Rng rng = rng(world, state);
-        if (Frontier.rollDeadEnd(rng)) {
+        if (!slot.coast && Frontier.rollDeadEnd(rng)) {
             slot.deadEnd = true;
             slot.deadEndText = Frontier.deadEndText(rng);
             scenes.add(scene(life, day, "DISCOVERY", Map.of("slot", id, "deadEnd", true), slot.deadEndText));
             return null;
         }
-        RegionCatalog.Region parent = regions().region(slot.from);
-        Frontier.Generated g = Frontier.generate(slot, parent, regions(), bestiary, items.catalog(), state.discovered.size() + 1,
-                regions().regions().size(), rng);
+        if (slot.coast && slot.continent == null) return voyage(world, life, state, sheet, day, slot, rng, scenes);
+        return makeRegion(world, life, state, sheet, day, slot, slot, null, rng, scenes);
+    }
+
+    /** Builds the region an exit leads to, saves it, and opens what lies beyond. Returns its id. */
+    private String makeRegion(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, Frontier.Slot via,
+                              Frontier.Slot slot, Frontier.Continent onto, Rng rng, List<DtXxScene> scenes) {
+        String id = slot.id;
+        RegionCatalog.Region parent = regions().region(via.from);
+        String continentId = via.continent != null ? via.continent : parent.continentOrFirst();
+        Frontier.Continent here = onto != null ? onto
+                : state.continents.stream().filter(c -> c.id.equals(continentId)).findFirst().orElse(null);
+        int inContinent = (int) regions().regions().stream().filter(r -> r.continentOrFirst().equals(continentId)).count();
+        Frontier.Generated g = Frontier.generate(via, parent, regions(), bestiary, items.catalog(), state.discovered.size() + 1,
+                inContinent, here == null ? null : here.template, rng);
         RegionCatalog.Region region = g.region();
         String[] card = writeCard(world, g, parent);
         if (card != null) {
-            region = new RegionCatalog.Region(region.id(), card[0], region.tier(), region.controller(), card[1], region.encounters(),
-                    region.fights(), region.gather(), region.x(), region.y(), region.levels());
+            region = region.named(card[0], card[1]);
         }
         // A discovered region of tier 2+ may hold a sect (21-ai-discovery.md, Sect or clan)
         if (region.tier() >= 2 && rng.chance(GENERATED_SECT_CHANCE)) {
             Sects.Sect sect = foundSect(world, state, region, parent, rng);
-            region = new RegionCatalog.Region(region.id(), region.name(), region.tier(), sect.id(), region.line(), region.encounters(),
-                    region.fights(), region.gather(), region.x(), region.y(), region.levels());
+            region = region.ruledBy(sect.id());
             scenes.add(scene(life, day, "DISCOVERY", Map.of("sect", sect.id()), "Its valleys answer to a sect no one in the old lands has heard of: the "
                     + sect.name() + ". It teaches " + String.join(", ", sect.teaches().stream().map(PlainText::label).toList()) + "."));
         }
@@ -1092,6 +1106,35 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 "Past the last road anyone has walked, the land opens: " + region.name() + ". " + region.line()
                         + " No map has it. Yours will."));
         return region.id();
+    }
+
+    /** Sails from a coast: a new continent, and its landing region. */
+    private String voyage(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, Frontier.Slot slot,
+                          Rng rng, List<DtXxScene> scenes) {
+        Frontier.Continent continent = Frontier.continent(state.continents.size() + 1);
+        java.util.Set<String> used = usedNames();
+        String[] card = writeCard(world, "A whole continent across the sea from the Broken Sky Continent: " + continent.template.line
+                + "\nNames already used in this world (don't repeat or echo them): " + String.join(", ", used)
+                + ".\nWrite its card: its name and one line of how it lived through the Sky War.", used);
+        if (card != null) {
+            continent.name = card[0];
+            continent.line = card[1];
+        }
+        state.continents.add(continent);
+        Frontier.Slot landing = new Frontier.Slot();
+        landing.id = slot.id;
+        landing.from = slot.from;
+        landing.lo = slot.lo;
+        landing.hi = slot.hi;
+        landing.days = Frontier.VOYAGE_DAYS;
+        landing.x = 50;
+        landing.y = 90 - 14 * (slot.lo - 1);
+        landing.coast = true;
+        landing.continent = continent.id;
+        scenes.add(scene(life, day, "DISCOVERY", Map.of("continent", continent.id),
+                "You buy passage on a junk with patched red sails. " + Frontier.VOYAGE_DAYS + " days of open sea, one storm, and then a coast no chart of yours has: "
+                        + continent.name + ". " + continent.line));
+        return makeRegion(world, life, state, sheet, day, landing, slot, continent, rng, scenes);
     }
 
     /** The AI's card for a new region: its name and line, or null when it fails the rules (the generated ones stand). */
@@ -1560,7 +1603,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     range == null ? null : range.hi(), range == null ? null : range.label(), false);
         }).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         for (Frontier.Slot slot : frontierFrom(region.id())) {
-            roads.add(new RoadView(slot.id, "Uncharted lands", slot.lo, slot.days, null, null,
+            roads.add(new RoadView(slot.id, slot.coast ? "Across the sea" : "Uncharted lands", slot.lo, slot.coast ? Frontier.VOYAGE_DAYS : slot.days, null, null,
                     "unknown, tier " + slot.lo + (slot.hi > slot.lo ? "–" + slot.hi : ""), true));
         }
         WorldState here = currentState.get();

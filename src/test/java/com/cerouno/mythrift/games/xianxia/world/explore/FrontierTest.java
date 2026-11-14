@@ -47,11 +47,25 @@ class FrontierTest {
     }
 
     @Test
-    void aFullContinentStopsOpeningExits() {
+    void aFullContinentEndsAtACoast() {
         Frontier.Slot slot = Frontier.anchors().getFirst();
         Frontier.Generated g = Frontier.generate(slot, REGIONS.region(slot.from), REGIONS, BESTIARY, ITEMS, 1,
                 Frontier.CONTINENT_BUDGET, new Rng(1));
-        assertTrue(g.slots().isEmpty());
+        assertEquals(1, g.slots().size());
+        assertTrue(g.slots().getFirst().coast);
+    }
+
+    @Test
+    void voyagesReachTheFourContinentsInTurn() {
+        assertEquals(Frontier.ContinentTemplate.ISLANDS, Frontier.continent(1).template);
+        assertEquals(Frontier.ContinentTemplate.FLOATING, Frontier.continent(4).template);
+        assertEquals(Frontier.ContinentTemplate.ISLANDS, Frontier.continent(5).template);
+        assertNotEquals(Frontier.continent(1).name, Frontier.continent(5).name);
+        Frontier.Slot slot = Frontier.anchors().getFirst();
+        slot.continent = "continent_2";
+        Frontier.Generated g = Frontier.generate(slot, REGIONS.region(slot.from), REGIONS, BESTIARY, ITEMS, 1, 0,
+                Frontier.ContinentTemplate.NORTH, new Rng(4));
+        assertEquals("continent_2", g.region().continent());
     }
 
     @Test

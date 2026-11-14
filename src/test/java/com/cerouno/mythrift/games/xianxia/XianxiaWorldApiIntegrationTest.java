@@ -230,6 +230,37 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void aCoastLeadsToANewContinent() throws Exception {
+        long worldId = newWorld("Voyage");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Lu\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        // A coast from Misty Pine Hills, as a full continent would have
+        String stateJson = jdbc.queryForObject("SELECT state_json FROM dt_xx_world WHERE id = ?", String.class, worldId);
+        tools.jackson.databind.node.ObjectNode st = (tools.jackson.databind.node.ObjectNode) json.readTree(stateJson);
+        tools.jackson.databind.node.ArrayNode frontier = st.putArray("frontier");
+        frontier.addObject().put("id", "coast_1").put("from", "misty_pine_hills").put("lo", 1).put("hi", 2).put("days", 12)
+                .put("x", -10).put("y", 90).put("coast", true);
+        jdbc.update("UPDATE dt_xx_world SET state_json = ? WHERE id = ?", json.writeValueAsString(st), worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        sheet.put("region", "misty_pine_hills");
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+
+        act(worldId, "\"type\":\"TRAVEL\",\"to\":\"coast_1\"");
+        settle(worldId);
+        JsonNode now = world(worldId);
+        if (!"ALIVE".equals(now.get("status").asString())) return;
+        JsonNode map = data(mvc.perform(get("/xianxia/worlds/map").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        assertEquals(2, map.get("continents").size());
+        boolean landed = false;
+        for (JsonNode r : map.get("regions")) landed |= "continent_1".equals(r.get("continent").asString());
+        assertTrue(landed, "a region on the new continent");
+        assertEquals("gen_1", now.get("region").get("id").asString());
+    }
+
+    @Test
     void theSunkenPalaceCanBeRunToTheEnd() throws Exception {
         long worldId = newWorld("Palace");
         data(postJson("/xianxia/worlds/startLife",

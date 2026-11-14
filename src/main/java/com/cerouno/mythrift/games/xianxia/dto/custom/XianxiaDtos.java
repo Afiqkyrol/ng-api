@@ -130,16 +130,19 @@ public final class XianxiaDtos {
     }
 
     /** The whole known map, for the Map screen. */
-    public record MapView(List<MapRegion> regions, List<MapRoad> roads, List<MapSlot> uncharted) {
+    public record MapView(List<MapRegion> regions, List<MapRoad> roads, List<MapSlot> uncharted, List<MapContinent> continents) {
+    }
+
+    public record MapContinent(String id, String name, String line) {
     }
 
     /** An uncharted exit on the map: fog at x, y, reached from {@code from}. */
-    public record MapSlot(String id, String from, String tiers, Integer x, Integer y) {
+    public record MapSlot(String id, String from, String tiers, Integer x, Integer y, boolean coast) {
     }
 
     /** @param x where it sits on the map, 0–100 from the west; @param y 0–100 from the north */
     public record MapRegion(String id, String name, int tier, String controller, String line, Integer x, Integer y,
-                            String enemyLevels) {
+                            String enemyLevels, String continent) {
     }
 
     public record MapRoad(String from, String to, int days) {
