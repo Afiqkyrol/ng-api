@@ -1776,7 +1776,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         WorldState here = currentState.get();
         List<SiteView> sites = here == null ? new ArrayList<>() : here.sites.stream().filter(x -> x.region.equals(region.id()))
-                .map(x -> new SiteView(x.id, x.kind.name(), x.name, x.line, x.looted, siteAction(x, sheet)))
+                .map(x -> new SiteView(x.id, x.kind.name(), x.name, (x.foundDay < sheet.bornDay ? "Remembered from a past life. " : "") + x.line, x.looted, siteAction(x, sheet)))
                 .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         if (here != null) {
             for (Sects.Sect sect : here.foundSects) {

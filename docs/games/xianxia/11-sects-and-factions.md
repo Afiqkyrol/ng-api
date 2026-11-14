@@ -128,7 +128,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 - **Duty and seclusion (built):** an inner disciple or above owes the sect 60 contribution earned each world year. A year short brings a warning; two in a row, a rank lower (never below outer). `SECLUSION` at your sect grants 1–5 years without duty. The Sect tab shows the year's duty.
 - **Found sects' cards:** a found sect keeps its AI-written line, shown with it in the region's places.
 - **Sect wars (built):** each world year with no war, 15% that the Blood River Sect falls on a righteous sect, for 1–3 years. Members of a warring sect get a war mission (hunt 4 of the enemy's disciples in its lands, 150 contribution) and meet enemy war parties there (40% of meetings). When it ends, a strength roll (50%, +3% for each enemy disciple you hunted for your side) decides it; news says who won, and a winning side's helper gets 100 contribution.
-- **Not yet:** leaving and betrayal, duty quotas and seclusion leave, sect wars, donating items.
+- **Built since:** leaving (a betrayal costs standing; joining a rival after is your own story), duty and seclusion, sect wars, donations. Nothing from this list is left.
 
 ## Decided
 

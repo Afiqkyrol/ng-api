@@ -210,7 +210,7 @@ CREATE TABLE dt_xx_place (
 - **The card:** one AI call (role `xianxia.discovery`) writes the name and one line; the engine checks the length, words, no digits and that the name is new in the world. If the call fails or the card breaks a rule, a generated name ("The Withered Mire") and a terrain line stand. The usage is tracked like the narrator's.
 - **Saved as canon** in the world's state (`discovered`, `discoveredRoads`, `frontier`); the map endpoint takes `worldId` and shows the world's own map with its fog.
 - **Events in generated regions (built):** `events/wandering.json` holds events by tier, not region (a wounded traveller, an old seclusion cave, a shell game, a storm shelter, ambushes by tier, pilgrims, a beast's den, a lost disciple), so they happen anywhere, the found lands included.
-- **Not yet:** "remembered" places across lives.
+- **Remembered places (built):** a place a past life found says so in the region's places ("Remembered from a past life"); everything found stays in the world.
 
 ## As built (14 November 2026): hidden sites and settlements
 
@@ -225,7 +225,7 @@ CREATE TABLE dt_xx_place (
 
 - A discovered region of tier 2+ has a 30% chance of a sect that rules it (its controller). The engine picks 2–3 arts it teaches, a treasury of their manuals up to volume tier + 1 and the cultivation and breakthrough pills of its tier (Mid), a cave of ×(1.4 + 0.1 × tier), and four missions: a hunt of the region's first enemy, a gathering of its first material, a 30-day guard duty and a delivery to the region it was found from. The AI names it; else "The Ice Hall of …".
 - It shows in the region's places with "Ask to join" for anyone in no sect at realm tier − 1 or above (outer disciple). From then on it is a sect like the others: ranks, contribution, the board, the treasury.
-- Not yet: its history and customs card, its own events, and wars between sects.
+- Its line is kept as its card. Not yet: its own events, and wars between found sects (the wars are between the hand-made sects).
 
 ## As built (14 November 2026): continents
 
