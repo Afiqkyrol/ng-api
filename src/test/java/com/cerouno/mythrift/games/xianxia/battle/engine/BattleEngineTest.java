@@ -226,6 +226,19 @@ class BattleEngineTest {
     }
 
     @Test
+    void theAiStrikesTheSummonerNotThePuppets() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter ghost = player(ghost());
+        battle.add(ghost, new Script().on(1, x -> Action.skill("raise_skeleton", null)));
+        battle.add(enemy(ironDummy()), new Script());
+        battle.run();
+        assertEquals(1, ghost.summons().size(), "the Ghost raised a skeleton");
+        Fighter skeleton = ghost.summons().getFirst();
+        assertEquals(0.5, com.cerouno.mythrift.games.xianxia.battle.sim.ScoringAi.targetWeight(skeleton), 1e-9);
+        assertEquals(1.2, com.cerouno.mythrift.games.xianxia.battle.sim.ScoringAi.targetWeight(ghost), 1e-9, "+20% for its one summon");
+    }
+
+    @Test
     void aFightThatDragsOnGrowsDeadlier() {
         Battle battle = new Battle(CONTENT, new Battle.Options(5, 40, Fighter.Side.PLAYER, false));
         battle.add(player(ironDummy()), new Script());

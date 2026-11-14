@@ -1012,7 +1012,7 @@ public final class Battle {
         double damageBonus = 1 + f.passiveSum(Passive.Kind.SUMMON_DAMAGE);
         for (int i = 0; i < count; i++) {
             Fighter s = Fighter.summon(f, su.name() + " " + (f.summons.size() + 1),
-                    (int) Math.round((f.maxHp + f.barrierMax / 4.0) * su.hp() * hpBonus), su.ap(),
+                    (int) Math.round(f.maxHp * su.hp() * hpBonus), su.ap(),
                     (int) Math.round(f.attack(AttackType.SOUL) * su.power() * damageBonus), su.rounds(), round);
             fighters.add(s);
             f.summons.add(s);

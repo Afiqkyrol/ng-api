@@ -77,7 +77,7 @@ public final class ScoringAi implements Controller {
             Action basic = Action.basic(t);
             if (battle.whyNot(me, basic) != null) continue;
             double damage = battle.estimateBasic(me, t);
-            choices.add(new Choice(basic, (damage + killBonus(damage, t)) * lean(me, null, basic), 1));
+            choices.add(new Choice(basic, (damage * targetWeight(t) + killBonus(damage, t)) * lean(me, null, basic), 1));
         }
 
         double basicScore = choices.stream().filter(c -> c.action().kind() == Action.Kind.BASIC)
@@ -146,8 +146,9 @@ public final class ScoringAi implements Controller {
     private double value(Battle battle, Fighter me, SkillDef skill, Action action) {
         Fighter target = action.target();
         double damage = battle.estimate(me, skill, target);
-        double v = damage;
-        if (target != null && target.side() != me.side()) v += killBonus(damage, target);
+        boolean onEnemy = target != null && target.side() != me.side();
+        double v = onEnemy ? damage * targetWeight(target) : damage;
+        if (onEnemy) v += killBonus(damage, target);
         for (Effect e : skill.effects()) v += effectValue(battle, me, skill, target, e);
         // Corpse Explosion without a corpse sacrifices a summon: count what that summon would still have done.
         if (skill.effects().stream().anyMatch(e -> e instanceof Effect.Special sp && sp.id().equals("corpse_explosion"))
@@ -157,7 +158,7 @@ public final class ScoringAi implements Controller {
         if (action.subSkill() != null) {
             SkillDef sub = me.skill(action.subSkill());
             double subDamage = battle.estimate(me, sub, target);
-            v += subDamage + killBonus(subDamage, target);
+            v += subDamage * targetWeight(target) + killBonus(subDamage, target);
             for (Effect e : sub.effects()) v += effectValue(battle, me, sub, target, e);
             v -= cost(battle, me, sub);
             v -= intentWorth(me) * 2;
@@ -165,8 +166,29 @@ public final class ScoringAi implements Controller {
         return v;
     }
 
+    /** Damage to a summon is worth this much: it can be raised again, and felling it doesn't end the fight. */
+    static final double SUMMON_WEIGHT = 0.5;
+    /** Damage to a summoner is worth this much more per summon it has up (strike the master, not the puppets)... */
+    static final double SUMMONER_WEIGHT = 0.2;
+    /** ...up to this much more. */
+    static final double SUMMONER_WEIGHT_MAX = 0.6;
+
+    /**
+     * How much damage to this enemy is worth. A fight ends when every fighter on a side who isn't a summon is down, so the
+     * summoner is the way to win: without this, the kill bonus pulled every attack onto low-HP summons that the Ghost raised
+     * again, and summoners topped every realm.
+     */
+    public static double targetWeight(Fighter target) {
+        if (target == null) return 1;
+        if (target.isSummon()) return SUMMON_WEIGHT;
+        long up = target.summons().stream().filter(Fighter::active).count();
+        return 1 + Math.min(SUMMONER_WEIGHT_MAX, SUMMONER_WEIGHT * up);
+    }
+
     private static double killBonus(double damage, Fighter target) {
-        return target != null && damage >= target.hp() ? target.hp() * 0.5 : 0;
+        if (target == null || damage < target.hp()) return 0;
+        // Felling a summon is worth what it would still do (two turns of it), not half its HP.
+        return target.isSummon() ? myDpt(target) * 2 : target.hp() * 0.5;
     }
 
     private double cost(Battle battle, Fighter me, SkillDef skill) {
