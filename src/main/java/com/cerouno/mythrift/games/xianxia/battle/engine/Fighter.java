@@ -120,6 +120,8 @@ public final class Fighter {
     int bodyRealm;
     /** Highest realm. */
     int realm;
+    /** Realm toughness (ProfileCalculator.toughness): max HP and protective Qi include it, the HP unit doesn't. */
+    double toughness = 1;
     int maxHp;
     int maxQi;
     int barrierMax;
@@ -256,6 +258,7 @@ public final class Fighter {
         f.qiRealm = p.qiRealm();
         f.bodyRealm = p.bodyRealm();
         f.realm = p.realm();
+        f.toughness = com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator.toughness(p.realm());
         f.maxHp = p.maxHp();
         f.maxQi = p.maxQi();
         f.barrierMax = p.barrier();
@@ -307,6 +310,7 @@ public final class Fighter {
         s.qiRealm = owner.qiRealm;
         s.bodyRealm = owner.bodyRealm;
         s.realm = owner.realm;
+        s.toughness = owner.toughness;
         s.maxHp = Math.max(1, maxHp);
         s.physDef = owner.physDef / 2;
         s.spellDef = owner.spellDef / 2;
@@ -354,6 +358,15 @@ public final class Fighter {
 
     public int hp() {
         return hp;
+    }
+
+    /**
+     * The HP that "% of max HP" effects count from: max HP without realm toughness. Heals, shields, regeneration and damage
+     * over time that are a share of HP keep the same weight against ordinary damage at every realm; thresholds ("below 30%
+     * HP") still use max HP.
+     */
+    public double hpUnit() {
+        return maxHp / toughness;
     }
 
     public int maxHp() {

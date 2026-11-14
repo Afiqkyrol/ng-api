@@ -17,14 +17,28 @@ final class DamageCalculator {
     /** Defense removes def ÷ (def + this × the hit's attack value) of a hit (05-combat.md). */
     static final double DEFENSE_SCALE = Double.parseDouble(System.getProperty("xianxia.defenseScale", "1.5"));
 
+    /** The damage bonus counts in full up to this (+50%)... */
+    static final double DEALT_SOFT_CAP = Double.parseDouble(System.getProperty("xianxia.dealtSoftCap", "0.5"));
+    /** ...and at this rate past it, so stacked bonuses flatten out instead of running away (05-combat.md). */
+    static final double DEALT_PAST_CAP = Double.parseDouble(System.getProperty("xianxia.dealtPastCap", "0.5"));
+
     private DamageCalculator() {
     }
 
-    record Breakdown(double raw, double defense, double element, double root, double dealt, double crit, double taken,
-                     int total) {
+    /** The dealt multiplier after diminishing returns: 1 + the bonus, with the part past the soft cap counting at a rate. */
+    static double diminish(double dealt) {
+        double bonus = dealt - 1;
+        if (bonus <= DEALT_SOFT_CAP) return dealt;
+        return 1 + DEALT_SOFT_CAP + (bonus - DEALT_SOFT_CAP) * DEALT_PAST_CAP;
+    }
+
+    record Breakdown(double raw, double defense, double element, double root, double dealt, double dealtBefore, double crit,
+                     double taken, int total) {
         String explain() {
-            return String.format(Locale.ROOT, "%.0f raw × def %.2f × element %.2f × root %.2f × dealt %.2f × crit %.1f × taken %.2f",
-                    raw, defense, element, root, dealt, crit, taken);
+            String dealtText = Math.abs(dealt - dealtBefore) < 0.005 ? String.format(Locale.ROOT, "%.2f", dealt)
+                    : String.format(Locale.ROOT, "%.2f (%.2f before diminishing)", dealt, dealtBefore);
+            return String.format(Locale.ROOT, "%.0f raw × def %.2f × element %.2f × root %.2f × dealt %s × crit %.1f × taken %.2f",
+                    raw, defense, element, root, dealtText, crit, taken);
         }
     }
 
@@ -51,8 +65,9 @@ final class DamageCalculator {
         }
         double root = s.element() != null && s.element() == a.element ? 1.2 : 1.0;
 
-        double dealt = Math.max(0, 1 + a.modSum(ModStat.DAMAGE_DEALT) + a.elementBonus(s.element())
+        double dealtBefore = Math.max(0, 1 + a.modSum(ModStat.DAMAGE_DEALT) + a.elementBonus(s.element())
                 + (a.has(StatusType.WEAKEN) ? WEAKEN : 0) + s.dealtBonus() + vsBonus + wetPenalty(a));
+        double dealt = diminish(dealtBefore);
 
         Fighter.StatusState mark = t.statuses.get(StatusType.MARK);
         double taken = t.modProduct(ModStat.DAMAGE_TAKEN)
@@ -66,7 +81,7 @@ final class DamageCalculator {
                 * swordWard(t);
 
         long total = Math.round(raw * defense * element * root * dealt * critMult * taken);
-        return new Breakdown(raw, defense, element, root, dealt, critMult, taken, (int) Math.min(Integer.MAX_VALUE, total));
+        return new Breakdown(raw, defense, element, root, dealt, dealtBefore, critMult, taken, (int) Math.min(Integer.MAX_VALUE, total));
     }
 
     /** Water Lv 50 (Water Monarch): Wet enemies deal −10%. */

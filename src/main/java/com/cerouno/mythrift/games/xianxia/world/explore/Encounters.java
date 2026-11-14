@@ -88,7 +88,7 @@ public final class Encounters {
     /** How far below the player a group of this size is set, so the whole group is about one peer's worth. */
     static final int ELITE_SIZE = 3;
     /** A boss's HP against a peer's of its level: a long fight, not a harder-hitting one. */
-    public static final double BOSS_HP = 2.5;
+    public static final double BOSS_HP = Double.parseDouble(System.getProperty("xianxia.bossHp", "2.0"));
 
     static int groupOffset(int size) {
         return switch (size) {

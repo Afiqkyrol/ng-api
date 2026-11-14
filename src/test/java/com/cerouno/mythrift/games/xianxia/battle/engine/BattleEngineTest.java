@@ -144,8 +144,8 @@ class BattleEngineTest {
         int ess = p.stats().essence();
         assertEquals(3, p.qiRealm());
         assertEquals(0, p.bodyRealm());
-        assertEquals(200 + phys * 40, p.maxHp(), "no Body Refining");
-        assertEquals(Math.round((ess + p.stats().divineSense()) * 35 * 1.4), p.barrier(), "Protective Qi: (Essence + Divine Sense) × 35 × Qi Refining's +40%");
+        assertEquals(Math.round((200 + phys * 40) * ProfileCalculator.toughness(3)), p.maxHp(), "no Body Refining; realm 3 toughness");
+        assertEquals(Math.round((ess + p.stats().divineSense()) * 35 * 1.4 * ProfileCalculator.toughness(3)), p.barrier(), "Protective Qi: (Essence + Divine Sense) × 35 × Qi Refining's +40% × toughness");
         assertEquals(Math.round((phys + ess) * 1.5), p.attack(AttackType.SWORD_QI));
         assertEquals(ess * 3, p.attack(AttackType.SPELL));
         double total = phys + ess + p.stats().divineSense() + p.stats().agility() + p.stats().comprehension() + p.stats().daoHeart();
@@ -201,10 +201,27 @@ class BattleEngineTest {
         Profile p = ProfileCalculator.compute(body, CONTENT);
         int phys = p.stats().physique();
         assertEquals(Math.round(5 + Realms.totalStatPoints(60)), phys, "no branch: every point is free");
-        assertEquals(Math.round((200 + phys * 40) * 1.7), p.maxHp(), 1, "+1% per layer and +10% Immortal Body");
+        assertEquals(Math.round((200 + phys * 40) * 1.7 * ProfileCalculator.toughness(6)), p.maxHp(), 1, "+1% per layer, +10% Immortal Body, realm 6 toughness");
         assertEquals(0, p.barrier(), "no Protective Qi without Qi Refining");
         assertTrue(p.skills().stream().anyMatch(s -> s.id().equals("dharma_avatar")), "Dharma Body's root skill, no slot");
         assertEquals(0.70, p.block(), 1e-9, "capped");
+    }
+
+    @Test
+    void toughnessGrowsWithRealmAndHpShareEffectsIgnoreIt() {
+        assertEquals(1.0, ProfileCalculator.toughness(1), 1e-9);
+        assertEquals(1.5, ProfileCalculator.toughness(3), 1e-9);
+        assertEquals(2.25, ProfileCalculator.toughness(6), 1e-9);
+        Fighter f = player(fireSwordsman());
+        assertEquals(f.maxHp() / 1.5, f.hpUnit(), 1e-6, "a 20% heal at realm 3 heals 20% of the HP before toughness");
+    }
+
+    @Test
+    void stackedDamageBonusesDiminishPastHalf() {
+        assertEquals(1.30, DamageCalculator.diminish(1.30), 1e-9);
+        assertEquals(1.50, DamageCalculator.diminish(1.50), 1e-9);
+        assertEquals(1.65, DamageCalculator.diminish(1.80), 1e-9, "+80% counts as +65%");
+        assertEquals(0.80, DamageCalculator.diminish(0.80), 1e-9, "penalties are untouched");
     }
 
     @Test

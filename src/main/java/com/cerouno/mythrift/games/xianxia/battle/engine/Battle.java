@@ -249,7 +249,7 @@ public final class Battle {
         tickConditions(f);
         Fighter.StatusState vines = f.statuses.get(StatusType.ENTANGLED);
         if (vines != null && vines.by != null && vines.by != f && vines.by.special("strangling_vines") && f.active()) {
-            int choke = Math.max(1, (int) Math.round(f.maxHp * 0.03));
+            int choke = Math.max(1, (int) Math.round(f.hpUnit() * 0.03));
             log("  the vines choke " + f.name() + " (" + choke + ")");
             use(vines.by, "strangling vines").damage += choke;
             takeDamage(vines.by, f, choke);
@@ -283,7 +283,7 @@ public final class Battle {
             f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
             f.healed += f.barrier - before;
         }
-        if (f.regen > 0) heal(f, (int) Math.round(f.maxHp * f.regen));
+        if (f.regen > 0) heal(f, (int) Math.round(f.hpUnit() * f.regen));
         // Ghost Lv 10 (Soul Tide): Souls build up turn by turn, so summons work in a duel too.
         f.soulTide += f.passiveSum(Passive.Kind.SOULS_PER_TURN);
         while (f.soulTide >= 1) {
@@ -558,7 +558,7 @@ public final class Battle {
         double s = FightItems.scale(key);
         log("  " + f.name() + " uses " + FightItems.name(key));
         switch (FightItems.id(key)) {
-            case "blood_recovery_pill" -> heal(f, (int) Math.round(f.maxHp * 0.10 * s));
+            case "blood_recovery_pill" -> heal(f, (int) Math.round(f.hpUnit() * 0.10 * s));
             case "qi_restoring_pill" -> {
                 int before = f.qi;
                 f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * 0.20 * s));
@@ -574,7 +574,7 @@ public final class Battle {
                 log("    " + f.name() + "'s eyes go red");
             }
             case "antidote_pill" -> cleanse(f, new Effect.Cleanse(Effect.CleanseKind.DOT, 0, Target.SELF));
-            case "earth_shield_talisman" -> giveShield(f, (int) Math.round(f.maxHp * 0.15 * s), 2);
+            case "earth_shield_talisman" -> giveShield(f, (int) Math.round(f.hpUnit() * 0.15 * s), 2);
             case "divine_wind_talisman" -> {
                 int gain = s >= 2 ? 3 : 2;
                 f.ap += gain;
@@ -589,7 +589,7 @@ public final class Battle {
                 log("    a killing array flares around the enemies");
                 for (Fighter e : enemiesOf(f)) {
                     if (!e.active()) continue;
-                    takeDamage(f, e, Math.max(1, (int) Math.round(e.maxHp * 0.06 * s)));
+                    takeDamage(f, e, Math.max(1, (int) Math.round(e.hpUnit() * 0.06 * s)));
                     if (e.active()) applyStatus(f, e, StatusType.ENTANGLED, 1, 2, 1, 0, 0);
                 }
             }
@@ -734,7 +734,7 @@ public final class Battle {
                 for (Fighter t : targets(c, m.target())) addMod(t, m, c.skill.id());
             }
             case Effect.Shield sh -> {
-                int amount = (int) Math.round(sh.maxHp() * f.maxHp + sh.hpPaid() * c.hpPaid);
+                int amount = (int) Math.round(sh.maxHp() * f.hpUnit() + sh.hpPaid() * c.hpPaid / f.toughness);
                 f.shield = Math.max(f.shield, amount);
                 f.shieldRounds = sh.rounds();
                 f.shieldBreak = sh.onBreak();
@@ -748,9 +748,9 @@ public final class Battle {
                 // Spring, Verdant: healing you do +30%.
                 double done = 1 + f.specialValue("heal_done");
                 for (Fighter t : targets(c, h.target())) {
-                    heal(t, (int) Math.round(t.maxHp * (h.maxHp() + h.perAp() * c.apCost) * done));
+                    heal(t, (int) Math.round(t.hpUnit() * (h.maxHp() + h.perAp() * c.apCost) * done));
                     // Water Fork 1 B (Spring): Spring Water also shields its target for 10% of max HP.
-                    if (f.special("spring_shield") && c.skill.id().equals("spring_water")) giveShield(t, (int) Math.round(t.maxHp * 0.10), 2);
+                    if (f.special("spring_shield") && c.skill.id().equals("spring_water")) giveShield(t, (int) Math.round(t.hpUnit() * 0.10), 2);
                 }
             }
             case Effect.Gain g -> gain(c, g);
@@ -799,7 +799,7 @@ public final class Battle {
         if (c.skill.spendsAllIntent() && f.level("blood_sword") >= BranchDef.HYBRID_UNLOCK) lifesteal += 0.10 * c.spent;
         boolean area = d.target() == Target.ALL_ENEMIES;
         boolean melee = melee(c.skill);
-        double extraRaw = d.hpScaling() * f.maxHp;
+        double extraRaw = d.hpScaling() * f.hpUnit();
 
         for (int i = 0; i < d.hits() && f.active(); i++) {
             List<Fighter> targets = switch (d.target()) {
@@ -1377,7 +1377,7 @@ public final class Battle {
         if (t.hp > before) log("    " + t.name() + " heals " + (t.hp - before));
         // Blood Demon Fork 2 A (Blood Sea): healing beyond max HP becomes a shield, up to 20% of max HP.
         if (overflow > 0 && t.special("blood_sea")) {
-            t.shield = Math.min((int) Math.round(t.maxHp * 0.2), t.shield + overflow);
+            t.shield = Math.min((int) Math.round(t.hpUnit() * 0.2), t.shield + overflow);
             t.shieldRounds = Math.max(t.shieldRounds, 2);
         }
     }
@@ -1518,12 +1518,12 @@ public final class Battle {
             if (!f.active()) return;
             var tick = c.def.tick();
             if (tick != null && tick.damage() > 0) {
-                int damage = Math.max(1, (int) Math.round(f.maxHp * tick.damage() * c.stacks));
+                int damage = Math.max(1, (int) Math.round(f.hpUnit() * tick.damage() * c.stacks));
                 log(String.format(Locale.ROOT, "  %s takes %d %s damage (%d stacks)", f.name(), damage, c.def.name().toLowerCase(Locale.ROOT), c.stacks));
                 if (c.by != null && c.by != f) use(c.by, c.def.name().toLowerCase(Locale.ROOT)).damage += damage;
                 takeDamage(c.by, f, damage);
             }
-            if (tick != null && tick.heal() > 0 && f.active()) heal(f, (int) Math.round(f.maxHp * tick.heal() * c.stacks));
+            if (tick != null && tick.heal() > 0 && f.active()) heal(f, (int) Math.round(f.hpUnit() * tick.heal() * c.stacks));
             if (c.def.skipTurn() && f.active() && !f.has(StatusType.CONTROL_IMMUNE)) {
                 f.pendingStun = true;
                 log("  " + f.name() + " is lost in " + c.def.name().toLowerCase(Locale.ROOT));
@@ -1596,7 +1596,7 @@ public final class Battle {
                     // a data status, already removed
                 }
             }
-            int extra = (int) Math.round(hitDamage * r.hitDamage() + t.maxHp * r.maxHpDamage());
+            int extra = (int) Math.round(hitDamage * r.hitDamage() + t.hpUnit() * r.maxHpDamage());
             if (extra > 0 && t.active()) {
                 if (a != null && a != t) use(a, r.name().toLowerCase(Locale.ROOT)).damage += extra;
                 log("    " + t.name() + " takes " + extra + " more");
@@ -1927,7 +1927,7 @@ public final class Battle {
                     if (hitList.isEmpty()) continue;
                     double perHit = 0;
                     for (Fighter t : hitList) {
-                        perHit += expected(f, t, specFor(f, s, power, d.target() == Target.ALL_ENEMIES, d.ignoreDefense(), d.hpScaling() * f.maxHp));
+                        perHit += expected(f, t, specFor(f, s, power, d.target() == Target.ALL_ENEMIES, d.ignoreDefense(), d.hpScaling() * f.hpUnit()));
                     }
                     if (d.target() == Target.RANDOM_ENEMIES || d.target() == Target.RANDOM_ENEMY) perHit /= hitList.size();
                     double hits = d.hits();

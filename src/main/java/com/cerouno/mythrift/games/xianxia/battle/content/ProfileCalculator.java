@@ -26,6 +26,17 @@ public final class ProfileCalculator {
     /** HP = HP_BASE + Physique × HP_PER_PHYSIQUE, × Body Refining's bonus (02-stats.md). */
     public static final int HP_BASE = Integer.getInteger("xianxia.hpBase", 200);
     public static final int HP_PER_PHYSIQUE = Integer.getInteger("xianxia.hpPerPhysique", 40);
+    /**
+     * Realm toughness: HP and protective Qi × (1 + this × (highest realm − 1)), so ×1 in realm 1 and ×2.25 in realm 6. Damage
+     * grows faster than HP across the realms (more AP, stronger skills, stacked bonuses); without it a realm-6 fight was
+     * over in about 2 rounds (02-stats.md).
+     */
+    public static final double REALM_TOUGHNESS = Double.parseDouble(System.getProperty("xianxia.realmToughness", "0.25"));
+
+    /** The realm toughness multiplier for a highest realm. */
+    public static double toughness(int highestRealm) {
+        return 1 + REALM_TOUGHNESS * Math.max(0, highestRealm - 1);
+    }
     /** Protective Qi = (Essence + Divine Sense) × BARRIER_PER_ESSENCE, × Qi Refining's max-Qi bonus; only with Qi Refining 1+. */
     public static final int BARRIER_PER_ESSENCE = Integer.getInteger("xianxia.barrierPerEssence", 35);
     private static final List<Stat> DEFAULT_FOCUS = List.of(Stat.PHYSIQUE, Stat.ESSENCE, Stat.DIVINE_SENSE, Stat.AGILITY);
@@ -192,10 +203,11 @@ public final class ProfileCalculator {
         int highest = build.highestRealm();
         int ap = 4 + highest + (agiShare >= 0.10 ? 1 : 0) + (agiShare >= 0.25 ? 1 : 0) + (agiShare >= 0.40 ? 1 : 0);
         int maxQi = (int) Math.round((50 + ess * 5) * (1 + qiPct));
+        double tough = toughness(highest);
         return new Profile(build, s, Realms.realm(qi), Realms.realm(body), highest,
-                (int) Math.round((HP_BASE + phys * HP_PER_PHYSIQUE) * (1 + hpPct)),
+                (int) Math.round((HP_BASE + phys * HP_PER_PHYSIQUE) * (1 + hpPct) * tough),
                 maxQi,
-                qi >= 1 ? (int) Math.round((ess + ds) * BARRIER_PER_ESSENCE * (1 + qiPct)) : 0,
+                qi >= 1 ? (int) Math.round((ess + ds) * BARRIER_PER_ESSENCE * (1 + qiPct) * tough) : 0,
                 (int) Math.round((phys * 2 + (body >= 1 ? 5 : 0)) * (1 + physDefPct)),
                 (int) Math.round((ds * 1.5 + ess * 0.5 + phys * (0.5 + sum(passives, Passive.Kind.SPELL_DEF_PHYSIQUE))) * (1 + spellDefPct)),
                 (int) Math.round((ds * 2 + s.daoHeart()) * (1 + (qi >= 31 ? 0.05 : 0))),

@@ -76,6 +76,14 @@ Physique gives a body cultivator both HP and attack, while Essence gave a Qi cul
 ```
 HP              = 200 + Physique × 40                × Body Refining's bonus
 Protective Qi   = (Essence + Divine Sense) × 35      × Qi Refining's max-Qi bonus; only with Qi Refining 1+
+                  Both × realm toughness: 1 + 0.25 × (highest realm − 1), ×1 in realm 1 to ×2.25 in realm 6
+
+Realm toughness (Nov 2026 balance pass): damage grows faster than HP across the realms (AP 5 → 10, late skills at
+200–400%, stacked damage bonuses), so without it a realm-6 fighter fell in ~2.8 enemy turns against ~10 in realm 1. With
+it, turns to fall stay about 9 across realms 1, 3 and 6 (the sim). Effects that are a share of HP (heals, regeneration,
+shields, damage over time, HP-scaled attacks) count from the HP unit, max HP ÷ toughness, so they keep their weight
+against ordinary damage; thresholds ("below 30% HP"), HP costs and revives use max HP. Tuned by `xianxia.realmToughness`;
+0.4 overshot (realm-6 group fights 13–23 rounds, sustain builds drawing).
                   a barrier that absorbs damage after shields and before HP; regains 5% of its maximum per turn
 Physical def    = Physique × 2 + armour
 Spell def       = Divine Sense × 1.5 + Essence × 0.5 + Physique × 0.5 + robe
