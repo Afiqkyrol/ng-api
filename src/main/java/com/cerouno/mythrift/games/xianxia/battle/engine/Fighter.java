@@ -60,6 +60,8 @@ public final class Fighter {
         int rounds;
         /** MAX_HP mods: the HP added, removed again when the mod runs out. */
         int hpAdded;
+        /** The skill that gave it, or null: a second cast of the same skill refreshes it instead of stacking. */
+        String skill;
 
         Mod(ModStat stat, double value, Element element, int rounds) {
             this.stat = stat;
@@ -470,10 +472,15 @@ public final class Fighter {
         this.boss = boss;
     }
 
-    /** Elites and bosses: more HP than their build gives. Only before the fight starts. */
+    /**
+     * Elites and bosses: more HP than their build gives, and as much more protective Qi (a mage boss is mostly protective
+     * Qi, so HP alone barely lengthened its fight). Only before the fight starts.
+     */
     public void scaleHp(double multiplier) {
         maxHp = Math.max(1, (int) Math.round(maxHp * multiplier));
         hp = maxHp;
+        barrierMax = (int) Math.min(Integer.MAX_VALUE, Math.round((double) barrierMax * multiplier));
+        barrier = barrierMax;
     }
 
     public List<SkillDef> skills() {

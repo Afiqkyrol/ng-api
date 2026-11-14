@@ -578,6 +578,20 @@ class BattleEngineTest {
     // ------------------------------------------------------------- Statuses as data
 
     @Test
+    void aPackHowlingTogetherDoesNotStackItsBuff() {
+        Build wolf = build("Wolf", Element.WOOD, Map.of("body_refining", 10, "monster", 10), Map.of(),
+                Map.of(Stat.PHYSIQUE, 1), List.of("howl"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.ENEMY, false));
+        battle.add(player(ironDummy()), new Script());
+        Fighter a = enemy(wolf.named("Wolf A"));
+        Fighter b = enemy(wolf.named("Wolf B"));
+        battle.add(a, new Script().on(1, x -> Action.skill("howl", null)));
+        battle.add(b, new Script().on(1, x -> Action.skill("howl", null)));
+        battle.run();
+        assertEquals(0.2, a.modSum(ModStat.DAMAGE_DEALT), 1e-9, "two Howls: +20%, not +40%");
+    }
+
+    @Test
     void aDataStatusChangesNumbersThroughItsModifiers() {
         Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
         Fighter f = player(fireSwordsman());

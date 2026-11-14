@@ -229,6 +229,8 @@ An encounter is built to a **threat budget**. The realm an enemy shows is always
 | **Elite** | Clearly more than one peer | Several peers at your own layer (lose or flee, unless strong or not alone); a single strong elite beast |
 | **Boss** | A boss fight | One boss, with charged attacks and phases |
 
+In the world: an elite is an Alpha and up to two of its pack, the Alpha one layer above the region's range (never into the next realm); a secret realm's boss has 2.5 × a peer's HP and protective Qi (`22-bestiary.md`). A skill's buff refreshes rather than stacks when the same skill lands again (a pack's Howls give +20%, not +20% per wolf).
+
 Divine Sense's "read an enemy" (from Foundation Establishment) shows an enemy's branches, so the player can tell a shallow beast from a full cultivator. Companions (later) are the answer to groups of peers.
 
 ## Target fight length

@@ -86,6 +86,10 @@ public final class Encounters {
     // ---- Spawning to the threat budget (05-combat.md) ----
 
     /** How far below the player a group of this size is set, so the whole group is about one peer's worth. */
+    static final int ELITE_SIZE = 3;
+    /** A boss's HP against a peer's of its level: a long fight, not a harder-hitting one. */
+    public static final double BOSS_HP = 2.5;
+
     static int groupOffset(int size) {
         return switch (size) {
             case 1 -> 2;
@@ -111,7 +115,7 @@ public final class Encounters {
 
     /**
      * Opens a fight: the enemies of an encounter table entry. In a region with a level range, each enemy's level is rolled
-     * from it (lower likelier, a small chance above), and an elite pack's alpha stands two above its top. A player below
+     * from it (lower likelier, a small chance above), and an elite pack's alpha stands one above its top (never past its realm). A player below
      * the range meets a smaller group, so a group stays about one peer's worth.
      */
     public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
@@ -119,7 +123,8 @@ public final class Encounters {
         Bestiary.Template t = bestiary.template(entry.template());
         int min = t.group().get(0);
         int max = t.group().get(1);
-        int size = entry.elite() ? max : min + rng.nextInt(max - min + 1);
+        // An elite: the alpha and at most two of its pack (the full pack was five near-peers, a wall at any level)
+        int size = entry.elite() ? Math.min(max, ELITE_SIZE) : min + rng.nextInt(max - min + 1);
         RegionCatalog.LevelRange range = region.levelRange();
         // A player below the range meets fewer of them, so the group stays about one peer's worth.
         int floor = range != null ? range.lo() : t.minLevel();
@@ -153,7 +158,8 @@ public final class Encounters {
             int level;
             boolean alpha = entry.elite() && i == 0;
             if (range != null) {
-                level = alpha ? Math.min(Realms.MAX_LEVEL, range.hi() + 2) : range.roll(rng);
+                // One above the range, never into the next realm (a realm-2 alpha in a realm-1 region was a wall)
+                level = alpha ? Math.min(Realms.realm(range.hi()) * 10, range.hi() + 1) : range.roll(rng);
             } else if (entry.elite()) {
                 level = player + (alpha ? 2 : rng.nextInt(2));
                 level = clamp(level, t.minLevel(), t.maxLevel() + 4);
@@ -339,8 +345,15 @@ public final class Encounters {
             battle.add(Fighters.create(content, c.build(), Fighter.Side.PLAYER),
                     new ScoringAi(ScoringAi.Stance.valueOf(c.stance()), player));
         }
+        boolean first = true;
         for (OpenFight.Enemy enemy : fight.enemies) {
-            battle.add(Fighters.create(content, enemy.build(), Fighter.Side.ENEMY), new ScoringAi());
+            Fighter f = Fighters.create(content, enemy.build(), Fighter.Side.ENEMY);
+            if (fight.boss && first) {
+                f.scaleHp(BOSS_HP);
+                f.setBoss(true);
+            }
+            first = false;
+            battle.add(f, new ScoringAi());
         }
         return battle;
     }

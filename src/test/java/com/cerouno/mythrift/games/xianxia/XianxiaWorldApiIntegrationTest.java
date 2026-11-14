@@ -160,8 +160,8 @@ class XianxiaWorldApiIntegrationTest {
         }
         JsonNode after = world(worldId);
         if (!after.get("fight").isNull()) {
-            if (after.get("fight").get("elite").asBoolean() || after.get("fight").get("death").asBoolean()) {
-                // Elites can't be auto-battled: end turns until it's over.
+            if (!after.get("fight").get("canAuto").asBoolean()) {
+                // Elites, death fights and killers can't be auto-battled: end turns until it's over.
                 for (int i = 0; i < 60 && !world(worldId).get("fight").isNull(); i++) act(worldId, "\"type\":\"FIGHT\",\"move\":{\"type\":\"END\"}");
             } else {
                 act(worldId, "\"type\":\"AUTO_FIGHT\"");

@@ -1467,6 +1467,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         OpenFight fight = Encounters.openGroup(sheet, realm.region(), t, count, null, elite,
                 new RegionCatalog.LevelRange(zone.lo(), zone.hi()), content, rng(world, state), fightSeed(world, state), day);
         if (label != null) fight.label = label;
+        fight.boss = label != null && label.equals(realm.boss().name());
         fight.hurt = run.hurt;
         fight.deathFight = death;
         fight.inRealm = true;

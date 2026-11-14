@@ -82,9 +82,9 @@ class EncountersTest {
         }
         RegionCatalog.FightEntry alpha = new RegionCatalog.FightEntry("grey_wolf", 1, true, null);
         OpenFight elite = Encounters.open(swordsman(9, 5), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
-        assertEquals(4, elite.enemies.size());
+        assertEquals(3, elite.enemies.size(), "an alpha and two of its pack");
         assertTrue(elite.enemies.getFirst().build().name().startsWith("Alpha"));
-        assertEquals(7, elite.enemies.getFirst().level(), "the alpha stands two above the range");
+        assertEquals(6, elite.enemies.getFirst().level(), "the alpha stands one above the range");
     }
 
     @Test
@@ -137,5 +137,25 @@ class EncountersTest {
         assertTrue(Encounters.gather(mine, rng).matches("(iron_ore|spirit_stone_chips|bat_guano)@(LOW|MID|HIGH)"));
         assertEquals(2, REGIONS.roadsFrom("stonebrook_valley").size());
         assertTrue(REGIONS.road("misty_pine_hills", "stonebrook_valley").isPresent());
+    }
+    @Test
+    void anAlphaNeverStandsInTheNextRealm() {
+        RegionCatalog.Region mine = REGIONS.region("old_iron_mine");
+        RegionCatalog.FightEntry entry = mine.fights().stream().filter(RegionCatalog.FightEntry::elite).findFirst().orElseThrow();
+        OpenFight elite = Encounters.open(swordsman(10, 10), mine, entry, BESTIARY, CONTENT, new Rng(3), 1, 0);
+        assertEquals(10, elite.enemies.getFirst().level(), "a realm-1 region's alpha stays in realm 1");
+    }
+
+    @Test
+    void aBossHasMoreOfEverythingThatKeepsItStanding() {
+        Bestiary.Template king = BESTIARY.template("drowned_king");
+        OpenFight fight = Encounters.openGroup(swordsman(30, 30), "sunken_palace_lake", king, 1, null, true,
+                new RegionCatalog.LevelRange(26, 30), CONTENT, new Rng(1), 1, 0);
+        var plain = Encounters.battle(fight, CONTENT).fighters().get(1);
+        fight.boss = true;
+        var boss = Encounters.battle(fight, CONTENT).fighters().get(1);
+        assertTrue(boss.boss());
+        assertEquals(Math.round(plain.maxHp() * Encounters.BOSS_HP), boss.maxHp(), 1);
+        assertEquals(Math.round(plain.barrierMax() * Encounters.BOSS_HP), boss.barrierMax(), 1);
     }
 }

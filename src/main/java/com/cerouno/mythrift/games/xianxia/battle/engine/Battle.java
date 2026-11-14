@@ -731,7 +731,7 @@ public final class Battle {
                 }
             }
             case Effect.Modifier m -> {
-                for (Fighter t : targets(c, m.target())) addMod(t, m);
+                for (Fighter t : targets(c, m.target())) addMod(t, m, c.skill.id());
             }
             case Effect.Shield sh -> {
                 int amount = (int) Math.round(sh.maxHp() * f.maxHp + sh.hpPaid() * c.hpPaid);
@@ -1390,6 +1390,26 @@ public final class Battle {
     }
 
     private void addMod(Fighter t, Effect.Modifier m) {
+        addMod(t, m, null);
+    }
+
+    /**
+     * A skill's modifier: the same skill's earlier one on this fighter (from any caster, a pack's Howls) is refreshed,
+     * not stacked, so five wolves howling don't double each other's bites.
+     */
+    private void addMod(Fighter t, Effect.Modifier m, String skill) {
+        if (skill != null && m.stat() != ModStat.MAX_HP) {
+            for (Fighter.Mod old : t.mods) {
+                if (skill.equals(old.skill) && old.stat == m.stat() && java.util.Objects.equals(old.element, m.element())) {
+                    old.rounds = Math.max(old.rounds, m.rounds());
+                    return;
+                }
+            }
+            Fighter.Mod mod = new Fighter.Mod(m.stat(), m.value(), m.element(), m.rounds());
+            mod.skill = skill;
+            t.mods.add(mod);
+            return;
+        }
         if (m.stat() == ModStat.MAX_HP) {
             int extra = (int) Math.round(t.maxHp * m.value());
             t.maxHp += extra;
