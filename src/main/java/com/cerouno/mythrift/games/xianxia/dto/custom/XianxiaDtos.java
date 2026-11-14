@@ -100,7 +100,8 @@ public final class XianxiaDtos {
     public record ItemView(String key, String name, String kind, int count, long sell, boolean usable, String slot, String about) {
     }
 
-    public record RoadView(String to, String name, int tier, int days) {
+    /** @param enemyLo the lowest level of the enemies there (null when it sets none); @param enemyLevels "Qi Condensation 1–5" */
+    public record RoadView(String to, String name, int tier, int days, Integer enemyLo, Integer enemyHi, String enemyLevels) {
     }
 
     /** The whole known map, for the Map screen. */
@@ -147,8 +148,9 @@ public final class XianxiaDtos {
      * @param narrated   the narration has been written
      * @param plain      the engine's plain line, always (shown under a narration, so the numbers stay visible)
      */
+    /** @param fightLog a fight's whole log, on a FIGHT scene in an action's result (to play its last exchange); else null */
     public record SceneView(Long id, int day, String date, String kind, String text, boolean narratable, boolean narrated,
-                            String plain) {
+                            String plain, List<String> fightLog) {
     }
 
     /** What the narrator has cost this world: calls, tokens, dollars, and per scene and per year of play. */

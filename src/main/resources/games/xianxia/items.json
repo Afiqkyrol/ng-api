@@ -96,6 +96,8 @@
     { "id": "manual_water", "name": "Water manual", "kind": "MANUAL", "tier": 1, "branch": "water" },
     { "id": "manual_wood", "name": "Wood manual", "kind": "MANUAL", "tier": 1, "branch": "wood" },
     { "id": "manual_lightning", "name": "Lightning manual", "kind": "MANUAL", "tier": 1, "branch": "lightning" },
+    { "id": "manual_ghost", "name": "Ghost Cultivation manual", "kind": "MANUAL", "tier": 1, "branch": "ghost" },
+    { "id": "manual_blood", "name": "Blood Refining manual", "kind": "MANUAL", "tier": 1, "branch": "blood" },
 
     { "id": "hunters_map", "name": "Hunter Bai's map of Wolf Ridge", "kind": "KEY" },
     { "id": "jade_hairpin", "name": "Cracked jade hairpin", "kind": "KEY" },

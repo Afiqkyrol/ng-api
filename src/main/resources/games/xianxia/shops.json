@@ -21,7 +21,7 @@
       "sells": [
         { "kinds": ["WEAPON", "FOCUS", "ARMOUR", "CULT_PILL", "HEAL_PILL", "CLEANSE_PILL", "MATERIAL"], "tiers": [1, 2], "grades": ["LOW", "MID", "HIGH", "PEAK"] },
         { "kinds": ["BREAKTHROUGH"], "tiers": [1, 2], "grades": ["LOW", "MID", "HIGH", "PEAK"] },
-        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water", "manual_wood", "manual_lightning", "manual_iron_body"], "grades": ["LOW"] }
+        { "items": ["manual_fist", "manual_sword", "manual_fire", "manual_water", "manual_wood", "manual_lightning", "manual_iron_body", "manual_ghost", "manual_blood"], "grades": ["LOW"] }
       ] }
   ]
 }

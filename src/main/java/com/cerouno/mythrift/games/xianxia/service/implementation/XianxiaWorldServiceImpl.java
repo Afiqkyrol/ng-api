@@ -391,7 +391,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         world.setDay(day);
         world.setStateJson(write(state));
         save(life, sheet);
-        return new ActionResult(scenes.stream().map(this::sceneView).toList(), view(world, life));
+        return new ActionResult(scenes.stream().map(this::sceneWithLog).toList(), view(world, life));
     }
 
     @Override
@@ -835,7 +835,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         RegionCatalog.Region region = regions.region(regions.has(id) ? id : HOME_REGION);
         List<RoadView> roads = regions.roadsFrom(region.id()).stream().map(road -> {
             RegionCatalog.Region to = regions.region(road.to());
-            return new RoadView(to.id(), to.name(), to.tier(), road.days());
+            RegionCatalog.LevelRange range = to.levelRange();
+            return new RoadView(to.id(), to.name(), to.tier(), road.days(), range == null ? null : range.lo(),
+                    range == null ? null : range.hi(), range == null ? null : range.label());
         }).toList();
         return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
                 region.levelRange() == null ? null : region.levelRange().label());
@@ -951,9 +953,27 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private SceneView sceneView(DtXxScene scene) {
+        return sceneView(scene, null);
+    }
+
+    private SceneView sceneView(DtXxScene scene, List<String> fightLog) {
         boolean narrated = scene.getNarration() != null;
         return new SceneView(scene.getId(), scene.getDay(), PlainText.date(scene.getDay()), scene.getKind(),
-                narrated ? scene.getNarration() : scene.getText(), narratable(scene), narrated, scene.getText());
+                narrated ? scene.getNarration() : scene.getText(), narratable(scene), narrated, scene.getText(), fightLog);
+    }
+
+    /** A scene for an action's result: a finished fight carries its log, so the UI can play the last exchange. */
+    private SceneView sceneWithLog(DtXxScene scene) {
+        if (!"FIGHT".equals(scene.getKind()) || scene.getResultJson() == null) return sceneView(scene);
+        try {
+            var log = json.readTree(scene.getResultJson()).get("log");
+            if (log == null || !log.isArray()) return sceneView(scene);
+            List<String> lines = new ArrayList<>();
+            log.forEach(n -> lines.add(n.asString()));
+            return sceneView(scene, lines);
+        } catch (RuntimeException e) {
+            return sceneView(scene);
+        }
     }
 
     private static boolean narratable(DtXxScene scene) {
