@@ -87,6 +87,9 @@ public final class Encounters {
 
     /** How far below the player a group of this size is set, so the whole group is about one peer's worth. */
     static final int ELITE_SIZE = 3;
+    /** Enemy HP lost per layer a normal group couldn't be set below a low-level player, and the least it keeps. */
+    static final double LOW_LEVEL_HP_PER_LAYER = 0.22;
+    static final double LOW_LEVEL_HP_FLOOR = 0.3;
     /** A boss's HP against a peer's of its level: a long fight, not a harder-hitting one. */
     public static final double BOSS_HP = Double.parseDouble(System.getProperty("xianxia.bossHp", "2.0"));
 
@@ -172,6 +175,11 @@ public final class Encounters {
             fight.enemies.add(new OpenFight.Enemy(t.id(), t.kind(), level, t.drop(), enemyBuild(t, level, alpha, label, content, rng)));
         }
         fight.label = groupLabel(name, size, entry.elite());
+        // A normal group set below a player too low to be below: weaker by the layers it couldn't drop
+        if (!entry.elite() && range == null) {
+            int missing = groupOffset(size) - (player - 1);
+            if (missing > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * missing);
+        }
         fight.player = playerBuild(sheet, content);
         sheet.items.forEach((key, count) -> {
             if (count != null && count > 0 && com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.usable(key)) {
@@ -351,6 +359,8 @@ public final class Encounters {
             if (fight.boss && first) {
                 f.scaleHp(BOSS_HP);
                 f.setBoss(true);
+            } else if (fight.enemyHp > 0 && fight.enemyHp < 1) {
+                f.scaleHp(fight.enemyHp);
             }
             first = false;
             battle.add(f, new ScoringAi());

@@ -71,6 +71,11 @@ public class OpenFight {
     public Integer hunterId;
     /** A boss fight: the first enemy is a boss (resists stuns, BOSS_HP × its HP; 05-combat.md, Encounters). */
     public boolean boss;
+    /**
+     * The enemies' HP share when they couldn't be set far enough below a low-level player (0 or 1: full). A group belongs
+     * a few layers below you, which can't happen at layer 1, so a new life met equals; this makes up the gap.
+     */
+    public double enemyHp;
     /** A sect contest's round (1-3), or 0. */
     public int contestRound;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */

@@ -2405,8 +2405,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         int level = Encounters.playerLevel(sheet);
         if (level < 3) return out;
         List<Npc> now = rivals(state, life);
-        boolean any = state.npcs.stream().anyMatch(n -> n.facts.contains("rival:" + life.getNumber()));
-        if (!any) {
+        // A life always has its rivals: when both are gone (dead, or never named), new names come up
+        boolean had = state.npcs.stream().anyMatch(n -> n.facts.contains("rival:" + life.getNumber()));
+        if (now.isEmpty()) {
             Rng rng = rng(world, state);
             List<String> names = new ArrayList<>();
             for (int i = 0; i < 2; i++) {
@@ -2421,7 +2422,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 artFor(n, null, rng);
                 names.add(n.name + " (" + PlainText.label(n.art) + ")");
             }
-            out.add("People have started to measure themselves against you. Two names keep coming up beside yours: "
+            out.add(had
+                    ? "Your old rivals are gone, and the talk finds new ones: " + String.join(" and ", names) + ". The measuring starts again."
+                    : "People have started to measure themselves against you. Two names keep coming up beside yours: "
                     + String.join(" and ", names) + ". Your rivals, whether you like it or not.");
             return out;
         }

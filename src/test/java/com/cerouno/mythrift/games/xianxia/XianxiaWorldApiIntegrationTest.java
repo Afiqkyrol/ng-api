@@ -639,6 +639,55 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void seclusionIsGrantedAtTheSectForOneToFiveYears() throws Exception {
+        long worldId = newWorld("Recluse");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Jin\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SECLUSION\",\"points\":6}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        int day = world(worldId).get("day").asInt();
+        act(worldId, "\"type\":\"SECLUSION\",\"points\":3");
+        assertEquals(day, world(worldId).get("day").asInt(), "seclusion is leave from duty, not time passing");
+        assertTrue(world(worldId).get("character").get("sectView").get("duty").asString().toLowerCase().contains("seclusion"),
+                "the sect view says you're in seclusion");
+
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        sheet.put("region", "misty_pine_hills");
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SECLUSION\",\"points\":1}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theSectContestIsADuelOnceAContest() throws Exception {
+        long worldId = newWorld("Contest");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Bai\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        // The contest runs the first 10 days of every third year: set the world on day 2 of year 3
+        jdbc.update("UPDATE dt_xx_world SET day = ? WHERE id = ?", 3 * 360 + 1, worldId);
+        assertTrue(world(worldId).get("character").get("sectView").get("contest").asString().contains("is on"),
+                "the sect view says the contest is on");
+        act(worldId, "\"type\":\"ENTER_CONTEST\"");
+        JsonNode fight = world(worldId).get("fight");
+        assertFalse(fight.isNull(), "the first duel opens");
+        assertTrue(fight.get("label").asString().contains("round 1"), fight.get("label").asString());
+        // Win and the next round opens at once: up to three duels
+        int duels = 0;
+        while (!world(worldId).get("fight").isNull() && duels < 3) {
+            act(worldId, "\"type\":\"AUTO_FIGHT\"");
+            duels++;
+        }
+        assertTrue(world(worldId).get("fight").isNull(), "the contest ends within three duels");
+        settle(worldId);
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"ENTER_CONTEST\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void theNarratorWritesChosenScenesOnceAndThePlainTextStaysWhenItFails() throws Exception {
         long worldId = newWorld("Narrated");
         data(postJson("/xianxia/worlds/startLife",
