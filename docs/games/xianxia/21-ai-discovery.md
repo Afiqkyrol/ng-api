@@ -225,7 +225,9 @@ CREATE TABLE dt_xx_place (
 
 - A discovered region of tier 2+ has a 30% chance of a sect that rules it (its controller). The engine picks 2–3 arts it teaches, a treasury of their manuals up to volume tier + 1 and the cultivation and breakthrough pills of its tier (Mid), a cave of ×(1.4 + 0.1 × tier), and four missions: a hunt of the region's first enemy, a gathering of its first material, a 30-day guard duty and a delivery to the region it was found from. The AI names it; else "The Ice Hall of …".
 - It shows in the region's places with "Ask to join" for anyone in no sect at realm tier − 1 or above (outer disciple). From then on it is a sect like the others: ranks, contribution, the board, the treasury.
-- Its line is kept as its card. Not yet: its own events, and wars between found sects (the wars are between the hand-made sects).
+- Its line is kept as its card.
+- **Its events (built):** `events/found_sects.json` holds events for any region a found sect rules (the `foundSect` condition): a gate test that can make you a disciple, an elder's request, an exile from the old lands, a feud among its disciples. `@here` in an outcome's standing or joinSect is that sect.
+- **Its wars (built):** once there are found sects, half the wars that break out are theirs: against each other, the Blood River Sect or a righteous sect, with the same missions, ambushes and outcome as any war.
 
 ## As built (14 November 2026): continents
 

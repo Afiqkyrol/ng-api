@@ -42,6 +42,8 @@ public final class Events {
         if (c == null) return true;
         // A place found in this region (21-ai-discovery.md): a village, a hidden market, a rogue camp…
         if (c.site() != null && state.sites.stream().noneMatch(x -> x.region.equals(sheet.region) && x.kind.name().equals(c.site()))) return false;
+        // A region ruled by a sect found past the map's edge ("@here" in an outcome names it)
+        if (Boolean.TRUE.equals(c.foundSect()) && here(sheet, state) == null) return false;
         int realm = sheet.highestRealm();
         if (c.minRealm() != null && realm < c.minRealm()) return false;
         if (c.maxRealm() != null && realm > c.maxRealm()) return false;
@@ -222,6 +224,25 @@ public final class Events {
     public record Applied(List<String> lines, int days, EventDef.Fight fight, String next) {
     }
 
+    /** The found sect that rules the character's region, or null. */
+    public static String here(CharacterSheet sheet, WorldState state) {
+        for (var r : state.discovered) {
+            if (r.id().equals(sheet.region) && r.controller() != null && r.controller().startsWith("gsect_")) return r.controller();
+        }
+        return null;
+    }
+
+    private static String resolve(String faction, CharacterSheet sheet, WorldState state) {
+        if (!"@here".equals(faction)) return faction;
+        String h = here(sheet, state);
+        return h == null ? faction : h;
+    }
+
+    private static String sectName(String id, WorldState state) {
+        for (var s : state.foundSects) if (s.id().equals(id)) return s.name();
+        return PlainText.label(id);
+    }
+
     public static Applied apply(EventDef.Outcome o, EventDef def, Map<String, Integer> roles, CharacterSheet sheet,
                                 WorldState state, int day) {
         List<String> lines = new ArrayList<>();
@@ -270,9 +291,10 @@ public final class Events {
             lines.add("Karma " + signed(o.karma()) + ".");
         }
         if (o.standing() != null) {
-            o.standing().forEach((faction, n) -> {
+            o.standing().forEach((given, n) -> {
+                String faction = resolve(given, sheet, state);
                 sheet.standing.merge(faction, n, (a, b) -> Math.max(-100, Math.min(100, a + b)));
-                lines.add("Standing with " + PlainText.label(faction) + " " + signed(n) + ".");
+                lines.add("Standing with " + (faction.startsWith("gsect_") ? sectName(faction, state) : PlainText.label(faction)) + " " + signed(n) + ".");
             });
         }
         if (o.stats() != null) {
@@ -286,10 +308,11 @@ public final class Events {
             lines.add("A " + injury.label() + " injury.");
         }
         if (o.joinSect() != null) {
-            com.cerouno.mythrift.games.xianxia.world.sect.Sects.join(sheet, o.joinSect(),
+            String sect = resolve(o.joinSect(), sheet, state);
+            com.cerouno.mythrift.games.xianxia.world.sect.Sects.join(sheet, sect,
                     o.sectRank() == null ? com.cerouno.mythrift.games.xianxia.world.sect.Sects.Rank.OUTER
                             : com.cerouno.mythrift.games.xianxia.world.sect.Sects.Rank.valueOf(o.sectRank()));
-            lines.add("You are now of the " + PlainText.label(o.joinSect()) + ".");
+            lines.add("You are now of the " + (sect.startsWith("gsect_") ? sectName(sect, state) : PlainText.label(sect)) + ".");
         }
         if (o.manuals() != null) {
             o.manuals().forEach((branch, volumes) -> {

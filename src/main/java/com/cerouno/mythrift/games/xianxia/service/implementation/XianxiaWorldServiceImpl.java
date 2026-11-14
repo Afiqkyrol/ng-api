@@ -2275,11 +2275,20 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 WorldState.War w = new WorldState.War();
                 w.a = "blood_river_sect";
                 w.b = rng.pick(RIGHTEOUS);
+                // Once there are sects past the map's edge, half the wars are theirs: against each other, or a neighbour
+                if (!state.foundSects.isEmpty() && rng.chance(0.5)) {
+                    w.a = rng.pick(state.foundSects).id();
+                    List<String> others = new ArrayList<>(state.foundSects.stream().map(Sects.Sect::id).filter(x -> !x.equals(w.a)).toList());
+                    others.addAll(RIGHTEOUS);
+                    others.add("blood_river_sect");
+                    w.b = rng.pick(others);
+                }
                 w.startYear = state.warYear;
                 w.endYear = state.warYear + 1 + rng.nextInt(3);
                 state.wars.add(w);
+                Sects.Sect a = sects().sect(w.a);
                 Sects.Sect b = sects().sect(w.b);
-                news.add("War: the Blood River Sect has fallen on the " + (b == null ? w.b : b.name()) + ". Its disciples are hunted on every road."
+                news.add("War: the " + (a == null ? w.a : a.name()) + " has fallen on the " + (b == null ? w.b : b.name()) + ". Its disciples are hunted on every road."
                         + (w.involves(sheet.sect) ? " Your sect is in it. Its board has a war mission." : ""));
             }
         }
@@ -2302,9 +2311,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private List<Sects.Sect> warSects(WorldState state) {
         List<Sects.Sect> out = new ArrayList<>();
         for (WorldState.War w : state.wars) {
+            Sects every = baseSects.with(state.foundSects);
             for (String side : List.of(w.a, w.b)) {
-                Sects.Sect s = baseSects.sect(side);
-                Sects.Sect enemy = baseSects.sect(w.enemyOf(side));
+                Sects.Sect s = every.sect(side);
+                Sects.Sect enemy = every.sect(w.enemyOf(side));
                 if (s == null || enemy == null) continue;
                 List<Sects.Mission> missions = new ArrayList<>(s.missions());
                 missions.add(new Sects.Mission(side + ".war", "War: hunt the " + enemy.name() + "'s disciples", Sects.MissionType.HUNT,

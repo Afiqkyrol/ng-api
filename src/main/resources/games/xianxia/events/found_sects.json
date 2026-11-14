@@ -1,0 +1,55 @@
+{
+  "_doc": "Events of the sects found past the map's edge (21-ai-discovery.md, found sects): any region a found sect rules (the foundSect condition); \"@here\" in standing or joinSect is that sect. Flags fs.*.",
+  "events": [
+    {
+      "id": "fs.gate_test", "regions": [], "tiers": [2, 3, 4, 5, 6], "repeatable": true, "cooldown": 180, "weight": 7,
+      "conditions": { "foundSect": true, "sect": "none" },
+      "roles": { "gatekeeper": { "kind": "disciple" } },
+      "summary": "{gatekeeper} guards the gate of the sect that rules these lands. Strangers from the old lands are rare here. \"You want in? Show me what the old lands teach.\"",
+      "choices": [
+        { "id": "spar", "label": "Spar with the gatekeeper",
+          "success": { "fight": { "template": "sect_elite", "count": 1, "name": "Gatekeeper",
+            "win": { "text": "{gatekeeper} picks themself up and opens the gate. \"Outer disciple. Welcome.\"", "joinSect": "@here", "standing": { "@here": 10 }, "facts": { "gatekeeper": "friend" } },
+            "lose": { "text": "\"Not yet,\" {gatekeeper} says, and means it kindly.", "facts": { "gatekeeper": "met" } } } } },
+        { "id": "talk", "label": "Tell them about the old lands", "check": { "stat": "DAO_HEART", "target": 0.22 },
+          "success": { "text": "They listen to everything. The sect will hear your name.", "standing": { "@here": 5 }, "facts": { "gatekeeper": "friend" } },
+          "failure": { "text": "They don't believe half of it.", "facts": { "gatekeeper": "met" } } }
+      ]
+    },
+    {
+      "id": "fs.elder_request", "regions": [], "tiers": [2, 3, 4, 5, 6], "repeatable": true, "cooldown": 120, "weight": 6,
+      "conditions": { "foundSect": true },
+      "roles": { "elder": { "kind": "cultivator" } },
+      "summary": "{elder}, an elder of the local sect, has a beast problem in the high pastures and not enough disciples to spare.",
+      "choices": [
+        { "id": "help", "label": "Take care of it",
+          "success": { "fight": { "template": "mountain_bear", "count": 1, "elite": true, "name": "Pasture Beast",
+            "win": { "text": "The elder pays well, and remembers it.", "stones": 4, "standing": { "@here": 8 }, "facts": { "elder": "owes_you" } } } } },
+        { "id": "decline", "label": "Not your pastures", "success": { "standing": { "@here": -2 } } }
+      ]
+    },
+    {
+      "id": "fs.old_lands_exiles", "regions": [], "tiers": [2, 3, 4, 5, 6], "repeatable": false, "weight": 5,
+      "conditions": { "foundSect": true },
+      "roles": { "exile": { "kind": "cultivator" } },
+      "summary": "{exile} came here from the old lands generations ago, and the sect never let them forget it. They ask what the old lands are like now.",
+      "choices": [
+        { "id": "tell", "label": "Tell them", "success": { "text": "They weep, a little. They give you a token of their old family.", "stones": 2, "karma": 2, "facts": { "exile": "friend" } } },
+        { "id": "lie", "label": "Tell them it's all gone", "success": { "text": "Kinder, maybe. They don't ask again.", "facts": { "exile": "met" } } }
+      ]
+    },
+    {
+      "id": "fs.sect_feud", "regions": [], "tiers": [2, 3, 4, 5, 6], "repeatable": true, "cooldown": 150, "weight": 5,
+      "conditions": { "foundSect": true, "minRealm": 2 },
+      "summary": "Two of the local sect's disciples are beating a third, who claims he only asked the wrong question about the sect founder.",
+      "choices": [
+        { "id": "stop", "label": "Stop it", "success": { "fight": { "template": "sect_elite", "count": 2, "name": "Sect Bully",
+          "win": { "text": "The third disciple bows to the ground. The sect will hear about this, one way or another.", "karma": 2, "standing": { "@here": -5 } } } } },
+        { "id": "ask", "label": "Ask what the question was", "check": { "stat": "DIVINE_SENSE", "target": 0.22 },
+          "success": { "text": "Something about where the founder's body is buried. Nobody knows. That's the point.", "flags": ["fs.founder_secret"] },
+          "failure": { "text": "They tell you to mind your own business." } },
+        { "id": "leave", "label": "Walk on", "success": {} }
+      ]
+    }
+  ]
+}
