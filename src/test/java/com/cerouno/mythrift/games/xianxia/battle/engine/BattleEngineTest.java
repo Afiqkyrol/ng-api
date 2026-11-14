@@ -289,6 +289,55 @@ class BattleEngineTest {
         assertEquals(2 * b.conditions.get("corrosion").rounds, a.conditions.get("corrosion").rounds, "Abyss: twice as long");
     }
 
+    private static Build lv40(String art, Element root, String fork1, String fork2, Stat stat, List<String> skills) {
+        boolean body = List.of("spear", "staff", "saber", "shield", "beast", "bloodline", "shadow").contains(art);
+        return build(art + " " + fork1 + fork2, root, Map.of(body ? "body_refining" : "qi_refining", 40, art, 40),
+                Map.of(art, fork1, art + ":2", fork2), Map.of(stat, 1), skills);
+    }
+
+    @Test
+    void erosionDeepensCorrosion() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter erosion = player(lv40("dark", Element.DARK, "A", "A", Stat.ESSENCE, List.of("shadow_bolt")));
+        Fighter blackHole = player(lv40("dark", Element.DARK, "A", "B", Stat.ESSENCE, List.of("shadow_bolt")));
+        Fighter a = enemy(ironDummy());
+        Fighter b = enemy(ironDummy());
+        for (Fighter f : List.of(erosion, blackHole, a, b)) battle.add(f, new Script());
+        battle.applyCondition(erosion, a, "corrosion", 3, 0, 1);
+        battle.applyCondition(blackHole, b, "corrosion", 3, 0, 1);
+        assertEquals(1.4 * b.modSum(ModStat.DEFENSE), a.modSum(ModStat.DEFENSE), 1e-9, "−5% → −7% a stack");
+    }
+
+    @Test
+    void plagueSpreadsADeadEnemysPoison() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(3, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(lv40("alchemy", Element.WOOD, "B", "A", Stat.ESSENCE, List.of("toxic_powder")));
+        Fighter a = enemy(ironDummy());
+        Fighter b = enemy(ironDummy());
+        battle.add(f, new Script().on(1, x -> Action.skill("toxic_powder", a)));
+        battle.add(a, new Script());
+        battle.add(b, new Script());
+        battle.applyCondition(f, a, "poison", 4, 0, 1);
+        a.hp = 1;
+        BattleResult r = battle.run();
+        assertTrue(r.log().stream().anyMatch(l -> l.contains("spreads to the others")), "the poison spreads");
+        assertTrue(b.stacksNamed("poison") > 0, "onto the other enemy");
+    }
+
+    @Test
+    void endlessDanceRaisesTheStaffChainCap() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter dance = player(lv40("staff", Element.EARTH, "A", "A", Stat.PHYSIQUE, List.of("staff_strike")));
+        Fighter other = player(lv40("staff", Element.EARTH, "A", "B", Stat.PHYSIQUE, List.of("staff_strike")));
+        Fighter dummy = enemy(ironDummy());
+        for (Fighter f : List.of(dance, other, dummy)) battle.add(f, new Script());
+        dance.staffChain = 5;
+        other.staffChain = 5;
+        double five = battle.estimate(dance, CONTENT.skill("staff_strike"), dummy);
+        double three = battle.estimate(other, CONTENT.skill("staff_strike"), dummy);
+        assertTrue(five > three * 1.05, "+50% instead of +30%: " + five + " vs " + three);
+    }
+
     @Test
     void sealMasterBindsTwiceAFight() {
         Build talisman = build("Talisman", Element.METAL, Map.of("qi_refining", 20, "talisman", 20), Map.of("talisman", "B"),

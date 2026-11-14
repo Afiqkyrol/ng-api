@@ -68,6 +68,8 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 | Shatter | **A. Splinters** | A Shatter also deals 50% to every other enemy |
 | Shatter | **B. Cold Snap** | Once per turn, a Shatter refunds 1 AP |
 
+In the engine (Lv 40): **Eternal Winter** makes Frozen take 1 AP more than it does now (3 → 4 on the current data; the table's 2 → 3 is the older number).
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Frost | B. Shatter |

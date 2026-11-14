@@ -66,6 +66,8 @@ Extra AP is the strongest effect in an AP system (`../04-skills.md`, Open questi
 | Tempest | **A. Storm Wall** | Slow chance 30% → 50% |
 | Tempest | **B. Howling Winds** | Slowed enemies also get −10% dodge |
 
+In the engine (Lv 40): **Howling Winds** counts a target as Slowed while its AP loss is waiting for its next turn.
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Gale | B. Tempest |

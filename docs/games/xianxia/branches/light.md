@@ -69,6 +69,8 @@ Light already deals ×1.3 to Dark and to any ghost or undead (`../05-combat.md`,
 | Sanctuary | **A. Sacred Ground** | Halo also removes every debuff from you and your allies |
 | Sanctuary | **B. Martyr's Light** | Once per fight, the first ally who would fall survives at 1 HP |
 
+In the engine (Lv 40): **Martyr's Light** saves an ally, not you.
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Radiance | B. Sanctuary |

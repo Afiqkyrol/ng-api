@@ -167,7 +167,12 @@ public final class ProfileCalculator {
                 for (Reward.Upgrade u : r.upgrades()) upgrades.computeIfAbsent(u.skill(), k -> new ArrayList<>()).add(u);
             }
         }
-        if (extra != null) passives.addAll(extra);
+        if (extra != null) {
+            passives.addAll(extra);
+            // Artifact Fork 2 B-A (Treasure Soul): your weapon's and armour's bonuses count double in combat
+            if (levels.getOrDefault("artifact", 0) >= BranchDef.FORK_2 && "B".equals(build.forks().get("artifact"))
+                    && "A".equals(build.forks().get("artifact:2"))) passives.addAll(extra);
+        }
         List<SkillDef> skills = new ArrayList<>();
         for (String id : build.skills()) {
             SkillDef skill = content.skill(id);
@@ -324,7 +329,7 @@ public final class ProfileCalculator {
             if (profile.level(skill.branch()) < skill.level()) {
                 errors.add(skill.name() + " needs " + content.branch(skill.branch()).name() + " level " + skill.level());
             }
-            if (skill.fork() != null && !skill.fork().equals(build.forks().get(skill.branch()))) {
+            if (!skill.forkAllows(build.forks())) {
                 errors.add(skill.name() + " needs fork " + skill.fork() + " in " + content.branch(skill.branch()).name());
             }
         }

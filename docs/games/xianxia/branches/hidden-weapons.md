@@ -64,6 +64,8 @@ Body side. Attack value: **Physical** (Physique). Role: cheap **ranged** needles
 | Silent Needle | **A. Heart Needle** | Your crits on Paralyzed enemies deal ×2 |
 | Silent Needle | **B. Ghost Needle** | Your first hidden weapon hit in each fight Seals meridians for 2 rounds (resisted as usual) |
 
+In the engine (Lv 40): **Heart Needle** counts a target as Paralyzed while its AP loss is waiting for its next turn.
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Thousand Needles | B. Silent Needle |

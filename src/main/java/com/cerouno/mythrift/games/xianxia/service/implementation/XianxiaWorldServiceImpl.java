@@ -3029,12 +3029,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             int level = sheet.level(id);
             String fork1 = sheet.forks.get(id);
             List<SkillView> skills = content.skills().stream().filter(s -> s.branch().equals(id))
-                    .filter(s -> s.fork() == null || fork1 == null || s.fork().equals(fork1))
+                    // a fork's skills, once that fork is taken (before, both sides show); a Fork 2 skill, its path
+                    .filter(s -> s.fork() == null || fork1 == null || s.fork().startsWith(fork1)
+                            && (s.fork().length() < 2 || sheet.forks.get(id + ":2") == null || s.fork().endsWith(sheet.forks.get(id + ":2"))))
                     .sorted(java.util.Comparator.comparingInt(com.cerouno.mythrift.games.xianxia.battle.content.SkillDef::level))
                     .map(s -> new SkillView(s.id(), s.name(), s.level(), s.type(),
                             com.cerouno.mythrift.games.xianxia.battle.content.SkillText.cost(s),
                             com.cerouno.mythrift.games.xianxia.battle.content.SkillText.effects(s), s.fork(),
-                            level >= s.level() && (s.fork() == null || s.fork().equals(held.get(id))), equipped.contains(s.id())))
+                            level >= s.level() && s.forkAllows(held), equipped.contains(s.id())))
                     .toList();
             arts.add(new ArtSkills(id, art.name(), level, skills, forkView(sheet, art, false), forkView(sheet, art, true)));
         }

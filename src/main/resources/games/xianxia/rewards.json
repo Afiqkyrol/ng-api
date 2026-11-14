@@ -293,14 +293,18 @@
     { "level": 34, "name": "Steel Lotus Guard cooldown 4 → 3", "upgrades": [{ "skill": "steel_lotus_guard", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Golden Execution 250% → 300%", "upgrades": [{ "skill": "golden_execution", "set": { "effects[0].power": 3 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Endless Blades", "upgrades": [ { "skill": "blade_storm", "set": { "cd": 0 } } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Hemorrhage", "passives": [ { "kind": "MAX_STACKS", "status": "BLEED", "value": 8 } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Executioner", "passives": [ { "kind": "SPECIAL", "special": "executioner" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Unbreakable Will", "passives": [ { "kind": "SPECIAL", "special": "unbreakable_will" } ] },
     { "level": 44, "fork": "A", "name": "Ten Thousand Blades 30% → 36%", "upgrades": [{ "skill": "ten_thousand_blades", "set": { "effects[0].power": 0.36 } }] },
     { "level": 44, "fork": "B", "name": "Heart-Piercing Strike 260% → 312%", "upgrades": [{ "skill": "heart_piercing_strike", "set": { "effects[0].power": 3.12 } }] },
     { "level": 46, "name": "Golden Rain 30% → 36%", "upgrades": [{ "skill": "golden_rain", "set": { "effects[0].power": 0.36 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "metal" }] },
-    { "level": 50, "name": "Metal Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "metal" },{ "kind": "CRIT", "value": 0.05 }] },
+    { "level": 50, "name": "Metal Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "metal" }, { "kind": "CRIT", "value": 0.05 }] },
     { "level": 54, "fork": "A", "name": "Blade Tempest 40% → 48%", "upgrades": [{ "skill": "blade_tempest", "set": { "effects[0].power": 0.48 } }] },
     { "level": 54, "fork": "B", "name": "Heaven-Splitting Spike 540% → 648%", "upgrades": [{ "skill": "heaven_splitting_spike", "set": { "effects[0].power": 6.48 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CRIT_MULT", "value": 1.8 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CRIT_MULT", "value": 1.8 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "earth": [
     { "level": 10, "name": "Earth Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "earth" }] },
@@ -316,13 +320,17 @@
     { "level": 34, "name": "Rampart cooldown 4 → 3", "upgrades": [{ "skill": "rampart", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Earthquake 150% → 180%", "upgrades": [{ "skill": "earthquake", "set": { "effects[0].power": 1.8 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Unmovable", "passives": [ { "kind": "RESIST", "status": "STUN", "value": 0.3 }, { "kind": "RESIST", "status": "KNOCKDOWN", "value": 0.3 } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Reflecting Stone", "passives": [ { "kind": "SPECIAL", "special": "reflecting_stone" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Fault Line", "passives": [ { "kind": "SPECIAL", "special": "fault_line" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Tremor", "passives": [ { "kind": "SPECIAL", "special": "tremor" } ] },
     { "level": 44, "fork": "A", "name": "Mountain Fortress cooldown 4 → 3", "upgrades": [{ "skill": "mountain_fortress", "set": { "cd": 3 } }] },
     { "level": 44, "fork": "B", "name": "Tectonic Slam 220% → 264%", "upgrades": [{ "skill": "tectonic_slam", "set": { "effects[0].power": 2.64 } }] },
     { "level": 46, "name": "Sinking Sands 30% → 36%", "upgrades": [{ "skill": "sinking_sands", "set": { "effects[0].power": 0.36 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "earth" }] },
-    { "level": 50, "name": "Earth Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "earth" },{ "kind": "PHYS_DEF_PCT", "value": 0.1 }] },
+    { "level": 50, "name": "Earth Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "earth" }, { "kind": "PHYS_DEF_PCT", "value": 0.1 }] },
     { "level": 54, "fork": "B", "name": "World Breaker 250% → 300%", "upgrades": [{ "skill": "world_breaker", "set": { "effects[0].power": 3 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "ice": [
     { "level": 10, "name": "Ice Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ice" }] },
@@ -338,14 +346,18 @@
     { "level": 34, "name": "Frozen Mirror cooldown 4 → 3", "upgrades": [{ "skill": "frozen_mirror", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Glacier Crash 220% → 264%", "upgrades": [{ "skill": "glacier_crash", "set": { "effects[0].power": 2.64 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Eternal Winter", "passives": [ { "kind": "SPECIAL", "special": "eternal_winter" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Hailstorm", "passives": [ { "kind": "SPECIAL", "special": "hailstorm" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Splinters", "passives": [ { "kind": "SPECIAL", "special": "splinters" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Cold Snap", "passives": [ { "kind": "SPECIAL", "special": "cold_snap" } ] },
     { "level": 44, "fork": "A", "name": "Absolute Zero cooldown 4 → 3", "upgrades": [{ "skill": "absolute_zero", "set": { "cd": 3 } }] },
     { "level": 44, "fork": "B", "name": "Shattering Lance 240% → 288%", "upgrades": [{ "skill": "shattering_lance", "set": { "effects[0].power": 2.88 } }] },
     { "level": 46, "name": "Endless Winter 30% → 36%", "upgrades": [{ "skill": "endless_winter", "set": { "effects[0].power": 0.36 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ice" }] },
-    { "level": 50, "name": "Ice Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ice" },{ "kind": "CHANCE", "value": 0.1, "status": "SLOW" }] },
+    { "level": 50, "name": "Ice Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ice" }, { "kind": "CHANCE", "value": 0.1, "status": "SLOW" }] },
     { "level": 54, "fork": "A", "name": "Ice Age 200% → 240%", "upgrades": [{ "skill": "ice_age", "set": { "effects[0].power": 2.4 } }] },
     { "level": 54, "fork": "B", "name": "Thousand Shards 300% → 360%", "upgrades": [{ "skill": "thousand_shards", "set": { "effects[0].power": 3.6 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "RESIST", "value": 0.3, "status": "SLOW" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "RESIST", "value": 0.3, "status": "SLOW" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "wind": [
     { "level": 1, "name": "Riding the Wind: Agility adds to spell attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.0, "attack": "SPELL" }] },
@@ -362,14 +374,18 @@
     { "level": 34, "name": "Wind Barrier cooldown 4 → 3", "upgrades": [{ "skill": "wind_barrier", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Typhoon 208% → 250%", "upgrades": [{ "skill": "typhoon", "set": { "effects[0].power": 2.5 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Gale Force", "passives": [ { "kind": "SPECIAL", "special": "gale_force" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Phantom Wind", "passives": [ { "kind": "SPECIAL", "special": "phantom_wind" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Storm Wall", "passives": [ { "kind": "SPECIAL", "special": "storm_wall" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Howling Winds", "passives": [ { "kind": "SPECIAL", "special": "howling_winds" } ] },
     { "level": 44, "fork": "A", "name": "Thousand Wind Blades 52% → 62%", "upgrades": [{ "skill": "thousand_wind_blades", "set": { "effects[0].power": 0.62 } }] },
     { "level": 44, "fork": "B", "name": "Hurricane 234% → 281%", "upgrades": [{ "skill": "hurricane", "set": { "effects[0].power": 2.81 } }] },
     { "level": 46, "name": "Heaven's Gale 52% → 62%", "upgrades": [{ "skill": "heavens_gale", "set": { "effects[0].power": 0.62 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "wind" }] },
-    { "level": 50, "name": "Wind Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "wind" },{ "kind": "DODGE", "value": 0.05 }] },
+    { "level": 50, "name": "Wind Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "wind" }, { "kind": "DODGE", "value": 0.05 }] },
     { "level": 54, "fork": "A", "name": "Wind of Ten Thousand Miles 59% → 71%", "upgrades": [{ "skill": "wind_of_ten_thousand_miles", "set": { "effects[0].power": 0.71 } }] },
     { "level": 54, "fork": "B", "name": "Heavenly Tempest 299% → 359%", "upgrades": [{ "skill": "heavenly_tempest", "set": { "effects[0].power": 3.59 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "INITIATIVE", "value": 0.5 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "INITIATIVE", "value": 0.5 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "light": [
     { "level": 10, "name": "Light Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "light" }] },
@@ -385,12 +401,16 @@
     { "level": 34, "name": "Halo cooldown 4 → 3", "upgrades": [{ "skill": "halo", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Sunbeam 250% → 300%", "upgrades": [{ "skill": "sunbeam", "set": { "effects[0].power": 3 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Blinding Glory", "passives": [ { "kind": "SPECIAL", "special": "blinding_glory" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Prism", "passives": [ { "kind": "SPECIAL", "special": "prism" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Sacred Ground", "passives": [ { "kind": "SPECIAL", "special": "sacred_ground" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Martyr's Light", "passives": [ { "kind": "SPECIAL", "special": "martyrs_light" } ] },
     { "level": 44, "fork": "A", "name": "Solar Flare 180% → 216%", "upgrades": [{ "skill": "solar_flare", "set": { "effects[0].power": 2.16 } }] },
     { "level": 46, "name": "Heaven's Radiance 30% → 36%", "upgrades": [{ "skill": "heavens_radiance", "set": { "effects[0].power": 0.36 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "light" }] },
-    { "level": 50, "name": "Light Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "light" },{ "kind": "HEALING", "value": 0.2 }] },
+    { "level": 50, "name": "Light Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "light" }, { "kind": "HEALING", "value": 0.2 }] },
     { "level": 54, "fork": "A", "name": "Ten Suns 240% → 288%", "upgrades": [{ "skill": "ten_suns", "set": { "effects[0].power": 2.88 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "REGEN", "value": 0.02 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "REGEN", "value": 0.02 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "dark": [
     { "level": 1, "name": "Eyes in the Dark: Divine Sense adds to spell attack", "passives": [{ "kind": "SENSE_ATTACK", "value": 1.5 }] },
@@ -407,14 +427,18 @@
     { "level": 34, "name": "Shadow Bind 80% → 96%", "upgrades": [{ "skill": "shadow_bind", "set": { "effects[0].power": 0.96 } }] },
     { "level": 36, "name": "Abyssal Spear 220% → 264%", "upgrades": [{ "skill": "abyssal_spear", "set": { "effects[0].power": 2.64 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Erosion", "passives": [ { "kind": "SPECIAL", "special": "erosion" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Black Hole", "passives": [ { "kind": "SPECIAL", "special": "black_hole" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Total Eclipse", "passives": [ { "kind": "SPECIAL", "special": "total_eclipse" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Soul Theft", "passives": [ { "kind": "SPECIAL", "special": "soul_theft" } ] },
     { "level": 44, "fork": "A", "name": "Abyssal Tide 120% → 144%", "upgrades": [{ "skill": "abyssal_tide", "set": { "effects[0].power": 1.44 } }] },
     { "level": 44, "fork": "B", "name": "Eclipse Strike 200% → 240%", "upgrades": [{ "skill": "eclipse_strike", "set": { "effects[0].power": 2.4 } }] },
     { "level": 46, "name": "Endless Night 30% → 36%", "upgrades": [{ "skill": "endless_night", "set": { "effects[0].power": 0.36 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dark" }] },
-    { "level": 50, "name": "Dark Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dark" },{ "kind": "DAMAGE_VS", "value": 0.15, "status": "ARMOR_BREAK" }] },
+    { "level": 50, "name": "Dark Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dark" }, { "kind": "DAMAGE_VS", "value": 0.15, "status": "ARMOR_BREAK" }] },
     { "level": 54, "fork": "A", "name": "Abyssal Gate 200% → 240%", "upgrades": [{ "skill": "abyssal_gate", "set": { "effects[0].power": 2.4 } }] },
     { "level": 54, "fork": "B", "name": "World Eclipse 250% → 300%", "upgrades": [{ "skill": "world_eclipse", "set": { "effects[0].power": 3 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "LIFESTEAL", "value": 0.05 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "LIFESTEAL", "value": 0.05 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "talisman": [
     { "level": 1, "name": "Prepared Talismans: your first 3 talismans each fight cost no AP", "passives": [{ "kind": "PREPARED", "value": 3, "branch": "talisman" }] },
@@ -429,12 +453,16 @@
     { "level": 30, "name": "Talisman Lord", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "talisman" }] },
     { "level": 36, "name": "Heaven Thunder Talisman 250% → 300%", "upgrades": [{ "skill": "heaven_thunder_talisman", "set": { "effects[0].power": 3 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Chain Detonation", "passives": [ { "kind": "SPECIAL", "special": "chain_detonation" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Five Elements Script", "passives": [ { "kind": "SPECIAL", "special": "five_elements" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Heaven Sealing Script", "passives": [ { "kind": "SPECIAL", "special": "heaven_sealing_script" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Bind the Body", "passives": [ { "kind": "SPECIAL", "special": "bind_the_body" } ] },
     { "level": 44, "fork": "A", "name": "Talisman Storm 50% → 60%", "upgrades": [{ "skill": "talisman_storm", "set": { "effects[0].power": 0.6 } }] },
     { "level": 46, "name": "Myriad Talisman Formation 60% → 72%", "upgrades": [{ "skill": "myriad_talisman_formation", "set": { "effects[0].power": 0.72 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "talisman" }] },
-    { "level": 50, "name": "Talisman Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "talisman" },{ "kind": "QI_COST", "value": -0.15 }] },
+    { "level": 50, "name": "Talisman Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "talisman" }, { "kind": "QI_COST", "value": -0.15 }] },
     { "level": 54, "fork": "A", "name": "Nine Heavens Talisman 400% → 480%", "upgrades": [{ "skill": "nine_heavens_talisman", "set": { "effects[0].power": 4.8 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "formation": [
     { "level": 10, "name": "Array Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation" }] },
@@ -450,13 +478,17 @@
     { "level": 34, "name": "Trapping Array cooldown 4 → 3", "upgrades": [{ "skill": "trapping_array", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Thunder Prison Array 68% → 82%", "upgrades": [{ "skill": "thunder_prison_array", "set": { "effects[0].power": 0.82 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Ten Directions", "passives": [ { "kind": "SPECIAL", "special": "ten_directions" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Blood Array", "passives": [ { "kind": "SPECIAL", "special": "blood_array" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Unbreakable Formation", "passives": [ { "kind": "SPECIAL", "special": "unbreakable_formation" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Reversal Array", "passives": [ { "kind": "SPECIAL", "special": "reversal_array" } ] },
     { "level": 44, "fork": "A", "name": "Heaven-Locking Killing Array 108% → 130%", "upgrades": [{ "skill": "heaven_locking_killing_array", "set": { "effects[0].power": 1.3 } }] },
     { "level": 44, "fork": "B", "name": "Great Protective Array cooldown 5 → 4", "upgrades": [{ "skill": "great_protective_array", "set": { "cd": 4 } }] },
     { "level": 46, "name": "Grand Array of Heaven and Earth 81% → 97%", "upgrades": [{ "skill": "grand_array_of_heaven_and_earth", "set": { "effects[0].power": 0.97 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation" }] },
-    { "level": 50, "name": "Array Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation" },{ "kind": "QI_COST", "value": -0.15 }] },
+    { "level": 50, "name": "Array Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation" }, { "kind": "QI_COST", "value": -0.15 }] },
     { "level": 54, "fork": "A", "name": "Annihilation Array 203% → 244%", "upgrades": [{ "skill": "annihilation_array", "set": { "effects[0].power": 2.44 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.15, "area": true },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.15, "area": true }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "alchemy": [
     { "level": 10, "name": "Alchemist", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemy" }] },
@@ -472,12 +504,16 @@
     { "level": 34, "name": "Iron Skin Pill cooldown 4 → 3", "upgrades": [{ "skill": "iron_skin_pill_art", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Explosive Pill 320% → 384%", "upgrades": [{ "skill": "explosive_pill", "set": { "effects[0].power": 3.84 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Heaven's Remedy", "upgrades": [ { "skill": "quick_remedy", "set": { "effects[0].target": "ALL_ALLIES", "effects[1].target": "ALL_ALLIES" } } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Ten-Thousand Herb Body", "passives": [ { "kind": "REGEN", "value": 0.03 } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Plague", "passives": [ { "kind": "SPECIAL", "special": "plague" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Venom Burst", "passives": [ { "kind": "SPECIAL", "special": "venom_burst" } ] },
     { "level": 44, "fork": "B", "name": "Myriad Poison Mist cooldown 3 → 2", "upgrades": [{ "skill": "myriad_poison_mist", "set": { "cd": 2 } }] },
     { "level": 46, "name": "Pill Rain cooldown 5 → 4", "upgrades": [{ "skill": "pill_rain", "set": { "cd": 4 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemy" }] },
-    { "level": 50, "name": "Pill Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemy" },{ "kind": "HEALING", "value": 0.2 }] },
+    { "level": 50, "name": "Pill Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemy" }, { "kind": "HEALING", "value": 0.2 }] },
     { "level": 54, "fork": "B", "name": "Ten Thousand Poisons Return 240% → 288%", "upgrades": [{ "skill": "ten_thousand_poisons_return", "set": { "effects[1].power": 2.88 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "MAX_STACKS", "value": 6, "status": "BLEED" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "MAX_STACKS", "value": 6, "status": "BLEED" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "artifact": [
     { "level": 10, "name": "Artificer", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "artifact" }] },
@@ -493,13 +529,17 @@
     { "level": 34, "name": "Iron Puppet cooldown 5 → 4", "upgrades": [{ "skill": "iron_puppet", "set": { "cd": 4 } }] },
     { "level": 36, "name": "Treasure Explosion 375% → 450%", "upgrades": [{ "skill": "treasure_explosion", "set": { "effects[0].power": 4.5 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "War Puppets", "passives": [ { "kind": "SPECIAL", "special": "war_puppets" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Self-Destruct", "passives": [ { "kind": "SPECIAL", "special": "self_destruct" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Treasure Soul (gear passives count twice; gear stats once)" },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Sky-Splitting Artifacts", "upgrades": [ { "skill": "artifact_barrage", "set": { "effects[0].ignoreDefense": 0.3 } } ] },
     { "level": 44, "fork": "A", "name": "Golden War Puppet cooldown 6 → 5", "upgrades": [{ "skill": "golden_war_puppet", "set": { "cd": 5 } }] },
     { "level": 44, "fork": "B", "name": "Myriad Treasures 75% → 90%", "upgrades": [{ "skill": "myriad_treasures", "set": { "effects[0].power": 0.9 } }] },
     { "level": 46, "name": "Artifact Domain 90% → 108%", "upgrades": [{ "skill": "artifact_domain", "set": { "effects[0].power": 1.08 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "artifact" }] },
-    { "level": 50, "name": "Artifact Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "artifact" },{ "kind": "SUMMON_DAMAGE", "value": 0.2 }] },
+    { "level": 50, "name": "Artifact Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "artifact" }, { "kind": "SUMMON_DAMAGE", "value": 0.2 }] },
     { "level": 54, "fork": "B", "name": "Heaven-Shattering Treasure 675% → 810%", "upgrades": [{ "skill": "heaven_shattering_treasure", "set": { "effects[0].power": 8.1 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "SUMMON_HP", "value": 0.2 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "SUMMON_HP", "value": 0.2 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "beast": [
     { "level": 10, "name": "Beast Tamer", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast" }] },
@@ -514,13 +554,17 @@
     { "level": 34, "name": "Pack Hunt 80% → 96%", "upgrades": [{ "skill": "pack_hunt", "set": { "effects[0].power": 0.96 } }] },
     { "level": 36, "name": "Beast Fury 80% → 96%", "upgrades": [{ "skill": "beast_fury", "set": { "effects[0].power": 0.96 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Merge (the skill; the beast stays merged)" },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Alpha Command", "passives": [ { "kind": "SPECIAL", "special": "alpha_command" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Stampede", "upgrades": [ { "skill": "call_of_the_wild", "set": { "effects[0].count": 3 } } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Pack Tactics", "passives": [ { "kind": "SPECIAL", "special": "pack_tactics" } ] },
     { "level": 44, "fork": "A", "name": "Spirit Beast Awakening cooldown 5 → 4", "upgrades": [{ "skill": "spirit_beast_awakening", "set": { "cd": 4 } }] },
     { "level": 46, "name": "Beast King's Roar cooldown 5 → 4", "upgrades": [{ "skill": "beast_kings_roar", "set": { "cd": 4 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast" }] },
-    { "level": 50, "name": "Beast Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast" },{ "kind": "SUMMON_DAMAGE", "value": 0.25 }] },
+    { "level": 50, "name": "Beast Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast" }, { "kind": "SUMMON_DAMAGE", "value": 0.25 }] },
     { "level": 54, "fork": "A", "name": "One With the Beast 120% → 144%", "upgrades": [{ "skill": "one_with_the_beast", "set": { "effects[0].power": 1.44 } }] },
     { "level": 54, "fork": "B", "name": "Primal Stampede 250% → 300%", "upgrades": [{ "skill": "primal_stampede", "set": { "effects[0].power": 3 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "SUMMON_HP", "value": 0.25 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "SUMMON_HP", "value": 0.25 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "illusion": [
     { "level": 1, "name": "Broken Minds: illusion skills +30% to a feared, charmed, sleeping or stunned target (Nightmare +60%)", "passives": [{ "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion" }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion", "special": "nightmare" }] },
@@ -537,14 +581,18 @@
     { "level": 34, "name": "Charm cooldown 4 → 3", "upgrades": [{ "skill": "charm", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Nightmare 240% → 288%", "upgrades": [{ "skill": "nightmare", "set": { "effects[0].power": 2.88 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Endless Dream", "passives": [ { "kind": "SPECIAL", "special": "endless_dream" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Shared Dream", "passives": [ { "kind": "SPECIAL", "special": "shared_dream" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Heart Devourer", "passives": [ { "kind": "SPECIAL", "special": "heart_devourer" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Inner Demon", "passives": [ { "kind": "SPECIAL", "special": "inner_demon" } ] },
     { "level": 44, "fork": "A", "name": "Mass Sleep cooldown 4 → 3", "upgrades": [{ "skill": "mass_sleep", "set": { "cd": 3 } }] },
     { "level": 44, "fork": "B", "name": "Demon Visage 150% → 180%", "upgrades": [{ "skill": "demon_visage", "set": { "effects[0].power": 1.8 } }] },
     { "level": 46, "name": "Mirror World 20% → 24%", "upgrades": [{ "skill": "mirror_world", "set": { "effects[0].power": 0.24 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "illusion" }] },
-    { "level": 50, "name": "Dream Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "illusion" },{ "kind": "CHANCE", "value": 0.1, "status": "STUN" }] },
+    { "level": 50, "name": "Dream Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "illusion" }, { "kind": "CHANCE", "value": 0.1, "status": "STUN" }] },
     { "level": 54, "fork": "A", "name": "Eternal Dream 150% → 180%", "upgrades": [{ "skill": "eternal_dream", "set": { "effects[1].power": 1.8 } }] },
     { "level": 54, "fork": "B", "name": "Thousand Demons Heart 250% → 300%", "upgrades": [{ "skill": "thousand_demons_heart", "set": { "effects[0].power": 3 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DODGE", "value": 0.05 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DODGE", "value": 0.05 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "sound": [
     { "level": 10, "name": "Musician", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sound" }] },
@@ -560,13 +608,17 @@
     { "level": 34, "name": "Song of Swiftness cooldown 4 → 3", "upgrades": [{ "skill": "song_of_swiftness", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Requiem Chord 220% → 264%", "upgrades": [{ "skill": "requiem_chord", "set": { "effects[0].power": 2.64 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Anthem", "passives": [ { "kind": "SPECIAL", "special": "anthem" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Harmony", "passives": [ { "kind": "SPECIAL", "special": "harmony" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Shattering Note", "passives": [ { "kind": "SPECIAL", "special": "shattering_note" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Silence", "passives": [ { "kind": "SPECIAL", "special": "silence" } ] },
     { "level": 44, "fork": "A", "name": "Song of Heroes cooldown 5 → 4", "upgrades": [{ "skill": "song_of_heroes", "set": { "cd": 4 } }] },
     { "level": 44, "fork": "B", "name": "Funeral Dirge 180% → 216%", "upgrades": [{ "skill": "funeral_dirge", "set": { "effects[0].power": 2.16 } }] },
     { "level": 46, "name": "Symphony of Heaven cooldown 5 → 4", "upgrades": [{ "skill": "symphony_of_heaven", "set": { "cd": 4 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sound" }] },
-    { "level": 50, "name": "Sound Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sound" },{ "kind": "HEALING", "value": 0.15 }] },
+    { "level": 50, "name": "Sound Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sound" }, { "kind": "HEALING", "value": 0.15 }] },
     { "level": 54, "fork": "B", "name": "Requiem of the End 300% → 360%", "upgrades": [{ "skill": "requiem_of_the_end", "set": { "effects[0].power": 3.6 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.1 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.1 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "saber": [
     { "level": 10, "name": "Saber Wielder", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "saber" }] },
@@ -582,14 +634,18 @@
     { "level": 34, "name": "Rising Fury cooldown 3 → 2", "upgrades": [{ "skill": "rising_fury", "set": { "cd": 2 } }] },
     { "level": 36, "name": "Mountain-Splitting Saber 280% → 336%", "upgrades": [{ "skill": "mountain_splitting_saber", "set": { "effects[0].power": 3.36 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "One Cut", "passives": [ { "kind": "SPECIAL", "special": "one_cut" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Unstoppable", "passives": [ { "kind": "SPECIAL", "special": "unstoppable" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Endless Spin", "passives": [ { "kind": "SPECIAL", "special": "endless_spin" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Storm of Steel", "passives": [ { "kind": "SPECIAL", "special": "storm_of_steel" } ] },
     { "level": 44, "fork": "A", "name": "Heaven-Cleaving Cut 350% → 420%", "upgrades": [{ "skill": "heaven_cleaving_cut", "set": { "effects[0].power": 4.2 } }] },
     { "level": 44, "fork": "B", "name": "Cyclone 70% → 84%", "upgrades": [{ "skill": "cyclone", "set": { "effects[0].power": 0.84 } }] },
     { "level": 46, "name": "Saber Domain cooldown 5 → 4", "upgrades": [{ "skill": "saber_domain", "set": { "cd": 4 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "saber" }] },
-    { "level": 50, "name": "Saber Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "saber" },{ "kind": "CRIT", "value": 0.05 }] },
+    { "level": 50, "name": "Saber Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "saber" }, { "kind": "CRIT", "value": 0.05 }] },
     { "level": 54, "fork": "A", "name": "Severing Heaven Saber 500% → 600%", "upgrades": [{ "skill": "severing_heaven_saber", "set": { "effects[0].power": 6 } }] },
     { "level": 54, "fork": "B", "name": "Hurricane of Blades 80% → 96%", "upgrades": [{ "skill": "hurricane_of_blades", "set": { "effects[0].power": 0.96 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.1, "single": true },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.1, "single": true }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "spear": [
     { "level": 1, "name": "Spear Footwork: +15% dodge (the long weapon keeps them at a distance)", "passives": [{ "kind": "DODGE", "value": 0.15 }] },
@@ -606,14 +662,18 @@
     { "level": 34, "name": "Spinning Guard cooldown 4 → 3", "upgrades": [{ "skill": "spinning_guard", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Dragon Piercing Strike 250% → 300%", "upgrades": [{ "skill": "dragon_piercing_strike", "set": { "effects[0].power": 3 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Through and Through", "passives": [ { "kind": "SPECIAL", "special": "through_and_through" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Dragon's Wrath", "passives": [ { "kind": "SPECIAL", "special": "dragons_wrath" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Reap", "passives": [ { "kind": "SPECIAL", "special": "reap" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Interceptor", "passives": [ { "kind": "SPECIAL", "special": "interceptor" } ] },
     { "level": 44, "fork": "A", "name": "Heaven-Piercing Spear 350% → 420%", "upgrades": [{ "skill": "heaven_piercing_spear", "set": { "effects[0].power": 4.2 } }] },
     { "level": 44, "fork": "B", "name": "War God's Sweep 150% → 180%", "upgrades": [{ "skill": "war_gods_sweep", "set": { "effects[0].power": 1.8 } }] },
     { "level": 46, "name": "Hundred Birds Spear 40% → 48%", "upgrades": [{ "skill": "hundred_birds_spear", "set": { "effects[0].power": 0.48 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "spear" }] },
-    { "level": 50, "name": "Spear Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "spear" },{ "kind": "IGNORE_DEFENSE", "value": 0.1 }] },
+    { "level": 50, "name": "Spear Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "spear" }, { "kind": "IGNORE_DEFENSE", "value": 0.1 }] },
     { "level": 54, "fork": "A", "name": "Dragon Soars 500% → 600%", "upgrades": [{ "skill": "dragon_soars", "set": { "effects[0].power": 6 } }] },
     { "level": 54, "fork": "B", "name": "War God Descends 220% → 264%", "upgrades": [{ "skill": "war_god_descends", "set": { "effects[0].power": 2.64 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "INITIATIVE", "value": 0.5 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "INITIATIVE", "value": 0.5 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "archery": [
     { "level": 1, "name": "Steady Draw: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
@@ -630,14 +690,18 @@
     { "level": 34, "name": "Retreating Shot 135% → 162%", "upgrades": [{ "skill": "retreating_shot", "set": { "effects[0].power": 1.62 } }] },
     { "level": 36, "name": "Heart-Seeker Arrow 450% → 540%", "upgrades": [{ "skill": "heart_seeker_arrow", "set": { "effects[0].power": 5.4 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Killing Shot", "passives": [ { "kind": "SPECIAL", "special": "killing_shot" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Mark of Death", "passives": [ { "kind": "SPECIAL", "special": "mark_of_death" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Arrow Storm", "upgrades": [ { "skill": "volley", "set": { "cd": 0 } } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Pinning Arrows", "passives": [ { "kind": "SPECIAL", "special": "pinning_arrows" } ] },
     { "level": 44, "fork": "A", "name": "Sky-Shattering Arrow 570% → 684%", "upgrades": [{ "skill": "sky_shattering_arrow", "set": { "effects[0].power": 6.84 } }] },
     { "level": 44, "fork": "B", "name": "Arrow Rain 225% → 270%", "upgrades": [{ "skill": "arrow_rain", "set": { "effects[0].power": 2.7 } }] },
     { "level": 46, "name": "Heaven's Quiver 75% → 90%", "upgrades": [{ "skill": "heavens_quiver", "set": { "effects[0].power": 0.9 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "archery" }] },
-    { "level": 50, "name": "Bow Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "archery" },{ "kind": "CRIT", "value": 0.08 }] },
+    { "level": 50, "name": "Bow Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "archery" }, { "kind": "CRIT", "value": 0.08 }] },
     { "level": 54, "fork": "A", "name": "Shoot Down the Sun 900% → 1080%", "upgrades": [{ "skill": "shoot_down_the_sun", "set": { "effects[0].power": 10.8 } }] },
     { "level": 54, "fork": "B", "name": "Ten Thousand Arrows 45% → 54%", "upgrades": [{ "skill": "ten_thousand_arrows", "set": { "effects[0].power": 0.54 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DODGE", "value": 0.05 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DODGE", "value": 0.05 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "shadow": [
     { "level": 1, "name": "Quick Hands: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
@@ -654,14 +718,18 @@
     { "level": 34, "name": "Shadow Step cooldown 2 → 1", "upgrades": [{ "skill": "shadow_step", "set": { "cd": 1 } }] },
     { "level": 36, "name": "Shadow Flurry 65% → 78%", "upgrades": [{ "skill": "shadow_flurry", "set": { "effects[0].power": 0.78 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Death Blossom", "passives": [ { "kind": "SPECIAL", "special": "death_blossom" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Throat Cut", "passives": [ { "kind": "SPECIAL", "special": "throat_cut" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Hall of Mirrors", "passives": [ { "kind": "SPECIAL", "special": "hall_of_mirrors" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Shadow Swap", "passives": [ { "kind": "SPECIAL", "special": "shadow_swap" } ] },
     { "level": 44, "fork": "A", "name": "Assassinate 416% → 499%", "upgrades": [{ "skill": "assassinate", "set": { "effects[0].power": 4.99 } }] },
     { "level": 44, "fork": "B", "name": "Phantom Dance cooldown 3 → 2", "upgrades": [{ "skill": "phantom_dance", "set": { "cd": 2 } }] },
     { "level": 46, "name": "Shadow Realm cooldown 5 → 4", "upgrades": [{ "skill": "shadow_realm", "set": { "cd": 4 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow" }] },
-    { "level": 50, "name": "Shadow Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow" },{ "kind": "DODGE", "value": 0.08 }] },
+    { "level": 50, "name": "Shadow Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow" }, { "kind": "DODGE", "value": 0.08 }] },
     { "level": 54, "fork": "A", "name": "Thousand Shadows Kill 143% → 172%", "upgrades": [{ "skill": "thousand_shadows_kill", "set": { "effects[0].power": 1.72 } }] },
     { "level": 54, "fork": "B", "name": "Phantom Army cooldown 5 → 4", "upgrades": [{ "skill": "phantom_army", "set": { "cd": 4 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CRIT", "value": 0.08 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CRIT", "value": 0.08 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "hidden_weapons": [
     { "level": 1, "name": "Light Fingers: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
@@ -678,14 +746,18 @@
     { "level": 34, "name": "Smoke Pellet cooldown 3 → 2", "upgrades": [{ "skill": "smoke_pellet", "set": { "cd": 2 } }] },
     { "level": 36, "name": "Storm of Needles 33% → 40%", "upgrades": [{ "skill": "storm_of_needles", "set": { "effects[0].power": 0.4 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Poison Cloud", "passives": [ { "kind": "SPECIAL", "special": "poison_cloud" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Toxic Overload", "passives": [ { "kind": "SPECIAL", "special": "toxic_overload" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Heart Needle", "passives": [ { "kind": "SPECIAL", "special": "heart_needle" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Ghost Needle", "passives": [ { "kind": "SPECIAL", "special": "ghost_needle" } ] },
     { "level": 44, "fork": "A", "name": "Rain of Poison cooldown 3 → 2", "upgrades": [{ "skill": "rain_of_poison", "set": { "cd": 2 } }] },
     { "level": 44, "fork": "B", "name": "Soul-Piercing Needle 260% → 312%", "upgrades": [{ "skill": "soul_piercing_needle", "set": { "effects[0].power": 3.12 } }] },
     { "level": 46, "name": "Thousand Hands 39% → 47%", "upgrades": [{ "skill": "thousand_hands", "set": { "effects[0].power": 0.47 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "hidden_weapons" }] },
-    { "level": 50, "name": "Hidden Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "hidden_weapons" },{ "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" }] },
+    { "level": 50, "name": "Hidden Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "hidden_weapons" }, { "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" }] },
     { "level": 54, "fork": "A", "name": "Heaven-Covering Needles 26% → 31%", "upgrades": [{ "skill": "heaven_covering_needles", "set": { "effects[0].power": 0.31 } }] },
     { "level": 54, "fork": "B", "name": "Final Needle 572% → 686%", "upgrades": [{ "skill": "final_needle", "set": { "effects[0].power": 6.86 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "MAX_STACKS", "value": 6, "status": "BLEED" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "MAX_STACKS", "value": 6, "status": "BLEED" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "shield": [
     { "level": 10, "name": "Shield Bearer", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "shield" }] },
@@ -700,13 +772,17 @@
     { "level": 34, "name": "Shield Wall cooldown 4 → 3", "upgrades": [{ "skill": "shield_wall", "set": { "cd": 3 } }] },
     { "level": 36, "name": "Reflecting Shield cooldown 4 → 3", "upgrades": [{ "skill": "reflecting_shield", "set": { "cd": 3 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Guardian", "passives": [ { "kind": "SPECIAL", "special": "guardian" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Rampart", "passives": [ { "kind": "SPECIAL", "special": "rampart_heal" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Shield Quake", "upgrades": [ { "skill": "shield_charge", "set": { "effects[0].splash": 0.6 } } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Crushing Rim", "passives": [ { "kind": "SPECIAL", "special": "crushing_rim" } ] },
     { "level": 44, "fork": "A", "name": "Aegis cooldown 4 → 3", "upgrades": [{ "skill": "aegis", "set": { "cd": 3 } }] },
     { "level": 44, "fork": "B", "name": "Titan Slam 220% → 264%", "upgrades": [{ "skill": "titan_slam", "set": { "effects[0].power": 2.64 } }] },
     { "level": 46, "name": "Fortress Stance cooldown 5 → 4", "upgrades": [{ "skill": "fortress_stance", "set": { "cd": 4 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shield" }] },
-    { "level": 50, "name": "Shield Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shield" },{ "kind": "BLOCK", "value": 0.1 }] },
+    { "level": 50, "name": "Shield Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shield" }, { "kind": "BLOCK", "value": 0.1 }] },
     { "level": 54, "fork": "B", "name": "Heaven-Crushing Shield 400% → 480%", "upgrades": [{ "skill": "heaven_crushing_shield", "set": { "effects[0].power": 4.8 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "PHYS_DEF_PCT", "value": 0.15 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "PHYS_DEF_PCT", "value": 0.15 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "bloodline": [
     { "level": 10, "name": "Awakened", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "bloodline" }] },
@@ -722,13 +798,17 @@
     { "level": 34, "name": "Primal Leap cooldown 2 → 1", "upgrades": [{ "skill": "primal_leap", "set": { "cd": 1 } }] },
     { "level": 36, "name": "Titanic Rampage 250% → 300%", "upgrades": [{ "skill": "titanic_rampage", "set": { "effects[0].power": 3 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Pack Alpha", "passives": [ { "kind": "SPECIAL", "special": "pack_alpha" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Unending Hunger", "passives": [ { "kind": "SPECIAL", "special": "unending_hunger" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Dragon Might", "upgrades": [ { "skill": "dragon_breath", "set": { "effects[0].ignoreDefense": 0.3 } } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Dragon's Majesty", "passives": [ { "kind": "SPECIAL", "special": "dragons_majesty" } ] },
     { "level": 44, "fork": "A", "name": "Primal Fury 60% → 72%", "upgrades": [{ "skill": "primal_fury", "set": { "effects[0].power": 0.72 } }] },
     { "level": 44, "fork": "B", "name": "Dragon Dive 220% → 264%", "upgrades": [{ "skill": "dragon_dive", "set": { "effects[0].power": 2.64 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "bloodline" }] },
-    { "level": 50, "name": "Bloodline Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "bloodline" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 50, "name": "Bloodline Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "bloodline" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] },
     { "level": 54, "fork": "A", "name": "Primordial Roar 300% → 360%", "upgrades": [{ "skill": "primordial_roar", "set": { "effects[0].power": 3.6 } }] },
     { "level": 54, "fork": "B", "name": "True Dragon Descends 350% → 420%", "upgrades": [{ "skill": "true_dragon_descends", "set": { "effects[0].power": 4.2 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "LIFESTEAL", "value": 0.05 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "LIFESTEAL", "value": 0.05 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "staff": [
     { "level": 1, "name": "Staff Footwork: +15% dodge (the long weapon keeps them at a distance)", "passives": [{ "kind": "DODGE", "value": 0.15 }] },
@@ -745,13 +825,17 @@
     { "level": 34, "name": "Pinning Strike 100% → 120%", "upgrades": [{ "skill": "pinning_strike", "set": { "effects[0].power": 1.2 } }] },
     { "level": 36, "name": "Mountain-Toppling Staff 260% → 312%", "upgrades": [{ "skill": "mountain_toppling_staff", "set": { "effects[0].power": 3.12 } }] },
     { "level": 38, "name": "Tempered Body", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },
+    { "level": 40, "fork": "A", "fork2": "A", "name": "Endless Dance", "passives": [ { "kind": "SPECIAL", "special": "endless_dance" } ] },
+    { "level": 40, "fork": "A", "fork2": "B", "name": "Whirling Defense", "passives": [ { "kind": "SPECIAL", "special": "whirling_defense" } ] },
+    { "level": 40, "fork": "B", "fork2": "A", "name": "Thousand Ripostes", "passives": [ { "kind": "SPECIAL", "special": "thousand_ripostes" } ] },
+    { "level": 40, "fork": "B", "fork2": "B", "name": "Immovable", "passives": [ { "kind": "SPECIAL", "special": "staff_immovable" } ] },
     { "level": 44, "fork": "A", "name": "Thousand Staff Dance 35% → 42%", "upgrades": [{ "skill": "thousand_staff_dance", "set": { "effects[0].power": 0.42 } }] },
     { "level": 44, "fork": "B", "name": "Still Water Staff cooldown 3 → 2", "upgrades": [{ "skill": "still_water_staff", "set": { "cd": 2 } }] },
     { "level": 46, "name": "Heaven-Supporting Pillar 30% → 36%", "upgrades": [{ "skill": "heaven_supporting_pillar", "set": { "effects[1].power": 0.36 } }] },
     { "level": 48, "name": "Mastery", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "staff" }] },
-    { "level": 50, "name": "Staff Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "staff" },{ "kind": "COUNTER", "value": 0.2 }] },
+    { "level": 50, "name": "Staff Sovereign", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "staff" }, { "kind": "COUNTER", "value": 0.2 }] },
     { "level": 54, "fork": "A", "name": "Heaven-Toppling Staff 300% → 360%", "upgrades": [{ "skill": "heaven_toppling_staff", "set": { "effects[0].power": 3.6 } }] },
     { "level": 54, "fork": "B", "name": "Stillness of the Void cooldown 5 → 4", "upgrades": [{ "skill": "stillness_of_the_void", "set": { "cd": 4 } }] },
-    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
+    { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ]
 }

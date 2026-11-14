@@ -64,6 +64,8 @@ Qi side, crafting branch. Attack value: **Spell** (Essence). Role: utility burst
 | Seal Master | **A. Heaven Sealing Script** | Sealed enemies also can't react |
 | Seal Master | **B. Bind the Body** | Sealed enemies are also Slowed (−1 AP) |
 
+In the engine (Lv 40): **Five Elements Script** puts Burn, Wet and Paralyze (20%) on every Talisman Barrage hit.
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Battle Talisman | B. Seal Master |

@@ -39,4 +39,29 @@ class ForkRewardsTest {
         assertTrue(checked >= 50, "checked " + checked + " forks");
         assertEquals(List.of(), wrong, "fork rewards that aren't the path the fork screen shows");
     }
+
+    /** The same for the Lv 40 fork: every path the screen offers, after either first fork, is one the game gives. */
+    @Test
+    void everySecondForkRewardIsThePathTheScreenShows() {
+        Content content = Content.load();
+        ForkCatalog forks = ForkCatalog.load();
+        List<String> wrong = new ArrayList<>();
+        int checked = 0;
+        for (BranchDef b : content.branches()) {
+            if (b.kind() != BranchDef.Kind.BRANCH || b.npcOnly()) continue;
+            ForkCatalog.Entry entry = forks.of(b.id());
+            if (entry == null || entry.fork2() == null) continue;
+            for (var first : entry.fork2().entrySet()) {
+                for (var path : first.getValue().entrySet()) {
+                    String shown = path.getValue().name();
+                    boolean given = content.rewards(b.id()).stream().anyMatch(x -> x.level() == BranchDef.FORK_2
+                            && first.getKey().equals(x.fork()) && path.getKey().equals(x.fork2()) && x.name().startsWith(shown));
+                    if (!given) wrong.add(b.id() + " " + first.getKey() + path.getKey() + ": no Lv " + BranchDef.FORK_2 + " reward for " + shown);
+                    checked++;
+                }
+            }
+        }
+        assertTrue(checked >= 100, "checked " + checked + " forks");
+        assertEquals(List.of(), wrong, "second-fork rewards that aren't the path the fork screen shows");
+    }
 }

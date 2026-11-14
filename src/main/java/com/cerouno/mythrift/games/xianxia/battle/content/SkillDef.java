@@ -35,6 +35,16 @@ public record SkillDef(String id, String name, String branch, int level, String 
         effects = effects == null ? List.of() : List.copyOf(effects);
     }
 
+    /**
+     * Whether the forks taken allow this skill. The forks map is a build's: the branch id for Fork 1, {@code id + ":2"}
+     * for Fork 2. {@code fork} "A" needs Fork 1 A; "AA" Fork 1 A and then Fork 2 A (Beast Merge).
+     */
+    public boolean forkAllows(java.util.Map<String, String> forks) {
+        if (fork == null) return true;
+        if (!fork.substring(0, 1).equals(forks.get(branch))) return false;
+        return fork.length() < 2 || fork.substring(1, 2).equals(forks.get(branch + ":2"));
+    }
+
     /** Skills costing 4 AP or more are heavy: −15% to dodge them. */
     public boolean heavy() {
         return ap >= 4;

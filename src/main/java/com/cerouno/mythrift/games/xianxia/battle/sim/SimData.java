@@ -65,7 +65,7 @@ public final class SimData {
             b.forks().forEach((k, v) -> forks.put(k, k.contains(":") ? v : path));
             List<String> skills = b.skills().stream().filter(id -> {
                 var s = content.findSkill(id);
-                return s == null || s.fork() == null || !forks.containsKey(s.branch()) || path.equals(s.fork());
+                return s == null || s.fork() == null || !forks.containsKey(s.branch()) || s.fork().startsWith(path);
             }).toList();
             out.add(new Build(b.name(), b.root(), b.levels(), forks, b.focus(), skills));
         }

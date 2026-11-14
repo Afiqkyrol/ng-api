@@ -69,6 +69,8 @@ Dark is an element, not a path: a Dark cultivator isn't demonic by itself. Karma
 | Eclipse | **A. Total Eclipse** | Your Seals last 2 rounds |
 | Eclipse | **B. Soul Theft** | Buffs you remove from enemies are given to you |
 
+In the engine (Lv 40): **Erosion** scales Corrosion's defense loss by the same share, −6% → −8.4% a stack on the current data (the table's −5% → −7% is the older number).
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Abyss | B. Eclipse |

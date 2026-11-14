@@ -317,7 +317,7 @@ public final class Encounters {
         return content.skills().stream()
                 .filter(s -> !s.branch().equals(Realms.QI) && !s.branch().equals(Realms.BODY)
                         && sheet.level(s.branch()) >= s.level()
-                        && (s.fork() == null || s.fork().equals(forks.get(s.branch()))))
+                        && s.forkAllows(forks))
                 .sorted(Comparator.comparingInt(SkillDef::level).reversed()).map(SkillDef::id).toList();
     }
 

@@ -64,6 +64,8 @@ Qi side, crafting branch. Attack value: **Craft** (Comprehension + your best sel
 | Treasure Master | **A. Treasure Soul** | Your weapon's and armour's bonuses count double in combat |
 | Treasure Master | **B. Sky-Splitting Artifacts** | Artifact Barrage ignores 30% defense |
 
+In the engine (Lv 40): **Treasure Soul** counts the bonuses gear gives as passives twice; the stats gear adds count once.
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Puppeteer | B. Treasure Master |

@@ -67,6 +67,8 @@ Qi side. Attack value: **Soul** (Divine Sense). Role: mind control: **Fear**, **
 | Heart Demon | **A. Heart Devourer** | When a Feared enemy dies, every enemy has to resist Fear |
 | Heart Demon | **B. Inner Demon** | Charmed enemies' attacks on their allies deal +50% |
 
+In the engine (Lv 40): **Endless Dream** gives Sleep one more turn, still broken by a hit. Charmed enemies don't attack on their own in the engine, so **Inner Demon** makes a charmed enemy strike one of its allies at once, at +50%.
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Dream Weaver | B. Heart Demon |

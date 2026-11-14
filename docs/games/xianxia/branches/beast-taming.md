@@ -64,6 +64,8 @@ Qi side. Attack value: **Soul** (Divine Sense) for your own skills; your beast f
 | Herd Master | **A. Stampede** | 4 herd beasts instead of 3 |
 | Herd Master | **B. Pack Tactics** | Each beast that attacks a target gives the next attack on it +10% (resets each round) |
 
+In the engine (Lv 40): **Merge** needs a beast out; the beast doesn't come back out when the 3 rounds end (call it again). **Stampede** is one more herd beast than Call of the Wild gives now (2 → 3 on the current data).
+
 ## Realm 5: Soul Transformation (Lv 41–50)
 
 | Lv | Type | A. Beast Bond | B. Herd Master |

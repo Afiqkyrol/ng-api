@@ -62,6 +62,8 @@ public final class Fighter {
         int hpAdded;
         /** The skill that gave it, or null: a second cast of the same skill refreshes it instead of stacking. */
         String skill;
+        /** Who gave it (Formation Fork 2: the arrays look at their maker). */
+        Fighter by;
 
         Mod(ModStat stat, double value, Element element, int rounds) {
             this.stat = stat;
@@ -210,6 +212,24 @@ public final class Fighter {
     int tailwindRound = -1;
     /** The round a Phantom clone last appeared (Shadow Fork B: once a round). */
     int phantomRound = -1;
+    /** Lv 40 forks: a bonus waiting for the next skill (Gale Force, Shadow Swap), and the one the skill being used carries. */
+    double nextSkillBonus;
+    double castBonus;
+    /** Saber Fork 2 B-B (Storm of Steel): enemies hit by area saber skills, each +5% to the next skill. */
+    int steelStacks;
+    /** Wind Fork 2 A-B (Phantom Wind): the round of the last dodge counter. */
+    int phantomWindRound = -1;
+    /** Ice Fork 2 B-B (Cold Snap): the turn of the last AP a Shatter gave back. */
+    int coldSnapTurn = -1;
+    /** Beast Fork 2 B-B (Pack Tactics): beast hits on this fighter this round, for the next attack on it. */
+    int packHits;
+    int packRound = -1;
+    /** Artifact: a puppet (Artifact Fork 2 A: War Puppets, Self-Destruct). */
+    boolean puppet;
+    /** Earth Fork 2 A-B (Reflecting Stone): who made the shield this fighter holds. */
+    Fighter shieldBy;
+    /** The arrays that guard (Formation Fork 2 B). */
+    static final java.util.Set<String> GUARDING = java.util.Set.of("guarding_array", "great_protective_array");
     ReactionPlan plan = ReactionPlan.NONE;
     Charging charging;
     final EnumMap<StatusType, StatusState> statuses = new EnumMap<>(StatusType.class);
@@ -598,10 +618,18 @@ public final class Fighter {
         return out;
     }
 
+    /** Dark Fork 2 A-A (Erosion): Corrosion −5% → −7% defense a stack, the same share on the data's −6%. */
+    private static double conditionScale(Condition c, ModStat stat) {
+        if (stat == ModStat.DEFENSE && "corrosion".equals(c.def.id()) && c.by != null && c.by.special("erosion")) return 1.4;
+        return 1;
+    }
+
     private double conditionMods(ModStat stat) {
         double sum = 0;
         for (Condition c : conditions.values()) {
-            for (var m : c.def.mods()) if (m.stat() == stat) sum += m.value() * c.stacks;
+            for (var m : c.def.mods()) if (m.stat() == stat) sum += m.value() * c.stacks * conditionScale(c, stat);
+            // Light Fork 2 A-A (Blinding Glory): the Blinded also deal −10% damage
+            if (stat == ModStat.DAMAGE_DEALT && "blind".equals(c.def.id()) && c.by != null && c.by.special("blinding_glory")) sum -= 0.1;
         }
         return sum;
     }
@@ -719,6 +747,15 @@ public final class Fighter {
         // Water: Wet lowers control resistance by 20 points.
         if (type.control() && has(StatusType.WET)) base = Math.max(0, base - 0.2);
         double branch = passiveSum(Passive.Kind.RESIST, p -> p.status() == type && intent >= p.whileIntent());
+        // Formation Fork 2 B-A (Unbreakable Formation): inside a guarding array, control resistance +30%
+        if (type.control() && mods.stream().anyMatch(m -> m.by != null && GUARDING.contains(m.skill) && m.by.special("unbreakable_formation"))) {
+            branch += 0.3;
+        }
+        // Staff Fork 2 B-B (Immovable): while Riposte Stance holds, Knockdown and Stun resistance +30%
+        if ((type == StatusType.KNOCKDOWN || type == StatusType.STUN) && special("staff_immovable")
+                && guards.stream().anyMatch(g -> g.charges > 0 && g.def.counter() > 0)) {
+            branch += 0.3;
+        }
         return Math.min(RESIST_CAP, base + branch);
     }
 
