@@ -92,6 +92,9 @@ Soul def        = Divine Sense × 2 + Dao Heart × 1 + robe          (against So
 Physical atk    = Physique × 2.5 + weapon          (Saber, Fist, Spear, Staff, Archery, ...)
                   + Agility × 1.5 for the precision arts (Archery, Shadow, Hidden Weapons: a Lv 1 passive). Without it
                   they put points in Agility that their hits never saw, and sat at half the power of other builds
+                  The same fix for the two other arts whose gains miss their attack (25% of their gains fed it):
+                  Wind's spells + Agility × 1.0, Dark's spells + Divine Sense × 1.5 (Lv 1 passives AGILE_ATTACK with
+                  attack SPELL, and SENSE_ATTACK). Duel win rate (sim): Wind 27% → 73% (realm 1), Dark 23% → 33% (realm 3)
 Sword Qi atk    = (Physique + Essence) × 1.5 + weapon   (Sword skills; against physical def)
 Impact atk      = Physique × 2.5 + armour          (Iron Body, Shield, Bloodline)
 Spell atk       = Essence × 3 + focus

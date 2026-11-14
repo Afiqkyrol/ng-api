@@ -226,6 +226,19 @@ class BattleEngineTest {
     }
 
     @Test
+    void artsWhoseGainsMissTheirAttackGetAnotherStatInIt() {
+        Build dark = build("Dark", Element.DARK, Map.of("qi_refining", 10, "dark", 10), Map.of(), Map.of(Stat.ESSENCE, 1), List.of());
+        Profile p = ProfileCalculator.compute(dark, CONTENT);
+        assertEquals(Math.round(p.stats().essence() * 3 + p.stats().divineSense() * 1.5), p.attack(AttackType.SPELL), 1,
+                "Dark: Divine Sense × 1.5 adds to spell attack");
+        Build wind = build("Wind", Element.WIND, Map.of("qi_refining", 10, "wind", 10), Map.of(), Map.of(Stat.ESSENCE, 1), List.of());
+        Profile w = ProfileCalculator.compute(wind, CONTENT);
+        assertEquals(Math.round(w.stats().essence() * 3 + w.stats().agility() * 1.0), w.attack(AttackType.SPELL), 1,
+                "Wind: Agility adds to spell attack");
+        assertEquals(Math.round(w.stats().physique() * 2.5), w.attack(AttackType.PHYSICAL), 1, "not to physical");
+    }
+
+    @Test
     void sleepIsCastOnAChosenEnemyAndLands() {
         assertTrue(CONTENT.skill("sleep").needsEnemy(), "a condition on the target needs a target");
         assertTrue(CONTENT.skill("terror").needsEnemy());

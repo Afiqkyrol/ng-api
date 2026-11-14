@@ -346,6 +346,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "RESIST", "value": 0.3, "status": "SLOW" },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "wind": [
+    { "level": 1, "name": "Riding the Wind: Agility adds to spell attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.0, "attack": "SPELL" }] },
     { "level": 10, "name": "Wind Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "wind" }] },
     { "level": 14, "name": "Wind Blade 91% → 109%", "upgrades": [{ "skill": "wind_blade", "set": { "effects[0].power": 1.09 } }] },
     { "level": 16, "name": "Crosswind Slash 85% → 102%", "upgrades": [{ "skill": "crosswind_slash", "set": { "effects[0].power": 1.02 } }] },
@@ -390,6 +391,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "REGEN", "value": 0.02 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "dark": [
+    { "level": 1, "name": "Eyes in the Dark: Divine Sense adds to spell attack", "passives": [{ "kind": "SENSE_ATTACK", "value": 1.5 }] },
     { "level": 10, "name": "Dark Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dark" }] },
     { "level": 14, "name": "Shadow Bolt 70% → 84%", "upgrades": [{ "skill": "shadow_bolt", "set": { "effects[0].power": 0.84 } }] },
     { "level": 16, "name": "Qi Siphon 100% → 120%", "upgrades": [{ "skill": "qi_siphon", "set": { "effects[0].power": 1.2 } }] },

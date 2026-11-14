@@ -182,12 +182,20 @@ public final class ProfileCalculator {
         int ess = s.essence();
         int ds = s.divineSense();
         Map<AttackType, Integer> attack = new EnumMap<>(AttackType.class);
-        attack.put(AttackType.PHYSICAL, (int) Math.round(phys * 2.5 + s.agility() * sum(passives, Passive.Kind.AGILE_ATTACK)));
+        attack.put(AttackType.PHYSICAL, (int) Math.round(phys * 2.5));
         attack.put(AttackType.SWORD_QI, (int) Math.round((phys + ess) * 1.5));
         attack.put(AttackType.SPELL, ess * 3);
         attack.put(AttackType.SOUL, ds * 3);
         attack.put(AttackType.IMPACT, (int) Math.round(phys * 2.5));
         attack.put(AttackType.CRAFT, s.comprehension() * 3);
+        // Arts whose stat gains don't feed their own attack: another stat adds to it (02-stats.md).
+        for (Passive p : passives) {
+            int from = p.kind() == Passive.Kind.AGILE_ATTACK ? s.agility() : p.kind() == Passive.Kind.SENSE_ATTACK ? ds : -1;
+            if (from < 0) continue;
+            AttackType type = p.attack() != null ? p.attack()
+                    : p.kind() == Passive.Kind.AGILE_ATTACK ? AttackType.PHYSICAL : AttackType.SPELL;
+            attack.merge(type, (int) Math.round(from * p.value()), Integer::sum);
+        }
 
         // Root modifiers per layer and breakthrough rewards (roots/qi-refining.md, roots/body-refining.md).
         double hpPct = 0.01 * body + (body >= 51 ? 0.10 : 0) + sum(passives, Passive.Kind.MAX_HP_PCT);
