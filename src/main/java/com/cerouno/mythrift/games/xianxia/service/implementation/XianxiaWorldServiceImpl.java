@@ -2018,6 +2018,46 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
+    // ---- Auctions (09-items-and-equipment.md, Where items come from) ----
+
+    /** The cities with an auction house, and how often its lots change. */
+    static final Map<String, String> AUCTION_HOUSES = Map.of("cloudrest_city", "Myriad Treasure Auction", "sunken_palace_lake", "Lake Town Auction");
+    static final int AUCTION_DAYS = 90;
+
+    /**
+     * An auction house's lots this season: rare goods the shops don't carry, chosen by the city and the season: the
+     * breakthrough items of the next tier, recipe scrolls and secret realm tokens, and Peak gear of the next tier.
+     */
+    private List<ShopCatalog.Shop> auctionHouses(int day) {
+        List<ShopCatalog.Shop> out = new ArrayList<>();
+        for (var e : AUCTION_HOUSES.entrySet()) {
+            if (!baseRegions.has(e.getKey())) continue;
+            int tier = baseRegions.region(e.getKey()).tier();
+            Rng rng = new Rng(e.getKey().hashCode() * 131L + day / AUCTION_DAYS);
+            List<String> rare = new ArrayList<>();
+            List<String> keys = new ArrayList<>();
+            List<String> gear = new ArrayList<>();
+            for (ItemCatalog.ItemDef d : items.catalog().items()) {
+                int t = d.tierOrOne();
+                if (d.kind() == ItemCatalog.Kind.BREAKTHROUGH && t <= tier + 1) rare.add(d.id());
+                if (d.kind() == ItemCatalog.Kind.KEY && d.price() != null && t <= tier + 2) keys.add(d.id());
+                if ((d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.ARMOUR || d.kind() == ItemCatalog.Kind.ACCESSORY) && t == tier + 1) gear.add(d.id());
+            }
+            List<ShopCatalog.Line> lines = new ArrayList<>();
+            List<String> picks = new ArrayList<>();
+            for (int i = 0; i < 2 && !rare.isEmpty(); i++) picks.add(rare.remove(rng.nextInt(rare.size())));
+            if (!picks.isEmpty()) lines.add(new ShopCatalog.Line(picks, null, null, List.of(ItemCatalog.Grade.HIGH, ItemCatalog.Grade.PEAK)));
+            List<String> keyPicks = new ArrayList<>();
+            for (int i = 0; i < 2 && !keys.isEmpty(); i++) keyPicks.add(keys.remove(rng.nextInt(keys.size())));
+            if (!keyPicks.isEmpty()) lines.add(new ShopCatalog.Line(keyPicks, null, null, List.of(ItemCatalog.Grade.LOW)));
+            List<String> gearPicks = new ArrayList<>();
+            for (int i = 0; i < 2 && !gear.isEmpty(); i++) gearPicks.add(gear.remove(rng.nextInt(gear.size())));
+            if (!gearPicks.isEmpty()) lines.add(new ShopCatalog.Line(gearPicks, null, null, List.of(ItemCatalog.Grade.PEAK)));
+            out.add(new ShopCatalog.Shop("auction_" + e.getKey(), e.getValue() + " (this season)", e.getKey(), lines, 1));
+        }
+        return out;
+    }
+
     // ---- Commissions (10-crafting.md, Selling and commissions) ----
 
     static final int COMMISSIONS_PER_TOWN = 3;
@@ -2725,7 +2765,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         WorldState state = json.readValue(world.getStateJson(), WorldState.class);
         currentDay.set(world.getDay());
         worldRegions.set(baseRegions.with(state.discovered, state.discoveredRoads));
-        worldShops.set(baseShops.with(settlementShops(state)));
+        List<ShopCatalog.Shop> extraShops = new ArrayList<>(settlementShops(state));
+        extraShops.addAll(auctionHouses(world.getDay()));
+        worldShops.set(baseShops.with(extraShops));
         worldSects.set(baseSects.with(state.foundSects));
         currentState.set(state);
         return state;
