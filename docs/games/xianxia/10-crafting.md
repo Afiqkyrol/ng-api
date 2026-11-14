@@ -104,6 +104,11 @@ A bought or looted item doesn't count, so a crafter's combat power comes from wh
 - **The roll and score** are as above; a failure on 1–5 is a Light injury.
 - **Not yet:** a self-made pill's −1 impurity, crafted gear's bonus choice (gear bonuses aren't in the game yet), "own creation" in combat (the crafting arts have no skills yet), commissions, and Formation.
 
+## Formation (built 14 November 2026)
+
+- **Formation crafts** with an **Array Disc** (a tool). Its recipes: **Concealment Flags** (tier 1: 2 pine resin, 1 river jade): used, no fight finds you while exploring for 10/12/15/20 days by grade. **Spirit Gathering Flags** (tier 1: 2 pine resin, 2 spirit grass): meditation away from a sect ×1.2 for 30/35/40/50 days. **Minor Killing Array** (tier 2: 2 cold iron ore, 1 mist jade): a fight item; every enemy loses 6% of its HP (×1.5/2/3 by grade) and is Entangled. A set of flags takes 2 days.
+- **Manuals:** every art now has a manual on some shelf. A shop sells **the next volume** up to its own cap: tier 1 shops volume 1, Cloudrest volume 2, the tier 3 markets volume 3, the Lake Town Market and the Hundred Beast Trading Post up to volume 6. A volume costs 50 × D(volume).
+
 ## Open questions
 
 - Rare recipes with unique items (named pills, legendary artifacts).

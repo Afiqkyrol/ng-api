@@ -19,7 +19,8 @@ public final class FightItems {
 
     /** The item ids usable in a fight (the escape talisman works by itself, after a lost death fight). */
     public static final Set<String> USABLE = Set.of("blood_recovery_pill", "qi_restoring_pill", "iron_skin_pill", "berserk_pill",
-            "antidote_pill", "fireball_talisman", "water_talisman", "earth_shield_talisman", "divine_wind_talisman");
+            "antidote_pill", "fireball_talisman", "water_talisman", "earth_shield_talisman", "divine_wind_talisman",
+            "minor_killing_array");
 
     /** Items aimed at an enemy; the rest work on the user. */
     public static final Set<String> AIMED = Set.of("fireball_talisman", "water_talisman");
@@ -85,6 +86,7 @@ public final class FightItems {
             case "water_talisman" -> "In a fight: a Water spell of " + Math.round(100 * s) + " power that leaves your target Wet";
             case "earth_shield_talisman" -> "In a fight: a shield of " + pct(0.15 * s) + " of your HP for 2 rounds";
             case "divine_wind_talisman" -> "In a fight: +" + (s >= 2 ? 3 : 2) + " AP now";
+            case "minor_killing_array" -> "In a fight: every enemy loses " + pct(0.06 * s) + " of its HP now and is Entangled";
             default -> null;
         };
     }

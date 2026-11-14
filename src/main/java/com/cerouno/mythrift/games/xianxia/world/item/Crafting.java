@@ -26,7 +26,7 @@ public final class Crafting {
 
     /** The arts that craft, and what their tool is called. */
     public static final Map<String, String> TOOLS = Map.of("alchemy", "alchemy_furnace", "artifact", "artifact_forge",
-            "talisman", "talisman_brush");
+            "talisman", "talisman_brush", "formation", "array_disc");
 
     /**
      * A recipe: {@code item} made by {@code art} at {@code tier}, from base materials (any grade) and their counts.
@@ -103,6 +103,7 @@ public final class Crafting {
     int days(ItemDef def) {
         return switch (def.kind()) {
             case WEAPON, FOCUS, ARMOUR -> 2 + def.tierOrOne();
+            case FLAG -> 2;
             default -> 1;
         };
     }

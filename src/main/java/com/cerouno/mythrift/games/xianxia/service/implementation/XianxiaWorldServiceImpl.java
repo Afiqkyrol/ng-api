@@ -316,7 +316,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Cultivation.Until until = request.until() == null ? Cultivation.Until.LAYER : Cultivation.Until.valueOf(request.until());
                     double cycles = request.cycles() == null ? 0 : request.cycles();
                     if (until == Cultivation.Until.CYCLES && (cycles <= 0 || cycles > 10_000)) throw bad("Meditate for 1 to 10,000 cycles.");
-                    double place = sects.atSect(sheet) ? sects.sect(sheet.sect).cave() : 1;
+                    double place = sects.atSect(sheet) ? sects.sect(sheet.sect).cave() : day < sheet.gatherUntil ? 1.2 : 1;
                     Cultivation.Meditation m = Cultivation.meditate(sheet, root, until, cycles, day, place);
                     day += m.days();
                     Cultivation.heal(sheet, day);
@@ -517,6 +517,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
             if (result == Encounters.Result.GATHER) {
                 gathered.merge(Encounters.gather(region, rng), 1 + rng.nextInt(2), Integer::sum);
+            } else if (result == Encounters.Result.FIGHT && day + i <= sheet.concealUntil) {
+                // Concealment flags: what would have found you passes by
+                gathered.merge(Encounters.gather(region, rng), 1, Integer::sum);
             } else if (result == Encounters.Result.FIGHT) {
                 OpenFight fight = Encounters.open(sheet, region, Encounters.pickFight(region, rng), bestiary, content, rng,
                         fightSeed(world, state), day);
@@ -1114,13 +1117,17 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (count < 1 || count > 99) throw bad("Buy 1 to 99.");
         if (offer.item().kind() == ItemCatalog.Kind.MANUAL) {
             String branch = offer.item().branch();
-            if (sheet.manuals.getOrDefault(branch, 0) >= 1) throw bad("Shops only sell first volumes, and you have it.");
-            long price = items.price(offer.item(), offer.grade(), 1);
+            int volume = sheet.manuals.getOrDefault(branch, 0) + 1;
+            if (volume > shop.volumeCap()) {
+                throw bad(shop.name() + "'s copies only go to volume " + shop.volumeCap() + ", and you have it.");
+            }
+            long price = items.price(offer.item(), offer.grade(), volume);
             if (sheet.stones < price) throw bad("That costs " + price + " stones; you have " + sheet.stones + ".");
             sheet.stones -= price;
-            sheet.manuals.put(branch, 1);
-            return scene(life, day, "ITEM", Map.of("bought", offer.key(), "price", price),
-                    "You buy the " + offer.item().name() + ", volume 1, for " + price + " stones. You can raise " + PlainText.label(branch) + " now.");
+            sheet.manuals.put(branch, volume);
+            return scene(life, day, "ITEM", Map.of("bought", offer.key(), "price", price, "volume", volume),
+                    "You buy the " + offer.item().name() + ", volume " + volume + ", for " + price + " stones. "
+                            + PlainText.label(branch) + " can go to Lv " + (10 * volume) + " now.");
         }
         long price = items.price(offer.item(), offer.grade(), 1) * count;
         if (sheet.stones < price) throw bad("That costs " + price + " stones; you have " + sheet.stones + ".");
@@ -1185,7 +1192,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         ItemCatalog.ItemDef def = items.catalog().find(key);
         if (def == null) return new ItemView(key, PlainText.itemName(key), "KEY", count, 0, false, null, "");
         ItemCatalog.Grade grade = ItemCatalog.gradeOf(key);
-        boolean usable = def.kind() == ItemCatalog.Kind.CULT_PILL || def.kind() == ItemCatalog.Kind.HEAL_PILL
+        boolean usable = def.kind() == ItemCatalog.Kind.FLAG || def.kind() == ItemCatalog.Kind.CULT_PILL || def.kind() == ItemCatalog.Kind.HEAL_PILL
                 || def.kind() == ItemCatalog.Kind.CLEANSE_PILL;
         return new ItemView(key, def.graded() ? def.name() + " (" + PlainText.label(grade.name()) + ")" : def.name(), def.kind().name(),
                 count, items.sellPrice(key), usable, Items.slotOf(def), items.describe(def, grade));
@@ -1196,10 +1203,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         List<ShopView> out = new ArrayList<>();
         for (ShopCatalog.Shop shop : shops.inRegion(region)) {
             List<OfferView> offers = shops.stock(shop.id()).stream()
-                    .filter(o -> o.item().kind() != ItemCatalog.Kind.MANUAL || sheet.manuals.getOrDefault(o.item().branch(), 0) < 1)
-                    .map(o -> new OfferView(o.key(),
-                    o.item().graded() ? o.item().name() + " (" + PlainText.label(o.grade().name()) + ")" : o.item().name() + ", volume 1",
-                    o.item().kind().name(), items.price(o.item(), o.grade(), 1), items.describe(o.item(), o.grade()))).toList();
+                    .filter(o -> o.item().kind() != ItemCatalog.Kind.MANUAL || sheet.manuals.getOrDefault(o.item().branch(), 0) < shop.volumeCap())
+                    .map(o -> {
+                        int volume = o.item().kind() == ItemCatalog.Kind.MANUAL ? sheet.manuals.getOrDefault(o.item().branch(), 0) + 1 : 1;
+                        return new OfferView(o.key(),
+                                o.item().graded() ? o.item().name() + " (" + PlainText.label(o.grade().name()) + ")" : o.item().name() + ", volume " + volume,
+                                o.item().kind().name(), items.price(o.item(), o.grade(), volume), items.describe(o.item(), o.grade()));
+                    }).toList();
             out.add(new ShopView(shop.id(), shop.name(), offers));
         }
         return out;
@@ -1576,6 +1586,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             List<String> names = shops.stock(shop.id()).stream()
                     .filter(o -> o.item().kind() == ItemCatalog.Kind.MANUAL)
                     .filter(o -> sheet.manuals.getOrDefault(o.item().branch(), 0) < 1)
+                    .filter(o -> shop.volumeCap() >= 1)
                     .map(o -> PlainText.label(o.item().branch())).distinct().toList();
             if (!names.isEmpty()) {
                 out.add(shop.name() + ", " + regionName(shop.region()) + ": " + String.join(", ", names));

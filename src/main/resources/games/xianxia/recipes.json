@@ -122,6 +122,9 @@
     {"id":"r.hemp_robe","art":"artifact","item":"hemp_robe","tier":1,"materials":{"river_reed_root":4}},
     {"id":"r.mist_jade_orb","art":"artifact","item":"mist_jade_orb","tier":2,"materials":{"mist_jade":3}},
     {"id":"r.spirit_silk_fan","art":"artifact","item":"spirit_silk_fan","tier":2,"materials":{"spider_silk":3,"crane_feather":1}},
-    {"id":"r.spirit_silk_robe","art":"artifact","item":"spirit_silk_robe","tier":2,"materials":{"spider_silk":3,"crane_feather":1}}
+    {"id":"r.spirit_silk_robe","art":"artifact","item":"spirit_silk_robe","tier":2,"materials":{"spider_silk":3,"crane_feather":1}},
+    {"id":"r.concealment_flags","art":"formation","item":"concealment_flags","tier":1,"materials":{"pine_resin":2,"river_jade":1}},
+    {"id":"r.spirit_gathering_flags","art":"formation","item":"spirit_gathering_flags","tier":1,"materials":{"pine_resin":2,"spirit_grass":2}},
+    {"id":"r.minor_killing_array","art":"formation","item":"minor_killing_array","tier":2,"materials":{"cold_iron_ore":2,"mist_jade":1}}
   ]
 }

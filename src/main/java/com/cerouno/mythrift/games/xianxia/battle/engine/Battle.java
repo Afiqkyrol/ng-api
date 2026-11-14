@@ -582,6 +582,14 @@ public final class Battle {
                 HitResult r = hit(f, target, talismanSpec(key, 100 * s, Element.WATER));
                 if (!r.dodged() && target.active()) applyStatus(f, target, StatusType.WET, 1, 2, 1, 0, 0);
             }
+            case "minor_killing_array" -> {
+                log("    a killing array flares around the enemies");
+                for (Fighter e : enemiesOf(f)) {
+                    if (!e.active()) continue;
+                    takeDamage(f, e, Math.max(1, (int) Math.round(e.maxHp * 0.06 * s)));
+                    if (e.active()) applyStatus(f, e, StatusType.ENTANGLED, 1, 2, 1, 0, 0);
+                }
+            }
             default -> log("    nothing happens");
         }
     }

@@ -23,7 +23,11 @@ public final class ShopCatalog {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Shop(String id, String name, String region, List<Line> sells) {
+    public record Shop(String id, String name, String region, List<Line> sells, Integer manualVolumes) {
+        /** How far its manual copies go: it sells the next volume up to this one (1 by default). */
+        public int volumeCap() {
+            return manualVolumes == null ? 1 : manualVolumes;
+        }
     }
 
     /** One thing on a shop's shelf: the carried key ("pine_bow@MID", or a manual's id) and its item. */

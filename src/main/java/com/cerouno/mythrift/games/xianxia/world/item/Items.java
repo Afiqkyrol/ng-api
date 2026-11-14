@@ -86,7 +86,7 @@ public final class Items {
             case FIGHT_ITEM, MATERIAL -> (def.price() == null ? 1 : def.price()) * d * g;
             case WEAPON, FOCUS, ARMOUR -> 30 * d * g;
             case MANUAL -> 50 * tierD(Math.max(1, volume));
-            case TOOL -> (def.price() == null ? 10 : def.price()) * d * g;
+            case TOOL, FLAG -> (def.price() == null ? 10 : def.price()) * d * g;
             // A key item sells only when it has a price (a recipe scroll); otherwise it is not for sale
             case KEY -> def.price() == null ? 0 : def.price() * d;
         };
@@ -137,6 +137,18 @@ public final class Items {
             case FIGHT_ITEM -> throw new IllegalStateException("It's for fights: use it from the Items row during one.");
             case WEAPON, FOCUS, ARMOUR -> throw new IllegalStateException("Equip it instead.");
             case TOOL -> throw new IllegalStateException("It is used when you craft, from the Craft tab.");
+            case FLAG -> {
+                int days = (int) Math.round(def.values().get(grade.ordinal()));
+                sheet.addItem(key, -1);
+                if (def.id().equals("concealment_flags")) {
+                    sheet.concealUntil = Math.max(sheet.concealUntil, day) + days;
+                    yield new Used("You plant the " + name + " in a ring and step inside. For " + PlainText.span(days)
+                            + " nothing that hunts will find you while you search.", 0);
+                }
+                sheet.gatherUntil = Math.max(sheet.gatherUntil, day) + days;
+                yield new Used("You set the " + name + " around your seat. The Qi thickens: meditation away from a sect goes ×1.2 for "
+                        + PlainText.span(days) + ".", 0);
+            }
             default -> throw new IllegalStateException("It can't be used.");
         };
     }
@@ -265,6 +277,7 @@ public final class Items {
             case MATERIAL -> "A tier " + def.tierOrOne() + " material";
             case TOOL -> "A tool for " + PlainText.label(def.branch()) + ": +" + new int[]{0, 5, 10, 20}[g] + " to the quality of what you craft";
             case MANUAL -> "Volume 1: learn " + PlainText.label(def.branch()) + " and raise it to Lv 10. Later volumes come from sects and events";
+            case FLAG -> def.id().equals("concealment_flags") ? "Use: no fights find you while exploring for " + Math.round(def.values().get(grade.ordinal())) + " days" : "Use: meditation away from a sect ×1.2 for " + Math.round(def.values().get(grade.ordinal())) + " days";
             case KEY -> "";
         };
     }

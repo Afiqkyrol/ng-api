@@ -13,7 +13,7 @@ import java.util.Map;
 public final class ItemCatalog {
 
     /** TOOL: a crafting tool (furnace, forge, brush) for the art in {@code branch}; its grade helps the quality roll. */
-    public enum Kind { CULT_PILL, BREAKTHROUGH, HEAL_PILL, CLEANSE_PILL, FIGHT_ITEM, WEAPON, FOCUS, ARMOUR, MATERIAL, MANUAL, KEY, TOOL }
+    public enum Kind { CULT_PILL, BREAKTHROUGH, HEAL_PILL, CLEANSE_PILL, FIGHT_ITEM, WEAPON, FOCUS, ARMOUR, MATERIAL, MANUAL, KEY, TOOL, FLAG }
 
     public enum Grade {
         LOW, MID, HIGH, PEAK;

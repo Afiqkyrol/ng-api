@@ -170,4 +170,16 @@ class ItemsTest {
         assertEquals(1, sheet.itemCount("river_jade_orb@MID"));
         assertTrue(sheet.equipped.isEmpty());
     }
+
+    @Test
+    void formationFlagsHideYouOrThickenTheQi() {
+        CharacterSheet sheet = new CharacterSheet();
+        sheet.addItem("concealment_flags@MID", 1);
+        sheet.addItem("spirit_gathering_flags@LOW", 1);
+        ITEMS.use(sheet, "concealment_flags@MID", 100, new Rng(1));
+        assertEquals(112, sheet.concealUntil);
+        ITEMS.use(sheet, "spirit_gathering_flags@LOW", 100, new Rng(1));
+        assertEquals(130, sheet.gatherUntil);
+        assertEquals(0, sheet.itemCount("concealment_flags@MID"));
+    }
 }

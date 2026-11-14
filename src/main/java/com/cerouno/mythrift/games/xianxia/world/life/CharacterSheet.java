@@ -45,6 +45,9 @@ public class CharacterSheet {
     /** The world day the injury started and ends. */
     public int injurySince;
     public int injuryUntil;
+    /** Formation flags set up: no fights while exploring until this day; meditation ×1.2 outside a sect until that one. */
+    public int concealUntil;
+    public int gatherUntil;
 
     public long stones;
     /** Items by id; graded items are {@code id@GRADE} (24-item-catalog.md). */
