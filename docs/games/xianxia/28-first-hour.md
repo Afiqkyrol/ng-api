@@ -79,7 +79,7 @@ Every life, first or not, opens with its origin's scene. In a first life it's st
 ### As built (milestone 5)
 
 - Every origin's opening is an event (`events/openings.json`) that opens when the life starts. In a first life with one of the 3 designed starts, the start's flag (`first_steps.<key>`) lets the opening lead into step 3, the first manual (`events/first_steps.json`), which sets the stat focus from the branch and queues step 4, then step 5. A lost or fled tutorial fight comes back a few days later.
-- **The hunter** is offered **Fist Arts** or **Iron Body** until Archery and Spear are in the battle engine (their branch files exist; their skills don't).
+- **The hunter** is offered **Archery** (his father's bow) or **Spear** (taken off a corpse in the hills), now that both are in the battle engine (it was Fist Arts or Iron Body until Nov 2026).
 - Steps 2 (meditating) and 6 (a tier 1 event) happen through normal play; steps 7–8 (town, Paths ahead) come with shops and the UI's hints.
 - **Why it matters for balance:** a character without a branch loses most normal fights from about Lv 8 on (a bare Lv 10 Body Refiner wins about a quarter). With its first branch it wins nearly all of them.
 
@@ -134,3 +134,12 @@ The first playtest checks:
 - **The random first-life option is shown**, last and marked "A life unwritten", so experienced players aren't forced into the designed starts. The API offers it (`api.md`).
 - **The 9 heart demon texts and 3 First Steps versions** are content written with milestone 5 (`19-build-plan.md`).
 - **A first life that dies before realm 2** gets a short "what carried over" note on the reincarnation screen (milestone 8).
+
+
+### As built (first-hour playthrough, Nov 2026)
+
+- **The prologue** shows on a new world's first births screen, the four lines above, before "Choose where this life begins".
+- **The name** can be left empty: the life takes the suggested one (Su Qing). The births were disabled until a name was typed.
+- **The heart demon**: a life's first major breakthrough shows its vignette before the result, written for the village orphan (the headman's son), the hunter (the father at the treeline, and whether he came back) and the outer disciple (Zhao Wen's laugh), with a passed and a failed ending; other origins get a general one.
+- **The first Thread dream** comes the night of the world's first breakthrough that holds (a valley of broken swords, a thread of light pulling), once per world. The first hour ends on it.
+- **What next** points a sect disciple at the sect's treasury for a breakthrough item (contribution) before the market (stones).

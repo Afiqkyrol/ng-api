@@ -69,6 +69,36 @@ public final class PlainText {
         };
     }
 
+    /** The heart demon of a life's first breakthrough, by where the life began (28-first-hour.md). */
+    public static String heartDemon(String origin, boolean fatherMissing, boolean passed) {
+        String key = origin == null ? "" : origin;
+        return switch (key) {
+            case "village_orphan" -> "In the dark behind your eyes the headman's son is at the well again, grinning, holding your bowl "
+                    + "just out of reach. \"Nobody,\" he says. \"You were always nobody.\" "
+                    + (passed ? "You look at him until he's only a boy, and then only a memory. The bowl was never worth the fight."
+                    : "Your hands curl. You'd trade the breakthrough for one more chance at him, and for a moment, you do.");
+            case "hunter" -> (fatherMissing
+                    ? "Your father stands at the treeline with his bow unstrung, the way he did the morning he didn't come back. "
+                    : "Your father stands at the treeline with his bow unstrung, watching you the way he watches deer. ")
+                    + "He doesn't say anything. He never did. "
+                    + (passed ? "You let him walk into the trees. Whatever's out there, you'll meet it with your eyes open."
+                    : "You follow him into the trees, and your Qi follows you, away from where it should go.");
+            case "outer_disciple" -> "Zhao Wen's laugh, the first morning at the gate, the broom in your hands. It echoes until it "
+                    + "fills the whole cave. "
+                    + (passed ? "Let him laugh. The broom is in a corner somewhere, and you are here."
+                    : "You can't stop hearing it. Every breath you draw, he's laughing at it.");
+            default -> "Every doubt you've carried since sixteen comes to sit with you in the dark. "
+                    + (passed ? "You let them talk until they run out of things to say."
+                    : "One of them is right, and you can't stop listening.");
+        };
+    }
+
+    /** The night of the world's first breakthrough that holds: the first glimpse of the Unbroken Thread. */
+    public static String firstThreadDream() {
+        return "That night you dream of a valley of broken swords under a red sky. Through all of it runs a single thread of light, "
+                + "taut, as if something at the far end is pulling. You wake with your face wet, and no idea why.";
+    }
+
     public static String tribulationPassed(String root, int level, int daoHeart) {
         return "The last bolt breaks on you and the clouds tear open on a clear sky. " + realmName(root, level)
                 + ". What came through the lightning is harder than what went in: Dao Heart +" + daoHeart + ".";

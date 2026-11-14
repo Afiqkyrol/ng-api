@@ -265,7 +265,7 @@ public final class Events {
             } else {
                 long paid = Math.min(sheet.stones, amount);
                 sheet.stones -= paid;
-                lines.add("−" + paid + " spirit stones.");
+                if (paid > 0) lines.add("−" + paid + " spirit stones.");
             }
         }
         if (o.items() != null && !o.items().isEmpty()) {

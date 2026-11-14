@@ -137,7 +137,12 @@ class XianxiaWorldApiIntegrationTest {
 
         JsonNode scenes = data(mvc.perform(get("/xianxia/worlds/scenes").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
         assertTrue(scenes.size() >= 4);
-        assertEquals("BREAKTHROUGH", scenes.get(0).get("kind").asString());
+        // The world's first breakthrough that holds ends on the first Thread dream; the life's first one had its heart demon
+        assertEquals("DREAM", scenes.get(0).get("kind").asString());
+        assertEquals("BREAKTHROUGH", scenes.get(1).get("kind").asString());
+        boolean demon = false;
+        for (JsonNode sc : scenes) demon |= sc.get("kind").asString().equals("HEART_DEMON");
+        assertTrue(demon, "the first breakthrough met its heart demon");
 
         JsonNode list = data(mvc.perform(get("/xianxia/worlds/list")).andExpect(status().isOk()));
         assertTrue(list.size() >= 1);

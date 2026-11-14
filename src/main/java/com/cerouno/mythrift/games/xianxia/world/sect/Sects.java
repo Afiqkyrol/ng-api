@@ -162,17 +162,31 @@ public final class Sects {
     static final int HALL_HUNT_COUNT = 4;
     static final int HALL_GATHER_COUNT = 3;
 
+    /** A region's normal fights that none of the sect's written hunts already asks for there. */
+    private static List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.FightEntry> freshHunts(Sect s,
+            com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region region) {
+        return region.fights().stream().filter(f -> !f.elite()).filter(f -> s.missions().stream().noneMatch(m -> !m.hall()
+                && m.type() == MissionType.HUNT && region.id().equals(m.region()) && f.template().equals(m.template()))).toList();
+    }
+
     private List<Mission> hallMissions(Sect s, int tier, com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog regions) {
         List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region> fit = regions.regions().stream()
                 .filter(r -> r.tier() == tier && r.fights() != null && r.fights().stream().anyMatch(f -> !f.elite())).toList();
         List<Mission> out = new ArrayList<>();
         if (fit.isEmpty()) return out;
         int pick = Math.floorMod((s.id() + ":" + tier).hashCode(), fit.size());
-        var region = fit.get(pick);
-        var fights = region.fights().stream().filter(f -> !f.elite()).toList();
+        // Not what the written board already asks for (a copy of "Whatever walks in the old mine" was on the board twice):
+        // the picked region first, then the others of the tier
+        com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region region = null;
+        List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.FightEntry> fights = List.of();
+        for (int i = 0; i < fit.size() && fights.isEmpty(); i++) {
+            region = fit.get((pick + i) % fit.size());
+            fights = freshHunts(s, region);
+        }
+        if (fights.isEmpty()) return out;
         var fight = fights.get(Math.floorMod((s.id() + ":hunt:" + tier).hashCode(), fights.size()));
         String hall = s.id() + HALL + tier;
-        out.add(new Mission(hall + ".hunt", "Hall commission: the " + PlainText.label(region.id()) + " hunt", MissionType.HUNT,
+        out.add(new Mission(hall + ".hunt", "Hall commission: " + PlainText.label(region.id()), MissionType.HUNT,
                 fight.template(), region.id(), null, null, HALL_HUNT_COUNT, null, 30 * tier, null, 90, null, tier));
         if (region.gather() != null && !region.gather().isEmpty()) {
             String item = region.gather().get(Math.floorMod((s.id() + ":gather:" + tier).hashCode(), region.gather().size())).item();

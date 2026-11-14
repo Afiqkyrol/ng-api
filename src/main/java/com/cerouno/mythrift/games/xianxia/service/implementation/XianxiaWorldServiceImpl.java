@@ -372,7 +372,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, root, day, rng(world, state), content,
                             cavePlace(sheet), protector(sheet));
                     day += 1;
+                    // A life's first major breakthrough: its heart demon, written for where the life began
+                    if (b.fromLevel() % 10 == 0 && sheet.flags.add("heart_demon.first")) {
+                        scenes.add(scene(life, day, "HEART_DEMON", Map.of("passed", b.heartDemonPassed()),
+                                PlainText.heartDemon(sheet.origin, sheet.flags.contains("hunter.father_missing"), b.heartDemonPassed())));
+                    }
                     scenes.add(scene(life, day, "BREAKTHROUGH", b, PlainText.breakthrough(b)));
+                    // The world's first breakthrough that holds: that night, the first Thread dream
+                    if (b.outcome() == Cultivation.Outcome.SUCCESS && !Boolean.TRUE.equals(state.flags.get("thread.first_dream"))) {
+                        state.flags.put("thread.first_dream", true);
+                        sheet.flags.add("thread.dream_1");
+                        scenes.add(scene(life, day, "DREAM", Map.of("thread", 1), PlainText.firstThreadDream()));
+                    }
                     if (b.outcome() == Cultivation.Outcome.TRIBULATION) {
                         int bolts = Cultivation.tribulationBolts(Realms.realm(b.toLevel()));
                         OpenFight fight = lightning(world, state, sheet, day, bolts, b.toLevel(), "Heaven's Tribulation");

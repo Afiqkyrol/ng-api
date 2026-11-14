@@ -34,16 +34,76 @@
       ]
     },
     {
-      "id": "fs.manual.hunters_eye", "followUp": true, "conditions": { "flags": ["first_steps.hunters_eye"] },
-      "roles": { "bai": { "key": "hunter_bai", "name": "Hunter Bai", "kind": "mortal", "gender": "male", "level": 0, "age": 52 } },
-      "summary": "{bai} gives you his old notes on fighting, and a stranger's manual he found on a corpse in the hills. \"One's for hitting things. The other's for being hit.\"",
+      "id": "fs.manual.hunters_eye",
+      "followUp": true,
+      "conditions": {
+        "flags": [
+          "first_steps.hunters_eye"
+        ]
+      },
+      "roles": {
+        "bai": {
+          "key": "hunter_bai",
+          "name": "Hunter Bai",
+          "kind": "mortal",
+          "gender": "male",
+          "level": 0,
+          "age": 52
+        }
+      },
+      "summary": "{bai} gives you your father's old bow, and a spear he took off a corpse in the hills. \"One's for the deer. The other's for whatever eats the deer.\"",
       "choices": [
-        { "id": "fist", "label": "Fist Arts",
-          "success": { "text": "Spend art points on Fist Arts in the Arts tab.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 2, "AGILITY": 2 },
-            "flags": ["seen.iron_body"], "facts": { "bai": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
-        { "id": "iron", "label": "Iron Body",
-          "success": { "text": "Spend art points on Iron Body in the Arts tab.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
-            "flags": ["seen.fist"], "facts": { "bai": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
+        {
+          "id": "archery",
+          "label": "Archery",
+          "success": {
+            "text": "Spend art points on Archery in the Arts tab.",
+            "manuals": {
+              "archery": 1
+            },
+            "focus": {
+              "AGILITY": 2,
+              "PHYSIQUE": 1,
+              "DIVINE_SENSE": 1
+            },
+            "flags": [
+              "seen.spear"
+            ],
+            "facts": {
+              "bai": "met"
+            },
+            "followUp": {
+              "event": "fs.first_fight",
+              "minDays": 1,
+              "maxDays": 3
+            }
+          }
+        },
+        {
+          "id": "spear",
+          "label": "Spear",
+          "success": {
+            "text": "Spend art points on Spear in the Arts tab.",
+            "manuals": {
+              "spear": 1
+            },
+            "focus": {
+              "PHYSIQUE": 2,
+              "AGILITY": 2
+            },
+            "flags": [
+              "seen.archery"
+            ],
+            "facts": {
+              "bai": "met"
+            },
+            "followUp": {
+              "event": "fs.first_fight",
+              "minDays": 1,
+              "maxDays": 3
+            }
+          }
+        }
       ]
     },
     {
