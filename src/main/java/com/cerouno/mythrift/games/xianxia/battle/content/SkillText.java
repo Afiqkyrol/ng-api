@@ -53,7 +53,7 @@ public final class SkillText {
                 else if (d.ignoreDefense() > 0) b.append(", ignores ").append(pct(d.ignoreDefense())).append(" defense");
                 if (d.splash() > 0) b.append(", ").append(pct(d.splash())).append(" to every other enemy");
                 if (d.chain() != null) b.append(", jumps to ").append(d.chain().jumps()).append(d.chain().jumps() == 1 ? " more enemy" : " more enemies");
-                if (d.lifesteal() > 0) b.append(", heals ").append(pct(d.lifesteal())).append(" of it");
+                if (d.lifesteal() > 0) b.append(", heals you for ").append(pct(d.lifesteal())).append(" of the damage");
                 if (d.bonus() != null) b.append(", +").append(pct(d.bonus().powerPer())).append(" per ").append(word(d.bonus().resource().name()));
                 if (d.applyElement() != Effect.ElementApply.NONE) b.append(", applies your element");
                 yield b.toString();

@@ -7,16 +7,16 @@
       "summary": "A dying rogue cultivator lies in the ditch by the road, past saving. {rogue} catches your sleeve. \"Bury me, and take these.\" Two worn manuals.",
       "choices": [
         { "id": "fist_bury", "label": "Bury him, and keep the Fist Arts manual",
-          "success": { "text": "You dig until dark. Spend branch points on Fist Arts from your character panel.", "karma": 1, "manuals": { "fist": 1 },
+          "success": { "text": "You dig until dark. Spend art points on Fist Arts in the Arts tab.", "karma": 1, "manuals": { "fist": 1 },
             "focus": { "PHYSIQUE": 3, "AGILITY": 1 }, "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "iron_bury", "label": "Bury him, and keep the Iron Body manual",
-          "success": { "text": "You dig until dark. Spend branch points on Iron Body from your character panel.", "karma": 1, "manuals": { "iron_body": 1 },
+          "success": { "text": "You dig until dark. Spend art points on Iron Body in the Arts tab.", "karma": 1, "manuals": { "iron_body": 1 },
             "focus": { "PHYSIQUE": 4 }, "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "fist_take", "label": "Just take the Fist Arts manual",
-          "success": { "text": "Spend branch points on Fist Arts from your character panel.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 3, "AGILITY": 1 },
+          "success": { "text": "Spend art points on Fist Arts in the Arts tab.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 3, "AGILITY": 1 },
             "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "iron_take", "label": "Just take the Iron Body manual",
-          "success": { "text": "Spend branch points on Iron Body from your character panel.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
+          "success": { "text": "Spend art points on Iron Body in the Arts tab.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
             "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
       ]
     },
@@ -26,7 +26,7 @@
       "summary": "{mo} of the Green Reed Sect drops two manuals on the table in front of the new outer disciples. \"Pick one. Don't waste my time.\"",
       "choices": [
         { "id": "wood", "label": "Wood (Qi Refining, uses your Wood root)",
-          "success": { "text": "Spend branch points on Wood from your character panel.", "manuals": { "wood": 1 }, "focus": { "ESSENCE": 3, "DIVINE_SENSE": 1 },
+          "success": { "text": "Spend art points on Wood in the Arts tab.", "manuals": { "wood": 1 }, "focus": { "ESSENCE": 3, "DIVINE_SENSE": 1 },
             "flags": ["seen.fist"], "facts": { "mo": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "fist", "label": "Fist Arts (Body Refining: it rises once you start Body Refining)",
           "success": { "text": "A Body branch: it needs Body Refining layers before it can rise.", "manuals": { "fist": 1 }, "flags": ["seen.wood"], "facts": { "mo": "met" },
@@ -39,10 +39,10 @@
       "summary": "{bai} gives you his old notes on fighting, and a stranger's manual he found on a corpse in the hills. \"One's for hitting things. The other's for being hit.\"",
       "choices": [
         { "id": "fist", "label": "Fist Arts",
-          "success": { "text": "Spend branch points on Fist Arts from your character panel.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 2, "AGILITY": 2 },
+          "success": { "text": "Spend art points on Fist Arts in the Arts tab.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 2, "AGILITY": 2 },
             "flags": ["seen.iron_body"], "facts": { "bai": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "iron", "label": "Iron Body",
-          "success": { "text": "Spend branch points on Iron Body from your character panel.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
+          "success": { "text": "Spend art points on Iron Body in the Arts tab.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
             "flags": ["seen.fist"], "facts": { "bai": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
       ]
     },

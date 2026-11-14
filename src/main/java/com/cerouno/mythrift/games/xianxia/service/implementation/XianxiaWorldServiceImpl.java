@@ -966,7 +966,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         List<NpcView> out = new ArrayList<>();
         for (int i = state.npcs.size() - 1; i >= 0; i--) {
             Npc n = state.npcs.get(i);
-            int asOf = n.alive ? state.tickedYear * Cultivation.DAYS_PER_YEAR : n.diedDay;
+            int asOf = n.alive ? world.getDay() : n.diedDay;
             final Npc npc = n;
             boolean companion = sheetNow != null && sheetNow.companions.stream().anyMatch(c -> c.npcId == npc.id);
             out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts), n.alive,
