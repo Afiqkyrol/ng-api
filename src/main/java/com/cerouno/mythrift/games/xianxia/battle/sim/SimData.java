@@ -72,6 +72,25 @@ public final class SimData {
         return new SimData(out, enemies, groups);
     }
 
+    /** The same builds with every second fork set to {@code path}, and the skills of the other Fork 2 path dropped. */
+    public SimData withSecondFork(String path, com.cerouno.mythrift.games.xianxia.battle.content.Content content) {
+        List<Build> out = new java.util.ArrayList<>();
+        for (Build b : players) {
+            if (b.forks() == null || b.forks().keySet().stream().noneMatch(k -> k.endsWith(":2"))) {
+                out.add(b);
+                continue;
+            }
+            java.util.Map<String, String> forks = new java.util.LinkedHashMap<>();
+            b.forks().forEach((k, v) -> forks.put(k, k.endsWith(":2") ? path : v));
+            List<String> skills = b.skills().stream().filter(id -> {
+                var s = content.findSkill(id);
+                return s == null || s.fork() == null || s.fork().length() < 2 || s.fork().endsWith(path);
+            }).toList();
+            out.add(new Build(b.name(), b.root(), b.levels(), forks, b.focus(), skills));
+        }
+        return new SimData(out, enemies, groups);
+    }
+
     public List<Integer> realms() {
         return players.stream().map(b -> b.highestRealm()).distinct().sorted().toList();
     }
