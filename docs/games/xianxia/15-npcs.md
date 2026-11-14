@@ -83,7 +83,7 @@ What the narrator and events see:
 - **The card (built):** every named NPC has 2 traits (from the table) and a goal by kind; ambitious ones grow faster, lazy ones slower. **Affinity** (−100 to +100) is read from what they hold about you and their traits (a vengeful one hates harder). The narrator sees traits and goals; the People tab shows all three.
 - **The cap (built):** past 300 named NPCs, the least important are forgotten: the dead first, then the oldest met, never anyone who holds something about you (friend, grudge, rival…), a fixed NPC or a companion.
 - **Rivals in secret realms (built):** a rival under the seal enters with you as a party of one; hostile if they hold a grudge (or are vengeful and you beat them).
-- **Not yet:** sect contests.
+- **Sect contests (built):** the first 10 days of every third world year, `ENTER_CONTEST` at your sect: three duels in a row against fellow disciples of the sect's arts (a layer below you, then level, then a layer above). Win all three for 150 contribution and your name in the hall; out earlier, 25 for each round won. Once a contest.
 
 ## Open questions
 

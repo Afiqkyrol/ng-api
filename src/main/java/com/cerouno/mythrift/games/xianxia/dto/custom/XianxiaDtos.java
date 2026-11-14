@@ -289,7 +289,7 @@ public final class XianxiaDtos {
      */
     public record SectView(String id, String name, String rank, int contribution, int earned, String nextRank, String promotion,
                            boolean here, double cave, List<MissionView> board, List<MissionView> active, List<TreasureView> treasury,
-                           Integer healCost, String war, String duty) {
+                           Integer healCost, String war, String duty, String contest) {
     }
 
     /** @param progress how far along an active mission is ("2 of 6"); @param whyNot why it can't be taken, or null */

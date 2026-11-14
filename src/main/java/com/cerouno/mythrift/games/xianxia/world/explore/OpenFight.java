@@ -69,6 +69,8 @@ public class OpenFight {
     public Integer rivalId;
     /** A past-life enemy who recognised you and came to kill you. */
     public Integer hunterId;
+    /** A sect contest's round (1-3), or 0. */
+    public int contestRound;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;

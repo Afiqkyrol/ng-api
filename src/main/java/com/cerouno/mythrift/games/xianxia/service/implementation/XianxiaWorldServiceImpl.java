@@ -460,6 +460,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 case "FULFIL_COMMISSION" -> scenes.add(fulfil(life, state, sheet, day, request.choice()));
                 case "LEAVE_SECT" -> scenes.add(leaveSect(life, sheet, day));
                 case "SECLUSION" -> scenes.add(seclusion(life, sheet, day, request.points()));
+                case "ENTER_CONTEST" -> day = enterContest(world, life, state, sheet, day, scenes);
                 case "DONATE" -> scenes.add(donate(life, sheet, day, request));
                 case "SECT_HEAL" -> scenes.add(sectHeal(life, sheet, day));
                 case "INVITE_COMPANION" -> scenes.add(invite(life, state, sheet, day, request.choice()));
@@ -813,6 +814,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
         if (fight.rivalId != null) rivalAfter(life, state, sheet, fight.rivalId, won, day, scenes);
+        if (fight.contestRound > 0) day = contestAfter(world, life, state, sheet, fight.contestRound, won, day, scenes);
         if (won && sheet.sect != null) {
             for (WorldState.War w : state.wars) {
                 if (!w.involves(sheet.sect)) continue;
@@ -1719,7 +1721,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .map(o -> new TreasureView(o.key(), o.name(), o.price(), o.about(), o.locked())).toList() : List.of();
         Sects.Rank next = rank.next();
         return new SectView(sect.id(), sect.name(), rank.label(), sheet.contribution, sheet.contributionEarned,
-                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day), warLine(sheet), dutyLine(sheet, day));
+                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day), warLine(sheet), dutyLine(sheet, day), contestLine(sheet, day));
     }
 
     private ItemView itemView(String key, int count) {
@@ -2443,6 +2445,71 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         scenes.add(scene(life, day, "RIVAL", Map.of("rival", rivalId, "won", won), won
                 ? n.name + " wipes the blood from their lip and bows, barely. \"Next time.\""
                 : n.name + " sheathes their weapon. \"Come back when you're worth the walk.\""));
+    }
+
+    // ---- Sect contests (15-npcs.md, Rivals; 11-sects-and-factions.md) ----
+
+    static final int CONTEST_EVERY = 3;
+    static final int CONTEST_DAYS = 10;
+    static final int CONTEST_PRIZE = 150;
+
+    /** Whether the sect's contest is on: the first 10 days of every third year. */
+    private static boolean contestOn(int day) {
+        int year = day / Cultivation.DAYS_PER_YEAR;
+        return year % CONTEST_EVERY == 0 && day % Cultivation.DAYS_PER_YEAR < CONTEST_DAYS;
+    }
+
+    private String contestFlag(CharacterSheet sheet, int day) {
+        return "contest:" + sheet.sect + ":" + day / Cultivation.DAYS_PER_YEAR;
+    }
+
+    private String contestLine(CharacterSheet sheet, int day) {
+        if (contestOn(day)) {
+            return sheet.flags.contains(contestFlag(sheet, day)) ? "The sect contest is on; you've had your turn this time."
+                    : "The sect contest is on for " + (CONTEST_DAYS - day % Cultivation.DAYS_PER_YEAR) + " more days: three duels, "
+                    + CONTEST_PRIZE + " contribution to the winner.";
+        }
+        int year = day / Cultivation.DAYS_PER_YEAR;
+        int next = (year / CONTEST_EVERY + 1) * CONTEST_EVERY;
+        return "Next sect contest: " + PlainText.date(next * Cultivation.DAYS_PER_YEAR) + ".";
+    }
+
+    /** ENTER_CONTEST: at your sect while the contest is on, once a contest: three duels against fellow disciples. */
+    private int enterContest(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        if (!sects().atSect(sheet)) throw bad("The contest is held at your own sect.");
+        if (!contestOn(day)) throw bad("There's no contest on now.");
+        if (!sheet.flags.add(contestFlag(sheet, day))) throw bad("You've had your turn in this contest.");
+        scenes.add(scene(life, day, "SECT", Map.of("contest", 1), "The contest platform, ringed by half the sect. Your name is called."));
+        return contestRound(world, life, state, sheet, day, 1, scenes);
+    }
+
+    private int contestRound(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, int round, List<DtXxScene> scenes) {
+        Rng rng = rng(world, state);
+        Sects.Sect sect = sects().sect(sheet.sect);
+        String art = sect != null && !sect.teaches().isEmpty() ? rng.pick(sect.teaches()) : "fist";
+        int level = Math.max(1, Encounters.playerLevel(sheet) - 2 + round);
+        String name = names.name(rng.chance(0.5) ? "male" : "female", rng);
+        OpenFight fight = Encounters.openDuel(sheet, sheet.region, name + " (contest, round " + round + ")",
+                Encounters.npcBuild(name, art, level, content), level, content, fightSeed(world, state), day);
+        fight.contestRound = round;
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    private int contestAfter(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int round, boolean won, int day,
+                             List<DtXxScene> scenes) {
+        if (won && round < 3) {
+            scenes.add(scene(life, day, "SECT", Map.of("contest", round + 1), "The crowd roars. Round " + (round + 1) + "."));
+            return contestRound(world, life, state, sheet, day, round + 1, scenes);
+        }
+        int rounds = won ? 3 : round - 1;
+        int prize = won ? CONTEST_PRIZE : rounds * 25;
+        sheet.contribution += prize;
+        sheet.contributionEarned += prize;
+        if (won) sheet.flags.add("deed:contest:" + day);
+        scenes.add(scene(life, day, "SECT", Map.of("contest", "done", "rounds", rounds), won
+                ? "You win the contest. The elders write your name in the hall: +" + prize + " contribution."
+                : "Out in round " + round + ". " + (rounds > 0 ? "Still, " + rounds + (rounds == 1 ? " win" : " wins") + ": +" + prize + " contribution." : "Next time.")));
+        return day;
     }
 
     // ---- Duty and seclusion (11-sects-and-factions.md) ----
