@@ -58,11 +58,18 @@ public final class Sects {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Mission(String id, String title, MissionType type, String template, String region, String item, Grade grade,
-                          Integer count, Integer days, int reward, Integer stones, int deadline, Rank rank) {
+                          Integer count, Integer days, int reward, Integer stones, int deadline, Rank rank, Integer tier) {
         public int countOrOne() {
             return count == null ? 1 : count;
         }
+
+        public boolean hall() {
+            return id.contains(HALL);
+        }
     }
+
+    /** Hall missions' ids: "<sect>.hall.<tier>.hunt". */
+    public static final String HALL = ".hall.";
 
     /** A treasury shelf entry: a manual's volumes, or an item by its key. */
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -122,14 +129,66 @@ public final class Sects {
         int pay = 20 * tier;
         List<Mission> missions = new java.util.ArrayList<>();
         if (huntTemplate != null) missions.add(new Mission(id + ".hunt", "Clear the beasts from the sect's hills", MissionType.HUNT,
-                huntTemplate, region, null, null, 5, null, pay + 20, null, 60, null));
+                huntTemplate, region, null, null, 5, null, pay + 20, null, 60, null, null));
         if (gatherItem != null) missions.add(new Mission(id + ".gather", "Gather for the sect's furnace", MissionType.GATHER, null, null,
-                gatherItem, Grade.MID, 4, null, pay, null, 90, null));
+                gatherItem, Grade.MID, 4, null, pay, null, 90, null, null));
         missions.add(new Mission(id + ".guard", "Keep the mountain gate", MissionType.GUARD, null, null, null, null, null, 30,
-                Math.max(15, pay / 2), null, 60, null));
+                Math.max(15, pay / 2), null, 60, null, null));
         if (fromRegion != null) missions.add(new Mission(id + ".deliver", "Carry the sect's letters to the old roads", MissionType.DELIVER,
-                null, fromRegion, null, null, null, null, pay, tier, 20, null));
+                null, fromRegion, null, null, null, null, pay, tier, 20, null, null));
         return new Sect(id, name, region, null, 1.4 + 0.1 * tier, List.copyOf(arts), treasury, missions);
+    }
+
+    /**
+     * Every sect with its hall missions added: for each of the six tiers, a hunt in a region of that tier and a gathering
+     * of what such a region yields, paid by the tier. The board shows a disciple those of their own realm, so a Core
+     * Formation disciple isn't sent after Grey Wolves; the written missions stay for the juniors. Chosen per sect and
+     * tier, so a mission taken keeps its id after you rise. Sects that have them already are left alone.
+     */
+    public Sects withHalls(com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog regions) {
+        List<Sect> all = new ArrayList<>();
+        for (Sect s : sects.values()) {
+            if (s.missions().stream().anyMatch(Mission::hall)) {
+                all.add(s);
+                continue;
+            }
+            List<Mission> missions = new ArrayList<>(s.missions());
+            for (int tier = 1; tier <= 6; tier++) missions.addAll(hallMissions(s, tier, regions));
+            all.add(new Sect(s.id(), s.name(), s.region(), s.rootGradeMin(), s.cave(), s.teaches(), s.treasury(), List.copyOf(missions)));
+        }
+        return new Sects(new File(all), items);
+    }
+
+    static final int HALL_HUNT_COUNT = 4;
+    static final int HALL_GATHER_COUNT = 3;
+
+    private List<Mission> hallMissions(Sect s, int tier, com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog regions) {
+        List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region> fit = regions.regions().stream()
+                .filter(r -> r.tier() == tier && r.fights() != null && r.fights().stream().anyMatch(f -> !f.elite())).toList();
+        List<Mission> out = new ArrayList<>();
+        if (fit.isEmpty()) return out;
+        int pick = Math.floorMod((s.id() + ":" + tier).hashCode(), fit.size());
+        var region = fit.get(pick);
+        var fights = region.fights().stream().filter(f -> !f.elite()).toList();
+        var fight = fights.get(Math.floorMod((s.id() + ":hunt:" + tier).hashCode(), fights.size()));
+        String hall = s.id() + HALL + tier;
+        out.add(new Mission(hall + ".hunt", "Hall commission: the " + PlainText.label(region.id()) + " hunt", MissionType.HUNT,
+                fight.template(), region.id(), null, null, HALL_HUNT_COUNT, null, 30 * tier, null, 90, null, tier));
+        if (region.gather() != null && !region.gather().isEmpty()) {
+            String item = region.gather().get(Math.floorMod((s.id() + ":gather:" + tier).hashCode(), region.gather().size())).item();
+            if (items.catalog().items().stream().anyMatch(i -> i.id().equals(item))) {
+                out.add(new Mission(hall + ".gather", "Hall stores: " + PlainText.label(item), MissionType.GATHER, null, null,
+                        item, Grade.MID, HALL_GATHER_COUNT, null, 20 * tier, null, 120, null, tier));
+            }
+        }
+        return out;
+    }
+
+    /** A mission's tier: a hall mission's own; a written one's by its region, else the sect's (1 if unknown). */
+    public int tierOf(Sect sect, Mission m, com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog regions) {
+        if (m.tier() != null) return m.tier();
+        String region = m.region() != null ? m.region() : sect.region();
+        return region != null && regions.has(region) ? regions.region(region).tier() : 1;
     }
 
     public static Sects load(Items items) {

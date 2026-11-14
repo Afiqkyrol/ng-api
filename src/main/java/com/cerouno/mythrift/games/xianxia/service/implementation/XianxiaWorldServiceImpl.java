@@ -127,13 +127,19 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         ShopCatalog s = worldShops.get();
         return s == null ? baseShops : s;
     }
-    private final Sects baseSects = Sects.load(items);
+    private Sects baseSects;
     /** The sects of the world being served: the hand-made ones and those it found, set with its map. */
     private final ThreadLocal<Sects> worldSects = new ThreadLocal<>();
 
     private Sects sects() {
         Sects x = worldSects.get();
-        return x == null ? baseSects : x;
+        return x == null ? baseSects() : x;
+    }
+
+    /** The written sects with their hall missions (built once, after the region catalog). */
+    private Sects baseSects() {
+        if (baseSects == null) baseSects = Sects.load(items).withHalls(baseRegions);
+        return baseSects;
     }
     private final SecretRealms secretRealms = SecretRealms.load(items.catalog(), bestiary);
     private final com.cerouno.mythrift.games.xianxia.world.item.Crafting crafting =
@@ -1055,7 +1061,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         state.foundSectLines.put(id, card != null ? card[1] : "A small sect that keeps to its valleys and trusts no one from the old lands.");
         List<Sects.Sect> sectsNow = new ArrayList<>(state.foundSects);
         sectsNow.addAll(warSects(state));
-        worldSects.set(baseSects.with(sectsNow));
+        worldSects.set(baseSects().with(sectsNow).withHalls(regions()));
         return sect;
     }
 
@@ -1704,7 +1710,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (sect == null) return null;
         boolean here = sects().atSect(sheet);
         Sects.Rank rank = sects().rank(sheet);
-        List<MissionView> board = here ? sect.missions().stream().map(m -> new MissionView(m.id(), m.title(), m.type().name(),
+        // The board for your realm: the hall's missions of your tier and the one below, and the written ones not far beneath you
+        int myTier = Math.max(1, com.cerouno.mythrift.games.xianxia.battle.model.Realms.realm(Encounters.playerLevel(sheet)));
+        List<MissionView> board = here ? sect.missions().stream()
+                .filter(m -> {
+                    int t = sects().tierOf(sect, m, regions());
+                    // The hall: your tier and the one below; the written board: not more than a tier beneath you
+                    return m.hall() ? t == myTier || t == myTier - 1 : t >= myTier - 1;
+                })
+                .map(m -> new MissionView(m.id(), m.title(), m.type().name(),
                 Sects.about(m), m.reward(), m.deadline(), null, sects().takeProblem(sheet, m, day))).toList() : List.of();
         List<MissionView> active = new ArrayList<>();
         for (Sects.Active a : sheet.missions) {
@@ -2317,14 +2331,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private List<Sects.Sect> warSects(WorldState state) {
         List<Sects.Sect> out = new ArrayList<>();
         for (WorldState.War w : state.wars) {
-            Sects every = baseSects.with(state.foundSects);
+            Sects every = baseSects().with(state.foundSects).withHalls(regions());
             for (String side : List.of(w.a, w.b)) {
                 Sects.Sect s = every.sect(side);
                 Sects.Sect enemy = every.sect(w.enemyOf(side));
                 if (s == null || enemy == null) continue;
                 List<Sects.Mission> missions = new ArrayList<>(s.missions());
                 missions.add(new Sects.Mission(side + ".war", "War: hunt the " + enemy.name() + "'s disciples", Sects.MissionType.HUNT,
-                        "sect_elite", enemy.region(), null, null, 4, null, 150, null, 120, null));
+                        "sect_elite", enemy.region(), null, null, 4, null, 150, null, 120, null, null));
                 out.add(new Sects.Sect(s.id(), s.name(), s.region(), s.rootGradeMin(), s.cave(), s.teaches(), s.treasury(), missions));
             }
         }
@@ -3150,7 +3164,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         List<ShopCatalog.Shop> extraShops = new ArrayList<>(settlementShops(state));
         extraShops.addAll(auctionHouses(world.getDay()));
         worldShops.set(baseShops.with(extraShops));
-        worldSects.set(baseSects.with(state.foundSects));
+        worldSects.set(baseSects().with(state.foundSects).withHalls(regions()));
         currentState.set(state);
         return state;
     }

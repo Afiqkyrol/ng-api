@@ -639,6 +639,36 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void theMissionBoardFollowsYourRealm() throws Exception {
+        long worldId = newWorld("Board");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Hua\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        JsonNode early = world(worldId).get("character").get("sectView").get("board");
+        boolean wolves = false;
+        for (JsonNode m : early) wolves |= m.get("id").asString().equals("gr.wolves");
+        assertTrue(wolves, "a new disciple gets the wolf hunt");
+
+        // Core Formation: the hall's tier 2-3 work, and no wolves
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 25);
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+        JsonNode board = world(worldId).get("character").get("sectView").get("board");
+        String hallHunt = null;
+        for (JsonNode m : board) {
+            String id = m.get("id").asString();
+            assertNotEquals("gr.wolves", id, "the wolves are left for the juniors");
+            assertFalse(id.contains(".hall.") && !id.contains(".hall.3.") && !id.contains(".hall.2."), "only the hall's tier 2-3 work: " + id);
+            if (id.contains(".hall.3.hunt")) hallHunt = id;
+        }
+        assertNotNull(hallHunt, "a tier 3 hall hunt is on the board");
+        act(worldId, "\"type\":\"TAKE_MISSION\",\"mission\":\"" + hallHunt + "\"");
+        assertEquals(hallHunt, world(worldId).get("character").get("sectView").get("active").get(0).get("id").asString());
+    }
+
+    @Test
     void seclusionIsGrantedAtTheSectForOneToFiveYears() throws Exception {
         long worldId = newWorld("Recluse");
         data(postJson("/xianxia/worlds/startLife",

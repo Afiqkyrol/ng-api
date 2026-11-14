@@ -176,3 +176,12 @@ A middling righteous sect built around a spring on a spirit vein. Famous for its
 - **A player Elder runs a mission board for their own disciples** (a later milestone, with the master–disciple rules in `11-sects-and-factions.md`): you post missions, NPC disciples take them, and their results are rolled at the tick.
 - **War events you weren't in are listed** in the seclusion summary; only the war's start and end get a narrated line.
 - **Clans, the guild and temples use the same templates** with their own names and rewards: guild commissions pay stones, temple tasks pay karma and standing, clan duties pay clan standing.
+
+## The hall's missions: the board follows your realm (Nov 2026)
+
+The written board is a sect's local work (Green Reed's wolves, crabs and letters), all tier 1. A Core Formation disciple was still sent after Grey Wolves. Now every sect also keeps **hall missions** for each of the six tiers:
+
+- **Hall commission (hunt):** 4 of an enemy that a region of that tier holds, in that region; 30 × tier contribution, 90 days.
+- **Hall stores (gathering):** 3 of something such a region yields, Mid grade or better; 20 × tier contribution, 120 days.
+
+The region, enemy and material are chosen per sect and tier (the same every time, so a mission taken keeps its id after you rise). The board shows a disciple the hall's work of **their realm and the one below**, and the written missions **no more than a tier beneath them**; the rest are left for the juniors. Sects found past the map's edge get the same halls. (`Sects.withHalls`; tests `SectsTest`, `theMissionBoardFollowsYourRealm`.)

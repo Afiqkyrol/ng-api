@@ -124,4 +124,23 @@ class SectsTest {
         servant.contributionEarned = 100;
         assertEquals(Sects.Rank.OUTER, SECTS.promote(servant));
     }
+    @Test
+    void everySectHasHallMissionsForEachTierThatHuntWhatTheRegionHolds() {
+        var regions = com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.load(BESTIARY);
+        Sects halls = SECTS.withHalls(regions);
+        for (Sects.Sect sect : halls.all()) {
+            for (int tier = 1; tier <= 6; tier++) {
+                final int t = tier;
+                Sects.Mission hunt = sect.missions().stream().filter(m -> m.hall() && m.tier() == t && m.type() == Sects.MissionType.HUNT)
+                        .findFirst().orElse(null);
+                assertNotNull(hunt, sect.id() + " has a tier " + tier + " hall hunt");
+                var region = regions.region(hunt.region());
+                assertEquals(tier, region.tier());
+                assertTrue(region.fights().stream().anyMatch(f -> f.template().equals(hunt.template())), "it hunts what " + region.id() + " holds");
+                assertEquals(30 * tier, hunt.reward());
+            }
+        }
+        assertEquals(halls.sect("green_reed_sect").missions().size(), halls.withHalls(regions).sect("green_reed_sect").missions().size(),
+                "adding halls twice adds nothing");
+    }
 }
