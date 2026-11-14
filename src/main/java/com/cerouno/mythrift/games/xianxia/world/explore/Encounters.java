@@ -101,7 +101,8 @@ public final class Encounters {
      * ends the life, though they can be fled.
      */
     static final Map<String, Double> KILLERS = Map.of(
-            "demonic_guard", 0.3, "bandit_swordsman", 0.25, "bandit_mage", 0.25, "rogue_cultivator", 0.1);
+            "demonic_guard", 0.3, "bandit_swordsman", 0.25, "bandit_mage", 0.25, "rogue_cultivator", 0.1,
+            "demonic_cultivator", 0.35, "tomb_raider", 0.2, "sect_elite", 0.15, "treasure_hunter", 0.2);
 
     /** The player's level for the threat budget: the further-along root. */
     public static int playerLevel(CharacterSheet sheet) {

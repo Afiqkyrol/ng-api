@@ -322,6 +322,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                             cavePlace(sheet), protector(sheet));
                     day += 1;
                     scenes.add(scene(life, day, "BREAKTHROUGH", b, PlainText.breakthrough(b)));
+                    if (b.outcome() == Cultivation.Outcome.TRIBULATION) {
+                        int bolts = Cultivation.tribulationBolts(Realms.realm(b.toLevel()));
+                        OpenFight fight = lightning(world, state, sheet, day, bolts, b.toLevel(), "Heaven's Tribulation");
+                        fight.tribulationRoot = b.root();
+                        fight.tribulationLevel = b.toLevel();
+                        day = startFight(world, life, state, sheet, day, fight, scenes);
+                    }
+                }
+                case "ASCEND" -> {
+                    String why = Cultivation.whyNotAscend(sheet, day);
+                    if (why != null) throw bad("Not yet: " + why + ".");
+                    scenes.add(scene(life, day, "ASCEND", Map.of("region", sheet.region), PlainText.ascensionCalled()));
+                    OpenFight fight = lightning(world, state, sheet, day, Cultivation.ASCENSION_BOLTS, Realms.MAX_LEVEL,
+                            "The Last Tribulation");
+                    fight.ascension = true;
+                    day = startFight(world, life, state, sheet, day, fight, scenes);
                 }
                 case "REST" -> {
                     int days = request.days() == null ? 1 : request.days();
@@ -601,8 +617,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
             return day;
         }
+        boolean won = outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED;
+        if (fight.ascension && won) {
+            state.fight = null;
+            scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "rounds", rounds,
+                    "log", progress.result().log()), "The lightning is spent."));
+            scenes.add(die(world, life, state, sheet, day, "ASCENDED", PlainText.ascended(sheet)));
+            return day;
+        }
         Encounters.Aftermath aftermath = Encounters.resolve(sheet, fight, outcome, day, rng(world, state), hpShare, content);
         state.fight = null;
+        if (fight.tribulationRoot != null) {
+            String line = won ? PlainText.tribulationPassed(fight.tribulationRoot, fight.tribulationLevel,
+                    Cultivation.passTribulation(sheet, fight.tribulationRoot, fight.tribulationLevel)) : PlainText.tribulationHeld();
+            scenes.add(scene(life, day, "TRIBULATION", Map.of("root", fight.tribulationRoot, "passed", won,
+                    "level", sheet.level(fight.tribulationRoot)), line));
+        }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("label", fight.label);
         result.put("elite", fight.elite);
@@ -746,6 +776,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level)));
         }
         return out;
+    }
+
+    /** A tribulation's lightning: a death fight against bolts at a fixed level, which can't be fled or automated. */
+    private OpenFight lightning(DtXxWorld world, WorldState state, CharacterSheet sheet, int day, int bolts, int level, String label) {
+        Bestiary.Template t = bestiary.template("tribulation_lightning");
+        OpenFight fight = Encounters.openGroup(sheet, sheet.region, t, bolts, "Heavenly Lightning", false,
+                new RegionCatalog.LevelRange(level, level), content, rng(world, state), fightSeed(world, state), day);
+        fight.label = label;
+        fight.deathFight = true;
+        return fight;
     }
 
     private long fightSeed(DtXxWorld world, WorldState state) {
@@ -949,6 +989,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** The life ends: its merit, the insight it offers, the Dao Heart it passes on, its legacy site, the next options. */
     private DtXxScene die(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String cause, String text) {
         int merit = Reincarnation.merit(sheet);
+        // Ascension is a life's victory: the most merit there is (07-death-and-reincarnation.md)
+        if ("ASCENDED".equals(cause)) merit = Math.max(merit, Reincarnation.ASCENSION_MERIT);
         life.setStatus("DEAD");
         life.setDiedDay(day);
         life.setCause(cause);
@@ -1168,7 +1210,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
-                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day));
+                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
+                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day));
     }
 
     /** The recipes of the crafting arts the character has, with what each needs and the chances now. */
@@ -1267,7 +1310,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new RootView(root, level, Realms.realm(level), PlainText.realmName(root, level), sheet.progressOf(root),
                 level >= Realms.MAX_LEVEL ? 0 : Cultivation.layerCost(level + 1), Cultivation.perCycle(level),
                 Cultivation.daysPerCycle(level), Cultivation.speed(sheet, root), ready, item, chance,
-                Cultivation.branchPoints(sheet, root, content));
+                Cultivation.branchPoints(sheet, root, content),
+                ready && Realms.realm(level) >= Cultivation.HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION
+                        ? Cultivation.tribulationBolts(Realms.realm(level) + 1) : null);
     }
 
     private CharacterSheet sheet(DtXxLife life) {

@@ -160,7 +160,7 @@ public final class XianxiaDtos {
 
     public record RootView(String id, int level, int realm, String realmName, double progress, double nextLayerCost,
                            double perCycle, int daysPerCycle, double speed, boolean breakthroughReady,
-                           String breakthroughItem, Integer breakthroughChance, int branchPoints) {
+                           String breakthroughItem, Integer breakthroughChance, int branchPoints, Integer tribulationBolts) {
     }
 
     public record CharacterView(String name, String origin, int age, int lifespan, List<String> spiritRoots,
@@ -171,7 +171,7 @@ public final class XianxiaDtos {
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
-                                int unplaced, List<CraftView> crafts) {
+                                int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked) {
     }
 
     /**

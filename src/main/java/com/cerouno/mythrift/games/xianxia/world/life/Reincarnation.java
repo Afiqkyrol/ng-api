@@ -68,6 +68,9 @@ public final class Reincarnation {
 
     // ---- What a death leaves ----
 
+    /** The merit an Ascension gives, above any root level. */
+    public static final int ASCENSION_MERIT = 80;
+
     /** Merit: the highest root level the life reached. */
     public static int merit(CharacterSheet sheet) {
         return Math.max(sheet.qi(), sheet.body());

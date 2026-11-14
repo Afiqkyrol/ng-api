@@ -265,7 +265,8 @@ public final class Cultivation {
         return new Chance(60, 2 * realm, statBonus, itemBonus, place, protector, sheet.impurities, 10 + 3 * (realm - 1));
     }
 
-    public enum Outcome { SUCCESS, FAILURE, BAD_FAILURE }
+    /** TRIBULATION: the roll succeeded, but the heavens answer first; the new realm waits on the tribulation fight. */
+    public enum Outcome { SUCCESS, FAILURE, BAD_FAILURE, TRIBULATION }
 
     /** What a breakthrough did. {@code heartDemonPassed} is the Dao Heart check; {@code roll} is 1–100 against the chance. */
     public record Breakthrough(String root, int fromLevel, int toLevel, String itemUsed, int heartDemonChance,
@@ -289,9 +290,6 @@ public final class Cultivation {
             throw new IllegalStateException("A " + sheet.injury.label() + " injury stops breakthrough attempts until it heals.");
         }
         int level = sheet.level(root);
-        if (Realms.realm(level) >= HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION) {
-            throw new IllegalStateException("Breaking into realm 4 needs a tribulation, which isn't in the game yet.");
-        }
         Stats stats = stats(sheet, content, day);
         String item = bestBreakthroughItem(sheet, root);
         Chance parts = chance(sheet, root, item, stats, place, protector);
@@ -304,6 +302,9 @@ public final class Cultivation {
         if (item != null) sheet.addItem(item, -1);
 
         int roll = rng.nextInt(100) + 1;
+        if (roll <= chance && Realms.realm(level) >= HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION) {
+            return new Breakthrough(root, level, level + 1, item, heartDemon, passed, chance, roll, Outcome.TRIBULATION, null);
+        }
         if (roll <= chance) {
             sheet.levels.put(root, level + 1);
             sheet.progress.put(root, 0.0);
@@ -321,6 +322,39 @@ public final class Cultivation {
             sheet.progress.put(root, sheet.progressOf(root) * 0.7);
         }
         return new Breakthrough(root, level, sheet.level(root), item, heartDemon, passed, chance, roll, outcome, injury);
+    }
+
+    // ---- Tribulations (03-realms-and-levels.md, Breakthroughs) ----
+
+    /** The bolts of the tribulation into a realm: 2 into realm 4, 3 into 5, 4 into 6. */
+    public static int tribulationBolts(int newRealm) {
+        return Math.max(1, newRealm - 2);
+    }
+
+    /** Dao Heart for surviving a tribulation: a breakthrough layer's free points ÷ 3, ×1.5 (02-stats.md). */
+    public static int tribulationDaoHeart(int newLevel) {
+        return Math.max(2, (int) Math.round(Realms.statPoints(newLevel) / 3.0 * 1.5));
+    }
+
+    /** The tribulation survived: the root steps into the new realm, and the Dao Heart that came through it grows. */
+    public static int passTribulation(CharacterSheet sheet, String root, int newLevel) {
+        sheet.levels.put(root, newLevel);
+        sheet.progress.put(root, 0.0);
+        int heart = tribulationDaoHeart(newLevel);
+        sheet.bonusStats.merge(Stat.DAO_HEART, heart, Integer::sum);
+        return heart;
+    }
+
+    /** Ascension's last test (12-world-map.md, Heaven's Rift): 5 bolts at the top level. */
+    public static final int ASCENSION_BOLTS = 5;
+    public static final String ASCENSION_REGION = "heavens_rift";
+
+    /** Why the character can't attempt Ascension now, or null when they can. */
+    public static String whyNotAscend(CharacterSheet sheet, int day) {
+        if (!ASCENSION_REGION.equals(sheet.region)) return "Ascension is only attempted at Heaven's Rift";
+        if (Math.max(sheet.qi(), sheet.body()) < Realms.MAX_LEVEL) return "a root must reach Lv " + Realms.MAX_LEVEL + " first";
+        if (sheet.injuredOn(day)) return "heal your injury first";
+        return null;
     }
 
     // ---- Injuries ----

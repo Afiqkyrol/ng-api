@@ -132,6 +132,41 @@ class CultivationTest {
     }
 
     @Test
+    void breakingIntoRealmFourCallsATribulationFirst() {
+        int tribulations = 0;
+        for (int seed = 0; seed < 100; seed++) {
+            CharacterSheet sheet = disciple();
+            sheet.levels.put(Realms.QI, 30);
+            sheet.progress.put(Realms.QI, Cultivation.layerCost(31));
+            sheet.addItem("soul_infant_fruit@PEAK", 1);
+            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed), CONTENT);
+            if (b.outcome() == Cultivation.Outcome.TRIBULATION) {
+                tribulations++;
+                assertEquals(30, sheet.qi(), "the realm waits on the lightning");
+                assertEquals(31, b.toLevel());
+                int heart = sheet.bonusStats.getOrDefault(Stat.DAO_HEART, 0);
+                int gained = Cultivation.passTribulation(sheet, Realms.QI, b.toLevel());
+                assertEquals(31, sheet.qi());
+                assertTrue(gained >= 2);
+                assertEquals(heart + gained, sheet.bonusStats.get(Stat.DAO_HEART));
+            }
+        }
+        assertTrue(tribulations > 30, "tribulations " + tribulations);
+        assertEquals(2, Cultivation.tribulationBolts(4));
+        assertEquals(4, Cultivation.tribulationBolts(6));
+    }
+
+    @Test
+    void ascensionNeedsTheRiftAndTheTopLevel() {
+        CharacterSheet sheet = disciple();
+        assertNotNull(Cultivation.whyNotAscend(sheet, 0));
+        sheet.region = Cultivation.ASCENSION_REGION;
+        assertNotNull(Cultivation.whyNotAscend(sheet, 0));
+        sheet.levels.put(Realms.BODY, Realms.MAX_LEVEL);
+        assertNull(Cultivation.whyNotAscend(sheet, 0));
+    }
+
+    @Test
     void aBareBreakthroughIsAllowedButHarder() {
         CharacterSheet sheet = disciple();
         Stats stats = Cultivation.stats(sheet, CONTENT, 0);

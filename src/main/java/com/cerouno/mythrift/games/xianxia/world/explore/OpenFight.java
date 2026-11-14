@@ -49,6 +49,11 @@ public class OpenFight {
     public boolean deathFight;
     /** A killer's fight (some enemies, from realm 2): fleeing is allowed, but losing is death, as in a death fight. */
     public boolean lethal;
+    /** A tribulation: the root breaking through and the level it reaches when the lightning is survived. */
+    public String tribulationRoot;
+    public int tribulationLevel;
+    /** The last tribulation at Heaven's Rift: surviving it ends the life in Ascension. */
+    public boolean ascension;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;

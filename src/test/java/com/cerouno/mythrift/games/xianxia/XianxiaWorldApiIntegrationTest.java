@@ -233,7 +233,7 @@ class XianxiaWorldApiIntegrationTest {
         act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"BREAKTHROUGH\"");
 
         JsonNode map = data(mvc.perform(get("/xianxia/worlds/map")).andExpect(status().isOk()));
-        assertEquals(7, map.get("regions").size());
+        assertEquals(14, map.get("regions").size());
 
         JsonNode start = world(worldId);
         assertEquals("riverbend_town", start.get("region").get("id").asString());

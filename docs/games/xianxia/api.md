@@ -30,7 +30,8 @@ Built so far: **milestones 2–4 and 6–8, and most of 5**: a life that cultiva
 | `type` | Fields | Does |
 |---|---|---|
 | `MEDITATE` | `root`: `QI` or `BODY`; `until`: `LAYER` (default), `BREAKTHROUGH` or `CYCLES`; `cycles` (1–10,000, with `CYCLES`) | Meditates in the wild. Stops after one layer, at a realm's peak with the breakthrough's cultivation gathered, after the cycles, or at death of old age. Calendar time per cycle grows with the realm (`26-pacing.md`) |
-| `BREAKTHROUGH` | `root` | A major breakthrough, when `breakthroughReady`. Uses the best breakthrough item carried, or none at −25%. Takes 1 day. Realm 4+ needs a tribulation and is refused for now |
+| `BREAKTHROUGH` | `root` | A major breakthrough, when `breakthroughReady`. Uses the best breakthrough item carried, or none at −25%. Takes 1 day. From realm 3, a successful roll calls Heaven's Tribulation instead: a death fight against 2/3/4 bolts of heavenly lightning (into realm 4/5/6) at the new level. Win and the root steps up, with Dao Heart (that layer's stat points ÷ 3 × 1.5); lose and the life ends unless an escape saves it; a draw keeps the old level. The root view shows `tribulationBolts` |
+| `ASCEND` | — | At Heaven's Rift with a root at Lv 60 and no injury (`ascendBlocked` on the character says why not): the last tribulation, 5 bolts at Lv 60, a death fight. Winning ends the life with cause `ASCENDED` and merit 80 |
 | `REST` | `days` (1–3,600) | Passes time; heals injuries whose time is up |
 | `SET_FOCUS` | `focus`: `{ "ESSENCE": 3, "DIVINE_SENSE": 1 }` (weights 1–10; not `DAO_HEART`) | How free stat points are spent (`25-player-choices.md`) |
 | `SPEND_BRANCH_POINTS` | `branch` (e.g. `sword`), `points` | Raises a branch. Needs its manual; capped by the root's level, 10 per manual volume, and Lv 30 for an element branch without its spirit root |

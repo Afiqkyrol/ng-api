@@ -64,7 +64,30 @@ public final class PlainText {
             case SUCCESS -> heart + "The Qi folds in on itself, once, twice, and holds. " + realmName(b.root(), b.toLevel()) + ".";
             case FAILURE -> heart + "The flow tears loose in your meridians. You fall back, bleeding from the mouth. A Heavy injury.";
             case BAD_FAILURE -> heart + "The breakthrough collapses. Your " + rootName(b.root()) + " falls back a layer, and your meridians burn. A Heavy injury.";
+            case TRIBULATION -> heart + "The Qi folds and holds, and the sky notices. Clouds gather over you, black and turning. "
+                    + "Heaven's Tribulation: survive the lightning and " + realmName(b.root(), b.toLevel()) + " is yours. There is no running.";
         };
+    }
+
+    public static String tribulationPassed(String root, int level, int daoHeart) {
+        return "The last bolt breaks on you and the clouds tear open on a clear sky. " + realmName(root, level)
+                + ". What came through the lightning is harder than what went in: Dao Heart +" + daoHeart + ".";
+    }
+
+    public static String tribulationHeld() {
+        return "The clouds thin before the last bolt falls. Heaven has not finished with you, but it has stopped for now. "
+                + "The breakthrough didn't hold; try again when you are ready.";
+    }
+
+    public static String ascensionCalled() {
+        return "You stand at the lip of the Rift and let your Qi rise. The crack in the sky answers: the last tribulation, "
+                + "the one that has killed every cultivator for three thousand years. There is no running.";
+    }
+
+    public static String ascended(CharacterSheet sheet) {
+        return "The last bolt passes through you and keeps going, into the ground, into the past. You are still standing. "
+                + "The Rift opens like a door, and " + sheet.name + " steps through it. The first Ascension in three thousand years. "
+                + "The Wheel turns, but it will remember this one.";
     }
 
     public static String rest(int days, boolean healed) {
