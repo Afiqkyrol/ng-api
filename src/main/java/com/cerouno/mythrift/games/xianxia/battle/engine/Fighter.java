@@ -237,6 +237,10 @@ public final class Fighter {
     boolean braced;
     /** Fire Fork 2 B-A (Undying Flame): the Phoenix Feather shield is up; who hits it burns. */
     boolean featherBurn;
+    /** Archery Lv 28 A (Steady Aim): took damage since the end of your last turn. */
+    boolean hurtSince;
+    /** Staff Lv 28 B (Patient Stick): used no skill last turn, so this round's counters deal ×2. */
+    boolean patient;
     /** Fist Fork 1 B (Palm Master): inner damage that lands at the start of this fighter's turn, through shields. */
     int innerDamage;
     Fighter innerBy;
@@ -762,6 +766,10 @@ public final class Fighter {
         if (type.control() && has(StatusType.WET)) base = Math.max(0, base - 0.2);
         double branch = passiveSum(Passive.Kind.RESIST, p -> p.status() == type && intent >= p.whileIntent());
         // Formation Fork 2 B-A (Unbreakable Formation): inside a guarding array, control resistance +30%
+        // Sound Lv 28 A (Rousing Chorus): while a song of theirs plays on you, control resistance +10%
+        if (type.control() && mods.stream().anyMatch(m -> m.by != null && m.skill != null && m.skill.startsWith("song_") && m.by.special("rousing_chorus"))) {
+            branch += 0.1;
+        }
         if (type.control() && mods.stream().anyMatch(m -> m.by != null && GUARDING.contains(m.skill) && m.by.special("unbreakable_formation"))) {
             branch += 0.3;
         }
