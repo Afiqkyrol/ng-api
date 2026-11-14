@@ -334,6 +334,7 @@ public final class Battle {
         f.comboCarry = 0;
         f.firstSwordThisTurn = true;
         f.firstFistThisTurn = true;
+        f.staffChain = 0;
         f.usedThisRound.clear();
         f.rulesUsed.clear();
         f.apSpentThisTurn = 0;
@@ -702,6 +703,7 @@ public final class Battle {
         boolean perHitCombo = c.skill.effects().stream().anyMatch(e -> e instanceof Effect.Damage d && d.hitsAddCombo());
         if (content.inFamily(c.skill, "fist") && c.skill.dealsDamage() && !perHitCombo) addCombo(c);
         if (content.inFamily(c.skill, "fist") && c.skill.dealsDamage()) f.firstFistThisTurn = false;
+        if (content.inFamily(c.skill, "staff")) f.staffChain++;
         // Sword Lv 50: the first sword skill each turn gives +1 extra Intent.
         if (content.inFamily(c.skill, "sword") && f.firstSwordThisTurn) {
             f.firstSwordThisTurn = false;
@@ -1250,6 +1252,13 @@ public final class Battle {
             log("    Wildfire! The vines on " + t.name() + " catch fire");
             for (Fighter other : others(a, t)) applyStatus(a, other, StatusType.BURN, stacks, 0, 1, 0, statusSource(a, StatusType.BURN));
         }
+        // Spear Lv 10 (Spear Cultivator): any spear hit catches a charging enemy and breaks the charge
+        if (damage > 0 && t.charging != null && t.active() && s.skill() != null && content.inFamily(s.skill(), "spear")
+                && a.special("spear_interrupt")) {
+            t.charging = null;
+            use(a, "interrupt").uses++;
+            log("    the spear catches " + t.name() + " mid-charge: the charge is broken");
+        }
         if (!s.noReactions() && damage > 0) {
             fireHitReactions(a, t, damage, primed);
             if (t.active()) breakOnHit(t);
@@ -1698,7 +1707,9 @@ public final class Battle {
         double total = 0;
         for (Passive p : a.passives) {
             if (p.kind() != Passive.Kind.DAMAGE_VS || !family(p, s.skill())) continue;
-            boolean has = p.status() == StatusType.PARALYZE ? t.pendingApLoss > 0 || t.pendingStun : t.has(p.status());
+            // Paralyze and Knockdown aren't kept: they're AP lost on the target's next turn, so "on the ground" is that
+            boolean has = p.status() == StatusType.PARALYZE || p.status() == StatusType.KNOCKDOWN
+                    ? t.pendingApLoss > 0 || t.pendingStun : t.has(p.status());
             if (has) total += p.value();
         }
         for (Passive p : a.passives) {
@@ -1716,6 +1727,8 @@ public final class Battle {
             if (f.level("sword") >= BranchDef.FORK_1) bonus += "A".equals(f.fork("sword")) ? 0.20 : "B".equals(f.fork("sword")) ? 0.10 : 0;
         }
         if (content.inFamily(s, "fist")) bonus += f.passiveMax(Passive.Kind.COMBO_BONUS, p -> true, 0.10) * f.combo;
+        // Staff Fork A (Dancing Staff): each staff skill already used this turn, +10% (max +30%)
+        if (f.special("dancing_staff") && content.inFamily(s, "staff")) bonus += 0.10 * Math.min(3, f.staffChain);
         boolean single = !area && s.effects().stream().anyMatch(e -> e instanceof Effect.Damage d && d.target() == Target.TARGET && d.chain() == null);
         for (Passive p : f.passives) {
             if (p.kind() != Passive.Kind.DAMAGE || !family(p, s)) continue;

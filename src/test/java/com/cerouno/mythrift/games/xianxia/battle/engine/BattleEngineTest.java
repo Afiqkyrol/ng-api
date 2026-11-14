@@ -268,6 +268,39 @@ class BattleEngineTest {
     }
 
     @Test
+    void aSpearHitBreaksACharge() {
+        Build spear = build("Spear", Element.EARTH, Map.of("body_refining", 10, "spear", 10), Map.of(), Map.of(Stat.AGILITY, 1),
+                List.of("thrust"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(spear);
+        Fighter dummy = enemy(ironDummy());
+        battle.add(f, new Script().on(1, x -> Action.skill("thrust", dummy)));
+        battle.add(dummy, new Script());
+        dummy.charging = new Fighter.Charging(CONTENT.skill("crushing_palm"), f, 0, 4, 0);
+        BattleResult r = battle.run();
+        assertTrue(r.log().stream().anyMatch(l -> l.contains("mid-charge")), "the spear catches it mid-charge");
+        assertNull(dummy.charging);
+    }
+
+    @Test
+    void dancingStaffBuildsAcrossATurnAndTheStaffHitsTheFallenHarder() {
+        Build staff = build("Staff", Element.EARTH, Map.of("body_refining", 20, "staff", 20), Map.of("staff", "A"),
+                Map.of(Stat.PHYSIQUE, 1), List.of("staff_strike"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(staff);
+        Fighter dummy = enemy(ironDummy());
+        battle.add(f, new Script());
+        battle.add(dummy, new Script());
+        double first = battle.estimate(f, CONTENT.skill("staff_strike"), dummy);
+        f.staffChain = 3;
+        double third = battle.estimate(f, CONTENT.skill("staff_strike"), dummy);
+        assertTrue(third > first * 1.15, "three staff skills in: +30%");
+        f.staffChain = 0;
+        dummy.pendingApLoss = 1;
+        assertTrue(battle.estimate(f, CONTENT.skill("staff_strike"), dummy) > first * 1.08, "knocked down: +15%");
+    }
+
+    @Test
     void aShieldFighterBlocksFirst() {
         Build shield = build("Shield", Element.EARTH, Map.of("body_refining", 10, "shield", 10), Map.of(), Map.of(Stat.PHYSIQUE, 1),
                 List.of("shield_bash"));

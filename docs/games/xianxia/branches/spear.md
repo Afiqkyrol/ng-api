@@ -87,3 +87,14 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: **piercin
 - **Skills:** 9 + capstone; 7 attack (Thrust, Piercing Thrust, Sweeping Spear, Lunge, Dragon Piercing Strike, Hundred Birds Spear, the fork skill), 2 defense (Spear Wall, Spinning Guard).
 - **The answer to bosses:** every spear hit interrupts a charged attack, so a spear user is the party's answer to the boss's big charge (`../11-sects-and-factions.md`, Bosses are party fights).
 - **Against Metal:** both ignore defense; Spear is physical and interrupts, Metal is a caster with Bleed.
+
+
+## In the game (Nov 2026)
+
+The data had replaced this art's identity with flat bonuses (Lv 10: +20% damage; the forks a generic "area +15%" or "single +15%"), while the fork screen showed Dragon Spear and Halberd. Now the game does what this doc says:
+
+- **Lv 1, Spear Footwork:** +15% dodge.
+- **Lv 10, Spear Cultivator:** spear skills ignore 10% more defense, and **any spear hit breaks a charged attack** (the boss-breaker); plus the +20% spear damage.
+- **Fork A, Dragon Spear:** single-target spear skills +20% and ignore 10% more defense. **Fork B, Halberd:** area spear skills +20%; Sweeping Spear Knockdown 20% → 40%.
+
+Duel win rate in the sim: realm 1 44% → 57%, realm 3 34% → 47%. Its charge-breaking counts most against bosses and elites with charged attacks, which duels don't show.

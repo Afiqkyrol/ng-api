@@ -204,6 +204,8 @@ public final class Fighter {
     long healed;
     boolean firstSwordThisTurn;
     boolean firstFistThisTurn;
+    /** Staff skills used this turn (Dancing Staff: each gives the next +10%). */
+    int staffChain;
     ReactionPlan plan = ReactionPlan.NONE;
     Charging charging;
     final EnumMap<StatusType, StatusState> statuses = new EnumMap<>(StatusType.class);

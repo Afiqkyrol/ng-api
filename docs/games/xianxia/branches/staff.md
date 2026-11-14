@@ -10,7 +10,7 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: control: 
 
 | Lv | Type | Reward |
 |---|---|---|
-| 2 | Skill | **Staff Strike**: 1 AP, 3% Qi. 85% (was 70%; Nov 2026 balance) |
+| 2 | Skill | **Staff Strike**: 1 AP, 3% Qi. 85%, 5% chance of Knockdown (was 70%, no Knockdown; Nov 2026 balance) |
 | 4 | Skill | **Sweep**: 2 AP, 6% Qi, CD 1. 70% to all enemies, 25% chance of Knockdown each |
 | 6 | Skill | **Riposte Stance**: 2 AP, 5% Qi, CD 3. The next 2 hits on you deal −30%, and you counter each for 50% |
 | 8 | Skill | **Spinning Staff**: 3 AP, 10% Qi, CD 2. 4 hits of 40%; the last has a 30% chance of Knockdown |
@@ -87,3 +87,15 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: control: 
 - **Skills:** 9 + capstone; 6 attack (Staff Strike, Sweep, Spinning Staff, Pinning Strike, Mountain-Toppling Staff, the fork skill), 1 counter stance (Riposte Stance), 1 mobility (Pole Vault), 1 buff (Heaven-Supporting Pillar).
 - **Against Fist:** Fist builds Combo with cheap hits; Staff keeps enemies down and answers attacks.
 - Knockdown is control (resisted with Divine Sense, weaker each time in a fight), so Dancing Staff can't keep a target down forever.
+
+
+## In the game (Nov 2026)
+
+The data had replaced this art's identity with flat bonuses (Lv 10: +20% damage; the forks a generic "area +15%" or "single +15%"), while the fork screen showed Dancing Staff and Still Staff. Now the game does what this doc says:
+
+- **Lv 1, Staff Footwork:** +15% dodge (the Agility half of its split pays for itself).
+- **Staff Strike** knocks down 5% of the time, so the art's everyday hit sets up its payoff.
+- **Lv 10, Staff Cultivator:** knocked-down enemies (AP loss pending) take +15% from staff skills; Knockdown chances +10%; plus the +20% staff damage.
+- **Fork A, Dancing Staff:** each staff skill in a turn gives the next +10% (max +30%); Knockdown +10% more. **Fork B, Still Staff:** counters +40%; Riposte Stance holds for 3 hits.
+
+Duel win rate in the sim: realm 1 36% → 69%, realm 3 28% → 49%.

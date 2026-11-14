@@ -590,12 +590,13 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.1, "single": true },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "spear": [
-    { "level": 10, "name": "Spearman", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "spear" }] },
+    { "level": 1, "name": "Spear Footwork: +15% dodge (the long weapon keeps them at a distance)", "passives": [{ "kind": "DODGE", "value": 0.15 }] },
+    { "level": 10, "name": "Spear Cultivator: +20% spear damage, spear skills ignore 10% more defense, and any spear hit breaks a charge", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "spear" }, { "kind": "IGNORE_DEFENSE", "value": 0.1, "branch": "spear" }, { "kind": "SPECIAL", "special": "spear_interrupt" }] },
     { "level": 14, "name": "Thrust 85% → 102%", "upgrades": [{ "skill": "thrust", "set": { "effects[0].power": 1.02 } }] },
     { "level": 16, "name": "Piercing Thrust 120% → 144%", "upgrades": [{ "skill": "spear_piercing_thrust", "set": { "effects[0].power": 1.44 } }] },
     { "level": 18, "name": "Spearman's Way", "passives": [{ "kind": "IGNORE_DEFENSE", "value": 0.1 }] },
-    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.15, "branch": "spear", "area": true },{ "kind": "INITIATIVE", "value": 0.5 }] },
-    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.15, "branch": "spear", "single": true },{ "kind": "IGNORE_DEFENSE", "value": 0.1 }] },
+    { "level": 20, "fork": "A", "name": "Dragon Spear: single-target spear skills +20% and ignore 10% more defense", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "spear", "single": true }, { "kind": "IGNORE_DEFENSE", "value": 0.1, "branch": "spear" }] },
+    { "level": 20, "fork": "B", "name": "Halberd: area spear skills +20%, Sweeping Spear Knockdown 20% → 40%", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "spear", "area": true }], "upgrades": [{ "skill": "sweeping_spear", "set": { "effects[1].chance": 0.4 } }] },
     { "level": 24, "name": "Sweeping Spear 80% → 96%", "upgrades": [{ "skill": "sweeping_spear", "set": { "effects[0].power": 0.96 } }] },
     { "level": 26, "name": "Lunge 140% → 168%", "upgrades": [{ "skill": "lunge", "set": { "effects[0].power": 1.68 } }] },
     { "level": 28, "name": "Deepened Way", "passives": [{ "kind": "INITIATIVE", "value": 0.5 }] },
@@ -728,12 +729,13 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "LIFESTEAL", "value": 0.05 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "staff": [
-    { "level": 10, "name": "Staff Wielder", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "staff" }] },
+    { "level": 1, "name": "Staff Footwork: +15% dodge (the long weapon keeps them at a distance)", "passives": [{ "kind": "DODGE", "value": 0.15 }] },
+    { "level": 10, "name": "Staff Cultivator: +20% staff damage, knocked-down enemies take +15% from staff skills, Knockdown chances +10%", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "staff" }, { "kind": "DAMAGE_VS", "status": "KNOCKDOWN", "value": 0.15, "branch": "staff" }, { "kind": "CHANCE", "status": "KNOCKDOWN", "value": 0.1 }] },
     { "level": 14, "name": "Staff Strike 85% → 102%", "upgrades": [{ "skill": "staff_strike", "set": { "effects[0].power": 1.02 } }] },
     { "level": 16, "name": "Sweep 70% → 84%", "upgrades": [{ "skill": "sweep", "set": { "effects[0].power": 0.84 } }] },
     { "level": 18, "name": "Staff Wielder's Way", "passives": [{ "kind": "COUNTER", "value": 0.2 }] },
-    { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.15, "branch": "staff", "area": true },{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }] },
-    { "level": 20, "fork": "B", "name": "Fork B", "passives": [{ "kind": "DAMAGE", "value": 0.15, "branch": "staff", "single": true },{ "kind": "COUNTER", "value": 0.2 }] },
+    { "level": 20, "fork": "A", "name": "Dancing Staff: each staff skill in a turn gives the next one +10% (max +30%); Knockdown chances +10% more", "passives": [{ "kind": "SPECIAL", "special": "dancing_staff" }, { "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }] },
+    { "level": 20, "fork": "B", "name": "Still Staff: counters +40%; Riposte Stance holds for 3 hits", "passives": [{ "kind": "COUNTER", "value": 0.4 }], "upgrades": [{ "skill": "riposte_stance_staff", "set": { "effects[0].charges": 3 } }] },
     { "level": 24, "name": "Spinning Staff 40% → 48%", "upgrades": [{ "skill": "spinning_staff", "set": { "effects[0].power": 0.48 } }] },
     { "level": 26, "name": "Pole Vault cooldown 2 → 1", "upgrades": [{ "skill": "pole_vault", "set": { "cd": 1 } }] },
     { "level": 28, "name": "Deepened Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }] },
