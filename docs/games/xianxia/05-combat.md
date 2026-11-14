@@ -268,7 +268,7 @@ These are known issues from the last full simulation (2026-11-13, 200 fights per
 
 1. **Sword and Spirit Sword are the weakest builds.** They win 22–39% of duels, fall in about 3 turns at realm 6, and do badly against groups (Sword wins 2% against the bandit gang at realm 3). Sword has no defense besides Sword Barrier.
 2. **Ghost is weak at realm 6.** It wins 20% of duels there, against 66% at realm 3.
-3. **Iron Body and the dual build stall.** At realm 6, 20% of their duels are draws (wall against wall).
+3. **Iron Body and the dual build stall.** At realm 6, 20% of their duels are draws (wall against wall). Fixed dual arts are gone from the game, so the dual build was removed from the simulation (Nov 2026).
 4. **The boss beats every solo build** except Fire + Iron (dual). The boss has 4× a peer's HP and a charged attack. **Decided:** bosses are party fights for the player and 2 companions (`11-sects-and-factions.md`); the simulation needs companions to test them.
 
 5. **Lv 46 "hits twice" on 1 AP skills** doubles their damage per AP. In Water it made Water Bullet 98% of the branch's damage at realm 6, so Water's became Whirlpool +40%. The same upgrade is in Light, Dark, Wind, Shadow, Alchemy, Artifact Refining, Illusion and Sound; replace it as each goes into the engine.
