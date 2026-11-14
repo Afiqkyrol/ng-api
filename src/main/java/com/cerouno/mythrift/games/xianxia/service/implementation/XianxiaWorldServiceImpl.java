@@ -118,7 +118,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         ShopCatalog s = worldShops.get();
         return s == null ? baseShops : s;
     }
-    private final Sects sects = Sects.load(items);
+    private final Sects baseSects = Sects.load(items);
+    /** The sects of the world being served: the hand-made ones and those it found, set with its map. */
+    private final ThreadLocal<Sects> worldSects = new ThreadLocal<>();
+
+    private Sects sects() {
+        Sects x = worldSects.get();
+        return x == null ? baseSects : x;
+    }
     private final SecretRealms secretRealms = SecretRealms.load(items.catalog(), bestiary);
     private final com.cerouno.mythrift.games.xianxia.world.item.Crafting crafting =
             com.cerouno.mythrift.games.xianxia.world.item.Crafting.load(items);
@@ -271,29 +278,29 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         if (state.realm == null && "REALM_NODE".equals(request.type())) throw bad("You're not inside a secret realm.");
 
-        for (String line : sects.expire(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("expired", true), line));
+        for (String line : sects().expire(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("expired", true), line));
 
         try {
             switch (request.type()) {
                 case "TAKE_MISSION" -> scenes.add(scene(life, day, "SECT", Map.of("took", String.valueOf(request.mission())),
-                        sects.take(sheet, request.mission(), day)));
+                        sects().take(sheet, request.mission(), day)));
                 case "HAND_IN" -> scenes.add(scene(life, day, "SECT", Map.of("handedIn", String.valueOf(request.mission())),
-                        sects.handIn(sheet, request.mission(), day)));
+                        sects().handIn(sheet, request.mission(), day)));
                 case "GUARD_DUTY" -> {
-                    Sects.Guarded guarded = sects.guard(sheet, request.mission(), day);
+                    Sects.Guarded guarded = sects().guard(sheet, request.mission(), day);
                     if (day + guarded.days() >= Cultivation.deathDay(sheet)) throw bad("You don't have that many days left.");
                     day += guarded.days();
                     Cultivation.heal(sheet, day);
                     scenes.add(scene(life, day, "SECT", Map.of("guarded", String.valueOf(request.mission())), guarded.text()));
                 }
                 case "TREASURY_BUY" -> {
-                    if (!sects.atSect(sheet)) throw bad("The treasury is at your sect.");
+                    if (!sects().atSect(sheet)) throw bad("The treasury is at your sect.");
                     if (request.item() == null) throw bad("Which treasure?");
-                    scenes.add(scene(life, day, "SECT", Map.of("bought", request.item()), sects.buy(sheet, request.item())));
+                    scenes.add(scene(life, day, "SECT", Map.of("bought", request.item()), sects().buy(sheet, request.item())));
                 }
                 case "PROMOTE" -> {
-                    if (!sects.atSect(sheet)) throw bad("Ranks are given at your sect.");
-                    Sects.Rank rank = sects.promote(sheet);
+                    if (!sects().atSect(sheet)) throw bad("Ranks are given at your sect.");
+                    Sects.Rank rank = sects().promote(sheet);
                     scenes.add(scene(life, day, "SECT", Map.of("rank", rank.name()), "The sect raises you to " + rank.label() + "."));
                 }
                 case "BUY" -> scenes.add(buy(life, sheet, day, request));
@@ -334,8 +341,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Cultivation.Until until = request.until() == null ? Cultivation.Until.LAYER : Cultivation.Until.valueOf(request.until());
                     double cycles = request.cycles() == null ? 0 : request.cycles();
                     if (until == Cultivation.Until.CYCLES && (cycles <= 0 || cycles > 10_000)) throw bad("Meditate for 1 to 10,000 cycles.");
-                    double place = sects.atSect(sheet) ? sects.sect(sheet.sect).cave() : day < sheet.gatherUntil ? 1.2 : 1;
-                    if (!sects.atSect(sheet) && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
+                    double place = sects().atSect(sheet) ? sects().sect(sheet.sect).cave() : day < sheet.gatherUntil ? 1.2 : 1;
+                    if (!sects().atSect(sheet) && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
                         place = Math.max(place, Sites.SPIRIT_VEIN);
                     }
                     Cultivation.Meditation m = Cultivation.meditate(sheet, root, until, cycles, day, place);
@@ -618,7 +625,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         sheet.region = to;
         scenes.add(scene(life, day, "TRAVEL", Map.of("from", from.id(), "to", to, "days", road.days()),
                 PlainText.travel(from.name(), dest.name(), road.days(), true)));
-        for (String line : sects.onArrive(sheet, to, day)) scenes.add(scene(life, day, "SECT", Map.of("arrived", to), line));
+        for (String line : sects().onArrive(sheet, to, day)) scenes.add(scene(life, day, "SECT", Map.of("arrived", to), line));
         return day;
     }
 
@@ -725,7 +732,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
         }
         if (outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED) {
-            for (String line : sects.onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
+            for (String line : sects().onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
         if (fight.siteId != null && won) day = siteTreasure(world, life, state, sheet, day, fight.siteId, scenes);
@@ -735,7 +742,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             sheet.region = fight.travelTo;
             scenes.add(scene(life, day, "TRAVEL", Map.of("to", fight.travelTo, "days", fight.travelDaysLeft),
                     PlainText.arrive(regions().region(fight.travelTo).name(), fight.travelDaysLeft)));
-            for (String line : sects.onArrive(sheet, fight.travelTo, day)) scenes.add(scene(life, day, "SECT", Map.of("arrived", fight.travelTo), line));
+            for (String line : sects().onArrive(sheet, fight.travelTo, day)) scenes.add(scene(life, day, "SECT", Map.of("arrived", fight.travelTo), line));
         }
         return day;
     }
@@ -914,6 +921,32 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 "Off the path, a " + site.kind.label() + " no map shows: " + site.name + ". " + site.line + what));
     }
 
+    static final double GENERATED_SECT_CHANCE = 0.3;
+
+    /** A new sect for a discovered region: arts, treasury and missions by the engine; its name by the AI when it can be. */
+    private Sects.Sect foundSect(DtXxWorld world, WorldState state, RegionCatalog.Region region, RegionCatalog.Region parent, Rng rng) {
+        List<String> arts = new ArrayList<>(content.branches().stream()
+                .filter(b -> b.kind() == com.cerouno.mythrift.games.xianxia.battle.content.BranchDef.Kind.BRANCH)
+                .map(com.cerouno.mythrift.games.xianxia.battle.content.BranchDef::id).toList());
+        List<String> teaches = new ArrayList<>();
+        int n = 2 + rng.nextInt(2);
+        for (int i = 0; i < n && !arts.isEmpty(); i++) teaches.add(arts.remove(rng.nextInt(arts.size())));
+        List<String> treasure = items.catalog().items().stream().filter(d -> d.tierOrOne() == region.tier()
+                && (d.kind() == ItemCatalog.Kind.CULT_PILL || d.kind() == ItemCatalog.Kind.BREAKTHROUGH)).map(d -> d.id() + "@MID").toList();
+        String hunt = region.fights().isEmpty() ? null : region.fights().getFirst().template();
+        String gather = region.gather().isEmpty() ? null : region.gather().getFirst().item();
+        String id = "gsect_" + (state.foundSects.size() + 1);
+        java.util.Set<String> used = usedNames();
+        String[] card = writeCard(world, "A small sect that rules " + region.name() + " (danger tier " + region.tier() + " of 6), teaching "
+                + String.join(", ", teaches.stream().map(PlainText::label).toList()) + ".\nNames already used in this world (don't repeat or echo them): "
+                + String.join(", ", used) + ".\nWrite its card: its name (a sect, hall, valley or clan) and one line of what it is like.", used);
+        String name = card != null ? card[0] : "The " + PlainText.label(teaches.getFirst()) + " Hall of " + region.name().replaceFirst("^The ", "");
+        Sects.Sect sect = Sects.generate(id, name, region.id(), region.tier(), parent.id(), teaches, hunt, gather, treasure);
+        state.foundSects.add(sect);
+        worldSects.set(baseSects.with(state.foundSects));
+        return sect;
+    }
+
     private String siteAction(Sites.Site site, CharacterSheet sheet) {
         return switch (site.kind) {
             case RUIN, CAVE, CAVE_DWELLING -> site.looted ? null : "Search it";
@@ -924,6 +957,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private int visitSite(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id,
                           List<DtXxScene> scenes) {
+        if (id != null && id.startsWith("sect:")) return askToJoin(life, state, sheet, day, id.substring(5), scenes);
         Sites.Site site = state.sites.stream().filter(x -> x.id.equals(id)).findFirst().orElseThrow(() -> bad("No such place."));
         if (!site.region.equals(sheet.region)) throw bad(site.name + " isn't here.");
         Rng rng = rng(world, state);
@@ -951,6 +985,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
             default -> throw bad("There's nothing to do at " + site.name + " but trade or meditate nearby.");
         }
+    }
+
+    /** Joining a found sect: it takes anyone at its tier's realm − 1 or above who belongs to no other. */
+    private int askToJoin(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String sectId, List<DtXxScene> scenes) {
+        Sects.Sect sect = state.foundSects.stream().filter(x -> x.id().equals(sectId)).findFirst().orElseThrow(() -> bad("No such sect."));
+        if (!sect.region().equals(sheet.region)) throw bad("The " + sect.name() + " isn't here.");
+        if (sheet.sect != null) throw bad("You already belong to a sect.");
+        int tier = regions().region(sect.region()).tier();
+        if (sheet.highestRealm() < tier - 1) throw bad("The " + sect.name() + " takes no one below realm " + (tier - 1) + ".");
+        Sects.join(sheet, sect.id(), Sects.Rank.OUTER);
+        scenes.add(scene(life, day + 1, "SECT", Map.of("joined", sect.id()), "The " + sect.name() + " looks you over for a day and lets you in: an outer disciple."));
+        return day + 1;
     }
 
     /** A site's treasure: materials of its tier, spirit stones, and maybe a piece of gear. */
@@ -1029,6 +1075,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             region = new RegionCatalog.Region(region.id(), card[0], region.tier(), region.controller(), card[1], region.encounters(),
                     region.fights(), region.gather(), region.x(), region.y(), region.levels());
         }
+        // A discovered region of tier 2+ may hold a sect (21-ai-discovery.md, Sect or clan)
+        if (region.tier() >= 2 && rng.chance(GENERATED_SECT_CHANCE)) {
+            Sects.Sect sect = foundSect(world, state, region, parent, rng);
+            region = new RegionCatalog.Region(region.id(), region.name(), region.tier(), sect.id(), region.line(), region.encounters(),
+                    region.fights(), region.gather(), region.x(), region.y(), region.levels());
+            scenes.add(scene(life, day, "DISCOVERY", Map.of("sect", sect.id()), "Its valleys answer to a sect no one in the old lands has heard of: the "
+                    + sect.name() + ". It teaches " + String.join(", ", sect.teaches().stream().map(PlainText::label).toList()) + "."));
+        }
         state.discovered.add(region);
         state.discoveredRoads.addAll(g.roads());
         slot.region = region.id();
@@ -1053,7 +1107,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         regions().regions().forEach(r -> used.add(r.name()));
         WorldState st = currentState.get();
         if (st != null) st.sites.forEach(x -> used.add(x.name));
-        sects.all().forEach(x -> used.add(x.name()));
+        sects().all().forEach(x -> used.add(x.name()));
         return used;
     }
 
@@ -1088,7 +1142,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (realm == null) throw bad("There's no secret realm here.");
         String why = SecretRealms.whyNotEnter(realm, sheet, state.flags, day);
         if (why != null) throw bad("You can't enter: " + why + ".");
-        state.realm = SecretRealms.enter(realm, sheet, state.flags, day, rng(world, state), sects, names);
+        state.realm = SecretRealms.enter(realm, sheet, state.flags, day, rng(world, state), sects(), names);
         SecretRealms.Run run = state.realm;
         scenes.add(scene(life, day, "REALM", Map.of("realm", realm.id(), "entered", true, "rivals", run.rivals.size()),
                 "The lake has drawn back from the palace steps. You hand your token to the gate, and it lets you through. "
@@ -1428,24 +1482,24 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** A sect cave: +5% to a breakthrough taken there. */
     private int cavePlace(CharacterSheet sheet) {
-        return sects.atSect(sheet) ? 5 : 0;
+        return sects().atSect(sheet) ? 5 : 0;
     }
 
     /** An elder guards the breakthroughs of inner disciples and above, at the sect: +5%. */
     private int protector(CharacterSheet sheet) {
-        return sects.atSect(sheet) && sects.rank(sheet).ordinal() >= Sects.Rank.INNER.ordinal() ? 5 : 0;
+        return sects().atSect(sheet) && sects().rank(sheet).ordinal() >= Sects.Rank.INNER.ordinal() ? 5 : 0;
     }
 
     private SectView sectView(CharacterSheet sheet, int day) {
-        Sects.Sect sect = sects.sect(sheet.sect);
+        Sects.Sect sect = sects().sect(sheet.sect);
         if (sect == null) return null;
-        boolean here = sects.atSect(sheet);
-        Sects.Rank rank = sects.rank(sheet);
+        boolean here = sects().atSect(sheet);
+        Sects.Rank rank = sects().rank(sheet);
         List<MissionView> board = here ? sect.missions().stream().map(m -> new MissionView(m.id(), m.title(), m.type().name(),
-                Sects.about(m), m.reward(), m.deadline(), null, sects.takeProblem(sheet, m, day))).toList() : List.of();
+                Sects.about(m), m.reward(), m.deadline(), null, sects().takeProblem(sheet, m, day))).toList() : List.of();
         List<MissionView> active = new ArrayList<>();
         for (Sects.Active a : sheet.missions) {
-            Sects.Mission m = sects.mission(sheet.sect, a.id());
+            Sects.Mission m = sects().mission(sheet.sect, a.id());
             if (m == null) continue;
             String progress = switch (m.type()) {
                 case HUNT -> a.progress() + " of " + m.countOrOne();
@@ -1455,11 +1509,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             };
             active.add(new MissionView(m.id(), m.title(), m.type().name(), Sects.about(m), m.reward(), a.deadline() - day, progress, null));
         }
-        List<TreasureView> treasury = here ? sects.treasury(sheet).stream()
+        List<TreasureView> treasury = here ? sects().treasury(sheet).stream()
                 .map(o -> new TreasureView(o.key(), o.name(), o.price(), o.about(), o.locked())).toList() : List.of();
         Sects.Rank next = rank.next();
         return new SectView(sect.id(), sect.name(), rank.label(), sheet.contribution, sheet.contributionEarned,
-                next == null ? null : next.label(), sects.promotionProblem(sheet), here, sect.cave(), board, active, treasury);
+                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury);
     }
 
     private ItemView itemView(String key, int count) {
@@ -1510,8 +1564,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     "unknown, tier " + slot.lo + (slot.hi > slot.lo ? "–" + slot.hi : ""), true));
         }
         WorldState here = currentState.get();
-        List<SiteView> sites = here == null ? List.of() : here.sites.stream().filter(x -> x.region.equals(region.id()))
-                .map(x -> new SiteView(x.id, x.kind.name(), x.name, x.line, x.looted, siteAction(x, sheet))).toList();
+        List<SiteView> sites = here == null ? new ArrayList<>() : here.sites.stream().filter(x -> x.region.equals(region.id()))
+                .map(x -> new SiteView(x.id, x.kind.name(), x.name, x.line, x.looted, siteAction(x, sheet)))
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        if (here != null) {
+            for (Sects.Sect sect : here.foundSects) {
+                if (!sect.region().equals(region.id())) continue;
+                boolean member = sect.id().equals(sheet.sect);
+                sites.add(new SiteView("sect:" + sect.id(), "SECT", sect.name(), "Teaches "
+                        + String.join(", ", sect.teaches().stream().map(PlainText::label).toList()) + (member ? ". Your sect." : "."), false,
+                        sheet.sect == null ? "Ask to join" : null));
+            }
+        }
         return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
                 region.levelRange() == null ? null : region.levelRange().label(), sites);
     }
@@ -1883,7 +1947,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 out.add(shop.name() + ", " + regionName(shop.region()) + ": " + String.join(", ", names));
             }
         }
-        for (Sects.Sect sect : sects.all()) {
+        for (Sects.Sect sect : sects().all()) {
             List<String> names = sect.treasury().stream().filter(t -> t.manual() != null)
                     .filter(t -> sheet.manuals.getOrDefault(t.manual(), 0) < 1)
                     .map(t -> PlainText.label(t.manual())).distinct().toList();
@@ -1937,6 +2001,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         WorldState state = json.readValue(world.getStateJson(), WorldState.class);
         worldRegions.set(baseRegions.with(state.discovered, state.discoveredRoads));
         worldShops.set(baseShops.with(settlementShops(state)));
+        worldSects.set(baseSects.with(state.foundSects));
         currentState.set(state);
         return state;
     }

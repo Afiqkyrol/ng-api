@@ -100,6 +100,38 @@ public final class Sects {
         }
     }
 
+    /** These sects with a world's own added (sects found past the map's edge, 21-ai-discovery.md). */
+    public Sects with(List<Sect> extra) {
+        if (extra == null || extra.isEmpty()) return this;
+        List<Sect> all = new java.util.ArrayList<>(sects.values());
+        all.addAll(extra);
+        return new Sects(new File(all), items);
+    }
+
+    /**
+     * A sect for a discovered region: it teaches 2–3 arts (from the existing ones), keeps their manuals up to the
+     * region's tier + 1 and pills of its tier in its treasury, and posts a hunt, a gathering, a guard duty and a delivery.
+     */
+    public static Sect generate(String id, String name, String region, int tier, String fromRegion, List<String> arts,
+                                String huntTemplate, String gatherItem, List<String> treasureItems) {
+        List<Treasure> treasury = new java.util.ArrayList<>();
+        List<Integer> volumes = new java.util.ArrayList<>();
+        for (int v = 1; v <= Math.min(6, tier + 1); v++) volumes.add(v);
+        for (String art : arts) treasury.add(new Treasure(art, List.copyOf(volumes), null));
+        for (String item : treasureItems) treasury.add(new Treasure(null, null, item));
+        int pay = 20 * tier;
+        List<Mission> missions = new java.util.ArrayList<>();
+        if (huntTemplate != null) missions.add(new Mission(id + ".hunt", "Clear the beasts from the sect's hills", MissionType.HUNT,
+                huntTemplate, region, null, null, 5, null, pay + 20, null, 60, null));
+        if (gatherItem != null) missions.add(new Mission(id + ".gather", "Gather for the sect's furnace", MissionType.GATHER, null, null,
+                gatherItem, Grade.MID, 4, null, pay, null, 90, null));
+        missions.add(new Mission(id + ".guard", "Keep the mountain gate", MissionType.GUARD, null, null, null, null, null, 30,
+                Math.max(15, pay / 2), null, 60, null));
+        if (fromRegion != null) missions.add(new Mission(id + ".deliver", "Carry the sect's letters to the old roads", MissionType.DELIVER,
+                null, fromRegion, null, null, null, null, pay, tier, 20, null));
+        return new Sect(id, name, region, null, 1.4 + 0.1 * tier, List.copyOf(arts), treasury, missions);
+    }
+
     public static Sects load(Items items) {
         return new Sects(Content.read(Content.mapper(), "sects.json", new TypeReference<File>() {
         }), items);
