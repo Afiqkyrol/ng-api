@@ -30,6 +30,23 @@ public class WorldState {
     public int nextSite = 1;
     /** The codex (07-death-and-reincarnation.md, Memories): every skill seen used in a fight, kept across lives. */
     public java.util.Set<String> codex = new java.util.LinkedHashSet<>();
+    /** Commissions posted in towns (10-crafting.md, Selling and commissions), by region; refreshed when they run out. */
+    public List<Commission> commissions = new ArrayList<>();
+    public int nextCommission = 1;
+
+    /** An order for crafted goods: deliver {@code count} of {@code item} (at least its grade) by {@code until}, for {@code stones}. */
+    public static class Commission {
+        public String id;
+        public String region;
+        public String item;
+        public int count;
+        public long stones;
+        public int until;
+        public String from;
+
+        public Commission() {
+        }
+    }
     /** Continents reached by sea (21-ai-discovery.md, Continents). */
     public List<com.cerouno.mythrift.games.xianxia.world.explore.Frontier.Continent> continents = new ArrayList<>();
     /** Sects found with discovered regions. */

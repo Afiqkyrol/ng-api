@@ -112,6 +112,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final ThreadLocal<WorldState> currentState = new ThreadLocal<>();
     /** The sheet of the life being served (its bound items), set when it's read. */
     private final ThreadLocal<CharacterSheet> currentSheet = new ThreadLocal<>();
+    /** The world's day being served, set with its state. */
+    private final ThreadLocal<Integer> currentDay = new ThreadLocal<>();
     private final EventCatalog eventCatalog = EventCatalog.load(bestiary);
     private final Names names = Names.load();
     private final com.cerouno.mythrift.games.xianxia.world.life.ForkCatalog forkCatalog =
@@ -455,6 +457,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "CRAFT", made, text));
                     if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
+                case "FULFIL_COMMISSION" -> scenes.add(fulfil(life, state, sheet, day, request.choice()));
                 case "LEAVE_SECT" -> scenes.add(leaveSect(life, sheet, day));
                 case "DONATE" -> scenes.add(donate(life, sheet, day, request));
                 case "SECT_HEAL" -> scenes.add(sectHeal(life, sheet, day));
@@ -1690,7 +1693,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
         }
         return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
-                region.levelRange() == null ? null : region.levelRange().label(), sites);
+                region.levelRange() == null ? null : region.levelRange().label(), sites, commissionViews(region, sheet));
     }
 
     /** The fight as the player sees it while it waits for their move. */
@@ -2015,6 +2018,89 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
+    // ---- Commissions (10-crafting.md, Selling and commissions) ----
+
+    static final int COMMISSIONS_PER_TOWN = 3;
+    static final int COMMISSION_DAYS = 60;
+    static final String[] PATRONS = {"a clan steward", "the guild's buyer", "a sect deacon", "a travelling merchant", "an old physician",
+            "a caravan master", "a young master with too much money"};
+
+    /** A town's orders now: kept until they run out, then new ones from the recipes of its tier. */
+    private List<WorldState.Commission> commissionsIn(WorldState state, RegionCatalog.Region region, int day) {
+        if (shops().inRegion(region.id()).isEmpty()) return List.of();
+        state.commissions.removeIf(c -> c.region.equals(region.id()) && day >= c.until);
+        List<WorldState.Commission> here = new ArrayList<>(state.commissions.stream().filter(c -> c.region.equals(region.id())).toList());
+        String period = "commissions:" + region.id() + ":" + day / COMMISSION_DAYS;
+        if (!here.isEmpty() || Boolean.TRUE.equals(state.flags.get(period))) return here;
+        state.flags.put(period, true);
+        // Deterministic for the town and the period, so looking doesn't change them
+        Rng rng = new Rng(region.id().hashCode() * 31L + day / COMMISSION_DAYS);
+        List<com.cerouno.mythrift.games.xianxia.world.item.Crafting.Recipe> pool = new ArrayList<>(crafting.recipes().stream()
+                .filter(r -> r.tier() <= Math.max(1, region.tier()) && !r.rare()).toList());
+        for (int i = 0; i < COMMISSIONS_PER_TOWN && !pool.isEmpty(); i++) {
+            var r = pool.remove(rng.nextInt(pool.size()));
+            ItemCatalog.ItemDef def = items.catalog().item(r.item());
+            String grade = rng.nextInt(100) < 65 ? "MID" : "HIGH";
+            WorldState.Commission c = new WorldState.Commission();
+            c.id = "c" + state.nextCommission++;
+            c.region = region.id();
+            c.item = def.id() + "@" + grade;
+            c.count = crafting.batch(def);
+            c.stones = Math.max(2, Math.round(items.price(def, ItemCatalog.Grade.valueOf(grade), 1) * c.count * 1.6));
+            c.until = (day / COMMISSION_DAYS + 1) * COMMISSION_DAYS;
+            c.from = PATRONS[rng.nextInt(PATRONS.length)];
+            state.commissions.add(c);
+            here.add(c);
+        }
+        return here;
+    }
+
+    /** How many of an item you carry at a grade or better (a rolled bonus doesn't matter). */
+    private int carriedAtLeast(CharacterSheet sheet, String key) {
+        String id = key.substring(0, key.indexOf('@'));
+        ItemCatalog.Grade want = ItemCatalog.gradeOf(key);
+        int n = 0;
+        for (var e : sheet.items.entrySet()) {
+            if (e.getValue() <= 0 || sheet.bound.contains(e.getKey())) continue;
+            int at = e.getKey().indexOf('@');
+            if (at < 0 || !e.getKey().substring(0, at).equals(id)) continue;
+            if (ItemCatalog.gradeOf(e.getKey()).ordinal() >= want.ordinal()) n += e.getValue();
+        }
+        return n;
+    }
+
+    private List<CommissionView> commissionViews(RegionCatalog.Region region, CharacterSheet sheet) {
+        WorldState state = currentState.get();
+        if (state == null) return List.of();
+        int day = currentDay.get() == null ? 0 : currentDay.get();
+        return commissionsIn(state, region, day).stream().map(c -> new CommissionView(c.id, c.from, c.item, PlainText.itemName(c.item), c.count,
+                c.stones, c.until, carriedAtLeast(sheet, c.item))).toList();
+    }
+
+    /** FULFIL_COMMISSION: hands over the goods (the lowest grades that qualify first) for the stones. */
+    private DtXxScene fulfil(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id) {
+        if (regions().has(sheet.region)) commissionsIn(state, regions().region(sheet.region), day);
+        WorldState.Commission c = state.commissions.stream().filter(x -> x.id.equals(id) && x.region.equals(sheet.region) && day < x.until)
+                .findFirst().orElseThrow(() -> bad("No such order here."));
+        if (carriedAtLeast(sheet, c.item) < c.count) throw bad("The order is for " + c.count + " " + PlainText.itemName(c.item) + " or better.");
+        String itemId = c.item.substring(0, c.item.indexOf('@'));
+        int left = c.count;
+        for (ItemCatalog.Grade g : ItemCatalog.Grade.values()) {
+            if (g.ordinal() < ItemCatalog.gradeOf(c.item).ordinal()) continue;
+            for (String key : List.copyOf(sheet.items.keySet())) {
+                if (left <= 0) break;
+                if (sheet.bound.contains(key) || !key.startsWith(itemId + "@" + g.name())) continue;
+                int take = Math.min(left, sheet.itemCount(key));
+                sheet.addItem(key, -take);
+                left -= take;
+            }
+        }
+        sheet.stones += c.stones;
+        state.commissions.remove(c);
+        return scene(life, day, "ITEM", Map.of("commission", c.id, "stones", c.stones), "You deliver " + c.count + " " + PlainText.itemName(c.item)
+                + " to " + c.from + ", who counts out " + c.stones + " spirit stones without haggling.");
+    }
+
     // ---- Rivals (15-npcs.md, Rivals) ----
 
     static final int RIVAL_COOLDOWN = 90;
@@ -2637,6 +2723,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private WorldState state(DtXxWorld world) {
         WorldState state = json.readValue(world.getStateJson(), WorldState.class);
+        currentDay.set(world.getDay());
         worldRegions.set(baseRegions.with(state.discovered, state.discoveredRoads));
         worldShops.set(baseShops.with(settlementShops(state)));
         worldSects.set(baseSects.with(state.foundSects));

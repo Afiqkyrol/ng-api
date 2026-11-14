@@ -270,6 +270,37 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void aTownsCommissionPaysForTheGoods() throws Exception {
+        long worldId = newWorld("Orders");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Fu\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        sheet.put("region", "riverbend_town");
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+
+        JsonNode orders = world(worldId).get("region").get("commissions");
+        assertEquals(3, orders.size());
+        JsonNode order = orders.get(0);
+        assertEquals(order.get("id").asString(), world(worldId).get("region").get("commissions").get(0).get("id").asString(), "stable between looks");
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"FULFIL_COMMISSION\",\"choice\":\"%s\"}}".formatted(worldId, order.get("id").asString()))
+                .andExpect(status().isBadRequest());
+
+        character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'", String.class, worldId);
+        sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        long before = sheet.get("stones").asLong();
+        String key = order.get("item").asString().replace("@MID", "@HIGH");
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("items")).put(key, order.get("count").asInt());
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+        act(worldId, "\"type\":\"FULFIL_COMMISSION\",\"choice\":\"" + order.get("id").asString() + "\"");
+        JsonNode after = world(worldId);
+        assertEquals(before + order.get("stones").asLong(), after.get("character").get("stones").asLong());
+        assertEquals(2, after.get("region").get("commissions").size());
+    }
+
+    @Test
     void twoRivalsAppearAndStayNearYourLevel() throws Exception {
         long worldId = newWorld("Rivals");
         data(postJson("/xianxia/worlds/startLife",

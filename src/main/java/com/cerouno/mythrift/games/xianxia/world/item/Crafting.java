@@ -95,7 +95,7 @@ public final class Crafting {
     }
 
     /** How many come out of one attempt: pills 3, talismans 5; breakthrough pills, the escape talisman and gear 1. */
-    int batch(ItemDef def) {
+    public int batch(ItemDef def) {
         if (def.kind() == Kind.BREAKTHROUGH || def.id().equals("escape_talisman")) return 1;
         return switch (def.kind()) {
             case CULT_PILL, HEAL_PILL, CLEANSE_PILL -> 3;

@@ -117,7 +117,11 @@ public final class XianxiaDtos {
     /** Where the character is, and the roads out (12-world-map.md). */
     /** @param enemyLevels its enemies' levels, "Qi Condensation 1–5", or null when it sets none */
     public record RegionView(String id, String name, int tier, String controller, String line, List<RoadView> roads,
-                             List<ShopView> shops, String enemyLevels, List<SiteView> sites) {
+                             List<ShopView> shops, String enemyLevels, List<SiteView> sites, List<CommissionView> commissions) {
+    }
+
+    /** A town's order for crafted goods: {@code have} is how many you carry at that grade or better. */
+    public record CommissionView(String id, String from, String item, String name, int count, long stones, int until, int have) {
     }
 
     /** A place found in the region: a ruin, a shrine, a village… ({@code VISIT_SITE} with its id as {@code choice}). */
