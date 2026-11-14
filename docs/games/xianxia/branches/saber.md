@@ -11,7 +11,7 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: heavy blo
 | Lv | Type | Reward |
 |---|---|---|
 | 2 | Skill | **Heavy Chop**: 2 AP, 5% Qi. 130% |
-| 4 | Skill | **Quick Draw**: 1 AP, 3% Qi. 70% |
+| 4 | Skill | **Quick Draw**: 1 AP, 3% Qi. 95% (was 70%; Nov 2026 balance) |
 | 6 | Skill | **Iron Stance**: 2 AP, 5% Qi, CD 3. Damage taken −30% until your next turn; your next saber skill deals +20% |
 | 8 | Skill | **Cleave**: 3 AP, 12% Qi, CD 1. 100% to the target and 60% to every other enemy |
 | **10** | **Stage** | **Saber Cultivator** (title). Perk: saber skills of 2+ AP Armour Break for 2 rounds; Armour-Broken enemies take +10% from your saber skills |
@@ -22,7 +22,7 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: heavy blo
 |---|---|---|
 | 12 | Skill | **Splitting Strike**: 3 AP, 12% Qi, CD 2. 200% |
 | 14 | Upgrade | Heavy Chop: 130% → 150% |
-| 16 | Upgrade | Quick Draw: 70% → 90% |
+| 16 | Upgrade | Quick Draw: 95% → 114% |
 | 18 | Passive | **Unshaken**: Knockdown resistance 30%; +5% block |
 | **20** | **Stage** | **Fork 1** (below) |
 

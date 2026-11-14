@@ -10,7 +10,7 @@ Body side. Attack value: **Impact** (Physique + armour). Role: protector: **bloc
 
 | Lv | Type | Reward |
 |---|---|---|
-| 2 | Skill | **Shield Bash**: 2 AP, 5% Qi. 100%, 20% chance of Knockdown |
+| 2 | Skill | **Shield Bash**: 1 AP, 5% Qi. 100%, 20% chance of Knockdown (was 2 AP; Nov 2026 balance: at 2 AP a basic strike beat it) |
 | 4 | Skill | **Raise Shield**: 1 AP, no cost, CD 1. +30% block until your next turn |
 | 6 | Skill | **Cover**: 1 AP, 5% Qi, CD 2. Until your next turn, single-target attacks on one ally hit you instead |
 | 8 | Skill | **Shield Charge**: 3 AP, 10% Qi, CD 2. 130%, 30% chance to Stun |

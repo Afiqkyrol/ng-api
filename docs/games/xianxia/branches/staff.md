@@ -10,7 +10,7 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: control: 
 
 | Lv | Type | Reward |
 |---|---|---|
-| 2 | Skill | **Staff Strike**: 1 AP, 3% Qi. 70% |
+| 2 | Skill | **Staff Strike**: 1 AP, 3% Qi. 85% (was 70%; Nov 2026 balance) |
 | 4 | Skill | **Sweep**: 2 AP, 6% Qi, CD 1. 70% to all enemies, 25% chance of Knockdown each |
 | 6 | Skill | **Riposte Stance**: 2 AP, 5% Qi, CD 3. The next 2 hits on you deal −30%, and you counter each for 50% |
 | 8 | Skill | **Spinning Staff**: 3 AP, 10% Qi, CD 2. 4 hits of 40%; the last has a 30% chance of Knockdown |
@@ -21,7 +21,7 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: control: 
 | Lv | Type | Reward |
 |---|---|---|
 | 12 | Skill | **Pole Vault**: 1 AP, 5% Qi, CD 2. +30% dodge until your next turn; you act first next round |
-| 14 | Upgrade | Staff Strike: 70% → 90% |
+| 14 | Upgrade | Staff Strike: 85% → 102% |
 | 16 | Upgrade | Sweep: Knockdown chance 25% → 35% |
 | 18 | Passive | **Balance**: Knockdown resistance 30%; +5% dodge |
 | **20** | **Stage** | **Fork 1** (below) |

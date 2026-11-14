@@ -10,7 +10,7 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: **piercin
 
 | Lv | Type | Reward |
 |---|---|---|
-| 2 | Skill | **Thrust**: 1 AP, 3% Qi. 70%, ignores 15% defense |
+| 2 | Skill | **Thrust**: 1 AP, 3% Qi. 85%, ignores 15% defense (was 70%; Nov 2026 balance) |
 | 4 | Skill | **Piercing Thrust**: 2 AP, 8% Qi. 120%, ignores 30% defense |
 | 6 | Skill | **Spear Wall**: 2 AP, 8% Qi, CD 3. Until your next turn, melee attackers take 50% |
 | 8 | Skill | **Sweeping Spear**: 3 AP, 12% Qi, CD 1. 80% to all enemies, 20% chance of Knockdown each |
@@ -21,7 +21,7 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: **piercin
 | Lv | Type | Reward |
 |---|---|---|
 | 12 | Skill | **Lunge**: 2 AP, 10% Qi, CD 2. 140%; you act first next round |
-| 14 | Upgrade | Thrust: 70% → 90% |
+| 14 | Upgrade | Thrust: 85% → 102% |
 | 16 | Upgrade | Piercing Thrust: ignores 30% → 40% defense |
 | 18 | Passive | **Long Reach**: your first attack in each fight deals +30% |
 | **20** | **Stage** | **Fork 1** (below) |
