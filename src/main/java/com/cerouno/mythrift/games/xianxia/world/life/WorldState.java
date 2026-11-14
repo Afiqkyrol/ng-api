@@ -21,6 +21,8 @@ public class WorldState {
     public com.cerouno.mythrift.games.xianxia.world.explore.OpenFight fight;
     /** The event waiting for a choice, or null. */
     public com.cerouno.mythrift.games.xianxia.world.event.OpenEvent event;
+    /** A secret realm run in progress (14-secret-realms.md), or null. */
+    public com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms.Run realm;
     /** Named NPCs (15-npcs.md). */
     public List<com.cerouno.mythrift.games.xianxia.world.event.Npc> npcs = new ArrayList<>();
     public int nextNpcId = 1;

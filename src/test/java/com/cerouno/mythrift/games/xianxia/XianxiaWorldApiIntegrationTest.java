@@ -191,6 +191,65 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void theSunkenPalaceCanBeRunToTheEnd() throws Exception {
+        long worldId = newWorld("Palace");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Wen\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        // Set the scene: the palace is open, and a Core Formation cultivator with a token stands at the lake.
+        int openDay = 21 * 360 + 1;
+        jdbc.update("UPDATE dt_xx_world SET day = ? WHERE id = ?", openDay, worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        sheet.put("region", "sunken_palace_lake");
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 25);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("items")).put("palace_token", 1);
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+
+        JsonNode before = world(worldId).get("secretRealm");
+        assertEquals("sunken_palace", before.get("id").asString());
+        assertTrue(before.get("open").asBoolean());
+        assertTrue(before.get("enterBlocked").isNull(), "the gate lets them in: " + before.get("enterBlocked"));
+
+        act(worldId, "\"type\":\"ENTER_REALM\"");
+        JsonNode inside = world(worldId).get("secretRealm");
+        assertTrue(inside.get("inside").asBoolean());
+        assertTrue(inside.get("rivals").size() >= 3);
+        // Nothing but the realm while inside
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"LAYER\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+
+        int nodes = 0;
+        for (int i = 0; i < 40; i++) {
+            JsonNode now = world(worldId);
+            if (!"ALIVE".equals(now.get("status").asString())) break;
+            JsonNode realm = now.get("secretRealm");
+            if (realm == null || realm.isNull() || !realm.get("inside").asBoolean()) break;
+            int pick = 0;
+            for (JsonNode n : realm.get("nodes")) {
+                if (!n.get("type").asString().equals("EXIT")) {
+                    pick = n.get("index").asInt();
+                    break;
+                }
+            }
+            act(worldId, "\"type\":\"REALM_NODE\",\"choice\":\"" + pick + "\"");
+            nodes++;
+            settle(worldId);
+        }
+        assertTrue(nodes >= 1);
+        JsonNode after = world(worldId);
+        if ("ALIVE".equals(after.get("status").asString())) {
+            assertFalse(after.get("secretRealm").get("inside").asBoolean(), "the run ended within 40 nodes");
+            assertNotNull(after.get("secretRealm").get("enterBlocked").asString(), "once per opening");
+        }
+        boolean realmScene = false;
+        JsonNode scenes = data(mvc.perform(get("/xianxia/worlds/scenes").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        for (JsonNode s : scenes) realmScene |= s.get("kind").asString().equals("REALM");
+        assertTrue(realmScene);
+    }
+
+    @Test
     void exploringOpensEventsWhoseChoicesAndNpcsCarryThrough() throws Exception {
         long worldId = newWorld("Events");
         data(postJson("/xianxia/worlds/startLife",

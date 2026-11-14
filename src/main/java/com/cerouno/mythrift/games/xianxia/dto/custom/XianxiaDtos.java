@@ -51,7 +51,26 @@ public final class XianxiaDtos {
      */
     public record WorldView(Long id, String name, int day, String date, String status, int lifeNumber,
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
-                            RegionView region, FightView fight, EventView event, PastLifeView pastLife) {
+                            RegionView region, FightView fight, EventView event, PastLifeView pastLife,
+                            SecretRealmView secretRealm) {
+    }
+
+    /**
+     * The secret realm at your region, or the one you're inside (14-secret-realms.md). Outside: when it opens and why
+     * you can't enter ({@code enterBlocked}). Inside: the zone, the nodes on offer, what you found and the rival parties.
+     */
+    public record SecretRealmView(String id, String name, boolean open, int opensDay, String opensDate, int closesDay,
+                                  int daysLeft, int realmCap, String token, boolean inside, String enterBlocked,
+                                  String zoneName, int zone, int zones, int step, int steps, int hurt,
+                                  List<RealmNodeView> nodes, List<ItemView> found, List<RivalView> rivals, String takenBy) {
+    }
+
+    public record RealmNodeView(int index, String type, String label, String about) {
+    }
+
+    /** @param progress how far through the realm the party is, in percent */
+    public record RivalView(String name, String sect, int size, String attitude, int progress, boolean beaten,
+                            boolean holdsInheritance) {
     }
 
     /**

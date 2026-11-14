@@ -49,8 +49,10 @@ import org.slf4j.LoggerFactory;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
+import com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
+import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 import com.cerouno.mythrift.games.xianxia.world.life.OriginCatalog;
 import com.cerouno.mythrift.games.xianxia.world.life.StartingOption;
 import com.cerouno.mythrift.games.xianxia.world.life.StartingOptions;
@@ -99,6 +101,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final Items items = new Items(ItemCatalog.load(), content);
     private final ShopCatalog shops = ShopCatalog.load(items.catalog());
     private final Sects sects = Sects.load(items);
+    private final SecretRealms secretRealms = SecretRealms.load(items.catalog(), bestiary);
     private final com.cerouno.mythrift.games.xianxia.world.item.Crafting crafting =
             com.cerouno.mythrift.games.xianxia.world.item.Crafting.load(items);
     /** Saved JSON may come from an older version, so unknown fields are ignored here. */
@@ -245,6 +248,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         boolean chooseAction = "CHOOSE".equals(request.type());
         if (state.event != null && !chooseAction) throw bad("Something is waiting for your choice.");
         if (state.event == null && chooseAction) throw bad("There's nothing to choose.");
+        if (state.realm != null && !REALM_ACTIONS.contains(request.type())) {
+            throw bad("You're inside " + secretRealms.realm(state.realm.id).name() + ". Pick the way on, or leave by an exit.");
+        }
+        if (state.realm == null && "REALM_NODE".equals(request.type())) throw bad("You're not inside a secret realm.");
 
         for (String line : sects.expire(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("expired", true), line));
 
@@ -330,6 +337,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         day = startFight(world, life, state, sheet, day, fight, scenes);
                     }
                 }
+                case "ENTER_REALM" -> day = enterRealm(world, life, state, sheet, day, scenes);
+                case "REALM_NODE" -> day = realmNode(world, life, state, sheet, day, request.choice(), scenes);
                 case "ASCEND" -> {
                     String why = Cultivation.whyNotAscend(sheet, day);
                     if (why != null) throw bad("Not yet: " + why + ".");
@@ -612,12 +621,24 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         "You go down, and this time you don't get up. " + fight.label + " made sure of it. The Wheel turns."));
                 return day;
             }
+            state.realm = null;
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "escape", escape.name(),
                     "log", progress.result().log()), escape.text() + " A Crippling injury, and your progress on this layer is gone."));
             if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
             return day;
         }
         boolean won = outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED;
+        if (fight.inRealm && state.realm != null && outcome == Battle.Outcome.ENEMY_WIN) {
+            state.fight = null;
+            SecretRealms.Run run = state.realm;
+            state.realm = null;
+            Cultivation.injure(sheet, Injury.HEAVY, day);
+            Map<String, Integer> lost = SecretRealms.loseHalf(run, sheet, rng(world, state));
+            scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "rounds", rounds,
+                    "log", progress.result().log(), "lost", lost), "You go down, and the realm spits you out onto the lake shore. "
+                    + "A Heavy injury." + (lost.isEmpty() ? "" : " Half of what you found is gone: " + itemList(lost) + ".")));
+            return day;
+        }
         if (fight.ascension && won) {
             state.fight = null;
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "rounds", rounds,
@@ -645,6 +666,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (String line : sects.onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
+        if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
         if (fight.travelTo != null && state.fight == null) {
             day += fight.travelDaysLeft;
             sheet.region = fight.travelTo;
@@ -776,6 +798,289 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level)));
         }
         return out;
+    }
+
+    // ---- Secret realms (14-secret-realms.md) ----
+
+    /** What can be done inside a secret realm: its nodes, fights and the pack; not travel, meditation or trade. */
+    private static final java.util.Set<String> REALM_ACTIONS = java.util.Set.of("REALM_NODE", "FIGHT", "AUTO_FIGHT", "CHOOSE",
+            "USE", "EQUIP", "UNEQUIP", "SET_FOCUS", "STAT_MODE_MANUAL", "STAT_MODE_FOCUS", "PLACE_STATS", "SPEND_BRANCH_POINTS");
+
+    private int enterRealm(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        SecretRealms.Realm realm = secretRealms.inRegion(sheet.region);
+        if (realm == null) throw bad("There's no secret realm here.");
+        String why = SecretRealms.whyNotEnter(realm, sheet, state.flags, day);
+        if (why != null) throw bad("You can't enter: " + why + ".");
+        state.realm = SecretRealms.enter(realm, sheet, state.flags, day, rng(world, state), sects, names);
+        SecretRealms.Run run = state.realm;
+        scenes.add(scene(life, day, "REALM", Map.of("realm", realm.id(), "entered", true, "rivals", run.rivals.size()),
+                "The lake has drawn back from the palace steps. You hand your token to the gate, and it lets you through. "
+                        + run.rivals.size() + " other parties are inside already. " + realm.zones().getFirst().name() + "."));
+        return day;
+    }
+
+    private int realmNode(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String choice,
+                          List<DtXxScene> scenes) {
+        SecretRealms.Run run = state.realm;
+        SecretRealms.Realm realm = secretRealms.realm(run.id);
+        int index;
+        try {
+            index = Integer.parseInt(String.valueOf(choice));
+        } catch (NumberFormatException e) {
+            throw bad("Which way?");
+        }
+        if (index < 0 || index >= run.offered.size()) throw bad("That way isn't open.");
+        SecretRealms.Node node = run.offered.get(index);
+        SecretRealms.Zone zone = realm.zones().get(run.zone);
+        Rng rng = rng(world, state);
+        switch (node.type) {
+            case EXIT -> {
+                state.realm = null;
+                scenes.add(scene(life, day, "REALM", Map.of("left", true, "found", run.found),
+                        "You climb out by the " + zone.name() + "'s exit, onto the wet stones of the lake shore. "
+                                + (run.found.isEmpty() ? "Empty-handed, but alive." : "You carry out " + itemList(run.found) + ".")));
+                return day;
+            }
+            case REST -> {
+                run.hurt = 0;
+                return realmMoveOn(world, life, state, sheet, day, 2, 2,
+                        "You rest two days in a dry chamber, listening to the water. Your strength comes back.", scenes);
+            }
+            case TREASURE -> {
+                if (node.guarded) return realmFight(world, life, state, sheet, day, node, rng.pick(zone.fights()), 1, false, false, null, scenes);
+                int ahead = SecretRealms.rivalsAhead(run);
+                String text;
+                if (rng.nextInt(100) < Math.min(50, 12 * ahead)) {
+                    text = "Footprints, an open chest, nothing inside. Someone got here first.";
+                } else {
+                    SecretRealms.find(run, sheet, node.detail, 1);
+                    text = "In a side chamber, untouched: " + itemName(node.detail) + ".";
+                }
+                return realmMoveOn(world, life, state, sheet, day, 1, 1, text, scenes);
+            }
+            case TRIAL -> {
+                if ("SWORD".equals(node.detail)) {
+                    return realmFight(world, life, state, sheet, day, node, "sword_spirit", 1, true, false,
+                            "Projection of an Old Master", scenes);
+                }
+                return realmMoveOn(world, life, state, sheet, day, 2, 2, trial(world, state, sheet, day, node.detail), scenes);
+            }
+            case RIVAL -> {
+                SecretRealms.Rival rival = run.rivals.get(Integer.parseInt(node.detail));
+                if (rival.attitude == SecretRealms.Attitude.FRIENDLY && !rival.holdsInheritance) {
+                    rival.met = true;
+                    sheet.standing.merge(rival.sect, 2, Integer::sum);
+                    String key = rng.pick(zone.treasure());
+                    SecretRealms.find(run, sheet, key, 1);
+                    return realmMoveOn(world, life, state, sheet, day, 1, 1, rival.name + " of the " + rival.sectName
+                            + " trades what they've seen for what you have, and presses " + itemName(key) + " on you.", scenes);
+                }
+                boolean death = rival.attitude == SecretRealms.Attitude.HOSTILE;
+                int count = death || rival.holdsInheritance ? rival.size : 1;
+                return realmFight(world, life, state, sheet, day, node, "sect_elite", count, false, death,
+                        rival.name + "'s party", scenes);
+            }
+            case FIGHT -> {
+                return realmFight(world, life, state, sheet, day, node, node.detail, node.count, false, false, null, scenes);
+            }
+            case BOSS -> {
+                return realmFight(world, life, state, sheet, day, node, node.detail, 1, true, false, realm.boss().name(), scenes);
+            }
+        }
+        return day;
+    }
+
+    /** A trial taken at once: a check of a stat share, and what it gives (14-secret-realms.md, Trials). */
+    private String trial(DtXxWorld world, WorldState state, CharacterSheet sheet, int day, String kind) {
+        Stats stats = Cultivation.stats(sheet, content, day);
+        Stat stat = switch (kind) {
+            case "HEART" -> Stat.DAO_HEART;
+            case "INSIGHT" -> Stat.COMPREHENSION;
+            default -> Stat.PHYSIQUE;
+        };
+        int chance = Events.chance(stats, new EventDef.Check(stat, 0.24));
+        boolean passed = rng(world, state).nextInt(100) < chance;
+        String check = " (" + PlainText.label(stat.name()) + " check, " + chance + "%: " + (passed ? "success" : "failure") + ")";
+        return switch (kind) {
+            case "HEART" -> {
+                if (passed) {
+                    sheet.bonusStats.merge(Stat.DAO_HEART, 3, Integer::sum);
+                    sheet.impurities = Math.max(0, sheet.impurities - 5);
+                    yield "Your past walks out of the water to meet you, and you don't look away" + check + ". Dao Heart +3.";
+                }
+                sheet.impurities += 5;
+                yield "Your past walks out of the water, and you flinch" + check + ". A heart demon: -5% on your next breakthrough.";
+            }
+            case "INSIGHT" -> {
+                if (!passed) yield "The carving stays a carving" + check + ".";
+                int water = sheet.manuals.getOrDefault("water", 0);
+                if (water < 3) {
+                    sheet.manuals.put("water", water + 1);
+                    yield "The tide-script unfolds in your head" + check + ". You have the Water manual, volume " + (water + 1) + ".";
+                }
+                Cultivation.Gain g = Cultivation.gain(sheet, Realms.QI, 40);
+                yield "The stele's insight runs through your meridians" + check + ". Qi Refining Lv " + g.toLevel() + ".";
+            }
+            default -> {
+                if (!passed) {
+                    Cultivation.injure(sheet, Injury.LIGHT, day);
+                    yield "The current throws you against the wall" + check + ". A Light injury.";
+                }
+                Cultivation.Gain g = Cultivation.gain(sheet, Realms.BODY, 40);
+                yield "You stand in the crushing current until it can't move you" + check + ". Body Refining Lv " + g.toLevel() + ".";
+            }
+        };
+    }
+
+    private int realmFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, SecretRealms.Node node,
+                           String template, int count, boolean elite, boolean death, String label, List<DtXxScene> scenes) {
+        SecretRealms.Run run = state.realm;
+        SecretRealms.Realm realm = secretRealms.realm(run.id);
+        SecretRealms.Zone zone = realm.zones().get(run.zone);
+        day += 1;
+        Bestiary.Template t = bestiary.template(template);
+        OpenFight fight = Encounters.openGroup(sheet, realm.region(), t, count, null, elite,
+                new RegionCatalog.LevelRange(zone.lo(), zone.hi()), content, rng(world, state), fightSeed(world, state), day);
+        if (label != null) fight.label = label;
+        fight.hurt = run.hurt;
+        fight.deathFight = death;
+        fight.inRealm = true;
+        run.pending = node;
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    /** After a fight inside: what the node gives for a win, then the way on. */
+    private int afterRealmFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, boolean won,
+                                double hpShare, Encounters.Aftermath aftermath, List<DtXxScene> scenes) {
+        SecretRealms.Run run = state.realm;
+        SecretRealms.Realm realm = secretRealms.realm(run.id);
+        SecretRealms.Zone zone = realm.zones().get(run.zone);
+        SecretRealms.Node node = run.pending;
+        run.pending = null;
+        if (aftermath.items() != null) aftermath.items().forEach((k, n) -> run.found.merge(k, n, Integer::sum));
+        run.hurt = Math.min(0.5, Math.max(0, 1 - hpShare));
+        if (node == null) return realmMoveOn(world, life, state, sheet, day, 0, 1, "You go on.", scenes);
+        if (!won) return realmMoveOn(world, life, state, sheet, day, 0, 1, "You break off and slip past into the next hall.", scenes);
+        String text;
+        boolean heart = false;
+        switch (node.type) {
+            case TREASURE -> {
+                SecretRealms.find(run, sheet, node.detail, 1);
+                text = "Behind it: " + itemName(node.detail) + ".";
+            }
+            case TRIAL -> {
+                int sword = sheet.manuals.getOrDefault("sword", 0);
+                if (sword < 3) {
+                    sheet.manuals.put("sword", sword + 1);
+                    text = "The projection lowers its blade and leaves its technique in your hands. You have the Sword manual, volume " + (sword + 1) + ".";
+                } else {
+                    Cultivation.Gain g = Cultivation.gain(sheet, Realms.QI, 40);
+                    text = "The projection bows and fades. What it knew settles into you: Qi Refining Lv " + g.toLevel() + ".";
+                }
+            }
+            case RIVAL -> {
+                SecretRealms.Rival rival = run.rivals.get(Integer.parseInt(node.detail));
+                rival.beaten = true;
+                boolean killed = rival.attitude == SecretRealms.Attitude.HOSTILE;
+                sheet.standing.merge(rival.sect, killed ? -10 : -2, Integer::sum);
+                if (rival.holdsInheritance) {
+                    rival.holdsInheritance = false;
+                    text = "The inheritance changes hands. " + inherit(run, sheet, realm);
+                    heart = true;
+                } else {
+                    String key = rng(world, state).pick(zone.treasure());
+                    SecretRealms.find(run, sheet, key, rival.size);
+                    text = (killed ? rival.name + "'s party won't leave the palace. The " + rival.sectName + " will hear of it. "
+                            : rival.name + " yields and pays the wager. ") + "You take " + itemName(key)
+                            + (rival.size > 1 ? " x" + rival.size : "") + ".";
+                }
+            }
+            case BOSS -> {
+                run.bossBeaten = true;
+                text = realm.boss().name() + " sinks back into the throne, still at last. " + inherit(run, sheet, realm);
+                heart = true;
+            }
+            default -> text = "The way on is clear.";
+        }
+        if (heart) {
+            state.realm = null;
+            scenes.add(scene(life, day, "REALM", Map.of("heart", true, "found", run.found), text
+                    + " The palace shudders as the water comes back, and carries you out to the shore with everything you found: "
+                    + itemList(run.found) + "."));
+            return day;
+        }
+        return realmMoveOn(world, life, state, sheet, day, 0, 1, text, scenes);
+    }
+
+    /** The inheritance: its manuals and its treasures. */
+    private String inherit(SecretRealms.Run run, CharacterSheet sheet, SecretRealms.Realm realm) {
+        SecretRealms.Inheritance inh = realm.inheritance();
+        List<String> manuals = new ArrayList<>();
+        inh.manuals().forEach((branch, volume) -> {
+            sheet.manuals.merge(branch, volume, Math::max);
+            manuals.add(PlainText.label(branch) + " to volume " + sheet.manuals.get(branch));
+        });
+        inh.items().forEach((key, n) -> SecretRealms.find(run, sheet, key, n));
+        return inh.text() + " Manuals: " + String.join(", ", manuals) + ".";
+    }
+
+    /** A node is done: days pass, the rivals move, and the next step's nodes are rolled, unless time is up. */
+    private int realmMoveOn(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, int days, int rivalDays,
+                            String text, List<DtXxScene> scenes) {
+        day += days;
+        SecretRealms.Run run = state.realm;
+        SecretRealms.Realm realm = secretRealms.realm(run.id);
+        String took = SecretRealms.advanceRivals(run, realm, rivalDays);
+        scenes.add(scene(life, day, "REALM", Map.of("zone", run.zone, "step", run.step), text + (took == null ? "" : " " + took)));
+        if (day >= run.closesDay) {
+            state.realm = null;
+            scenes.add(scene(life, day, "REALM", Map.of("closed", true, "found", run.found),
+                    "The water comes back all at once. The palace sinks, and throws you out onto the shore with what you hold."));
+            return day;
+        }
+        if (!SecretRealms.step(run, realm)) {
+            state.realm = null;
+            scenes.add(scene(life, day, "REALM", Map.of("left", true, "found", run.found), "The way out opens behind the throne."));
+            return day;
+        }
+        SecretRealms.offer(run, realm, sheet, rng(world, state));
+        return day;
+    }
+
+    private String itemName(String key) {
+        return itemView(key, 1).name();
+    }
+
+    private String itemList(Map<String, Integer> keys) {
+        List<String> parts = new ArrayList<>();
+        keys.forEach((k, n) -> parts.add(itemName(k) + (n > 1 ? " x" + n : "")));
+        return parts.isEmpty() ? "nothing" : String.join(", ", parts);
+    }
+
+    private SecretRealmView secretRealmView(WorldState state, CharacterSheet sheet, int day) {
+        SecretRealms.Realm realm = state.realm != null ? secretRealms.realm(state.realm.id) : secretRealms.inRegion(sheet.region);
+        if (realm == null) return null;
+        SecretRealms.Opening next = SecretRealms.next(realm, day);
+        boolean open = SecretRealms.current(realm, day) != null;
+        SecretRealms.Run run = state.realm;
+        if (run == null) {
+            return new SecretRealmView(realm.id(), realm.name(), open, next.startDay(), PlainText.date(next.startDay()), next.endDay(),
+                    open ? next.endDay() - day : 0, realm.realmCap(), itemName(realm.token()), false,
+                    SecretRealms.whyNotEnter(realm, sheet, state.flags, day), null, 0, realm.zones().size(), 0, SecretRealms.STEPS,
+                    0, List.of(), List.of(), List.of(), null);
+        }
+        List<RealmNodeView> nodes = new ArrayList<>();
+        for (int i = 0; i < run.offered.size(); i++) {
+            SecretRealms.Node n = run.offered.get(i);
+            nodes.add(new RealmNodeView(i, n.type.name(), n.label, n.about));
+        }
+        List<RivalView> rivals = run.rivals.stream().map(r -> new RivalView(r.name, r.sectName, r.size, r.attitude.name(),
+                (int) Math.round(100 * r.progress / realm.length()), r.beaten, r.holdsInheritance)).toList();
+        return new SecretRealmView(realm.id(), realm.name(), true, next.startDay(), PlainText.date(next.startDay()), run.closesDay,
+                Math.max(0, run.closesDay - day), realm.realmCap(), itemName(realm.token()), true, null,
+                realm.zones().get(run.zone).name(), run.zone + 1, realm.zones().size(), run.step + 1, SecretRealms.STEPS,
+                (int) Math.round(run.hurt * 100), nodes,
+                run.found.entrySet().stream().map(e -> itemView(e.getKey(), e.getValue())).toList(), rivals, run.takenBy);
     }
 
     /** A tribulation's lightning: a death fight against bolts at a fixed level, which can't be fled or automated. */
@@ -997,6 +1302,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         life.setMerit(merit);
         state.fight = null;
         state.event = null;
+        state.realm = null;
         Reincarnation.onDeath(sheet, state, life.getNumber(), Cultivation.stats(sheet, content, day).daoHeart(), content);
         state.pendingOptions = Reincarnation.options(origins, rng(world, state), merit);
         return scene(life, day, "DEATH", Map.of("cause", cause, "merit", merit), text);
@@ -1176,7 +1482,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 life == null ? 0 : life.getNumber(), alive ? List.of() : state.pendingOptions, character, recent,
                 alive ? regionView(sheet.region, sheet) : null, alive && state.fight != null ? fightView(state.fight) : null,
                 alive && state.event != null ? eventView(state.event, sheet, state, world.getDay()) : null,
-                !alive && life != null ? pastLifeView(life, state) : null);
+                !alive && life != null ? pastLifeView(life, state) : null,
+                alive ? secretRealmView(state, sheet, world.getDay()) : null);
     }
 
     private PastLifeView pastLifeView(DtXxLife life, WorldState state) {

@@ -84,6 +84,16 @@ A failed trial gives nothing and sometimes a Light injury; a failed heart trial 
 | Generals' Tombs | Ancient Battlefield | Realm 5 | Ghost armies, old war treasures |
 | Rift Fragments | Heaven's Rift | None | Heavenly materials; tier 6 |
 
+## Decided (2026-11-14, built)
+
+- **Node maps** are generated: each zone is 3 steps, and each step offers 2–3 nodes rolled from the zone's pool (fight 32%, treasure 28%, a trial 16% when the zone has one, a rival 14% when a party is within 2 nodes, rest 10%). The last step of each zone also offers its exit. The last step of the realm is the boss, or the rival who got there first.
+- **Rivals** don't pick paths: each party moves on by its speed (0.55–0.94 of a node a day) from the day the realm opened, so a late entrant starts behind. Each party ahead of you makes an unguarded treasure 12% likelier to be empty (at most 50%). A party that reaches the heart takes the inheritance and waits at the throne; beat it there to take it back.
+- **Entry:** once per opening for the world; the token is used up. Each opening is a new chance while both roots are under the seal.
+- **HP inside** carries over: a fight leaves you with up to 50% of your HP lost for the next one, until a rest node.
+- **Meeting a rival:** friendly parties trade information and share one find (+2 standing); neutral ones duel one-on-one for a treasure (−2 standing); hostile ones ambush in a death fight with the whole party (−10 standing with their sect if you win).
+- **Trials** check a stat share against 24%: Heart (Dao Heart +3 and 5 impurities cleared, or a heart demon of +5 impurities), Insight (the next Water volume up to 3, or 40 cycles of Qi), Body (40 cycles of Body, or a Light injury), Sword (a duel with a projection, for the next Sword volume up to 3).
+- **The Sunken Palace** opens first in year 21 (5 years into a first life), then every 7 years. Its zone levels are 14–20, 16–22, 22–28, 24–30 and 26–30; the Drowned King is a Water boss. The inheritance: Water and Sword to volume 3, a High Soul Infant Fruit and Dharma Body Essence (the realm 3→4 breakthrough items), and 2 Peak lake pearls.
+
 ## Open questions
 
 - The node maps of each zone (handmade or generated from a node pool).
