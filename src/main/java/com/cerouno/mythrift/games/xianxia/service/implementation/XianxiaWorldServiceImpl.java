@@ -2181,7 +2181,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             c.region = region.id();
             c.item = def.id() + "@" + grade;
             c.count = crafting.batch(def);
-            c.stones = Math.max(2, Math.round(items.price(def, ItemCatalog.Grade.valueOf(grade), 1) * c.count * 1.6));
+            c.stones = Math.max(2, Math.round(items.price(def, ItemCatalog.Grade.valueOf(grade), 1) * c.count * 1.3));
             c.until = (day / COMMISSION_DAYS + 1) * COMMISSION_DAYS;
             c.from = PATRONS[rng.nextInt(PATRONS.length)];
             state.commissions.add(c);

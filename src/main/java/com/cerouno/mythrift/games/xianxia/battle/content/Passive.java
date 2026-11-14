@@ -40,6 +40,8 @@ public record Passive(Kind kind, double value, String branch, StatusType status,
         /** Each Combo gives {@code value} damage instead of 10%. */
         COMBO_BONUS,
         DODGE, BLOCK,
+        /** Physical attack + value × Agility (the precision arts: Archery, Shadow, Hidden Weapons). */
+        AGILE_ATTACK,
         /** Initiative + value × Agility. */
         INITIATIVE,
         PHYS_DEF_PCT,

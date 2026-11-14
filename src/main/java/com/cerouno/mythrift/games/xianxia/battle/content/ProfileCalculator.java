@@ -171,7 +171,7 @@ public final class ProfileCalculator {
         int ess = s.essence();
         int ds = s.divineSense();
         Map<AttackType, Integer> attack = new EnumMap<>(AttackType.class);
-        attack.put(AttackType.PHYSICAL, (int) Math.round(phys * 2.5));
+        attack.put(AttackType.PHYSICAL, (int) Math.round(phys * 2.5 + s.agility() * sum(passives, Passive.Kind.AGILE_ATTACK)));
         attack.put(AttackType.SWORD_QI, (int) Math.round((phys + ess) * 1.5));
         attack.put(AttackType.SPELL, ess * 3);
         attack.put(AttackType.SOUL, ds * 3);

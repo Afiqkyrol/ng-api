@@ -82,6 +82,8 @@ Spell def       = Divine Sense × 1.5 + Essence × 0.5 + Physique × 0.5 + robe
 Soul def        = Divine Sense × 2 + Dao Heart × 1 + robe          (against Soul attacks)
 
 Physical atk    = Physique × 2.5 + weapon          (Saber, Fist, Spear, Staff, Archery, ...)
+                  + Agility × 1.5 for the precision arts (Archery, Shadow, Hidden Weapons: a Lv 1 passive). Without it
+                  they put points in Agility that their hits never saw, and sat at half the power of other builds
 Sword Qi atk    = (Physique + Essence) × 1.5 + weapon   (Sword skills; against physical def)
 Impact atk      = Physique × 2.5 + armour          (Iron Body, Shield, Bloodline)
 Spell atk       = Essence × 3 + focus

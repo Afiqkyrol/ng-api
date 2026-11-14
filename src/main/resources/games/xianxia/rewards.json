@@ -609,6 +609,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "INITIATIVE", "value": 0.5 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "archery": [
+    { "level": 1, "name": "Steady Draw: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
     { "level": 10, "name": "Archer", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "archery" }] },
     { "level": 14, "name": "Quick Shot 105% → 126%", "upgrades": [{ "skill": "quick_shot", "set": { "effects[0].power": 1.26 } }] },
     { "level": 16, "name": "Aimed Shot 285% → 342%", "upgrades": [{ "skill": "aimed_shot", "set": { "effects[0].power": 3.42 } }] },
@@ -632,6 +633,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DODGE", "value": 0.05 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "shadow": [
+    { "level": 1, "name": "Quick Hands: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
     { "level": 10, "name": "Shadow", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow" }] },
     { "level": 14, "name": "Shadow Stab 104% → 125%", "upgrades": [{ "skill": "shadow_stab", "set": { "effects[0].power": 1.25 } }] },
     { "level": 16, "name": "Vanish cooldown 3 → 2", "upgrades": [{ "skill": "vanish", "set": { "cd": 2 } }] },
@@ -655,6 +657,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CRIT", "value": 0.08 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "hidden_weapons": [
+    { "level": 1, "name": "Light Fingers: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
     { "level": 10, "name": "Needle Thrower", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "hidden_weapons" }] },
     { "level": 14, "name": "Flying Needle 65% → 78%", "upgrades": [{ "skill": "flying_needle", "set": { "effects[0].power": 0.78 } }] },
     { "level": 16, "name": "Iron Dart 91% → 109%", "upgrades": [{ "skill": "iron_dart", "set": { "effects[0].power": 1.09 } }] },
