@@ -60,30 +60,91 @@ Reactions (Block 1 AP, Dodge 1 AP, Counter 2 AP, Interrupt 2 AP) and the end-of-
 
 ## Status effects used here
 
+What the game does now (Nov 2026): engine statuses are in `StatusType`, data statuses in `statuses.json` (a new one is a line of data), reactions in `reactions.json` (Shock and Wildfire are in the engine). "Data" marks a data status.
+
+**Damage over time**
+
 | Status | Effect |
 |---|---|
-| Burn | Per stack: 10% of the caster's Spell value at the start of each round. Max 5 stacks; loses 1 stack per round |
-| Bleed | Per stack: 5% of the attacker's Physical value per round, doubled on any round the target spends 3+ AP. Max 5; loses 1 per round |
-| Paralyze | −2 AP next round |
-| Stun | No AP next round. Afterwards immune to Stun for 2 rounds. Bosses lose 3 AP instead |
-| Knockdown | −1 AP next round |
-| Slow (Water) | −1 AP next round |
-| Wet (Water) | 2 rounds: −20% control resistance; sets up Shock |
-| Entangled (Wood) | 2 rounds: can't dodge or flee; sets up Wildfire |
-| Chill (Ice) | Max 3, loses 1 per round: −5% dodge per stack; at 3 the target becomes Frozen |
-| Frozen (Ice) | Control: −2 AP next round and no reactions until that turn ends; sets up Shatter |
-| Blind (Light) | 2 rounds: the target's attacks have a 25% chance to miss, on top of dodge |
-| Poison (Hidden Weapons, Alchemy) | Max 5: 6% of the applier's attack value per stack at the start of the target's turns; loses 1 stack every 2 rounds |
-| Fear, Charm, Confusion, Sleep (Illusion) | Mind control, resisted with Dao Heart (`branches/illusion.md`) |
-| Corrosion (Dark) | Max 6, loses 1 per round: −5% physical and spell defense per stack |
-| Sealed meridians | Can't use skills that cost Qi (basic actions and HP-cost skills still work) |
-| Taunt | Single-target enemy attacks must target the taunter |
+| Burn | At the start of the carrier's turn: 10% of the caster's spell attack per stack. Max 5 stacks |
+| Bleed | At the start of the carrier's turn: 5% of the attacker's physical attack per stack, doubled if the carrier spent 3+ AP last turn. Max 5 |
+| Poison (data) | 3% of max HP per stack each turn, through any armour. Max 8, 3 rounds |
+
+**Control**: resisted with control resistance (Divine Sense); each is weaker every time it's reapplied in a fight.
+
+| Status | Effect |
+|---|---|
+| Paralyze | −2 AP next turn |
+| Stun | No AP next turn (bosses lose 3 instead), then immune to Stun for 2 rounds |
+| Knockdown | −1 AP next turn |
+| Slow (Water) | −1 AP next turn (−2 with Riptide) |
+| Sealed meridians | Can't use skills that cost Qi |
+| Frozen (data) | −3 AP next turn, +20% physical damage taken. 1 round |
+| Fear (data) | −1 AP next turn, −15% damage dealt. 2 rounds |
+| Charm (data) | −2 AP next turn, can't attack. 1 round |
+| Sleep (data) | Loses its turns for 2 rounds; any damage wakes it |
+
+**Debuffs**
+
+| Status | Effect |
+|---|---|
 | Weaken | −25% damage dealt |
 | Armour break | −30% physical defense |
-| Shield | Absorbs damage up to its value before HP is lost; disappears when used up or when it expires |
-| Untargetable | Can't be chosen as a target (area attacks still hit unless the skill says otherwise) |
+| Mark | Lightning hits on it jump to a second enemy at 50% |
+| Static | The carrier's reactions and interrupts cost +1 AP |
+| Wet (Water) | −20% control resistance, 2 rounds. Lightning on it: **Shock** (Paralyze, Wet removed); Fire dries it |
+| Entangled (Wood) | Can't dodge or flee, 2 rounds. Fire on it: **Wildfire** (its Burn spreads to every other enemy) |
+| Chill (data) | −4% dodge per stack. Max 5, 3 rounds; at 5 it becomes Frozen |
+| Corrosion (data) | −6% defense per stack. Max 5, 3 rounds |
+| Blind (data) | −20% damage dealt, −10% dodge. 2 rounds |
 
-Control effects (Paralyze, Stun, Knockdown, Slow, Frozen, Sealed meridians) are resisted with Divine Sense (Fear, Charm and Illusion with Dao Heart), and each one is weaker every time it is reapplied in the same fight.
+**Buffs (data)**
+
+| Status | Effect |
+|---|---|
+| Iron Defense | +30% defense, 2 rounds |
+| Regeneration | Heals 5% of max HP each turn, 3 rounds |
+| Blessing | +10% damage dealt, −10% taken, heals 3% each turn. 3 rounds |
+| Stealth | Can't be targeted, +30% damage. 1 round |
+| Berserk | +30% damage dealt, +20% taken. 3 rounds |
+| Diamond Stillness | Immune to damage and control for 2 rounds, but HP drops to 1 |
+
+**Self statuses** (skills and perks put these on their own fighter)
+
+| Status | Effect |
+|---|---|
+| Taunt | Single-target enemy attacks must target the taunter |
+| Untargetable | Can't be chosen as a target (area attacks still hit); Untargetable (melee): melee can't target it |
+| No Attack | Can't use damage skills |
+| Act First | Acts first next round |
+| Survive | The next killing blow leaves it at a set share of HP (once) |
+| Revive | When defeated, rises with a set share of HP (once) |
+| Damage / Control / Stun / AP-loss Immune | That kind of harm doesn't land |
+| Soul Link | The next single-target hit goes to its summon instead |
+| Iron Counter | Counters are cheaper and hit at 120% |
+| Deflect | A successful block hits back (50% power by default) |
+| Berserk Heart | Paying HP gives +10% damage dealt |
+| HP Free | Blood skills cost no HP |
+| Sword Domain | +1 extra Intent whenever Intent is gained |
+| Shield | Absorbs damage up to its value before HP is lost; gone when used up or expired |
+
+**Reactions**
+
+| Reaction | When | Effect |
+|---|---|---|
+| Shock | Lightning hits Wet | Paralyze; Wet removed |
+| Wildfire | Fire hits Entangled | Its Burn spreads to every other enemy |
+| Deep Freeze | Chill reaches 5 | Becomes Frozen |
+| Shatter | Impact hit on Frozen (Physical: +40%) | +60% damage; the ice breaks |
+| Steam | Fire hits Chill | +30% damage; Chill removed |
+| Venom Fire | Fire hits Poison | 8% of max HP at once; the poison burns away |
+| Bloodboil | Fire hits Bleed | +25% damage |
+| Rend | Metal hits Corrosion | +30% damage |
+| Nightmare | Soul hit on a sleeper | Double damage; it wakes |
+| Searing Light | Light hits Fear | +30% damage and Blind |
+| Conduction | Metal hits Wet | +2 Corrosion |
+| Frost Mire | Chill lands on Wet | +1 more Chill |
+| Panic | Fear lands on a bleeding target | +1 Bleed |
 
 ## Branch skills
 
