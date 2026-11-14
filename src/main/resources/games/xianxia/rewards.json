@@ -602,7 +602,7 @@
   ],
   "illusion": [
     { "level": 1, "name": "Broken Minds: illusion skills +30% to a feared, charmed, sleeping or stunned target (Nightmare +60%)", "passives": [ { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion" }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion", "special": "nightmare" } ] },
-    { "level": 10, "name": "Illusionist", "passives": [ { "kind": "DAMAGE", "value": 0.25, "branch": "illusion" }, { "kind": "CHANCE", "special": "fear", "value": 0.1 }, { "kind": "CHANCE", "special": "charm", "value": 0.1 }, { "kind": "CHANCE", "special": "sleep", "value": 0.1 }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.1, "branch": "illusion" } ] },
+    { "level": 10, "name": "Illusionist", "passives": [ { "kind": "DAMAGE", "value": 0.35, "branch": "illusion" }, { "kind": "CHANCE", "special": "fear", "value": 0.1 }, { "kind": "CHANCE", "special": "charm", "value": 0.1 }, { "kind": "CHANCE", "special": "sleep", "value": 0.1 }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.1, "branch": "illusion" } ] },
     { "level": 14, "name": "Mind Spike 90% → 108%", "upgrades": [ { "skill": "mind_spike", "set": { "effects[0].power": 1.08 } } ] },
     { "level": 16, "name": "Phantom Image cooldown 3 → 2", "upgrades": [ { "skill": "phantom_image", "set": { "cd": 2 } } ] },
     { "level": 18, "name": "Illusionist's Way", "passives": [ { "kind": "CHANCE", "value": 0.1, "status": "STUN" } ] },
@@ -727,7 +727,7 @@
   ],
   "archery": [
     { "level": 1, "name": "Steady Draw: Agility adds to physical attack", "passives": [ { "kind": "AGILE_ATTACK", "value": 1.5 } ] },
-    { "level": 10, "name": "Archer", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "archery" }, { "kind": "SPECIAL", "special": "marked_crits" } ] },
+    { "level": 10, "name": "Archer", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "archery" }, { "kind": "SPECIAL", "special": "marked_crits" } ] },
     { "level": 14, "name": "Quick Shot 105% → 126%", "upgrades": [ { "skill": "quick_shot", "set": { "effects[0].power": 1.26 } } ] },
     { "level": 16, "name": "Aimed Shot 285% → 342%", "upgrades": [ { "skill": "aimed_shot", "set": { "effects[0].power": 3.42 } } ] },
     { "level": 18, "name": "Archer's Way", "passives": [ { "kind": "CRIT", "value": 0.08 } ] },
@@ -791,7 +791,7 @@
   ],
   "hidden_weapons": [
     { "level": 1, "name": "Light Fingers: Agility adds to physical attack", "passives": [ { "kind": "AGILE_ATTACK", "value": 1.5 } ] },
-    { "level": 10, "name": "Needle Thrower", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "hidden_weapons" }, { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 }, { "kind": "CHANCE", "status": "SEALED", "value": 0.1 }, { "kind": "CHANCE", "special": "poison", "value": 0.1 } ] },
+    { "level": 10, "name": "Needle Thrower", "passives": [ { "kind": "DAMAGE", "value": 0.25, "branch": "hidden_weapons" }, { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 }, { "kind": "CHANCE", "status": "SEALED", "value": 0.1 }, { "kind": "CHANCE", "special": "poison", "value": 0.1 } ] },
     { "level": 14, "name": "Flying Needle 65% → 78%", "upgrades": [ { "skill": "flying_needle", "set": { "effects[0].power": 0.78 } } ] },
     { "level": 16, "name": "Iron Dart 91% → 109%", "upgrades": [ { "skill": "iron_dart", "set": { "effects[0].power": 1.09 } } ] },
     { "level": 18, "name": "Needle Thrower's Way", "passives": [ { "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" } ] },
