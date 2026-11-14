@@ -351,7 +351,12 @@ public final class Cultivation {
 
     /** Why the character can't attempt Ascension now, or null when they can. */
     public static String whyNotAscend(CharacterSheet sheet, int day) {
-        if (!ASCENSION_REGION.equals(sheet.region)) return "Ascension is only attempted at Heaven's Rift";
+        return whyNotAscend(sheet, day, ASCENSION_REGION.equals(sheet.region));
+    }
+
+    /** As above, where {@code atGate} says the region is a gate to the heavens (Heaven's Rift, or a continent's own gate). */
+    public static String whyNotAscend(CharacterSheet sheet, int day, boolean atGate) {
+        if (!atGate) return "Ascension is only attempted at Heaven's Rift, or another gate to the heavens";
         if (Math.max(sheet.qi(), sheet.body()) < Realms.MAX_LEVEL) return "a root must reach Lv " + Realms.MAX_LEVEL + " first";
         if (sheet.injuredOn(day)) return "heal your injury first";
         return null;

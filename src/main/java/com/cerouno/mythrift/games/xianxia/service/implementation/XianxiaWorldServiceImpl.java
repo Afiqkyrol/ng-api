@@ -379,7 +379,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 case "VISIT_SITE" -> day = visitSite(world, life, state, sheet, day, request.choice(), scenes);
                 case "REALM_NODE" -> day = realmNode(world, life, state, sheet, day, request.choice(), scenes);
                 case "ASCEND" -> {
-                    String why = Cultivation.whyNotAscend(sheet, day);
+                    String why = Cultivation.whyNotAscend(sheet, day, atGate(sheet));
                     if (why != null) throw bad("Not yet: " + why + ".");
                     scenes.add(scene(life, day, "ASCEND", Map.of("region", sheet.region), PlainText.ascensionCalled()));
                     OpenFight fight = lightning(world, state, sheet, day, Cultivation.ASCENSION_BOLTS, Realms.MAX_LEVEL,
@@ -1203,8 +1203,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (card != null) {
             region = region.named(card[0], card[1]);
         }
+        // A new continent's first tier 6 land is its gate to the heavens (21-ai-discovery.md, Continents)
+        if (region.tier() == 6 && here != null && !here.gate) {
+            here.gate = true;
+            region = region.named(here.template.gateName, here.template.gateLine).ruledBy(Frontier.GATE);
+            scenes.add(scene(life, day, "DISCOVERY", Map.of("gate", region.id()), "This is " + here.name
+                    + "'s gate to the heavens. Ascension can be attempted here as at Heaven's Rift."));
+        }
         // A discovered region of tier 2+ may hold a sect (21-ai-discovery.md, Sect or clan)
-        if (region.tier() >= 2 && rng.chance(GENERATED_SECT_CHANCE)) {
+        if (region.tier() >= 2 && !Frontier.GATE.equals(region.controller()) && rng.chance(GENERATED_SECT_CHANCE)) {
             Sects.Sect sect = foundSect(world, state, region, parent, rng);
             region = region.ruledBy(sect.id());
             scenes.add(scene(life, day, "DISCOVERY", Map.of("sect", sect.id()), "Its valleys answer to a sect no one in the old lands has heard of: the "
@@ -2053,7 +2060,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
-                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit());
+                atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit());
     }
 
     /** The recipes of the crafting arts the character has, with what each needs and the chances now. */
@@ -2189,6 +2196,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         state.commissions.remove(c);
         return scene(life, day, "ITEM", Map.of("commission", c.id, "stones", c.stones), "You deliver " + c.count + " " + PlainText.itemName(c.item)
                 + " to " + c.from + ", who counts out " + c.stones + " spirit stones without haggling.");
+    }
+
+    /** Whether the character stands at a gate to the heavens: Heaven's Rift, or a continent's own gate. */
+    private boolean atGate(CharacterSheet sheet) {
+        if (Cultivation.ASCENSION_REGION.equals(sheet.region)) return true;
+        return regions().has(sheet.region) && Frontier.GATE.equals(regions().region(sheet.region).controller());
     }
 
     // ---- Sect wars (11-sects-and-factions.md) ----

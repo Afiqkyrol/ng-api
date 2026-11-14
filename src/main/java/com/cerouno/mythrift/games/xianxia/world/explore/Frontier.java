@@ -104,24 +104,36 @@ public final class Frontier {
     /** The four continent templates (21-ai-discovery.md, Continents): their name and the land they're made of. */
     public enum ContinentTemplate {
         ISLANDS("The Sea of Ten Thousand Isles", "An ocean of islands, each with its own sect and its own storms.",
-                List.of(Terrain.ISLES, Terrain.MARSH, Terrain.FOREST, Terrain.CAVES)),
+                List.of(Terrain.ISLES, Terrain.MARSH, Terrain.FOREST, Terrain.CAVES),
+                "The Drowned Gate", "A whirlpool that turns the wrong way, and the sky reflected in it is a different sky."),
         NORTH("The Frozen North", "A continent of ice and long nights, where Qi freezes in the lungs.",
-                List.of(Terrain.TUNDRA, Terrain.MOUNTAINS, Terrain.CAVES, Terrain.VALLEY)),
+                List.of(Terrain.TUNDRA, Terrain.MOUNTAINS, Terrain.CAVES, Terrain.VALLEY),
+                "The Frozen Gate", "Northern lights that never set, hanging over a crack in the ice that goes up, not down."),
         DESERT("The Endless Dunes", "Sand over the bones of an empire that fell when the sky broke.",
-                List.of(Terrain.DUNES, Terrain.RUINS, Terrain.VALLEY, Terrain.CAVES)),
+                List.of(Terrain.DUNES, Terrain.RUINS, Terrain.VALLEY, Terrain.CAVES),
+                "The Sun Gate", "A ring of black pillars where the sun stands still at noon, and the heavens lean close."),
         FLOATING("The Floating Mountains", "Mountains torn loose in the Sky War, still drifting on rivers of Qi.",
-                List.of(Terrain.FLOATING, Terrain.MOUNTAINS, Terrain.RUINS, Terrain.FOREST));
+                List.of(Terrain.FLOATING, Terrain.MOUNTAINS, Terrain.RUINS, Terrain.FOREST),
+                "The Sky Gate", "The highest island, where the sky is close enough to touch and something on the other side touches back.");
 
         public final String name;
         public final String line;
         public final List<Terrain> terrains;
+        /** Its fixed feature: a gate to the heavens, its own Heaven's Rift. */
+        public final String gateName;
+        public final String gateLine;
 
-        ContinentTemplate(String name, String line, List<Terrain> terrains) {
+        ContinentTemplate(String name, String line, List<Terrain> terrains, String gateName, String gateLine) {
             this.name = name;
             this.line = line;
             this.terrains = terrains;
+            this.gateName = gateName;
+            this.gateLine = gateLine;
         }
     }
+
+    /** The controller of a region that is a gate to the heavens: Ascension can be attempted there. */
+    public static final String GATE = "heavens_gate";
 
     /** A continent found by voyage: its id, template and name. */
     public static class Continent {
@@ -129,6 +141,8 @@ public final class Frontier {
         public ContinentTemplate template;
         public String name;
         public String line;
+        /** Its gate to the heavens has been found. */
+        public boolean gate;
 
         public Continent() {
         }

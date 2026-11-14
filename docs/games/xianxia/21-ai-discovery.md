@@ -233,4 +233,4 @@ CREATE TABLE dt_xx_place (
 - The voyage reaches a **new continent** from the four templates in turn (the Sea of Ten Thousand Isles, the Frozen North, the Endless Dunes, the Floating Mountains; then again with II, III…). Its terrains come from its template; the AI names it and writes its line, else the template's. Its landing region is made like any other (tier from the coast ±1), and its exits lead inland; it fills up to its own 30 regions and its own coasts.
 - The Map shows one continent at a time, with a switch between those found; coasts are drawn as "~".
 - **Teleport arrays (built):** a searched ruin of tier 3+ hides an ancient teleport array 15% of the time: a new way out of its region, a day's step to a new continent instead of a 12-day voyage.
-- Not yet: each continent's fixed feature (its own Heaven's Rift).
+- **Each continent's gate (built):** the first tier 6 land found on a new continent is its gate to the heavens: the Drowned Gate (isles), the Frozen Gate (north), the Sun Gate (dunes), the Sky Gate (floating mountains). Ascension can be attempted there as at Heaven's Rift. A gate is never a sect's.
