@@ -48,8 +48,26 @@ public final class SecretRealms {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
+    /**
+     * @param sect       only its members may enter (null: anyone with a token)
+     * @param insightArt the art an insight stele teaches (its next volume, up to {@code insightMax})
+     * @param outside    where it throws you out to ("the lake shore")
+     * @param enterText  the line on entering; {@code closeText} the line when its time runs out
+     */
     public record Realm(String id, String name, String region, String token, int firstYear, int cycleYears, int openDays,
-                        int realmCap, List<String> rivalSects, List<Zone> zones, Boss boss, Inheritance inheritance) {
+                        int realmCap, List<String> rivalSects, List<Zone> zones, Boss boss, Inheritance inheritance,
+                        String sect, String insightArt, Integer insightMax, String outside, String enterText, String closeText) {
+        public String insightArtOr() {
+            return insightArt == null ? "water" : insightArt;
+        }
+
+        public int insightMaxOr() {
+            return insightMax == null ? 3 : insightMax;
+        }
+
+        public String outsideOr() {
+            return outside == null ? "the world outside" : outside;
+        }
         /** The steps of the whole realm; the last one is the boss. */
         public int length() {
             return zones.size() * STEPS;
@@ -197,6 +215,7 @@ public final class SecretRealms {
         if (Realms.realm(sheet.qi()) > realm.realmCap() || Realms.realm(sheet.body()) > realm.realmCap()) {
             return "the seal keeps out anyone past realm " + realm.realmCap();
         }
+        if (realm.sect() != null && !realm.sect().equals(sheet.sect)) return "only disciples of its sect may enter";
         if (sheet.itemCount(realm.token()) <= 0) return "you need a token to pass the gate";
         if (sheet.injuredOn(day) && sheet.injury.blocksBreakthrough()) return "heal your injury first";
         return null;

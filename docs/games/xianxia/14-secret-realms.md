@@ -76,7 +76,15 @@ A failed trial gives nothing and sometimes a Light injury; a failed heart trial 
 | 4 | Serpent Garden | 3 | Lake serpents, a heart trial |
 | 5 | Throne of the Drowned King | 3 + boss | The Drowned King (a boss with a charged tidal attack); inheritance: the Drowned King's Water and Sword manuals |
 
-## Other secret realms (later)
+## Other secret realms (built 14 November 2026)
+
+All three are in, on the Sunken Palace's rules, each with its own words, insight art and inheritance:
+
+- **The Sword Tomb** (Thousand Sword Peak): from year 18, every 5 years for 20 days; realm 3 or below; **Thousand Sword disciples only**; the token is in that sect's treasury. Zones Lv 16–30, sword spirits; Sword trials, insight steles that teach Sword to volume 4. The Founder's Sword Spirit guards Sword volume 4, a Peak Red Gold Sword and a Soul Infant Fruit.
+- **The Generals' Tombs** (Ancient Battlefield): from year 30, every 9 years for 40 days; realm 5 or below; a war-seal from the Hundred Beast Trading Post. Zones Lv 36–48, ghost soldiers and puppets; steles teach Spear to volume 5. The Undying General guards Spear and Saber volume 5 and the tier 5 breakthrough pills.
+- **The Rift Fragments** (Heaven's Rift): from year 40, every 4 years for 30 days; no cap below realm 6; a Rift Key from the same trading post. Zones Lv 50–60; steles teach Lightning to volume 6. The Guardian of the Gate Above guards Lightning volume 6, a High Heaven Crossing Pill and a Peak Heaven-Fall Sword.
+
+### The design (from before)
 
 | Realm | Where | Cap | Notes |
 |---|---|---|---|

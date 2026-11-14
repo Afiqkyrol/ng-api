@@ -250,6 +250,9 @@
     { "id": "heaven_fall_ring", "name": "Heaven-Fall Ring", "kind": "ACCESSORY", "tier": 6, "price": 25 },
     { "id": "heaven_fall_pendant", "name": "Heaven-Fall Pendant", "kind": "ACCESSORY", "tier": 6, "price": 25 },
     { "id": "heaven_fall_bracelet", "name": "Heaven-Fall Bracelet", "kind": "ACCESSORY", "tier": 6, "price": 25 },
-    { "id": "heaven_fall_hairpin", "name": "Heaven-Fall Hairpin", "kind": "ACCESSORY", "tier": 6, "price": 25 }
+    { "id": "heaven_fall_hairpin", "name": "Heaven-Fall Hairpin", "kind": "ACCESSORY", "tier": 6, "price": 25 },
+    { "id": "sword_tomb_token", "name": "Sword Tomb Token", "kind": "KEY", "tier": 3, "price": 30 },
+    { "id": "generals_seal", "name": "General's War-Seal", "kind": "KEY", "tier": 5, "price": 40 },
+    { "id": "rift_key", "name": "Rift Key", "kind": "KEY", "tier": 6, "price": 40 }
   ]
 }

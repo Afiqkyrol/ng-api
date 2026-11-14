@@ -733,7 +733,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Cultivation.injure(sheet, Injury.HEAVY, day);
             Map<String, Integer> lost = SecretRealms.loseHalf(run, sheet, rng(world, state));
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "rounds", rounds,
-                    "log", progress.result().log(), "lost", lost), "You go down, and the realm spits you out onto the lake shore. "
+                    "log", progress.result().log(), "lost", lost), "You go down, and the realm spits you out onto "
+                    + secretRealms.realm(run.id).outsideOr() + ". "
                     + "A Heavy injury." + (lost.isEmpty() ? "" : " Half of what you found is gone: " + itemList(lost) + ".")));
             return day;
         }
@@ -1230,7 +1231,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         state.realm = SecretRealms.enter(realm, sheet, state.flags, day, rng(world, state), sects(), names);
         SecretRealms.Run run = state.realm;
         scenes.add(scene(life, day, "REALM", Map.of("realm", realm.id(), "entered", true, "rivals", run.rivals.size()),
-                "The lake has drawn back from the palace steps. You hand your token to the gate, and it lets you through. "
+                (realm.enterText() == null ? "You hand your token to the gate, and it lets you through. " : realm.enterText() + " ")
                         + run.rivals.size() + " other parties are inside already. " + realm.zones().getFirst().name() + "."));
         return day;
     }
@@ -1253,14 +1254,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             case EXIT -> {
                 state.realm = null;
                 scenes.add(scene(life, day, "REALM", Map.of("left", true, "found", run.found),
-                        "You climb out by the " + zone.name() + "'s exit, onto the wet stones of the lake shore. "
+                        "You climb out by the " + zone.name() + "'s exit, out to " + realm.outsideOr() + ". "
                                 + (run.found.isEmpty() ? "Empty-handed, but alive." : "You carry out " + itemList(run.found) + ".")));
                 return day;
             }
             case REST -> {
                 run.hurt = 0;
                 return realmMoveOn(world, life, state, sheet, day, 2, 2,
-                        "You rest two days in a dry chamber, listening to the water. Your strength comes back.", scenes);
+                        "You rest two days in a quiet chamber. Your strength comes back.", scenes);
             }
             case TREASURE -> {
                 if (node.guarded) return realmFight(world, life, state, sheet, day, node, rng.pick(zone.fights()), 1, false, false, null, scenes);
@@ -1322,17 +1323,19 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 if (passed) {
                     sheet.bonusStats.merge(Stat.DAO_HEART, 3, Integer::sum);
                     sheet.impurities = Math.max(0, sheet.impurities - 5);
-                    yield "Your past walks out of the water to meet you, and you don't look away" + check + ". Dao Heart +3.";
+                    yield "Your past walks out of the dark to meet you, and you don't look away" + check + ". Dao Heart +3.";
                 }
                 sheet.impurities += 5;
-                yield "Your past walks out of the water, and you flinch" + check + ". A heart demon: -5% on your next breakthrough.";
+                yield "Your past walks out of the dark, and you flinch" + check + ". A heart demon: -5% on your next breakthrough.";
             }
             case "INSIGHT" -> {
                 if (!passed) yield "The carving stays a carving" + check + ".";
-                int water = sheet.manuals.getOrDefault("water", 0);
-                if (water < 3) {
-                    sheet.manuals.put("water", water + 1);
-                    yield "The tide-script unfolds in your head" + check + ". You have the Water manual, volume " + (water + 1) + ".";
+                SecretRealms.Realm here = secretRealms.realm(state.realm.id);
+                String art = here.insightArtOr();
+                int water = sheet.manuals.getOrDefault(art, 0);
+                if (water < here.insightMaxOr()) {
+                    sheet.manuals.put(art, water + 1);
+                    yield "The carving unfolds in your head" + check + ". You have the " + PlainText.label(art) + " manual, volume " + (water + 1) + ".";
                 }
                 Cultivation.Gain g = Cultivation.gain(sheet, Realms.QI, 40);
                 yield "The stele's insight runs through your meridians" + check + ". Qi Refining Lv " + g.toLevel() + ".";
@@ -1406,7 +1409,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 } else {
                     String key = rng(world, state).pick(zone.treasure());
                     SecretRealms.find(run, sheet, key, rival.size);
-                    text = (killed ? rival.name + "'s party won't leave the palace. The " + rival.sectName + " will hear of it. "
+                    text = (killed ? rival.name + "'s party won't leave " + realm.name() + ". The " + rival.sectName + " will hear of it. "
                             : rival.name + " yields and pays the wager. ") + "You take " + itemName(key)
                             + (rival.size > 1 ? " x" + rival.size : "") + ".";
                 }
@@ -1421,7 +1424,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (heart) {
             state.realm = null;
             scenes.add(scene(life, day, "REALM", Map.of("heart", true, "found", run.found), text
-                    + " The palace shudders as the water comes back, and carries you out to the shore with everything you found: "
+                    + " The realm shudders and closes, and carries you out to " + realm.outsideOr() + " with everything you found: "
                     + itemList(run.found) + "."));
             return day;
         }
@@ -1452,7 +1455,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (day >= run.closesDay) {
             state.realm = null;
             scenes.add(scene(life, day, "REALM", Map.of("closed", true, "found", run.found),
-                    "The water comes back all at once. The palace sinks, and throws you out onto the shore with what you hold."));
+                    realm.closeText() == null ? "The realm's time runs out, and it throws you out to " + realm.outsideOr() + " with what you hold." : realm.closeText()));
             return day;
         }
         if (!SecretRealms.step(run, realm)) {

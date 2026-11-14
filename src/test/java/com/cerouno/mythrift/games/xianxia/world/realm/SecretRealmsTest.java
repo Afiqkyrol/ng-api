@@ -138,4 +138,20 @@ class SecretRealmsTest {
         sheet.standing.put("thousand_sword_sect", -3);
         assertEquals(SecretRealms.Attitude.HOSTILE, SecretRealms.attitude(sheet, "thousand_sword_sect"));
     }
+
+    @Test
+    void theOtherRealmsLoadAndTheSwordTombIsForItsSect() {
+        assertEquals(4, REALMS.all().size());
+        SecretRealms.Realm tomb = REALMS.realm("sword_tomb");
+        assertEquals("sword", tomb.insightArtOr());
+        CharacterSheet sheet = new CharacterSheet();
+        sheet.region = "thousand_sword_peak";
+        sheet.levels.put(Realms.QI, 25);
+        sheet.addItem("sword_tomb_token", 1);
+        int open = tomb.firstYear() * Cultivation.DAYS_PER_YEAR + 1;
+        assertNotNull(SecretRealms.whyNotEnter(tomb, sheet, new HashMap<>(), open), "not a disciple");
+        sheet.sect = "thousand_sword_sect";
+        assertNull(SecretRealms.whyNotEnter(tomb, sheet, new HashMap<>(), open));
+        assertEquals("rift_fragments", REALMS.inRegion("heavens_rift").id());
+    }
 }
