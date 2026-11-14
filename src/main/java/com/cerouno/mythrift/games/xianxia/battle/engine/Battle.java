@@ -320,7 +320,18 @@ public final class Battle {
             f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
             f.healed += f.barrier - before;
         }
-        if (f.regen > 0) heal(f, (int) Math.round(f.hpUnit() * f.regen));
+        if (f.regen > 0) {
+            // Iron Body Fork 2 B-A (Deep Roots): regeneration doubled after you guarded or held Stone Stance
+            double regen = f.regen * (f.braced && f.special("deep_roots") ? 2 : 1);
+            heal(f, (int) Math.round(f.hpUnit() * regen));
+            // Wood Fork 2 A-A (World Tree): your regeneration heals your allies too
+            if (f.special("world_tree")) {
+                for (Fighter ally : alliesOf(f)) if (ally != f) heal(ally, (int) Math.round(ally.hpUnit() * regen));
+            }
+        }
+        f.braced = false;
+        // Ghost Lv 28 A (Grave Soil): your summons regain 10% of their HP each turn
+        if (f.isSummon() && f.owner() != null && f.owner().special("grave_soil")) heal(f, (int) Math.round(f.maxHp * 0.1));
         // Bloodline Lv 10 (Awakened): in form, 3% of max HP back at the start of your turns
         if (f.special("form_regen") && inForm(f)) heal(f, (int) Math.round(f.hpUnit() * 0.03));
         // Ghost Lv 10 (Soul Tide): Souls build up turn by turn, so summons work in a duel too.
@@ -381,6 +392,8 @@ public final class Battle {
     }
 
     private void endTurn(Fighter f) {
+        // Lightning Fork 2 B-B (Gathering Storm): 2+ AP left unspent is a charge for next turn's lightning
+        f.stormCharged = f.special("gathering_storm") && f.ap >= 2;
         f.reactionAp = f.ap;
         f.ap = 0;
         // Fist Saint Fork 2 A (Unbroken Chain): half the Combo carries over.
@@ -399,10 +412,22 @@ public final class Battle {
         log(String.format(Locale.ROOT, "  %s takes %d %s damage (%d stacks)", f.name(), damage, type.name().toLowerCase(Locale.ROOT), s.stacks));
         Fighter by = s.by;
         if (by != null && by != f) use(by, type.name().toLowerCase(Locale.ROOT)).damage += damage;
-        takeDamage(by, f, damage);
+        // Fire Fork 2 A-A (True Flame): your Burn goes through shields
+        if (type == StatusType.BURN && by != null && by.special("true_flame") && f.shield > 0) {
+            int shield = f.shield;
+            f.shield = 0;
+            takeDamage(by, f, damage);
+            f.shield = shield;
+        } else {
+            takeDamage(by, f, damage);
+        }
         if (by != null && by != f && by.active()) {
             // Phoenix: heal 20% of the Burn you deal. Blood Puppet: Bleed heals 50%.
-            if (type == StatusType.BURN && by.special("phoenix_heal")) heal(by, (int) Math.round(damage * 0.2));
+            if (type == StatusType.BURN && by.special("phoenix_heal")) {
+                heal(by, (int) Math.round(damage * 0.2));
+                // Fire Fork 2 B-B (Sacred Fire): your Burn healing heals your allies too
+                if (by.special("sacred_fire")) for (Fighter ally : alliesOf(by)) if (ally != by) heal(ally, (int) Math.round(damage * 0.2));
+            }
             if (type == StatusType.BLEED && by.special("blood_puppet")) heal(by, (int) Math.round(damage * 0.5));
             // Inferno Lv 28 (Spreading Flame): Burn ticks splash 30% to another enemy.
             if (type == StatusType.BURN && by.special("spreading_flame")) {
@@ -521,7 +546,7 @@ public final class Battle {
         if (hpCost > 0 && hpCost >= f.hp) return "not enough HP";
         if (qiCost > 0 && f.has(StatusType.SEALED)) return "meridians sealed";
         if (s.dealsDamage() && f.has(StatusType.NO_ATTACK)) return "can't attack now";
-        if (s.spend() != null && !s.spend().all() && resource(f, s.spend().resource()) < s.spend().amount()) {
+        if (s.spend() != null && !s.spend().all() && resource(f, s.spend().resource()) < s.spend().amount() && !corpseRaise(f, s)) {
             return "not enough " + s.spend().resource().name().toLowerCase(Locale.ROOT);
         }
         if (s.needsEnemy()) {
@@ -661,6 +686,7 @@ public final class Battle {
         f.ap = 0;
         f.apSpentThisTurn += used;
         f.guarding = true;
+        f.braced = true;
         SkillUse use = use(f, "guard");
         use.uses++;
         use.ap += used;
@@ -690,6 +716,16 @@ public final class Battle {
         if (s != null) f.used.add(s.id());
         // Lv 40 forks: what waits for the next skill goes into this one
         f.castBonus = f.nextSkillBonus + 0.05 * f.steelStacks;
+        if (s != null && content.inFamily(s, "lightning") && s.dealsDamage()) {
+            f.lightningCasts++;
+            // Gathering Storm: the AP held back last turn goes into the first single-target lightning skill
+            boolean single = s.effects().stream().anyMatch(e -> e instanceof Effect.Damage d && d.target() == Target.TARGET);
+            if (f.stormCharged && single) {
+                f.stormCharged = false;
+                f.stormCast = true;
+                log("    the gathered storm breaks loose");
+            }
+        }
         f.nextSkillBonus = 0;
         f.steelStacks = 0;
         int ap = free ? 0 : apCost(f, s);
@@ -705,7 +741,9 @@ public final class Battle {
             f.mods.add(new Fighter.Mod(ModStat.DAMAGE_DEALT, 0.10, null, f.statuses.get(StatusType.BERSERK_HEART).rounds));
         }
         int spent = 0;
-        if (s.spend() != null) {
+        if (corpseRaise(f, s)) {
+            log("    " + f.name() + " raises the corpse of " + corpses.removeFirst().name() + " (no Soul)");
+        } else if (s.spend() != null) {
             int have = resource(f, s.spend().resource());
             spent = s.spend().all() ? have : s.spend().amount();
             setResource(f, s.spend().resource(), have - spent);
@@ -741,6 +779,7 @@ public final class Battle {
             apply(c, effect);
         }
         f.castBonus = 0;
+        f.stormCast = false;
         if (f.active()) resolveForks(c);
         boolean perHitCombo = c.skill.effects().stream().anyMatch(e -> e instanceof Effect.Damage d && d.hitsAddCombo());
         if (content.inFamily(c.skill, "fist") && c.skill.dealsDamage() && !perHitCombo) addCombo(c);
@@ -800,6 +839,12 @@ public final class Battle {
         // Saber Fork 2 A-A (One Cut): the first saber skill of the fight has had its sure crit
         if (f.special("one_cut") && content.inFamily(c.skill, "saber") && c.skill.dealsDamage()) f.onceUsed.add("one_cut");
         if (id.startsWith("song_")) songForks(c);
+        if (id.equals("stone_stance")) f.braced = true;
+        // Ghost Lv 34 (Curse of Weakness): a second target
+        if (id.equals("curse_of_weakness") && f.special("curse_two")) {
+            Fighter other = rng.pick(others(f, c.target));
+            if (other != null) applyStatus(f, other, StatusType.WEAKEN, 1, 3, 1, 0, 0);
+        }
         // Staff Fork 2 A-B (Whirling Defense): the third staff skill in a turn, +20% dodge until your next turn
         if (f.special("whirling_defense") && content.inFamily(c.skill, "staff") && f.staffChain == 3) {
             addMod(f, new Effect.Modifier(ModStat.DODGE, 0.2, 1, Target.SELF, null), "whirling_defense");
@@ -897,6 +942,8 @@ public final class Battle {
             applyStatus(a, t, StatusType.WET, 1, 0, 1, 0, 0);
             applyStatus(a, t, StatusType.PARALYZE, 1, 0, 0.2, 0, 0);
         }
+        // Lightning Lv 56 B: Lightning Bolt crits Stun
+        if (crit && a.special("bolt_stun") && skill.id().equals("lightning_bolt")) applyStatus(a, t, StatusType.STUN, 1, 0, 1, 0, 0);
         // Metal Fork 2 B-B (Unbreakable Will): after a crit, damage taken −20% until your next turn
         if (crit && a.special("unbreakable_will")) {
             addMod(a, new Effect.Modifier(ModStat.DAMAGE_TAKEN, -0.2, 1, Target.SELF, null), "unbreakable_will");
@@ -934,6 +981,11 @@ public final class Battle {
 
     private static boolean isBuff(Effect.Modifier m) {
         return isBuff(m.stat(), m.value());
+    }
+
+    /** Ghost Lv 56 A: Raise Skeleton costs no Soul when it uses a corpse. */
+    private boolean corpseRaise(Fighter f, SkillDef s) {
+        return s.id().equals("raise_skeleton") && f.special("corpse_raise") && !corpses.isEmpty();
     }
 
     /** Talisman Fork B (Seal Master): Binding Talisman can be used twice a fight. */
@@ -1093,7 +1145,9 @@ public final class Battle {
             }
         }
         // Ice Fork 2 A-B (Hailstorm), Saber Fork 2 B-A (Endless Spin): Blizzard and Cleave strike a second time for 50%
-        if (f.active() && (f.special("hailstorm") && c.skill.id().equals("blizzard") || f.special("endless_spin") && c.skill.id().equals("cleave"))) {
+        // Lightning Fork 2 B-A (Thunder Tribulation): every 3rd lightning skill strikes twice (second 50%)
+        boolean tribulation = f.special("thunder_tribulation") && content.inFamily(c.skill, "lightning") && f.lightningCasts % 3 == 0;
+        if (f.active() && (tribulation || f.special("hailstorm") && c.skill.id().equals("blizzard") || f.special("endless_spin") && c.skill.id().equals("cleave"))) {
             List<Fighter> again = area ? enemiesOf(f) : c.target != null && c.target.active() ? List.of(c.target) : List.of();
             for (Fighter t : List.copyOf(again)) strike(c, d, t, power * 0.5, area, lifesteal, 0);
         }
@@ -1137,7 +1191,9 @@ public final class Battle {
             extraRaw += f.vengeance;
             f.vengeance = 0;
         }
-        HitResult r = hit(f, t, spec(c, power, area, d.ignoreDefense(), extraRaw));
+        // Sword Lv 36 A: Intent Release that spends 5 Intent ignores 30% defense
+        double ignore = d.ignoreDefense() + (f.special("release_pierce") && c.skill.id().equals("intent_release") && c.spent >= 5 ? 0.3 : 0);
+        HitResult r = hit(f, t, spec(c, power, area, ignore, extraRaw));
         if (r.dodged()) c.dodged.add(t);
         else c.dodged.remove(t);
         c.dealt += r.damage();
@@ -1146,6 +1202,8 @@ public final class Battle {
         if (r.damage() > 0 && lifesteal > 0) heal(f, (int) Math.round(r.damage() * lifesteal));
         // Sword Lv 58: sword crits give +1 Intent.
         if (r.crit() && f.special("sword_crit_intent") && content.inFamily(c.skill, "sword")) gainIntent(f, 1);
+        // Sword Lv 46: a Quick Slash crit, +1 more Intent
+        if (r.crit() && f.special("quick_slash_intent") && c.skill.id().equals("quick_slash")) gainIntent(f, 1);
         // Saber Fork 2 B-B (Storm of Steel): each enemy an area saber skill hits, +5% to the next skill (max +25%)
         if (area && r.damage() > 0 && f.special("storm_of_steel") && content.inFamily(c.skill, "saber")) f.steelStacks = Math.min(5, f.steelStacks + 1);
         // Talisman Fork 2 A-A (Chain Detonation): a talisman hit that kills gives that talisman's use back
@@ -1186,11 +1244,17 @@ public final class Battle {
             falloff /= 2;
         }
         Fighter last = main;
+        java.util.Set<Fighter> hit = new java.util.HashSet<>(List.of(main));
+        // Lightning Fork 2 A-B (Conductor): a chain can jump back to an enemy it already hit (not twice in a row)
+        boolean conductor = c.caster.special("conductor");
         for (int j = 1; j <= jumps && c.caster.active(); j++) {
-            Fighter next = rng.pick(others(c.caster, last));
+            Fighter next = rng.pick(others(c.caster, last).stream().filter(e -> conductor || !hit.contains(e)).toList());
             if (next == null) return;
             double p = jumpPower > 0 ? power * jumpPower : power * Math.max(0, 1 - falloff * j);
             strike(c, d, next, p, false, lifesteal, 0);
+            // Lightning Fork 2 A-A (Static Field): enemies the chain hits pay 1 AP more for reactions next turn
+            if (c.caster.special("static_field") && next.active()) applyStatus(c.caster, next, StatusType.STATIC, 1, 2, 1, 0, 0);
+            hit.add(next);
             last = next;
         }
     }
@@ -1200,6 +1264,8 @@ public final class Battle {
         if (f.level("fist") < 10) return;
         int before = f.combo;
         int extra = f.special("first_combo") && f.firstFistThisTurn ? 1 : 0;
+        // Fist Lv 24 A / Lv 56 A: Sweeping Kick, and each Flurry hit, count as 2 Combo
+        if (f.special("kick_combo") && c.skill.id().equals("sweeping_kick") || f.special("flurry_combo") && c.skill.id().equals("flurry")) extra++;
         f.firstFistThisTurn = false;
         f.combo = Math.min(f.resourceMax(Resource.COMBO), f.combo + 1 + extra);
         // Fist Lv 50: the 5th Combo hit in a turn knocks the target down.
@@ -1255,7 +1321,9 @@ public final class Battle {
 
     private void cleanse(Fighter t, Effect.Cleanse cl) {
         if (cl.what() == Effect.CleanseKind.DOT) {
-            boolean any = t.remove(StatusType.BURN) | t.remove(StatusType.BLEED)
+            Fighter.StatusState burn = t.statuses.get(StatusType.BURN);
+            boolean trueFlame = burn != null && burn.by != null && burn.by.special("true_flame");
+            boolean any = (!trueFlame && t.remove(StatusType.BURN)) | t.remove(StatusType.BLEED)
                     | t.conditions.values().removeIf(x -> x.def.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.DOT);
             if (any) log("    " + t.name() + " is cleansed of damage over time");
             return;
@@ -1402,6 +1470,15 @@ public final class Battle {
                 t = link;
             }
         }
+        // Ghost Fork 2 A-A (Corpse Guard): once a round, a summon takes a single-target hit meant for you
+        if (!s.area() && !s.noReactions() && a.side() != t.side() && t.special("corpse_guard") && t.corpseGuardRound != round) {
+            Fighter guard = t.summons().stream().filter(Fighter::active).findFirst().orElse(null);
+            if (guard != null) {
+                t.corpseGuardRound = round;
+                log("    " + guard.name() + " throws itself in front of " + t.name());
+                t = guard;
+            }
+        }
         if (a.side() != t.side()) {
             a.lastTarget = t;
             t.lastAttacker = a;
@@ -1477,6 +1554,21 @@ public final class Battle {
                 || rng.chance(critChance(a, s));
         DamageCalculator.Breakdown b = DamageCalculator.compute(a, t, s, vsBonus(a, t, s) + packBonus(a, t), crit ? critMult(a, s) : 1, fury());
         int damage = reduction >= 1 ? 0 : Math.max(1, (int) Math.round(b.total() * (1 - reduction) * finisher(a, t, s, crit)));
+        // Iron Body Fork 2 B-B (Towering Mountain): while you stand, enemy area attacks deal −30% to your allies
+        if (s.area() && a.side() != t.side() && damage > 0) {
+            final Fighter hitOn = t;
+            if (alliesOf(t).stream().anyMatch(g -> g != hitOn && !g.isSummon() && g.special("towering_mountain"))) damage = (int) Math.round(damage * 0.7);
+        }
+        // Ghost Lv 58 (Soul Shelter): a hit over 25% of max HP, a summon takes half of it
+        if (damage > t.maxHp * 0.25 && t.special("soul_shelter") && a.side() != t.side()) {
+            Fighter shelter = t.summons().stream().filter(Fighter::active).findFirst().orElse(null);
+            if (shelter != null) {
+                int half = damage / 2;
+                damage -= half;
+                log("    " + shelter.name() + " takes half the blow (" + half + ")");
+                takeDamage(a, shelter, half);
+            }
+        }
         // Iron Body Lv 58: once per fight, a hit worth over 30% of max HP is halved.
         if (damage > t.maxHp * 0.3 && t.special("ten_thousand_trials") && t.onceUsed.add("ten_thousand_trials")) {
             damage = (damage + 1) / 2;
@@ -1487,6 +1579,13 @@ public final class Battle {
         if (t.side() != a.side()) use(a, s.source()).damage += damage;
         takeDamage(a, t, damage);
         afterHitForks(a, t, s, damage);
+        // Iron Body Fork 2 A-B (Vajra Thorns): a hit you block sends back 20% of its damage
+        if (blocked && damage > 0 && t.special("vajra_thorns") && a.active() && t != a) {
+            int back = Math.max(1, (int) Math.round(damage * 0.2));
+            log("    vajra thorns send " + back + " back to " + a.name());
+            use(t, "reflect").damage += back;
+            takeDamage(t, a, back);
+        }
 
         if (!s.noReactions() && a.active() && t != a) {
             for (Fighter.ThornsState th : List.copyOf(t.thorns)) {
@@ -1524,7 +1623,13 @@ public final class Battle {
             // Staff Fork 2 B-A (Thousand Ripostes): counters, 20% Knockdown
             if ((guardCounter > 0 || counter) && t.special("thousand_ripostes") && a.active()) applyStatus(t, a, StatusType.KNOCKDOWN, 1, 0, 0.2, 0, 0);
             if (counter) {
-                hit(t, a, counterSpec(t, t.has(StatusType.IRON_COUNTER) ? 1.2 : 1.0, "Counter"));
+                double power = t.has(StatusType.IRON_COUNTER) ? 1.2 : 1.0;
+                // Fist Fork 2 A-B (Counter Fist): counters build Combo and count as fist skills (the Combo adds to them)
+                if (t.special("counter_fist")) {
+                    power *= 1 + t.passiveMax(Passive.Kind.COMBO_BONUS, p -> true, 0.10) * t.comboCarry;
+                    t.comboCarry = Math.min(t.resourceMax(Resource.COMBO), t.comboCarry + 1);
+                }
+                hit(t, a, counterSpec(t, power, "Counter"));
                 // Iron Body Lv 26: Iron Counter's counters also Weaken.
                 if (t.has(StatusType.IRON_COUNTER) && t.special("iron_counter_weaken") && a.active()) {
                     applyStatus(t, a, StatusType.WEAKEN, 1, 1, 1, 0, 0);
@@ -1584,6 +1689,7 @@ public final class Battle {
         if (low && a.special("killing_shot") && s.skill().id().equals("aimed_shot")) return 2;
         if (crit && low && a.special("executioner")) return 2;
         if (crit && a.special("heart_needle") && (t.pendingApLoss > 0 || t.pendingStun)) return 2;
+        if (a.stormCast && !s.area() && content.inFamily(s.skill(), "lightning")) return 2;
         // Archery Lv 10 (Archer): your crits on Marked enemies +20%
         if (crit && a.special("marked_crits") && t.has(StatusType.MARK)) return 1.2;
         return 1;
@@ -1600,6 +1706,8 @@ public final class Battle {
     /** Lv 40 fork perks after a hit's damage is taken. */
     private void afterHitForks(Fighter a, Fighter t, HitSpec s, int damage) {
         if (damage <= 0 || a.side() == t.side()) return;
+        // Ghost Fork 2 A-B (Rotting Touch): your summons' attacks Weaken for 1 round
+        if (a.isSummon() && a.owner() != null && a.owner().special("rotting_touch") && t.active()) applyStatus(a.owner(), t, StatusType.WEAKEN, 1, 1, 1, 0, 0);
         if (a.isSummon() && a.owner() != null && a.owner().special("pack_tactics")) {
             if (t.packRound != round) {
                 t.packRound = round;
@@ -1675,6 +1783,8 @@ public final class Battle {
             }
             if (t.shield == 0) {
                 log("    " + t.name() + "'s shield breaks");
+                // Fire Lv 24 B: a Flame Shield heals 10% of max HP when it breaks
+                if (t.shieldBreak == StatusType.BURN && t.special("flame_shield_heal")) heal(t, (int) Math.round(t.hpUnit() * 0.10));
                 if (t.shieldBreak != null && attacker != null && attacker != t && attacker.active()) {
                     applyStatus(t, attacker, t.shieldBreak, Math.max(1, t.shieldBreakStacks), 2, 1, 0, statusSource(t, t.shieldBreak));
                 }
@@ -1705,6 +1815,11 @@ public final class Battle {
             t.shield = Math.max(t.shield, amount);
             t.shieldRounds = 2;
             log("    a phoenix feather shields " + t.name() + " (" + amount + ")");
+            if (t.special("phoenix_cleanse")) {
+                cleanse(t, new Effect.Cleanse(Effect.CleanseKind.CONTROL, 0, Target.SELF));
+                cleanse(t, new Effect.Cleanse(Effect.CleanseKind.DOT, 0, Target.SELF));
+                heal(t, (int) Math.round(t.hpUnit() * 0.10));
+            }
         }
         if (t.hp > 0) return;
         if (t.special("rebirth_seed") && t.onceUsed.add("rebirth_seed")) {
@@ -1722,6 +1837,13 @@ public final class Battle {
             log("    " + t.name() + " rises again with " + t.hp + " HP");
         } else if (!savedByAlly(attacker, t, before, left)) {
             defeat(t);
+            // Ghost Fork 2 B-A (Soul Eater): a kill heals you 15% of max HP and gives +1 Soul
+            Fighter killer = attacker != null && attacker.isSummon() ? attacker.owner() : attacker;
+            if (killer != null && killer.active() && killer.side() != t.side() && killer.special("soul_eater")) {
+                heal(killer, (int) Math.round(killer.hpUnit() * 0.15));
+                killer.souls = Math.min(killer.resourceMax(Resource.SOULS), killer.souls + 1);
+                log("    " + killer.name() + " eats the soul of " + t.name());
+            }
         }
     }
 
@@ -1796,11 +1918,11 @@ public final class Battle {
         }
         // Archery A-B (Mark of Death): the mark moves to another enemy
         Fighter.StatusState mark = t.statuses.get(StatusType.MARK);
-        if (mark != null && mark.by != null && mark.by.active() && mark.by.special("mark_of_death")) {
+        if (mark != null && mark.by != null && mark.by.active() && (mark.by.special("mark_of_death") || mark.by.special("mark_jumps"))) {
             Fighter next = rng.pick(others(mark.by, t));
             if (next != null) {
                 log("    the mark moves to " + next.name());
-                applyStatus(mark.by, next, StatusType.MARK, 1, 99, 1, 0, 0);
+                applyStatus(mark.by, next, StatusType.MARK, 1, mark.by.special("mark_of_death") ? 99 : Math.max(1, mark.rounds), 1, 0, 0);
             }
         }
         // Artifact A-B (Self-Destruct): a destroyed puppet explodes for 100% to every enemy
@@ -1958,7 +2080,9 @@ public final class Battle {
                 log("    " + t.name() + " is immune to control");
                 return;
             }
-            double resist = Math.min(0.75, Math.max(0, t.controlResist - (t.has(StatusType.WET) ? 0.2 : 0)));
+            // RESIST passives naming the status (Iron Body Lv 38, Iron Will: Fear 60%)
+            double named = t.passiveSum(Passive.Kind.RESIST, p -> id.equals(p.special()));
+            double resist = Math.min(0.75, Math.max(0, t.controlResist + named - (t.has(StatusType.WET) ? 0.2 : 0)));
             double p = Math.min(1, chance) * (1 - resist) * Math.pow(0.7, t.conditionCount.getOrDefault(id, 0));
             if (!rng.chance(p)) return;
             t.conditionCount.merge(id, 1, Integer::sum);

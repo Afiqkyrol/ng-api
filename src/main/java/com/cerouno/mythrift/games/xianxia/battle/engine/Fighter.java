@@ -226,6 +226,15 @@ public final class Fighter {
     int packRound = -1;
     /** Artifact: a puppet (Artifact Fork 2 A: War Puppets, Self-Destruct). */
     boolean puppet;
+    /** Lightning Fork 2 B-A (Thunder Tribulation): lightning skills used this fight. */
+    int lightningCasts;
+    /** Lightning Fork 2 B-B (Gathering Storm): AP held back last turn, and the skill that releases it. */
+    boolean stormCharged;
+    boolean stormCast;
+    /** Ghost Fork 2 A-A (Corpse Guard): the round a summon last took a hit for you. */
+    int corpseGuardRound = -1;
+    /** Iron Body Fork 2 B-A (Deep Roots): guarded or held Stone Stance last turn. */
+    boolean braced;
     /** Earth Fork 2 A-B (Reflecting Stone): who made the shield this fighter holds. */
     Fighter shieldBy;
     /** The arrays that guard (Formation Fork 2 B). */

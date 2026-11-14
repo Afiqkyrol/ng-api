@@ -506,8 +506,9 @@ class BattleEngineTest {
 
     @Test
     void rewardsTheEngineDoesntSimulateAreListed() {
-        Build phoenix = build("x", Element.FIRE, Map.of("qi_refining", 30, "fire", 30), Map.of("fire", "B"), Map.of(), List.of());
-        assertTrue(ProfileCalculator.compute(phoenix, CONTENT).notSimulated().contains("Fire Cultivation Lv 24: Flame Shield heals when it breaks"));
+        Build ghost = build("x", Element.DARK, Map.of("qi_refining", 50, "ghost", 50), Map.of("ghost", "A", "ghost:2", "A"), Map.of(), List.of());
+        assertTrue(ProfileCalculator.compute(ghost, CONTENT).notSimulated().stream().anyMatch(n -> n.contains("Lv 48: Yin Qi Overflow")),
+                String.valueOf(ProfileCalculator.compute(ghost, CONTENT).notSimulated()));
     }
 
     @Test
