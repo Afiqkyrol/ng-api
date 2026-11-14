@@ -87,3 +87,8 @@ Body side. Attack value: **Impact** (Physique + armour). Role: protector: **bloc
 - **Skills:** 9 + capstone; 4 attack (Shield Bash, Shield Charge, the fork skill for Shield Breaker, the capstone), 5 defense or protection (Raise Shield, Cover, Taunting Roar, Shield Wall, Reflecting Shield, Fortress Stance).
 - **Against Iron Body:** Iron Body is the tank who can take it; Shield is the guard who takes it for others.
 - The party role the boss fights need (`../11-sects-and-factions.md`, Bosses are party fights).
+
+
+## Guard (Nov 2026)
+
+Every blow you block with Shield Arts gives **1 Guard** (max 5), and so do Raise Shield and Cover. **Shield Bash** and **Shield Charge** spend all of it, **+30% power a point**. A protector alone had nothing that turned blocking into damage; now the block is the setup and the bash the answer. (Realm-3 duel win rate in the sim: 15% → 25%; Shield is still the weakest weapon art alone, and strongest beside allies.)

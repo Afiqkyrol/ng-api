@@ -415,6 +415,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "LIFESTEAL", "value": 0.05 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "talisman": [
+    { "level": 1, "name": "Prepared Talismans: your first 3 talismans each fight cost no AP", "passives": [{ "kind": "PREPARED", "value": 3, "branch": "talisman" }] },
     { "level": 10, "name": "Talisman Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "talisman" }] },
     { "level": 14, "name": "Fire Talisman 90% → 108%", "upgrades": [{ "skill": "fire_talisman", "set": { "effects[0].power": 1.08 } }] },
     { "level": 16, "name": "Thunder Talisman 80% → 96%", "upgrades": [{ "skill": "thunder_talisman", "set": { "effects[0].power": 0.96 } }] },
@@ -520,8 +521,9 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "SUMMON_HP", "value": 0.25 },{ "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "illusion": [
-    { "level": 10, "name": "Illusionist", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "illusion" }] },
-    { "level": 14, "name": "Mind Spike 70% → 84%", "upgrades": [{ "skill": "mind_spike", "set": { "effects[0].power": 0.84 } }] },
+    { "level": 1, "name": "Broken Minds: illusion skills +30% to a feared, charmed, sleeping or stunned target (Nightmare +60%)", "passives": [{ "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion" }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion", "special": "nightmare" }] },
+    { "level": 10, "name": "Illusionist", "passives": [{ "kind": "DAMAGE", "value": 0.25, "branch": "illusion" }] },
+    { "level": 14, "name": "Mind Spike 90% → 108%", "upgrades": [{ "skill": "mind_spike", "set": { "effects[0].power": 1.08 } }] },
     { "level": 16, "name": "Phantom Image cooldown 3 → 2", "upgrades": [{ "skill": "phantom_image", "set": { "cd": 2 } }] },
     { "level": 18, "name": "Illusionist's Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "STUN" }] },
     { "level": 20, "fork": "A", "name": "Fork A", "passives": [{ "kind": "DAMAGE", "value": 0.15, "branch": "illusion", "area": true },{ "kind": "DODGE", "value": 0.05 }] },

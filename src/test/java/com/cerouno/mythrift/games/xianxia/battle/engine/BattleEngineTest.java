@@ -239,6 +239,51 @@ class BattleEngineTest {
     }
 
     @Test
+    void preparedTalismansCostNothingThreeTimesAFight() {
+        Build talisman = build("Talisman", Element.METAL, Map.of("qi_refining", 10, "talisman", 10), Map.of(), Map.of(Stat.ESSENCE, 1),
+                List.of("fire_talisman", "thunder_talisman", "binding_talisman"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(talisman);
+        Fighter dummy = enemy(ironDummy());
+        battle.add(f, new Script().on(1, x -> Action.skill("fire_talisman", dummy), x -> Action.skill("thunder_talisman", dummy),
+                x -> Action.skill("binding_talisman", dummy)));
+        battle.add(dummy, new Script());
+        assertEquals(0, battle.apCost(f, CONTENT.skill("binding_talisman")), "prepared: free");
+        battle.run();
+        assertEquals(1, battle.apCost(f, CONTENT.skill("fire_talisman")), "three spent: back to 1 AP");
+    }
+
+    @Test
+    void shieldBashSpendsGuardForPower() {
+        Build shield = build("Shield", Element.EARTH, Map.of("body_refining", 10, "shield", 10), Map.of(), Map.of(Stat.PHYSIQUE, 1),
+                List.of("shield_bash", "raise_shield"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(shield);
+        battle.add(f, new Script().on(1, x -> Action.skill("raise_shield", null)));
+        battle.add(enemy(ironDummy()), new Script());
+        battle.run();
+        assertEquals(1, f.guard(), "Raise Shield gives a point of Guard");
+        f.ap = 5;
+        assertNull(battle.whyNot(f, Action.skill("shield_bash", battle.enemiesOf(f).getFirst())), "Shield Bash needs no Guard to cast");
+    }
+
+    @Test
+    void illusionHitsABrokenMindHarder() {
+        Build illusionist = build("Illusionist", Element.METAL, Map.of("qi_refining", 10, "illusion", 10), Map.of(),
+                Map.of(Stat.DIVINE_SENSE, 1), List.of("mind_spike"));
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(illusionist);
+        Fighter dummy = enemy(ironDummy());
+        battle.add(f, new Script());
+        battle.add(dummy, new Script());
+        double before = battle.estimate(f, CONTENT.skill("mind_spike"), dummy);
+        battle.applyCondition(f, dummy, "fear", 1, 0, 1);
+        assertTrue(dummy.mindHeld());
+        assertTrue(battle.estimate(f, CONTENT.skill("mind_spike"), dummy) > before * 1.15,
+                "+30% on a feared target (a little less past +50% of bonuses)");
+    }
+
+    @Test
     void sleepIsCastOnAChosenEnemyAndLands() {
         assertTrue(CONTENT.skill("sleep").needsEnemy(), "a condition on the target needs a target");
         assertTrue(CONTENT.skill("terror").needsEnemy());

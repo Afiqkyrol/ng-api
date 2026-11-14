@@ -242,6 +242,8 @@ public final class ScoringAi implements Controller {
                 case INTENT -> me.level("sword") >= 10 && me.intent() < (me.level("sword") >= 30 ? 5 : 3) ? intentWorth(me) * g.amount() : 0;
                 case SOULS -> g.ifKill() || g.ifTargetBelow() > 0 ? 0 : me.attack(AttackType.SOUL) * 0.4 * g.amount();
                 case COMBO -> myDpt(me) * 0.05 * g.amount();
+                // A point of Guard is +20% on the next bash: worth a fifth of a strike
+                case GUARD -> me.guard() < 5 ? dptPerAp(me) * 0.2 * g.amount() : 0;
             };
             case Effect.Ap a -> {
                 if (a.amount() > 0) yield a.amount() * dptPerAp(me) * (a.nextRound() ? 0.8 : 1);
@@ -344,6 +346,11 @@ public final class ScoringAi implements Controller {
                 };
             }
             if (d.tick() != null && d.tick().damage() > 0) v += d.tick().damage() * stacks * rounds * on.hpUnit();
+            // A control status opens the caster's payoff (Illusion: +30% on a broken mind) for as long as it holds
+            if (d.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.CONTROL) {
+                double payoff = me.controlPayoff();
+                v += payoff * myDpt(me) * Math.min(rounds, 2);
+            }
         } else {
             if (d.hpOnApply() != null || d.hpOnEnd() != null) return 0;
             for (var m : d.mods()) v += modValue(on, new Effect.Modifier(m.stat(), m.value() * stacks, rounds, Target.SELF, null), threat, hpNeed);

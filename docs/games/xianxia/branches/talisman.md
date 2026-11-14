@@ -89,3 +89,8 @@ Qi side, crafting branch. Attack value: **Spell** (Essence). Role: utility burst
 - **Skills:** 9 + capstone; 5 attack, 2 control (Binding Talisman, Grand Seal), 1 shield (Golden Light Talisman), 1 tempo (Divine Speed Talisman, 1 use: its +1 AP is once per fight).
 - **Uses, not cooldowns:** a talisman user is strongest early in a fight and runs dry in a long one.
 - Taught by the Azure Cloud Sect (`../12-world-map.md`).
+
+
+## Prepared Talismans (Nov 2026)
+
+Lv 1: your **first 3 talismans each fight cost no AP**: drawn before the fight, so Talisman opens with a burst and then paces like any art. (A discount that can reach 0 AP, unlike others, which stop at 1.) Talisman stays a crafting art first: realm-3 duel win rate ~25%.

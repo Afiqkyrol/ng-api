@@ -99,11 +99,23 @@ public final class Fighter {
         int uses;
         int rounds;
 
+        /** Takes a skill all the way to 0 AP (prepared talismans); other discounts stop at 1. */
+        final boolean free;
+
         DiscountState(Effect.Discount def) {
             this.branch = def.branch();
             this.amount = def.amount();
             this.uses = def.uses() > 0 ? def.uses() : Integer.MAX_VALUE;
             this.rounds = def.rounds();
+            this.free = false;
+        }
+
+        DiscountState(String branch, int uses) {
+            this.branch = branch;
+            this.amount = Integer.MAX_VALUE / 2;
+            this.uses = Math.max(1, uses);
+            this.rounds = 0;
+            this.free = true;
         }
     }
 
@@ -169,6 +181,8 @@ public final class Fighter {
     boolean defeated;
     boolean fled;
     int combo;
+    /** Shield Guard (Resource.GUARD). */
+    int guard;
     int comboCarry;
     int intent;
     int souls;
@@ -296,6 +310,9 @@ public final class Fighter {
         f.intent = (int) f.passiveSum(Passive.Kind.START, x -> x.resource() == Resource.INTENT);
         f.souls = (int) f.passiveSum(Passive.Kind.START, x -> x.resource() == Resource.SOULS);
         for (Passive t : f.passives) {
+            if (t.kind() == Passive.Kind.PREPARED && t.branch() != null) f.discounts.add(new DiscountState(t.branch(), (int) t.value()));
+        }
+        for (Passive t : f.passives) {
             if (t.kind() == Passive.Kind.THORNS) {
                 f.thorns.add(new ThornsState(new Effect.Thorns(0, 0, t.status(), 1, t.value(), true, 0)));
             }
@@ -387,6 +404,10 @@ public final class Fighter {
 
     public int reactionAp() {
         return reactionAp;
+    }
+
+    public int guard() {
+        return guard;
     }
 
     public int intent() {
@@ -534,6 +555,15 @@ public final class Fighter {
         return false;
     }
 
+    /** Whether a control data status (Fear, Charm, Sleep…) or a stun holds it (Illusion's payoff). */
+    public boolean mindHeld() {
+        if (pendingStun || has(StatusType.STUN)) return true;
+        for (Condition c : conditions.values()) {
+            if (c.def.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.CONTROL) return true;
+        }
+        return false;
+    }
+
     /** Whether it carries a status by name: an engine status (WET) or a data status (chill). */
     public boolean hasNamed(String name) {
         if (conditions.containsKey(name)) return true;
@@ -647,6 +677,11 @@ public final class Fighter {
         return total;
     }
 
+    /** Illusion's payoff on a controlled target (the general one, not a single skill's), for the AI. */
+    public double controlPayoff() {
+        return passiveSum(Passive.Kind.DAMAGE_VS_CONTROLLED, p -> p.special() == null);
+    }
+
     double passiveSum(Passive.Kind kind) {
         return passiveSum(kind, p -> true);
     }
@@ -700,6 +735,7 @@ public final class Fighter {
             case INTENT -> 3;
             case SOULS -> 5;
             case COMBO -> 5;
+            case GUARD -> 5;
         };
         return (int) passiveMax(Passive.Kind.RESOURCE_MAX, p -> p.resource() == resource, base);
     }

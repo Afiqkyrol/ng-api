@@ -92,3 +92,8 @@ Qi side. Attack value: **Soul** (Divine Sense). Role: mind control: **Fear**, **
 - **Skills:** 9 + capstone; 3 attack (Mind Spike, Nightmare, Demon Visage or the capstone), 5 control (Terror, Bewilder, Sleep, Charm, Mass Sleep, Mirror World), 1 defense (Phantom Image).
 - **Dao Heart is the defense:** high Dao Heart (events, the monk origin, `../08-origins-and-roots.md`) is the answer to Illusion, the way Divine Sense answers Stun.
 - **Naming:** "Heart Demon" here is the fork; the breakthrough check is the Dao Heart check (`../03-realms-and-levels.md`).
+
+
+## Broken Minds (Nov 2026)
+
+Lv 1: illusion skills deal **+30%** to a target that is feared, charmed, asleep or stunned; **Nightmare +60%**. Control is the setup, these hits the payoff (Sleep breaks on any hit, so wake them with the big one). Also Mind Spike 70% → 90% (upgrade 108%) and the Lv 10 bonus +10% → +25%. The AI values a control status by the payoff it opens. Realm-3 duel win rate in the sim: 19% → 38%.

@@ -47,6 +47,16 @@ public record Passive(Kind kind, double value, String branch, StatusType status,
         AGILE_ATTACK,
         /** An attack + value × Divine Sense: spell unless {@code attack} says otherwise (Dark). */
         SENSE_ATTACK,
+        /**
+         * Prepared talismans: the first {@code value} skills of {@code branch} each fight cost no AP at all (Talisman). The
+         * art's talismans are drawn before the fight, so it opens with a burst.
+         */
+        PREPARED,
+        /**
+         * + value to damage dealt against a controlled target: one carrying a control data status (Fear, Charm, Sleep) or
+         * stunned. With {@code special}, only that skill (Nightmare) (Illusion: the control is the setup, this the payoff).
+         */
+        DAMAGE_VS_CONTROLLED,
         /** Initiative + value × Agility. */
         INITIATIVE,
         PHYS_DEF_PCT,

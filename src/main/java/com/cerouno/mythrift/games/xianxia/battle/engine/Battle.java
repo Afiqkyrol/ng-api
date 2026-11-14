@@ -962,6 +962,7 @@ public final class Battle {
             case INTENT -> gainIntent(f, g.amount());
             case SOULS -> f.souls = Math.min(f.resourceMax(Resource.SOULS), f.souls + g.amount());
             case COMBO -> f.combo = Math.min(f.resourceMax(Resource.COMBO), f.combo + g.amount());
+            case GUARD -> f.guard = Math.min(f.resourceMax(Resource.GUARD), f.guard + g.amount());
         }
     }
 
@@ -1156,6 +1157,8 @@ public final class Battle {
                     use(t, "block").uses++;
                     reduction = blockValue(t);
                     blocked = true;
+                    // Shield Arts: each blow blocked is Guard for the next bash
+                    if (t.level("shield") >= 1) t.guard = Math.min(t.resourceMax(Resource.GUARD), t.guard + 1);
                     reaction = String.format(Locale.ROOT, " (blocked −%.0f%%)", reduction * 100);
                 } else if (r == ReactionPlan.Reaction.COUNTER) {
                     use(t, "counter reaction").uses++;
@@ -1698,6 +1701,11 @@ public final class Battle {
             boolean has = p.status() == StatusType.PARALYZE ? t.pendingApLoss > 0 || t.pendingStun : t.has(p.status());
             if (has) total += p.value();
         }
+        for (Passive p : a.passives) {
+            if (p.kind() != Passive.Kind.DAMAGE_VS_CONTROLLED || !family(p, s.skill())) continue;
+            if (p.special() != null && !p.special().equals(s.skill().id())) continue;
+            if (t.mindHeld()) total += p.value();
+        }
         return total;
     }
 
@@ -1755,15 +1763,23 @@ public final class Battle {
         return (int) Math.ceil(f.maxHp * (s.hp() + (payHp ? s.qi() : 0)) * Math.max(0, multiplier));
     }
 
-    /** AP a skill costs this fighter now, after discounts (never below 1 for a skill that costs AP). */
+    /** AP a skill costs this fighter now, after discounts (never below 1 for a skill that costs AP, unless prepared). */
     public int apCost(Fighter f, SkillDef s) {
         if (s.apAll()) return Math.max(s.ap(), f.ap);
         if (s.ap() <= 0) return 0;
+        if (f.discounts.stream().anyMatch(d -> d.free && d.uses > 0 && content.inFamily(s, d.branch))) return 0;
         int discount = f.discounts.stream().filter(d -> d.uses > 0 && content.inFamily(s, d.branch)).mapToInt(d -> d.amount).max().orElse(0);
         return Math.max(1, s.ap() - discount);
     }
 
     private void useDiscount(Fighter f, SkillDef s) {
+        // A prepared (free) one is spent first: it's what made the skill cost nothing
+        Fighter.DiscountState prepared = f.discounts.stream().filter(d -> d.free && d.uses > 0 && content.inFamily(s, d.branch))
+                .findFirst().orElse(null);
+        if (prepared != null) {
+            prepared.uses--;
+            return;
+        }
         f.discounts.stream().filter(d -> d.uses > 0 && content.inFamily(s, d.branch))
                 .max(Comparator.comparingInt(d -> d.amount))
                 .ifPresent(d -> {
@@ -1811,6 +1827,7 @@ public final class Battle {
             case INTENT -> f.intent;
             case SOULS -> f.souls;
             case COMBO -> f.combo;
+            case GUARD -> f.guard;
         };
     }
 
@@ -1819,6 +1836,7 @@ public final class Battle {
             case INTENT -> f.intent = value;
             case SOULS -> f.souls = value;
             case COMBO -> f.combo = value;
+            case GUARD -> f.guard = value;
         }
     }
 
@@ -1898,6 +1916,7 @@ public final class Battle {
         if (f.intent > 0) sb.append(", ").append(f.intent).append(" Intent");
         if (f.souls > 0) sb.append(", ").append(f.souls).append(" Souls");
         if (f.combo > 0) sb.append(", ").append(f.combo).append(" Combo");
+        if (f.guard > 0) sb.append(", ").append(f.guard).append(" Guard");
         if (f.shield > 0) sb.append(", ").append(f.shield).append(" shield");
         if (f.barrier > 0) sb.append(", ").append(f.barrier).append(" protective Qi");
         return sb.toString();
@@ -1935,7 +1954,8 @@ public final class Battle {
                     double power = d.power();
                     if (d.bonus() != null) {
                         int amount = d.bonus().resource() == Resource.COMBO ? f.combo
-                                : s.spendsAllIntent() ? f.intent : s.spend() != null ? s.spend().amount() : 0;
+                                : s.spend() != null && s.spend().all() ? resource(f, s.spend().resource())
+                                : s.spend() != null ? s.spend().amount() : 0;
                         power += d.bonus().powerPer() * amount;
                     }
                     if (d.missingHpBonus() > 0 && f.maxHp > 0) power += d.missingHpBonus() * (1 - (double) f.hp / f.maxHp);
