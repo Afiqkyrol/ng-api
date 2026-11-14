@@ -494,6 +494,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if ("ALIVE".equals(life.getStatus())) {
             for (String line : NpcTicks.tick(state, day, rng(world, state))) scenes.add(scene(life, day, "NEWS", Map.of(), line));
             for (String line : keepRivals(world, life, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("rivals", true), line));
+            for (String line : warTick(world, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("war", true), line));
             int realm = sheet.highestRealm();
             if (Cultivation.age(sheet, day) >= Cultivation.lifespanYears(sheet) * 0.9 && sheet.oldAgeWarned < Math.max(1, realm)) {
                 sheet.oldAgeWarned = Math.max(1, realm);
@@ -576,6 +577,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 return day;
             }
             if (result == Encounters.Result.MEETING && state.fight == null) {
+                OpenFight warParty = warAmbush(world, state, sheet, region, day, rng);
+                if (warParty != null) {
+                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    scenes.add(scene(life, day, "WAR", Map.of("region", region.id()), "Disciples of the enemy sect spot your token, and draw. In wartime, nobody asks questions first."));
+                    return startFight(world, life, state, sheet, day, warParty, scenes);
+                }
                 Npc old = recognises(state, life, rng);
                 if (old != null) {
                     stopForEvent(life, region, sheet, day, i, gathered, scenes);
@@ -799,6 +806,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
         if (fight.rivalId != null) rivalAfter(life, state, sheet, fight.rivalId, won, day, scenes);
+        if (won && sheet.sect != null) {
+            for (WorldState.War w : state.wars) {
+                if (!w.involves(sheet.sect)) continue;
+                Sects.Sect enemy = sects().sect(w.enemyOf(sheet.sect));
+                if (enemy != null && enemy.region().equals(fight.region)
+                        && fight.enemies.stream().anyMatch(e -> e.template().equals("sect_elite"))) {
+                    w.help.merge(sheet.sect, (int) fight.enemies.stream().filter(e -> e.template().equals("sect_elite")).count(), Integer::sum);
+                }
+            }
+        }
         if (fight.hunterId != null && won) {
             Npc hunter = Events.npc(state, fight.hunterId);
             if (hunter != null) {
@@ -1025,7 +1042,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         String name = card != null ? card[0] : "The " + PlainText.label(teaches.getFirst()) + " Hall of " + region.name().replaceFirst("^The ", "");
         Sects.Sect sect = Sects.generate(id, name, region.id(), region.tier(), parent.id(), teaches, hunt, gather, treasure);
         state.foundSects.add(sect);
-        worldSects.set(baseSects.with(state.foundSects));
+        List<Sects.Sect> sectsNow = new ArrayList<>(state.foundSects);
+        sectsNow.addAll(warSects(state));
+        worldSects.set(baseSects.with(sectsNow));
         return sect;
     }
 
@@ -1657,7 +1676,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .map(o -> new TreasureView(o.key(), o.name(), o.price(), o.about(), o.locked())).toList() : List.of();
         Sects.Rank next = rank.next();
         return new SectView(sect.id(), sect.name(), rank.label(), sheet.contribution, sheet.contributionEarned,
-                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day));
+                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day), warLine(sheet));
     }
 
     private ItemView itemView(String key, int count) {
@@ -2170,6 +2189,92 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         state.commissions.remove(c);
         return scene(life, day, "ITEM", Map.of("commission", c.id, "stones", c.stones), "You deliver " + c.count + " " + PlainText.itemName(c.item)
                 + " to " + c.from + ", who counts out " + c.stones + " spirit stones without haggling.");
+    }
+
+    // ---- Sect wars (11-sects-and-factions.md) ----
+
+    static final double WAR_CHANCE = 0.15;
+    static final List<String> RIGHTEOUS = List.of("green_reed_sect", "jade_spring_sect", "azure_cloud_sect", "thousand_sword_sect",
+            "oasis_furnace_hall", "hundred_beast_valley");
+
+    /** Once a year: a war may break out (the Blood River Sect against a righteous sect), and wars at their end are decided. */
+    private List<String> warTick(DtXxWorld world, WorldState state, CharacterSheet sheet, int day) {
+        List<String> news = new ArrayList<>();
+        int year = day / Cultivation.DAYS_PER_YEAR;
+        if (state.warYear == 0) state.warYear = year;
+        while (state.warYear < year) {
+            state.warYear++;
+            Rng rng = new Rng(world.getSeed() * 7919L + state.warYear);
+            for (WorldState.War w : List.copyOf(state.wars)) {
+                if (state.warYear < w.endYear) continue;
+                double odds = 0.5 + 0.03 * (w.help.getOrDefault(w.a, 0) - w.help.getOrDefault(w.b, 0));
+                String winner = rng.chance(Math.max(0.1, Math.min(0.9, odds))) ? w.a : w.b;
+                String loser = winner.equals(w.a) ? w.b : w.a;
+                state.wars.remove(w);
+                Sects.Sect ws = sects().sect(winner);
+                Sects.Sect ls = sects().sect(loser);
+                news.add("The war is over: the " + (ws == null ? winner : ws.name()) + " has beaten the " + (ls == null ? loser : ls.name())
+                        + "." + (winner.equals(sheet.sect) ? " Your sect remembers who fought for it." : loser.equals(sheet.sect) ? " Your sect licks its wounds." : ""));
+                if (winner.equals(sheet.sect) && w.help.getOrDefault(winner, 0) > 0) {
+                    sheet.contribution += 100;
+                    sheet.contributionEarned += 100;
+                }
+            }
+            if (state.wars.isEmpty() && rng.chance(WAR_CHANCE)) {
+                WorldState.War w = new WorldState.War();
+                w.a = "blood_river_sect";
+                w.b = rng.pick(RIGHTEOUS);
+                w.startYear = state.warYear;
+                w.endYear = state.warYear + 1 + rng.nextInt(3);
+                state.wars.add(w);
+                Sects.Sect b = sects().sect(w.b);
+                news.add("War: the Blood River Sect has fallen on the " + (b == null ? w.b : b.name()) + ". Its disciples are hunted on every road."
+                        + (w.involves(sheet.sect) ? " Your sect is in it. Its board has a war mission." : ""));
+            }
+        }
+        return news;
+    }
+
+    private String warLine(CharacterSheet sheet) {
+        WorldState state = currentState.get();
+        if (state == null || sheet.sect == null) return null;
+        for (WorldState.War w : state.wars) {
+            if (!w.involves(sheet.sect)) continue;
+            Sects.Sect enemy = sects().sect(w.enemyOf(sheet.sect));
+            return "At war with the " + (enemy == null ? w.enemyOf(sheet.sect) : enemy.name()) + " until year " + w.endYear
+                    + ". You've hunted " + w.help.getOrDefault(sheet.sect, 0) + " of their disciples.";
+        }
+        return null;
+    }
+
+    /** A warring sect posts a war mission: hunt the enemy's disciples in the enemy's lands. */
+    private List<Sects.Sect> warSects(WorldState state) {
+        List<Sects.Sect> out = new ArrayList<>();
+        for (WorldState.War w : state.wars) {
+            for (String side : List.of(w.a, w.b)) {
+                Sects.Sect s = baseSects.sect(side);
+                Sects.Sect enemy = baseSects.sect(w.enemyOf(side));
+                if (s == null || enemy == null) continue;
+                List<Sects.Mission> missions = new ArrayList<>(s.missions());
+                missions.add(new Sects.Mission(side + ".war", "War: hunt the " + enemy.name() + "'s disciples", Sects.MissionType.HUNT,
+                        "sect_elite", enemy.region(), null, null, 4, null, 150, null, 120, null));
+                out.add(new Sects.Sect(s.id(), s.name(), s.region(), s.rootGradeMin(), s.cave(), s.teaches(), s.treasury(), missions));
+            }
+        }
+        return out;
+    }
+
+    /** In the enemy's lands in wartime, a meeting can be a war party. */
+    private OpenFight warAmbush(DtXxWorld world, WorldState state, CharacterSheet sheet, RegionCatalog.Region region, int day, Rng rng) {
+        if (sheet.sect == null) return null;
+        for (WorldState.War w : state.wars) {
+            if (!w.involves(sheet.sect)) continue;
+            Sects.Sect enemy = sects().sect(w.enemyOf(sheet.sect));
+            if (enemy == null || !enemy.region().equals(region.id()) || !rng.chance(0.4)) continue;
+            return Encounters.openGroup(sheet, region.id(), bestiary.template("sect_elite"), 2, enemy.name() + " Disciple", false,
+                    region.levelRange(), content, rng, fightSeed(world, state), day);
+        }
+        return null;
     }
 
     // ---- Past lives (07-death-and-reincarnation.md, Past-life enemies) ----

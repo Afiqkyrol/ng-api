@@ -32,6 +32,29 @@ public class WorldState {
     public java.util.Set<String> codex = new java.util.LinkedHashSet<>();
     /** Commissions posted in towns (10-crafting.md, Selling and commissions), by region; refreshed when they run out. */
     public List<Commission> commissions = new ArrayList<>();
+    /** Sect wars (11-sects-and-factions.md): who fights whom, and until which year; the last year the odds were rolled. */
+    public List<War> wars = new ArrayList<>();
+    public int warYear;
+
+    public static class War {
+        public String a;
+        public String b;
+        public int startYear;
+        public int endYear;
+        /** Enemy disciples the player hunted for each side (tilts the outcome). */
+        public Map<String, Integer> help = new LinkedHashMap<>();
+
+        public War() {
+        }
+
+        public boolean involves(String sect) {
+            return sect != null && (sect.equals(a) || sect.equals(b));
+        }
+
+        public String enemyOf(String sect) {
+            return sect.equals(a) ? b : a;
+        }
+    }
     public int nextCommission = 1;
 
     /** An order for crafted goods: deliver {@code count} of {@code item} (at least its grade) by {@code until}, for {@code stones}. */
