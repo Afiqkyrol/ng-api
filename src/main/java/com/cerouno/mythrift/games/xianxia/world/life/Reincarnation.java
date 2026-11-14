@@ -71,9 +71,30 @@ public final class Reincarnation {
     /** The merit an Ascension gives, above any root level. */
     public static final int ASCENSION_MERIT = 80;
 
-    /** Merit: the highest root level the life reached. */
+    /** Merit: the highest root level the life reached, plus its deeds (below), at most 79 short of Ascension. */
     public static int merit(CharacterSheet sheet) {
-        return Math.max(sheet.qi(), sheet.body());
+        return Math.min(ASCENSION_MERIT - 1, Math.max(sheet.qi(), sheet.body()) + deedMerit(sheet));
+    }
+
+    /**
+     * Merit from deeds (07-death-and-reincarnation.md, decided 2026-11-14): a sect rank (inner +2, core +5, elder +10),
+     * each tribulation passed (+3: realms 4 to 6 reached), a secret realm's inheritance claimed (+5), each rival beaten
+     * in this life (+1, at most 4).
+     */
+    public static int deedMerit(CharacterSheet sheet) {
+        int merit = 0;
+        if (sheet.sect != null && sheet.sectRank != null) {
+            merit += switch (sheet.sectRank) {
+                case "INNER" -> 2;
+                case "CORE" -> 5;
+                case "ELDER" -> 10;
+                default -> 0;
+            };
+        }
+        merit += 3 * Math.max(0, sheet.highestRealm() - 3);
+        merit += 5 * (int) sheet.flags.stream().filter(f -> f.startsWith("deed:inheritance")).count();
+        merit += (int) Math.min(4, sheet.flags.stream().filter(f -> f.startsWith("deed:rival:")).count());
+        return merit;
     }
 
     /** The branches at Lv 20 or higher that the next life may take as its insight. */

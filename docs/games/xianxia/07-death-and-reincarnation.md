@@ -90,7 +90,9 @@ Time is counted in **days**. This is enough for lifespan to matter; a calendar a
 - **Legacy sites** are found while exploring their region (10% a day): the things come back, or an empty cave if it was looted.
 - **Old age** warns once per realm at 90% of the lifespan.
 - **The world moves on:** named NPCs tick once per world year (`15-npcs.md`, As built), through the 16 years between lives too; the deaths of people who held something about you come as news.
-- **Not yet:** past-life enemies recognising your soul, the killer's grudge, merit from deeds, the codex of seen skills.
+- **Merit from deeds (built 14 November 2026):** on top of the highest root level: a sect rank (inner +2, core +5, elder +10), each tribulation passed (+3), a secret realm's inheritance claimed (+5), each rival beaten (+1, at most 4); at most 79, since only Ascension gives 80.
+- **The codex (built):** every skill seen used in a fight, by you, your companions or your enemies, is kept for the world across lives, with what it does; the Arts tab lists it.
+- **Not yet:** past-life enemies recognising your soul, the killer's grudge.
 
 ## Open questions
 

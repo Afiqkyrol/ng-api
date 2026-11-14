@@ -709,6 +709,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         double hpShare = me.maxHp() > 0 ? (double) me.hp() / me.maxHp() : 1;
         // The fight items used are gone from the pack
         me.itemsUsed().forEach((key, n) -> sheet.addItem(key, -Math.min(n, sheet.itemCount(key))));
+        for (Fighter f : battle.fighters()) state.codex.addAll(f.skillsUsed());
         companionsAfter(life, state, sheet, fight, battle, outcome, day, scenes);
         if ((fight.deathFight || fight.lethal) && outcome == Battle.Outcome.ENEMY_WIN) {
             state.fight = null;
@@ -1429,6 +1430,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** The inheritance: its manuals and its treasures. */
     private String inherit(SecretRealms.Run run, CharacterSheet sheet, SecretRealms.Realm realm) {
+        sheet.flags.add("deed:inheritance:" + realm.id() + ":" + run.opening);
         SecretRealms.Inheritance inh = realm.inheritance();
         List<String> manuals = new ArrayList<>();
         inh.manuals().forEach((branch, volume) -> {
@@ -2059,6 +2061,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         Npc n = Events.npc(state, rivalId);
         if (n == null) return;
         n.facts.add(won ? "beaten_by_you" : "beat_you");
+        if (won) sheet.flags.add("deed:rival:" + rivalId + ":" + day);
         scenes.add(scene(life, day, "RIVAL", Map.of("rival", rivalId, "won", won), won
                 ? n.name + " wipes the blood from their lip and bows, barely. \"Next time.\""
                 : n.name + " sheathes their weapon. \"Come back when you're worth the walk.\""));
@@ -2479,7 +2482,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             arts.add(new ArtSkills(id, art.name(), level, skills, forkView(sheet, art, false), forkView(sheet, art, true)));
         }
         int slots = Realms.skillSlots(Math.max(1, sheet.highestRealm()));
-        return new Skillbook(slots, sheet.loadout == null, List.copyOf(build.skills()), arts);
+        WorldState st = currentState.get();
+        List<CodexEntry> codex = st == null ? List.of() : st.codex.stream().map(content::findSkill).filter(java.util.Objects::nonNull)
+                .filter(s -> !s.branch().equals(Realms.QI) && !s.branch().equals(Realms.BODY))
+                .sorted(java.util.Comparator.comparing((com.cerouno.mythrift.games.xianxia.battle.content.SkillDef s) -> s.branch())
+                        .thenComparingInt(com.cerouno.mythrift.games.xianxia.battle.content.SkillDef::level))
+                .map(s -> new CodexEntry(s.id(), s.name(), content.branch(s.branch()).name(), s.level(), s.fork(),
+                        com.cerouno.mythrift.games.xianxia.battle.content.SkillText.describe(s))).toList();
+        return new Skillbook(slots, sheet.loadout == null, List.copyOf(build.skills()), arts, codex);
     }
 
     private ForkView forkView(CharacterSheet sheet, BranchDef art, boolean second) {

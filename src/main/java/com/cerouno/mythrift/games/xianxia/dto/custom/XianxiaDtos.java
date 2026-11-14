@@ -229,7 +229,11 @@ public final class XianxiaDtos {
      * Every art's skills, its forks, and the loadout (25-player-choices.md): {@code slots} skills go into a fight;
      * {@code loadout} is what goes in now; {@code auto} when the game picks them (the highest-level ones that fit).
      */
-    public record Skillbook(int slots, boolean auto, List<String> loadout, List<ArtSkills> arts) {
+    public record Skillbook(int slots, boolean auto, List<String> loadout, List<ArtSkills> arts, List<CodexEntry> codex) {
+    }
+
+    /** A skill seen used in a fight, by anyone, in any life: what it does, and the art it belongs to. */
+    public record CodexEntry(String id, String name, String art, int level, String fork, String about) {
     }
 
     public record ArtSkills(String art, String name, int level, List<SkillView> skills, ForkView fork1, ForkView fork2) {

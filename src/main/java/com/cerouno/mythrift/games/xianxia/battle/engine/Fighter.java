@@ -209,6 +209,12 @@ public final class Fighter {
     /** The enemy it last attacked, and the one that last attacked it (companion stances follow these). */
     Fighter lastTarget;
     Fighter lastAttacker;
+    /** The skills it has used in this fight (for the codex). */
+    final java.util.Set<String> used = new java.util.LinkedHashSet<>();
+
+    public java.util.Set<String> skillsUsed() {
+        return java.util.Collections.unmodifiableSet(used);
+    }
 
     public Fighter lastTarget() {
         return lastTarget;

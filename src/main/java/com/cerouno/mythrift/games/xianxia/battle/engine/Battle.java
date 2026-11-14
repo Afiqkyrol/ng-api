@@ -634,6 +634,7 @@ public final class Battle {
     // ---------------------------------------------------------------- Skills
 
     private void cast(Fighter f, SkillDef s, Fighter target, String subSkill, boolean payHp, boolean free) {
+        if (s != null) f.used.add(s.id());
         int ap = free ? 0 : apCost(f, s);
         f.ap -= ap;
         f.apSpentThisTurn += ap;

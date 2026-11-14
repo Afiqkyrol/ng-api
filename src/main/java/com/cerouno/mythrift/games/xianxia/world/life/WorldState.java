@@ -28,6 +28,8 @@ public class WorldState {
     /** Hidden sites and settlements found while exploring (21-ai-discovery.md). */
     public List<com.cerouno.mythrift.games.xianxia.world.explore.Sites.Site> sites = new ArrayList<>();
     public int nextSite = 1;
+    /** The codex (07-death-and-reincarnation.md, Memories): every skill seen used in a fight, kept across lives. */
+    public java.util.Set<String> codex = new java.util.LinkedHashSet<>();
     /** Continents reached by sea (21-ai-discovery.md, Continents). */
     public List<com.cerouno.mythrift.games.xianxia.world.explore.Frontier.Continent> continents = new ArrayList<>();
     /** Sects found with discovered regions. */

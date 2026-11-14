@@ -135,4 +135,18 @@ class ReincarnationTest {
         assertTrue(news.stream().noneMatch(n -> n.contains("Wu Gang")), "a stranger's death isn't news");
         assertTrue(NpcTicks.tick(state, 3 * Cultivation.DAYS_PER_YEAR + 100, rng).isEmpty(), "a year ticks once");
     }
+
+    @Test
+    void deedsAddToMerit() {
+        CharacterSheet sheet = new CharacterSheet();
+        sheet.levels.put(com.cerouno.mythrift.games.xianxia.battle.model.Realms.QI, 25);
+        assertEquals(25, Reincarnation.merit(sheet));
+        sheet.sect = "green_reed_sect";
+        sheet.sectRank = "INNER";
+        for (int i = 0; i < 6; i++) sheet.flags.add("deed:rival:" + i);
+        sheet.flags.add("deed:inheritance:sunken_palace:0");
+        assertEquals(25 + 2 + 4 + 5, Reincarnation.merit(sheet), "inner +2, rivals at most +4, an inheritance +5");
+        sheet.levels.put(com.cerouno.mythrift.games.xianxia.battle.model.Realms.QI, 60);
+        assertEquals(Reincarnation.ASCENSION_MERIT - 1, Reincarnation.merit(sheet), "only Ascension reaches the top");
+    }
 }
