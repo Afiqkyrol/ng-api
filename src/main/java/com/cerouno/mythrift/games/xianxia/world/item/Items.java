@@ -177,6 +177,12 @@ public final class Items {
         double falloff = above < 0 ? Math.pow(0.5, -above) : 1;
         double cycles = def.values().get(grade.ordinal()) / Math.pow(2, before) * falloff;
         int impurities = (def.impurities() == null ? 0 : def.impurities().get(grade.ordinal())) * (above >= 1 ? 2 : 1);
+        // A pill you made yourself leaves 1 impurity less (10-crafting.md, Crafted against loot)
+        boolean own = Math.min(sheet.made.getOrDefault(key, 0), sheet.itemCount(key)) > 0;
+        if (own) {
+            sheet.made.merge(key, -1, Integer::sum);
+            impurities = Math.max(0, impurities - 1);
+        }
         sheet.addItem(key, -1);
         sheet.pillUses.merge(tolerance, 1, Integer::sum);
         Cultivation.Gain gain = Cultivation.gain(sheet, root, cycles);
@@ -369,6 +375,22 @@ public final class Items {
     public String rollBonus(ItemDef def, com.cerouno.mythrift.games.xianxia.battle.engine.Rng rng) {
         List<String> pool = bonusPool(def);
         return pool.isEmpty() ? null : pool.get(rng.nextInt(pool.size()));
+    }
+
+    /**
+     * "Own creation" (10-crafting.md): the base value of the best self-made item you carry, added to Craft attack. A
+     * piece of its tier and grade, as a weapon of that tier and grade would add.
+     */
+    public int ownCreation(CharacterSheet sheet) {
+        int best = 0;
+        for (var e : sheet.made.entrySet()) {
+            if (e.getValue() <= 0 || sheet.itemCount(e.getKey()) <= 0 && !sheet.equipped.containsValue(e.getKey())) continue;
+            ItemDef def = catalog.find(e.getKey());
+            if (def == null) continue;
+            int tier = Math.max(1, Math.min(6, def.tierOrOne()));
+            best = Math.max(best, (int) Math.round(refAttack[tier] * ItemCatalog.gradeOf(e.getKey()).gearShare()));
+        }
+        return best;
     }
 
     /** Every bonus of the gear worn, as passives for a fight. */

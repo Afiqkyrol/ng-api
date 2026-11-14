@@ -643,6 +643,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                            List<DtXxScene> scenes) {
         Items.GearBonus gear = items.gear(sheet.equipped);
         fight.gearAttack.putAll(gear.attack());
+        int own = items.ownCreation(sheet);
+        if (own > 0) fight.gearAttack.merge(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.CRAFT, own, Integer::sum);
         fight.gearPhysDef = gear.physDef();
         fight.gearSpellDef = gear.spellDef();
         fight.gearPassives = new ArrayList<>(items.gearPassives(sheet.equipped));

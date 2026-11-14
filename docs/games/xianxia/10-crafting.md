@@ -102,7 +102,8 @@ A bought or looted item doesn't count, so a crafter's combat power comes from wh
 - **Fuel:** half a day's income at the recipe's tier in spirit stones, at least 1.
 - **Batches:** pills 3, talismans 5; breakthrough pills, the Escape Talisman and gear 1. **Days:** pills and talismans 1, gear 2 + tier.
 - **The roll and score** are as above; a failure on 1–5 is a Light injury.
-- **Not yet:** a self-made pill's −1 impurity, crafted gear's bonus choice (gear bonuses aren't in the game yet), "own creation" in combat (the crafting arts have no skills yet), commissions, and Formation.
+- **Built later (14 November 2026):** a self-made pill leaves 1 impurity less; crafted gear is made with the bonus you pick; "own creation": Craft attack adds the base value of the best self-made item you carry or wear (as a weapon of its tier and grade would add), so a crafter's skills grow with what they make; Formation (below).
+- **Not yet:** commissions.
 
 ## Formation (built 14 November 2026)
 

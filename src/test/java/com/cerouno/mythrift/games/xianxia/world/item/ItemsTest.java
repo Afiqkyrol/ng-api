@@ -210,4 +210,33 @@ class ItemsTest {
         assertEquals("pine_hairpin@MID", sheet.equipped.get(Items.ACCESSORY_2));
         assertEquals(4, ITEMS.gearPassives(sheet.equipped).size());
     }
+
+    @Test
+    void ownCreationIsTheBestSelfMadeThingCarried() {
+        CharacterSheet sheet = new CharacterSheet();
+        assertEquals(0, ITEMS.ownCreation(sheet));
+        sheet.addItem("cold_iron_sword@HIGH", 1);
+        assertEquals(0, ITEMS.ownCreation(sheet), "bought, not made");
+        sheet.made.put("cold_iron_sword@HIGH", 1);
+        int sword = ITEMS.gear(java.util.Map.of(Items.WEAPON, "cold_iron_sword@HIGH")).attack().values().iterator().next();
+        assertEquals(sword, ITEMS.ownCreation(sheet));
+        sheet.addItem("cold_iron_sword@HIGH", -1);
+        assertEquals(0, ITEMS.ownCreation(sheet), "only what you carry counts");
+    }
+
+    @Test
+    void aSelfMadePillLeavesOneImpurityLess() {
+        CharacterSheet bought = new CharacterSheet();
+        bought.levels.put(Realms.QI, 3);
+        bought.spiritRoots.add(Element.FIRE);
+        bought.addItem("qi_gathering_pill@LOW", 1);
+        ITEMS.use(bought, "qi_gathering_pill@LOW", 0, new Rng(1));
+        CharacterSheet made = new CharacterSheet();
+        made.levels.put(Realms.QI, 3);
+        made.spiritRoots.add(Element.FIRE);
+        made.addItem("qi_gathering_pill@LOW", 1);
+        made.made.put("qi_gathering_pill@LOW", 1);
+        ITEMS.use(made, "qi_gathering_pill@LOW", 0, new Rng(1));
+        assertEquals(Math.max(0, bought.impurities - 1), made.impurities);
+    }
 }

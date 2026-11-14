@@ -242,6 +242,7 @@ public final class Crafting {
         String key = def.id() + "@" + grade.name() + (bonus != null ? "~" + bonus : "");
         int count = batch(def);
         sheet.addItem(key, count);
+        sheet.made.merge(key, count, Integer::sum);
         return new Result(recipeId, key, count, roll, score, days, stones, materials, null);
     }
 }

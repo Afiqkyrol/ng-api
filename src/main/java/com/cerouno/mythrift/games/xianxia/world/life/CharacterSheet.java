@@ -56,6 +56,8 @@ public class CharacterSheet {
     public Map<String, String> equipped = new LinkedHashMap<>();
     /** Fork choices: art → "A" or "B" (Lv 20), and "art:2" → "A" or "B" (Lv 40). Kept for the life. */
     public Map<String, String> forks = new LinkedHashMap<>();
+    /** Items the character made (key → how many), for "own creation" and a self-made pill's lower impurity (10-crafting.md). */
+    public Map<String, Integer> made = new LinkedHashMap<>();
     /** The skills taken into fights, in order; null: picked for you (the highest-level ones that fit). */
     public java.util.List<String> loadout;
     /** How often each pill was taken on each layer ({@code pill:root:level}), for tolerance (06-progression.md). */
