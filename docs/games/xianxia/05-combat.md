@@ -280,3 +280,6 @@ These are known issues from the last full simulation (2026-11-13, 200 fights per
 - Auto-resolve for easy fights (manual for elites and bosses)?
 - More element reactions (Metal, Earth, Wind, Light and Dark have none yet).
 - Whether summons can react (currently: no).
+
+
+**Fork B check (Nov 2026):** the simulation takes `--fork1 B` to give every build its first fork's other path (`SimData.withFirstFork`). Realm-3 duel win rate, A → B: Iron Body 83 → 96, Beast Taming 81 → 92 (Herd Master), Shield 65 → 81 (Shield Breaker), Blood 40 → 65, Shadow 36 → 53 (Phantom), Ghost 82 → 50, Spear 48 → 36, Staff 49 → 38, Archery 29 → 16, Hidden Weapons 20 → 11; the rest within ~8 points. No B path is broken; Iron Body and Beast Taming are strong either way.

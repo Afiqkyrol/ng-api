@@ -50,6 +50,28 @@ public final class SimData {
         return new SimData(players, enemies.builds(), enemies.groups());
     }
 
+    /**
+     * The same builds with every first fork set to {@code path} (A or B), and the skills of the other path dropped, so
+     * the other side of each fork gets measured too (the builds are written with A).
+     */
+    public SimData withFirstFork(String path, com.cerouno.mythrift.games.xianxia.battle.content.Content content) {
+        List<Build> out = new java.util.ArrayList<>();
+        for (Build b : players) {
+            if (b.forks() == null || b.forks().isEmpty()) {
+                out.add(b);
+                continue;
+            }
+            java.util.Map<String, String> forks = new java.util.LinkedHashMap<>();
+            b.forks().forEach((k, v) -> forks.put(k, k.contains(":") ? v : path));
+            List<String> skills = b.skills().stream().filter(id -> {
+                var s = content.findSkill(id);
+                return s == null || s.fork() == null || !forks.containsKey(s.branch()) || path.equals(s.fork());
+            }).toList();
+            out.add(new Build(b.name(), b.root(), b.levels(), forks, b.focus(), skills));
+        }
+        return new SimData(out, enemies, groups);
+    }
+
     public List<Integer> realms() {
         return players.stream().map(b -> b.highestRealm()).distinct().sorted().toList();
     }
