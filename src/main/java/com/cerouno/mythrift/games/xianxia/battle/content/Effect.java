@@ -26,7 +26,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
         @JsonSubTypes.Type(value = Effect.HitGuard.class, name = "hitGuard"),
         @JsonSubTypes.Type(value = Effect.Thorns.class, name = "thorns"),
         @JsonSubTypes.Type(value = Effect.Discount.class, name = "discount"),
-        @JsonSubTypes.Type(value = Effect.Special.class, name = "special")
+        @JsonSubTypes.Type(value = Effect.Special.class, name = "special"),
+        @JsonSubTypes.Type(value = Effect.Condition.class, name = "condition")
 })
 public sealed interface Effect {
 
@@ -148,7 +149,16 @@ public sealed interface Effect {
     }
 
     /** A zone that applies a status (and optionally damage, as Spell power) to every enemy at the start of each of the caster's turns. */
-    record Zone(int rounds, StatusType status, int stacks, double power) implements Effect {
+    record Zone(int rounds, StatusType status, int stacks, double power, String condition) implements Effect {
+    }
+
+    /** Puts a data status (statuses.json) on: {@code stacks}, {@code rounds} (0: its own), a {@code chance}. */
+    record Condition(String id, int stacks, int rounds, double chance, Target target) implements Effect {
+        public Condition {
+            if (stacks <= 0) stacks = 1;
+            if (chance <= 0) chance = 1;
+            if (target == null) target = Target.TARGET;
+        }
     }
 
     /**

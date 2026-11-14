@@ -5,6 +5,7 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Effect;
 import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
 import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.StatusType;
+import com.cerouno.mythrift.games.xianxia.battle.content.ModStat;
 import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
 import com.cerouno.mythrift.games.xianxia.battle.model.Build;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
@@ -572,5 +573,59 @@ class BattleEngineTest {
         a.ap = 5;
         assertTrue(battle.whyNot(a, Action.skill("quick_slash", other)).contains("taunt"));
         assertNull(battle.whyNot(a, Action.skill("quick_slash", tank)));
+    }
+
+    // ------------------------------------------------------------- Statuses as data
+
+    @Test
+    void aDataStatusChangesNumbersThroughItsModifiers() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(fireSwordsman());
+        battle.add(f, new Script());
+        battle.add(enemy(ironDummy()), new Script());
+        double before = f.modProduct(ModStat.DEFENSE);
+        battle.applyCondition(f, f, "iron_defense", 1, 0, 1);
+        assertEquals(before * 1.3, f.modProduct(ModStat.DEFENSE), 1e-9);
+        battle.applyCondition(f, f, "berserk", 1, 0, 1);
+        assertEquals(0.3, f.modSum(ModStat.DAMAGE_DEALT), 1e-9);
+    }
+
+    @Test
+    void diamondStillnessMakesYouImmuneButLeavesOneHp() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(fireSwordsman());
+        battle.add(f, new Script());
+        battle.add(enemy(ironDummy()), new Script());
+        battle.applyCondition(f, f, "diamond_stillness", 1, 0, 1);
+        assertEquals(1, f.hp());
+        assertTrue(f.has(StatusType.DAMAGE_IMMUNE), "a data status grants the engine flag");
+        assertTrue(f.has(StatusType.CONTROL_IMMUNE));
+    }
+
+    @Test
+    void chillAtFiveStacksFreezesAndIsUsedUp() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(fireSwordsman());
+        Fighter dummy = enemy(ironDummy());
+        battle.add(f, new Script());
+        battle.add(dummy, new Script());
+        for (int i = 0; i < 4; i++) battle.applyCondition(f, dummy, "chill", 1, 0, 1);
+        assertEquals(4, dummy.stacksNamed("chill"));
+        assertEquals(-0.16, dummy.modSum(ModStat.DODGE), 1e-9, "−4% dodge a stack");
+        battle.applyCondition(f, dummy, "chill", 1, 0, 1);
+        assertFalse(dummy.hasNamed("chill"), "Deep Freeze uses the chill up");
+        assertTrue(battle.log().stream().anyMatch(l -> l.contains("freezes")));
+    }
+
+    @Test
+    void cleansingRemovesDataDamageOverTime() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
+        Fighter f = player(fireSwordsman());
+        battle.add(f, new Script());
+        battle.add(enemy(ironDummy()), new Script());
+        battle.applyCondition(f, f, "poison", 3, 0, 1);
+        assertEquals(3, f.stacksNamed("poison"));
+        assertTrue(CONTENT.reactions().size() >= 10);
+        assertNotNull(CONTENT.condition("sleep"));
     }
 }

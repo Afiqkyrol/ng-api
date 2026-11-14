@@ -246,6 +246,7 @@ public final class Battle {
         f.turns++;
         tickDot(f, StatusType.BURN, 0.10, false);
         tickDot(f, StatusType.BLEED, 0.05, true);
+        tickConditions(f);
         Fighter.StatusState vines = f.statuses.get(StatusType.ENTANGLED);
         if (vines != null && vines.by != null && vines.by != f && vines.by.special("strangling_vines") && f.active()) {
             int choke = Math.max(1, (int) Math.round(f.maxHp * 0.03));
@@ -267,6 +268,7 @@ public final class Battle {
                             zone.element, false, true, false, false, false, 0, f.qiDamage, 0, true, "zone", 0, null));
                 }
                 if (e.active() && zone.def.status() != null) applyStatus(f, e, zone.def.status(), zone.def.stacks(), 0, 1, 0, statusSource(f, zone.def.status()));
+                if (e.active() && zone.def.condition() != null) applyCondition(f, e, zone.def.condition(), Math.max(1, zone.def.stacks()), 0, 1);
             }
             if (--zone.rounds <= 0) zones.remove(zone);
         }
@@ -374,6 +376,7 @@ public final class Battle {
 
     private void countDown(Fighter f) {
         f.statuses.entrySet().removeIf(e -> !e.getKey().dot() && e.getValue().rounds > 0 && --e.getValue().rounds <= 0);
+        countDownConditions(f);
         for (Fighter.Mod m : List.copyOf(f.mods)) {
             if (m.rounds > 0 && --m.rounds <= 0) {
                 f.mods.remove(m);
@@ -756,6 +759,9 @@ public final class Battle {
             case Effect.Cleanse cl -> {
                 for (Fighter t : targets(c, cl.target())) cleanse(t, cl);
             }
+            case Effect.Condition co -> {
+                for (Fighter t : targets(c, co.target())) applyCondition(f, t, co.id(), co.stacks(), co.rounds(), co.chance());
+            }
             case Effect.Summon su -> summon(c, su);
             case Effect.Detonate d -> detonate(c, d);
             case Effect.MaxStacks m -> {
@@ -960,7 +966,8 @@ public final class Battle {
 
     private void cleanse(Fighter t, Effect.Cleanse cl) {
         if (cl.what() == Effect.CleanseKind.DOT) {
-            boolean any = t.remove(StatusType.BURN) | t.remove(StatusType.BLEED);
+            boolean any = t.remove(StatusType.BURN) | t.remove(StatusType.BLEED)
+                    | t.conditions.values().removeIf(x -> x.def.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.DOT);
             if (any) log("    " + t.name() + " is cleansed of damage over time");
             return;
         }
@@ -974,6 +981,7 @@ public final class Battle {
             left--;
         }
         if (left > 0) t.remove(StatusType.SEALED);
+        if (left > 0) t.conditions.values().removeIf(x -> x.def.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.CONTROL);
         log("    " + t.name() + " shakes off control");
     }
 
@@ -1091,6 +1099,7 @@ public final class Battle {
             log("    " + t.name() + " is immune to " + s.label());
             return HitResult.MISS;
         }
+        List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> primed = primedReactions(t, s);
         boolean hadBurn = t.stacks(StatusType.BURN) > 0;
         boolean wasWet = t.has(StatusType.WET);
         boolean wasEntangled = t.has(StatusType.ENTANGLED);
@@ -1215,6 +1224,10 @@ public final class Battle {
             int stacks = Math.max(1, t.stacks(StatusType.BURN));
             log("    Wildfire! The vines on " + t.name() + " catch fire");
             for (Fighter other : others(a, t)) applyStatus(a, other, StatusType.BURN, stacks, 0, 1, 0, statusSource(a, StatusType.BURN));
+        }
+        if (!s.noReactions() && damage > 0) {
+            fireHitReactions(a, t, damage, primed);
+            if (t.active()) breakOnHit(t);
         }
         return new HitResult(damage, false, crit, t.defeated);
     }
@@ -1424,6 +1437,165 @@ public final class Battle {
         t.addStatus(type, stacks, rounds > 0 ? rounds : type.defaultRounds(), value, sourceValue, source, max);
         if (type == StatusType.WET || type == StatusType.ENTANGLED) log("    " + t.name() + " is " + type.name().toLowerCase(Locale.ROOT));
         if (type.dot()) log("    " + t.name() + " has " + t.stacks(type) + " " + type.name().toLowerCase(Locale.ROOT));
+        afterStatus(source, t, type.name());
+    }
+
+    // ---- Statuses as data (statuses.json) and reactions (reactions.json) ----
+
+    /** How deep reactions have chained: a reaction's status can set off another, but not forever. */
+    private int reactionDepth;
+
+    /** Puts a data status on: control is resisted and weaker each time; stacks add up to its most; rounds refresh. */
+    void applyCondition(Fighter source, Fighter t, String id, int stacks, int rounds, double chance) {
+        com.cerouno.mythrift.games.xianxia.battle.content.StatusDef def = content.condition(id);
+        if (def == null || !t.active()) return;
+        boolean control = def.kind() == com.cerouno.mythrift.games.xianxia.battle.content.StatusDef.Kind.CONTROL;
+        if (control) {
+            if (t.has(StatusType.CONTROL_IMMUNE)) {
+                log("    " + t.name() + " is immune to control");
+                return;
+            }
+            double resist = Math.min(0.75, Math.max(0, t.controlResist - (t.has(StatusType.WET) ? 0.2 : 0)));
+            double p = Math.min(1, chance) * (1 - resist) * Math.pow(0.7, t.conditionCount.getOrDefault(id, 0));
+            if (!rng.chance(p)) return;
+            t.conditionCount.merge(id, 1, Integer::sum);
+        } else if (chance < 1 && !rng.chance(chance)) {
+            return;
+        }
+        Fighter.Condition now = t.conditions.get(id);
+        int turns = rounds > 0 ? rounds : def.rounds();
+        if (now == null) {
+            now = new Fighter.Condition(def, Math.min(def.maxStacks(), stacks), turns, source);
+            t.conditions.put(id, now);
+        } else {
+            now.stacks = Math.min(def.maxStacks(), now.stacks + stacks);
+            now.rounds = Math.max(now.rounds, turns);
+        }
+        log("    " + t.name() + (def.maxStacks() > 1 ? " has " + now.stacks + " " + def.name().toLowerCase(Locale.ROOT)
+                : " gains " + def.name().toLowerCase(Locale.ROOT)));
+        if (def.apLoss() > 0 && loseAp(t, def.apLoss())) log("    (−" + def.apLoss() + " AP next turn)");
+        if (def.hpOnApply() != null) setHpShare(t, def.hpOnApply());
+        afterStatus(source, t, id);
+    }
+
+    /** HP falls to a share of max HP (0: to 1 HP), never rises. */
+    private void setHpShare(Fighter t, double share) {
+        int to = Math.max(1, (int) Math.round(t.maxHp * share));
+        if (t.hp > to) {
+            t.hp = to;
+            log("    " + t.name() + "'s HP falls to " + to);
+        }
+    }
+
+    /** At the start of the carrier's turn: damage and healing over time, and a turn lost to sleep. */
+    private void tickConditions(Fighter f) {
+        for (Fighter.Condition c : List.copyOf(f.conditions.values())) {
+            if (!f.active()) return;
+            var tick = c.def.tick();
+            if (tick != null && tick.damage() > 0) {
+                int damage = Math.max(1, (int) Math.round(f.maxHp * tick.damage() * c.stacks));
+                log(String.format(Locale.ROOT, "  %s takes %d %s damage (%d stacks)", f.name(), damage, c.def.name().toLowerCase(Locale.ROOT), c.stacks));
+                if (c.by != null && c.by != f) use(c.by, c.def.name().toLowerCase(Locale.ROOT)).damage += damage;
+                takeDamage(c.by, f, damage);
+            }
+            if (tick != null && tick.heal() > 0 && f.active()) heal(f, (int) Math.round(f.maxHp * tick.heal() * c.stacks));
+            if (c.def.skipTurn() && f.active() && !f.has(StatusType.CONTROL_IMMUNE)) {
+                f.pendingStun = true;
+                log("  " + f.name() + " is lost in " + c.def.name().toLowerCase(Locale.ROOT));
+            }
+        }
+    }
+
+    private void countDownConditions(Fighter f) {
+        for (var it = f.conditions.entrySet().iterator(); it.hasNext(); ) {
+            Fighter.Condition c = it.next().getValue();
+            if (--c.rounds > 0) continue;
+            it.remove();
+            log("    " + f.name() + "'s " + c.def.name().toLowerCase(Locale.ROOT) + " ends");
+            if (c.def.hpOnEnd() != null) setHpShare(f, c.def.hpOnEnd());
+        }
+    }
+
+    /** Damage wakes a sleeper (statuses that end when hit). */
+    private void breakOnHit(Fighter t) {
+        t.conditions.entrySet().removeIf(e -> {
+            if (!e.getValue().def.breakOnHit()) return false;
+            log("    the blow ends " + t.name() + "'s " + e.getValue().def.name().toLowerCase(Locale.ROOT));
+            return true;
+        });
+    }
+
+    /** The HIT reactions this hit can set off, judged by what the target carries before it lands. */
+    private List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> primedReactions(Fighter t, HitSpec s) {
+        List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> out = new ArrayList<>();
+        if (s.noReactions()) return out;
+        for (var r : content.reactions()) {
+            if (r.on() != com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef.Trigger.HIT) continue;
+            if (r.element() != null && r.element() != s.element()) continue;
+            if (r.attack() != null && r.attack() != s.type()) continue;
+            if (t.hasNamed(r.has())) out.add(r);
+        }
+        return out;
+    }
+
+    private void fireHitReactions(Fighter a, Fighter t, int damage, List<com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef> primed) {
+        for (var r : primed) {
+            if (!t.active() || !t.hasNamed(r.has())) continue;
+            react(a, t, r, damage);
+        }
+    }
+
+    /** After a status lands: the APPLY reactions it sets off, and the STACKS ones it completes. */
+    private void afterStatus(Fighter source, Fighter t, String applied) {
+        if (reactionDepth > 2 || !t.active()) return;
+        for (var r : content.reactions()) {
+            boolean fires = switch (r.on()) {
+                case APPLY -> applied.equals(r.applied()) && !applied.equals(r.has()) && t.hasNamed(r.has());
+                case STACKS -> applied.equals(r.has()) && t.stacksNamed(r.has()) >= Math.max(1, r.stacks());
+                case HIT -> false;
+            };
+            if (fires) react(source, t, r, 0);
+            if (!t.active()) return;
+        }
+    }
+
+    private void react(Fighter a, Fighter t, com.cerouno.mythrift.games.xianxia.battle.content.ReactionDef r, int hitDamage) {
+        reactionDepth++;
+        try {
+            log("    " + (r.text() == null ? r.name() + " on " + t.name() : r.text().replace("{target}", t.name())));
+            if (r.consume()) {
+                t.conditions.remove(r.has());
+                try {
+                    t.remove(StatusType.valueOf(r.has()));
+                } catch (IllegalArgumentException ignored) {
+                    // a data status, already removed
+                }
+            }
+            int extra = (int) Math.round(hitDamage * r.hitDamage() + t.maxHp * r.maxHpDamage());
+            if (extra > 0 && t.active()) {
+                if (a != null && a != t) use(a, r.name().toLowerCase(Locale.ROOT)).damage += extra;
+                log("    " + t.name() + " takes " + extra + " more");
+                takeDamage(a, t, extra);
+            }
+            if (r.apply() != null && a != null) {
+                List<Fighter> on = new ArrayList<>();
+                if (t.active()) on.add(t);
+                if (r.spread()) on.addAll(others(a, t));
+                for (Fighter x : on) applyNamed(a, x, r.apply(), Math.max(1, r.applyStacks()), r.applyRounds());
+            }
+        } finally {
+            reactionDepth--;
+        }
+    }
+
+    /** Puts on a status by name: a data status, or an engine one. */
+    private void applyNamed(Fighter source, Fighter t, String name, int stacks, int rounds) {
+        if (content.condition(name) != null) {
+            applyCondition(source, t, name, stacks, rounds, 1);
+            return;
+        }
+        StatusType type = StatusType.valueOf(name);
+        applyStatus(source, t, type, stacks, rounds, 1, 0, statusSource(source, type));
     }
 
     private boolean loseAp(Fighter t, int amount) {

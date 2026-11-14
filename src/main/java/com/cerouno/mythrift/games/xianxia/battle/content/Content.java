@@ -25,7 +25,13 @@ public final class Content {
     private final Map<String, List<Reward>> rewards = new LinkedHashMap<>();
     private final SkillPatcher patcher;
 
-    private Content(JsonMapper mapper, List<BranchDef> branches, List<SkillDef> skills, Map<String, List<Reward>> rewards) {
+    private final Map<String, StatusDef> conditions = new LinkedHashMap<>();
+    private final List<ReactionDef> reactions = new ArrayList<>();
+
+    private Content(JsonMapper mapper, List<BranchDef> branches, List<SkillDef> skills, Map<String, List<Reward>> rewards,
+                    List<StatusDef> conditions, List<ReactionDef> reactions) {
+        conditions.forEach(c -> this.conditions.put(c.id(), c));
+        this.reactions.addAll(reactions);
         this.patcher = new SkillPatcher(mapper);
         branches.forEach(b -> this.branches.put(b.id(), b));
         skills.forEach(s -> this.skills.put(s.id(), s));
@@ -39,7 +45,34 @@ public final class Content {
         return new Content(mapper, read(mapper, "branches.json", new TypeReference<>() {
         }), read(mapper, "skills.json", new TypeReference<>() {
         }), read(mapper, "rewards.json", new TypeReference<>() {
+        }), read(mapper, "statuses.json", new TypeReference<>() {
+        }), read(mapper, "reactions.json", new TypeReference<>() {
         }));
+    }
+
+    /** A data status by id, or null. */
+    public StatusDef condition(String id) {
+        return id == null ? null : conditions.get(id);
+    }
+
+    public java.util.Collection<StatusDef> conditions() {
+        return java.util.Collections.unmodifiableCollection(conditions.values());
+    }
+
+    public List<ReactionDef> reactions() {
+        return java.util.Collections.unmodifiableList(reactions);
+    }
+
+    /** Whether a name is a status the engine knows: one of its own (WET, BLEED…) or a data status (chill…). */
+    public boolean knownStatus(String name) {
+        if (name == null) return false;
+        if (conditions.containsKey(name)) return true;
+        try {
+            StatusType.valueOf(name);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /** Unknown fields are typos and fail; missing numbers and flags mean 0 / false, which keeps the files short. */
@@ -62,6 +95,20 @@ public final class Content {
 
     private void validate() {
         List<String> errors = new ArrayList<>();
+        for (StatusDef c : conditions.values()) {
+            for (StatusType flag : c.flags()) if (!StatusDef.GRANTABLE.contains(flag)) errors.add(c.id() + ": can't grant " + flag);
+        }
+        for (ReactionDef r : reactions) {
+            if (!knownStatus(r.has())) errors.add("reaction " + r.id() + ": unknown status " + r.has());
+            if (r.apply() != null && !knownStatus(r.apply())) errors.add("reaction " + r.id() + ": unknown status " + r.apply());
+            if (r.on() == ReactionDef.Trigger.APPLY && !knownStatus(r.applied())) errors.add("reaction " + r.id() + ": unknown status " + r.applied());
+        }
+        for (SkillDef s : skills.values()) {
+            for (Effect e : s.effects()) {
+                if (e instanceof Effect.Condition c && !conditions.containsKey(c.id())) errors.add(s.id() + ": unknown condition " + c.id());
+                if (e instanceof Effect.Zone z && z.condition() != null && !conditions.containsKey(z.condition())) errors.add(s.id() + ": unknown condition " + z.condition());
+            }
+        }
         for (BranchDef b : branches.values()) {
             if (b.kind() == BranchDef.Kind.BRANCH && !branches.containsKey(b.root())) errors.add(b.id() + ": unknown root " + b.root());
             if (b.kind() != BranchDef.Kind.HYBRID && b.attack() == null && b.kind() == BranchDef.Kind.BRANCH) errors.add(b.id() + ": no attack type");

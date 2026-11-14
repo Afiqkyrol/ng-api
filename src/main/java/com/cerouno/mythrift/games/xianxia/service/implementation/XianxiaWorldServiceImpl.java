@@ -1640,6 +1640,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Fighter f = fighters.get(i);
             Map<String, Integer> statuses = new LinkedHashMap<>();
             f.statusStacks().forEach((type, stacks) -> statuses.put(type.name(), stacks));
+            f.conditionStacks().forEach(statuses::put);
             views.add(new FighterView(i, f.name(), f.side().name(), f.active(), f.hp(), f.maxHp(), f.qi(), f.maxQi(),
                     f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses,
                     f.element() == null ? null : f.element().name(), levelOf(fight, i)));

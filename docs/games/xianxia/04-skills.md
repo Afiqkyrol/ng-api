@@ -166,11 +166,35 @@ Removed from the game on 2026-11-14 (see `01-paths-and-branches.md`). Hybrid ski
 | 15 | A | Crimson Edge | 2 | 8% HP | – | 140%, +1 Intent, +1 Bleed |
 | 30 | A | Blood Moon Slash | 4 | 20% HP | 4 | Spends all Intent: 120% + 60% per Intent to all enemies, heals 50% of the total dealt |
 
+## Statuses as data (built 2026-11-14)
+
+New statuses and reactions are data, so a new art needs no engine code as long as it is built from these parts.
+
+**A status** is a line in `statuses.json`:
+
+| Field | What it does |
+|---|---|
+| `kind` | BUFF, DEBUFF, DOT (also hurts each turn; cleansed like Burn), CONTROL (resisted with control resistance, weaker each time it lands, blocked by control immunity, cleansed like Stun) |
+| `maxStacks`, `rounds` | How far it stacks; how many of the carrier's turns it lasts (a new application refreshes the rounds and adds stacks) |
+| `mods` | Per stack, while it lasts: DAMAGE_DEALT, ELEMENT_DAMAGE, DAMAGE_TAKEN, PHYSICAL_TAKEN, DODGE, BLOCK, DEFENSE, AP_BONUS (as fractions: 0.3 is +30%) |
+| `tick` | Per stack, at the start of the carrier's turn: `damage` and `heal` as fractions of max HP |
+| `apLoss`, `skipTurn`, `breakOnHit` | AP lost next turn when it lands; the carrier loses its turns while it lasts; any damage ends it |
+| `flags` | Engine states it switches on while it lasts: DAMAGE_IMMUNE, CONTROL_IMMUNE, STUN_IMMUNE, AP_LOSS_IMMUNE, UNTARGETABLE, UNTARGETABLE_MELEE, TAUNT, NO_ATTACK, ACT_FIRST |
+| `hpOnApply`, `hpOnEnd` | HP drops to this share of max HP when it lands or ends (0: to 1 HP) |
+
+A skill puts one on with `{ "type": "condition", "id": "iron_defense", "target": "SELF" }` (optional `stacks`, `rounds`, `chance`); a zone with `"condition": "chill"`. Example: a skill that makes you immune to damage for 2 turns but leaves you at 1 HP is the status `diamond_stillness` (flags DAMAGE_IMMUNE and CONTROL_IMMUNE, rounds 2, hpOnApply 0) and one condition effect.
+
+The statuses now: Chill (−4% dodge a stack; 5 stacks freeze), Frozen (−3 AP, +20% physical damage taken), Poison (3% of max HP a stack a turn), Corrosion (−6% defense a stack), Blind, Fear, Charm, Sleep, Iron Defense, Regeneration, Blessing, Stealth, Diamond Stillness, Berserk. The arts' stand-ins are gone: Ice uses Chill and Frozen, Dark Corrosion, Light Blind, Alchemy and Hidden Weapons Poison, Illusion Fear, Charm and Sleep, Shadow Stealth.
+
+**A reaction** is a line in `reactions.json`, set off by any art: `on` HIT (a hit of an element or attack type lands on a target carrying a status), APPLY (a status lands on a target carrying another) or STACKS (a status reaches N stacks); it can use the status up, deal extra damage (a share of the hit, or of the target's max HP) and put on another status (on the target, or spread to every enemy). Statuses are named either way: the engine's own (WET, BURN, BLEED…) or the data ones (chill…). The reactions now: Deep Freeze (5 Chill → Frozen), Shatter (Impact or Physical on Frozen), Steam (Fire on Chill), Venom Fire (Fire on Poison), Bloodboil (Fire on Bleed), Rend (Metal on Corrosion), Nightmare (Soul on Sleep), Searing Light (Light on Fear → Blind), Conduction (Metal on Wet → Corrosion), Frost Mire (Chill on Wet → more Chill), Panic (Fear on Bleed → more Bleed). The first ones (Overload, Shock, Wildfire) are still in the engine's code and work as before.
+
+**What still needs code:** a behaviour that isn't one of these parts (copying an enemy's skill, swapping places), and the engine's own statuses (Burn, Bleed, Wet, Paralyze…), which stay as they are.
+
 ## The other 21 branches (built 2026-11-14)
 
 Every branch now has its 12 skills in `skills.json` (Lv 2, 4, 6, 8, 12, 22, 32, two at 42, 52, two at 60), taken from its `branches/*.md` page, and a reward ladder in `rewards.json`: +10% damage perks at Lv 10, 30 and 50, two flavour passives per branch (e.g. Metal: crit and crit damage; Shield: block and physical defense), fork bonuses at Lv 20 (+15% to area or to single-target skills), Max HP at 38 and 58, and +20% power upgrades of the branch's own skills at 14, 16, 24, 26, 34, 36, 44, 46 and 54.
 
-**Stand-ins.** Mechanics the engine doesn't have yet use the nearest one it has, until they are written: Chill → Slow; Frozen → Stun; Corrosion → Armour Break; Blind → Weaken; Poison → Bleed; Fear, Charm, Sleep and Confusion → Stun (Charm also Weaken); stealth → Untargetable; songs and guarding arrays → timed modifiers on all allies; killing arrays → zones; talisman uses → a cooldown (2 uses) or once per fight (1 use); illusory copies and clones → hit guards; crit chance on a skill → more power. Shadow and Hidden Weapons now take a point of Physique in their stat split (they had none and fell in a couple of hits).
+**Stand-ins (replaced 2026-11-14 by the data statuses above, except where noted).** Mechanics the engine didn't have used the nearest one it had: Chill → Slow; Frozen → Stun; Corrosion → Armour Break; Blind → Weaken; Poison → Bleed; Fear, Charm, Sleep and Confusion → Stun (Charm also Weaken); stealth → Untargetable; songs and guarding arrays → timed modifiers on all allies; killing arrays → zones; talisman uses → a cooldown (2 uses) or once per fight (1 use); illusory copies and clones → hit guards; crit chance on a skill → more power. Shadow and Hidden Weapons now take a point of Physique in their stat split (they had none and fell in a couple of hits).
 
 **Balance (battle simulation, power index at realm 3, 1.00 = typical):** Ghost 4.6, Iron Body 2.3, Beast Taming 1.8, Lightning 1.8, Blood Sword 1.8, Wood 1.7, Fire 1.6, Water 1.6, Ice 1.5, Fist 1.4, Sword 1.4, Bloodline 1.3, Light 1.3, Metal 1.2, Sound 1.2, Earth 1.2, Blood 1.2, Illusion 0.9, Talisman 0.8, Spear 0.8, Staff 0.7, Saber 0.7, Dark 0.7, Shield 0.7, Wind 0.6, Artifact 0.6, Formation 0.5, Alchemy 0.4, Shadow 0.4, Archery 0.3, Hidden Weapons 0.3. The weakest (the agile Body branches and the crafting branches) are already +30–60% on their damage; they need their own mechanics (stealth, crits, poison) more than bigger numbers. A balance pass after the game is complete.
 

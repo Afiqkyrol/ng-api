@@ -189,6 +189,25 @@ public final class Fighter {
     ReactionPlan plan = ReactionPlan.NONE;
     Charging charging;
     final EnumMap<StatusType, StatusState> statuses = new EnumMap<>(StatusType.class);
+
+    /** A data status on this fighter (statuses.json): its stacks, the turns left and who put it on. */
+    static final class Condition {
+        final com.cerouno.mythrift.games.xianxia.battle.content.StatusDef def;
+        int stacks;
+        int rounds;
+        final Fighter by;
+
+        Condition(com.cerouno.mythrift.games.xianxia.battle.content.StatusDef def, int stacks, int rounds, Fighter by) {
+            this.def = def;
+            this.stacks = stacks;
+            this.rounds = rounds;
+            this.by = by;
+        }
+    }
+
+    final Map<String, Condition> conditions = new java.util.LinkedHashMap<>();
+    /** How often each data control status has landed: each time it's weaker. */
+    final Map<String, Integer> conditionCount = new HashMap<>();
     final List<Mod> mods = new ArrayList<>();
     final List<GuardState> guards = new ArrayList<>();
     final List<ThornsState> thorns = new ArrayList<>();
@@ -473,7 +492,45 @@ public final class Fighter {
     }
 
     public boolean has(StatusType type) {
-        return statuses.containsKey(type);
+        if (statuses.containsKey(type)) return true;
+        for (Condition c : conditions.values()) if (c.def.flags().contains(type)) return true;
+        return false;
+    }
+
+    /** Whether it carries a status by name: an engine status (WET) or a data status (chill). */
+    public boolean hasNamed(String name) {
+        if (conditions.containsKey(name)) return true;
+        try {
+            return statuses.containsKey(StatusType.valueOf(name));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** The stacks of a status by name (0 when it isn't there). */
+    public int stacksNamed(String name) {
+        Condition c = conditions.get(name);
+        if (c != null) return c.stacks;
+        try {
+            return stacks(StatusType.valueOf(name));
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
+    }
+
+    /** The data statuses on this fighter, by name, with their stacks. */
+    public Map<String, Integer> conditionStacks() {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        conditions.forEach((id, c) -> out.put(c.def.name(), c.stacks));
+        return out;
+    }
+
+    private double conditionMods(ModStat stat) {
+        double sum = 0;
+        for (Condition c : conditions.values()) {
+            for (var m : c.def.mods()) if (m.stat() == stat) sum += m.value() * c.stacks;
+        }
+        return sum;
     }
 
     /** The statuses on this fighter now, with their stacks. */
@@ -634,11 +691,12 @@ public final class Fighter {
     }
 
     double modSum(ModStat stat) {
-        return mods.stream().filter(m -> m.stat == stat).mapToDouble(m -> m.value).sum();
+        return mods.stream().filter(m -> m.stat == stat).mapToDouble(m -> m.value).sum() + conditionMods(stat);
     }
 
     double modProduct(ModStat stat) {
-        return mods.stream().filter(m -> m.stat == stat).mapToDouble(m -> 1 + m.value).reduce(1, (a, b) -> a * b);
+        return mods.stream().filter(m -> m.stat == stat).mapToDouble(m -> 1 + m.value).reduce(1, (a, b) -> a * b)
+                * (1 + conditionMods(stat));
     }
 
     double elementBonus(Element element) {

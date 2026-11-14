@@ -73,7 +73,8 @@ public final class SkillText {
             case Effect.Detonate d -> "detonates " + word(d.status().name()) + " for " + pct(d.powerPerStack()) + " a stack";
             case Effect.MaxStacks m -> "sets " + word(m.status().name()) + " to its most stacks" + who(m.target());
             case Effect.Zone z -> "a zone for " + z.rounds() + " rounds: " + (z.power() > 0 ? pct(z.power()) + " to every enemy each round" : "")
-                    + (z.status() != null ? (z.power() > 0 ? " and " : "every enemy gets ") + word(z.status().name()) : "");
+                    + (z.status() != null ? (z.power() > 0 ? " and " : "every enemy gets ") + word(z.status().name()) : "")
+                    + (z.condition() != null ? (z.power() > 0 || z.status() != null ? " and " : "every enemy gets ") + z.condition().replace('_', ' ') : "");
             case Effect.HitGuard g -> "the next " + (g.chargesFromIntent() ? "Intent-many" : String.valueOf(g.charges())) + " hits on you deal −"
                     + pct(g.reduction()) + (g.counter() > 0 ? ", countered for " + pct(g.counter()) : "");
             case Effect.Thorns t -> "attackers " + (t.power() > 0 ? "take " + pct(t.power()) : t.reflect() > 0 ? "take back " + pct(t.reflect()) + " of their hit" : "")
@@ -81,6 +82,9 @@ public final class SkillText {
                     + (t.rounds() > 0 ? " for " + t.rounds() + (t.rounds() == 1 ? " round" : " rounds") : "");
             case Effect.Discount d -> "your " + word(d.branch()) + " skills cost " + d.amount() + " AP less" + (d.uses() > 0 ? " for " + d.uses() + " skill" + (d.uses() > 1 ? "s" : "") : "");
             case Effect.Special sp -> word(sp.id());
+            case Effect.Condition co -> (co.chance() < 1 ? pct(co.chance()) + " chance of " : "")
+                    + (co.stacks() > 1 ? "+" + co.stacks() + " " : "") + co.id().replace('_', ' ') + who(co.target())
+                    + (co.rounds() > 0 ? " for " + co.rounds() + (co.rounds() == 1 ? " round" : " rounds") : "");
         };
     }
 
