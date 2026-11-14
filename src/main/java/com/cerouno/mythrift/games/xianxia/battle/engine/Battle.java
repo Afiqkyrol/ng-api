@@ -157,12 +157,29 @@ public final class Battle {
 
     // ------------------------------------------------------------------ Flow
 
+    /** From this round on the heavens grow impatient: every round, hits land 10% harder and healing weakens 10% (05-combat.md). */
+    static final int ESCALATION_ROUND = Integer.getInteger("xianxia.escalationRound", 15);
+    static final double ESCALATION_STEP = 0.10;
+
+    /** How many rounds past the escalation round this is (0 before it). */
+    private int escalation() {
+        return Math.max(0, round - ESCALATION_ROUND);
+    }
+
+    /** Damage × this once the fight drags on. */
+    double fury() {
+        return 1 + ESCALATION_STEP * escalation();
+    }
+
     public BattleResult run() {
         log("Battle: " + names(Fighter.Side.PLAYER) + " vs " + names(Fighter.Side.ENEMY) + " (seed " + options.seed() + ")");
         checkEnd();
         while (outcome == null && round < options.maxRounds()) {
             round++;
             log("— Round " + round + " —");
+            if (round == ESCALATION_ROUND + 1) {
+                log("The heavens grow impatient: from now on every hit lands harder and every wound heals worse, round by round.");
+            }
             for (Fighter f : initiativeOrder()) {
                 if (outcome != null) break;
                 if (!f.active()) continue;
@@ -1149,7 +1166,7 @@ public final class Battle {
         }
 
         boolean crit = rng.chance(critChance(a, s));
-        DamageCalculator.Breakdown b = DamageCalculator.compute(a, t, s, vsBonus(a, t, s), crit ? critMult(a, s) : 1);
+        DamageCalculator.Breakdown b = DamageCalculator.compute(a, t, s, vsBonus(a, t, s), crit ? critMult(a, s) : 1, fury());
         int damage = reduction >= 1 ? 0 : Math.max(1, (int) Math.round(b.total() * (1 - reduction)));
         // Iron Body Lv 58: once per fight, a hit worth over 30% of max HP is halved.
         if (damage > t.maxHp * 0.3 && t.special("ten_thousand_trials") && t.onceUsed.add("ten_thousand_trials")) {
@@ -1369,6 +1386,8 @@ public final class Battle {
         // Fire Lv 50 (Flame Monarch): Burning enemies heal 50% less.
         Fighter.StatusState burn = t.statuses.get(StatusType.BURN);
         if (burn != null && burn.by != null && burn.by.special("flame_monarch")) multiplier *= 0.5;
+        // A fight that drags on: healing weakens 10% a round past the escalation round, to nothing at worst.
+        multiplier *= Math.max(0, 1 - ESCALATION_STEP * escalation());
         int total = (int) Math.round(amount * multiplier);
         int before = t.hp;
         int overflow = Math.max(0, t.hp + total - t.maxHp);
@@ -1964,6 +1983,6 @@ public final class Battle {
 
     private double expected(Fighter a, Fighter t, HitSpec s) {
         double crit = critChance(a, s);
-        return DamageCalculator.compute(a, t, s, vsBonus(a, t, s), 1).total() * (1 + crit * (critMult(a, s) - 1));
+        return DamageCalculator.compute(a, t, s, vsBonus(a, t, s), 1, fury()).total() * (1 + crit * (critMult(a, s) - 1));
     }
 }

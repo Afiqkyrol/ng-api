@@ -217,6 +217,26 @@ class BattleEngineTest {
     }
 
     @Test
+    void stackedDamageReductionDiminishesAndStopsAtThreeQuarters() {
+        assertEquals(0.70, DamageCalculator.diminishTaken(0.70), 1e-9);
+        assertEquals(0.50, DamageCalculator.diminishTaken(0.50), 1e-9);
+        assertEquals(0.34, DamageCalculator.diminishTaken(0.18), 1e-9, "Iron Body's stance, skin and passives: x0.18 counts as x0.34");
+        assertEquals(0.25, DamageCalculator.diminishTaken(0.0), 1e-9, "never more than 75% less");
+        assertEquals(1.30, DamageCalculator.diminishTaken(1.30), 1e-9, "increases are untouched");
+    }
+
+    @Test
+    void aFightThatDragsOnGrowsDeadlier() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(5, 40, Fighter.Side.PLAYER, false));
+        battle.add(player(ironDummy()), new Script());
+        battle.add(enemy(ironDummy()), new Script());
+        assertEquals(1.0, battle.fury(), 1e-9);
+        BattleResult r = battle.run();
+        assertTrue(r.log().stream().anyMatch(l -> l.startsWith("The heavens grow impatient")), "two idle dummies reach round 16");
+        assertTrue(battle.fury() > 1);
+    }
+
+    @Test
     void stackedDamageBonusesDiminishPastHalf() {
         assertEquals(1.30, DamageCalculator.diminish(1.30), 1e-9);
         assertEquals(1.50, DamageCalculator.diminish(1.50), 1e-9);

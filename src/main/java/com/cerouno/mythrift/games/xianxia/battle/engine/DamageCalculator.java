@@ -22,7 +22,22 @@ final class DamageCalculator {
     /** ...and at this rate past it, so stacked bonuses flatten out instead of running away (05-combat.md). */
     static final double DEALT_PAST_CAP = Double.parseDouble(System.getProperty("xianxia.dealtPastCap", "0.5"));
 
+    /** Damage reduction counts in full up to this (50% less taken)... */
+    static final double TAKEN_SOFT_CAP = Double.parseDouble(System.getProperty("xianxia.takenSoftCap", "0.5"));
+    /** ...at this rate past it... */
+    static final double TAKEN_PAST_CAP = Double.parseDouble(System.getProperty("xianxia.takenPastCap", "0.5"));
+    /** ...and never past this (75% less taken), so stacked stances, skins and passives can't make a fighter unkillable. */
+    static final double TAKEN_MAX_REDUCTION = 0.75;
+
     private DamageCalculator() {
+    }
+
+    /** The taken multiplier after diminishing returns on its reduction; increases (marks, low-HP penalties) are untouched. */
+    static double diminishTaken(double taken) {
+        double reduction = 1 - taken;
+        if (reduction <= TAKEN_SOFT_CAP) return taken;
+        reduction = TAKEN_SOFT_CAP + (reduction - TAKEN_SOFT_CAP) * TAKEN_PAST_CAP;
+        return 1 - Math.min(TAKEN_MAX_REDUCTION, reduction);
     }
 
     /** The dealt multiplier after diminishing returns: 1 + the bonus, with the part past the soft cap counting at a rate. */
@@ -33,12 +48,15 @@ final class DamageCalculator {
     }
 
     record Breakdown(double raw, double defense, double element, double root, double dealt, double dealtBefore, double crit,
-                     double taken, int total) {
+                     double taken, double takenBefore, double fury, int total) {
         String explain() {
             String dealtText = Math.abs(dealt - dealtBefore) < 0.005 ? String.format(Locale.ROOT, "%.2f", dealt)
                     : String.format(Locale.ROOT, "%.2f (%.2f before diminishing)", dealt, dealtBefore);
-            return String.format(Locale.ROOT, "%.0f raw × def %.2f × element %.2f × root %.2f × dealt %s × crit %.1f × taken %.2f",
-                    raw, defense, element, root, dealtText, crit, taken);
+            String takenText = Math.abs(taken - takenBefore) < 0.005 ? String.format(Locale.ROOT, "%.2f", taken)
+                    : String.format(Locale.ROOT, "%.2f (%.2f before diminishing)", taken, takenBefore);
+            return String.format(Locale.ROOT, "%.0f raw × def %.2f × element %.2f × root %.2f × dealt %s × crit %.1f × taken %s",
+                    raw, defense, element, root, dealtText, crit, takenText)
+                    + (fury > 1 ? String.format(Locale.ROOT, " × impatience %.2f", fury) : "");
         }
     }
 
@@ -47,6 +65,11 @@ final class DamageCalculator {
      * @param critMult the crit multiplier, or 1 for a hit that didn't crit
      */
     static Breakdown compute(Fighter a, Fighter t, Battle.HitSpec s, double vsBonus, double critMult) {
+        return compute(a, t, s, vsBonus, critMult, 1);
+    }
+
+    /** @param fury the battle's escalation multiplier (1 until the heavens grow impatient) */
+    static Breakdown compute(Fighter a, Fighter t, Battle.HitSpec s, double vsBonus, double critMult, double fury) {
         double raw = s.power() * s.attackValue() + s.extraRaw();
 
         double def = switch (s.type().defense()) {
@@ -70,7 +93,7 @@ final class DamageCalculator {
         double dealt = diminish(dealtBefore);
 
         Fighter.StatusState mark = t.statuses.get(StatusType.MARK);
-        double taken = t.modProduct(ModStat.DAMAGE_TAKEN)
+        double takenBefore = t.modProduct(ModStat.DAMAGE_TAKEN)
                 * (1 + t.passiveSum(Passive.Kind.DAMAGE_TAKEN))
                 * (s.type().usesPhysicalDefense() ? t.modProduct(ModStat.PHYSICAL_TAKEN) : 1)
                 * (t.guarding ? GUARD : 1)
@@ -79,9 +102,11 @@ final class DamageCalculator {
                 * t.passiveMax(Passive.Kind.TYPE_TAKEN, p -> p.attack() == s.type(), 1)
                 * (t.hp < t.maxHp * 0.3 ? 1 + t.passiveSum(Passive.Kind.LOW_HP_TAKEN) : 1)
                 * swordWard(t);
+        double taken = diminishTaken(takenBefore);
 
-        long total = Math.round(raw * defense * element * root * dealt * critMult * taken);
-        return new Breakdown(raw, defense, element, root, dealt, dealtBefore, critMult, taken, (int) Math.min(Integer.MAX_VALUE, total));
+        long total = Math.round(raw * defense * element * root * dealt * critMult * taken * fury);
+        return new Breakdown(raw, defense, element, root, dealt, dealtBefore, critMult, taken, takenBefore, fury,
+                (int) Math.min(Integer.MAX_VALUE, total));
     }
 
     /** Water Lv 50 (Water Monarch): Wet enemies deal −10%. */

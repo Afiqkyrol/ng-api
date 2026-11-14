@@ -124,7 +124,7 @@
   ],
 
   "iron_body": [
-    { "level": 10, "name": "Copper Skin", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 }, { "kind": "COUNTER", "value": 0.4 }, { "kind": "DAMAGE", "value": 0.4, "branch": "iron_body" }, { "kind": "VENGEANCE", "value": 0.5 } ] },
+    { "level": 10, "name": "Copper Skin", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 }, { "kind": "COUNTER", "value": 0.4 }, { "kind": "DAMAGE", "value": 0.2, "branch": "iron_body" }, { "kind": "VENGEANCE", "value": 0.5 } ] },
     { "level": 14, "name": "Shoulder Charge 110%", "upgrades": [ { "skill": "shoulder_charge", "set": { "effects[0].power": 1.1 } } ] },
     { "level": 16, "name": "Iron Skin −35%, 3 rounds", "upgrades": [ { "skill": "iron_skin", "set": { "effects[0].value": -0.35, "effects[0].rounds": 3 } } ] },
     { "level": 18, "name": "Thick Skin", "passives": [ { "kind": "RESIST", "status": "BLEED", "value": 0.5 }, { "kind": "PHYS_DEF_PCT", "value": 0.1 } ] },
