@@ -280,7 +280,7 @@
     { "level": 58, "name": "Heart of the Forest", "passives": [ { "kind": "ELEMENT_TAKEN", "element": "WOOD", "value": 0.5 } ] }
   ],
   "metal": [
-    { "level": 10, "name": "Metal Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "metal" }] },
+    { "level": 10, "name": "Metal Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "metal" }, { "kind": "IGNORE_DEFENSE", "value": 0.1, "branch": "metal" } ] },
     { "level": 14, "name": "Metal Needle 70% → 84%", "upgrades": [{ "skill": "metal_needle", "set": { "effects[0].power": 0.84 } }] },
     { "level": 16, "name": "Golden Blade 120% → 144%", "upgrades": [{ "skill": "golden_blade", "set": { "effects[0].power": 1.44 } }] },
     { "level": 18, "name": "Metal Cultivator's Way", "passives": [{ "kind": "CRIT", "value": 0.05 }] },
@@ -307,7 +307,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CRIT_MULT", "value": 1.8 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "earth": [
-    { "level": 10, "name": "Earth Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "earth" }] },
+    { "level": 10, "name": "Earth Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "earth" }, { "kind": "SPECIAL", "special": "earth_shields" } ] },
     { "level": 14, "name": "Stone Bullet 70% → 84%", "upgrades": [{ "skill": "stone_bullet", "set": { "effects[0].power": 0.84 } }] },
     { "level": 16, "name": "Earth Wall cooldown 3 → 2", "upgrades": [{ "skill": "earth_wall", "set": { "cd": 2 } }] },
     { "level": 18, "name": "Earth Cultivator's Way", "passives": [{ "kind": "PHYS_DEF_PCT", "value": 0.1 }] },
@@ -333,7 +333,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "ice": [
-    { "level": 10, "name": "Ice Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "ice" }] },
+    { "level": 10, "name": "Ice Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "ice" }, { "kind": "DAMAGE_VS", "special": "chill", "value": 0.1, "branch": "ice" }, { "kind": "DAMAGE_VS", "special": "frozen", "value": 0.1, "branch": "ice" } ] },
     { "level": 14, "name": "Frost Shard 70% → 84%", "upgrades": [{ "skill": "frost_shard", "set": { "effects[0].power": 0.84 } }] },
     { "level": 16, "name": "Ice Spear 120% → 144%", "upgrades": [{ "skill": "ice_spear", "set": { "effects[0].power": 1.44 } }] },
     { "level": 18, "name": "Ice Cultivator's Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "SLOW" }] },
@@ -388,7 +388,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "INITIATIVE", "value": 0.5 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "light": [
-    { "level": 10, "name": "Light Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "light" }] },
+    { "level": 10, "name": "Light Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "light" }, { "kind": "SPECIAL", "special": "light_vs_dead" } ] },
     { "level": 14, "name": "Light Ray 70% → 84%", "upgrades": [{ "skill": "light_ray", "set": { "effects[0].power": 0.84 } }] },
     { "level": 16, "name": "Flash 80% → 96%", "upgrades": [{ "skill": "flash", "set": { "effects[0].power": 0.96 } }] },
     { "level": 18, "name": "Light Cultivator's Way", "passives": [{ "kind": "HEALING", "value": 0.2 }] },
@@ -414,7 +414,7 @@
   ],
   "dark": [
     { "level": 1, "name": "Eyes in the Dark: Divine Sense adds to spell attack", "passives": [{ "kind": "SENSE_ATTACK", "value": 1.5 }] },
-    { "level": 10, "name": "Dark Cultivator", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "dark" }] },
+    { "level": 10, "name": "Dark Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "dark" }, { "kind": "LIFESTEAL", "value": 0.1, "branch": "dark" } ] },
     { "level": 14, "name": "Shadow Bolt 70% → 84%", "upgrades": [{ "skill": "shadow_bolt", "set": { "effects[0].power": 0.84 } }] },
     { "level": 16, "name": "Qi Siphon 100% → 120%", "upgrades": [{ "skill": "qi_siphon", "set": { "effects[0].power": 1.2 } }] },
     { "level": 18, "name": "Dark Cultivator's Way", "passives": [{ "kind": "DAMAGE_VS", "value": 0.15, "status": "ARMOR_BREAK" }] },
@@ -465,7 +465,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "formation": [
-    { "level": 10, "name": "Array Master", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "formation" }] },
+    { "level": 10, "name": "Array Master", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "formation" }, { "kind": "SPECIAL", "special": "array_master" } ] },
     { "level": 14, "name": "Spirit Spike Array 41% → 49%", "upgrades": [{ "skill": "spirit_spike_array", "set": { "effects[0].power": 0.49 } }] },
     { "level": 16, "name": "Guarding Array cooldown 3 → 2", "upgrades": [{ "skill": "guarding_array", "set": { "cd": 2 } }] },
     { "level": 18, "name": "Array Master's Way", "passives": [{ "kind": "QI_COST", "value": -0.15 }] },
@@ -491,7 +491,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.15, "area": true }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "alchemy": [
-    { "level": 10, "name": "Alchemist", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "alchemy" }] },
+    { "level": 10, "name": "Alchemist", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "alchemy" }, { "kind": "SPECIAL", "special": "alchemist" } ] },
     { "level": 14, "name": "Toxic Powder 80% → 96%", "upgrades": [{ "skill": "toxic_powder", "set": { "effects[0].power": 0.96 } }] },
     { "level": 16, "name": "Quick Remedy cooldown 2 → 1", "upgrades": [{ "skill": "quick_remedy", "set": { "cd": 1 } }] },
     { "level": 18, "name": "Alchemist's Way", "passives": [{ "kind": "HEALING", "value": 0.2 }] },
@@ -516,7 +516,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "MAX_STACKS", "value": 6, "status": "BLEED" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "artifact": [
-    { "level": 10, "name": "Artificer", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "artifact" }] },
+    { "level": 10, "name": "Artificer", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "artifact" }, { "kind": "SUMMON_DAMAGE", "value": 0.2 }, { "kind": "SUMMON_HP", "value": 0.2 } ] },
     { "level": 14, "name": "Flying Dagger 105% → 126%", "upgrades": [{ "skill": "flying_dagger", "set": { "effects[0].power": 1.26 } }] },
     { "level": 16, "name": "Wooden Puppet cooldown 4 → 3", "upgrades": [{ "skill": "wooden_puppet", "set": { "cd": 3 } }] },
     { "level": 18, "name": "Artificer's Way", "passives": [{ "kind": "SUMMON_DAMAGE", "value": 0.2 }] },
@@ -542,7 +542,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "SUMMON_HP", "value": 0.2 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "beast": [
-    { "level": 10, "name": "Beast Tamer", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "beast" }] },
+    { "level": 10, "name": "Beast Tamer", "passives": [ { "kind": "SUMMON_DAMAGE", "value": 0.2 }, { "kind": "SUMMON_HP", "value": 0.2 } ] },
     { "level": 16, "name": "Command: Attack 90% → 108%", "upgrades": [{ "skill": "command_attack", "set": { "effects[0].power": 1.08 } }] },
     { "level": 18, "name": "Beast Tamer's Way", "passives": [{ "kind": "SUMMON_DAMAGE", "value": 0.25 }] },
     { "level": 20, "fork": "A", "name": "Beast Bond: your beast +20% HP and damage (your buffs on all allies reach it too)", "passives": [{"kind": "SUMMON_HP", "value": 0.2}, {"kind": "SUMMON_DAMAGE", "value": 0.2}] },
@@ -568,7 +568,7 @@
   ],
   "illusion": [
     { "level": 1, "name": "Broken Minds: illusion skills +30% to a feared, charmed, sleeping or stunned target (Nightmare +60%)", "passives": [{ "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion" }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion", "special": "nightmare" }] },
-    { "level": 10, "name": "Illusionist", "passives": [{ "kind": "DAMAGE", "value": 0.25, "branch": "illusion" }] },
+    { "level": 10, "name": "Illusionist", "passives": [ { "kind": "DAMAGE", "value": 0.25, "branch": "illusion" }, { "kind": "CHANCE", "special": "fear", "value": 0.1 }, { "kind": "CHANCE", "special": "charm", "value": 0.1 }, { "kind": "CHANCE", "special": "sleep", "value": 0.1 }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.1, "branch": "illusion" } ] },
     { "level": 14, "name": "Mind Spike 90% → 108%", "upgrades": [{ "skill": "mind_spike", "set": { "effects[0].power": 1.08 } }] },
     { "level": 16, "name": "Phantom Image cooldown 3 → 2", "upgrades": [{ "skill": "phantom_image", "set": { "cd": 2 } }] },
     { "level": 18, "name": "Illusionist's Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "STUN" }] },
@@ -595,7 +595,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DODGE", "value": 0.05 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "sound": [
-    { "level": 10, "name": "Musician", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "sound" }] },
+    { "level": 10, "name": "Musician", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "sound" }, { "kind": "SPECIAL", "special": "musician" } ] },
     { "level": 14, "name": "Sound Blade 70% → 84%", "upgrades": [{ "skill": "sound_blade", "set": { "effects[0].power": 0.84 } }] },
     { "level": 16, "name": "Song of Courage cooldown 4 → 3", "upgrades": [{ "skill": "song_of_courage", "set": { "cd": 3 } }] },
     { "level": 18, "name": "Musician's Way", "passives": [{ "kind": "HEALING", "value": 0.15 }] },
@@ -621,7 +621,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "DAMAGE", "value": 0.1 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "saber": [
-    { "level": 10, "name": "Saber Wielder", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "saber" }] },
+    { "level": 10, "name": "Saber Wielder", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "saber" }, { "kind": "SPECIAL", "special": "saber_break" }, { "kind": "DAMAGE_VS", "status": "ARMOR_BREAK", "value": 0.1, "branch": "saber" } ] },
     { "level": 14, "name": "Heavy Chop 130% → 156%", "upgrades": [{ "skill": "heavy_chop", "set": { "effects[0].power": 1.56 } }] },
     { "level": 16, "name": "Quick Draw 85% → 102%", "upgrades": [{ "skill": "quick_draw", "set": { "effects[0].power": 1.02 } }] },
     { "level": 18, "name": "Saber Wielder's Way", "passives": [{ "kind": "CRIT", "value": 0.05 }] },
@@ -677,7 +677,7 @@
   ],
   "archery": [
     { "level": 1, "name": "Steady Draw: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
-    { "level": 10, "name": "Archer", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "archery" }] },
+    { "level": 10, "name": "Archer", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "archery" }, { "kind": "SPECIAL", "special": "marked_crits" } ] },
     { "level": 14, "name": "Quick Shot 105% → 126%", "upgrades": [{ "skill": "quick_shot", "set": { "effects[0].power": 1.26 } }] },
     { "level": 16, "name": "Aimed Shot 285% → 342%", "upgrades": [{ "skill": "aimed_shot", "set": { "effects[0].power": 3.42 } }] },
     { "level": 18, "name": "Archer's Way", "passives": [{ "kind": "CRIT", "value": 0.08 }] },
@@ -705,7 +705,7 @@
   ],
   "shadow": [
     { "level": 1, "name": "Quick Hands: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
-    { "level": 10, "name": "Shadow", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "shadow" }] },
+    { "level": 10, "name": "Shadow", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "shadow" }, { "kind": "CRIT", "value": 0.1, "branch": "shadow" } ] },
     { "level": 14, "name": "Shadow Stab 104% → 125%", "upgrades": [{ "skill": "shadow_stab", "set": { "effects[0].power": 1.25 } }] },
     { "level": 16, "name": "Vanish cooldown 3 → 2", "upgrades": [{ "skill": "vanish", "set": { "cd": 2 } }] },
     { "level": 18, "name": "Shadow's Way", "passives": [{ "kind": "DODGE", "value": 0.08 }] },
@@ -733,7 +733,7 @@
   ],
   "hidden_weapons": [
     { "level": 1, "name": "Light Fingers: Agility adds to physical attack", "passives": [{ "kind": "AGILE_ATTACK", "value": 1.5 }] },
-    { "level": 10, "name": "Needle Thrower", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "hidden_weapons" }] },
+    { "level": 10, "name": "Needle Thrower", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "hidden_weapons" }, { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 }, { "kind": "CHANCE", "status": "SEALED", "value": 0.1 }, { "kind": "CHANCE", "special": "poison", "value": 0.1 } ] },
     { "level": 14, "name": "Flying Needle 65% → 78%", "upgrades": [{ "skill": "flying_needle", "set": { "effects[0].power": 0.78 } }] },
     { "level": 16, "name": "Iron Dart 91% → 109%", "upgrades": [{ "skill": "iron_dart", "set": { "effects[0].power": 1.09 } }] },
     { "level": 18, "name": "Needle Thrower's Way", "passives": [{ "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" }] },
@@ -760,7 +760,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "MAX_STACKS", "value": 6, "status": "BLEED" }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "shield": [
-    { "level": 10, "name": "Shield Bearer", "passives": [{ "kind": "DAMAGE", "value": 0.2, "branch": "shield" }] },
+    { "level": 10, "name": "Shield Bearer", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "shield" }, { "kind": "SPECIAL", "special": "block_bash" } ] },
     { "level": 14, "name": "Shield Bash 100% → 120%", "upgrades": [{ "skill": "shield_bash", "set": { "effects[0].power": 1.2 } }] },
     { "level": 18, "name": "Shield Bearer's Way", "passives": [{ "kind": "BLOCK", "value": 0.1 }] },
     { "level": 20, "fork": "A", "name": "Bulwark: damage you take while covering -20% more", "upgrades": [{"skill": "cover", "set": {"effects[1].value": -0.35}}] },
@@ -785,7 +785,7 @@
     { "level": 58, "name": "Perfected Way", "passives": [{ "kind": "PHYS_DEF_PCT", "value": 0.15 }, { "kind": "MAX_HP_PCT", "value": 0.1 }] }
   ],
   "bloodline": [
-    { "level": 10, "name": "Awakened", "passives": [{ "kind": "DAMAGE", "value": 0.1, "branch": "bloodline" }] },
+    { "level": 10, "name": "Awakened", "passives": [ { "kind": "SPECIAL", "special": "form_regen" } ], "upgrades": [ { "skill": "blood_awakening", "set": { "effects[0].rounds": 4, "effects[1].rounds": 4 } } ] },
     { "level": 14, "name": "Blood Awakening cooldown 5 → 4", "upgrades": [{ "skill": "blood_awakening", "set": { "cd": 4 } }] },
     { "level": 16, "name": "Claw Rend 80% → 96%", "upgrades": [{ "skill": "claw_rend", "set": { "effects[0].power": 0.96 } }] },
     { "level": 18, "name": "Awakened's Way", "passives": [{ "kind": "MAX_HP_PCT", "value": 0.1 }] },

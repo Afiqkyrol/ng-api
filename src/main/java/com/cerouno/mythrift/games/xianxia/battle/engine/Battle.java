@@ -321,6 +321,8 @@ public final class Battle {
             f.healed += f.barrier - before;
         }
         if (f.regen > 0) heal(f, (int) Math.round(f.hpUnit() * f.regen));
+        // Bloodline Lv 10 (Awakened): in form, 3% of max HP back at the start of your turns
+        if (f.special("form_regen") && inForm(f)) heal(f, (int) Math.round(f.hpUnit() * 0.03));
         // Ghost Lv 10 (Soul Tide): Souls build up turn by turn, so summons work in a duel too.
         f.soulTide += f.passiveSum(Passive.Kind.SOULS_PER_TURN);
         while (f.soulTide >= 1) {
@@ -605,6 +607,8 @@ public final class Battle {
         f.pack.merge(key, -1, Integer::sum);
         f.itemsUsed.merge(key, 1, Integer::sum);
         double s = FightItems.scale(key);
+        // Alchemy Lv 10 (Alchemist): pills you use in a fight are 30% stronger
+        if (f.special("alchemist") && FightItems.id(key).endsWith("_pill")) s *= 1.3;
         log("  " + f.name() + " uses " + FightItems.name(key));
         switch (FightItems.id(key)) {
             case "blood_recovery_pill" -> heal(f, (int) Math.round(f.hpUnit() * 0.10 * s));
@@ -881,6 +885,8 @@ public final class Battle {
             if (crit && a.special("death_blossom")) applyStatus(a, t, StatusType.BLEED, 3, 0, 1, 0, statusSource(a, StatusType.BLEED));
             if (a.special("throat_cut")) applyStatus(a, t, StatusType.SEALED, 1, 1, 1, 0, 0);
         }
+        // Saber Lv 10 (Saber Wielder): saber skills of 2+ AP Armour Break for 2 rounds
+        if (a.special("saber_break") && content.inFamily(skill, "saber") && skill.ap() >= 2) applyStatus(a, t, StatusType.ARMOR_BREAK, 1, 2, 1, 0, 0);
         // Shield Fork 2 B-B (Crushing Rim): Shield Bash Armour Breaks for 2 rounds
         if (a.special("crushing_rim") && skill.id().equals("shield_bash")) applyStatus(a, t, StatusType.ARMOR_BREAK, 1, 2, 1, 0, 0);
         // Spear Fork 2 A-B (Dragon's Wrath): spear crits, 20% Stun
@@ -966,12 +972,18 @@ public final class Battle {
             case Effect.Modifier m -> {
                 Effect.Modifier given = f.special("pill_sage") && isBuff(m)
                         ? new Effect.Modifier(m.stat(), m.value() * 1.3, m.rounds(), m.target(), m.element()) : m;
+                // Sound Lv 10 (Musician): song effects +20%
+                if (f.special("musician") && c.skill.id().startsWith("song_") && isBuff(m)) {
+                    given = new Effect.Modifier(given.stat(), given.value() * 1.2, given.rounds(), given.target(), given.element());
+                }
                 for (Fighter t : targets(c, m.target())) addMod(t, given, c.skill.id(), f);
             }
             case Effect.Shield sh -> {
                 int amount = (int) Math.round(sh.maxHp() * f.hpUnit() + sh.hpPaid() * c.hpPaid / f.toughness);
                 boolean bedrock = f.special("bedrock");
                 if (bedrock) amount = (int) Math.round(amount * 1.2);
+                // Earth Lv 10 (Earth Cultivator): shields you make +20%
+                if (f.special("earth_shields")) amount = (int) Math.round(amount * 1.2);
                 f.shield = Math.max(f.shield, amount);
                 f.shieldBy = f;
                 f.shieldRounds = sh.rounds() + (bedrock ? 1 : 0);
@@ -1012,7 +1024,10 @@ public final class Battle {
                 }
             }
             case Effect.Zone z -> {
-                zones.add(new ZoneState(f, z, elementOf(f, c.skill), c.skill.name()));
+                ZoneState zone = new ZoneState(f, z, elementOf(f, c.skill), c.skill.name());
+                // Formation Lv 10 (Array Master): arrays last 1 round longer
+                if (f.special("array_master") && content.inFamily(c.skill, "formation")) zone.rounds++;
+                zones.add(zone);
                 log("    a zone of " + (z.status() == null ? "force" : z.status().name().toLowerCase(Locale.ROOT)) + " covers the enemies for " + z.rounds() + " rounds");
             }
             case Effect.HitGuard g -> {
@@ -1515,6 +1530,8 @@ public final class Battle {
                     applyStatus(t, a, StatusType.WEAKEN, 1, 1, 1, 0, 0);
                 }
             }
+            // Shield Lv 10 (Shield Bearer): your blocks also counter with a bash for 30%
+            if (blocked && t.special("block_bash") && a.active()) hit(t, a, counterSpec(t, 0.3, "Shield bash"));
             if (blocked && t.has(StatusType.DEFLECT)) {
                 double power = t.statuses.get(StatusType.DEFLECT).value > 0 ? t.statuses.get(StatusType.DEFLECT).value : 0.5;
                 hit(t, a, counterSpec(t, power, "Deflecting Palm"));
@@ -1567,6 +1584,8 @@ public final class Battle {
         if (low && a.special("killing_shot") && s.skill().id().equals("aimed_shot")) return 2;
         if (crit && low && a.special("executioner")) return 2;
         if (crit && a.special("heart_needle") && (t.pendingApLoss > 0 || t.pendingStun)) return 2;
+        // Archery Lv 10 (Archer): your crits on Marked enemies +20%
+        if (crit && a.special("marked_crits") && t.has(StatusType.MARK)) return 1.2;
         return 1;
     }
 
@@ -2003,6 +2022,8 @@ public final class Battle {
             if (tick != null && tick.damage() > 0) {
                 // Alchemy Fork B (Poison Master): your Poison ticks +25%
                 double strength = "poison".equals(c.def.id()) && c.by != null && c.by.special("poison_master") ? 1.25 : 1;
+                // Alchemy Lv 10 (Alchemist): your Poison +10%
+                if ("poison".equals(c.def.id()) && c.by != null && c.by.special("alchemist")) strength *= 1.1;
                 // Hidden Weapons Fork 2 A-B (Toxic Overload): at max Poison, the ticks ×2
                 if ("poison".equals(c.def.id()) && c.by != null && c.by.special("toxic_overload")
                         && c.stacks >= Math.max(c.def.maxStacks(), (int) c.by.passiveMax(Passive.Kind.MAX_STACKS, p -> "poison".equals(p.special()), c.def.maxStacks()))) {
@@ -2166,6 +2187,8 @@ public final class Battle {
     private double dodgeChance(Fighter a, Fighter t, HitSpec s) {
         return clamp(0.5 + 0.6 * (t.agilityShare - a.agilityShare) - 0.3 * (a.senseShare - t.senseShare)
                 - (s.heavy() ? 0.15 : 0) + t.modSum(ModStat.DODGE) + t.passiveSum(Passive.Kind.DODGE)
+                // Sound Lv 10 (Musician): +5% dodge while you play a song
+                + (t.special("musician") && t.mods.stream().anyMatch(m -> m.skill != null && m.skill.startsWith("song_")) ? 0.05 : 0)
                 // Wind Fork 2 B-B (Howling Winds): the Slowed dodge 10% less
                 - (t.pendingApLoss > 0 && a.special("howling_winds") ? 0.1 : 0), 0.2, 0.85);
     }
@@ -2187,11 +2210,18 @@ public final class Battle {
         if (s.skill() == null) return 0;
         double total = 0;
         for (Passive p : a.passives) {
-            if (p.kind() != Passive.Kind.DAMAGE_VS || !family(p, s.skill())) continue;
+            if (p.kind() != Passive.Kind.DAMAGE_VS || p.status() == null || !family(p, s.skill())) continue;
             // Paralyze and Knockdown aren't kept: they're AP lost on the target's next turn, so "on the ground" is that
             boolean has = p.status() == StatusType.PARALYZE || p.status() == StatusType.KNOCKDOWN
                     ? t.pendingApLoss > 0 || t.pendingStun : t.has(p.status());
             if (has) total += p.value();
+        }
+        // Light Lv 10 (Light Cultivator): light skills +20% against ghosts, the undead and summons
+        if (a.special("light_vs_dead") && content.inFamily(s.skill(), "light") && (t.undead() || t.isSummon() || t.level("ghost") > 0)) total += 0.2;
+        // DAMAGE_VS on a data status: its id in special (Ice: Chill, Frozen)
+        for (Passive p : a.passives) {
+            if (p.kind() == Passive.Kind.DAMAGE_VS && p.status() == null && p.special() != null && family(p, s.skill())
+                    && t.conditions.containsKey(p.special())) total += p.value();
         }
         for (Passive p : a.passives) {
             if (p.kind() != Passive.Kind.DAMAGE_VS_CONTROLLED || !family(p, s.skill())) continue;
