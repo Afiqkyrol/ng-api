@@ -107,6 +107,21 @@ public final class RegionCatalog {
         }
     }
 
+    private RegionCatalog(Map<String, Region> regions, List<Road> roads) {
+        this.regions.putAll(regions);
+        this.roads = List.copyOf(roads);
+    }
+
+    /** This map with a world's discovered regions and roads added (21-ai-discovery.md). */
+    public RegionCatalog with(List<Region> extra, List<Road> extraRoads) {
+        if ((extra == null || extra.isEmpty()) && (extraRoads == null || extraRoads.isEmpty())) return this;
+        Map<String, Region> all = new LinkedHashMap<>(regions);
+        if (extra != null) extra.forEach(r -> all.put(r.id(), r));
+        List<Road> allRoads = new ArrayList<>(roads);
+        if (extraRoads != null) allRoads.addAll(extraRoads);
+        return new RegionCatalog(all, allRoads);
+    }
+
     public static RegionCatalog load(Bestiary bestiary) {
         return new RegionCatalog(Content.read(Content.mapper(), "regions.json", new TypeReference<File>() {
         }), bestiary);

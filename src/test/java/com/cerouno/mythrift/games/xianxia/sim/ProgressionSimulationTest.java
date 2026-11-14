@@ -243,7 +243,7 @@ class ProgressionSimulationTest {
 
     /** The first region on the shortest road from one region to another (by days). */
     String nextStep(String from, String to) {
-        MapView map = svc.map();
+        MapView map = svc.map(null, null);
         Map<String, Integer> dist = new HashMap<>();
         Map<String, String> first = new HashMap<>();
         PriorityQueue<String> queue = new PriorityQueue<>(Comparator.comparingInt(dist::get));

@@ -202,3 +202,11 @@ CREATE TABLE dt_xx_place (
 - **The map screen has three zoom levels:** region (locations inside), continent (regions and roads, fog on uncharted slots one step out) and world (continents and known sea routes). Only known places and the slots next to them are drawn (`18-ui-screens.md`).
 - **Far regions pay more.** Every 3 roads away from the continent's heart, a region rolls +1 grade on its materials and spirit veins (up to +2), so exploring outward is worth the lifespan it costs.
 - **Storage limit:** 2,000 places per world. Past it, new slots become dead ends until something is destroyed (a sect falls, a site is emptied). A normal world won't reach it; it stops runaway growth.
+
+## As built (14 November 2026): the frontier
+
+- **The five anchors** are uncharted exits from Misty Pine Hills (tier 1–2), the Old Iron Mine (1–2), Black Wind Forest (2–3), the Red Sand Desert (3–4) and the Ancient Battlefield (5–6). The Journey's roads and the Map show them as "Uncharted lands"; travelling one is a `TRAVEL` to its id.
+- **First travel** rolls a dead end (1 in 6: half the road's days, and the exit closes) or **generates the region**: tier by the drift rule within the exit's range, one of 7 terrains, 3–4 bestiary templates of the tier plus an elite, 2–3 materials of the tier, the enemy levels of the hand-made regions of that tier, the parent's encounter weights (no meetings yet), and 1–3 new exits further out (none once the continent has 30 regions). Roads run 3–6 days.
+- **The card:** one AI call (role `xianxia.discovery`) writes the name and one line; the engine checks the length, words, no digits and that the name is new in the world. If the call fails or the card breaks a rule, a generated name ("The Withered Mire") and a terrain line stand. The usage is tracked like the narrator's.
+- **Saved as canon** in the world's state (`discovered`, `discoveredRoads`, `frontier`); the map endpoint takes `worldId` and shows the world's own map with its fog.
+- **Not yet:** hidden sites, settlements and generated sects; events of their own in generated regions (their encounters are fights, gathering and stories for now); continents and sea voyages; "remembered" places across lives.

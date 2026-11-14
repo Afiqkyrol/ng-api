@@ -191,6 +191,45 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void travellingIntoTheUnchartedFindsANewRegion() throws Exception {
+        long worldId = newWorld("Frontier");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Mo\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        sheet.put("region", "misty_pine_hills");
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+
+        JsonNode roads = world(worldId).get("region").get("roads");
+        JsonNode exit = null;
+        for (JsonNode r : roads) if (r.get("uncharted").asBoolean()) exit = r;
+        assertNotNull(exit, "Misty Pine Hills has an uncharted exit");
+        assertEquals("frontier_1", exit.get("to").asString());
+
+        act(worldId, "\"type\":\"TRAVEL\",\"to\":\"frontier_1\"");
+        settle(worldId);
+        JsonNode now = world(worldId);
+        if (!"ALIVE".equals(now.get("status").asString())) return;
+        String region = now.get("region").get("id").asString();
+        JsonNode map = data(mvc.perform(get("/xianxia/worlds/map").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        if (region.equals("misty_pine_hills")) {
+            // A dead end: the exit is gone from the roads
+            for (JsonNode r : now.get("region").get("roads")) assertNotEquals("frontier_1", r.get("to").asString());
+            assertEquals(14, map.get("regions").size());
+            return;
+        }
+        assertEquals("gen_1", region);
+        assertEquals(15, map.get("regions").size(), "the new region is on this world's map");
+        assertTrue(map.get("uncharted").size() >= 5, "it opened exits beyond");
+        // The base map, for no world, doesn't have it
+        assertEquals(14, data(mvc.perform(get("/xianxia/worlds/map")).andExpect(status().isOk())).get("regions").size());
+        act(worldId, "\"type\":\"EXPLORE\",\"days\":3");
+        settle(worldId);
+    }
+
+    @Test
     void theSunkenPalaceCanBeRunToTheEnd() throws Exception {
         long worldId = newWorld("Palace");
         data(postJson("/xianxia/worlds/startLife",

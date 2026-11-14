@@ -48,6 +48,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
+import com.cerouno.mythrift.games.xianxia.world.explore.Frontier;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
 import com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
@@ -95,7 +96,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final Content content = Content.load();
     private final OriginCatalog origins = OriginCatalog.load();
     private final Bestiary bestiary = Bestiary.load(content);
-    private final RegionCatalog regions = RegionCatalog.load(bestiary);
+    private final RegionCatalog baseRegions = RegionCatalog.load(bestiary);
+    /** The map of the world being served: the hand-made regions plus its discoveries, set when its state is read. */
+    private final ThreadLocal<RegionCatalog> worldRegions = new ThreadLocal<>();
+
+    private RegionCatalog regions() {
+        RegionCatalog r = worldRegions.get();
+        return r == null ? baseRegions : r;
+    }
+    /** The state of the world being served (its frontier), set with the map. */
+    private final ThreadLocal<WorldState> currentState = new ThreadLocal<>();
     private final EventCatalog eventCatalog = EventCatalog.load(bestiary);
     private final Names names = Names.load();
     private final Items items = new Items(ItemCatalog.load(), content);
@@ -241,7 +251,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         int day = world.getDay();
         Cultivation.heal(sheet, day);
         List<DtXxScene> scenes = new ArrayList<>();
-        if (!regions.has(sheet.region)) sheet.region = HOME_REGION;
+        if (!regions().has(sheet.region)) sheet.region = HOME_REGION;
         boolean fightAction = "FIGHT".equals(request.type()) || "AUTO_FIGHT".equals(request.type());
         if (state.fight != null && !fightAction) throw bad("A fight is going on. Finish it first.");
         if (state.fight == null && fightAction) throw bad("There's no fight going on.");
@@ -457,11 +467,27 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     @Override
-    public MapView map() {
+    public MapView map(Long userId, Long worldId) {
+        worldRegions.remove();
+        currentState.remove();
+        WorldState state = null;
+        if (worldId != null) {
+            DtXxWorld world = owned(userId, worldId);
+            state = state(world);
+        }
+        List<MapSlot> slots = state == null || state.frontier == null ? List.of() : state.frontier.stream().filter(Frontier.Slot::open)
+                .map(f -> new MapSlot(f.id, f.from, "tier " + f.lo + (f.hi > f.lo ? "–" + f.hi : ""), f.x, f.y)).toList();
+        if (state == null) slots = Frontier.anchors().stream()
+                .map(f -> new MapSlot(f.id, f.from, "tier " + f.lo + "–" + f.hi, f.x, f.y)).toList();
+        final List<MapSlot> uncharted = slots;
+        return map(uncharted);
+    }
+
+    private MapView map(List<MapSlot> uncharted) {
         return new MapView(
-                regions.regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line(), r.x(), r.y(),
+                regions().regions().stream().map(r -> new MapRegion(r.id(), r.name(), r.tier(), r.controller(), r.line(), r.x(), r.y(),
                         r.levelRange() == null ? null : r.levelRange().label())).toList(),
-                regions.roads().stream().map(r -> new MapRoad(r.from(), r.to(), r.days())).toList());
+                regions().roads().stream().map(r -> new MapRoad(r.from(), r.to(), r.days())).toList(), uncharted);
     }
 
     // ---- Exploring, travel and fights (00-overview.md "Exploring", 12-world-map.md, 05-combat.md) ----
@@ -470,7 +496,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private int explore(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, int days,
                         List<DtXxScene> scenes) {
         if (days < 1 || days > MAX_EXPLORE_DAYS) throw bad("Explore for 1 to " + MAX_EXPLORE_DAYS + " days.");
-        RegionCatalog.Region region = regions.region(sheet.region);
+        RegionCatalog.Region region = regions().region(sheet.region);
         Rng rng = rng(world, state);
         int death = Cultivation.deathDay(sheet);
         Map<String, Integer> gathered = new LinkedHashMap<>();
@@ -539,10 +565,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private int travel(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String to,
                        List<DtXxScene> scenes) {
         if (to == null) throw bad("Where to?");
-        RegionCatalog.Region from = regions.region(sheet.region);
-        RegionCatalog.Road road = regions.road(from.id(), to)
-                .orElseThrow(() -> bad("No road leads from " + from.name() + " to " + (regions.has(to) ? regions.region(to).name() : to) + "."));
-        RegionCatalog.Region dest = regions.region(to);
+        if (to.startsWith("frontier_") || to.startsWith("gen_") && to.indexOf('_', 4) > 0) {
+            String found = discover(world, life, state, sheet, day, to, scenes);
+            if (found == null) return day + Math.max(1, frontierSlot(state, to).days / 2);
+            return travel(world, life, state, sheet, day, found, scenes);
+        }
+        RegionCatalog.Region from = regions().region(sheet.region);
+        RegionCatalog.Road road = regions().road(from.id(), to)
+                .orElseThrow(() -> bad("No road leads from " + from.name() + " to " + (regions().has(to) ? regions().region(to).name() : to) + "."));
+        RegionCatalog.Region dest = regions().region(to);
         Rng rng = rng(world, state);
         int death = Cultivation.deathDay(sheet);
         for (int i = 1; i <= road.days(); i++) {
@@ -675,7 +706,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             day += fight.travelDaysLeft;
             sheet.region = fight.travelTo;
             scenes.add(scene(life, day, "TRAVEL", Map.of("to", fight.travelTo, "days", fight.travelDaysLeft),
-                    PlainText.arrive(regions.region(fight.travelTo).name(), fight.travelDaysLeft)));
+                    PlainText.arrive(regions().region(fight.travelTo).name(), fight.travelDaysLeft)));
             for (String line : sects.onArrive(sheet, fight.travelTo, day)) scenes.add(scene(life, day, "SECT", Map.of("arrived", fight.travelTo), line));
         }
         return day;
@@ -802,6 +833,85 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level)));
         }
         return out;
+    }
+
+    // ---- The frontier (21-ai-discovery.md) ----
+
+    /** The world's uncharted exits, made from the anchors the first time they're needed. */
+    private List<Frontier.Slot> frontier(WorldState state) {
+        if (state.frontier == null) state.frontier = new ArrayList<>(Frontier.anchors());
+        return state.frontier;
+    }
+
+    /** The open exits from a region, for the world being served. */
+    private List<Frontier.Slot> frontierFrom(String region) {
+        WorldState state = currentState.get();
+        if (state == null) return List.of();
+        return frontier(state).stream().filter(s -> s.open() && s.from.equals(region)).toList();
+    }
+
+    private Frontier.Slot frontierSlot(WorldState state, String id) {
+        return frontier(state).stream().filter(s -> s.id.equals(id)).findFirst().orElseThrow(() -> bad("No such way."));
+    }
+
+    /**
+     * Travels into an uncharted exit: rolls a dead end, or makes the region it leads to (its card written by the AI
+     * when it can be, else generated) and opens the exits beyond. Returns the new region's id, or null for a dead end.
+     */
+    private String discover(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id,
+                            List<DtXxScene> scenes) {
+        Frontier.Slot slot = frontierSlot(state, id);
+        if (slot.region != null) return slot.region;
+        if (slot.deadEnd) throw bad("That way is a dead end.");
+        if (!slot.from.equals(sheet.region)) throw bad("That way doesn't start here.");
+        Rng rng = rng(world, state);
+        if (Frontier.rollDeadEnd(rng)) {
+            slot.deadEnd = true;
+            slot.deadEndText = Frontier.deadEndText(rng);
+            scenes.add(scene(life, day, "DISCOVERY", Map.of("slot", id, "deadEnd", true), slot.deadEndText));
+            return null;
+        }
+        RegionCatalog.Region parent = regions().region(slot.from);
+        Frontier.Generated g = Frontier.generate(slot, parent, regions(), bestiary, items.catalog(), state.discovered.size() + 1,
+                regions().regions().size(), rng);
+        RegionCatalog.Region region = g.region();
+        String[] card = writeCard(world, g, parent);
+        if (card != null) {
+            region = new RegionCatalog.Region(region.id(), card[0], region.tier(), region.controller(), card[1], region.encounters(),
+                    region.fights(), region.gather(), region.x(), region.y(), region.levels());
+        }
+        state.discovered.add(region);
+        state.discoveredRoads.addAll(g.roads());
+        slot.region = region.id();
+        frontier(state).addAll(g.slots());
+        worldRegions.set(baseRegions.with(state.discovered, state.discoveredRoads));
+        scenes.add(scene(life, day, "DISCOVERY", Map.of("slot", id, "region", region.id(), "tier", region.tier(), "named", card != null),
+                "Past the last road anyone has walked, the land opens: " + region.name() + ". " + region.line()
+                        + " No map has it. Yours will."));
+        return region.id();
+    }
+
+    /** The AI's card for a new region: its name and line, or null when it fails the rules (the generated ones stand). */
+    private String[] writeCard(DtXxWorld world, Frontier.Generated g, RegionCatalog.Region parent) {
+        java.util.Set<String> used = new java.util.LinkedHashSet<>();
+        regions().regions().forEach(r -> used.add(r.name()));
+        List<String> enemies = g.region().fights().stream().map(f -> bestiary.template(f.template()).name()).distinct().toList();
+        usageTracker.start();
+        try {
+            String text = ai.write(Frontier.ROLE, Frontier.SYSTEM, Frontier.prompt(g, parent.name(), used, enemies));
+            if (text == null || text.isBlank()) return null;
+            int a = text.indexOf('{');
+            int b = text.lastIndexOf('}');
+            if (a < 0 || b <= a) return null;
+            Map<String, Object> card = readMap(text.substring(a, b + 1));
+            return Frontier.validate(card.get("name") == null ? null : String.valueOf(card.get("name")),
+                    card.get("line") == null ? null : String.valueOf(card.get("line")), used);
+        } catch (RuntimeException e) {
+            log.warn("Discovery card failed: {}", e.getMessage());
+            return null;
+        } finally {
+            saveUsage(world, null, usageTracker.takeCalls());
+        }
     }
 
     // ---- Secret realms (14-secret-realms.md) ----
@@ -1217,13 +1327,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private RegionView regionView(String id, CharacterSheet sheet) {
-        RegionCatalog.Region region = regions.region(regions.has(id) ? id : HOME_REGION);
-        List<RoadView> roads = regions.roadsFrom(region.id()).stream().map(road -> {
-            RegionCatalog.Region to = regions.region(road.to());
+        // (uncharted exits come from the world state read for this request)
+        RegionCatalog.Region region = regions().region(regions().has(id) ? id : HOME_REGION);
+        List<RoadView> roads = regions().roadsFrom(region.id()).stream().map(road -> {
+            RegionCatalog.Region to = regions().region(road.to());
             RegionCatalog.LevelRange range = to.levelRange();
             return new RoadView(to.id(), to.name(), to.tier(), road.days(), range == null ? null : range.lo(),
-                    range == null ? null : range.hi(), range == null ? null : range.label());
-        }).toList();
+                    range == null ? null : range.hi(), range == null ? null : range.label(), false);
+        }).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        for (Frontier.Slot slot : frontierFrom(region.id())) {
+            roads.add(new RoadView(slot.id, "Uncharted lands", slot.lo, slot.days, null, null,
+                    "unknown, tier " + slot.lo + (slot.hi > slot.lo ? "–" + slot.hi : ""), true));
+        }
         return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
                 region.levelRange() == null ? null : region.levelRange().label());
     }
@@ -1420,7 +1535,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         final String setupText = setup;
         List<String> recent = before.stream().filter(s -> setupText == null || !s.getText().equals(setupText)).limit(2)
                 .map(s -> s.getNarration() != null ? s.getNarration() : s.getText()).toList().reversed();
-        RegionCatalog.Region region = regions.has(sheet.region) ? regions.region(sheet.region) : null;
+        RegionCatalog.Region region = regions().has(sheet.region) ? regions().region(sheet.region) : null;
         String prompt = Narrator.prompt(sheet, scene.getDay(), region == null ? null : region.name(), region == null ? null : region.line(),
                 people, recent, scene.getKind(), setup, scene.getText(), Boolean.TRUE.equals(result.get("startsFight")),
                 result.get("after") == null ? null : String.valueOf(result.get("after")));
@@ -1605,7 +1720,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private String regionName(String id) {
-        return regions.has(id) ? regions.region(id).name() : PlainText.label(id);
+        return regions().has(id) ? regions().region(id).name() : PlainText.label(id);
     }
 
     /** Status resistances in percent (02-stats.md, Resistances): Divine Sense and Body Refining, plus branch passives. */
@@ -1644,7 +1759,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private WorldState state(DtXxWorld world) {
-        return json.readValue(world.getStateJson(), WorldState.class);
+        WorldState state = json.readValue(world.getStateJson(), WorldState.class);
+        worldRegions.set(baseRegions.with(state.discovered, state.discoveredRoads));
+        currentState.set(state);
+        return state;
     }
 
     private String write(Object value) {

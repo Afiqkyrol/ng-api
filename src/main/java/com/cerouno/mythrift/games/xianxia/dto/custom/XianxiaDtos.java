@@ -120,11 +120,17 @@ public final class XianxiaDtos {
     }
 
     /** @param enemyLo the lowest level of the enemies there (null when it sets none); @param enemyLevels "Qi Condensation 1–5" */
-    public record RoadView(String to, String name, int tier, int days, Integer enemyLo, Integer enemyHi, String enemyLevels) {
+    /** @param uncharted an exit into the unknown: travelling it finds a new region (or a dead end) */
+    public record RoadView(String to, String name, int tier, int days, Integer enemyLo, Integer enemyHi, String enemyLevels,
+                           boolean uncharted) {
     }
 
     /** The whole known map, for the Map screen. */
-    public record MapView(List<MapRegion> regions, List<MapRoad> roads) {
+    public record MapView(List<MapRegion> regions, List<MapRoad> roads, List<MapSlot> uncharted) {
+    }
+
+    /** An uncharted exit on the map: fog at x, y, reached from {@code from}. */
+    public record MapSlot(String id, String from, String tiers, Integer x, Integer y) {
     }
 
     /** @param x where it sits on the map, 0–100 from the west; @param y 0–100 from the north */

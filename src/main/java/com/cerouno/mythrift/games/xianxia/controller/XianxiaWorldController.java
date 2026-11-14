@@ -86,8 +86,8 @@ public class XianxiaWorldController {
     }
 
     @GetMapping("/map")
-    public ResponseEntity<?> map() {
-        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.map());
+    public ResponseEntity<?> map(@RequestParam(required = false) Long worldId, HttpServletRequest http) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.map(SecurityAuth.ExtractUserId(http), worldId));
     }
 
     @GetMapping("/scenes")

@@ -23,6 +23,10 @@ public class WorldState {
     public com.cerouno.mythrift.games.xianxia.world.event.OpenEvent event;
     /** A secret realm run in progress (14-secret-realms.md), or null. */
     public com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms.Run realm;
+    /** The frontier's uncharted exits (null until first needed), and the regions and roads found through them. */
+    public List<com.cerouno.mythrift.games.xianxia.world.explore.Frontier.Slot> frontier;
+    public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region> discovered = new ArrayList<>();
+    public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Road> discoveredRoads = new ArrayList<>();
     /** Named NPCs (15-npcs.md). */
     public List<com.cerouno.mythrift.games.xianxia.world.event.Npc> npcs = new ArrayList<>();
     public int nextNpcId = 1;

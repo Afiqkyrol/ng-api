@@ -43,7 +43,7 @@ public interface XianxiaWorldService {
     com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.UsageView usage(Long userId, Long worldId);
 
     /** The regions and roads of the map (12-world-map.md). The same for every world for now. */
-    MapView map();
+    MapView map(Long userId, Long worldId);
 
     /** A page of the current life's scenes, newest first. */
     List<SceneView> scenes(Long userId, Long worldId, int page);
