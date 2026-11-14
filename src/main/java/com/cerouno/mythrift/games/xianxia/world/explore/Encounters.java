@@ -243,7 +243,7 @@ public final class Encounters {
         List<String> candidates = t.skills() != null ? t.skills() : content.skills().stream()
                 .filter(s -> s.branch().equals(branchId) && s.fork() == null)
                 .sorted(Comparator.comparingInt(SkillDef::level)).map(SkillDef::id).toList();
-        return withSkills(name, element, levels, focus, candidates, branchLevel, content);
+        return withSkills(name, element, levels, Map.of(), focus, candidates, branchLevel, content);
     }
 
     private static Element element(Bestiary.Template t, String branchId, Rng rng) {
@@ -279,7 +279,7 @@ public final class Encounters {
         List<String> candidates = content.skills().stream()
                 .filter(s -> s.branch().equals(art) && s.fork() == null && s.level() <= level)
                 .sorted(Comparator.comparingInt(SkillDef::level).reversed()).map(SkillDef::id).toList();
-        return withSkills(name, def.element(), levels, focus, candidates, Integer.MAX_VALUE, content);
+        return withSkills(name, def.element(), levels, Map.of(), focus, candidates, Integer.MAX_VALUE, content);
     }
 
     public static Build playerBuild(CharacterSheet sheet, Content content) {
@@ -294,8 +294,8 @@ public final class Encounters {
                 ? sheet.loadout.stream().filter(available::contains).toList()
                 : available;
         Element element = sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst();
-        Build bare = withSkills(sheet.name, element, levels, sheet.focus, candidates, Integer.MAX_VALUE, content);
-        return new Build(bare.name(), bare.root(), bare.levels(), forks, bare.focus(), bare.skills());
+        // Checked with the forks taken: without them every fork skill (Lv 42, the capstones) failed the check and was dropped
+        return withSkills(sheet.name, element, levels, forks, sheet.focus, candidates, Integer.MAX_VALUE, content);
     }
 
     /** The fork choices that still hold: an art that lost levels below its fork keeps the choice but not its effect. */
@@ -322,9 +322,9 @@ public final class Encounters {
     }
 
     /** Adds skills one at a time while the build stays valid and slots remain. */
-    private static Build withSkills(String name, Element element, Map<String, Integer> levels, Map<Stat, Integer> focus,
-                                    List<String> candidates, int maxSkillLevel, Content content) {
-        Build build = new Build(name, element, levels, Map.of(), focus, List.of());
+    private static Build withSkills(String name, Element element, Map<String, Integer> levels, Map<String, String> forks,
+                                    Map<Stat, Integer> focus, List<String> candidates, int maxSkillLevel, Content content) {
+        Build build = new Build(name, element, levels, forks, focus, List.of());
         int slots = Realms.skillSlots(Math.max(1, build.highestRealm()));
         List<String> skills = new ArrayList<>();
         for (String id : candidates) {
@@ -332,10 +332,10 @@ public final class Encounters {
             if (content.skill(id).level() > maxSkillLevel || skills.contains(id)) continue;
             List<String> next = new ArrayList<>(skills);
             next.add(id);
-            Build attempt = new Build(name, element, levels, Map.of(), focus, next);
+            Build attempt = new Build(name, element, levels, forks, focus, next);
             if (ProfileCalculator.validate(attempt, content).isEmpty()) skills = next;
         }
-        return new Build(name, element, levels, Map.of(), focus, skills);
+        return new Build(name, element, levels, forks, focus, skills);
     }
 
     // ---- The battle ----

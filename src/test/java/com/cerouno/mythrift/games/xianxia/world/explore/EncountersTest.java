@@ -87,6 +87,24 @@ class EncountersTest {
         assertEquals(6, elite.enemies.getFirst().level(), "the alpha stands one above the range");
     }
 
+    /** Fork skills reach the fight: they were checked without the forks taken, so every one was dropped. */
+    @Test
+    void thePlayerFightsWithTheirForkSkills() {
+        CharacterSheet sheet = swordsman(60, 0);
+        sheet.levels.put("beast", 60);
+        sheet.manuals.put("beast", 9);
+        sheet.forks.put("beast", "A");
+        sheet.forks.put("beast:2", "A");
+        String capstone = CONTENT.skills().stream().filter(s -> s.branch().equals("beast") && s.level() == 60 && "A".equals(s.fork()))
+                .findFirst().orElseThrow().id();
+        sheet.loadout = new ArrayList<>(List.of(capstone, "merge", "call_spirit_beast"));
+        var build = Encounters.playerBuild(sheet, CONTENT);
+        assertTrue(build.skills().contains(capstone), "the Lv 60 capstone of the fork taken: " + build.skills());
+        assertTrue(build.skills().contains("merge"), "Merge, a Fork 2 skill: " + build.skills());
+        sheet.forks.put("beast:2", "B");
+        assertFalse(Encounters.playerBuild(sheet, CONTENT).skills().contains("merge"), "not on the other Fork 2 path");
+    }
+
     @Test
     void thePlayerFightsWithTheSkillsTheirBranchesReach() {
         var build = Encounters.playerBuild(swordsman(10, 8), CONTENT);
