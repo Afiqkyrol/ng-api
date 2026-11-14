@@ -393,6 +393,7 @@ public final class Encounters {
                 if (content != null) layerLost = Cultivation.loseLayer(sheet, content);
                 for (var e : List.copyOf(sheet.items.entrySet())) {
                     if (!e.getKey().contains("@") || e.getValue() <= 0) continue;
+                    if (sheet.bound.contains(e.getKey())) continue;
                     if (rng.chance(KNOCKOUT_ITEM_LOSS)) {
                         itemsLost.put(e.getKey(), e.getValue());
                         sheet.addItem(e.getKey(), -e.getValue());

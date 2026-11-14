@@ -270,6 +270,30 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void soulBoundGearCantBeSoldUntilUnbound() throws Exception {
+        long worldId = newWorld("Bound");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Qiu\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+        sheet.put("region", "riverbend_town").put("stones", 500);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("items")).put("green_steel_sword@MID", 1);
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+
+        act(worldId, "\"type\":\"BIND\",\"item\":\"green_steel_sword@MID\"");
+        JsonNode sword = null;
+        for (JsonNode i : world(worldId).get("character").get("inventory")) if (i.get("key").asString().equals("green_steel_sword@MID")) sword = i;
+        assertNotNull(sword);
+        assertTrue(sword.get("bound").asBoolean());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SELL\",\"item\":\"green_steel_sword@MID\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        act(worldId, "\"type\":\"UNBIND\",\"item\":\"green_steel_sword@MID\"");
+        act(worldId, "\"type\":\"SELL\",\"item\":\"green_steel_sword@MID\"");
+    }
+
+    @Test
     void aCoastLeadsToANewContinent() throws Exception {
         long worldId = newWorld("Voyage");
         data(postJson("/xianxia/worlds/startLife",

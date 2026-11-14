@@ -126,7 +126,9 @@ public final class XianxiaDtos {
      * Something carried. {@code sell}: what a shop pays for one (0: can't be sold); {@code usable}: USE works on it;
      * {@code slot}: where EQUIP puts it, or null.
      */
-    public record ItemView(String key, String name, String kind, int count, long sell, boolean usable, String slot, String about) {
+    /** @param bound soul-bound: can't be lost or sold; {@code bindable}: it can be bound */
+    public record ItemView(String key, String name, String kind, int count, long sell, boolean usable, String slot, String about,
+                           boolean bound, boolean bindable) {
     }
 
     /** @param enemyLo the lowest level of the enemies there (null when it sets none); @param enemyLevels "Qi Condensation 1–5" */

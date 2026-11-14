@@ -412,6 +412,7 @@ public final class SecretRealms {
     public static Map<String, Integer> loseHalf(Run run, CharacterSheet sheet, Rng rng) {
         List<String> units = new ArrayList<>();
         run.found.forEach((key, n) -> {
+            if (sheet.bound.contains(key)) return;
             for (int i = 0; i < Math.min(n, sheet.itemCount(key)); i++) units.add(key);
         });
         Map<String, Integer> lost = new LinkedHashMap<>();

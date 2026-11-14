@@ -109,6 +109,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
     /** The state of the world being served (its frontier), set with the map. */
     private final ThreadLocal<WorldState> currentState = new ThreadLocal<>();
+    /** The sheet of the life being served (its bound items), set when it's read. */
+    private final ThreadLocal<CharacterSheet> currentSheet = new ThreadLocal<>();
     private final EventCatalog eventCatalog = EventCatalog.load(bestiary);
     private final Names names = Names.load();
     private final com.cerouno.mythrift.games.xianxia.world.life.ForkCatalog forkCatalog =
@@ -451,6 +453,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "CRAFT", made, text));
                     if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
+                case "BIND" -> day = bind(life, sheet, day, request.item(), scenes);
+                case "UNBIND" -> day = unbind(life, sheet, day, request.item(), scenes);
+                case "REFINE_BOUND" -> day = refineBound(life, sheet, day, request.item(), scenes);
                 case "CHOOSE_FORK" -> scenes.add(chooseFork(life, sheet, day, request));
                 case "SET_LOADOUT" -> scenes.add(setLoadout(life, sheet, day, request.skills()));
                 case "SPEND_BRANCH_POINTS" -> {
@@ -1524,6 +1529,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (count < 1 || count > sheet.itemCount(request.item())) throw bad("You don't have that many.");
         long each = items.sellPrice(request.item());
         if (each <= 0) throw bad("Nobody here will buy that.");
+        if (sheet.bound.contains(request.item())) throw bad("It's soul-bound to you. Unbind it first.");
         sheet.addItem(request.item(), -count);
         sheet.stones += each * count;
         return scene(life, day, "ITEM", Map.of("sold", request.item(), "count", count, "price", each * count),
@@ -1570,7 +1576,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private ItemView itemView(String key, int count) {
         ItemCatalog.ItemDef def = items.catalog().find(key);
-        if (def == null) return new ItemView(key, PlainText.itemName(key), "KEY", count, 0, false, null, "");
+        if (def == null) return new ItemView(key, PlainText.itemName(key), "KEY", count, 0, false, null, "", false, false);
         ItemCatalog.Grade grade = ItemCatalog.gradeOf(key);
         boolean usable = def.kind() == ItemCatalog.Kind.FLAG || def.kind() == ItemCatalog.Kind.CULT_PILL || def.kind() == ItemCatalog.Kind.HEAL_PILL
                 || def.kind() == ItemCatalog.Kind.CLEANSE_PILL;
@@ -1582,7 +1588,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         String name = def.graded() ? def.name() + " (" + PlainText.label(grade.name()) + ")" : def.name();
         if (rolled != null) name += ", " + PlainText.label(rolled).toLowerCase(java.util.Locale.ROOT);
-        return new ItemView(key, name, def.kind().name(), count, items.sellPrice(key), usable, Items.slotOf(def), about);
+        boolean bound = currentSheet.get() != null && currentSheet.get().bound.contains(key);
+        return new ItemView(key, name, def.kind().name(), count, bound ? 0 : items.sellPrice(key), usable, Items.slotOf(def), about,
+                bound, Items.slotOf(def) != null && !bound);
     }
 
     /** The region's shops. Shops sell only a manual's first volume, so one the character already has isn't offered. */
@@ -1949,6 +1957,87 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */
+    // ---- Soul-binding (09-items-and-equipment.md) ----
+
+    /** Whether the character has an item, carried or worn. */
+    private static boolean holds(CharacterSheet sheet, String key) {
+        return sheet.itemCount(key) > 0 || sheet.equipped.containsValue(key);
+    }
+
+    /** BIND: blood-refines a piece of gear to you, a day and 10 days' income at its tier. */
+    private int bind(DtXxLife life, CharacterSheet sheet, int day, String key, List<DtXxScene> scenes) {
+        if (key == null || !holds(sheet, key)) throw bad("You don't have that.");
+        ItemCatalog.ItemDef def = items.catalog().item(key);
+        if (Items.slotOf(def) == null) throw bad("Only gear can be soul-bound.");
+        if (sheet.bound.contains(key)) throw bad("It's bound to you already.");
+        long cost = Math.max(1, Math.round(10 * Items.tierD(def.tierOrOne())));
+        if (sheet.stones < cost) throw bad("Binding it takes " + cost + " spirit stones; you have " + sheet.stones + ".");
+        sheet.stones -= cost;
+        sheet.bound.add(key);
+        scenes.add(scene(life, day + 1, "ITEM", Map.of("bound", key, "stones", cost), "You cut your palm and let the blood soak into the "
+                + PlainText.itemName(key) + " for a day and a night (" + cost + " stones of refining). It's part of you now: no one takes it from you."));
+        return day + 1;
+    }
+
+    private int unbind(DtXxLife life, CharacterSheet sheet, int day, String key, List<DtXxScene> scenes) {
+        if (key == null || !sheet.bound.remove(key)) throw bad("That isn't bound to you.");
+        scenes.add(scene(life, day + 1, "ITEM", Map.of("unbound", key), "A day of quiet work draws your blood back out of the "
+                + PlainText.itemName(key) + ". It's only a thing again."));
+        return day + 1;
+    }
+
+    /**
+     * REFINE_BOUND: an Artifact Refining crafter raises a bound piece one grade (up to Peak) with its recipe's materials
+     * and fuel. Its tier stays, its bonus stays; it takes the recipe's days.
+     */
+    private int refineBound(DtXxLife life, CharacterSheet sheet, int day, String key, List<DtXxScene> scenes) {
+        if (key == null || !sheet.bound.contains(key)) throw bad("Only soul-bound gear can be refined.");
+        ItemCatalog.ItemDef def = items.catalog().item(key);
+        ItemCatalog.Grade grade = ItemCatalog.gradeOf(key);
+        if (grade == ItemCatalog.Grade.PEAK) throw bad("It's at Peak already.");
+        int need = (def.tierOrOne() - 1) * 10 + 1;
+        if (sheet.level("artifact") < need) throw bad("Raising a tier " + def.tierOrOne() + " piece takes Artifact Refining Lv " + need + ".");
+        var recipe = crafting.recipeFor(def.id());
+        if (recipe == null) throw bad("No forge knows how to work that.");
+        // The materials: the recipe's, any grade (the lowest first, so the good ones are kept)
+        for (var m : recipe.materials().entrySet()) {
+            int have = 0;
+            for (ItemCatalog.Grade g : ItemCatalog.Grade.values()) have += sheet.itemCount(m.getKey() + "@" + g.name());
+            if (have < m.getValue()) throw bad("It needs " + m.getValue() + " " + items.catalog().item(m.getKey()).name() + "; you have " + have + ".");
+        }
+        long fuel = Math.max(1, Math.round(Items.tierD(def.tierOrOne()) * 0.5));
+        if (sheet.stones < fuel) throw bad("The forge needs " + fuel + " spirit stones of fuel.");
+        for (var m : recipe.materials().entrySet()) {
+            int left = m.getValue();
+            for (ItemCatalog.Grade g : ItemCatalog.Grade.values()) {
+                String mk = m.getKey() + "@" + g.name();
+                int take = Math.min(left, sheet.itemCount(mk));
+                sheet.addItem(mk, -take);
+                left -= take;
+            }
+        }
+        sheet.stones -= fuel;
+        String bonus = ItemCatalog.bonusOf(key);
+        String next = def.id() + "@" + ItemCatalog.Grade.values()[grade.ordinal() + 1].name() + (bonus == null ? "" : "~" + bonus);
+        // Swap the piece where it is, carried or worn, and keep it bound
+        if (sheet.equipped.containsValue(key)) {
+            sheet.equipped.replaceAll((slot, k) -> k.equals(key) ? next : k);
+        } else {
+            sheet.addItem(key, -1);
+            sheet.addItem(next, 1);
+        }
+        sheet.bound.remove(key);
+        sheet.bound.add(next);
+        if (sheet.made.containsKey(key)) {
+            sheet.made.merge(key, -1, Integer::sum);
+            sheet.made.merge(next, 1, Integer::sum);
+        }
+        int days = 2 + def.tierOrOne();
+        scenes.add(scene(life, day + days, "CRAFT", Map.of("refined", next), "You work the " + PlainText.itemName(key) + " at the forge for "
+                + PlainText.span(days) + ". It comes out " + PlainText.label(ItemCatalog.gradeOf(next).name()) + ", and still yours."));
+        return day + days;
+    }
+
     // ---- Forks and the loadout (25-player-choices.md) ----
 
     /** CHOOSE_FORK: {@code branch}, {@code choice} A or B, {@code slot} "2" for the Lv 40 fork. Once a life. */
@@ -2149,7 +2238,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private CharacterSheet sheet(DtXxLife life) {
-        return json.readValue(life.getCharacterJson(), CharacterSheet.class);
+        CharacterSheet sheet = json.readValue(life.getCharacterJson(), CharacterSheet.class);
+        currentSheet.set(sheet);
+        return sheet;
     }
 
     private void save(DtXxLife life, CharacterSheet sheet) {

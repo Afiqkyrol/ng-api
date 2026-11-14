@@ -69,6 +69,11 @@ public final class Crafting {
         }), items);
     }
 
+    /** The recipe that makes an item (by id), or null. */
+    public Recipe recipeFor(String itemId) {
+        return recipes.values().stream().filter(r -> r.item().equals(itemId)).findFirst().orElse(null);
+    }
+
     public List<Recipe> recipes() {
         return List.copyOf(recipes.values());
     }
