@@ -1803,6 +1803,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Map<String, Integer> statuses = new LinkedHashMap<>();
             f.statusStacks().forEach((type, stacks) -> statuses.put(type.name(), stacks));
             f.conditionStacks().forEach(statuses::put);
+            // Art resources beside the statuses, so the build-up shows (Sword Intent, Ghost Souls, Fist Combo, Shield Guard)
+            if (f.intent() > 0) statuses.put("Intent", f.intent());
+            if (f.souls() > 0) statuses.put("Souls", f.souls());
+            if (f.combo() > 0) statuses.put("Combo", f.combo());
+            if (f.guard() > 0) statuses.put("Guard", f.guard());
             views.add(new FighterView(i, f.name(), f.side().name(), f.active(), f.hp(), f.maxHp(), f.qi(), f.maxQi(),
                     f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses,
                     f.element() == null ? null : f.element().name(), levelOf(fight, i)));
