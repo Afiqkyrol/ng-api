@@ -206,7 +206,12 @@ public final class XianxiaDtos {
      * @param whyNot  why it can't be crafted now, or null
      */
     public record CraftView(String id, String name, String art, int tier, int batch, int days, long stones,
-                            List<MaterialNeed> materials, Map<String, Integer> chances, String whyNot) {
+                            List<MaterialNeed> materials, Map<String, Integer> chances, String whyNot,
+                            List<BonusChoice> bonuses) {
+    }
+
+    /** A bonus a crafted piece of gear can be made with: send its id as {@code choice} with CRAFT. */
+    public record BonusChoice(String id, String text) {
     }
 
     public record MaterialNeed(String id, String name, int need, int have) {

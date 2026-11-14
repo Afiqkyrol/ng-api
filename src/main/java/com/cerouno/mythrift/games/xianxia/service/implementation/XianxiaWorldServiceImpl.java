@@ -299,7 +299,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 }
                 case "EQUIP" -> {
                     if (request.item() == null) throw bad("Equip what?");
-                    String old = items.equip(sheet, request.item());
+                    String old = items.equip(sheet, request.item(), request.slot());
                     scenes.add(scene(life, day, "ITEM", Map.of("equipped", request.item()), "You equip the " + PlainText.itemName(request.item())
                             + (old == null ? "." : ", and put away the " + PlainText.itemName(old) + ".")));
                 }
@@ -408,7 +408,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     if (request.item() == null) throw bad("Craft what?");
                     com.cerouno.mythrift.games.xianxia.world.item.Crafting.Result made;
                     try {
-                        made = crafting.craft(sheet, request.item(), rng(world, state), content, day);
+                        made = crafting.craft(sheet, request.item(), rng(world, state), content, day, request.choice());
                     } catch (IllegalStateException | IllegalArgumentException e) {
                         throw bad(e.getMessage());
                     }
@@ -697,6 +697,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("aftermath", aftermath);
         result.put("log", progress.result().log());
         scenes.add(scene(life, day, "FIGHT", result, PlainText.fightEnd(fight.label, rounds, aftermath)));
+        if (fight.elite && won && fight.tribulationRoot == null) {
+            String loot = gearLoot(world, state, fight);
+            if (loot != null) {
+                sheet.addItem(loot, 1);
+                if (state.realm != null && fight.inRealm) state.realm.found.merge(loot, 1, Integer::sum);
+                scenes.add(scene(life, day, "LOOT", Map.of("item", loot), "Among what the alpha leaves: " + PlainText.itemName(loot)
+                        + items.bonusLine(loot) + "."));
+            }
+        }
         if (outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED) {
             for (String line : sects.onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
         }
@@ -833,6 +842,24 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level)));
         }
         return out;
+    }
+
+    /** An elite fight's chance of a piece of gear of the region's tier, with a rolled bonus (09-items-and-equipment.md, Loot). */
+    static final double ELITE_GEAR_CHANCE = 0.25;
+
+    private String gearLoot(DtXxWorld world, WorldState state, OpenFight fight) {
+        Rng rng = rng(world, state);
+        if (!rng.chance(ELITE_GEAR_CHANCE)) return null;
+        int tier = fight.region != null && regions().has(fight.region) ? regions().region(fight.region).tier() : 1;
+        List<ItemCatalog.ItemDef> pool = items.catalog().items().stream().filter(d -> d.tierOrOne() == tier
+                && (d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.FOCUS || d.kind() == ItemCatalog.Kind.ARMOUR
+                || d.kind() == ItemCatalog.Kind.ACCESSORY)).toList();
+        if (pool.isEmpty()) return null;
+        ItemCatalog.ItemDef def = rng.pick(pool);
+        int r = rng.nextInt(100);
+        String grade = r < 50 ? "LOW" : r < 85 ? "MID" : r < 98 ? "HIGH" : "PEAK";
+        String bonus = items.rollBonus(def, rng);
+        return def.id() + "@" + grade + (bonus == null ? "" : "~" + bonus);
     }
 
     // ---- The frontier (21-ai-discovery.md) ----
@@ -1305,8 +1332,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         ItemCatalog.Grade grade = ItemCatalog.gradeOf(key);
         boolean usable = def.kind() == ItemCatalog.Kind.FLAG || def.kind() == ItemCatalog.Kind.CULT_PILL || def.kind() == ItemCatalog.Kind.HEAL_PILL
                 || def.kind() == ItemCatalog.Kind.CLEANSE_PILL;
-        return new ItemView(key, def.graded() ? def.name() + " (" + PlainText.label(grade.name()) + ")" : def.name(), def.kind().name(),
-                count, items.sellPrice(key), usable, Items.slotOf(def), items.describe(def, grade));
+        String about = items.describe(def, grade);
+        String rolled = ItemCatalog.bonusOf(key);
+        if (rolled != null) {
+            int cut = about.indexOf(" · ", about.indexOf("tier"));
+            about = (cut < 0 ? about : about.substring(0, cut)) + items.bonusLine(key);
+        }
+        String name = def.graded() ? def.name() + " (" + PlainText.label(grade.name()) + ")" : def.name();
+        if (rolled != null) name += ", " + PlainText.label(rolled).toLowerCase(java.util.Locale.ROOT);
+        return new ItemView(key, name, def.kind().name(), count, items.sellPrice(key), usable, Items.slotOf(def), about);
     }
 
     /** The region's shops. Shops sell only a manual's first volume, so one the character already has isn't offered. */
@@ -1653,7 +1687,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 o.recipe().tier(), o.batch(), o.days(), o.stones(),
                 o.recipe().materials().entrySet().stream().map(m -> new MaterialNeed(m.getKey(),
                         items.catalog().item(m.getKey()).name(), m.getValue(), o.have().getOrDefault(m.getKey(), 0))).toList(),
-                o.chances(), o.whyNot())).toList();
+                o.chances(), o.whyNot(),
+                items.bonusPool(items.catalog().item(o.recipe().item())).stream()
+                        .map(b -> new BonusChoice(b, items.bonuses(o.recipe().item() + "@HIGH~" + b).getFirst().text())).toList())).toList();
     }
 
     /** Each branch with a manual or levels: its root, its cap now, and why it can't be raised, in words. */

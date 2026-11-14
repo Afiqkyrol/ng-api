@@ -215,8 +215,14 @@ public final class Crafting {
 
     /** One attempt: spends the materials and fuel, rolls, and puts what was made in the pack. */
     public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day) {
+        return craft(sheet, recipeId, rng, content, day, null);
+    }
+
+    /** As above; {@code bonus}: the bonus a piece of gear is made with, from its pool (10-crafting.md, Crafted against loot). */
+    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day, String bonus) {
         Recipe r = recipe(recipeId);
         ItemDef def = items.catalog().item(r.item());
+        if (bonus != null && !items.bonusPool(def).contains(bonus)) throw new IllegalArgumentException("That piece can't have that bonus.");
         Map<String, Integer> materials = pick(sheet, r);
         String tool = tool(sheet, r.art());
         long stones = fuel(r.tier());
@@ -233,7 +239,7 @@ public final class Crafting {
             Injury injury = roll <= 5 ? Cultivation.injure(sheet, Injury.LIGHT, day + days) : null;
             return new Result(recipeId, null, 0, roll, score, days, stones, materials, injury);
         }
-        String key = def.id() + "@" + grade.name();
+        String key = def.id() + "@" + grade.name() + (bonus != null ? "~" + bonus : "");
         int count = batch(def);
         sheet.addItem(key, count);
         return new Result(recipeId, key, count, roll, score, days, stones, materials, null);

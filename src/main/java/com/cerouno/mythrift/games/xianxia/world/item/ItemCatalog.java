@@ -13,7 +13,7 @@ import java.util.Map;
 public final class ItemCatalog {
 
     /** TOOL: a crafting tool (furnace, forge, brush) for the art in {@code branch}; its grade helps the quality roll. */
-    public enum Kind { CULT_PILL, BREAKTHROUGH, HEAL_PILL, CLEANSE_PILL, FIGHT_ITEM, WEAPON, FOCUS, ARMOUR, MATERIAL, MANUAL, KEY, TOOL, FLAG }
+    public enum Kind { CULT_PILL, BREAKTHROUGH, HEAL_PILL, CLEANSE_PILL, FIGHT_ITEM, WEAPON, FOCUS, ARMOUR, MATERIAL, MANUAL, KEY, TOOL, FLAG, ACCESSORY }
 
     public enum Grade {
         LOW, MID, HIGH, PEAK;
@@ -98,7 +98,15 @@ public final class ItemCatalog {
     /** The grade of a carried key, or LOW when it has none. */
     public static Grade gradeOf(String key) {
         int at = key.indexOf('@');
-        return at < 0 ? Grade.LOW : Grade.valueOf(key.substring(at + 1));
+        if (at < 0) return Grade.LOW;
+        int tilde = key.indexOf('~', at);
+        return Grade.valueOf(tilde < 0 ? key.substring(at + 1) : key.substring(at + 1, tilde));
+    }
+
+    /** A piece of gear's rolled bonus, carried after its grade ({@code cold_iron_sword@HIGH~crit}), or null. */
+    public static String bonusOf(String key) {
+        int tilde = key.indexOf('~');
+        return tilde < 0 ? null : key.substring(tilde + 1);
     }
 
     public List<ItemDef> items() {

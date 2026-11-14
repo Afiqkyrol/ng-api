@@ -121,6 +121,8 @@ public final class PlainText {
 
     /** "wolf_pelt@MID" → "Wolf Pelt (Mid)". */
     public static String itemName(String id) {
+        int tilde = id.indexOf('~');
+        if (tilde > 0) return itemName(id.substring(0, tilde)) + ", " + label(id.substring(tilde + 1)).toLowerCase(java.util.Locale.ROOT);
         int at = id.indexOf('@');
         return at < 0 ? label(id) : label(id.substring(0, at)) + " (" + label(id.substring(at + 1)) + ")";
     }

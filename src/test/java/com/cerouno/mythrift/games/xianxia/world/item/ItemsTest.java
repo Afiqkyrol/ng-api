@@ -192,4 +192,22 @@ class ItemsTest {
         assertTrue(ITEMS.bonuses("wolf_pelt@MID").isEmpty());
         assertEquals(2, ITEMS.gearPassives(java.util.Map.of(Items.WEAPON, "cold_iron_sword@MID", Items.ARMOUR, "spirit_silk_robe@MID")).size());
     }
+
+    @Test
+    void accessoriesTakeTwoSlotsAndRolledBonusesComeFirst() {
+        assertEquals(2, ITEMS.bonuses("river_jade_ring@LOW").size());
+        assertEquals(3, ITEMS.bonuses("river_jade_ring@PEAK").size());
+        assertTrue(ITEMS.bonuses("cold_iron_sword@MID~crit").getFirst().text().contains("crit"));
+        assertEquals(Grade.MID, ItemCatalog.gradeOf("cold_iron_sword@MID~crit"));
+        assertEquals("crit", ItemCatalog.bonusOf("cold_iron_sword@MID~crit"));
+        CharacterSheet sheet = new CharacterSheet();
+        sheet.levels.put(com.cerouno.mythrift.games.xianxia.battle.model.Realms.QI, 5);
+        sheet.addItem("river_jade_ring@LOW", 1);
+        sheet.addItem("pine_hairpin@MID", 1);
+        ITEMS.equip(sheet, "river_jade_ring@LOW");
+        ITEMS.equip(sheet, "pine_hairpin@MID");
+        assertEquals("river_jade_ring@LOW", sheet.equipped.get(Items.ACCESSORY_1));
+        assertEquals("pine_hairpin@MID", sheet.equipped.get(Items.ACCESSORY_2));
+        assertEquals(4, ITEMS.gearPassives(sheet.equipped).size());
+    }
 }
