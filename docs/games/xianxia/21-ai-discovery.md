@@ -231,4 +231,5 @@ CREATE TABLE dt_xx_place (
 - Every region belongs to a continent (the hand-made ones to the Broken Sky Continent). Once a continent holds 30 regions, a new region on it opens a **coast** instead of exits: travelling it is a 12-day sea voyage (never a dead end).
 - The voyage reaches a **new continent** from the four templates in turn (the Sea of Ten Thousand Isles, the Frozen North, the Endless Dunes, the Floating Mountains; then again with II, III…). Its terrains come from its template; the AI names it and writes its line, else the template's. Its landing region is made like any other (tier from the coast ±1), and its exits lead inland; it fills up to its own 30 regions and its own coasts.
 - The Map shows one continent at a time, with a switch between those found; coasts are drawn as "~".
-- Not yet: ancient teleport arrays as the other way across, and each continent's fixed feature (its own Heaven's Rift).
+- **Teleport arrays (built):** a searched ruin of tier 3+ hides an ancient teleport array 15% of the time: a new way out of its region, a day's step to a new continent instead of a 12-day voyage.
+- Not yet: each continent's fixed feature (its own Heaven's Rift).

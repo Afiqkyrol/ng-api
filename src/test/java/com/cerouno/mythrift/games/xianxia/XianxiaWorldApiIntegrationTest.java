@@ -314,8 +314,15 @@ class XianxiaWorldApiIntegrationTest {
         assertEquals("PROTECT", world(worldId).get("character").get("party").get("companions").get(0).get("stance").asString());
 
         boolean together = false;
-        for (int i = 0; i < 30 && !together; i++) {
-            act(worldId, "\"type\":\"EXPLORE\",\"days\":5");
+        for (int i = 0; i < 40 && !together; i++) {
+            // A guard's hire runs out, or it's hurt: take another
+            JsonNode now = world(worldId).get("character").get("party");
+            if (now.get("companions").isEmpty() || !now.get("companions").get(0).get("injuredUntil").isNull()) {
+                if (!now.get("companions").isEmpty()) act(worldId, "\"type\":\"DISMISS_COMPANION\",\"choice\":\"" + now.get("companions").get(0).get("npcId").asInt() + "\"");
+                act(worldId, "\"type\":\"HIRE_GUARD\"");
+                guard = world(worldId).get("character").get("party").get("companions").get(0).get("npcId").asInt();
+            }
+            act(worldId, "\"type\":\"EXPLORE\",\"days\":3");
             JsonNode fight = world(worldId).get("fight");
             if (!fight.isNull()) {
                 int allies = 0;

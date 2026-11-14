@@ -918,6 +918,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** An elite fight's chance of a piece of gear of the region's tier, with a rolled bonus (09-items-and-equipment.md, Loot). */
     static final double ELITE_GEAR_CHANCE = 0.25;
+    /** A searched ruin of tier 3+ that hides an ancient teleport array to another continent. */
+    static final double TELEPORT_ARRAY_CHANCE = 0.15;
 
     private String gearLoot(DtXxWorld world, WorldState state, OpenFight fight) {
         Rng rng = rng(world, state);
@@ -1073,6 +1075,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         sheet.stones += stones;
         scenes.add(scene(life, day, "SITE", Map.of("site", site.id, "found", found, "stones", stones),
                 "Deep in " + site.name + ", what it kept: " + PlainText.items(found) + ", and " + stones + " spirit stones."));
+        // An ancient teleport array: the other way across to a new continent (21-ai-discovery.md, Continents)
+        if (site.kind == Sites.Kind.RUIN && site.tier >= 3 && rng.chance(TELEPORT_ARRAY_CHANCE)) {
+            Frontier.Slot array = new Frontier.Slot();
+            array.id = "array_" + site.id;
+            array.from = site.region;
+            array.lo = Math.max(1, site.tier - 1);
+            array.hi = Math.min(6, site.tier + 1);
+            array.days = 1;
+            RegionCatalog.Region here = regions().region(site.region);
+            array.x = (here.x() == null ? 50 : here.x()) + 6;
+            array.y = (here.y() == null ? 50 : here.y()) - 6;
+            array.coast = true;
+            frontier(state).add(array);
+            scenes.add(scene(life, day, "DISCOVERY", Map.of("array", array.id), "Under the rubble, a ring of runes still holds a faint charge: an ancient teleport array. "
+                    + "Where it leads, nobody living knows. It's among the ways out of " + here.name() + " now."));
+        }
         return day;
     }
 
@@ -1168,13 +1186,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         landing.from = slot.from;
         landing.lo = slot.lo;
         landing.hi = slot.hi;
-        landing.days = Frontier.VOYAGE_DAYS;
+        boolean array = slot.id.startsWith("array_");
+        landing.days = array ? 1 : Frontier.VOYAGE_DAYS;
         landing.x = 50;
         landing.y = 90 - 14 * (slot.lo - 1);
-        landing.coast = true;
+        landing.coast = !array;
         landing.continent = continent.id;
         scenes.add(scene(life, day, "DISCOVERY", Map.of("continent", continent.id),
-                "You buy passage on a junk with patched red sails. " + Frontier.VOYAGE_DAYS + " days of open sea, one storm, and then a coast no chart of yours has: "
+                (slot.id.startsWith("array_") ? "The runes flare, the ground drops away, and the world comes back somewhere else: "
+                        : "You buy passage on a junk with patched red sails. " + Frontier.VOYAGE_DAYS + " days of open sea, one storm, and then a coast no chart of yours has: ")
                         + continent.name + ". " + continent.line));
         return makeRegion(world, life, state, sheet, day, landing, slot, continent, rng, scenes);
     }
@@ -1652,7 +1672,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     range == null ? null : range.hi(), range == null ? null : range.label(), false);
         }).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         for (Frontier.Slot slot : frontierFrom(region.id())) {
-            roads.add(new RoadView(slot.id, slot.coast ? "Across the sea" : "Uncharted lands", slot.lo, slot.coast ? Frontier.VOYAGE_DAYS : slot.days, null, null,
+            roads.add(new RoadView(slot.id, slot.id.startsWith("array_") ? "The ancient teleport array" : slot.coast ? "Across the sea" : "Uncharted lands", slot.lo,
+                    slot.id.startsWith("array_") ? 1 : slot.coast ? Frontier.VOYAGE_DAYS : slot.days, null, null,
                     "unknown, tier " + slot.lo + (slot.hi > slot.lo ? "–" + slot.hi : ""), true));
         }
         WorldState here = currentState.get();
