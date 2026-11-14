@@ -166,6 +166,11 @@ public final class Encounters {
         }
         fight.label = groupLabel(name, size, entry.elite());
         fight.player = playerBuild(sheet, content);
+        sheet.items.forEach((key, count) -> {
+            if (count != null && count > 0 && com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.usable(key)) {
+                fight.pack.put(key, count);
+            }
+        });
         fight.placed = sheet.placed == null ? null : new EnumMap<>(sheet.placed);
         fight.bonusStats = new EnumMap<>(Stat.class);
         fight.bonusStats.putAll(sheet.bonusStats);
@@ -263,6 +268,7 @@ public final class Encounters {
         UnaryOperator<Stats> adjust = statAdjust(fight.bonusStats, fight.statFactor);
         var profile = ProfileCalculator.compute(fight.player, content, adjust, fight.placed).withGear(fight.gearAttack, fight.gearPhysDef, fight.gearSpellDef);
         Fighter player = Fighter.of(profile, fight.player.name(), Fighter.Side.PLAYER);
+        player.carry(fight.pack);
         if (fight.hurt > 0) player.loseHpShare(fight.hurt);
         battle.add(player, new ReplayController(fight.moves, ReactionPlan.DEFAULT, new ScoringAi()));
         for (OpenFight.Enemy enemy : fight.enemies) {

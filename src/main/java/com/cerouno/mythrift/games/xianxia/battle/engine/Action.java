@@ -8,7 +8,7 @@ package com.cerouno.mythrift.games.xianxia.battle.engine;
  */
 public record Action(Kind kind, String skill, Fighter target, String subSkill, boolean payWithHp) {
 
-    public enum Kind { SKILL, BASIC, GUARD, FLEE, END }
+    public enum Kind { SKILL, BASIC, GUARD, FLEE, END, ITEM }
 
     public static Action skill(String skill, Fighter target) {
         return new Action(Kind.SKILL, skill, target, null, false);
@@ -32,6 +32,11 @@ public record Action(Kind kind, String skill, Fighter target, String subSkill, b
 
     public static Action flee() {
         return new Action(Kind.FLEE, null, null, null, false);
+    }
+
+    /** Uses a fight item (its carried key, {@code blood_recovery_pill@MID}); an aimed one needs a target. */
+    public static Action item(String key, Fighter target) {
+        return new Action(Kind.ITEM, key, target, null, false);
     }
 
     public static Action end() {

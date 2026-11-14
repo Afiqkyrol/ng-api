@@ -132,7 +132,7 @@ public final class Items {
                 yield new Used("The " + name + " burns through you. " + (before - sheet.impurities) + " impurities purged.", 0);
             }
             case BREAKTHROUGH -> throw new IllegalStateException("It's used by a breakthrough, not on its own.");
-            case FIGHT_ITEM -> throw new IllegalStateException("It's for fights, and fights can't use items yet.");
+            case FIGHT_ITEM -> throw new IllegalStateException("It's for fights: use it from the Items row during one.");
             case WEAPON, FOCUS, ARMOUR -> throw new IllegalStateException("Equip it instead.");
             default -> throw new IllegalStateException("It can't be used.");
         };
@@ -247,7 +247,9 @@ public final class Items {
             case HEAL_PILL -> String.format(Locale.ROOT, "Heals an injury %.0f%% faster", def.values().get(g));
             case CLEANSE_PILL -> String.format(Locale.ROOT, "Purges %.0f impurities", def.values().get(g));
             case FIGHT_ITEM -> def.id().equals("escape_talisman") ? "Saves you once from a lost death fight, by itself"
-                    : "For fights (not usable yet)";
+                    : java.util.Objects.requireNonNullElse(
+                            com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.describe(def.id() + "@" + grade.name()),
+                            "For fights");
             case WEAPON, FOCUS -> {
                 GearBonus b = gear(Map.of(WEAPON, def.id() + "@" + grade.name()));
                 yield "+" + b.attack().values().stream().findFirst().orElse(0) + " to " + String.join(" and ",

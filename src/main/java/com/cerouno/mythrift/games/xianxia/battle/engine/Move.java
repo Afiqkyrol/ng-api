@@ -17,6 +17,8 @@ public record Move(Type type, String skill, Integer target, String subSkill, Boo
 
     public enum Type {
         SKILL, BASIC, GUARD, FLEE,
+        /** Uses a fight item: {@code skill} is its carried key. */
+        ITEM,
         /** Ends the turn; the AP left is kept for reactions. */
         END,
         /** Sets the reaction plan used from the end of this turn on. Doesn't use the turn. */
@@ -41,6 +43,10 @@ public record Move(Type type, String skill, Integer target, String subSkill, Boo
         return new Move(Type.FLEE, null, null, null, false, null);
     }
 
+    public static Move item(String key, Integer target) {
+        return new Move(Type.ITEM, key, target, null, false, null);
+    }
+
     public static Move end() {
         return new Move(Type.END, null, null, null, false, null);
     }
@@ -63,6 +69,7 @@ public record Move(Type type, String skill, Integer target, String subSkill, Boo
             case GUARD -> guard();
             case FLEE -> flee();
             case END -> end();
+            case ITEM -> item(action.skill(), target);
         };
     }
 
@@ -75,6 +82,7 @@ public record Move(Type type, String skill, Integer target, String subSkill, Boo
             case GUARD -> Action.guard();
             case FLEE -> Action.flee();
             case END -> Action.end();
+            case ITEM -> Action.item(skill, t);
             case PLAN, AUTO -> throw new IllegalStateException(type + " is not an action");
         };
     }

@@ -194,6 +194,9 @@ public final class Fighter {
     final List<ThornsState> thorns = new ArrayList<>();
     final List<DiscountState> discounts = new ArrayList<>();
     final Map<String, Integer> cooldowns = new HashMap<>();
+    /** Fight items carried into the fight (key → count) and those used, at most {@link FightItems#PER_FIGHT}. */
+    Map<String, Integer> pack = new HashMap<>();
+    final Map<String, Integer> itemsUsed = new HashMap<>();
     final Set<String> usedThisRound = new HashSet<>();
     final Set<String> usedThisFight = new HashSet<>();
     /** Once-per-fight passives already used ({@code phoenix_feather}, {@code clear_sword_heart}…). */
@@ -393,6 +396,25 @@ public final class Fighter {
 
     public int divineSense() {
         return divineSense;
+    }
+
+    /** Gives the fighter its fight items for this fight. */
+    public void carry(Map<String, Integer> items) {
+        pack = FightItems.copy(items);
+    }
+
+    /** The fight items left (key → count). */
+    public Map<String, Integer> pack() {
+        return java.util.Collections.unmodifiableMap(pack);
+    }
+
+    /** The fight items used so far (key → count). */
+    public Map<String, Integer> itemsUsed() {
+        return java.util.Collections.unmodifiableMap(itemsUsed);
+    }
+
+    public int itemsUsedCount() {
+        return itemsUsed.values().stream().mapToInt(Integer::intValue).sum();
     }
 
     public Element element() {

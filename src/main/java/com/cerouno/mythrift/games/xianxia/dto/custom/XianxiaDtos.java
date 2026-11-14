@@ -139,7 +139,7 @@ public final class XianxiaDtos {
      * @param versus  the element multiplier against each target it isn't ×1 against (fighter index → 1.3, 0.75 or 0.8)
      */
     public record FightOption(String type, String skill, String name, int ap, int cooldown, List<Integer> targets,
-                              String whyNot, String element, Map<Integer, Double> versus) {
+                              String whyNot, String element, Map<Integer, Double> versus, String about) {
     }
 
     /**

@@ -424,6 +424,7 @@ public final class Battle {
             case GUARD -> guard(f);
             case FLEE -> flee(f);
             case SKILL -> cast(f, f.skill(action.skill()), action.target(), action.subSkill(), action.payWithHp(), false);
+            case ITEM -> useItem(f, action.skill(), action.target());
             case END -> {
                 return false;
             }
@@ -441,6 +442,7 @@ public final class Battle {
                     : f.has(StatusType.NO_ATTACK) ? "can't attack now"
                     : targetProblem(f, action.target(), basicMelee(f));
             case GUARD -> f.ap < 1 ? "not enough AP" : null;
+            case ITEM -> itemProblem(f, action.skill(), action.target());
             case FLEE -> f.isSummon() ? "summons can't flee"
                     : options.deathFight() ? "there's no escape from a death fight"
                     : f.has(StatusType.ENTANGLED) ? "entangled"
@@ -529,6 +531,65 @@ public final class Battle {
         AttackType type = f.bestAttack();
         return new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false, false, false,
                 false, 0, bloodBonus(f), 0, false, "basic", 0, null);
+    }
+
+    // --------------------------------------------------------------- Fight items (09-items-and-equipment.md)
+
+    private String itemProblem(Fighter f, String key, Fighter target) {
+        if (key == null || !FightItems.usable(key)) return "that can't be used in a fight";
+        if (f.pack.getOrDefault(key, 0) <= 0) return "you have none left";
+        if (f.itemsUsedCount() >= FightItems.PER_FIGHT) return "only " + FightItems.PER_FIGHT + " items a fight";
+        if (f.ap < 1) return "not enough AP";
+        if (FightItems.aimed(key)) {
+            if (target == null) return "needs a target";
+            if (!target.active() || target.side() == f.side()) return "aim it at an enemy";
+        }
+        return null;
+    }
+
+    private void useItem(Fighter f, String key, Fighter target) {
+        f.ap -= 1;
+        f.apSpentThisTurn += 1;
+        f.pack.merge(key, -1, Integer::sum);
+        f.itemsUsed.merge(key, 1, Integer::sum);
+        double s = FightItems.scale(key);
+        log("  " + f.name() + " uses " + FightItems.name(key));
+        switch (FightItems.id(key)) {
+            case "blood_recovery_pill" -> heal(f, (int) Math.round(f.maxHp * 0.10 * s));
+            case "qi_restoring_pill" -> {
+                int before = f.qi;
+                f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * 0.20 * s));
+                if (f.qi > before) log("    " + f.name() + " recovers " + (f.qi - before) + " Qi");
+            }
+            case "iron_skin_pill" -> {
+                addMod(f, new Effect.Modifier(ModStat.DEFENSE, 0.20 * s, 3, Target.SELF, null));
+                log("    " + f.name() + "'s skin hardens");
+            }
+            case "berserk_pill" -> {
+                addMod(f, new Effect.Modifier(ModStat.DAMAGE_DEALT, 0.20 * s, 3, Target.SELF, null));
+                addMod(f, new Effect.Modifier(ModStat.DEFENSE, -0.20, 3, Target.SELF, null));
+                log("    " + f.name() + "'s eyes go red");
+            }
+            case "antidote_pill" -> cleanse(f, new Effect.Cleanse(Effect.CleanseKind.DOT, 0, Target.SELF));
+            case "earth_shield_talisman" -> giveShield(f, (int) Math.round(f.maxHp * 0.15 * s), 2);
+            case "divine_wind_talisman" -> {
+                int gain = s >= 2 ? 3 : 2;
+                f.ap += gain;
+                log("    " + f.name() + " gains " + gain + " AP");
+            }
+            case "fireball_talisman" -> hit(f, target, talismanSpec(key, 150 * s, Element.FIRE));
+            case "water_talisman" -> {
+                HitResult r = hit(f, target, talismanSpec(key, 100 * s, Element.WATER));
+                if (!r.dodged() && target.active()) applyStatus(f, target, StatusType.WET, 1, 2, 1, 0, 0);
+            }
+            default -> log("    nothing happens");
+        }
+    }
+
+    /** A talisman's spell: its power is set by its grade, not the user's stats. */
+    private static HitSpec talismanSpec(String key, double power, Element element) {
+        return new HitSpec(FightItems.name(key), 0, 0, AttackType.SPELL, element, false, false, false, false, false, 0, 0, 0,
+                false, "item", power, null);
     }
 
     private void guard(Fighter f) {

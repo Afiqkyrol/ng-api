@@ -11,6 +11,7 @@ import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
 import com.cerouno.mythrift.games.xianxia.battle.content.StatusType;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Action;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
+import com.cerouno.mythrift.games.xianxia.battle.engine.FightItems;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
@@ -559,6 +560,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         int rounds = progress.result().rounds();
         Fighter me = battle.fighters().getFirst();
         double hpShare = me.maxHp() > 0 ? (double) me.hp() / me.maxHp() : 1;
+        // The fight items used are gone from the pack
+        me.itemsUsed().forEach((key, n) -> sheet.addItem(key, -Math.min(n, sheet.itemCount(key))));
         if ((fight.deathFight || fight.lethal) && outcome == Battle.Outcome.ENEMY_WIN) {
             state.fight = null;
             Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
@@ -866,6 +869,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
             options.add(option(battle, me, "BASIC", null, "Basic Strike", 1, 0, null, Action::basic));
             options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, null, t -> Action.guard()));
+            me.pack().forEach((key, count) -> {
+                if (count > 0) {
+                    options.add(option(battle, me, "ITEM", key, FightItems.name(key) + (count > 1 ? " ×" + count : ""), 1, 0,
+                            null, t -> Action.item(key, t)));
+                }
+            });
             options.add(option(battle, me, "FLEE", null, "Flee", 3, 0, null, t -> Action.flee()));
         }
         return new FightView(fight.label, fight.elite, fight.deathFight || fight.lethal, progress.round(),
@@ -884,7 +893,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                                       Element element, java.util.function.Function<Fighter, Action> action) {
         String el = element == null ? null : element.name();
         String untargeted = battle.whyNot(me, action.apply(null));
-        if (untargeted == null) return new FightOption(type, skill, name, ap, cooldown, List.of(), null, el, Map.of());
+        String about = "ITEM".equals(type) ? FightItems.describe(skill) : null;
+        if (untargeted == null) return new FightOption(type, skill, name, ap, cooldown, List.of(), null, el, Map.of(), about);
         List<Integer> targets = new ArrayList<>();
         String why = untargeted;
         for (int i = 0; i < battle.fighters().size(); i++) {
@@ -901,7 +911,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             double m = Element.multiplier(element, t.element(), t.undead());
             if (m != 1.0) versus.put(i, m);
         }
-        return new FightOption(type, skill, name, ap, cooldown, targets, targets.isEmpty() ? why : null, el, versus);
+        return new FightOption(type, skill, name, ap, cooldown, targets, targets.isEmpty() ? why : null, el, versus, about);
     }
 
     // ---- Helpers ----
