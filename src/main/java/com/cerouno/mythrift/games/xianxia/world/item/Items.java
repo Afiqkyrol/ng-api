@@ -232,15 +232,19 @@ public final class Items {
             throw new IllegalStateException("A tier " + def.tierOrOne() + " item needs realm " + def.tierOrOne() + " to wield.");
         }
         String old = sheet.equipped.get(slot);
-        if (old != null) sheet.addItem(old, 1);
         sheet.addItem(key, -1);
+        if (old != null) sheet.addItem(old, 1);
         sheet.equipped.put(slot, key);
         return old;
     }
 
     public String unequip(CharacterSheet sheet, String slot) {
-        String old = sheet.equipped.remove(slot);
+        String old = sheet.equipped.get(slot);
         if (old == null) throw new IllegalStateException("Nothing is equipped there.");
+        if (sheet.itemCount(old) <= 0 && sheet.stacksCarried() >= sheet.carryLimit()) {
+            throw new IllegalStateException("Your pack is full: there's no room to put it away.");
+        }
+        sheet.equipped.remove(slot);
         sheet.addItem(old, 1);
         return old;
     }

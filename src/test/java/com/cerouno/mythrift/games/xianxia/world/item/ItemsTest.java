@@ -239,4 +239,22 @@ class ItemsTest {
         ITEMS.use(made, "qi_gathering_pill@LOW", 0, new Rng(1));
         assertEquals(Math.max(0, bought.impurities - 1), made.impurities);
     }
+
+    @Test
+    void thePackHoldsTwentyStacksUntilAStorageRing() {
+        CharacterSheet sheet = new CharacterSheet();
+        for (int i = 0; i < CharacterSheet.POUCH; i++) sheet.addItem("material_" + i + "@LOW", 1);
+        assertEquals(CharacterSheet.POUCH, sheet.stacksCarried());
+        sheet.addItem("wolf_pelt@MID", 2);
+        assertEquals(0, sheet.itemCount("wolf_pelt@MID"));
+        assertEquals(2, sheet.leftBehind.get("wolf_pelt@MID"));
+        sheet.addItem("material_0@LOW", 3);
+        assertEquals(4, sheet.itemCount("material_0@LOW"), "a stack you have always takes more");
+        sheet.addItem("palace_token", 1);
+        assertEquals(1, sheet.itemCount("palace_token"), "key items take no room");
+        sheet.addItem("plain_storage_ring", 1);
+        assertEquals(30, sheet.carryLimit());
+        sheet.addItem("wolf_pelt@MID", 2);
+        assertEquals(2, sheet.itemCount("wolf_pelt@MID"));
+    }
 }

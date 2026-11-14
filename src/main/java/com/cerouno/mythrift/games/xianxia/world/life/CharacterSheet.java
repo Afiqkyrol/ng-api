@@ -150,8 +150,35 @@ public class CharacterSheet {
     }
 
     public void addItem(String id, int count) {
+        // A new stack of graded goods needs room in the pack (09-items-and-equipment.md, Carry limit)
+        if (count > 0 && id.contains("@") && itemCount(id) <= 0 && stacksCarried() >= carryLimit()) {
+            leftBehind.merge(id, count, Integer::sum);
+            return;
+        }
         int next = itemCount(id) + count;
         if (next <= 0) items.remove(id);
         else items.put(id, next);
+    }
+
+    /** Storage rings by id and the stacks each holds; the best one carried counts. */
+    public static final Map<String, Integer> STORAGE_RINGS = Map.of("plain_storage_ring", 30, "mist_jade_storage_ring", 60,
+            "red_gold_storage_ring", 100, "abyss_iron_storage_ring", 140, "ancient_jade_storage_ring", 180, "heaven_fall_storage_ring", 220);
+    /** Stacks carried without a storage ring. */
+    public static final int POUCH = 20;
+
+    /** What was left behind for want of room, to tell the player (cleared once told). */
+    public Map<String, Integer> leftBehind = new LinkedHashMap<>();
+
+    /** Stacks of graded goods carried (key items, scrolls and tokens take no room). */
+    public int stacksCarried() {
+        int n = 0;
+        for (var e : items.entrySet()) if (e.getValue() > 0 && e.getKey().contains("@")) n++;
+        return n;
+    }
+
+    public int carryLimit() {
+        int best = POUCH;
+        for (var e : STORAGE_RINGS.entrySet()) if (itemCount(e.getKey()) > 0) best = Math.max(best, e.getValue());
+        return best;
     }
 }

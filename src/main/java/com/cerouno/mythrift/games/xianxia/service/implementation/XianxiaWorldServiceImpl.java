@@ -485,6 +485,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             throw bad(e.getMessage());
         }
 
+        if (!sheet.leftBehind.isEmpty()) {
+            scenes.add(scene(life, day, "ITEM", Map.of("leftBehind", new LinkedHashMap<>(sheet.leftBehind)), "Your pack is full ("
+                    + sheet.carryLimit() + " stacks). You leave behind " + PlainText.items(sheet.leftBehind)
+                    + ". A storage ring would hold more."));
+            sheet.leftBehind.clear();
+        }
         if ("ALIVE".equals(life.getStatus())) {
             for (String line : NpcTicks.tick(state, day, rng(world, state))) scenes.add(scene(life, day, "NEWS", Map.of(), line));
             for (String line : keepRivals(world, life, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("rivals", true), line));
@@ -2003,7 +2009,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
-                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day), skillbook(sheet), partyView(sheet, day));
+                Cultivation.ASCENSION_REGION.equals(sheet.region), Cultivation.whyNotAscend(sheet, day), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit());
     }
 
     /** The recipes of the crafting arts the character has, with what each needs and the chances now. */

@@ -226,7 +226,7 @@ public final class XianxiaDtos {
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
                                 int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
-                                Skillbook skillbook, PartyView party) {
+                                Skillbook skillbook, PartyView party, int stacks, int carryLimit) {
     }
 
     /**
