@@ -1,0 +1,115 @@
+{
+  "_doc": "Cloudrest City's events (tier 2): auction houses, clan estates, duels, and the Azure Cloud Sect's mountain over it all. Most of the city's encounters are meetings and stories, so it has the most. Flags cc.*.",
+  "events": [
+    {
+      "id": "cc.auction", "regions": ["cloudrest_city"], "repeatable": true, "cooldown": 90, "weight": 12,
+      "roles": { "auctioneer": { "kind": "mortal", "gender": "female" } },
+      "summary": "The Myriad Treasure auction house opens its doors once a season. {auctioneer} lifts the cloth from tonight's last lot: a scroll case sealed with a cultivator's wax.",
+      "choices": [
+        { "id": "bid", "label": "Bid on the sealed scroll", "requires": { "stones": 6 },
+          "success": { "text": "You win it against a clan heir who glares at you all the way out. Inside: a manual's first volume.", "stones": -6, "manuals": { "sword": 1 }, "flags": ["cc.won_auction"] } },
+        { "id": "appraise", "label": "Study the lots before bidding", "check": { "stat": "DIVINE_SENSE", "target": 0.24 },
+          "success": { "text": "One plain jar in lot nine holds real Qi. Nobody else noticed. It goes for almost nothing.", "stones": -1, "items": { "mist_jade@MID": 2 } },
+          "failure": { "text": "Everything looks equally expensive.", "days": 1 } },
+        { "id": "watch", "label": "Watch who buys what", "success": { "text": "Three clans, one sect, and a masked buyer who outbids them all. You note the mask.", "flags": ["cc.masked_buyer"] } }
+      ]
+    },
+    {
+      "id": "cc.duel_challenge", "regions": ["cloudrest_city"], "repeatable": true, "cooldown": 60, "weight": 10,
+      "conditions": { "minRealm": 1 },
+      "roles": { "heir": { "kind": "cultivator", "gender": "male", "level": 13 } },
+      "summary": "In the Plaza of Clear Wind, {heir} of the Shen clan throws down a glove. Duels here are legal, watched, and to first blood. \"You. You look like you need a lesson.\"",
+      "choices": [
+        { "id": "accept", "label": "Accept the duel",
+          "success": { "fight": { "template": "rogue_cultivator", "count": 1, "name": "Shen Heir",
+            "win": { "text": "The crowd roars. {heir} bows stiffly and pays the wager.", "stones": 4, "standing": { "azure_cloud_sect": 1 }, "facts": { "heir": "grudge" }, "flags": ["cc.beat_shen"] },
+            "lose": { "text": "You yield at first blood. {heir} takes the wager and your pride.", "stones": -2, "facts": { "heir": "met" } } } } },
+        { "id": "decline", "label": "Decline politely", "check": { "stat": "DAO_HEART", "target": 0.18 },
+          "success": { "text": "You decline so calmly that he looks the fool for asking. The crowd laughs, at him.", "stats": { "DAO_HEART": 1 }, "facts": { "heir": "grudge" } },
+          "failure": { "text": "The crowd jeers you off the plaza.", "facts": { "heir": "met" } } }
+      ]
+    },
+    {
+      "id": "cc.azure_recruit", "regions": ["cloudrest_city"], "repeatable": true, "cooldown": 180, "weight": 8,
+      "conditions": { "sect": "none", "minRealm": 1 },
+      "roles": { "deacon": { "kind": "cultivator", "gender": "female", "level": 22 } },
+      "summary": "An Azure Cloud deacon, {deacon}, tests passers-by in the market square: a stone that glows by the strength of the hand on it. \"The mountain is always looking.\"",
+      "choices": [
+        { "id": "test", "label": "Put your hand on the stone", "check": { "stat": "ESSENCE", "target": 0.30 },
+          "success": { "text": "The stone glows long enough for her to raise an eyebrow. \"Not yet,\" she says. \"But come back after Foundation.\"", "standing": { "azure_cloud_sect": 3 }, "facts": { "deacon": "met" }, "flags": ["cc.azure_noticed"] },
+          "failure": { "text": "A flicker. She's already looking at the next hand.", "facts": { "deacon": "met" } } },
+        { "id": "ask", "label": "Ask what the sect wants", "success": { "text": "\"Talent, loyalty, and silence. Two out of three, for outer disciples.\" She doesn't say which two.", "facts": { "deacon": "met" } } },
+        { "id": "leave", "label": "Walk past", "success": {} }
+      ]
+    },
+    {
+      "id": "cc.pickpocket", "regions": ["cloudrest_city"], "repeatable": true, "cooldown": 30, "weight": 10,
+      "roles": { "thief": { "kind": "mortal", "gender": "female", "age": 12 } },
+      "summary": "A small hand in your sleeve. {thief}, a girl of twelve, is already three steps away with your purse.",
+      "choices": [
+        { "id": "chase", "label": "Chase her", "check": { "stat": "AGILITY", "target": 0.18 },
+          "success": { "text": "You catch her by the collar in an alley full of other children watching. She gives the purse back and waits to be hit.", "next": "cc.pickpocket.caught" },
+          "failure": { "text": "Gone into the crowd like water into sand.", "stones": -1 } },
+        { "id": "let_go", "label": "Let her have it", "success": { "text": "It wasn't much. She'll eat tonight.", "stones": -1, "karma": 2, "facts": { "thief": "met" } } }
+      ]
+    },
+    {
+      "id": "cc.pickpocket.caught", "regions": ["cloudrest_city"], "followUp": true,
+      "roles": { "thief": { "kind": "mortal", "gender": "female", "age": 12 } },
+      "summary": "The children watch. The girl watches. Everyone waits to see what you'll do.",
+      "choices": [
+        { "id": "give", "label": "Give her a coin anyway", "success": { "text": "She stares at it, then at you, then runs. The next time you're in the city, someone warns you about a loose step.", "karma": 3, "facts": { "thief": "friend" }, "flags": ["cc.street_friend"] } },
+        { "id": "guard", "label": "Hand her to the city guard", "success": { "text": "The guard thanks you. The children never come near you again.", "karma": -1, "facts": { "thief": "grudge" } } },
+        { "id": "go", "label": "Let her go", "success": { "text": "She's gone before you finish deciding.", "facts": { "thief": "met" } } }
+      ]
+    },
+    {
+      "id": "cc.alchemist_debt", "regions": ["cloudrest_city"], "weight": 8,
+      "roles": { "alchemist": { "kind": "cultivator", "gender": "male", "level": 15, "age": 70 } },
+      "summary": "An old alchemist, {alchemist}, is being thrown out of his own shop by two clan enforcers over a debt. His furnace is still burning inside.",
+      "choices": [
+        { "id": "pay", "label": "Pay his debt", "requires": { "stones": 4 },
+          "success": { "text": "The enforcers count it twice and leave. He gives you what he was brewing.", "stones": -4, "karma": 2, "items": { "foundation_building_pill@MID": 1 }, "facts": { "alchemist": "owes_you" } } },
+        { "id": "fight", "label": "Throw the enforcers out instead",
+          "success": { "fight": { "template": "bandit_swordsman", "count": 2, "name": "Clan Enforcer",
+            "win": { "text": "He shakes your hand with both of his. The clan will hear of it.", "karma": 1, "items": { "foundation_building_pill@LOW": 1 }, "facts": { "alchemist": "owes_you" }, "flags": ["cc.clan_trouble"] } } } },
+        { "id": "leave", "label": "Not your debt", "success": {} }
+      ]
+    },
+    {
+      "id": "cc.teahouse", "regions": ["cloudrest_city"], "repeatable": true, "cooldown": 45, "weight": 10,
+      "summary": "A teahouse where clan stewards trade gossip like coins. You buy the cheapest pot and listen.",
+      "choices": [
+        { "id": "listen", "label": "Listen to the next table", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "A caravan of cold iron leaves at dawn, guarded by two men who drink too much. The steward who says it lowers his voice too late.", "flags": ["cc.caravan_tip"] },
+          "failure": { "text": "Gossip about weddings. A lot of gossip about weddings.", "days": 1 } },
+        { "id": "sell", "label": "Sell a rumour of your own", "success": { "text": "You tell them about the forest forts. They pay for the parts they didn't know.", "stones": 1 } }
+      ]
+    },
+    {
+      "id": "cc.caravan", "regions": ["cloudrest_city"], "weight": 10,
+      "conditions": { "flags": ["cc.caravan_tip"], "notFlags": ["cc.caravan_done"] },
+      "summary": "Dawn. The cold iron caravan rolls out of the north gate, two sleepy guards on the lead cart.",
+      "choices": [
+        { "id": "hire_on", "label": "Offer yourself as a third guard", "success": { "text": "They're glad of you. Four days on the road, and an ambush on the third.", "days": 4,
+          "fight": { "template": "bandit_swordsman", "count": 3, "name": "Road Bandit", "win": { "text": "The caravan master pays double and throws in a bar of cold iron.", "stones": 3, "items": { "cold_iron_ore@MID": 2 }, "karma": 1, "flags": ["cc.caravan_done"] } } } },
+        { "id": "rob", "label": "Rob it on the road",
+          "success": { "fight": { "template": "rogue_cultivator", "count": 2, "name": "Caravan Guard",
+            "win": { "text": "Cold iron, and more than you can carry.", "items": { "cold_iron_ore@MID": 4 }, "karma": -3, "flags": ["cc.caravan_done", "cc.wanted"] } } } },
+        { "id": "let_go", "label": "Let it go", "success": { "flags": ["cc.caravan_done"] } }
+      ]
+    },
+    {
+      "id": "cc.masked_buyer", "regions": ["cloudrest_city"], "weight": 8,
+      "conditions": { "flags": ["cc.masked_buyer"], "notFlags": ["cc.mask_done"] },
+      "roles": { "masked": { "kind": "cultivator", "gender": "female", "level": 24 } },
+      "summary": "The masked buyer from the auction stops you in a quiet street. {masked}'s voice is young and very tired. \"You were watching me. Good. I need someone the clans don't know.\"",
+      "choices": [
+        { "id": "accept", "label": "Hear her out", "success": { "text": "A letter to deliver to Jade Spring Valley, unopened. She pays in advance.", "stones": 3, "facts": { "masked": "met" }, "flags": ["cc.mask_done", "cc.letter"], "items": { "mist_jade@LOW": 1 } } },
+        { "id": "refuse", "label": "Refuse", "check": { "stat": "DAO_HEART", "target": 0.22 },
+          "success": { "text": "She studies you, then nods. \"Honest. Rare here.\" She's gone.", "flags": ["cc.mask_done"], "facts": { "masked": "met" } },
+          "failure": { "text": "\"Then forget my face.\" Something cold brushes your mind, and for three days you can't remember why you came to this street.", "flags": ["cc.mask_done"], "days": 3, "facts": { "masked": "grudge" } } }
+      ]
+    }
+  ]
+}

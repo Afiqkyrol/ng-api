@@ -35,6 +35,22 @@
         { "id": "js.garden_guard", "title": "Guard the spirit garden", "type": "GUARD", "days": 30, "reward": 20, "deadline": 60 },
         { "id": "js.cloudrest", "title": "A sealed box for Cloudrest", "type": "DELIVER", "region": "cloudrest_city", "reward": 30, "stones": 2, "deadline": 15 }
       ]
+    },
+    {
+      "id": "blood_river_sect", "name": "Blood River Sect", "region": "old_iron_mine", "rootGradeMin": null, "cave": 1.6,
+      "teaches": ["blood", "fist"],
+      "treasury": [
+        { "manual": "blood", "volumes": [1, 2] }, { "manual": "fist", "volumes": [1, 2] },
+        { "item": "blood_essence_pill@MID" }, { "item": "bone_forging_elixir@MID" }, { "item": "blood_recovery_pill@MID" },
+        { "item": "escape_talisman@LOW" }
+      ],
+      "missions": [
+        { "id": "br.corpses", "title": "Put down the risen in the deep tunnels", "type": "HUNT", "template": "mine_corpse", "region": "old_iron_mine", "count": 6, "reward": 25, "deadline": 60 },
+        { "id": "br.ore", "title": "Iron ore quota", "type": "GATHER", "item": "iron_ore", "grade": "LOW", "count": 8, "reward": 20, "deadline": 90 },
+        { "id": "br.overseer", "title": "Overseer's watch on the slave camp", "type": "GUARD", "days": 30, "reward": 15, "deadline": 60 },
+        { "id": "br.bandits", "title": "Teach the Stonebrook bandits whose road it is", "type": "HUNT", "template": "petty_bandit", "region": "stonebrook_valley", "count": 5, "reward": 25, "deadline": 60 },
+        { "id": "br.package", "title": "A sealed package for a buyer in Cloudrest", "type": "DELIVER", "region": "cloudrest_city", "reward": 30, "stones": 2, "deadline": 20 }
+      ]
     }
   ]
 }

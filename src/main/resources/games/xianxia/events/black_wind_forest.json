@@ -1,0 +1,114 @@
+{
+  "_doc": "Black Wind Forest's events (tier 2): old forest, bandit forts, and worse things than bandits. Standing with the bandits is the 'bandits' faction. Flags bw.*.",
+  "events": [
+    {
+      "id": "bw.toll_gate", "regions": ["black_wind_forest"], "repeatable": true, "cooldown": 45, "weight": 14,
+      "roles": { "chief": { "kind": "cultivator", "gender": "male", "level": 14 } },
+      "summary": "A rope across the path, and a toll gate made of a fallen pine. {chief} sits on it, sharpening a blade that doesn't need it. \"Everyone pays the wind.\"",
+      "choices": [
+        { "id": "pay", "label": "Pay the toll", "requires": { "stones": 2 },
+          "success": { "text": "He weighs the stones without looking at them and lifts the rope.", "stones": -2, "standing": { "bandits": 1 }, "facts": { "chief": "met" } } },
+        { "id": "talk", "label": "Talk your way through", "check": { "stat": "DIVINE_SENSE", "target": 0.22 },
+          "success": { "text": "You name a fort he didn't think anyone knew about. He laughs and waves you on. \"Next time you pay double.\"", "standing": { "bandits": 1 }, "facts": { "chief": "met" } },
+          "failure": { "text": "\"Wrong answer.\" The trees fill with bows.", "fight": { "template": "bandit_swordsman", "count": 2, "name": "Toll Guard",
+            "win": { "text": "{chief} is gone before the last guard falls. He'll remember your face.", "stones": 2, "standing": { "bandits": -2 }, "facts": { "chief": "grudge" } } } } },
+        { "id": "fight", "label": "Cut the rope",
+          "success": { "fight": { "template": "bandit_swordsman", "count": 2, "name": "Toll Guard",
+            "win": { "text": "The gate is firewood now. {chief} watched it all from the trees.", "stones": 3, "karma": 1, "standing": { "bandits": -3 }, "facts": { "chief": "grudge" } } } } },
+        { "id": "around", "label": "Go around through the thicket",
+          "success": { "text": "Two days of thorns and getting lost.", "days": 2 } }
+      ]
+    },
+    {
+      "id": "bw.wind_shrine", "regions": ["black_wind_forest"], "weight": 8,
+      "summary": "In a hollow where the wind goes quiet, a shrine of black stones. Something is written on every stone, and the moss has been scraped off recently.",
+      "choices": [
+        { "id": "read", "label": "Read the stones", "check": { "stat": "COMPREHENSION", "target": 0.24 },
+          "success": { "text": "A cultivator's notes, carved one stone at a day. Half of it is madness. The other half is about Qi that moves like weather.", "cult": 6, "flags": ["bw.shrine_read"] },
+          "failure": { "text": "The words slide around when you look at them. You leave with a headache.", "days": 1 } },
+        { "id": "sit", "label": "Meditate in the quiet", "success": { "text": "The forest's endless wind stops at the hollow's edge. You sit until your thoughts do the same.", "cult": 3, "days": 2 } },
+        { "id": "take", "label": "Pry a stone loose to sell", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "It comes free with a sound like a sigh. Nothing else happens. Probably.", "items": { "mist_jade@LOW": 1 }, "karma": -1 },
+          "failure": { "text": "The wind comes back all at once, cold enough to burn.", "injury": "LIGHT", "karma": -1 } }
+      ]
+    },
+    {
+      "id": "bw.wounded_scout", "regions": ["black_wind_forest"], "weight": 10,
+      "roles": { "scout": { "kind": "cultivator", "gender": "female", "level": 12 } },
+      "summary": "A woman in Azure Cloud blue is propped against a tree, an arrow through her thigh. {scout} watches you with her sword across her knees.",
+      "choices": [
+        { "id": "help", "label": "Pull the arrow and bind it", "check": { "stat": "PHYSIQUE", "target": 0.18 },
+          "success": { "text": "She doesn't make a sound. \"The Azure Cloud remembers its debts,\" she says, and gives you a token.", "karma": 2, "standing": { "azure_cloud_sect": 3 }, "facts": { "scout": "owes_you" }, "flags": ["bw.saved_scout"], "stones": 2 },
+          "failure": { "text": "The arrowhead breaks off inside. She curses you, then thanks you, then faints.", "karma": 1, "standing": { "azure_cloud_sect": 1 }, "facts": { "scout": "met" } } },
+        { "id": "ask", "label": "Ask who did it", "success": { "text": "\"Black Wind archers. A fort two li north, past the dead oak. They have something the sect wants back.\"", "facts": { "scout": "met" }, "flags": ["bw.fort_known"] } },
+        { "id": "rob", "label": "Take her purse", "success": { "text": "She can't stop you. She doesn't try. She just memorises you.", "stones": 3, "karma": -3, "standing": { "azure_cloud_sect": -3 }, "facts": { "scout": "sworn_enemy" } } },
+        { "id": "leave", "label": "Walk on", "success": {} }
+      ]
+    },
+    {
+      "id": "bw.north_fort", "regions": ["black_wind_forest"], "weight": 12,
+      "conditions": { "flags": ["bw.fort_known"], "notFlags": ["bw.fort_done"] },
+      "summary": "The fort past the dead oak: a palisade, three watch fires, and a strongroom dug into the hill. The Azure Cloud's lost thing is in there.",
+      "choices": [
+        { "id": "sneak", "label": "Slip in at night", "check": { "stat": "AGILITY", "target": 0.26 },
+          "success": { "text": "Past the fires, into the strongroom, out with a lacquered box. Nobody wakes.", "items": { "spirit_silk_robe@MID": 1 }, "standing": { "azure_cloud_sect": 4, "bandits": -1 }, "flags": ["bw.fort_done"], "stones": 3 },
+          "failure": { "text": "A dog. Of course there's a dog.", "fight": { "template": "bandit_swordsman", "count": 3, "name": "Fort Guard",
+            "win": { "text": "The strongroom is yours.", "items": { "spirit_silk_robe@MID": 1 }, "standing": { "azure_cloud_sect": 4, "bandits": -3 }, "flags": ["bw.fort_done"], "stones": 4 } } } },
+        { "id": "storm", "label": "Go through the gate",
+          "success": { "fight": { "template": "bandit_mage", "count": 3, "name": "Fort Mage", "elite": true,
+            "win": { "text": "The fort burns behind you. The box is heavier than it looks.", "items": { "spirit_silk_robe@HIGH": 1 }, "karma": 1, "standing": { "azure_cloud_sect": 6, "bandits": -5 }, "flags": ["bw.fort_done", "world:bw.fort_burned"], "stones": 6 } } } },
+        { "id": "later", "label": "Not today", "success": {} }
+      ]
+    },
+    {
+      "id": "bw.wolf_den", "regions": ["black_wind_forest"], "repeatable": true, "cooldown": 60, "weight": 10,
+      "summary": "Black fur on the brambles and a smell of old meat. The den is close, and the pack is out hunting. Their stores aren't.",
+      "choices": [
+        { "id": "loot", "label": "Search the den quickly", "check": { "stat": "AGILITY", "target": 0.22 },
+          "success": { "text": "Bones, mostly. And a beast core the size of a plum, half-buried.", "items": { "2nd_order_beast_core@LOW": 1 } },
+          "failure": { "text": "Not quickly enough.", "fight": { "template": "black_wind_wolf", "count": 3,
+            "win": { "items": { "2nd_order_beast_core@LOW": 1 } } } } },
+        { "id": "wait", "label": "Wait for the pack", "success": { "fight": { "template": "black_wind_wolf", "count": 3, "win": { "text": "The den is quiet now.", "items": { "2nd_order_beast_core@MID": 1 } } } } },
+        { "id": "leave", "label": "Leave before they're back", "success": {} }
+      ]
+    },
+    {
+      "id": "bw.silk_trap", "regions": ["black_wind_forest"], "weight": 8,
+      "roles": { "trapper": { "kind": "mortal", "gender": "male" } },
+      "summary": "Grey silk strung between the trunks like washing. A mortal trapper, {trapper}, is cutting it down in careful lengths, sweating. \"Spider's asleep. Mostly.\"",
+      "choices": [
+        { "id": "help", "label": "Help him cut", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "success": { "text": "You feel the strands that still twitch and leave them. He splits the haul with you.", "items": { "spider_silk@LOW": 3 }, "facts": { "trapper": "friend" } },
+          "failure": { "text": "You cut the wrong one.", "fight": { "template": "shadow_spider", "count": 1,
+            "win": { "text": "{trapper} looks at the dead spider, then at you. \"Bigger haul now,\" he says weakly.", "items": { "spider_silk@MID": 3 }, "facts": { "trapper": "owes_you" } } } } },
+        { "id": "warn", "label": "Tell him to leave", "success": { "text": "He goes. Half an hour later something the size of a cart climbs down where he stood.", "karma": 1, "facts": { "trapper": "owes_you" } } },
+        { "id": "leave", "label": "Not your business", "success": {} }
+      ]
+    },
+    {
+      "id": "bw.boar_wallow", "regions": ["black_wind_forest"], "repeatable": true, "cooldown": 40, "weight": 8,
+      "summary": "A clearing churned to mud. Iron-grey bristles on every trunk at shoulder height. Something heavy is breathing in the reeds.",
+      "choices": [
+        { "id": "hunt", "label": "Hunt it", "success": { "fight": { "template": "iron_back_boar", "count": 1, "win": { "items": { "iron_boar_hide@LOW": 2 } } } } },
+        { "id": "track", "label": "Track it to its bed", "check": { "stat": "DIVINE_SENSE", "target": 0.22 },
+          "success": { "text": "It sleeps. You take the shed hide from its bed and back away.", "items": { "iron_boar_hide@LOW": 1 } },
+          "failure": { "text": "It doesn't sleep.", "fight": { "template": "iron_back_boar", "count": 1, "hurt": 0.15, "win": { "items": { "iron_boar_hide@LOW": 2 } } } } },
+        { "id": "leave", "label": "Leave the clearing", "success": {} }
+      ]
+    },
+    {
+      "id": "bw.deserter", "regions": ["black_wind_forest"], "weight": 6,
+      "conditions": { "minRealm": 1 },
+      "roles": { "boy": { "kind": "mortal", "gender": "male", "age": 15 } },
+      "summary": "A bandit boy, younger than you were when you started, hiding in a hollow trunk. {boy} has run from the forts. \"They'll hang me if they find me. Please.\"",
+      "choices": [
+        { "id": "escort", "label": "Take him to the forest's edge", "check": { "stat": "AGILITY", "target": 0.18 },
+          "success": { "text": "Three days of back trails. At the edge he cries and doesn't say thank you, which is how you know he means it.", "days": 3, "karma": 3, "facts": { "boy": "owes_you" }, "standing": { "bandits": -1 } },
+          "failure": { "text": "They find you on the second day.", "fight": { "template": "bandit_swordsman", "count": 2, "name": "Fort Hunter",
+            "win": { "text": "{boy} gets away. You'll never know where to.", "karma": 3, "facts": { "boy": "owes_you" }, "standing": { "bandits": -2 } } } } },
+        { "id": "turn_in", "label": "Turn him in", "success": { "text": "The fort pays well for runaways. You don't watch what happens next.", "stones": 3, "karma": -4, "standing": { "bandits": 3 }, "facts": { "boy": "killed_by_you" } } },
+        { "id": "food", "label": "Leave him food and go", "success": { "text": "It's something.", "karma": 1, "facts": { "boy": "met" } } }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "_doc": "Jade Spring Valley's events (27-sect-missions.md, Jade Spring Sect). The sect takes Human roots and better; its trial tests the mind. The rest of the tier 2 pack comes later.",
+  "_doc": "Jade Spring Valley's events (27-sect-missions.md, Jade Spring Sect). The sect takes Human roots and better; its trial tests the mind.",
   "events": [
     {
       "id": "js.trial", "regions": ["jade_spring_valley"], "repeatable": true, "cooldown": 360, "weight": 20,
@@ -16,6 +16,85 @@
         { "id": "turned_away", "label": "Step forward", "requires": { "rootGradeMax": "MIXED" },
           "success": { "text": "A disciple reads your roots at the gate and waves you off before you reach the bowl. Human roots or better.", "karma": 0 } },
         { "id": "leave", "label": "Watch, and leave", "success": {} }
+      ]
+    },
+    {
+      "id": "js.letter", "regions": ["jade_spring_valley"], "weight": 14,
+      "conditions": { "flags": ["cc.letter"], "notFlags": ["js.letter_done"] },
+      "roles": { "gu": { "key": "elder_gu_lan", "name": "Elder Gu Lan", "kind": "cultivator", "gender": "female", "level": 27, "age": 140 } },
+      "summary": "The masked buyer's letter is still sealed in your sleeve. The address is the Jade Spring's herb hall, for {gu}'s hand only.",
+      "choices": [
+        { "id": "deliver", "label": "Deliver it unopened", "success": { "text": "{gu} reads it twice, burns it, and looks at you for a long moment. \"You didn't open it.\" A manual comes out of her sleeve.", "manuals": { "water": 1 }, "standing": { "jade_spring_sect": 6 }, "karma": 1, "facts": { "gu": "owes_you" }, "flags": ["js.letter_done"] } },
+        { "id": "open", "label": "Open it first", "check": { "stat": "AGILITY", "target": 0.24 },
+          "success": { "text": "A list of names, three crossed out, and a pill formula. You reseal it well enough. {gu} doesn't notice. Probably.", "flags": ["js.letter_done", "js.read_letter"], "cult": 4, "standing": { "jade_spring_sect": 3 }, "karma": -1 },
+          "failure": { "text": "The seal cracks. {gu} takes one look and has you thrown out of the valley gate.", "flags": ["js.letter_done"], "standing": { "jade_spring_sect": -6 }, "facts": { "gu": "grudge" } } },
+        { "id": "keep", "label": "Keep it for now", "success": {} }
+      ]
+    },
+    {
+      "id": "js.garden_thief", "regions": ["jade_spring_valley"], "repeatable": true, "cooldown": 60, "weight": 12,
+      "summary": "Someone is in the third terrace, pulling spirit lotus up by the roots and stuffing them in a sack. The sect's bell hasn't rung yet.",
+      "choices": [
+        { "id": "stop", "label": "Stop the thief", "success": { "fight": { "template": "rogue_cultivator", "count": 1, "name": "Herb Thief",
+          "win": { "text": "The garden steward arrives in time to see the thief on the ground. She lets you keep two lotus for your trouble.", "items": { "garden_lotus@LOW": 2 }, "standing": { "jade_spring_sect": 3 }, "karma": 1 } } } },
+        { "id": "shout", "label": "Ring the bell yourself", "check": { "stat": "AGILITY", "target": 0.18 },
+          "success": { "text": "Disciples pour out of the halls. The thief drops the sack and runs.", "standing": { "jade_spring_sect": 2 } },
+          "failure": { "text": "By the time the bell rings, the thief and the lotus are gone.", "days": 1 } },
+        { "id": "join", "label": "Help yourself while it's quiet", "check": { "stat": "AGILITY", "target": 0.22 },
+          "success": { "text": "Two lotus in your sleeve before the bell.", "items": { "garden_lotus@LOW": 2 }, "karma": -2 },
+          "failure": { "text": "The steward sees you, not the thief.", "standing": { "jade_spring_sect": -4 }, "karma": -2 } }
+      ]
+    },
+    {
+      "id": "js.spring_pool", "regions": ["jade_spring_valley"], "repeatable": true, "cooldown": 120, "weight": 10,
+      "summary": "Below the sect's halls, the spring itself: a pool so full of Qi that the air above it shimmers. A disciple guards the steps.",
+      "choices": [
+        { "id": "member", "label": "Show your sect token", "requires": { "sect": "jade_spring_sect" },
+          "success": { "text": "Three days in the pool. Your meridians drink until they ache.", "days": 3, "cult": 10 } },
+        { "id": "pay", "label": "Pay for an hour", "requires": { "stones": 5 },
+          "success": { "text": "An hour is not long. It's enough.", "stones": -5, "cult": 5 } },
+        { "id": "sneak", "label": "Slip in at night", "check": { "stat": "AGILITY", "target": 0.26 },
+          "success": { "text": "Cold water, warm Qi, and a heart beating too loud to meditate properly.", "cult": 4, "karma": -1 },
+          "failure": { "text": "The guard was awake.", "standing": { "jade_spring_sect": -3 }, "injury": "LIGHT" } },
+        { "id": "leave", "label": "Look, and leave", "success": {} }
+      ]
+    },
+    {
+      "id": "js.wounded_crane", "regions": ["jade_spring_valley"], "weight": 8,
+      "summary": "A mist crane lies in the reeds with a broken wing, hissing at anything that comes near. Its feathers are worth a fortune to talisman makers.",
+      "choices": [
+        { "id": "heal", "label": "Calm it and set the wing", "check": { "stat": "DIVINE_SENSE", "target": 0.22 },
+          "success": { "text": "It lets you. When it flies, it circles you once and drops a feather at your feet.", "items": { "crane_feather@MID": 1 }, "karma": 2 },
+          "failure": { "text": "It takes a piece of your hand with it when it goes.", "injury": "LIGHT", "karma": 1 } },
+        { "id": "pluck", "label": "Take its feathers", "success": { "text": "It screams. Somewhere above, other cranes answer.", "items": { "crane_feather@LOW": 3 }, "karma": -2 } },
+        { "id": "leave", "label": "Leave it be", "success": {} }
+      ]
+    },
+    {
+      "id": "js.restless_spirit", "regions": ["jade_spring_valley"], "repeatable": true, "cooldown": 90, "weight": 8,
+      "summary": "At dusk the stream below the spring rises into a shape, then a face, then a voice like rain on stone. It wants something. It doesn't know what.",
+      "choices": [
+        { "id": "listen", "label": "Sit with it until it settles", "check": { "stat": "DAO_HEART", "target": 0.20 },
+          "success": { "text": "It talks all night about a garden that isn't there any more. At dawn it sinks back into the stream and leaves a jar of water full of light.", "items": { "jade_spring_water@MID": 1 }, "stats": { "DAO_HEART": 1 } },
+          "failure": { "text": "Its grief is too heavy. It turns on you.", "fight": { "template": "water_spirit", "count": 1, "win": { "items": { "jade_spring_water@LOW": 1 } } } } },
+        { "id": "banish", "label": "Disperse it", "success": { "fight": { "template": "water_spirit", "count": 1, "win": { "text": "It comes apart into ordinary water.", "items": { "jade_spring_water@LOW": 2 }, "karma": -1 } } } },
+        { "id": "leave", "label": "Back away", "success": {} }
+      ]
+    },
+    {
+      "id": "js.rival_disciple", "regions": ["jade_spring_valley"], "repeatable": true, "cooldown": 120, "weight": 10,
+      "conditions": { "sect": "jade_spring_sect" },
+      "roles": { "rival": { "kind": "cultivator", "gender": "male", "level": 12 } },
+      "summary": "{rival}, another outer disciple, has been taking credit for your work in the herb hall. Today he's done it in front of Elder Gu.",
+      "choices": [
+        { "id": "spar", "label": "Challenge him to a spar", "success": { "fight": { "template": "rogue_cultivator", "count": 1, "name": "Rival Disciple",
+          "win": { "text": "The hall saw it. Nobody needs to say anything.", "standing": { "jade_spring_sect": 3 }, "facts": { "rival": "grudge" } } } } },
+        { "id": "prove", "label": "Brew it again, in front of everyone", "check": { "stat": "COMPREHENSION", "target": 0.24 },
+          "success": { "text": "Your hands remember. His don't. Elder Gu watches both and says nothing, which says everything.", "standing": { "jade_spring_sect": 4 }, "facts": { "rival": "grudge" } },
+          "failure": { "text": "The brew curdles. He smiles.", "standing": { "jade_spring_sect": -1 } } },
+        { "id": "let_go", "label": "Let it go", "check": { "stat": "DAO_HEART", "target": 0.18 },
+          "success": { "text": "Merit that needs to be seen isn't merit. You go back to work.", "stats": { "DAO_HEART": 1 }, "facts": { "rival": "met" } },
+          "failure": { "text": "You let it go. It doesn't let you go.", "facts": { "rival": "met" } } }
       ]
     }
   ]
