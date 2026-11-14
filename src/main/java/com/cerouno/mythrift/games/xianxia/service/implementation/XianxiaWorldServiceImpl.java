@@ -579,6 +579,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         fight.gearAttack.putAll(gear.attack());
         fight.gearPhysDef = gear.physDef();
         fight.gearSpellDef = gear.spellDef();
+        fight.gearPassives = new ArrayList<>(items.gearPassives(sheet.equipped));
         state.fight = fight;
         if (fight.lethal) {
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "lethal", true),
@@ -1610,7 +1611,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** Status resistances in percent (02-stats.md, Resistances): Divine Sense and Body Refining, plus branch passives. */
     private Map<String, Integer> resistances(CharacterSheet sheet) {
         Fighter me = Fighter.of(ProfileCalculator.compute(Encounters.playerBuild(sheet, content), content,
-                        java.util.function.UnaryOperator.identity(), sheet.placed), sheet.name,
+                        java.util.function.UnaryOperator.identity(), sheet.placed, items.gearPassives(sheet.equipped)), sheet.name,
                 Fighter.Side.PLAYER);
         Map<String, Integer> out = new LinkedHashMap<>();
         for (StatusType type : List.of(StatusType.BURN, StatusType.BLEED, StatusType.PARALYZE, StatusType.STUN,

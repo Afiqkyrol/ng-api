@@ -60,6 +60,8 @@ public class OpenFight {
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;
     public int gearSpellDef;
+    /** The bonuses of the gear worn when the fight began, as passives. */
+    public List<com.cerouno.mythrift.games.xianxia.battle.content.Passive> gearPassives = new ArrayList<>();
 
     public OpenFight() {
     }

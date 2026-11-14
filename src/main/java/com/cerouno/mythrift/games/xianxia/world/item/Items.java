@@ -16,6 +16,7 @@ import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 import com.cerouno.mythrift.games.xianxia.world.narrate.PlainText;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -252,6 +253,83 @@ public final class Items {
         return new GearBonus(attack, phys, spell);
     }
 
+    // ---- Gear bonuses (09-items-and-equipment.md, What gear gives) ----
+
+    /** A bonus's size by grade: Low +3%, Mid +4%, High +5%, Peak +6%. */
+    private static final double[] BONUS = {0.03, 0.04, 0.05, 0.06};
+
+    /** A gear bonus: what it is, in a line, and the passive the fight reads. */
+    public record Bonus(String text, com.cerouno.mythrift.games.xianxia.battle.content.Passive passive) {
+    }
+
+    private static com.cerouno.mythrift.games.xianxia.battle.content.Passive passive(
+            com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind kind, double value, String branch,
+            com.cerouno.mythrift.games.xianxia.battle.content.StatusType status) {
+        return new com.cerouno.mythrift.games.xianxia.battle.content.Passive(kind, value, branch, status, null, null, null,
+                false, false, 0, null);
+    }
+
+    /**
+     * The bonuses of a piece of gear: one set by its type (a sword: Sword damage; a robe: Max HP), sized by its grade;
+     * Peak adds a second. Fixed rather than rolled, so the same item always stacks and trades the same (decided
+     * 2026-11-14; rolled bonuses wait for items that are carried one by one).
+     */
+    public List<Bonus> bonuses(String key) {
+        ItemDef def = catalog.find(key);
+        if (def == null || (def.kind() != Kind.WEAPON && def.kind() != Kind.FOCUS && def.kind() != Kind.ARMOUR)) return List.of();
+        Grade grade = ItemCatalog.gradeOf(key);
+        double v = BONUS[grade.ordinal()];
+        String type = def.id().substring(def.id().lastIndexOf('_') + 1);
+        List<Bonus> out = new ArrayList<>();
+        String branch = switch (type) {
+            case "sword" -> "sword";
+            case "saber" -> "saber";
+            case "spear" -> "spear";
+            case "wraps" -> "fist";
+            case "staff" -> "staff";
+            case "bow" -> "archery";
+            case "needles" -> "hidden_weapons";
+            default -> null;
+        };
+        int pct = (int) Math.round(v * 100);
+        if (branch != null) {
+            out.add(new Bonus("+" + pct + "% " + PlainText.label(branch) + " damage",
+                    passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.DAMAGE, v, branch, null)));
+        } else {
+            switch (type) {
+                case "shield" -> out.add(new Bonus("+" + pct + "% block", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.BLOCK, v, null, null)));
+                case "blade" -> out.add(new Bonus("+" + pct + "% crit", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.CRIT, v, null, null)));
+                case "orb" -> out.add(new Bonus("−" + pct + "% Qi cost", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.QI_COST, -v, null, null)));
+                case "fan" -> out.add(new Bonus("+" + Math.round(v * 67) + "% dodge", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.DODGE, v * 0.67, null, null)));
+                case "bell" -> out.add(new Bonus("+" + pct * 2 + "% Stun resistance", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.RESIST, v * 2, null,
+                        com.cerouno.mythrift.games.xianxia.battle.content.StatusType.STUN)));
+                case "vest" -> out.add(new Bonus("+" + Math.round(v * 67) + "% block", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.BLOCK, v * 0.67, null, null)));
+                default -> out.add(new Bonus("+" + pct + "% max HP", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.MAX_HP_PCT, v, null, null)));
+            }
+        }
+        if (grade == Grade.PEAK) {
+            out.add(switch (def.kind()) {
+                case WEAPON -> new Bonus("+2% crit", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.CRIT, 0.02, null, null));
+                case FOCUS -> new Bonus("+2% dodge", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.DODGE, 0.02, null, null));
+                default -> new Bonus("+6% Bleed resistance", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.RESIST, 0.06, null,
+                        com.cerouno.mythrift.games.xianxia.battle.content.StatusType.BLEED));
+            });
+        }
+        return out;
+    }
+
+    /** Every bonus of the gear worn, as passives for a fight. */
+    public List<com.cerouno.mythrift.games.xianxia.battle.content.Passive> gearPassives(Map<String, String> equipped) {
+        List<com.cerouno.mythrift.games.xianxia.battle.content.Passive> out = new ArrayList<>();
+        for (String key : equipped.values()) for (Bonus b : bonuses(key)) out.add(b.passive());
+        return out;
+    }
+
+    private String bonusLine(ItemDef def, Grade grade) {
+        List<Bonus> b = bonuses(def.id() + "@" + grade.name());
+        return b.isEmpty() ? "" : " · " + String.join(", ", b.stream().map(Bonus::text).toList());
+    }
+
     /** One line about an item for a shop or the inventory. */
     public String describe(ItemDef def, Grade grade) {
         int g = grade.ordinal();
@@ -268,11 +346,13 @@ public final class Items {
             case WEAPON, FOCUS -> {
                 GearBonus b = gear(Map.of(WEAPON, def.id() + "@" + grade.name()));
                 yield "+" + b.attack().values().stream().findFirst().orElse(0) + " to " + String.join(" and ",
-                        def.adds().stream().map(a -> PlainText.label(a.name())).toList()) + " attack · tier " + def.tierOrOne();
+                        def.adds().stream().map(a -> PlainText.label(a.name())).toList()) + " attack · tier " + def.tierOrOne()
+                        + bonusLine(def, grade);
             }
             case ARMOUR -> {
                 GearBonus b = gear(Map.of(ARMOUR, def.id() + "@" + grade.name()));
-                yield "+" + b.physDef() + " physical, +" + b.spellDef() + " spell defense · tier " + def.tierOrOne();
+                yield "+" + b.physDef() + " physical, +" + b.spellDef() + " spell defense · tier " + def.tierOrOne()
+                        + bonusLine(def, grade);
             }
             case MATERIAL -> "A tier " + def.tierOrOne() + " material";
             case TOOL -> "A tool for " + PlainText.label(def.branch()) + ": +" + new int[]{0, 5, 10, 20}[g] + " to the quality of what you craft";

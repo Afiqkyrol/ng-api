@@ -182,4 +182,14 @@ class ItemsTest {
         assertEquals(130, sheet.gatherUntil);
         assertEquals(0, sheet.itemCount("concealment_flags@MID"));
     }
+
+    @Test
+    void gearCarriesABonusByItsTypeAndPeakASecond() {
+        assertEquals(1, ITEMS.bonuses("cold_iron_sword@LOW").size());
+        assertEquals("+3% Sword damage", ITEMS.bonuses("cold_iron_sword@LOW").getFirst().text());
+        assertEquals(2, ITEMS.bonuses("cold_iron_sword@PEAK").size());
+        assertTrue(ITEMS.bonuses("spirit_silk_robe@HIGH").getFirst().text().contains("max HP"));
+        assertTrue(ITEMS.bonuses("wolf_pelt@MID").isEmpty());
+        assertEquals(2, ITEMS.gearPassives(java.util.Map.of(Items.WEAPON, "cold_iron_sword@MID", Items.ARMOUR, "spirit_silk_robe@MID")).size());
+    }
 }

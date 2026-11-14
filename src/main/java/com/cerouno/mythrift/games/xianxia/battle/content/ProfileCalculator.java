@@ -51,6 +51,12 @@ public final class ProfileCalculator {
      */
     public static Profile compute(Build build, Content content, java.util.function.UnaryOperator<Stats> adjust,
                                   Map<Stat, Integer> placed) {
+        return compute(build, content, adjust, placed, List.of());
+    }
+
+    /** As above, with passives from outside the branches added to theirs: gear bonuses (09-items-and-equipment.md). */
+    public static Profile compute(Build build, Content content, java.util.function.UnaryOperator<Stats> adjust,
+                                  Map<Stat, Integer> placed, List<Passive> extra) {
         int qi = build.qi();
         int body = build.body();
 
@@ -66,7 +72,7 @@ public final class ProfileCalculator {
         }
         Stats s = new Stats((int) Math.round(acc[0]), (int) Math.round(acc[1]), (int) Math.round(acc[2]),
                 (int) Math.round(acc[3]), (int) Math.round(acc[4]), (int) Math.round(acc[5]));
-        return derive(build, content, adjust.apply(s), qi, body);
+        return derive(build, content, adjust.apply(s), qi, body, extra);
     }
 
     /** The free stat points a build's root layers give in all (before any are spent). */
@@ -114,7 +120,7 @@ public final class ProfileCalculator {
     }
 
     /** Everything that follows from the six stats: levels, skills, combat values. */
-    private static Profile derive(Build build, Content content, Stats s, int qi, int body) {
+    private static Profile derive(Build build, Content content, Stats s, int qi, int body, List<Passive> extra) {
 
         // Hybrid levels.
         Map<String, Integer> levels = new HashMap<>(build.levels());
@@ -150,6 +156,7 @@ public final class ProfileCalculator {
                 for (Reward.Upgrade u : r.upgrades()) upgrades.computeIfAbsent(u.skill(), k -> new ArrayList<>()).add(u);
             }
         }
+        if (extra != null) passives.addAll(extra);
         List<SkillDef> skills = new ArrayList<>();
         for (String id : build.skills()) {
             SkillDef skill = content.skill(id);
