@@ -92,7 +92,8 @@ Time is counted in **days**. This is enough for lifespan to matter; a calendar a
 - **The world moves on:** named NPCs tick once per world year (`15-npcs.md`, As built), through the 16 years between lives too; the deaths of people who held something about you come as news.
 - **Merit from deeds (built 14 November 2026):** on top of the highest root level: a sect rank (inner +2, core +5, elder +10), each tribulation passed (+3), a secret realm's inheritance claimed (+5), each rival beaten (+1, at most 4); at most 79, since only Ascension gives 80.
 - **The codex (built):** every skill seen used in a fight, by you, your companions or your enemies, is kept for the world across lives, with what it does; the Arts tab lists it.
-- **Not yet:** past-life enemies recognising your soul, the killer's grudge.
+- **Past-life enemies and friends (built):** the people of an event who killed you in a death fight, and a hunter who did, are marked "killed you" and keep it into later lives. On a meeting while exploring (20%), someone from a past life who is at realm 4 or above, and who called you friend, owed you or was sworn to you, or who held a grudge, killed you or swore to, may recognise your soul, once a life: a friend gives you spirit stones and two High cultivation pills of your realm; an enemy hunts you in a killer's fight (you can flee; losing is death; beating them ends them).
+- **Not yet:** nothing from this list.
 
 ## Open questions
 

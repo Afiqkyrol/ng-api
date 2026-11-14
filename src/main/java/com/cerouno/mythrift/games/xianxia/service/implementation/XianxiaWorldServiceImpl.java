@@ -576,6 +576,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 return day;
             }
             if (result == Encounters.Result.MEETING && state.fight == null) {
+                Npc old = recognises(state, life, rng);
+                if (old != null) {
+                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    return recognised(world, life, state, sheet, day, old, scenes);
+                }
+            }
+            if (result == Encounters.Result.MEETING && state.fight == null) {
                 Npc rival = rivalChallenge(state, sheet, life, day, rng);
                 if (rival != null) {
                     stopForEvent(life, region, sheet, day, i, gathered, scenes);
@@ -724,6 +731,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             state.fight = null;
             Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
             if (escape == null) {
+                for (Integer id : fight.eventRoles.values()) {
+                    Npc killer = id == null ? null : Events.npc(state, id);
+                    if (killer != null && killer.alive) killer.facts.add("killed_you");
+                }
+                if (fight.hunterId != null) {
+                    Npc hunter = Events.npc(state, fight.hunterId);
+                    if (hunter != null) hunter.facts.add("killed_you");
+                }
                 scenes.add(die(world, life, state, sheet, day, "DEATH_FIGHT",
                         "You go down, and this time you don't get up. " + fight.label + " made sure of it. The Wheel turns."));
                 return day;
@@ -784,6 +799,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
         if (fight.rivalId != null) rivalAfter(life, state, sheet, fight.rivalId, won, day, scenes);
+        if (fight.hunterId != null && won) {
+            Npc hunter = Events.npc(state, fight.hunterId);
+            if (hunter != null) {
+                hunter.alive = false;
+                hunter.diedDay = day;
+                hunter.facts.add("killed_by_you");
+                scenes.add(scene(life, day, "RIVAL", Map.of("hunter", hunter.id), hunter.name
+                        + " falls. Whatever they carried across the Wheel for you ends here."));
+            }
+        }
         if (fight.siteId != null && won) day = siteTreasure(world, life, state, sheet, day, fight.siteId, scenes);
         if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
         if (fight.travelTo != null && state.fight == null) {
@@ -2145,6 +2170,49 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         state.commissions.remove(c);
         return scene(life, day, "ITEM", Map.of("commission", c.id, "stones", c.stones), "You deliver " + c.count + " " + PlainText.itemName(c.item)
                 + " to " + c.from + ", who counts out " + c.stones + " spirit stones without haggling.");
+    }
+
+    // ---- Past lives (07-death-and-reincarnation.md, Past-life enemies) ----
+
+    static final double RECOGNITION_CHANCE = 0.2;
+    static final java.util.Set<String> KIND = java.util.Set.of("friend", "owes_you", "sworn");
+    static final java.util.Set<String> UNKIND = java.util.Set.of("grudge", "killed_you", "sworn_enemy");
+
+    /**
+     * Someone from a past life, strong enough to see a soul (realm 4 and up), who knew you well or hated you, and hasn't
+     * recognised you yet in this life.
+     */
+    private Npc recognises(WorldState state, DtXxLife life, Rng rng) {
+        if (!rng.chance(RECOGNITION_CHANCE)) return null;
+        List<Npc> who = state.npcs.stream().filter(n -> n.alive && n.life < life.getNumber() && Realms.realm(n.level) >= 4
+                && !n.facts.contains("recognised:" + life.getNumber())
+                && n.facts.stream().anyMatch(f -> KIND.contains(f) || UNKIND.contains(f))).toList();
+        return who.isEmpty() ? null : rng.pick(who);
+    }
+
+    private int recognised(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, Npc n, List<DtXxScene> scenes) {
+        n.facts.add("recognised:" + life.getNumber());
+        boolean enemy = n.facts.stream().anyMatch(UNKIND::contains);
+        if (!enemy) {
+            int tier = Math.max(1, Math.min(6, Realms.realm(n.level)));
+            long stones = Math.max(2, Math.round(Items.tierD(Math.min(tier, Math.max(1, sheet.highestRealm()))) * 5));
+            sheet.stones += stones;
+            String pill = items.catalog().items().stream().filter(d -> d.kind() == ItemCatalog.Kind.CULT_PILL
+                    && d.tierOrOne() == Math.max(1, Math.min(6, sheet.highestRealm()))).map(ItemCatalog.ItemDef::id).findFirst().orElse(null);
+            if (pill != null) sheet.addItem(pill + "@HIGH", 2);
+            scenes.add(scene(life, day, "PAST_LIFE", Map.of("npc", n.id, "kind", true), n.name + " stops in the road and stares at you for a long time. "
+                    + "\"It is you. Different face, same soul.\" They press " + stones + " spirit stones" + (pill != null ? " and two " + PlainText.itemName(pill + "@HIGH") : "")
+                    + " into your hands. \"For what you did for me, back then.\""));
+            return day;
+        }
+        String art = artFor(n, null, rng(world, state));
+        OpenFight fight = Encounters.openDuel(sheet, sheet.region, n.name + ", who remembers you",
+                Encounters.npcBuild(n.name, art, n.level, content), n.level, content, fightSeed(world, state), day);
+        fight.hunterId = n.id;
+        fight.lethal = true;
+        scenes.add(scene(life, day, "PAST_LIFE", Map.of("npc", n.id, "kind", false), n.name + "'s eyes find you across the road, and narrow. "
+                + "\"I'd know that soul anywhere. You thought dying would be enough?\" They mean to kill you."));
+        return startFight(world, life, state, sheet, day, fight, scenes);
     }
 
     // ---- Rivals (15-npcs.md, Rivals) ----

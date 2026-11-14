@@ -67,6 +67,8 @@ public class OpenFight {
     public String siteId;
     /** A rival's duel: the rival's NPC id. */
     public Integer rivalId;
+    /** A past-life enemy who recognised you and came to kill you. */
+    public Integer hunterId;
     /** What the player's gear added when the fight began (09-items-and-equipment.md). */
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;
