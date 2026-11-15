@@ -1055,7 +1055,7 @@ public final class GridFight {
                     GFighter next = arcJump(f, from, done);
                     if (next == null) break;
                     event("ARC", from, next, List.of(from.pos, next.pos), 1, "");
-                    say("The arc jumps to " + next.name + ".");
+                    say("The lightning leaps from " + from.name + " to " + next.name + ".");
                     damage(f, next, power, AttackType.SPELL, Element.LIGHTNING, 0, false);
                     done.add(next.id);
                     from = next;
