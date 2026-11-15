@@ -354,6 +354,23 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 | **39** | **Boring Point** (upgrade: Piercing Thrust) | — | — | **130% → 160%** Physical |
 | **40** | **Fork 2** | — | — | After Dragon Spear: **A. Heaven Piercer** (Dragon Fang also strikes **the tile behind** its target for **100%**) or **B. Lone Dragon** (**+25% damage** while no ally is within 2 tiles of you). After Halberd: **A. Iron Fortress** (Spear Wall **Roots** the enemies it stops; allies next to you take **−20%** damage) or **B. Whirlwind Halberd** (Sweeping Spear **hits twice**, the second for **50%**) |
 
+#### Spear, realm 5: Soul Transformation (Lv 41–50)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **41** | **Lightfoot** (upgrade: Lunge) | — | — | Step **2 → 3** tiles (reach 5) |
+| **42** | A. **Dragon Ascends** (leap and strike) · B. **Halberd Storm** (melee area) | **Dragon Ascends: 3 AP, cooldown 4. Halberd Storm: 4 AP, cooldown 4** | **Dragon Ascends:** leap **up to 3 tiles** to a tile next to an enemy (doesn't provoke; flies over surfaces and fighters). **Halberd Storm:** everyone **within 2** of you | **Dragon Ascends:** **200% Physical**, **ignores 40% of defense**. **Halberd Storm:** **150% Physical**, allies too; **30% chance of Knocked down** each |
+| **43** | **Thorned Wall** (upgrade: Spear Wall) | — | — | Its strike **100% → 130%** |
+| **44** | A. **Dragon's Fall** · B. **Gathering Storm** (upgrades) | — | — | **Dragon Spear:** Dragon Ascends **200% → 240%**. **Halberd:** Halberd Storm **150% → 180%** |
+| **45** | **Mountain Hold** (upgrade: Hold Back) | — | — | **80% → 100%** Physical |
+| **46** | A. **Execution** · B. **Iron Tide** (upgrades) | — | — | **Dragon Spear:** Dragon Fang's bonus below 40% HP **×1.5 → ×2**. **Halberd:** your pushes go **1 more tile** |
+| **47** | **Long Lance** (upgrade: Spear Qi Lance) | — | — | Line **5 → 7** tiles |
+| **48** | **Unbreakable Shaft** (passive) | — | — | **−15% physical damage** taken (a weapon art has no counter element to weaken) |
+| **49** | **Cyclone Sweep** (upgrade: Sweeping Spear) | — | — | **100% → 130%** Physical |
+| **50** | **Stage** | — | — | **Dragon Spear:** title **Spear Saint**; spear skills **+15%**; your crits **×1.8 → ×2**. **Halberd:** title **Halberd Saint**; spear skills **+15%**; collision Knocked down **25% → 40%** |
+
+- **To check:** Halberd's pushes reach 4 tiles by Lv 46; with Hammering Haft, collision damage may need a cap against bosses.
+
 Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
 
 ### The basic attack on a grid
