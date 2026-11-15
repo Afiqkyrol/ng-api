@@ -399,6 +399,17 @@ Added after Spear (15 November 2026) to complement Water: lightning electrifies 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
 | **1** *(reworked)* | **Spark** (projectile) | **1 AP, no cooldown** | Best 3–5, reach 7; −10% per tile outside the band · a fighter or a tile; needs sight | **70% Spell**; on a **Wet** target, **Shock** (Paralyze, Wet removed). Hitting water or steam, or a miss landing on it, **electrifies the whole connected puddle or cloud**. No Paralyze chance of its own |
+| **2** *(reworked)* | **Arc** (chain; not a projectile) | **2 AP, cooldown 1** | 1–4 · single; needs sight | **80% Spell**, then **jumps** to the nearest other fighter **within 2** of the target, **friend or foe**, for **50%**; every Wet fighter it touches is **Shocked** |
+| **3** *(reworked)* | **Conductive** (upgrade: Arc) | — | — | The jump reaches **3 tiles** if the next fighter is **Wet or standing in water** |
+| **4** *(reworked)* | **Lightning Bolt** (from the sky; not a projectile) | **3 AP, cooldown 2** | A tile 1–6 away; needs sight | **140% Spell** to the fighter there; electrifies any water or steam there and connected to it |
+| **5** *(reworked)* | **High Voltage** (upgrade: your electrified surfaces) | — | — | Electrified water and steam you make deal **30% → 45%** |
+| **6** *(reworked)* | **Thunder Step** (blink) | **1 AP, cooldown 2** | A tile up to **3** away, in sight | **Teleport**; doesn't provoke; crosses obstacles and fighters; the water you **leave and land in** is electrified |
+| **7** *(reworked)* | **Afterimage** (upgrade: Thunder Step) | — | — | **+25% dodge** until your next turn after it |
+| **8** *(reworked)* | **Lightning Barrier** (defense) | **2 AP, cooldown 3** | You | Until your next turn the next **2 hits** on you deal **−40%**; a **melee** attacker takes **40% Spell** (Shocked if Wet) |
+| **9** *(reworked)* | **Forked Arc** (upgrade: Arc) | — | — | **Jumps twice**; the second jump is half the first (25%) |
+| **10** *(reworked)* | **Thunder Cultivator** (title) · perk **Storm Conduit** | — | — | Electrified water and steam **don't harm or Paralyze you**; your lightning skills deal **+20%** to fighters standing in **water or steam** |
+
+- **To check:** Thunder Step (a blink) with no Qi costs may make Lightning hard to pin down.
 
 ### The basic attack on a grid
 
