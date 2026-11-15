@@ -33,6 +33,7 @@ class SimulationTest {
         assertTrue(text.contains("### Duels"));
         assertTrue(text.contains("### Power (from duels)"));
         assertTrue(text.contains("### What each build did"));
+        assertTrue(text.contains("Bandit Chief + 2 companions"), "bosses and elites are also fought as a party");
         try (var logs = Files.list(dir.resolve("logs"))) {
             assertEquals(6, logs.count());
         }

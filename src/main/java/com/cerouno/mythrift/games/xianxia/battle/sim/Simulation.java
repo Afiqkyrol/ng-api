@@ -177,19 +177,25 @@ public final class Simulation {
 
             // Against enemy groups.
             Map<String, Map<String, Tally>> pve = new LinkedHashMap<>();
+            // Elites and bosses are party fights (05-combat.md): they're also fought beside two companions
+            List<Build> party = companions(builds);
             for (Build build : builds) {
-                for (SimData.Group group : data.groups()) {
+                for (Column col : columns()) {
                     Tally tally = new Tally();
                     for (int i = 0; i < settings.runs(); i++) {
                         Battle battle = new Battle(content, new Battle.Options(settings.seed() + i, MAX_ROUNDS, null, false, false));
                         Fighter player = battle.add(Fighters.create(content, build, Fighter.Side.PLAYER), ai);
-                        for (Fighter e : data.spawn(content, group, realm)) battle.add(e, ai);
+                        if (col.party()) for (Build c : party) battle.add(Fighters.create(content, c, Fighter.Side.PLAYER), ai);
+                        for (Fighter e : data.spawn(content, col.group(), realm)) battle.add(e, ai);
                         BattleResult result = battle.run();
                         tally.add(result, player);
-                        collect(usage, build.name(), result, player);
-                        fightsPerBuild.merge(build.name(), 1, Integer::sum);
+                        // What each build did: its own fights only, so a companion's share doesn't blur it
+                        if (!col.party()) {
+                            collect(usage, build.name(), result, player);
+                            fightsPerBuild.merge(build.name(), 1, Integer::sum);
+                        }
                     }
-                    pve.computeIfAbsent(build.name(), k -> new LinkedHashMap<>()).put(group.name(), tally);
+                    pve.computeIfAbsent(build.name(), k -> new LinkedHashMap<>()).put(col.name(), tally);
                 }
             }
 
@@ -242,16 +248,54 @@ public final class Simulation {
 
     // --------------------------------------------------------------- Writing
 
+    /** A column of the group tables: a group fought alone, or (elites and bosses) beside two companions. */
+    private record Column(String name, SimData.Group group, boolean party) {
+    }
+
+    private List<Column> columns() {
+        List<Column> out = new ArrayList<>();
+        for (SimData.Group g : data.groups()) {
+            out.add(new Column(g.name(), g, false));
+            if (g.kind() != SimData.Kind.NORMAL) out.add(new Column(g.name() + " + 2 companions", g, true));
+        }
+        return out;
+    }
+
+    /** Levels below the player a companion usually stands (15-npcs.md: 1–3 layers below). */
+    static final int COMPANION_GAP = 2;
+
+    /**
+     * Two companions for the realm's party fights, a tank and a damage dealer: the realm's Iron Body and Fire Mage
+     * builds, {@link #COMPANION_GAP} layers lower, without the skills those layers don't reach yet.
+     */
+    private List<Build> companions(List<Build> builds) {
+        List<Build> out = new ArrayList<>();
+        for (String name : List.of("Iron Body", "Fire Mage")) {
+            Build b = builds.stream().filter(x -> x.name().equals(name)).findFirst().orElse(null);
+            if (b == null) continue;
+            Map<String, Integer> levels = new LinkedHashMap<>();
+            b.levels().forEach((k, v) -> levels.put(k, Math.max(1, v - COMPANION_GAP)));
+            List<String> skills = b.skills().stream().filter(id -> {
+                var s = content.skill(id);
+                return s.level() <= levels.getOrDefault(s.branch(), 0);
+            }).toList();
+            out.add(new Build("Companion " + name, b.root(), levels, b.forks(), b.focus(), skills));
+        }
+        return out;
+    }
+
     private void writePve(StringBuilder md, List<Build> builds, Map<String, Map<String, Tally>> pve) {
-        md.append("### Against enemy groups\n\nWin rate · average rounds · HP left on wins.\n\n| Build |");
-        data.groups().forEach(g -> md.append(' ').append(g.name()).append(" (").append(g.kind().name().toLowerCase(Locale.ROOT)).append(") |"));
+        md.append("### Against enemy groups\n\nWin rate · average rounds · HP left on wins. Elites and bosses are party fights: their \"+ 2 companions\" column adds an Iron Body and a Fire Mage ")
+                .append(COMPANION_GAP).append(" layers below the build (a win counts when the side wins, even if the build fell).\n\n| Build |");
+        List<Column> columns = columns();
+        columns.forEach(c -> md.append(' ').append(c.name()).append(" (").append(c.group().kind().name().toLowerCase(Locale.ROOT)).append(") |"));
         md.append("\n|---|");
-        data.groups().forEach(g -> md.append("---|"));
+        columns.forEach(c -> md.append("---|"));
         md.append('\n');
         for (Build b : builds) {
             md.append("| ").append(b.name()).append(" |");
-            for (SimData.Group g : data.groups()) {
-                Tally t = pve.get(b.name()).get(g.name());
+            for (Column c : columns) {
+                Tally t = pve.get(b.name()).get(c.name());
                 md.append(String.format(Locale.ROOT, " %s · %.1f · %s |", pct(t.winRate()), t.avgRounds(), t.wins == 0 ? "–" : pct(t.hpLeft())));
             }
             md.append('\n');
@@ -260,20 +304,22 @@ public final class Simulation {
     }
 
     private void writeLengths(StringBuilder md, List<Build> builds, Map<String, Map<String, Tally>> pve) {
-        md.append("### Fight length\n\nTarget from the combat doc: normal 3–6 rounds, elite 6–10, boss 10–15.\n\n| Group | Target | Average | Shortest build | Longest build | |\n|---|---|---|---|---|---|\n");
-        for (SimData.Group g : data.groups()) {
-            int[] target = switch (g.kind()) {
+        md.append("### Fight length\n\nTarget from the combat doc: normal 3–6 rounds, elite 6–10, boss 10–15 (elites and bosses with companions). Average win rate over all builds.\n\n| Group | Target | Average | Win rate | Shortest build | Longest build | |\n|---|---|---|---|---|---|---|\n");
+        for (Column c : columns()) {
+            String g = c.name();
+            int[] target = switch (c.group().kind()) {
                 case NORMAL -> new int[]{3, 6};
                 case ELITE -> new int[]{6, 10};
                 case BOSS -> new int[]{10, 15};
             };
-            double avg = builds.stream().mapToDouble(b -> pve.get(b.name()).get(g.name()).avgRounds()).average().orElse(0);
-            Build shortest = builds.stream().min((a, b) -> Double.compare(pve.get(a.name()).get(g.name()).avgRounds(), pve.get(b.name()).get(g.name()).avgRounds())).orElseThrow();
-            Build longest = builds.stream().max((a, b) -> Double.compare(pve.get(a.name()).get(g.name()).avgRounds(), pve.get(b.name()).get(g.name()).avgRounds())).orElseThrow();
+            double avg = builds.stream().mapToDouble(b -> pve.get(b.name()).get(g).avgRounds()).average().orElse(0);
+            double wins = builds.stream().mapToDouble(b -> pve.get(b.name()).get(g).winRate()).average().orElse(0);
+            Build shortest = builds.stream().min((a, b) -> Double.compare(pve.get(a.name()).get(g).avgRounds(), pve.get(b.name()).get(g).avgRounds())).orElseThrow();
+            Build longest = builds.stream().max((a, b) -> Double.compare(pve.get(a.name()).get(g).avgRounds(), pve.get(b.name()).get(g).avgRounds())).orElseThrow();
             String flag = avg < target[0] ? "too short" : avg > target[1] ? "too long" : "ok";
-            md.append(String.format(Locale.ROOT, "| %s | %d–%d | %.1f | %s (%.1f) | %s (%.1f) | %s |%n", g.name(), target[0], target[1], avg,
-                    shortest.name(), pve.get(shortest.name()).get(g.name()).avgRounds(),
-                    longest.name(), pve.get(longest.name()).get(g.name()).avgRounds(), flag));
+            md.append(String.format(Locale.ROOT, "| %s | %d–%d | %.1f | %s | %s (%.1f) | %s (%.1f) | %s |%n", g, target[0], target[1], avg, pct(wins),
+                    shortest.name(), pve.get(shortest.name()).get(g).avgRounds(),
+                    longest.name(), pve.get(longest.name()).get(g).avgRounds(), flag));
         }
         md.append('\n');
     }
