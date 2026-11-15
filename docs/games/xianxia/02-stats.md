@@ -36,7 +36,8 @@ Crit chance     = 5% + Agility share × 50%               max 50%
 Crit damage     = 150% + Comprehension share × 100%
 Hit chance      = 90% + (attacker's Comprehension share − defender's Agility share) × 60%, between 25% and 95%
 
-Initiative      = Qi Refining level + Body Refining level + Agility
+Initiative      = the higher root's level (Qi Refining or Body Refining) + Agility
+                  only the higher root counts, so a dual cultivator doesn't act first just for having two
                   ties go to the higher Agility, then at random
 ```
 
