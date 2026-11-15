@@ -339,6 +339,21 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 
 - **To check:** armour piercing may need a cap (at most 75% of defense ignored); Hammering Haft's collisions may need a smaller value against bosses.
 
+#### Spear, realm 4: Nascent Soul (Lv 31–40)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **31** | A. **Dragon's Reach** · B. **Long Haft** (upgrades) | — | — | **Dragon Spear:** Dragon Fang range 1–2 → **1–3**. **Halberd:** Crescent Cleave **2 → 3** deep |
+| **32** | **Spear Qi Lance** (line; not a projectile) | **4 AP, cooldown 4** | A **line of 5 tiles** from you | **150% Physical** to everyone on it, allies too; **ignores 30% of defense** |
+| **33** | **True Thrust** (upgrade: Thrust) | — | — | **105% → 120%** Physical |
+| **34** | A. **Dragon's Bite** · B. **Great Cleave** (upgrades) | — | — | **Dragon Spear:** Dragon Fang **180% → 220%**. **Halberd:** Crescent Cleave **120% → 150%** |
+| **35** | **Charging Lunge** (upgrade: Lunge) | — | — | **120% → 140%** Physical |
+| **36** | A. **Relentless Fang** · B. **Bulwark** (upgrades) | — | — | **Dragon Spear:** a Dragon Fang that **kills** gives back **1 AP** (once per turn). **Halberd:** Spear Wall works **within 3** of you |
+| **37** | **Lance of Heaven** (upgrade: Spear Qi Lance) | — | — | **150% → 180%** Physical |
+| **38** | **Iron Grip** (passive) | — | — | **Knocked down** costs you **1 AP** instead of 2 |
+| **39** | **Boring Point** (upgrade: Piercing Thrust) | — | — | **130% → 160%** Physical |
+| **40** | **Fork 2** | — | — | After Dragon Spear: **A. Heaven Piercer** (Dragon Fang also strikes **the tile behind** its target for **100%**) or **B. Lone Dragon** (**+25% damage** while no ally is within 2 tiles of you). After Halberd: **A. Iron Fortress** (Spear Wall **Roots** the enemies it stops; allies next to you take **−20%** damage) or **B. Whirlwind Halberd** (Sweeping Spear **hits twice**, the second for **50%**) |
+
 Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
 
 ### The basic attack on a grid
