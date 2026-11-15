@@ -59,16 +59,19 @@ Every attack and skill has a range, counted in tiles the 8-direction way.
 | **Long melee** (spear, later glaive and whip) | 1–2 (brief) | As now |
 | **Bow** | Best at 2–7 (brief); up to 10 | −10% to hit per tile past 7; −20% at 1 tile (too close to draw) (brief, point 3) |
 | **Hidden weapons** (needles, darts) | Best at 2–5; up to 7 | −10% per tile past 5 |
-| **Spells** | Per skill, usually 4–6 (brief, point 4); out of range can't be cast | As now |
+| **Projectile spells** (Water Bullet, Wind Blade: anything that flies to its target) | Per skill: a best band and a reach (brief, point 4) | Like a bow: penalties too near and too far (decided) |
+| **Other spells** (they appear at the target: Water Prison, an eruption) | Per skill; out of range can't be cast | Don't roll to hit; can still be dodged |
 | **Self / aura** | 0, or an area around you | — |
 
-### Hitting and missing (proposed)
+### Hitting and missing (decided 15 November 2026)
 
-Today nothing misses except a **dodge** (a reaction). The bow's accuracy needs a miss, so:
+Today nothing misses except a **dodge** (a reaction). On the grid, **every projectile** can miss: arrows, needles, thrown weapons, and spells that fly to their target.
 
-- **Ranged weapon attacks roll to hit** first: 100%, minus the range penalties above, minus −20% if the target is in tall grass. Then the target may still dodge.
-- **Melee and spells don't roll to hit**; they can only be dodged, blocked or warded off, as now. A spell that can't reach is simply out of range.
-- **The hover tooltip shows the final chance** ("Arrow · 72% to hit · 140 damage"), so the player never has to do the maths.
+- **A projectile rolls to hit:** 100%, minus its range penalties (below), −20% if the target is in tall grass, and −30% if the shot passes through or comes out of **Steam**. Then the target may still dodge.
+- **Range penalties, for every projectile:** each has a **best band**. Inside it, no penalty. **Too near** (closer than the band): −20%. **Too far** (past the band, up to its reach): −10% per tile. A bow's band is 2–7 with a reach of 10; each projectile skill lists its own.
+- **A projectile that misses or is dodged doesn't vanish.** It lands on a **random tile within 2 of the target** (the 5 × 5 square around it, not the target's own tile). Whoever stands there takes the hit, **friend or foe**, with its effects; it can't be dodged, since nobody aimed at them. On an empty tile it does what the skill does to a tile (Water Bullet leaves a puddle). An obstacle tile stops it.
+- **Melee, and spells that appear at their target** (not projectiles), don't roll to hit; they can be dodged, blocked or warded off, as now.
+- **The hover tooltip shows the final chance** ("Water Bullet · 72% to hit · 140 damage"), and which tiles a miss could land on, so the player can see that a shot next to an ally is a risk.
 
 ### Areas
 
@@ -99,12 +102,12 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 
 | Surface | Made by | Effect on a fighter | Lasts | Reacts with |
 |---|---|---|---|---|
-| **Water** | Water skills, rain, rivers on the map | **Wet** | 5 rounds | Fire → **Steam** cloud; Lightning → **Electrified water** (later); Ice → **Ice** (later) |
+| **Water** | Water skills (Water Bullet's puddle is 3 × 3), rain, rivers on the map | **Wet** | 3 rounds (a puddle) | Fire on **any one** water tile turns **every water tile connected to it** (touching, diagonals count) into **Steam**; Lightning → **Electrified water** (later); Ice → **Ice** (later) |
 | **Fire** | Fire skills, burning trees (later) | **Burn** | 3 rounds (brief) | Water puts it out → **Steam**; Wind spreads it (below); Poison → explodes (later) |
 | **Poison** | Alchemy, poison beasts (later) | **Poison** | 3 rounds | Fire → explosion (later) |
 | **Blood** | A Bleeding fighter leaves it on its tile when hit; anyone who falls leaves it | Nothing by itself | The fight | Blood arts draw on it (later); Ice → frozen blood (later) |
 | **Ice** | Ice skills, Water + cold (later) | Stepping on it: 25% chance to slip (Knocked down) | 3 rounds | Fire → Water |
-| **Steam** (a cloud) | Fire meets Water | **Wet**; **blocks sight** like an obstacle | 2 rounds | Wind blows it away |
+| **Steam** (a cloud) | Fire meets Water | **Wet**; **blocks sight** like an obstacle; a projectile through or out of it −30% to hit | 2 rounds | Wind blows it away |
 | **Poison gas** (a cloud) | Later | Poison; blocks sight | 2 rounds | Wind blows it away; Fire → explosion |
 
 - In the first build only **Water**, **Blood** and **Steam** can appear (Water and Wind are the only arts), plus **Fire** from a test enemy, so the reactions can be tested from day one.
@@ -113,12 +116,21 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 
 ## Turns
 
-- **Initiative, AP, reactions, cooldowns and Qi stay as in `05-combat.md`.** One fighter at a time, in initiative order.
+- **Initiative, AP, reactions and cooldowns stay as in `05-combat.md`; combat Qi is gone** (Costs, below). One fighter at a time, in initiative order.
 - **The player acts one action at a time:** a move or a skill, each sent to the server and resolved at once, so the board updates after every click. (Today the client sends a whole turn's moves at once; the grid needs each step's result before the next is chosen.)
 - **End turn** is its own button. AP left over becomes reaction AP, as now.
 - **Reactions stay:** Block, Dodge, Counter (melee only, so now only from next to the attacker) and Interrupt, with the reaction plan. **Opportunity strike** joins them (above).
 - **Guard** stays.
 - **Auto-battle** stays for normal fights: the AI moves for you.
+
+### Costs: AP and cooldown, no Qi (decided 15 November 2026)
+
+- **A skill costs AP and has a cooldown. There is no Qi pool in fights.** AP was already the currency every turn is spent in, and on the grid moving spends it too; a second pool only blurred that choice, and a Qi cost that kept pace with damage at every realm was hard to keep right.
+- **The stronger the skill, the more AP or the longer its cooldown.** A 1-AP skill with no cooldown is what you use while the rest cool down, so it stays modest. A capstone can be "once per fight".
+- **A cooldown is the same at every level**: an upgrade raises power, range or area, never shortens a cooldown.
+- **Cooldowns count your turns** (cooldown 2: usable again on your turn after next), as now.
+- What used Qi: the basic attack no longer regains Qi (it's the cooldown-free filler); Guard keeps −50% damage taken and gives back nothing; Qi pills and "max Qi" gear bonuses leave fights (reworked later); skills that drained Qi drain AP, or add 1 turn to the target's cooldowns. Blood skills still cost HP. **Essence** keeps Spell attack and Protective Qi.
+- "Qi" stays what cultivation is (Qi Refining, breakthroughs); only the fight pool goes.
 
 ### Companions (decided)
 
@@ -159,11 +171,13 @@ Burn, Wet, Poison and the rest stay as they are; surfaces are new ways of puttin
 
 Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest.
 
+The arts are being reworked **level by level**, Water first (15 November 2026). A level marked *reworked* is decided; the rest are the first draft, still with the old Qi costs, and will change.
+
 ### Water (Qi, Spell, Essence): control and healing; makes water surfaces
 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
-| 2 | **Water Bullet** | 1 AP, 4% Qi | 6 · single | 70% Spell, **Wet** |
+| **1** *(reworked)* | **Water Bullet** (projectile) | **1 AP, no cooldown** | Best 2–5, reach 8 (too near: 1 tile) · a fighter or a tile; needs sight | On a fighter: 70% Spell, **Wet** 2 rounds. On an empty tile, or where a miss lands: a **3 × 3 puddle** (water, 3 rounds) centred there |
 | 4 | **Tidal Wave** | 3 AP, 15% Qi, CD 1 | Cone from you, 3 deep | 70% Spell, **Wet**, **push 1**; leaves **Water** on the tiles it covers |
 | 6 | **Spring Water** | 2 AP, 10% Qi, CD 2 | 5 · single ally or you | Heals 15% of max HP; removes Burn and Bleed; puts out fire on that tile |
 | 8 | **Water Prison** | 2 AP, 12% Qi, CD 3 | 5 · single | 60% Spell; **Rooted** 1 turn if the target is Wet or standing in water, otherwise **Slowed** 1 turn |
