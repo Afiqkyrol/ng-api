@@ -93,3 +93,5 @@ In the engine (Lv 40): **Merge** needs a beast out; the beast doesn't come back 
 
 
 **Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Fork A (Beast Bond) in the game: your beast +20% HP and damage; buffs on all allies reach it already, but your self-buffs and its buffs aren't shared yet.
+
+**Balance pass (Nov 2026):** The Spirit Beast has 25% of your max HP (was 50%) and attacks for 60% (was 80%); Beast Tamer (Lv 10) gives +10% beast damage (was +20% damage and +20% HP). Herd Master (Fork 1 B): 3 beasts of 15% of your max HP each (was 30%); Call of the Wild 35% (was 40%), ×1.15 with the Lv 24 B upgrade (was ×1.33). Realm-1 power 1.93 → about 1.2: the beast's HP had counted twice, as its own and as a wall in front of yours. See `../05-combat.md` (Power spread).

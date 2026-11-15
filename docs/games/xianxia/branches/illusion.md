@@ -99,3 +99,5 @@ In the engine (Lv 40): **Endless Dream** gives Sleep one more turn, still broken
 ## Broken Minds (Nov 2026)
 
 Lv 1: illusion skills deal **+30%** to a target that is feared, charmed, asleep or stunned; **Nightmare +60%**. Control is the setup, these hits the payoff (Sleep breaks on any hit, so wake them with the big one). Also Mind Spike 70% → 90% (upgrade 108%) and the Lv 10 bonus +10% → +25%. The AI values a control status by the payoff it opens. Realm-3 duel win rate in the sim: 19% → 38%.
+
+**Balance pass (Nov 2026):** Mind Spike Lv 14: 90% → 125% (was → 108%); Illusionist (Lv 10) +45% illusion damage (was +35%); Perfected Way (Lv 58) +30% max HP (was +10%). See `../05-combat.md` (Power spread).

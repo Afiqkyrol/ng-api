@@ -88,3 +88,5 @@ Body side. Attack value: **Physical** (Physique). Role: assassin: **stealth**, c
 - **Skills:** 9 + capstone; 5 attack (Shadow Stab, Hamstring, Backstab, Shadow Flurry, the fork skill), 3 mobility or stealth (Vanish, Shadow Step, Shadow Realm), 1 support (Smoke Bomb).
 - **Counter-play:** area attacks hit stealthed fighters; Divine Sense may reveal them (detection, `../02-stats.md`) once a rule for it is written.
 - **Against Wind:** both dodge; Wind turns dodges into AP, Shadow turns stealth into crits.
+
+**Balance pass (Nov 2026):** Shadow (Lv 10) also gives +50% max HP: the precision arts had about 40% of a typical build's effective HP and fell in 3 turns. See `../05-combat.md` (Power spread).

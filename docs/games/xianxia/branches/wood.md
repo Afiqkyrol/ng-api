@@ -104,3 +104,5 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 ## Open questions
 
 - Regeneration plus life drain may stall fights like Iron Body did (`../05-combat.md`, Balance backlog item 3); watch the draw rate.
+
+**Balance pass (Nov 2026):** Thorn aura 15% → 12% of your Spell attack; Iron Thorns (Fork 2 B-B) reflect 20% → 10%; Vine Whip Lv 14 80% → 75%. See `../05-combat.md` (Power spread).

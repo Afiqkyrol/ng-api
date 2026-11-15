@@ -88,3 +88,5 @@ Body side, weapon branch. Attack value: **Physical** (Physique). Role: **ranged*
 - **Skills:** 9 + capstone; 7 attack (Quick Shot, Aimed Shot, Volley, Piercing Arrow, Heart-Seeker Arrow, the fork skill, Retreating Shot), 1 utility (Hunter's Mark), 1 buff (Heaven's Quiver).
 - **Ranged** is the edge against Iron Body, Spear Wall and other melee punishers.
 - Taught by the Hundred Beast Valley (`../12-world-map.md`).
+
+**Balance pass (Nov 2026):** Archer (Lv 10) also gives +50% max HP: the precision arts had about 40% of a typical build's effective HP and fell in 3 turns. See `../05-combat.md` (Power spread).

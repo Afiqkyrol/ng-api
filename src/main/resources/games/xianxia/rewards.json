@@ -126,9 +126,9 @@
     { "level": 16, "name": "Iron Skin −35%, 3 rounds", "upgrades": [ { "skill": "iron_skin", "set": { "effects[0].value": -0.35, "effects[0].rounds": 3 } } ] },
     { "level": 18, "name": "Thick Skin", "passives": [ { "kind": "RESIST", "status": "BLEED", "value": 0.5 }, { "kind": "PHYS_DEF_PCT", "value": 0.1 } ] },
     { "level": 20, "fork": "A", "name": "Vajra Body", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.1 }, { "kind": "SPECIAL", "special": "vajra_body" } ] },
-    { "level": 20, "fork": "B", "name": "Mountain Body", "passives": [ { "kind": "MAX_HP_PCT", "value": 0.3 }, { "kind": "REGEN", "value": 0.03 } ] },
+    { "level": 20, "fork": "B", "name": "Mountain Body", "passives": [ { "kind": "MAX_HP_PCT", "value": 0.2 }, { "kind": "REGEN", "value": 0.01 } ] },
     { "level": 24, "fork": "A", "name": "Shake Off gives control immunity", "upgrades": [ { "skill": "shake_off", "add": [ { "type": "status", "status": "CONTROL_IMMUNE", "rounds": 1 } ] } ] },
-    { "level": 24, "fork": "B", "name": "Stone Stance heals 3% per AP", "upgrades": [ { "skill": "stone_stance", "set": { "effects[2].perAp": 0.03 } } ] },
+    { "level": 24, "fork": "B", "name": "Stone Stance heals 1.5% per AP", "upgrades": [ { "skill": "stone_stance", "set": { "effects[2].perAp": 0.015 } } ] },
     { "level": 26, "name": "Iron Counter weakens", "passives": [ { "kind": "SPECIAL", "special": "iron_counter_weaken" } ] },
     { "level": 28, "name": "Qi-Tempered Skin", "passives": [ { "kind": "SPELL_DEF_PHYSIQUE", "value": 0.5 } ] },
     { "level": 30, "name": "Iron Bones", "passives": [ { "kind": "BLOCK", "value": 0.1 }, { "kind": "RESIST", "status": "KNOCKDOWN", "value": 0.6 } ] },
@@ -146,7 +146,7 @@
     { "level": 50, "name": "Golden Body", "passives": [ { "kind": "DAMAGE_TAKEN", "value": -0.05 } ] },
     { "level": 54, "name": "Retaliation Aura 35%, 4 rounds", "upgrades": [ { "skill": "retaliation_aura", "set": { "effects[0].reflect": 0.35, "effects[0].rounds": 4 } } ] },
     { "level": 56, "fork": "A", "name": "Shake Off no cooldown", "upgrades": [ { "skill": "shake_off", "set": { "cd": 0 } } ] },
-    { "level": 56, "fork": "B", "name": "Mountain regeneration 5%", "passives": [ { "kind": "REGEN", "value": 0.02 } ] },
+    { "level": 56, "fork": "B", "name": "Mountain regeneration 3%", "passives": [ { "kind": "REGEN", "value": 0.01 } ] },
     { "level": 58, "name": "Body of Ten Thousand Trials", "passives": [ { "kind": "SPECIAL", "special": "ten_thousand_trials" } ] }
   ],
   "blood": [
@@ -239,7 +239,7 @@
   ],
   "wood": [
     { "level": 10, "name": "Wood Cultivator", "passives": [ { "kind": "DAMAGE_VS", "status": "ENTANGLED", "value": 0.1, "branch": "wood" } ] },
-    { "level": 14, "name": "Vine Whip 80%", "upgrades": [ { "skill": "vine_whip", "set": { "effects[0].power": 0.8 } } ] },
+    { "level": 14, "name": "Vine Whip 75%", "upgrades": [ { "skill": "vine_whip", "set": { "effects[0].power": 0.75 } } ] },
     { "level": 16, "name": "Entangling Roots 3 rounds", "upgrades": [ { "skill": "entangling_roots", "set": { "effects[1].rounds": 3 } } ] },
     { "level": 18, "name": "Evergreen", "passives": [ { "kind": "REGEN", "value": 0.02 } ] },
     { "level": 20, "fork": "A", "name": "Verdant", "passives": [ { "kind": "HEALING", "value": 0.3 }, { "kind": "SPECIAL", "special": "heal_done", "value": 0.3 } ] },
@@ -330,7 +330,7 @@
   ],
   "ice": [
     { "level": 10, "name": "Ice Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "ice" }, { "kind": "DAMAGE_VS", "special": "chill", "value": 0.1, "branch": "ice" }, { "kind": "DAMAGE_VS", "special": "frozen", "value": 0.1, "branch": "ice" } ] },
-    { "level": 14, "name": "Frost Shard 70% → 84%", "upgrades": [ { "skill": "frost_shard", "set": { "effects[0].power": 0.84 } } ] },
+    { "level": 14, "name": "Frost Shard 70% → 72%", "upgrades": [ { "skill": "frost_shard", "set": { "effects[0].power": 0.72 } } ] },
     { "level": 16, "name": "Ice Spear 120% → 144%", "upgrades": [ { "skill": "ice_spear", "set": { "effects[0].power": 1.44 } } ] },
     { "level": 18, "name": "Ice Cultivator's Way", "passives": [ { "kind": "CHANCE", "value": 0.1, "status": "SLOW" } ] },
     { "level": 20, "fork": "A", "name": "Frost: each Chill stack you put on also gives -5% damage dealt; Blizzard +20%", "passives": [ { "kind": "SPECIAL", "special": "frost" } ], "upgrades": [ { "skill": "blizzard", "set": { "effects[0].power": 0.84 } } ] },
@@ -361,7 +361,7 @@
   ],
   "wind": [
     { "level": 1, "name": "Riding the Wind: Agility adds to spell attack", "passives": [ { "kind": "AGILE_ATTACK", "value": 1, "attack": "SPELL" } ] },
-    { "level": 10, "name": "Wind Cultivator: +10% wind damage; Tailwind: the first dodge each round gives +1 AP next turn", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "wind" }, { "kind": "SPECIAL", "special": "tailwind" } ] },
+    { "level": 10, "name": "Wind Cultivator: +10% wind damage; Tailwind: the first dodge each round gives +1 AP next turn", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "wind" }, { "kind": "SPECIAL", "special": "tailwind" } ] },
     { "level": 14, "name": "Wind Blade 91% → 109%", "upgrades": [ { "skill": "wind_blade", "set": { "effects[0].power": 1.09 } } ] },
     { "level": 16, "name": "Crosswind Slash 85% → 102%", "upgrades": [ { "skill": "crosswind_slash", "set": { "effects[0].power": 1.02 } } ] },
     { "level": 18, "name": "Wind Cultivator's Way", "passives": [ { "kind": "DODGE", "value": 0.05 } ] },
@@ -389,7 +389,7 @@
     { "level": 54, "fork": "B", "name": "Heavenly Tempest 299% → 359%", "upgrades": [ { "skill": "heavenly_tempest", "set": { "effects[0].power": 3.59 } } ] },
     { "level": 56, "fork": "A", "name": "Vacuum Blade ×1.36", "upgrades": [ { "skill": "vacuum_blade", "set": { "effects[0].power": 2.959 } } ] },
     { "level": 56, "fork": "B", "name": "Typhoon ×1.19", "upgrades": [ { "skill": "typhoon", "set": { "effects[0].power": 2.969 } } ] },
-    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "INITIATIVE", "value": 0.5 }, { "kind": "MAX_HP_PCT", "value": 0.1 } ] }
+    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "INITIATIVE", "value": 0.5 }, { "kind": "MAX_HP_PCT", "value": 0.3 } ] }
   ],
   "light": [
     { "level": 10, "name": "Light Cultivator", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "light" }, { "kind": "SPECIAL", "special": "light_vs_dead" } ] },
@@ -572,13 +572,13 @@
     { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "SUMMON_HP", "value": 0.2 }, { "kind": "MAX_HP_PCT", "value": 0.1 } ] }
   ],
   "beast": [
-    { "level": 10, "name": "Beast Tamer", "passives": [ { "kind": "SUMMON_DAMAGE", "value": 0.2 }, { "kind": "SUMMON_HP", "value": 0.2 } ] },
+    { "level": 10, "name": "Beast Tamer", "passives": [ { "kind": "SUMMON_DAMAGE", "value": 0.1 } ] },
     { "level": 16, "name": "Command: Attack 90% → 108%", "upgrades": [ { "skill": "command_attack", "set": { "effects[0].power": 1.08 } } ] },
     { "level": 18, "name": "Beast Tamer's Way", "passives": [ { "kind": "SUMMON_DAMAGE", "value": 0.25 } ] },
     { "level": 20, "fork": "A", "name": "Beast Bond: your beast +20% HP and damage (your buffs on all allies reach it too)", "passives": [ { "kind": "SUMMON_HP", "value": 0.2 }, { "kind": "SUMMON_DAMAGE", "value": 0.2 } ] },
-    { "level": 20, "fork": "B", "name": "Herd Master: 3 smaller beasts instead of one (30% of your max HP each, attacking for 40%)", "passives": [ { "kind": "SUMMON_CAP", "value": 2 } ], "upgrades": [ { "skill": "call_spirit_beast", "set": { "effects[0].count": 3, "effects[0].hp": 0.3, "effects[0].power": 0.4 } } ] },
+    { "level": 20, "fork": "B", "name": "Herd Master: 3 smaller beasts instead of one (15% of your max HP each, attacking for 40%)", "passives": [ { "kind": "SUMMON_CAP", "value": 2 } ], "upgrades": [ { "skill": "call_spirit_beast", "set": { "effects[0].count": 3, "effects[0].hp": 0.15, "effects[0].power": 0.4 } } ] },
     { "level": 24, "fork": "A", "name": "Command: Attack ×1.23", "upgrades": [ { "skill": "command_attack", "set": { "effects[0].power": 1.329 } } ] },
-    { "level": 24, "fork": "B", "name": "Herd beasts ×1.33 HP", "upgrades": [ { "skill": "call_of_the_wild", "set": { "effects[0].hp": 0.533 } } ] },
+    { "level": 24, "fork": "B", "name": "Herd beasts ×1.15 HP", "upgrades": [ { "skill": "call_of_the_wild", "set": { "effects[0].hp": 0.4 } } ] },
     { "level": 26, "name": "Mend Beast cooldown 2 → 1", "upgrades": [ { "skill": "mend_beast", "set": { "cd": 1 } } ] },
     { "level": 28, "fork": "A", "name": "Soul Bond", "passives": [ { "kind": "SPECIAL", "special": "soul_bond" } ] },
     { "level": 28, "fork": "B", "name": "Swarm", "passives": [ { "kind": "SPECIAL", "special": "swarm" } ] },
@@ -602,8 +602,8 @@
   ],
   "illusion": [
     { "level": 1, "name": "Broken Minds: illusion skills +30% to a feared, charmed, sleeping or stunned target (Nightmare +60%)", "passives": [ { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion" }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.3, "branch": "illusion", "special": "nightmare" } ] },
-    { "level": 10, "name": "Illusionist", "passives": [ { "kind": "DAMAGE", "value": 0.35, "branch": "illusion" }, { "kind": "CHANCE", "special": "fear", "value": 0.1 }, { "kind": "CHANCE", "special": "charm", "value": 0.1 }, { "kind": "CHANCE", "special": "sleep", "value": 0.1 }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.1, "branch": "illusion" } ] },
-    { "level": 14, "name": "Mind Spike 90% → 108%", "upgrades": [ { "skill": "mind_spike", "set": { "effects[0].power": 1.08 } } ] },
+    { "level": 10, "name": "Illusionist", "passives": [ { "kind": "DAMAGE", "value": 0.45, "branch": "illusion" }, { "kind": "CHANCE", "special": "fear", "value": 0.1 }, { "kind": "CHANCE", "special": "charm", "value": 0.1 }, { "kind": "CHANCE", "special": "sleep", "value": 0.1 }, { "kind": "DAMAGE_VS_CONTROLLED", "value": 0.1, "branch": "illusion" } ] },
+    { "level": 14, "name": "Mind Spike 90% → 125%", "upgrades": [ { "skill": "mind_spike", "set": { "effects[0].power": 1.25 } } ] },
     { "level": 16, "name": "Phantom Image cooldown 3 → 2", "upgrades": [ { "skill": "phantom_image", "set": { "cd": 2 } } ] },
     { "level": 18, "name": "Illusionist's Way", "passives": [ { "kind": "CHANCE", "value": 0.1, "status": "STUN" } ] },
     { "level": 20, "fork": "A", "name": "Dream Weaver: Sleep and Charm chances +20%; the hit that wakes a sleeper deals x1.5", "passives": [ { "kind": "CHANCE", "value": 0.2, "special": "sleep" }, { "kind": "CHANCE", "value": 0.2, "special": "charm" }, { "kind": "SPECIAL", "special": "dream_weaver" } ] },
@@ -630,7 +630,7 @@
     { "level": 54, "fork": "B", "name": "Thousand Demons Heart 250% → 300%", "upgrades": [ { "skill": "thousand_demons_heart", "set": { "effects[0].power": 3 } } ] },
     { "level": 56, "fork": "A", "name": "Nightmare ×1.25", "upgrades": [ { "skill": "nightmare", "set": { "effects[0].power": 3.6 } } ] },
     { "level": 56, "fork": "B", "name": "Demon Visage cooldown 2", "upgrades": [ { "skill": "demon_visage", "set": { "cd": 2 } } ] },
-    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "DODGE", "value": 0.05 }, { "kind": "MAX_HP_PCT", "value": 0.1 } ] }
+    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "DODGE", "value": 0.05 }, { "kind": "MAX_HP_PCT", "value": 0.3 } ] }
   ],
   "sound": [
     { "level": 10, "name": "Musician", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "sound" }, { "kind": "SPECIAL", "special": "musician" } ] },
@@ -695,7 +695,7 @@
   ],
   "spear": [
     { "level": 1, "name": "Spear Footwork: +15% dodge (the long weapon keeps them at a distance)", "passives": [ { "kind": "DODGE", "value": 0.15 } ] },
-    { "level": 10, "name": "Spear Cultivator: +20% spear damage, spear skills ignore 10% more defense, and any spear hit breaks a charge", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "spear" }, { "kind": "IGNORE_DEFENSE", "value": 0.1, "branch": "spear" }, { "kind": "SPECIAL", "special": "spear_interrupt" } ] },
+    { "level": 10, "name": "Spear Cultivator: +20% spear damage, spear skills ignore 10% more defense, and any spear hit breaks a charge", "passives": [ { "kind": "DAMAGE", "value": 0.3, "branch": "spear" }, { "kind": "IGNORE_DEFENSE", "value": 0.1, "branch": "spear" }, { "kind": "SPECIAL", "special": "spear_interrupt" } ] },
     { "level": 14, "name": "Thrust 85% → 102%", "upgrades": [ { "skill": "thrust", "set": { "effects[0].power": 1.02 } } ] },
     { "level": 16, "name": "Piercing Thrust 120% → 144%", "upgrades": [ { "skill": "spear_piercing_thrust", "set": { "effects[0].power": 1.44 } } ] },
     { "level": 18, "name": "Spearman's Way", "passives": [ { "kind": "IGNORE_DEFENSE", "value": 0.1 } ] },
@@ -723,11 +723,11 @@
     { "level": 54, "fork": "B", "name": "War God Descends 220% → 264%", "upgrades": [ { "skill": "war_god_descends", "set": { "effects[0].power": 2.64 } } ] },
     { "level": 56, "fork": "A", "name": "Dragon Piercing Strike ×1.2", "upgrades": [ { "skill": "dragon_piercing_strike", "set": { "effects[0].power": 3.6 } } ] },
     { "level": 56, "fork": "B", "name": "Sweeping Spear ×1.3", "upgrades": [ { "skill": "sweeping_spear", "set": { "effects[0].power": 1.3 } } ] },
-    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "INITIATIVE", "value": 0.5 }, { "kind": "MAX_HP_PCT", "value": 0.1 } ] }
+    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "INITIATIVE", "value": 0.5 }, { "kind": "MAX_HP_PCT", "value": 0.45 } ] }
   ],
   "archery": [
     { "level": 1, "name": "Steady Draw: Agility adds to physical attack", "passives": [ { "kind": "AGILE_ATTACK", "value": 1.5 } ] },
-    { "level": 10, "name": "Archer", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "archery" }, { "kind": "SPECIAL", "special": "marked_crits" } ] },
+    { "level": 10, "name": "Archer", "passives": [ { "kind": "MAX_HP_PCT", "value": 0.5 }, { "kind": "DAMAGE", "value": 0.2, "branch": "archery" }, { "kind": "SPECIAL", "special": "marked_crits" } ] },
     { "level": 14, "name": "Quick Shot 105% → 126%", "upgrades": [ { "skill": "quick_shot", "set": { "effects[0].power": 1.26 } } ] },
     { "level": 16, "name": "Aimed Shot 285% → 342%", "upgrades": [ { "skill": "aimed_shot", "set": { "effects[0].power": 3.42 } } ] },
     { "level": 18, "name": "Archer's Way", "passives": [ { "kind": "CRIT", "value": 0.08 } ] },
@@ -759,7 +759,7 @@
   ],
   "shadow": [
     { "level": 1, "name": "Quick Hands: Agility adds to physical attack", "passives": [ { "kind": "AGILE_ATTACK", "value": 1.5 } ] },
-    { "level": 10, "name": "Shadow", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "shadow" }, { "kind": "CRIT", "value": 0.1, "branch": "shadow" } ] },
+    { "level": 10, "name": "Shadow", "passives": [ { "kind": "MAX_HP_PCT", "value": 0.5 }, { "kind": "DAMAGE", "value": 0.1, "branch": "shadow" }, { "kind": "CRIT", "value": 0.1, "branch": "shadow" } ] },
     { "level": 14, "name": "Shadow Stab 104% → 125%", "upgrades": [ { "skill": "shadow_stab", "set": { "effects[0].power": 1.25 } } ] },
     { "level": 16, "name": "Vanish cooldown 3 → 2", "upgrades": [ { "skill": "vanish", "set": { "cd": 2 } } ] },
     { "level": 18, "name": "Shadow's Way", "passives": [ { "kind": "DODGE", "value": 0.08 } ] },
@@ -791,7 +791,7 @@
   ],
   "hidden_weapons": [
     { "level": 1, "name": "Light Fingers: Agility adds to physical attack", "passives": [ { "kind": "AGILE_ATTACK", "value": 1.5 } ] },
-    { "level": 10, "name": "Needle Thrower", "passives": [ { "kind": "DAMAGE", "value": 0.25, "branch": "hidden_weapons" }, { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 }, { "kind": "CHANCE", "status": "SEALED", "value": 0.1 }, { "kind": "CHANCE", "special": "poison", "value": 0.1 } ] },
+    { "level": 10, "name": "Needle Thrower", "passives": [ { "kind": "MAX_HP_PCT", "value": 0.5 }, { "kind": "DAMAGE", "value": 0.25, "branch": "hidden_weapons" }, { "kind": "CHANCE", "status": "PARALYZE", "value": 0.1 }, { "kind": "CHANCE", "status": "SEALED", "value": 0.1 }, { "kind": "CHANCE", "special": "poison", "value": 0.1 } ] },
     { "level": 14, "name": "Flying Needle 65% → 78%", "upgrades": [ { "skill": "flying_needle", "set": { "effects[0].power": 0.78 } } ] },
     { "level": 16, "name": "Iron Dart 91% → 109%", "upgrades": [ { "skill": "iron_dart", "set": { "effects[0].power": 1.09 } } ] },
     { "level": 18, "name": "Needle Thrower's Way", "passives": [ { "kind": "CHANCE", "value": 0.1, "status": "PARALYZE" } ] },
@@ -884,7 +884,7 @@
   ],
   "staff": [
     { "level": 1, "name": "Staff Footwork: +15% dodge (the long weapon keeps them at a distance)", "passives": [ { "kind": "DODGE", "value": 0.15 } ] },
-    { "level": 10, "name": "Staff Cultivator: +20% staff damage, knocked-down enemies take +15% from staff skills, Knockdown chances +10%", "passives": [ { "kind": "DAMAGE", "value": 0.2, "branch": "staff" }, { "kind": "DAMAGE_VS", "status": "KNOCKDOWN", "value": 0.15, "branch": "staff" }, { "kind": "CHANCE", "status": "KNOCKDOWN", "value": 0.1 } ] },
+    { "level": 10, "name": "Staff Cultivator: +20% staff damage, knocked-down enemies take +15% from staff skills, Knockdown chances +10%", "passives": [ { "kind": "DAMAGE", "value": 0.3, "branch": "staff" }, { "kind": "DAMAGE_VS", "status": "KNOCKDOWN", "value": 0.15, "branch": "staff" }, { "kind": "CHANCE", "status": "KNOCKDOWN", "value": 0.1 } ] },
     { "level": 14, "name": "Staff Strike 85% → 102%", "upgrades": [ { "skill": "staff_strike", "set": { "effects[0].power": 1.02 } } ] },
     { "level": 16, "name": "Sweep 70% → 84%", "upgrades": [ { "skill": "sweep", "set": { "effects[0].power": 0.84 } } ] },
     { "level": 18, "name": "Staff Wielder's Way", "passives": [ { "kind": "COUNTER", "value": 0.2 } ] },
@@ -907,11 +907,11 @@
     { "level": 44, "fork": "B", "name": "Still Water Staff cooldown 3 → 2", "upgrades": [ { "skill": "still_water_staff", "set": { "cd": 2 } } ] },
     { "level": 46, "name": "Heaven-Supporting Pillar 30% → 36%", "upgrades": [ { "skill": "heaven_supporting_pillar", "set": { "effects[1].power": 0.36 } } ] },
     { "level": 48, "name": "Mastery", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "staff" } ] },
-    { "level": 50, "name": "Staff Sovereign", "passives": [ { "kind": "DAMAGE", "value": 0.1, "branch": "staff" }, { "kind": "COUNTER", "value": 0.2 } ] },
+    { "level": 50, "name": "Staff Sovereign", "passives": [ { "kind": "DAMAGE", "value": 0.25, "branch": "staff" }, { "kind": "COUNTER", "value": 0.2 } ] },
     { "level": 54, "fork": "A", "name": "Heaven-Toppling Staff 300% → 360%", "upgrades": [ { "skill": "heaven_toppling_staff", "set": { "effects[0].power": 3.6 } } ] },
     { "level": 54, "fork": "B", "name": "Stillness of the Void cooldown 5 → 4", "upgrades": [ { "skill": "stillness_of_the_void", "set": { "cd": 4 } } ] },
     { "level": 56, "fork": "A", "name": "Spinning Staff ×1.25 per hit", "upgrades": [ { "skill": "spinning_staff", "set": { "effects[0].power": 0.5 } } ] },
     { "level": 56, "fork": "B", "name": "Riposte Stance counters ×1.6", "upgrades": [ { "skill": "riposte_stance_staff", "set": { "effects[0].counter": 0.8 } } ] },
-    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }, { "kind": "MAX_HP_PCT", "value": 0.1 } ] }
+    { "level": 58, "name": "Perfected Way", "passives": [ { "kind": "CHANCE", "value": 0.1, "status": "KNOCKDOWN" }, { "kind": "MAX_HP_PCT", "value": 0.45 } ] }
   ]
 }

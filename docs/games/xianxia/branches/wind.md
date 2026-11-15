@@ -102,3 +102,5 @@ In the engine (Lv 40): **Howling Winds** counts a target as Slowed while its AP 
 
 
 **Forks in the game (Nov 2026):** the data had given every fork a generic "area +15%" or "single +15%" while the fork screen showed this doc's paths; now each fork does what it says. Tailwind (Lv 10) and Gale (Fork A) are in the game now: the first dodge each round, or with Gale a wind skill that crits or kills, gives +1 AP next turn, at most once a round.
+
+**Balance pass (Nov 2026):** Wind Cultivator (Lv 10) +20% wind damage (was +10%); Perfected Way (Lv 58) +30% max HP (was +10%). Its Fork 1 B (Tempest) is an area path and measures a little under the band in duels. See `../05-combat.md` (Power spread).

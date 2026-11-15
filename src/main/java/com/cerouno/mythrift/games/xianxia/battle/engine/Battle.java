@@ -330,12 +330,12 @@ public final class Battle {
             f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
             f.healed += f.barrier - before;
         }
-        // Stone Stance: a stone doesn't heal, so no regeneration the turn after one (Deep Roots keeps it, doubled)
-        boolean stoneStill = f.stanceHeld && !f.special("deep_roots");
+        // Stone Stance: a stone doesn't heal, so no regeneration the turn after one (Deep Roots too: its ×1.25 comes after a Guard)
+        boolean stoneStill = f.stanceHeld;
         f.stanceHeld = false;
         if (f.regen > 0 && !stoneStill) {
-            // Iron Body Fork 2 B-A (Deep Roots): regeneration ×1.5 after you guarded or held Stone Stance
-            double regen = f.regen * (f.braced && f.special("deep_roots") ? 1.5 : 1);
+            // Iron Body Fork 2 B-A (Deep Roots): regeneration ×1.25 after you guarded
+            double regen = f.regen * (f.braced && f.special("deep_roots") ? 1.25 : 1);
             heal(f, (int) Math.round(f.hpUnit() * regen));
             // Wood Fork 2 A-A (World Tree): your regeneration heals your allies too
             if (f.special("world_tree")) {

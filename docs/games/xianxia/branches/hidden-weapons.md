@@ -91,3 +91,5 @@ In the engine (Lv 40): **Heart Needle** counts a target as Paralyzed while its A
 - **Skills:** 9 + capstone; 7 attack (Flying Needle, Iron Dart, Numbing Needle, Needle Fan, Meridian Needle, Storm of Needles, the fork skill), 1 mobility (Smoke Pellet), 1 buff (Thousand Hands).
 - Most skills cost 1 AP, so hidden weapons use every AP a turn leaves, and reactions get little.
 - **Against Alchemy (Poison Master):** both poison; hidden weapons deliver it by hand at 1 AP, Alchemy through pills and clouds.
+
+**Balance pass (Nov 2026):** Needle Thrower (Lv 10) also gives +50% max HP: the precision arts had about 40% of a typical build's effective HP and fell in 3 turns. See `../05-combat.md` (Power spread).

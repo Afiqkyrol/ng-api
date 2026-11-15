@@ -39,7 +39,7 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 
 | Lv | Type | A. Vajra Body | B. Mountain Body |
 |---|---|---|---|
-| 22 | Skill | **Stone Stance**: all remaining AP (min 2), no cost. −45% damage taken and immune to AP loss until your next turn; heals 2% HP per AP used. A stone doesn't heal: no regeneration at the start of your next turn (Deep Roots keeps it, doubled) | same |
+| 22 | Skill | **Stone Stance**: all remaining AP (min 2), no cost. −45% damage taken and immune to AP loss until your next turn; heals 2% HP per AP used. A stone doesn't heal: no regeneration at the start of your next turn | same |
 | 24 | Upgrade | Shake Off: also immune to control for 1 round | Stone Stance: heals 2% → 3% HP per AP |
 | 26 | Upgrade | Iron Counter: counters also Weaken for 1 round | same |
 | 28 | Passive | **Qi-Tempered Skin**: spell defense +0.5 × Physique | same |
@@ -61,7 +61,7 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 |---|---|---|
 | Vajra Body | **A. Immovable** | AP loss resistance 60% (Paralyze, Knockdown, Tide…) |
 | Vajra Body | **B. Vajra Thorns** | Hits you block reflect 20% of their damage |
-| Mountain Body | **A. Deep Roots** | Regeneration is doubled while you Guard or use Stone Stance |
+| Mountain Body | **A. Deep Roots** | Regeneration is ×1.25 the turn after you Guard |
 | Mountain Body | **B. Towering Mountain** | While you are standing, enemy area attacks deal −30% to your allies |
 
 ## Realm 5: Soul Transformation (Lv 41–50)
@@ -89,3 +89,5 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 - **Skills:** 8 shared + 1 fork skill + capstone. 1 attack (Shoulder Charge; Mountain Crush for Mountain Body; Golden Bell also bursts for damage), 6 defense (Iron Skin, Provoke, Iron Counter, Stone Stance, Unyielding, Retaliation Aura; Golden Bell for Vajra), 1 utility (Shake Off).
 - **Deliberate gap:** no mobility. Tanks don't evade; a hybrid can add it.
 - **Cut from the v0.2 skill list:** Iron Will Shout (now the Lv 34 Provoke upgrade).
+
+**Balance pass (Nov 2026):** Mountain Body (Fork 1 B) +20% max HP and 1% regeneration (was +30% and 3%); Lv 56 B +1% regeneration (was +2%); Stone Stance heals 1% per AP (was 2%), 1.5% with the Lv 24 B upgrade (was 3%); Deep Roots ×1.25 the turn after a Guard (was ×2 after a Guard or Stone Stance, and exempt from Stone Stance's pause). Mountain Body's power was 2.24 at realm 3 and 2.54 at realm 6. See `../05-combat.md` (Power spread).

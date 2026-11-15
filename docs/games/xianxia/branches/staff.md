@@ -99,3 +99,5 @@ The data had replaced this art's identity with flat bonuses (Lv 10: +20% damage;
 - **Fork A, Dancing Staff:** each staff skill in a turn gives the next +10% (max +30%); Knockdown +10% more. **Fork B, Still Staff:** counters +40%; Riposte Stance holds for 3 hits.
 
 Duel win rate in the sim: realm 1 36% → 69%, realm 3 28% → 49%.
+
+**Balance pass (Nov 2026):** Staff Cultivator (Lv 10) +30% staff damage (was +20%); Staff Sovereign (Lv 50) +25% (was +10%); Perfected Way (Lv 58) +45% max HP (was +10%). Its Fork 1 B counter path stays a little under the band in duels. See `../05-combat.md` (Power spread).
