@@ -85,6 +85,11 @@ public class XianxiaWorldController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.people(SecurityAuth.ExtractUserId(http), worldId));
     }
 
+    @GetMapping("/art")
+    public ResponseEntity<?> art(@RequestParam Long worldId, @RequestParam String id, HttpServletRequest http) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.art(SecurityAuth.ExtractUserId(http), worldId, id));
+    }
+
     @GetMapping("/map")
     public ResponseEntity<?> map(@RequestParam(required = false) Long worldId, HttpServletRequest http) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, worldService.map(SecurityAuth.ExtractUserId(http), worldId));

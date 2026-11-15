@@ -1837,9 +1837,20 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (f.souls() > 0) statuses.put("Souls", f.souls());
             if (f.combo() > 0) statuses.put("Combo", f.combo());
             if (f.guard() > 0) statuses.put("Guard", f.guard());
+            // What each status does, for the screen to explain on a tap
+            List<StatusInfo> statusInfo = new ArrayList<>();
+            for (Fighter.StatusChip chip : f.statusChips()) {
+                statusInfo.add(new StatusInfo(chip.key(), chip.name(), chip.stacks(), chip.rounds(), chip.about()));
+            }
+            for (String resource : List.of("Intent", "Souls", "Combo", "Guard")) {
+                if (statuses.containsKey(resource)) {
+                    statusInfo.add(new StatusInfo(resource, resource, statuses.get(resource), 0,
+                            com.cerouno.mythrift.games.xianxia.battle.content.StatusText.aboutResource(resource)));
+                }
+            }
             views.add(new FighterView(i, f.name(), f.side().name(), f.active(), f.hp(), f.maxHp(), f.qi(), f.maxQi(),
                     f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses,
-                    f.element() == null ? null : f.element().name(), levelOf(fight, i)));
+                    f.element() == null ? null : f.element().name(), levelOf(fight, i), statusInfo));
         }
         List<FightOption> options = new ArrayList<>();
         Fighter me = progress.waiting();
@@ -3062,6 +3073,47 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .map(s -> new CodexEntry(s.id(), s.name(), content.branch(s.branch()).name(), s.level(), s.fork(),
                         com.cerouno.mythrift.games.xianxia.battle.content.SkillText.describe(s))).toList();
         return new Skillbook(slots, sheet.loadout == null, List.copyOf(build.skills()), arts, codex);
+    }
+
+    @Override
+    public ArtPreview art(Long userId, Long worldId, String artId) {
+        DtXxWorld world = owned(userId, worldId);
+        BranchDef art = content.findBranch(artId);
+        if (art == null || art.kind() != BranchDef.Kind.BRANCH || art.npcOnly()) throw new IllegalArgumentException("There's no such art.");
+        CharacterSheet sheet = lifeRepository.findFirstByWorldIdOrderByNumberDesc(world.getId())
+                .filter(l -> "ALIVE".equals(l.getStatus())).map(this::sheet).orElse(null);
+        int level = sheet == null ? 0 : sheet.level(artId);
+        int volumes = sheet == null ? 0 : sheet.manuals.getOrDefault(artId, 0);
+        Map<String, String> held = sheet == null ? Map.of() : Encounters.forksHeld(sheet, content);
+        List<SkillView> skills = content.skills().stream().filter(s -> s.branch().equals(artId))
+                .sorted(java.util.Comparator.comparingInt(com.cerouno.mythrift.games.xianxia.battle.content.SkillDef::level)
+                        .thenComparing(s -> s.fork() == null ? "" : s.fork()))
+                .map(s -> new SkillView(s.id(), s.name(), s.level(), s.type(),
+                        com.cerouno.mythrift.games.xianxia.battle.content.SkillText.cost(s),
+                        com.cerouno.mythrift.games.xianxia.battle.content.SkillText.effects(s), s.fork(),
+                        level >= s.level() && s.forkAllows(held), false))
+                .toList();
+        ForkCatalog.Entry e = forkCatalog.of(artId);
+        List<ForkOption> fork1 = new ArrayList<>();
+        Map<String, List<ForkOption>> fork2 = new LinkedHashMap<>();
+        if (e != null) {
+            for (String id : List.of("A", "B")) {
+                ForkCatalog.Option o = e.fork1() == null ? null : e.fork1().get(id);
+                if (o != null) fork1.add(new ForkOption(id, o.name(), o.perk() != null && !o.perk().isBlank() ? o.about() + ". " + o.perk() : o.about()));
+                Map<String, ForkCatalog.Option> second = e.fork2() == null ? null : e.fork2().get(id);
+                if (second == null) continue;
+                List<ForkOption> paths = new ArrayList<>();
+                for (String id2 : List.of("A", "B")) {
+                    ForkCatalog.Option p = second.get(id2);
+                    if (p != null) paths.add(new ForkOption(id2, p.name(), p.perk() != null && !p.perk().isBlank() ? p.about() + ". " + p.perk() : p.about()));
+                }
+                fork2.put(id, paths);
+            }
+        }
+        boolean qi = Realms.QI.equals(art.root());
+        return new ArtPreview(artId, art.name(), qi ? "Qi" : "Body", art.attack() == null ? null : PlainText.label(art.attack().name()),
+                art.element() == null ? null : PlainText.label(art.element().name()), art.role(), art.about(), level, volumes, skills,
+                fork1, fork2);
     }
 
     private ForkView forkView(CharacterSheet sheet, BranchDef art, boolean second) {

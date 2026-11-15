@@ -573,6 +573,25 @@ class XianxiaWorldApiIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    /** A manual shows its art before it's learned: what it does, every technique by level, and its paths. */
+    @Test
+    void anArtsManualShowsWhatItTeaches() throws Exception {
+        long worldId = newWorld("Library");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Lin\"}}".formatted(worldId)).andExpect(status().isOk()));
+        JsonNode staff = data(mvc.perform(get("/xianxia/worlds/art").param("worldId", String.valueOf(worldId)).param("id", "staff"))
+                .andExpect(status().isOk()));
+        assertEquals("Staff Arts", staff.get("name").asString());
+        assertEquals("Body", staff.get("side").asString());
+        assertEquals("Control", staff.get("role").asString());
+        assertEquals(0, staff.get("level").asInt(), "not learned yet");
+        assertTrue(staff.get("skills").size() >= 10, "every technique, by level");
+        assertFalse(staff.get("skills").get(0).get("unlocked").asBoolean());
+        assertEquals(2, staff.get("fork1").size(), "both Lv 20 paths");
+        mvc.perform(get("/xianxia/worlds/art").param("worldId", String.valueOf(worldId)).param("id", "monster"))
+                .andExpect(status().is4xxClientError());
+    }
+
     @Test
     void lootSellsAndStonesBuyAtTheShopsOfTheRegion() throws Exception {
         long worldId = newWorld("Market");

@@ -685,6 +685,20 @@ public final class Fighter {
     }
 
     /** The data statuses on this fighter, by name, with their stacks. */
+    /** A status on the fighter as the fight screen explains it: its name, stacks, rounds left (0: until used) and effect. */
+    public record StatusChip(String key, String name, int stacks, int rounds, String about) {
+    }
+
+    /** Every status and data status on the fighter, explained. */
+    public List<StatusChip> statusChips() {
+        List<StatusChip> out = new ArrayList<>();
+        statuses.forEach((type, state) -> out.add(new StatusChip(type.name(),
+                com.cerouno.mythrift.games.xianxia.battle.content.StatusText.name(type), state.stacks, state.rounds,
+                com.cerouno.mythrift.games.xianxia.battle.content.StatusText.about(type))));
+        conditions.forEach((id, c) -> out.add(new StatusChip(c.def.name(), c.def.name(), c.stacks, c.rounds, c.def.about())));
+        return out;
+    }
+
     public Map<String, Integer> conditionStacks() {
         Map<String, Integer> out = new java.util.LinkedHashMap<>();
         conditions.forEach((id, c) -> out.put(c.def.name(), c.stacks));

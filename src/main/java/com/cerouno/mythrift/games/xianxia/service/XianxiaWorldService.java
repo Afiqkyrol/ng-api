@@ -42,6 +42,9 @@ public interface XianxiaWorldService {
     /** What the narrator has cost this world. */
     com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.UsageView usage(Long userId, Long worldId);
 
+    /** An art as a manual shows it: what it does, its techniques by level and its paths, for the current character. */
+    com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.ArtPreview art(Long userId, Long worldId, String artId);
+
     /** The regions and roads of the map (12-world-map.md). The same for every world for now. */
     MapView map(Long userId, Long worldId);
 

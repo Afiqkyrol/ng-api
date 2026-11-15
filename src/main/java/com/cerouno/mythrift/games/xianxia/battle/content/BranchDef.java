@@ -14,9 +14,11 @@ import java.util.Map;
  * @param element   for element branches, their element
  * @param gains     stat gains per level (branches 4; roots none)
  * @param npcOnly   only monsters and NPCs use it (e.g. the {@code monster} branch for beasts and bosses)
+ * @param role      what the art does in a fight, in a few words ("Control"), for a manual's description
+ * @param about     its mechanic in a few words ("Sweeps, knockdowns, ripostes")
  */
 public record BranchDef(String id, String name, Kind kind, String root, AttackType attack, Element element,
-                        Map<Stat, Integer> gains, boolean npcOnly) {
+                        Map<Stat, Integer> gains, boolean npcOnly, String role, String about) {
 
     public enum Kind { ROOT, BRANCH }
 

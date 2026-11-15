@@ -181,7 +181,14 @@ public final class XianxiaDtos {
 
     public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int qi, int maxQi,
                               int barrier, int barrierMax, int ap, int reactionAp, boolean charging,
-                              Map<String, Integer> statuses, String element, Integer level) {
+                              Map<String, Integer> statuses, String element, Integer level, List<StatusInfo> statusInfo) {
+    }
+
+    /**
+     * A status on a fighter, explained for the fight screen: {@code key} matches its entry in {@code statuses};
+     * {@code rounds} left (0: until it's used up or the fight ends).
+     */
+    public record StatusInfo(String key, String name, int stacks, int rounds, String about) {
     }
 
     /**
@@ -250,6 +257,16 @@ public final class XianxiaDtos {
 
     /** A fork: at {@code level}, choose A or B once a life. {@code open}: it can be chosen now. */
     public record ForkView(int level, String chosen, boolean open, String why, List<ForkOption> options) {
+    }
+
+    /**
+     * An art as its manual shows it, learned or not (the "what's in it" of a manual): what it does, every technique with
+     * the level it opens at, and its paths. {@code level} and {@code volumes} are the character's own (0 if not learned);
+     * a technique is {@code unlocked} when the character already reaches it.
+     */
+    public record ArtPreview(String id, String name, String side, String attack, String element, String role, String about,
+                             int level, int volumes, List<SkillView> skills, List<ForkOption> fork1,
+                             Map<String, List<ForkOption>> fork2) {
     }
 
     public record ForkOption(String id, String name, String about) {
