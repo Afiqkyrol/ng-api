@@ -441,6 +441,23 @@ Added after Spear (15 November 2026) to complement Water: lightning electrifies 
 | **29** | **Crackling Field** (upgrade: Static Field) | — | — | **20% → 35%** Spell |
 | **30** | **Stage** | — | — | **Chain Thunder:** title **Storm Weaver**; chains **+1 → +2** jumps. **Heaven's Wrath:** title **Thunder Judge**; single-target lightning **+25% → +40%** |
 
+#### Lightning, realm 4: Nascent Soul (Lv 31–40)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **31** | A. **Far Cloud** · B. **Far Judgment** (upgrades) | — | — | **Chain Thunder:** Thunder Cloud range 1–5 → **1–7**. **Heaven's Wrath:** Heaven's Judgment range 1–6 → **1–8** |
+| **32** | **Thunderstorm** (field; not a projectile) | **4 AP, cooldown 4** | Centre tile 1–6 away; needs sight · **5 × 5** | For **2 rounds**, at the start of each of your turns **3 bolts** strike **random enemies** in it for **80% Spell** each, electrifying water or steam where they land |
+| **33** | **Bright Arc** (upgrade: Arc) | — | — | **95% → 110%** Spell |
+| **34** | A. **Unbroken Chain** · B. **Sky Fall** (upgrades) | — | — | **Chain Thunder:** chain jumps lose **15% → 10%** per jump. **Heaven's Wrath:** Lightning Bolt **160% → 200%** |
+| **35** | **Mirage Step** (upgrade: Afterimage) | — | — | Dodge **+25% → +35%** |
+| **36** | A. **Storm Surge** · B. **Judgment Mark** (upgrades) | — | — | **Chain Thunder:** a **Shock** also jolts every **enemy next to** the Shocked fighter for **25%**. **Heaven's Wrath:** an enemy hit by Heaven's Judgment takes **+20%** from lightning until your next turn |
+| **37** | **Gathering Storm** (upgrade: Thunderstorm) | — | — | **3 → 4** bolts |
+| **38** | **Lightning Body** (passive) | — | — | **+20% initiative**, **+10% dodge** |
+| **39** | **Sky Chain** (upgrade: Chain Lightning) | — | — | **120% → 150%** Spell |
+| **40** | **Fork 2** | — | — | After Chain Thunder: **A. Endless Chain** (chains can **jump back** to a fighter already hit, once per fighter) or **B. Storm Lord** (your electrified water, steam and clouds deal **×2**; their Paralyze chance **30% → 50%**). After Heaven's Wrath: **A. Nine Heavens** (Lightning Bolt strikes **twice**, the second for **50%**) or **B. Sovereign's Eye** (your lightning **crits Paralyze**; the 2-AP limit applies) |
+
+- **To check:** Storm Lord on Water's 5 × 5 floods may make the whole board deadly; the damage may need trimming.
+
 ### The basic attack on a grid
 
 The weapon's basic attack (`05-combat.md`, Basic attack) keeps its rules and gets the weapon's range: a sword next to the target, a spear 2 tiles away, a bow at 2–7. So a Water mage with a bow can fight at range with a weapon too, and an unarmed one has to get close.
