@@ -172,7 +172,7 @@ Burn, Wet, Poison and the rest stay as they are; surfaces are new ways of puttin
 
 ## First arts: Water, Wind and Spear (brief, point 6)
 
-Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest. Idea for Water's Lv 20 fork: a **Frost** path that can freeze its own water.
+Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest.
 
 The arts are being reworked **level by level**, Water first (15 November 2026). **Every level now gives a reward** (decided): the old pattern rewarded even levels only; odd levels now give small upgrades (a longer status, more range, a stronger effect), so an art has 60 rewards instead of 30. A level marked *reworked* is decided; the rest are the first draft, still with the old Qi costs, and will change.
 
@@ -197,6 +197,14 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 |---|---|---|---|---|
 | **11** *(reworked)* | **Steady Stream** (upgrade: Water Bullet) | — | — | Best band 3–5 → **3–6** |
 | **12** *(reworked)* | **Whirlpool** (zone; not a projectile) | **3 AP, cooldown 3** | A **water tile** 1–5 away; needs sight · its **whole connected puddle** | For **2 rounds** the puddle spins: anyone **starting their turn** in it takes **40% Spell** (allies take none) and is **pulled 1 tile** towards the chosen tile |
+| **13** *(reworked)* | **Clear Spring** (upgrade: Spring Water) | — | — | Heals **15% → 20%** of max HP |
+| **14** *(reworked)* | **Rising Wave** (upgrade: Tidal Wave) | — | — | **70% → 85%** Spell |
+| **15** *(reworked)* | **Long Reach** (upgrade: Undertow) | — | — | Range 1–5 → **1–6**; pull 2 → **3** tiles |
+| **16** *(reworked)* | **Pressure Bullet** (upgrade: Water Bullet) | — | — | **70% → 85%** Spell |
+| **17** *(reworked)* | **Calm Waters** (upgrade: Tidal Wave) | — | — | Allies in the wave take **no damage**; they're still Wet and pushed |
+| **18** *(reworked)* | **Flowing Body** (passive) | — | — | While you **stand in water**: **+10% dodge**; a **Burn** on you lasts 1 round less |
+| **19** *(reworked)* | **Deep Current** (upgrade: Whirlpool) | — | — | Lasts **2 → 3** rounds |
+| **20** *(reworked)* | **Fork 1** | — | — | **A. Frost:** once per turn, a water skill of yours can **freeze** the water it lays or hits instead (every connected tile becomes ice; whoever stands in it is **Frozen** 1 turn); Frozen enemies take **+20%** from you. **B. Spring:** healing you do **+30%**; Spring Water also gives a **shield of 10% of max HP**. (Tide, the old area-damage path, is gone: Tidal Wave and Whirlpool carry it in the base kit) |
 
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
