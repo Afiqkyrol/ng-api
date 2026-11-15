@@ -30,7 +30,7 @@ import java.util.*;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @EnabledIfSystemProperty(named = "xianxia.sim", matches = "true")
 @TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/xianxia_sim?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC",
+        "spring.datasource.url=jdbc:mysql://localhost:3306/xianxia_sim?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC&sessionVariables=sql_log_bin=0",
         "logging.level.root=WARN"
 })
 class ProgressionSimulationTest {
