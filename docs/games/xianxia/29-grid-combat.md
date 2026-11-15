@@ -173,7 +173,7 @@ Burn, Wet, Poison and the rest stay as they are; surfaces are new ways of puttin
 
 Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest.
 
-The arts are being reworked **level by level**, Water first (15 November 2026). A level marked *reworked* is decided; the rest are the first draft, still with the old Qi costs, and will change.
+The arts are being reworked **level by level**, Water first (15 November 2026). **Every level now gives a reward** (decided): the old pattern rewarded even levels only; odd levels now give small upgrades (a longer status, more range, a stronger effect), so an art has 60 rewards instead of 30. A level marked *reworked* is decided; the rest are the first draft, still with the old Qi costs, and will change.
 
 ### Water (Qi, Spell, Essence): control and healing; makes water surfaces
 
@@ -181,6 +181,7 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 |---|---|---|---|---|
 | **1** *(reworked)* | **Water Bullet** (projectile) | **1 AP, no cooldown** | Best 3–5, reach 8; −10% per tile outside the band · a fighter or a tile; needs sight | On a fighter: 70% Spell, **Wet** 2 rounds. On an empty tile, or where a miss lands: a **puddle** on that one tile (water, 3 rounds) |
 | **2** *(reworked)* | **Undertow** (control; not a projectile) | **2 AP, cooldown 2** | 1–5 · an enemy that is **Wet or standing in water**; needs sight | 40% Spell; **pulls it 2 tiles** towards you (a slide: crosses surfaces, collides, provokes nothing) |
+| **3** *(reworked)* | **Deep Soak** (upgrade: Water Bullet) | — | — | Water Bullet's **Wet** lasts **3** rounds instead of 2, so a target wetted now is still Wet when Undertow's cooldown ends |
 | 4 | **Tidal Wave** | 3 AP, 15% Qi, CD 1 | Cone from you, 3 deep | 70% Spell, **Wet**, **push 1**; leaves **Water** on the tiles it covers |
 | 6 | **Spring Water** | 2 AP, 10% Qi, CD 2 | 5 · single ally or you | Heals 15% of max HP; removes Burn and Bleed; puts out fire on that tile |
 | 8 | **Water Prison** | 2 AP, 12% Qi, CD 3 | 5 · single | 60% Spell; **Rooted** 1 turn if the target is Wet or standing in water, otherwise **Slowed** 1 turn |
