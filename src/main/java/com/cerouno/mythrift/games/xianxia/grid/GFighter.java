@@ -30,6 +30,8 @@ public final class GFighter {
     /** 0: the player's side; 1: the enemy's. */
     public final int side;
     public final Ai ai;
+    /** How the AI plays this fighter when it plays a player-controlled one (AI vs AI, or "play my turn"). */
+    public Ai style = Ai.SKIRMISHER;
     public final String weapon;
     public final Element element;
     /** Art levels: "water", "spear", "lightning". */
@@ -94,6 +96,11 @@ public final class GFighter {
         this.dodge = dodge;
         this.apPerTurn = apPerTurn;
         this.initiative = initiative;
+    }
+
+    /** The role the AI plays it in: its own, or for the player's fighter, its style. */
+    public Ai role() {
+        return ai == Ai.PLAYER ? style : ai;
     }
 
     public boolean alive() {

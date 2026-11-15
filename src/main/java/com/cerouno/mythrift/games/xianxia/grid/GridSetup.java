@@ -58,7 +58,9 @@ public final class GridSetup {
         Element root = arts.getOrDefault("lightning", 0) > arts.getOrDefault("water", 0) ? Element.LIGHTNING : Element.WATER;
         String weapon = WEAPONS.contains(spec.weapon()) ? spec.weapon() : "NONE";
         Ai you = !aiPlayer ? Ai.PLAYER : arts.getOrDefault("spear", 0) >= Math.max(arts.getOrDefault("water", 0), arts.getOrDefault("lightning", 0)) ? Ai.CHARGER : Ai.SKIRMISHER;
-        all.add(fighter(1, "You", 0, you, weapon, root, qi, body, arts, new Pos(1, 7), content, 1));
+        GFighter player = fighter(1, "You", 0, you, weapon, root, qi, body, arts, new Pos(1, 7), content, 1);
+        player.style = arts.getOrDefault("spear", 0) >= Math.max(arts.getOrDefault("water", 0), arts.getOrDefault("lightning", 0)) ? Ai.CHARGER : Ai.SKIRMISHER;
+        all.add(player);
 
         int id = 2;
         List<Pos> allySpots = List.of(new Pos(1, 5), new Pos(1, 9), new Pos(0, 6), new Pos(0, 8));

@@ -69,6 +69,12 @@ public class GridService {
                 fight.endTurn();
                 fight.runAi();
             }
+            case "AI_TURN" -> {
+                // The AI plays your turn (AI vs AI, or one turn handed over), then everyone else's until yours comes back
+                GridAi.takeTurn(fight, me);
+                fight.endTurn();
+                fight.runAi();
+            }
             default -> throw new IllegalStateException("Unknown action " + type + ".");
         }
         return view(fight, from);

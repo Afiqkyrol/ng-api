@@ -105,7 +105,7 @@ final class GridAi {
     }
 
     private static double riskWeight(GFighter f) {
-        return f.ai == Ai.SKIRMISHER ? 1.0 : 0.35;
+        return f.role() == Ai.SKIRMISHER ? 1.0 : 0.35;
     }
 
     private static List<GFighter> visibleEnemies(GridFight fight, GFighter f) {
@@ -217,7 +217,7 @@ final class GridAi {
     /** Stopping a fighter from moving: worth a lot against a charger still on its way, little against one already there. */
     private static double holdWorth(GridFight fight, GFighter f, GFighter t, double share) {
         if (t.side == f.side) return 0;
-        boolean melee = t.ai == Ai.CHARGER;
+        boolean melee = t.role() == Ai.CHARGER;
         boolean arrived = fight.fighters.stream().anyMatch(o -> o.alive() && o.side == f.side && o.pos.dist(t.pos) <= 1);
         double w = threat(fight, t, f) * share;
         return melee && !arrived ? w : w * 0.25;
@@ -237,7 +237,7 @@ final class GridAi {
             if (tile.ground == Ground.FIRE || tile.charged() || tile.cloudCharged()) return 0.25 * threat(fight, t, f);
         }
         // Pushed further from the pusher: worth something to a fighter that wants distance
-        return f.ai == Ai.SKIRMISHER ? 0.15 * threat(fight, t, f) : 0;
+        return f.role() == Ai.SKIRMISHER ? 0.15 * threat(fight, t, f) : 0;
     }
 
     /** What a skill at a tile is worth to the fighter using it. */
@@ -254,7 +254,7 @@ final class GridAi {
                 yield chance * v;
             }
             case "undertow" -> t == null ? 0 : hit(fight, f, t, 0.4, AttackType.SPELL, Element.WATER, 0)
-                    + (f.ai == Ai.CHARGER ? 0.3 * threat(fight, t, f) : 0) + (f.art("water") >= 5 ? holdWorth(fight, f, t, 0.3) : 0);
+                    + (f.role() == Ai.CHARGER ? 0.3 * threat(fight, t, f) : 0) + (f.art("water") >= 5 ? holdWorth(fight, f, t, 0.3) : 0);
             case "water_prison" -> {
                 if (t == null) yield 0;
                 boolean root = t.has(Status.WET) || fight.board.tile(t.pos).ground == Ground.WATER;
@@ -292,7 +292,7 @@ final class GridAi {
             case "spear_wall" -> {
                 double v = 0;
                 for (GFighter o : fight.fighters) {
-                    if (!o.alive() || o.side == f.side || o.ai != Ai.CHARGER) continue;
+                    if (!o.alive() || o.side == f.side || o.role() != Ai.CHARGER) continue;
                     int d = o.pos.dist(f.pos);
                     if (d > 2 && d <= 2 + o.apPerTurn) v += fight.estimate(f, o, f.art("spear") >= 7 ? 0.8 : 0.6, AttackType.PHYSICAL, null, 0) + 0.3 * threat(fight, o, f);
                 }
@@ -334,7 +334,7 @@ final class GridAi {
             case "lightning_bolt" -> (t == null ? 0 : hit(fight, f, t, 1.4, AttackType.SPELL, Element.LIGHTNING, 0)) + electrifyWorth(fight, f, target);
             case "thunder_step" -> {
                 // An escape: worth the danger it leaves behind, for a fighter that wants distance
-                if (f.ai != Ai.SKIRMISHER) yield 0;
+                if (f.role() != Ai.SKIRMISHER) yield 0;
                 double now = danger(fight, f, f.pos);
                 Pos home = f.pos;
                 f.pos = target;
@@ -347,7 +347,7 @@ final class GridAi {
                 yield Math.max(0, now - then) * 0.8;
             }
             case "lightning_barrier" -> 0.4 * danger(fight, f, f.pos)
-                    + fight.fighters.stream().filter(o -> o.alive() && o.side != f.side && o.ai == Ai.CHARGER && o.pos.dist(f.pos) <= 2)
+                    + fight.fighters.stream().filter(o -> o.alive() && o.side != f.side && o.role() == Ai.CHARGER && o.pos.dist(f.pos) <= 2)
                     .mapToDouble(o -> fight.estimate(f, o, 0.4, AttackType.SPELL, Element.LIGHTNING, 0)).sum();
             case "gore" -> t == null ? 0 : hit(fight, f, t, 1.3, AttackType.PHYSICAL, null, 0) + pushWorth(fight, f, f.pos, t, 1);
             case "fire_spit" -> {
@@ -426,7 +426,7 @@ final class GridAi {
         int d = goals.stream().mapToInt(g -> g.dist(p)).min().orElse(99);
         boolean sight = goals.stream().anyMatch(g -> g.dist(p) <= 1 || fight.board.sight(p, g));
         double sc;
-        if (f.ai == Ai.SKIRMISHER) {
+        if (f.role() == Ai.SKIRMISHER) {
             // Just outside what the enemy can reach next turn, but close enough to shoot the turn after
             sc = -Math.abs(d - (band[1] + 1)) * 2.0 + (sight ? 3 : 0);
         } else {
@@ -436,7 +436,7 @@ final class GridAi {
         long near = fight.fighters.stream().filter(o -> o != f && o.alive() && o.side == f.side && o.pos.dist(p) <= 1).count();
         sc -= near * 1.5;
         double danger = danger(fight, f, p) / scale(fight, f);
-        sc -= danger * (f.ai == Ai.SKIRMISHER ? 3.0 : 0.8);
+        sc -= danger * (f.role() == Ai.SKIRMISHER ? 3.0 : 0.8);
         return sc - cost * 0.2;
     }
 
