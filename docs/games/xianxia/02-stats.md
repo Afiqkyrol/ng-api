@@ -25,7 +25,7 @@ v0.5: **a fresh start.** Seven attributes, each with one clear job. HP and two a
 | **Comprehension** | Accuracy, crit damage | Crit builds, and anyone facing evasive enemies |
 
 ```
-HP              = 100 + Vitality × 20
+HP              = 20 + Vitality × 20
 Physical armour = Physique × 12 + gear
 Spell armour    = Divine Sense × 12 + gear
 Physical attack = Strength × 3 + weapon
@@ -62,6 +62,8 @@ Body Refining   + (Physique + Strength) share × 30%         max +15%
 | **Fortune** (hidden) | Loot, encounters, discoveries; rolled at birth |
 
 ## Gaining attributes
+
+A new character starts with **10 free points** to place (origins may add more), so Lv 1 already has a shape. The base HP is low (20) so points matter from the first layer: with these values a fight between equal builds takes about 6 basic hits at every level, and Lv 1 → Lv 10 roughly doubles HP plus armour.
 
 Every layer of either root gives **free points** to place on any of the seven. It starts at 1 and grows with the realm:
 
@@ -133,7 +135,7 @@ Piercing is the only way past armour. It sits on **weapons and skills, not on an
 
 ## Open questions
 
-- **Starting attributes:** what a new character has before the first layer (origins may add some).
+- **Skill damage:** how a skill's damage combines with attack (a flat base, a % of attack, or both), and AP per turn.
 - **Removing Qi costs:** every skill moves to AP and cooldowns (`04-skills.md`). Decided; the rework is still to do.
 - **Tuning for the small point counts:** with 1 point per layer early, the ×20 HP, ×12 armour and ×3 attack values need the simulation.
 - `03-realms-and-levels.md`, `05-combat.md`, `06-progression.md`, `branches/` and the code still describe v0.4 until they're reworked.
