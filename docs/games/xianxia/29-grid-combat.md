@@ -411,6 +411,21 @@ Added after Spear (15 November 2026) to complement Water: lightning electrifies 
 
 - **To check:** Thunder Step (a blink) with no Qi costs may make Lightning hard to pin down.
 
+#### Lightning, realm 2: Foundation Establishment (Lv 11–20)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **11** | **Long Spark** (upgrade: Spark) | — | — | Best band 3–5 → **3–6** |
+| **12** | **Chain Lightning** (chain; not a projectile) | **3 AP, cooldown 3** | 1–5 · single; needs sight | **100% Spell**, then jumps **up to 4 times** between **enemies only**, each within 3 of the last, **−15% per jump**; Wet enemies it touches are Shocked |
+| **13** | **Thunderhead** (upgrade: Lightning Bolt) | — | — | **140% → 160%** Spell |
+| **14** | **Far Step** (upgrade: Thunder Step) | — | — | Range **3 → 4** |
+| **15** | **Searing Arc** (upgrade: Arc) | — | — | **80% → 95%** Spell |
+| **16** | **Hot Spark** (upgrade: Spark) | — | — | **70% → 85%** Spell |
+| **17** | **Charged Barrier** (upgrade: Lightning Barrier) | — | — | Blocks the next **2 → 3** hits |
+| **18** | **Static Field** (passive) | — | — | An enemy that **ends its turn next to you** takes **20% Spell** (Shocked if Wet) |
+| **19** | **Long Chain** (upgrade: Chain Lightning) | — | — | **4 → 5** jumps |
+| **20** | **Fork 1** | — | — | **A. Chain Thunder:** every chain skill **+1 jump**; jumps between **Wet** fighters or through **water** reach **4 tiles**. **B. Heaven's Wrath:** single-target lightning skills **+25%**; Lightning Bolt also hits **everyone next to its target** for **50%** |
+
 ### The basic attack on a grid
 
 The weapon's basic attack (`05-combat.md`, Basic attack) keeps its rules and gets the weapon's range: a sword next to the target, a spear 2 tiles away, a bow at 2–7. So a Water mage with a bow can fight at range with a weapon too, and an unarmed one has to get close.
