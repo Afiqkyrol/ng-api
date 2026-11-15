@@ -87,6 +87,26 @@ class EncountersTest {
         assertEquals(6, elite.enemies.getFirst().level(), "the alpha stands one above the range");
     }
 
+    /** A fresh player in a region above them: a lone enemy can't shrink, so it's weaker by the layers it stands above. */
+    @Test
+    void aLoneEnemyAboveAFreshPlayerIsWeakened() {
+        RegionCatalog.Region town = REGIONS.region("riverbend_town");
+        RegionCatalog.FightEntry rogue = new RegionCatalog.FightEntry("rogue_cultivator", 1, false, null);
+        boolean sawAbove = false;
+        for (int seed = 0; seed < 40; seed++) {
+            OpenFight fight = Encounters.open(swordsman(2, 2), town, rogue, BESTIARY, CONTENT, new Rng(seed), 1, 0);
+            int level = fight.enemies.getFirst().level();
+            if (level > 2) {
+                sawAbove = true;
+                assertTrue(fight.enemyHp > 0 && fight.enemyHp < 1, "a Lv " + level + " rogue against a Lv 2 player");
+            }
+        }
+        assertTrue(sawAbove, "the town's range (2-6) puts some above a Lv 2 player");
+        // A player at home in the region meets its enemies at full strength.
+        OpenFight peer = Encounters.open(swordsman(9, 9), town, rogue, BESTIARY, CONTENT, new Rng(1), 1, 0);
+        assertEquals(0, peer.enemyHp, 1e-9);
+    }
+
     /** Stats grow ×1.15 a layer, so the same layers below are worth less high up: a group is set lower there. */
     @Test
     void highUpAGroupIsSetFurtherBelowToStayAboutOnePeer() {
@@ -146,6 +166,24 @@ class EncountersTest {
         Encounters.Aftermath fled = Encounters.resolve(sheet, fight, Battle.Outcome.PLAYER_FLED, 0, new Rng(1));
         assertEquals(0, fled.cycles());
         assertTrue(fled.items().isEmpty());
+    }
+
+    /** A rival's duel is to first blood: losing it is a Light injury, and nothing is taken. */
+    @Test
+    void losingARivalsDuelIsOnlyFirstBlood() {
+        RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
+        RegionCatalog.FightEntry wolves = new RegionCatalog.FightEntry("grey_wolf", 1, false, null);
+        CharacterSheet sheet = swordsman(9, 6);
+        sheet.addItem("wolf_pelt@LOW", 3);
+        OpenFight duel = Encounters.open(sheet, valley, wolves, BESTIARY, CONTENT, new Rng(5), 1, 0);
+        duel.rivalId = 7;
+        Encounters.Aftermath loss = Encounters.resolve(sheet, duel, Battle.Outcome.ENEMY_WIN, 0, new Rng(1), 0, CONTENT);
+        assertEquals(Injury.LIGHT, loss.injury());
+        assertNull(loss.layerLost());
+        assertEquals(0, loss.stones());
+        assertTrue(loss.itemsLost().isEmpty());
+        assertEquals(9, sheet.level(Realms.QI));
+        assertEquals(100, sheet.stones);
     }
 
     @Test

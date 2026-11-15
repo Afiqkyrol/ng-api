@@ -1873,7 +1873,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                                       Element element, java.util.function.Function<Fighter, Action> action) {
         String el = element == null ? null : element.name();
         String untargeted = battle.whyNot(me, action.apply(null));
-        String about = "ITEM".equals(type) ? FightItems.describe(skill) : null;
+        // An item says what it does; Flee, how likely it is to work (a 10% flee looked like any other)
+        String about = "ITEM".equals(type) ? FightItems.describe(skill)
+                : "FLEE".equals(type) ? String.format(java.util.Locale.ROOT, "%.0f%% to get away", battle.fleeChance(me) * 100) : null;
         if (untargeted == null) return new FightOption(type, skill, name, ap, cooldown, List.of(), null, el, Map.of(), about);
         List<Integer> targets = new ArrayList<>();
         String why = untargeted;
@@ -2440,7 +2442,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         sheet.region, day, life.getNumber(), this.names, rng);
                 // The same age as you: a sheet's bornDay is the day its life began, at START_AGE
                 n.bornDay = sheet.bornDay - Cultivation.START_AGE * Cultivation.DAYS_PER_YEAR;
-                n.level = level + (i == 0 ? 1 : -1);
+                n.level = i == 0 ? Math.min(level + 1, realmTop(level)) : level - 1;
                 n.facts.add("rival");
                 n.facts.add("rival:" + life.getNumber());
                 n.facts.add(i == 0 ? "ahead" : "behind");
@@ -2454,11 +2456,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             return out;
         }
         for (Npc n : now) {
-            int lo = n.facts.contains("ahead") ? level + 1 : level - 2;
-            int hi = n.facts.contains("ahead") ? level + 2 : level - 1;
+            // The one ahead stays within your realm: at its peak (Lv 10) "ahead" was a realm-2 rival, a wall
+            // (a Lv 11 Fist rival with realm 2's toughness took a Lv 10 player's 6,000 HP in two turns)
+            int lo = n.facts.contains("ahead") ? Math.min(level + 1, realmTop(level)) : level - 2;
+            int hi = n.facts.contains("ahead") ? Math.min(level + 2, realmTop(level)) : level - 1;
             n.level = Math.max(1, Math.min(60, Math.max(lo, Math.min(hi, n.level))));
         }
         return out;
+    }
+
+    /** The top layer of the realm this level is in (10, 20 … 60). */
+    private static int realmTop(int level) {
+        return Math.min(Realms.MAX_LEVEL, Realms.realm(Math.max(1, level)) * 10);
     }
 
     /** A rival who comes looking for you on a meeting, now and then. */

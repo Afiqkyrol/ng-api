@@ -434,7 +434,7 @@ public final class Sects {
             int lost = Math.min(sheet.contribution, m.reward() / 2);
             sheet.contribution -= lost;
             sheet.standing.merge(sheet.sect, -2, Integer::sum);
-            lines.add("Mission failed: " + m.title() + ". −" + lost + " contribution, standing −2.");
+            lines.add("Mission failed: " + m.title() + "." + (lost > 0 ? " −" + lost + " contribution," : "") + " Standing −2.");
         }
         return lines;
     }

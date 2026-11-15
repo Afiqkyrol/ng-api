@@ -197,6 +197,15 @@ public final class Encounters {
             int missing = groupOffset(size, player) - (player - 1);
             if (missing > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * missing);
         }
+        // A region's normal fight, for a player still too low for that region: its levels come from the region, so a
+        // lone rogue could stand above a fresh player (a Lv 4 one met a Lv 2 player in the starting town and took a
+        // layer off them). A group shrinks for such a player; one that can't shrink further is weaker by the layers it
+        // stands above "a group this size, set below the player", as the same rule does without a region.
+        if (!entry.elite() && range != null && player < range.lo() + groupOffset(size, player)) {
+            int top = fight.enemies.stream().mapToInt(OpenFight.Enemy::level).max().orElse(0);
+            int above = top - (player - groupOffset(size, player));
+            if (above > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * above);
+        }
         fight.player = playerBuild(sheet, content);
         sheet.items.forEach((key, count) -> {
             if (count != null && count > 0 && com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.usable(key)) {
@@ -467,6 +476,11 @@ public final class Encounters {
                 sheet.stones += stones;
             }
             case ENEMY_WIN -> {
+                // A rival's duel is to first blood (15-npcs.md): a Light injury, and they don't rob or cripple you
+                if (fight.rivalId != null) {
+                    injury = Cultivation.injure(sheet, Injury.LIGHT, day);
+                    break;
+                }
                 injury = Cultivation.injure(sheet, Injury.HEAVY, day);
                 long lost = Math.round(sheet.stones * 0.2);
                 sheet.stones -= lost;
