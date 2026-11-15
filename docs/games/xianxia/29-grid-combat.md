@@ -305,6 +305,23 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 | **9** *(reworked)* | **Steady Thrust** (upgrade: Thrust) | — | — | **85% → 95%** Physical |
 | **10** *(reworked)* | **Spear Cultivator** (title) · perk **Long Guard** | — | — | Your **opportunity strikes reach 2 tiles** (stepping out of any tile within 2 of you provokes); **any spear hit interrupts** a charged attack |
 
+#### Spear, realm 2: Foundation Establishment (Lv 11–20)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **11** | **Firm Stance** (upgrade: Hold Back) | — | — | Push **1 → 2** |
+| **12** | **Lunge** (melee, with a step) | **2 AP, cooldown 2** | Step **1 tile**, then strike at **1–2** (reach 3) | **100% Physical**, **ignores 25% of defense**; the step **doesn't provoke** opportunity strikes |
+| **13** | **Drilling Point** (upgrade: Piercing Thrust) | — | — | **110% → 130%** Physical |
+| **14** | **Keen Edge** (upgrade: Thrust) | — | — | Ignores **25% → 35%** of defense |
+| **15** | **Deep Lunge** (upgrade: Lunge) | — | — | Step **1 → 2** tiles (reach 4) |
+| **16** | **Iron Wall** (upgrade: Spear Wall) | — | — | An enemy it stops is also **Slowed** 1 turn |
+| **17** | **Wide Sweep** (upgrade: Sweeping Spear) | — | — | **80% → 100%** Physical |
+| **18** | **Measured Distance** (passive) | — | — | Your spear attacks deal **+15%** to an enemy **exactly 2 tiles** away |
+| **19** | **Swift Thrust** (upgrade: Thrust) | — | — | **95% → 105%** Physical |
+| **20** | **Fork 1** | — | — | **A. Dragon Spear:** spear skills ignore **15% more** defense; single-target spear skills **+10% crit chance**. **B. Halberd:** Sweeping Spear reaches **every tile within 2** of you; all your **pushes go 1 tile further** |
+
+- **To check:** Dragon Spear's armour piercing stacks (Thrust ignores 50% of defense by Lv 20, Piercing Thrust 55%).
+
 Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
 
 ### The basic attack on a grid
