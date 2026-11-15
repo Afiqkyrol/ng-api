@@ -96,3 +96,5 @@ In the engine (Lv 40): **Five Elements Script** puts Burn, Wet and Paralyze (20%
 ## Prepared Talismans (Nov 2026)
 
 Lv 1: your **first 3 talismans each fight cost no AP**: drawn before the fight, so Talisman opens with a burst and then paces like any art. (A discount that can reach 0 AP, unlike others, which stop at 1.) Talisman stays a crafting art first: realm-3 duel win rate ~25%.
+
+**Balance pass (Nov 2026):** Talisman Master (Lv 10) +30% talisman damage (was +10%). With the weapon-based basic attack, a Talisman cultivator whose talismans ran out struck with bare hands, not Spell: realm-1 power 0.79 → 0.50, now 0.56. A crafting art, held to the power band only once crafting gives it its worth (`../05-combat.md`, Power spread).

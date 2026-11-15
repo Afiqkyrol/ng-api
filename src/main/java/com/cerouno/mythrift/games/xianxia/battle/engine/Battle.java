@@ -635,9 +635,20 @@ public final class Battle {
         if (f.maxQi > 0) f.qi = Math.min(f.maxQi, f.qi + (int) Math.round(f.maxQi * BASIC_QI));
     }
 
+    /**
+     * The attack a basic attack uses: the weapon's (a sword: Sword Qi or Physical, the higher), bare hands Physical or
+     * Impact. Not the fighter's best attack: a mage's free strike at full Spell attack beat the art's own techniques
+     * (Basic Strike 100% against Vine Whip's 70%), so mages cast nothing but it.
+     */
+    public static AttackType basicType(Fighter f) {
+        if (f.weapon == AttackType.SWORD_QI) return f.attack(AttackType.SWORD_QI) >= f.attack(AttackType.PHYSICAL) ? AttackType.SWORD_QI : AttackType.PHYSICAL;
+        if (f.weapon != null) return f.weapon;
+        return f.attack(AttackType.IMPACT) > f.attack(AttackType.PHYSICAL) ? AttackType.IMPACT : AttackType.PHYSICAL;
+    }
+
     private HitSpec basicSpec(Fighter f) {
-        AttackType type = f.bestAttack();
-        return new HitSpec("Basic Strike", 1.0, f.attack(type), type, null, basicMelee(f), false, false, false,
+        AttackType type = basicType(f);
+        return new HitSpec(f.basicName(), 1.0, f.attack(type), type, null, basicMelee(f), false, false, false,
                 false, 0, bloodBonus(f), 0, false, "basic", 0, null);
     }
 
@@ -2649,7 +2660,7 @@ public final class Battle {
     }
 
     private static boolean basicMelee(Fighter f) {
-        return f.isSummon() || f.bestAttack().usesPhysicalDefense();
+        return f.isSummon() || basicType(f).usesPhysicalDefense();
     }
 
     private static int resource(Fighter f, Resource r) {

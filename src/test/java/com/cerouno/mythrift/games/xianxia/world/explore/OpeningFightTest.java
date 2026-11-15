@@ -12,10 +12,14 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A new life's first fights: a group can't sit below a layer-1 player, so it fights at reduced HP instead. */
+/**
+ * A new life's first fights: a group can't sit below a layer-1 player, so it fights at reduced HP instead. A new life
+ * with no art and no weapon fights with its bare hands (Physical; 05-combat.md, Basic attack), and is meant to struggle:
+ * it was 60%+ against the first boar while every basic strike took the best attack (Sword Qi for balanced stats).
+ */
 class OpeningFightTest {
     @Test
-    void aNewLifeUsuallyWinsItsFirstBoar() {
+    void theReducedHpHelpsANewLifeAgainstItsFirstBoar() {
         Content content = Content.load();
         Bestiary bestiary = Bestiary.load(content);
         for (String tpl : List.of("wild_boar")) {
@@ -34,8 +38,8 @@ class OpeningFightTest {
                     if (Encounters.battle(fight, content).play().result().outcome() == Battle.Outcome.PLAYER_WIN) wins[mode]++;
                 }
             }
-            org.junit.jupiter.api.Assertions.assertTrue(wins[1] >= 60, "won " + wins[1] + "% of 100 at reduced HP");
-            org.junit.jupiter.api.Assertions.assertTrue(wins[1] > wins[0], "better than at full HP (" + wins[0] + "%)");
+            org.junit.jupiter.api.Assertions.assertTrue(wins[1] >= wins[0], "at reduced HP (" + wins[1] + "%) no worse than at full HP (" + wins[0] + "%)");
+            org.junit.jupiter.api.Assertions.assertTrue(wins[1] > 0, "an unarmed new life can still win it sometimes: " + wins[1] + "%");
         }
     }
 }

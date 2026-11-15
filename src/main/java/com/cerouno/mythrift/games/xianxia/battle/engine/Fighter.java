@@ -313,6 +313,8 @@ public final class Fighter {
 
     public static Fighter of(Profile p, String name, Side side) {
         Fighter f = new Fighter(name, side, null);
+        f.weaponName = artWeapon(p.build().levels());
+        f.weapon = weaponAttack(f.weaponName);
         f.qiLevel = p.build().qi();
         f.bodyLevel = p.build().body();
         f.qiRealm = p.qiRealm();
@@ -589,6 +591,59 @@ public final class Fighter {
 
     public int attack(AttackType type) {
         return attack.getOrDefault(type, 0);
+    }
+
+    /**
+     * What the fighter strikes with when it isn't using a technique (05-combat.md, Basic attack): its weapon's attack (a
+     * sword's Sword Qi, a staff's or shield's Impact, any other weapon's Physical); null for bare hands.
+     */
+    AttackType weapon;
+    /** The weapon's kind for the attack's name ("Sword attack"); null for bare hands ("Unarmed attack"). */
+    String weaponName;
+
+    /** Arms the fighter with the weapon it carries (the player's equipped one); a null name is bare hands. */
+    public void arm(String name, AttackType attack) {
+        this.weaponName = name;
+        this.weapon = name == null ? null : attack;
+    }
+
+    /** The basic attack's name: "Sword attack", or "Unarmed attack". */
+    public String basicName() {
+        return weaponName == null ? "Unarmed attack" : weaponName + " attack";
+    }
+
+    /** The weapon a build's highest art implies, for fighters without equipped gear (the simulation, NPCs). */
+    static String artWeapon(java.util.Map<String, Integer> levels) {
+        int top = levels.entrySet().stream()
+                .filter(e -> !e.getKey().equals("qi_refining") && !e.getKey().equals("body_refining"))
+                .mapToInt(java.util.Map.Entry::getValue).max().orElse(0);
+        // Among the highest arts, one that carries a weapon (Sword 20 and Fire 20: the sword)
+        return levels.entrySet().stream()
+                .filter(e -> !e.getKey().equals("qi_refining") && !e.getKey().equals("body_refining") && e.getValue() == top)
+                .map(e -> weaponOf(e.getKey())).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private static String weaponOf(String art) {
+        return switch (art) {
+            case "sword" -> "Sword";
+            case "saber" -> "Saber";
+            case "spear" -> "Spear";
+            case "staff" -> "Staff";
+            case "shield" -> "Shield";
+            case "archery" -> "Bow";
+            case "hidden_weapons" -> "Needles";
+            default -> null;
+        };
+    }
+
+    /** The attack a weapon strikes with. */
+    static AttackType weaponAttack(String weaponName) {
+        if (weaponName == null) return null;
+        return switch (weaponName) {
+            case "Sword" -> AttackType.SWORD_QI;
+            case "Staff", "Shield" -> AttackType.IMPACT;
+            default -> AttackType.PHYSICAL;
+        };
     }
 
     public AttackType bestAttack() {

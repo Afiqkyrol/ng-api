@@ -372,6 +372,8 @@ public final class Encounters {
         UnaryOperator<Stats> adjust = statAdjust(fight.bonusStats, fight.statFactor);
         var profile = ProfileCalculator.compute(fight.player, content, adjust, fight.placed, fight.gearPassives).withGear(fight.gearAttack, fight.gearPhysDef, fight.gearSpellDef);
         Fighter player = Fighter.of(profile, fight.player.name(), Fighter.Side.PLAYER);
+        // The player strikes with what they carry, not what their art implies: no weapon equipped, bare hands
+        player.arm(fight.weaponName, fight.weaponAttack);
         player.carry(fight.pack);
         if (fight.hurt > 0) player.loseHpShare(fight.hurt);
         battle.add(player, new ReplayController(fight.moves, ReactionPlan.DEFAULT, new ScoringAi()));

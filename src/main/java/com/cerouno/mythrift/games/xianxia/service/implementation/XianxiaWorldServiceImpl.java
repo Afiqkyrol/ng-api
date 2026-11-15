@@ -719,6 +719,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (own > 0) fight.gearAttack.merge(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.CRAFT, own, Integer::sum);
         fight.gearPhysDef = gear.physDef();
         fight.gearSpellDef = gear.spellDef();
+        Items.Weapon weapon = items.weapon(sheet.equipped);
+        fight.weaponName = weapon == null ? null : weapon.name();
+        fight.weaponAttack = weapon == null ? null : weapon.attack();
         fight.gearPassives = new ArrayList<>(items.gearPassives(sheet.equipped));
         state.fight = fight;
         if (fight.lethal) {
@@ -1844,7 +1847,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 options.add(option(battle, me, "SKILL", skill.id(), skill.name(), battle.apCost(me, skill), me.cooldown(skill.id()),
                         battle.skillElement(me, skill), t -> Action.skill(skill.id(), t)));
             }
-            options.add(option(battle, me, "BASIC", null, "Basic Strike", 1, 0, null, Action::basic));
+            options.add(option(battle, me, "BASIC", null, me.basicName(), 1, 0, null, Action::basic));
             options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, null, t -> Action.guard()));
             me.pack().forEach((key, count) -> {
                 if (count > 0) {

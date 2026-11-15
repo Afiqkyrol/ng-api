@@ -82,7 +82,10 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     JsonNode act(long worldId, String fields) throws Exception {
-        return data(postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,%s}}".formatted(worldId, fields)).andExpect(status().isOk()));
+        var result = postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,%s}}".formatted(worldId, fields)).andReturn();
+        // On a refusal, say why: the server's message, not only the status
+        assertEquals(200, result.getResponse().getStatus(), fields + ": " + result.getResponse().getContentAsString());
+        return json.readTree(result.getResponse().getContentAsString()).get("data");
     }
 
     long newWorld(String name) throws Exception {

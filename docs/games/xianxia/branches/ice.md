@@ -103,4 +103,4 @@ In the engine (Lv 40): **Eternal Winter** makes Frozen take 1 AP more than it do
 - **Synergy:** Frozen sets up Shatter for Body-side allies (Fist, Saber, Iron Body) and Sword.
 - Frozen is control: Divine Sense resists it and it gets weaker each time in a fight (`../04-skills.md`).
 
-**Balance pass (Nov 2026):** Frost Shard Lv 14: 70% → 72% (was → 84%): realm-3 power 1.47 → 1.33. See `../05-combat.md` (Power spread).
+**Balance pass (Nov 2026):** Frost Shard 65% (was 70%), Lv 14 → 67% (was → 84%): realm-3 power 1.47 → 1.28 (with the weapon-based basic attack). See `../05-combat.md` (Power spread).

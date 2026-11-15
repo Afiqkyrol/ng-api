@@ -92,4 +92,4 @@ In the engine (Lv 40): **Heart Needle** counts a target as Paralyzed while its A
 - Most skills cost 1 AP, so hidden weapons use every AP a turn leaves, and reactions get little.
 - **Against Alchemy (Poison Master):** both poison; hidden weapons deliver it by hand at 1 AP, Alchemy through pills and clouds.
 
-**Balance pass (Nov 2026):** Needle Thrower (Lv 10) also gives +50% max HP: the precision arts had about 40% of a typical build's effective HP and fell in 3 turns. See `../05-combat.md` (Power spread).
+**Balance pass (Nov 2026):** Needle Thrower (Lv 10) also gives +50% max HP, and Hidden Sovereign (Lv 50) +20% damage (was +10%): the precision arts had about 40% of a typical build's effective HP and fell in 3 turns. See `../05-combat.md` (Power spread).

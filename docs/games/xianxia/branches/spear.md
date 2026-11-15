@@ -99,4 +99,4 @@ The data had replaced this art's identity with flat bonuses (Lv 10: +20% damage;
 
 Duel win rate in the sim: realm 1 44% → 57%, realm 3 34% → 47%. Its charge-breaking counts most against bosses and elites with charged attacks, which duels don't show.
 
-**Balance pass (Nov 2026):** Spear Cultivator (Lv 10) +30% spear damage (was +20%); Perfected Way (Lv 58) +45% max HP (was +10%). Its Fork 1 B (Halberd) is an area path and measures a little under the band in duels. See `../05-combat.md` (Power spread).
+**Balance pass (Nov 2026):** Spear Cultivator (Lv 10) +30% spear damage (was +20%); Spear Lord (Lv 30) +15% (was +10%); Perfected Way (Lv 58) +45% max HP (was +10%). Its Fork 1 B (Halberd) is an area path and measures a little under the band in duels. See `../05-combat.md` (Power spread).

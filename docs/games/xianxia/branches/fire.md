@@ -102,4 +102,4 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 - Whether Phoenix's Burn immunity makes Fire mirror matches one-sided.
 - Fork 2 options are a first pass; at least one in each pair must change how you play (`01-paths-and-branches.md`).
 
-**Balance pass (Nov 2026):** Ember Flick 60% → 45%: realm-1 power 1.54 → about 1.4, still just over the band. Fire at realm 1 fights mostly with Basic Strike, so what is left belongs to the Basic Strike question (`../05-combat.md`). See `../05-combat.md` (Power spread).
+**Balance pass (Nov 2026):** Ember Flick 60% → 45%: realm-1 power 1.54 → 1.37, a hair over the band. Cutting Fireball (to 105%) didn't move it, so it stays at 120%. See `../05-combat.md` (Power spread).

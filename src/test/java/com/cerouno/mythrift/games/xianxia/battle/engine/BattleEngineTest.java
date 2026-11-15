@@ -308,6 +308,24 @@ class BattleEngineTest {
         assertEquals(1.4 * b.modSum(ModStat.DEFENSE), a.modSum(ModStat.DEFENSE), 1e-9, "−5% → −7% a stack");
     }
 
+    /** A basic attack strikes with the weapon, or bare hands: a mage's Spell attack is for its techniques. */
+    @Test
+    void theBasicAttackIsTheWeaponsOrBareHands() {
+        Fighter mage = player(build("Mage", Element.FIRE, Map.of("qi_refining", 10, "fire", 10), Map.of(),
+                Map.of(Stat.ESSENCE, 1), List.of("fireball")));
+        assertEquals("Unarmed attack", mage.basicName());
+        assertEquals(AttackType.PHYSICAL, Battle.basicType(mage), "not its far higher Spell attack");
+        assertTrue(mage.attack(AttackType.SPELL) > mage.attack(AttackType.PHYSICAL));
+
+        Fighter swordsman = player(fireSwordsman());
+        assertEquals("Sword attack", swordsman.basicName(), "an NPC or the simulation carries its art's weapon");
+        assertEquals(AttackType.SWORD_QI, Battle.basicType(swordsman));
+        swordsman.arm(null, null);
+        assertEquals("Unarmed attack", swordsman.basicName(), "a player with nothing equipped fights bare-handed");
+        swordsman.arm("Staff", AttackType.IMPACT);
+        assertEquals(AttackType.IMPACT, Battle.basicType(swordsman));
+    }
+
     /** A stone doesn't heal: no regeneration the turn after Stone Stance (Iron Body stacked it with its reduction). */
     @Test
     void stoneStanceSkipsTheNextRegeneration() {

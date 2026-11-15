@@ -250,6 +250,34 @@ public final class Items {
     }
 
     /** What the equipped gear adds: flat attack per attack type and defense, at its tier's reference value × grade. */
+    /** The weapon a fighter strikes with when it isn't using a technique: its kind ("Sword") and the attack it uses. */
+    public record Weapon(String name, AttackType attack) {
+    }
+
+    /**
+     * The equipped weapon as a basic attack sees it (05-combat.md, Basic attack), or null for bare hands. Its kind is
+     * the last word of its id (green_steel_sword: Sword; wolf_hide_wraps: Fist); it strikes with Sword Qi if it adds
+     * Sword Qi, Impact if it adds Impact, else Physical. A focus isn't a weapon.
+     */
+    public Weapon weapon(Map<String, String> equipped) {
+        for (String key : equipped.values()) {
+            ItemDef def = catalog.find(key);
+            if (def == null || def.kind() != Kind.WEAPON) continue;
+            String id = def.id();
+            String last = id.substring(id.lastIndexOf('_') + 1);
+            String name = switch (last) {
+                case "wraps" -> "Fist";
+                case "blade" -> id.endsWith("ring_blade") ? "Ring-blade" : "Blade";
+                default -> Character.toUpperCase(last.charAt(0)) + last.substring(1);
+            };
+            List<AttackType> adds = def.adds() == null ? List.of() : def.adds();
+            AttackType attack = adds.contains(AttackType.SWORD_QI) ? AttackType.SWORD_QI
+                    : adds.contains(AttackType.IMPACT) ? AttackType.IMPACT : AttackType.PHYSICAL;
+            return new Weapon(name, attack);
+        }
+        return null;
+    }
+
     public record GearBonus(Map<AttackType, Integer> attack, int physDef, int spellDef) {
         public static final GearBonus NONE = new GearBonus(Map.of(), 0, 0);
     }

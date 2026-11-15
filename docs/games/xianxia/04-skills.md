@@ -39,7 +39,7 @@ Damage then goes through defense, element, root match and crit as in `05-combat.
 
 ### Qi
 
-- Max Qi = 50 + Essence × 5; regen 10% of max per round. Basic Strike regains 5%, Guard 10% per AP it uses.
+- Max Qi = 50 + Essence × 5; regen 10% of max per round. The basic attack regains 5%, Guard 10% per AP it uses.
 - Costs are a % of max, so Essence raises *power*, not the number of casts. A bigger pool still resists flat Qi drain better.
 - A skill can't be used without enough Qi (or HP for Blood: an HP cost can never kill you; you can't pay it if it would take you to 0).
 
@@ -51,7 +51,7 @@ Damage then goes through defense, element, root match and crit as in `05-combat.
 
 | Action | AP | Cost | Effect |
 |---|---|---|---|
-| Basic Strike | 1 | – | 100% of your highest attack value. Regains 5% Qi |
+| Basic attack | 1 | – | 100% of your weapon's attack (bare hands: Physical); `05-combat.md`. Regains 5% Qi |
 | Guard | All remaining (min 1) | – | −50% damage taken until your next round. Regains 10% Qi per AP used |
 | Use item | 1 | – | Pill or talisman. 3 per fight (`09-items-and-equipment.md`) |
 | Flee | 3 | – | Agility check against the fastest enemy |

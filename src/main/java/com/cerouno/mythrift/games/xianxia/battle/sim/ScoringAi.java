@@ -72,7 +72,7 @@ public final class ScoringAi implements Controller {
                 choices.add(new Choice(action, value / Math.max(0.5, ap), ap));
             }
         }
-        boolean basicMelee = me.isSummon() || me.bestAttack().usesPhysicalDefense();
+        boolean basicMelee = me.isSummon() || Battle.basicType(me).usesPhysicalDefense();
         for (Fighter t : battle.targetable(me, basicMelee)) {
             Action basic = Action.basic(t);
             if (battle.whyNot(me, basic) != null) continue;

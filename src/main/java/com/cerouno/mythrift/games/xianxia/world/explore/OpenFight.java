@@ -82,6 +82,9 @@ public class OpenFight {
     public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
     public int gearPhysDef;
     public int gearSpellDef;
+    /** The player's equipped weapon when the fight began (its kind and attack), or null for bare hands. */
+    public String weaponName;
+    public com.cerouno.mythrift.games.xianxia.battle.model.AttackType weaponAttack;
     /** The bonuses of the gear worn when the fight began, as passives. */
     public List<com.cerouno.mythrift.games.xianxia.battle.content.Passive> gearPassives = new ArrayList<>();
 
