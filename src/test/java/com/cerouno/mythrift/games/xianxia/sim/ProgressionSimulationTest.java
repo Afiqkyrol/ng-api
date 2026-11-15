@@ -77,6 +77,11 @@ class ProgressionSimulationTest {
         int itemsBought;
         int chanceSum;
         int withItem;
+        /** Spirit stones absorbed by meditation, paid by the sect stipend; meditations, and those that ran short of stones. */
+        long absorbed;
+        long stipend;
+        int meditations;
+        int starved;
         double exploreBudget;
         /** Stones gained (loot, sales, rewards) while in realm 1 and in realm 2, and the years spent in each. */
         long[] gainedInRealm = new long[4];
@@ -120,6 +125,16 @@ class ProgressionSimulationTest {
                     if (s.text().startsWith("Old doubts")) life.heartDemonFails++;
                 }
                 case "DEATH" -> life.died = true;
+                case "MEDITATE" -> {
+                    life.meditations++;
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+) spirit stones? crumble").matcher(s.text());
+                    if (m.find()) life.absorbed += Long.parseLong(m.group(1));
+                    if (s.text().contains("the stones run out") || s.text().contains("Without spirit stones")) life.starved++;
+                }
+                case "SECT" -> {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("stipend as .*?: (\\d+) spirit stone").matcher(s.text());
+                    if (m.find()) life.stipend += Long.parseLong(m.group(1));
+                }
                 default -> {
                 }
             }
@@ -407,8 +422,8 @@ class ProgressionSimulationTest {
     static String report(List<Life> all, int lives, double seconds) {
         StringBuilder md = new StringBuilder("# Progression simulation\n\n");
         md.append(String.format(Locale.ROOT, "%d lives per start and policy, played through the service (%.0f s). Years are calendar years from age 16.%n%n", lives, seconds));
-        md.append("| Policy | Start | Realm 2 (years, median) | Reached | Realm 3 (years, median) | Reached | Breakthroughs per success | Heart demon fails | Fights / year | Lost | Fled | Events | Sold (stones) | Most stones | Pills | Bought | Avg chance shown | Tries with an item | Stones / year in realm 1 | in realm 2 | Ends |\n");
-        md.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        md.append("| Policy | Start | Realm 2 (years, median) | Reached | Realm 3 (years, median) | Reached | Breakthroughs per success | Heart demon fails | Fights / year | Lost | Fled | Events | Sold (stones) | Most stones | Pills | Bought | Avg chance shown | Tries with an item | Stones / year in realm 1 | in realm 2 | Absorbed | Stipend | Meditations short of stones | Ends |\n");
+        md.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
         Map<String, List<Life>> groups = new LinkedHashMap<>();
         for (Life l : all) groups.computeIfAbsent(l.policy + "|" + l.start, k -> new ArrayList<>()).add(l);
         for (var e : groups.entrySet()) {
@@ -421,7 +436,7 @@ class ProgressionSimulationTest {
             double years = g.stream().mapToInt(l -> l.endDay).sum() / 360.0;
             Map<String, Long> ends = new TreeMap<>();
             g.forEach(l -> ends.merge(l.end, 1L, Long::sum));
-            md.append(String.format(Locale.ROOT, "| %s | %s | %s | %d/%d | %s | %d/%d | %s | %d | %.2f | %d | %d | %d | %d | %d | %d | %d | %s | %d/%d | %.0f | %.0f | %s |%n",
+            md.append(String.format(Locale.ROOT, "| %s | %s | %s | %d/%d | %s | %d/%d | %s | %d | %.2f | %d | %d | %d | %d | %d | %d | %d | %s | %d/%d | %.0f | %.0f | %d | %d | %d/%d | %s |%n",
                     g.getFirst().policy, g.getFirst().start,
                     r2.isEmpty() ? "–" : String.format(Locale.ROOT, "%.1f", median(r2) / 360), r2.size(), g.size(),
                     r3.isEmpty() ? "–" : String.format(Locale.ROOT, "%.1f", median(r3) / 360), r3.size(), g.size(),
@@ -435,6 +450,8 @@ class ProgressionSimulationTest {
                     bt == 0 ? "–" : String.format(Locale.ROOT, "%.0f%%", g.stream().mapToInt(l -> l.chanceSum).sum() / (double) bt),
                     g.stream().mapToInt(l -> l.withItem).sum(), bt,
                     rate(g, 1), rate(g, 2),
+                    g.stream().mapToLong(l -> l.absorbed).sum(), g.stream().mapToLong(l -> l.stipend).sum(),
+                    g.stream().mapToInt(l -> l.starved).sum(), g.stream().mapToInt(l -> l.meditations).sum(),
                     ends.toString()));
         }
         md.append("\nPer life:\n\n| Policy | Start | Realm 2 (y) | Realm 3 (y) | Breakthroughs | Held | Fights | Lost | Actions | End |\n|---|---|---|---|---|---|---|---|---|---|\n");

@@ -65,7 +65,8 @@ Sect members get their sect's caves, healing and teleports free or for contribut
 | **Missions** | Paid in contribution; some (escort, commissions) also in stones: 5–20 × D(tier) |
 | **Selling** | Loot, crafted goods (`10-crafting.md`), gathered materials |
 | **Treasure and ruins** | Stone caches: 10–50 × D(tier) |
-| **Elder's share** | An Elder gets a monthly share of the sect's income: 10 × D(L) |
+| **The sect stipend** | Every 7 days, by rank, in days of income at the disciple's level: Servant 0.1 × D(L), Outer 0.25×, Inner 1×, Core 3×, Elder 8×. Paid at the sect; up to 4 weeks bank while away, and a stretch in the sect's cave is paid in full (`11-sects-and-factions.md`) |
+| **Meditation (a sink)** | Absorbs 0.1 × D(L) a day; without stones meditation goes at a quarter (`06-progression.md`). An outer disciple's stipend is about a third of it |
 
 ## The trade-off
 

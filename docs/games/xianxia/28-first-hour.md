@@ -34,6 +34,7 @@ A first life doesn't roll random options. It offers **three fixed ones**, each a
 - No first-life option has **no spirit root** or a **Heavenly root**: the first is too limiting to learn on, the second too easy.
 - The option card shows what the life will feel like in one line ("Nobody expects anything of you. Good."), not only numbers.
 - From the second life on, the normal rules apply: 3 rolled options improved by past-life merit (`07-death-and-reincarnation.md`).
+- **A starting kit, chosen** (15 November 2026): after picking a birth, the player picks a **manual** (volume 1) of any art on the side the life starts on (Qi or Body), and a **tier 1 weapon** (Low grade, equipped). Both are optional and come on top of the origin's own kit; the origin's weapon, if any, goes in the pack.
 
 ## The guided chain: First Steps
 

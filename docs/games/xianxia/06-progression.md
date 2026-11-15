@@ -9,7 +9,7 @@ Every source gives **cultivation**, a single pool the player puts into either ro
 | Source | Speed | Cost or risk | Root |
 |---|---|---|---|
 | **Meditation** | Slow, steady (the baseline below) | Takes days; safe | Either |
-| **Spirit stones** | Meditation ×2 while they last | Uses up stones, which are also money | Either |
+| **Spirit stones** | Meditation needs them: full speed while they last, a quarter without (below) | Uses up stones, which are also money | Either |
 | **Pills** | A chunk at once (days of meditation) | Impurities (below); tolerance | Qi pills for Qi Refining, baths and elixirs for Body Refining |
 | **Fighting** | Small amounts per fight | Injury on defeat | Either |
 | **Treasures and inheritances** | Rare, big: a whole layer or more | Found through events, often guarded | Depends on the treasure |
@@ -19,6 +19,13 @@ Every source gives **cultivation**, a single pool the player puts into either ro
 - **Meditation gives 25 × 1.15^(layer − 1) cultivation per cycle**, using the layer of the root being cultivated. A **cycle** is what earlier drafts called "a day of meditation"; its calendar length grows by realm (`26-pacing.md`). Every "day of meditation" in these docs means a cycle.
 - **Place** multiplies it: wild ×1, a sect cave ×1.5, a spirit vein ×2–3. Good places are owned, rented or fought over.
 - Every other source is measured in **days of meditation** at the player's current layer, so their worth keeps up with the player.
+
+### Spirit stones (decided 15 November 2026)
+
+- **Meditation absorbs spirit stones**: 0.1 × D(L) a day, where D(L) = 2 × 1.2^(L − 1) is a day's stone income at the root's level (`17-economy.md`). Fed, it goes at the speed above.
+- **Without stones it goes at ×0.25.** A meditation that runs out of stones carries on at a quarter for the rest, and its report says how many were absorbed and how long it went slowly.
+- **The choice is the player's**: a toggle in the Cultivate panel (`SET_STONES`, on by default). Off keeps the stones for gear and pills at a quarter of the speed.
+- An outer disciple's stipend (`11-sects-and-factions.md`) covers about a third of the stones; the rest comes from exploring, selling and missions. Pills, fights and treasures (above) don't use stones.
 
 ### Pills and impurities
 
