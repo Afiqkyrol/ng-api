@@ -196,6 +196,7 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
 | **11** *(reworked)* | **Steady Stream** (upgrade: Water Bullet) | — | — | Best band 3–5 → **3–6** |
+| **12** *(reworked)* | **Whirlpool** (zone; not a projectile) | **3 AP, cooldown 3** | A **water tile** 1–5 away; needs sight · its **whole connected puddle** | For **2 rounds** the puddle spins: anyone **starting their turn** in it takes **40% Spell** (allies take none) and is **pulled 1 tile** towards the chosen tile |
 
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
