@@ -86,12 +86,12 @@ class GridFightTest {
 
     @Test
     void aPushIntoAWallHurtsTenPercentOfMaxHpPerTileLeft() {
-        GFighter me = fighter(1, 0, new Pos(7, 3), 100, Map.of("spear", 2), "SPEAR");
-        GFighter target = fighter(2, 1, new Pos(9, 3), 1, Map.of(), "NONE");
+        GFighter me = fighter(1, 0, new Pos(Board.WIDTH - 3, 3), 100, Map.of("spear", 2), "SPEAR");
+        GFighter target = fighter(2, 1, new Pos(Board.WIDTH - 1, 3), 1, Map.of(), "NONE");
         GridFight fight = new GridFight(new Board(), List.of(me, target), 1);
         int before = target.hp;
-        fight.use(me, "hold_back", new Pos(9, 3));
-        assertEquals(new Pos(9, 3), target.pos, "against the board's edge");
+        fight.use(me, "hold_back", new Pos(Board.WIDTH - 1, 3));
+        assertEquals(new Pos(Board.WIDTH - 1, 3), target.pos, "against the board's edge");
         int dealt = before - target.hp;
         assertTrue(dealt >= 100, "the hit plus 10% of 1000 for the collision: " + dealt);
     }
@@ -126,5 +126,29 @@ class GridFightTest {
             }
             assertNotNull(fight.winner, "seed " + seed + " ended");
         }
+    }
+
+    @Test
+    void everyStepAndHitIsRecordedForTheBoardToReplay() {
+        GFighter me = me(new Pos(0, 3), Map.of("water", 1));
+        GFighter target = fighter(2, 1, new Pos(9, 3), 1, Map.of(), "NONE");
+        GridFight fight = new GridFight(new Board(), List.of(me, target), 1);
+        int from = fight.lastSeq();
+        fight.move(me, new Pos(3, 3));
+        fight.use(me, "water_bullet", new Pos(7, 3));
+        List<GridFight.Event> after = fight.events.stream().filter(e -> e.seq() > from).toList();
+        List<GridFight.Event> steps = after.stream().filter(e -> e.kind().equals("STEP")).toList();
+        assertEquals(3, steps.size(), "one event a tile");
+        for (GridFight.Event e : steps) assertEquals(1, e.path().get(0).dist(e.path().get(1)));
+        GridFight.Snap last = steps.getLast().fighters().stream().filter(x -> x.id() == 1).findFirst().orElseThrow();
+        assertEquals(3, last.x());
+        assertTrue(after.stream().anyMatch(e -> e.kind().equals("SHOT") && e.actor() == 1), "the shot flies");
+        assertTrue(after.stream().anyMatch(e -> e.tiles() != null), "the new puddle is sent");
+        target.pos = new Pos(4, 3);
+        fight.use(me, "basic", new Pos(4, 3));
+        GridFight.Event hit = fight.events.getLast();
+        assertEquals("HIT", hit.kind());
+        int hpAfter = hit.fighters().stream().filter(x -> x.id() == 2).findFirst().orElseThrow().hp();
+        assertEquals(1000 - hit.amount(), hpAfter, "the snapshot is taken after the damage");
     }
 }

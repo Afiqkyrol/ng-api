@@ -40,7 +40,7 @@ public final class GridDtos {
 
     public record GridView(int round, Integer winner, int currentId, boolean playerTurn, List<Integer> order,
                            List<TileView> tiles, List<FighterView> fighters, List<SkillView> skills, List<String> log,
-                           Options options) {
+                           Options options, List<GridFight.Event> events) {
     }
 
     public record Options(List<String> enemies, List<String> allies, List<String> weapons) {

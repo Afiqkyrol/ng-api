@@ -183,6 +183,7 @@ final class GridAi {
             }
         }
         if (bestTile.equals(f.pos)) return false;
+        if (fight.whyNotMove(f, bestTile) != null) return false;
         fight.move(f, bestTile);
         return true;
     }

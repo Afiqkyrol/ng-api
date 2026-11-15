@@ -39,10 +39,10 @@ public class GridService {
         long seed = r.seed() == null || r.seed() == 0 ? ThreadLocalRandom.current().nextLong(1, 1_000_000) : r.seed();
         GridSetup.Spec spec = new GridSetup.Spec(or(r.qi(), 5), or(r.body(), 0), or(r.water(), 5), or(r.spear(), 0),
                 or(r.lightning(), 0), r.weapon() == null ? "NONE" : r.weapon(), r.allies(), r.enemies(), or(r.enemyLevel(), 0),
-                seed, or(r.obstacles(), 6));
+                seed, or(r.obstacles(), 20));
         GridFight fight = GridSetup.create(spec, content);
         fights.put(userId, fight);
-        return view(fight);
+        return view(fight, 0);
     }
 
     private GridFight fight(Long userId) {
@@ -53,13 +53,14 @@ public class GridService {
 
     public GridView get(Long userId) {
         GridFight f = fights.get(userId);
-        return f == null ? null : view(f);
+        return f == null ? null : view(f, f.lastSeq());
     }
 
     public synchronized GridView act(Long userId, ActRequest r) {
         GridFight fight = fight(userId);
         GFighter me = fight.current();
         if (me.ai != Ai.PLAYER) throw new IllegalStateException("It isn't your turn.");
+        int from = fight.lastSeq();
         String type = r.type() == null ? "" : r.type();
         switch (type) {
             case "MOVE" -> fight.move(me, new Pos(or(r.x(), -1), or(r.y(), -1)));
@@ -70,7 +71,7 @@ public class GridService {
             }
             default -> throw new IllegalStateException("Unknown action " + type + ".");
         }
-        return view(fight);
+        return view(fight, from);
     }
 
     public Preview preview(Long userId, String skill, int x, int y) {
@@ -117,7 +118,8 @@ public class GridService {
         return fight.estimate(me, t, p.power(), p.type(), p.element(), p.ignore());
     }
 
-    private GridView view(GridFight fight) {
+    /** The fight as it stands, with the events after {@code since} for the screen to replay. */
+    private GridView view(GridFight fight, int since) {
         List<TileView> tiles = new ArrayList<>();
         for (int x = 0; x < Board.WIDTH; x++) for (int y = 0; y < Board.HEIGHT; y++) {
             Board.Tile t = fight.board.tile(new Pos(x, y));
@@ -151,6 +153,7 @@ public class GridService {
         List<String> log = fight.log.subList(Math.max(0, fight.log.size() - 80), fight.log.size());
         return new GridView(fight.round, fight.winner, cur == null ? 0 : cur.id, cur == me,
                 fight.order().stream().map(f -> f.id).toList(), tiles, fighters, skills, List.copyOf(log),
-                new Options(GridSetup.ENEMIES, GridSetup.ALLIES, GridSetup.WEAPONS));
+                new Options(GridSetup.ENEMIES, GridSetup.ALLIES, GridSetup.WEAPONS),
+                fight.events.stream().filter(e -> e.seq() > since).toList());
     }
 }

@@ -85,7 +85,7 @@ public final class GridSimulation {
         Cell cell = new Cell();
         for (int i = 0; i < runs; i++) {
             GridSetup.Spec spec = new GridSetup.Spec(b.qi(), b.body(), b.water(), b.spear(), b.lightning(), b.weapon(),
-                    allies, e.enemies(), level, seed0 + i * 7919L, 6);
+                    allies, e.enemies(), level, seed0 + i * 7919L, 20);
             GridFight fight = GridSetup.create(spec, content, true);
             cell.fights++;
             GFighter you = fight.fighter(1);
@@ -132,7 +132,7 @@ public final class GridSimulation {
             byBuild.put(b.name(), all);
         }
         StringBuilder md = new StringBuilder("# Grid combat simulation\n\n");
-        md.append(String.format(Locale.ROOT, "Level %d (roots and arts), enemies at the same level, %d fights a cell on random boards (6 obstacles), "
+        md.append(String.format(Locale.ROOT, "Level %d (roots and arts), enemies at the same level, %d fights a cell on random 20 × 16 boards (20 obstacles), "
                 + "the AI on both sides. %.0f s. Win rate · average rounds of a win · your HP left after a win.%n%n",
                 level, runs, (System.nanoTime() - started) / 1e9));
         table(md, "Alone", builds, encounters, alone);

@@ -15,8 +15,8 @@ The user's ten points (15 November 2026) are the brief; they're marked **(brief)
 
 | Rule | Value |
 |---|---|
-| Size **(proposed)** | **10 columns × 8 rows**. Large enough for a bow's 7 tiles to matter, small enough that melee can close in 2 turns |
-| Start **(proposed)** | The player's side in the 2 columns on the left, the enemy's in the 2 on the right: 6–7 tiles apart. An ambush puts the ambushers closer (4 tiles) or on two sides |
+| Size **(decided 16 November 2026)** | **20 columns × 16 rows** (doubled from the first draft's 10 × 8, which a bow's reach covered almost whole). About 20 obstacles |
+| Start **(proposed)** | The player's side in the 2 columns on the left, the enemy's in the 2 on the right: about 17 tiles apart on the 20-wide board. An ambush puts the ambushers closer (4 tiles) or on two sides |
 | Directions **(proposed)** | **8 directions**: a diagonal step costs the same as a straight one, and range is counted the same way (a square, not a diamond). Easier to read when hovering than counting a diagonal as 1.5 |
 | Corners **(proposed)** | A diagonal step can't squeeze between two blocking tiles |
 | One per tile | A fighter fills its tile. Allies can be walked through but not stopped on; enemies block. Big bosses later may fill 2 × 2 |

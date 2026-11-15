@@ -9,13 +9,13 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * The board (29-grid-combat.md, The board): 10 × 8 tiles, obstacles, and each tile's ground surface and cloud. Fighters
+ * The board (29-grid-combat.md, The board): 20 × 16 tiles, obstacles, and each tile's ground surface and cloud. Fighters
  * are kept by the fight, not here.
  */
 public final class Board {
 
-    public static final int WIDTH = 10;
-    public static final int HEIGHT = 8;
+    public static final int WIDTH = 20;
+    public static final int HEIGHT = 16;
 
     public enum Obstacle {
         NONE(false, false), ROCK(true, true), TREE(true, true), GRASS(false, true), CRATE(true, false);
@@ -156,7 +156,7 @@ public final class Board {
     }
 
     /**
-     * A board for a fight: 4–8 obstacles scattered over the middle columns, never on the two starting columns of
+     * A board for a fight: obstacles scattered over the middle columns, never on the two starting columns of
      * either side (29-grid-combat.md, Start).
      */
     public static Board generate(Random rng, int obstacles) {

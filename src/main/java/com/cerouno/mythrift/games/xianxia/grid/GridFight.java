@@ -63,7 +63,67 @@ public final class GridFight {
     }
 
     private void say(String line) {
-        log.add("R" + round + " · " + line);
+        sayAs("LOG", null, null, null, null, line);
+    }
+
+    // ---- Events: what happened, step by step, for the board to replay ----
+
+    /**
+     * One step of what happened: a turn starting, a tile walked or slid, a shot, a hit, a heal, a fall, a log line. Each
+     * carries the fighters as they are just after it (hidden enemies without a position) and, when the board changed,
+     * its tiles, so the screen can replay a turn instead of jumping to its end.
+     */
+    public record Event(int seq, String kind, Integer actor, Integer target, List<Pos> path, Integer amount, String text,
+                        List<Snap> fighters, List<TileSnap> tiles) {
+    }
+
+    public record Snap(int id, Integer x, Integer y, int hp, int barrier, List<String> statuses) {
+    }
+
+    public record TileSnap(int x, int y, String ground, boolean charged, String cloud, boolean cloudCharged) {
+    }
+
+    public final List<Event> events = new ArrayList<>();
+    private int seq;
+    private int boardVersion;
+    private int snappedVersion = -1;
+
+    public int lastSeq() {
+        return seq;
+    }
+
+    private void boardChanged() {
+        boardVersion++;
+    }
+
+    /** Logs a line (when it has text) and records the event. */
+    private void sayAs(String kind, GFighter actor, GFighter target, List<Pos> path, Integer amount, String line) {
+        if (line != null && !line.isEmpty()) log.add("R" + round + " · " + line);
+        event(kind, actor, target, path, amount, line);
+    }
+
+    private void event(String kind, GFighter actor, GFighter target, List<Pos> path, Integer amount, String text) {
+        List<Snap> snaps = new ArrayList<>();
+        for (GFighter f : fighters) {
+            boolean seen = f.side == 0 || !f.alive() || order.isEmpty() || sees(0, f);
+            List<String> st = new ArrayList<>();
+            f.status.keySet().forEach(k -> st.add(k.name()));
+            if (f.paralyzeLoss > 0) st.add("PARALYZED");
+            if (f.knockLoss > 0) st.add("KNOCKED_DOWN");
+            snaps.add(new Snap(f.id, seen ? f.pos.x() : null, seen ? f.pos.y() : null, f.hp, f.barrier, st));
+        }
+        List<TileSnap> tiles = null;
+        if (boardVersion != snappedVersion) {
+            snappedVersion = boardVersion;
+            tiles = new ArrayList<>();
+            for (int x = 0; x < Board.WIDTH; x++) for (int y = 0; y < Board.HEIGHT; y++) {
+                Tile t = board.tile(new Pos(x, y));
+                tiles.add(new TileSnap(x, y, t.ground.name(), t.charged(), t.cloud.name(), t.cloudCharged()));
+            }
+        }
+        events.add(new Event(++seq, kind, actor == null ? null : actor.id, target == null ? null : target.id,
+                path == null ? null : List.copyOf(path), amount, text == null ? "" : text, snaps, tiles));
+        if (events.size() > 3000) events.subList(0, events.size() - 2000).clear();
     }
 
     // ---- Rounds and turns ----
@@ -103,7 +163,7 @@ public final class GridFight {
             checkEnd();
             return;
         }
-        say((f.name.equals("You") ? "Your" : f.name + "'s") + " turn: " + f.ap + " AP.");
+        sayAs("TURN", f, null, null, f.ap, (f.name.equals("You") ? "Your" : f.name + "'s") + " turn: " + f.ap + " AP.");
     }
 
     /** Ends the current fighter's turn: its AP left becomes reaction AP, timed statuses on it count down. */
@@ -146,6 +206,7 @@ public final class GridFight {
 
     /** The end of a round: every surface and cloud counts down. */
     private void endRound() {
+        boardChanged();
         for (int x = 0; x < Board.WIDTH; x++) for (int y = 0; y < Board.HEIGHT; y++) {
             Tile t = board.tile(new Pos(x, y));
             if (t.chargeRounds > 0) t.chargeRounds--;
@@ -276,15 +337,34 @@ public final class GridFight {
 
     /** Tiles the fighter could stop on with its AP, and the AP each costs. */
     public Map<Pos, Integer> reachable(GFighter f, boolean avoid) {
+        // One search from where it stands: AP spent along the way (Slowed, Flowing Steps' free water steps), with
+        // hazards weighing more when avoid is set; only tiles it can end on, within its AP.
+        record Node(Pos pos, int ap, int free, int weight) {
+        }
         Map<Pos, Integer> out = new LinkedHashMap<>();
         if (f.has(Status.ROOTED)) return out;
-        for (int x = 0; x < Board.WIDTH; x++) for (int y = 0; y < Board.HEIGHT; y++) {
-            Pos p = new Pos(x, y);
-            if (p.equals(f.pos) || f.pos.dist(p) > f.ap * 2 + 2) continue;
-            List<Pos> steps = path(f, p, avoid);
-            if (steps == null) continue;
-            int cost = pathCost(f, steps);
-            if (cost <= f.ap) out.put(p, cost);
+        Map<Pos, Integer> best = new HashMap<>();
+        PriorityQueue<Node> queue = new PriorityQueue<>(Comparator.comparingInt(Node::weight));
+        queue.add(new Node(f.pos, 0, f.freeWaterSteps, 0));
+        best.put(f.pos, 0);
+        while (!queue.isEmpty()) {
+            Node n = queue.poll();
+            if (n.weight() > best.getOrDefault(n.pos(), Integer.MAX_VALUE)) continue;
+            GFighter there = occupant(n.pos());
+            if (!n.pos().equals(f.pos) && there == null) out.merge(n.pos(), n.ap(), Math::min);
+            for (Pos next : board.neighbours(n.pos())) {
+                if (!board.stepAllowed(n.pos(), next)) continue;
+                GFighter o = occupant(next);
+                if (o != null && o.side != f.side) continue;
+                int c = stepCost(f, next, n.free());
+                int ap = n.ap() + c;
+                if (ap > f.ap) continue;
+                int w = n.weight() + Math.max(1, c) + (avoid && hazard(f, next) ? 3 : 0);
+                if (w < best.getOrDefault(next, Integer.MAX_VALUE)) {
+                    best.put(next, w);
+                    queue.add(new Node(next, ap, c == 0 ? n.free() + 1 : n.free(), w));
+                }
+            }
         }
         return out;
     }
@@ -324,8 +404,10 @@ public final class GridFight {
                 }
             }
             if (!f.alive()) break;
+            Pos from = f.pos;
             f.pos = next;
             walked++;
+            if (f.side == 0 || sees(0, f)) event("STEP", f, null, List.of(from, next), null, "");
             enter(f);
             if (!f.alive()) break;
             if (spearWall(f)) break;
@@ -393,6 +475,7 @@ public final class GridFight {
         if (t.ground == Ground.ICE) return;
         t.ground = Ground.WATER;
         t.groundRounds = Math.max(t.groundRounds, waterRounds(owner));
+        boardChanged();
     }
 
     private void putOut(Pos p) {
@@ -402,6 +485,7 @@ public final class GridFight {
         t.firePower = 0;
         t.cloud = Cloud.STEAM;
         t.cloudRounds = Math.max(t.cloudRounds, 2);
+        boardChanged();
         say("Fire at " + p + " hisses into steam.");
     }
 
@@ -418,6 +502,7 @@ public final class GridFight {
                 w.cloud = Cloud.STEAM;
                 w.cloudRounds = 2;
             }
+            boardChanged();
             say("Fire meets the water: " + pool.size() + (pool.size() == 1 ? " tile turns" : " tiles turn") + " to steam.");
             return;
         }
@@ -429,6 +514,7 @@ public final class GridFight {
         t.ground = Ground.FIRE;
         t.groundRounds = 3;
         t.firePower = Math.max(t.firePower, power);
+        boardChanged();
     }
 
     /** Lightning on water or steam: every connected tile of it is charged for 2 rounds. */
@@ -442,6 +528,7 @@ public final class GridFight {
                 board.tile(q).chargeRounds = 2;
                 board.tile(q).chargePower = Math.max(board.tile(q).chargePower, power);
             }
+            boardChanged();
             say("Lightning runs through the water: " + pool.size() + (pool.size() == 1 ? " tile" : " tiles") + " electrified.");
         }
         if (t.cloud == Cloud.STEAM) {
@@ -450,6 +537,7 @@ public final class GridFight {
                 board.tile(q).cloudChargeRounds = 2;
                 board.tile(q).cloudChargePower = Math.max(board.tile(q).cloudChargePower, power);
             }
+            boardChanged();
             say("Lightning fills the steam: " + cloud.size() + (cloud.size() == 1 ? " tile" : " tiles") + " charged.");
         }
     }
@@ -538,9 +626,12 @@ public final class GridFight {
             }
         }
         int d = (int) Math.max(1, Math.round(dmg));
-        say(a.name + " hits " + t.name + " for " + d + (crit ? " (crit)" : "") + ".");
-        hurt(t, d, element);
-        if (!t.alive()) return;
+        boolean died = absorb(t, d);
+        sayAs("HIT", a, t, null, d, a.name + " hits " + t.name + " for " + d + (crit ? " (crit)" : "") + ".");
+        if (died) {
+            fall(t);
+            return;
+        }
         if (element == Element.LIGHTNING && t.has(Status.WET)) shock(t);
         if (element == Element.FIRE && t.has(Status.WET)) t.status.remove(Status.WET);
     }
@@ -554,6 +645,13 @@ public final class GridFight {
     /** Damage that skips defense (surfaces, Burn, collisions): protective Qi first, then HP. */
     private void hurt(GFighter t, int amount, Element element) {
         if (!t.alive() || amount <= 0) return;
+        boolean died = absorb(t, amount);
+        event("HURT", null, t, null, amount, "");
+        if (died) fall(t);
+    }
+
+    /** Takes damage off protective Qi, then HP; true when that brought the fighter down. */
+    private boolean absorb(GFighter t, int amount) {
         int left = amount;
         if (t.barrier > 0) {
             int soak = Math.min(t.barrier, left);
@@ -561,19 +659,24 @@ public final class GridFight {
             left -= soak;
         }
         t.hp = Math.max(0, t.hp - left);
-        if (!t.alive()) {
-            say(t.name + " falls.");
-            Tile tile = board.tile(t.pos);
-            if (tile.ground == Ground.NONE) tile.ground = Ground.BLOOD;
-            checkEnd();
+        return !t.alive();
+    }
+
+    private void fall(GFighter t) {
+        Tile tile = board.tile(t.pos);
+        if (tile.ground == Ground.NONE) {
+            tile.ground = Ground.BLOOD;
+            boardChanged();
         }
+        sayAs("FALL", null, t, null, null, t.name + " falls.");
+        checkEnd();
     }
 
     private void heal(GFighter t, double share) {
         int amount = (int) Math.round(t.maxHp * share);
         int before = t.hp;
         t.hp = Math.min(t.maxHp, t.hp + amount);
-        say(t.name + " heals " + (t.hp - before) + ".");
+        sayAs("HEAL", null, t, null, t.hp - before, t.name + " heals " + (t.hp - before) + ".");
     }
 
     // ---- Push and pull (29-grid-combat.md, Pushing and pulling) ----
@@ -592,7 +695,9 @@ public final class GridFight {
                 lastCollided = true;
                 return crossedWater;
             }
+            Pos from = t.pos;
             t.pos = next;
+            event("SLIDE", null, t, List.of(from, next), null, "");
             if (board.tile(next).ground == Ground.WATER) crossedWater = true;
             enter(t);
         }
@@ -723,7 +828,8 @@ public final class GridFight {
         f.ap -= s.ap();
         if (s.cooldown() > 0) f.cooldowns.put(id, s.cooldown());
         f.revealed = true;
-        say(f.name + " uses " + s.name() + ".");
+        sayAs("SKILL", f, target == null ? null : occupant(target), target == null ? null : List.of(target), null,
+                f.name + " uses " + s.name() + ".");
         effect(f, id, s, target);
         updateSight();
         checkEnd();
@@ -741,18 +847,21 @@ public final class GridFight {
     private void projectile(GFighter f, GSkill s, Pos target, OnHit onHit, OnTile onTile) {
         GFighter t = occupant(target);
         if (t == null) {
+            event("SHOT", f, null, List.of(f.pos, target), 0, "");
             onTile.apply(target);
             return;
         }
         double chance = hitChance(f, s, target);
         boolean hit = rng.nextDouble() < chance;
         if (hit && !dodged(t)) {
+            event("SHOT", f, t, List.of(f.pos, target), 1, "");
             onHit.apply(t);
             return;
         }
         if (!hit) say("It misses " + t.name + " (" + Math.round(chance * 100) + "% to hit).");
         List<Pos> stray = strayTiles(target);
         Pos land = stray.get(rng.nextInt(stray.size()));
+        event("SHOT", f, null, List.of(f.pos, land), 0, "");
         if (!board.open(land)) {
             say("The stray shot breaks on an obstacle at " + land + ".");
             return;
@@ -911,7 +1020,7 @@ public final class GridFight {
                 electrify(target, f);
                 enter(f);
                 if (f.art("lightning") >= 7) f.status.put(Status.AFTERIMAGE, 1);
-                say(f.name + " flashes to " + target + ".");
+                sayAs("BLINK", f, null, List.of(from, target), null, f.name + " flashes to " + target + ".");
             }
             case "lightning_barrier" -> {
                 f.barrierHits = 2;

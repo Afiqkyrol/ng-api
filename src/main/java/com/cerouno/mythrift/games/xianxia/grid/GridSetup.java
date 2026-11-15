@@ -45,7 +45,7 @@ public final class GridSetup {
      */
     public static GridFight create(Spec spec, Content content, boolean aiPlayer) {
         Random rng = new Random(spec.seed());
-        Board board = Board.generate(rng, clamp(spec.obstacles(), 0, 14));
+        Board board = Board.generate(rng, clamp(spec.obstacles(), 0, 60));
         List<GFighter> all = new ArrayList<>();
         int qi = clamp(spec.qi(), 0, 10);
         int body = clamp(spec.body(), 0, 10);
@@ -58,10 +58,10 @@ public final class GridSetup {
         Element root = arts.getOrDefault("lightning", 0) > arts.getOrDefault("water", 0) ? Element.LIGHTNING : Element.WATER;
         String weapon = WEAPONS.contains(spec.weapon()) ? spec.weapon() : "NONE";
         Ai you = !aiPlayer ? Ai.PLAYER : arts.getOrDefault("spear", 0) >= Math.max(arts.getOrDefault("water", 0), arts.getOrDefault("lightning", 0)) ? Ai.CHARGER : Ai.SKIRMISHER;
-        all.add(fighter(1, "You", 0, you, weapon, root, qi, body, arts, new Pos(1, 3), content, 1));
+        all.add(fighter(1, "You", 0, you, weapon, root, qi, body, arts, new Pos(1, 7), content, 1));
 
         int id = 2;
-        List<Pos> allySpots = List.of(new Pos(1, 1), new Pos(1, 5), new Pos(0, 2), new Pos(0, 4));
+        List<Pos> allySpots = List.of(new Pos(1, 5), new Pos(1, 9), new Pos(0, 6), new Pos(0, 8));
         int level = Math.max(1, Math.max(qi, body));
         List<String> allies = spec.allies() == null ? List.of() : spec.allies().stream().filter(ALLIES::contains).limit(2).toList();
         for (int i = 0; i < allies.size(); i++) all.add(ally(id++, allies.get(i), level, allySpots.get(i), content));
@@ -69,7 +69,7 @@ public final class GridSetup {
         List<String> enemies = spec.enemies() == null || spec.enemies().isEmpty() ? List.of("boar")
                 : spec.enemies().stream().filter(ENEMIES::contains).limit(5).toList();
         int el = clamp(spec.enemyLevel() <= 0 ? level : spec.enemyLevel(), 1, 10);
-        List<Pos> enemySpots = List.of(new Pos(8, 3), new Pos(8, 5), new Pos(8, 1), new Pos(9, 4), new Pos(9, 2), new Pos(9, 6));
+        List<Pos> enemySpots = List.of(new Pos(18, 7), new Pos(18, 9), new Pos(18, 5), new Pos(19, 8), new Pos(19, 6), new Pos(19, 10));
         Map<String, Integer> count = new LinkedHashMap<>();
         for (int i = 0; i < enemies.size(); i++) {
             String key = enemies.get(i);
