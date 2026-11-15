@@ -206,6 +206,25 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 | **19** *(reworked)* | **Deep Current** (upgrade: Whirlpool) | — | — | Lasts **2 → 3** rounds |
 | **20** *(reworked)* | **Fork 1** | — | — | **A. Frost:** once per turn, a water skill of yours can **freeze** the water it lays or hits instead (every connected tile becomes ice; whoever stands in it is **Frozen** 1 turn); Frozen enemies take **+20%** from you. **B. Spring:** healing you do **+30%**; Spring Water also gives a **shield of 10% of max HP**. (Tide, the old area-damage path, is gone: Tidal Wave and Whirlpool carry it in the base kit) |
 
+#### Water, realm 3: Core Formation (Lv 21–30)
+
+A level with two entries differs by the Lv 20 path; one entry means both paths get it.
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **21** | **Crushing Prison** (upgrade: Water Prison) | — | — | **60% → 80%** Spell |
+| **22** | **Mist Veil** (defense) | **2 AP, cooldown 3** | Centred on you or an ally within 4 · **3 × 3** | A **steam cloud** for 2 rounds: **blocks sight**; allies inside **+15% dodge**. Steam makes them Wet (Flowing Steps keeps you dry) |
+| **23** | A. **Cold Snap** (upgrade: Water Prison) · B. **Restoring Mist** (upgrade: Mist Veil) | — | — | **Frost:** Water Prison on a target **standing in water** freezes it (**Frozen**) instead of Rooting it. **Spring:** allies in your Mist Veil heal **5% of max HP** at the start of their turn |
+| **24** | A. **Glacial Wave** (upgrade: Tidal Wave) · B. **Wide Spring** (upgrade: Spring Water) | — | — | **Frost:** Tidal Wave **85% → 100%**. **Spring:** Spring Water also heals allies **next to** the target, for 60% |
+| **25** | **Hard Current** (upgrade: Undertow) | — | — | **40% → 60%** Spell |
+| **26** | A. **Brittle** (passive upgrade) · B. **Cleansing Flow** (upgrade: Spring Water) | — | — | **Frost:** a Shatter on a Frozen enemy does **×2 → ×2.5**. **Spring:** Spring Water also removes **Poison, Slowed and Rooted** |
+| **27** | **Thick Mist** (upgrade: Mist Veil) | — | — | Lasts **2 → 3** rounds |
+| **28** | A. **Winter Heart** · B. **Living Spring** (passives) | — | — | **Frost:** you never slip on ice and can't be Frozen. **Spring:** you regenerate **3% of max HP** each turn while you stand in water |
+| **29** | **Drowning Depths** (upgrade: Whirlpool) | — | — | **40% → 60%** Spell |
+| **30** | **Stage** | — | — | **Frost:** title **Frost Lord**; Frozen enemies take **+20% → +30%** from you. **Spring:** title **Spring Sage**; healing **+30% → +45%**, the shield **10% → 15%** of max HP |
+
+- **To check in the playtest:** Frost freezes are strong (Frozen loses a whole turn). "Once per turn" for the Lv 20 freeze may need to mean once per your turn across all your skills.
+
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
 | Lv | Skill | Cost | Range · area | Effect |
