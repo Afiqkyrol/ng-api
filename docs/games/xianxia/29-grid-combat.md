@@ -426,6 +426,21 @@ Added after Spear (15 November 2026) to complement Water: lightning electrifies 
 | **19** | **Long Chain** (upgrade: Chain Lightning) | — | — | **4 → 5** jumps |
 | **20** | **Fork 1** | — | — | **A. Chain Thunder:** every chain skill **+1 jump**; jumps between **Wet** fighters or through **water** reach **4 tiles**. **B. Heaven's Wrath:** single-target lightning skills **+25%**; Lightning Bolt also hits **everyone next to its target** for **50%** |
 
+#### Lightning, realm 3: Core Formation (Lv 21–30)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **21** | **Grounded** (upgrade: Arc) | — | — | Allies take **half** from your Arc and its jumps |
+| **22** | A. **Thunder Cloud** (field) · B. **Heaven's Judgment** (from the sky) | **Thunder Cloud: 3 AP, cooldown 3. Heaven's Judgment: 4 AP, cooldown 3** | **Thunder Cloud:** centre tile 1–5 away · **3 × 3**. **Heaven's Judgment:** a fighter 1–6 away; needs sight | **Chain Thunder:** a cloud of **electrified steam** for **2 rounds**, no water needed. **Heaven's Wrath:** **220% Spell**; a **guaranteed Paralyze** if the target stands in **water or steam** (the 2-AP limit applies) |
+| **23** | A. **Lingering Storm** · B. **Wrath of Heaven** (upgrades) | — | — | **Chain Thunder:** Thunder Cloud lasts **2 → 3** rounds. **Heaven's Wrath:** Heaven's Judgment **220% → 260%** |
+| **24** | **Raging Chain** (upgrade: Chain Lightning) | — | — | **100% → 120%** Spell |
+| **25** | **Bright Spark** (upgrade: Spark) | — | — | **85% → 100%** Spell |
+| **26** | A. **Ground Current** · B. **Focused Bolt** (upgrades) | — | — | **Chain Thunder:** electrified water you make stays charged **2 → 3** rounds. **Heaven's Wrath:** Lightning Bolt ignores **20%** of spell defense |
+| **27** | **Retribution** (upgrade: Lightning Barrier) | — | — | Its strike on melee attackers **40% → 60%** |
+| **28** | A. **Living Current** · B. **Thunder Heart** (passives) | — | — | **Chain Thunder:** while you stand in **water or steam**, your **first tile of movement** each turn costs no AP. **Heaven's Wrath:** **+15% crit chance** with lightning skills |
+| **29** | **Crackling Field** (upgrade: Static Field) | — | — | **20% → 35%** Spell |
+| **30** | **Stage** | — | — | **Chain Thunder:** title **Storm Weaver**; chains **+1 → +2** jumps. **Heaven's Wrath:** title **Thunder Judge**; single-target lightning **+25% → +40%** |
+
 ### The basic attack on a grid
 
 The weapon's basic attack (`05-combat.md`, Basic attack) keeps its rules and gets the weapon's range: a sword next to the target, a spear 2 tiles away, a bow at 2–7. So a Water mage with a bow can fight at range with a weapon too, and an unarmed one has to get close.
