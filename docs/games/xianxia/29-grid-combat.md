@@ -261,6 +261,23 @@ The Lv 40 paths keep their own perk; the levels below follow the Lv 20 path.
 
 - **To check:** Frost's stack on a Frozen enemy (−20% defense, +40% taken, Shatter ×2.5) against bosses; damage bonuses diminish past +50% (`05-combat.md`).
 
+#### Water, realm 6: Ascension (Lv 51–60)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **51** | **Tidal Pull** (upgrade: Undertow) | — | — | Pulls **3 → 4** tiles |
+| **52** | **Heavenly Deluge** (field; not a projectile) | **4 AP, cooldown 5** | Centre tile 1–6 away; needs sight · **7 × 7** | A rain field for **3 rounds**: each round every tile in it becomes **water** (puddles refresh; fire goes out into steam), everyone in it is **Wet**, and enemies take **40% Spell** |
+| **53** | A. **Glacier Ridge** · B. **Wide Life** (upgrades) | — | — | **Frost:** Glacier Spike's line **4 → 6** tiles. **Spring:** Water of Life reaches allies within **3 → 4** tiles |
+| **54** | **Endless Rain** (upgrade: Heavenly Deluge) | — | — | Lasts **3 → 4** rounds |
+| **55** | **Abyss Prison** (upgrade: Water Prison) | — | — | **80% → 100%** Spell |
+| **56** | A. **World Flood** · B. **Pure Spring** (upgrades) | — | — | **Frost:** Great Flood **160% → 200%**. **Spring:** Spring Water heals **25% → 30%** |
+| **57** | **Abyssal Whirl** (upgrade: Whirlpool) | — | — | **60% → 80%** Spell |
+| **58** | **Ocean Heart** (passive) | — | — | Water attacks against you deal **×0.5** |
+| **59** | **High Tide** (upgrade: Tidal Wave) | — | — | **+20%** (Frost 100% → 120%; Spring 85% → 105%) |
+| **60** | **Stage + capstone** | **5 AP / 4 AP, once per fight** | **The whole board** | **Frost:** title **Sovereign of Winter**; capstone **Eternal Winter**: every water tile on the board freezes, everyone standing in water is **Frozen** 1 turn, and every enemy standing on ice takes **200% Spell**. **Spring:** title **Eternal Spring**; capstone **Spring of Eternity**: heals every ally on the board **60% of max HP**, removes Burn, Bleed and Poison; allies take **−30% damage** for 2 rounds |
+
+- **Water in all:** 11 skills (with the Lv 42 path skill and the capstone), about 38 upgrades, 5 passives and 6 stages.
+
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
 | Lv | Skill | Cost | Range · area | Effect |
