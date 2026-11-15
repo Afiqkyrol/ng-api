@@ -458,6 +458,21 @@ Added after Spear (15 November 2026) to complement Water: lightning electrifies 
 
 - **To check:** Storm Lord on Water's 5 × 5 floods may make the whole board deadly; the damage may need trimming.
 
+#### Lightning, realm 5: Soul Transformation (Lv 41–50)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **41** | **Charged Step** (upgrade: Thunder Step) | — | — | The first lightning skill you use after a Thunder Step that turn deals **+20%** |
+| **42** | A. **Lightning Web** · B. **Tribulation Bolt** | **4 AP, cooldown 4** | **Lightning Web:** up to **4 enemies** within 5 of you, in sight. **Tribulation Bolt:** a fighter 1–6 away; needs sight | **Chain Thunder:** each takes **120% Spell**; for **2 rounds**, when one takes lightning damage, the others take **30%** of it. **Heaven's Wrath:** **300% Spell**; on a **crit** it also hits everyone **next to** the target for **100%** |
+| **43** | **Great Storm** (upgrade: Thunderstorm) | — | — | **5 × 5 → 7 × 7** |
+| **44** | A. **Tight Web** · B. **Heavenly Tribulation** (upgrades) | — | — | **Chain Thunder:** Lightning Web **120% → 150%**. **Heaven's Wrath:** Tribulation Bolt **300% → 360%** |
+| **45** | **Blazing Spark** (upgrade: Spark) | — | — | **100% → 115%** Spell |
+| **46** | A. **Overcharged Web** · B. **Final Judgment** (upgrades) | — | — | **Chain Thunder:** the web passes on **30% → 45%**. **Heaven's Wrath:** Heaven's Judgment **260% → 320%** |
+| **47** | **Storm Shell** (upgrade: Lightning Barrier) | — | — | Blocks the next **3 → 4** hits |
+| **48** | **Unbound Thunder** (passive) | — | — | Earth's counter on your lightning **×0.75 → ×0.9** |
+| **49** | **Sky Step** (upgrade: Thunder Step) | — | — | Range **4 → 5** |
+| **50** | **Stage** | — | — | **Chain Thunder:** title **Storm Monarch**; lightning skills **+15%**; your fields' Paralyze chance **+10%**. **Heaven's Wrath:** title **Thunder Monarch**; lightning skills **+15%**; your crits **×1.5 → ×1.8** |
+
 ### The basic attack on a grid
 
 The weapon's basic attack (`05-combat.md`, Basic attack) keeps its rules and gets the weapon's range: a sword next to the target, a spear 2 tiles away, a bow at 2–7. So a Water mage with a bow can fight at range with a weapon too, and an unarmed one has to get close.
