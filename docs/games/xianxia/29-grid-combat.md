@@ -2,7 +2,7 @@
 
 A rework of the whole fight: fighters stand on a board, and where they stand matters. This doc replaces the "no grid or positions" rule of `05-combat.md`. What it doesn't change (stats, the damage order, elements, AP per realm, stakes) stays in `05-combat.md` until this design is built and the two are merged. All numbers are placeholders.
 
-The user's ten points (15 November 2026) are the brief; they're marked **(brief)**. The rest are proposals, marked **(proposed)**, to keep or change.
+The user's ten points (15 November 2026) are the brief; they're marked **(brief)**. The rest are proposals, marked **(proposed)**, to keep or change. Four were decided the same day (Decided, at the end).
 
 ## Why
 
@@ -47,7 +47,7 @@ A board gets 4–8 obstacles, from the region (a forest has trees, a cave has pi
 - **Hover preview** (brief, point 8): on your turn, with no skill selected, hovering a tile shows the shortest path, its AP cost, and whether it crosses a surface or ends next to an enemy.
 - **Surfaces in the way** apply when you step on them (below). The path preview avoids them when it can and warns when it can't.
 - **First round (proposed):** drop the old "half AP in the first round" rule. It stopped the first side from wiping the other before it acted; the distance between the sides does that now.
-- **Opportunity strikes (proposed):** stepping out of a tile next to an enemy that has reaction AP left lets it strike you once (its basic attack, 1 of its reaction AP). Without this, melee can't hold anyone: a mage steps away and casts every turn. Wind gets ways around it (Wind Step, below), and so will other arts (a Disengage).
+- **Opportunity strikes (decided):** stepping out of a tile next to an enemy that has reaction AP left lets it strike you once (its basic attack, 1 of its reaction AP). Without this, melee can't hold anyone: a mage steps away and casts every turn. Wind gets ways around it (Wind Step, below), and so will other arts (a Disengage).
 
 ## Ranges (brief, points 2–4)
 
@@ -120,9 +120,9 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 - **Guard** stays.
 - **Auto-battle** stays for normal fights: the AI moves for you.
 
-### Companions (to decide)
+### Companions (decided)
 
-Two companions on a board are two more turns to play. Either the player controls them like the main character (as in DOS2, most tactical, longest fights), or they stay AI-led with a stance (*Stay close / Hold the line / Go for the casters*). Open question 1.
+Companions stay **AI-led**, with a **stance** the player sets before or during a fight: *Stay close* (keep within 2 tiles of you), *Hold the line* (stand between you and the enemy) or *Go for the casters* (chase the enemy's ranged fighters). Controlling them by hand, as in DOS2, would make every fight about three times as long.
 
 ### Fleeing (proposed)
 
@@ -155,9 +155,9 @@ New ones, beside those in `04-skills.md`:
 
 Burn, Wet, Poison and the rest stay as they are; surfaces are new ways of putting them on.
 
-## First arts: Water and Wind (brief, point 6)
+## First arts: Water, Wind and Spear (brief, point 6)
 
-The other 28 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest.
+Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest.
 
 ### Water (Qi, Spell, Essence): control and healing; makes water surfaces
 
@@ -179,7 +179,19 @@ The other 28 arts are rebuilt later, one at a time, each from its old doc as a s
 | 8 | **Cyclone** | 3 AP, 15% Qi, CD 2 | 5 · circle radius 1 | 70% Spell to everyone in it; **pulls 1** towards its centre; gathers any cloud there into the centre tile |
 | **10** | **Wind Cultivator** (perk) | — | — | **Tailwind:** your first tile of movement each turn costs no AP, and each attack you dodge makes one more tile free next turn (at most 2) |
 
-Together, a Qi life with both can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
+### Spear (Body, Physical, Physique and Agility): reach, holding ground, pierce
+
+Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, so it strikes first and keeps chargers off.
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| 2 | **Thrust** | 1 AP, 3% Qi | 1–2 · single | 85% Physical, ignores 15% defense |
+| 4 | **Piercing Thrust** | 2 AP, 8% Qi | Line from you, 2 tiles | 110% Physical to both tiles' fighters, ignores 30% defense |
+| 6 | **Spear Wall** | 2 AP, 8% Qi, CD 3 | Around you, reach 2 | Until your next turn, an enemy that steps into a tile within 2 of you is struck for 60% and stopped there (once per enemy); no reaction AP needed |
+| 8 | **Sweeping Spear** | 3 AP, 12% Qi, CD 1 | The 8 tiles around you | 80% Physical, **push 1**, 20% chance of Knocked down each |
+| **10** | **Spear Cultivator** (perk) | — | — | Your opportunity strikes reach 2 tiles; spear skills ignore 10% more defense; any spear hit interrupts a charged attack |
+
+Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
 
 ### The basic attack on a grid
 
@@ -204,18 +216,21 @@ The weapon's basic attack (`05-combat.md`, Basic attack) keeps its rules and get
 ## Build order (proposed)
 
 1. **These docs** (this one; then the merge into `05-combat.md` and `04-skills.md` once decided).
-2. **The engine:** the board, positions, moving, sight and fog, ranges and to-hit, areas, push and pull, surfaces and clouds, and the opportunity strike, all with tests. Water, Wind and the weapon basic attacks; the four tier 1 enemies.
+2. **The engine:** the board, positions, moving, sight and fog, ranges and to-hit, areas, push and pull, surfaces and clouds, and the opportunity strike, all with tests. Water, Wind, Spear and the weapon basic attacks; the four tier 1 enemies.
 3. **The API:** a fight view with the board, and single actions (`MOVE x,y`; `SKILL id at x,y`; `END_TURN`), checked by the server.
 4. **The UI board:** hover paths, ranges and areas, right and left click, touch taps.
-5. **A playtest** of Water and Wind against the four enemies, then the simulation on maps.
+5. **A playtest** of Water, Wind and Spear against the four enemies, then the simulation on maps.
 6. **Then the arts, one at a time**, each with its own grid kit, playtest and balance pass.
 
 ## Open questions
 
-1. **Companions:** controlled by the player, or AI-led with a stance?
-2. **The live game while this is built:** keep today's combat running until the grid has enough arts, or switch over at once with only Water and Wind?
-3. **A Body art in the first batch:** Water and Wind are both Qi arts, so a life that starts on the Body side (the hard road, the hunter) would have no art. Add one Body art now (Spear shows off the 2-tile reach; Fist is the plainest), or leave Body lives on weapon attacks for the first playtest?
-4. **Opportunity strikes:** in or out of the first build?
-5. Do fighters block sight (cover behind an ally)? Proposed no, for now.
-6. Map size by encounter: a boss on a bigger board (12 × 10)?
-7. Height (cliffs, roofs: range and damage bonuses from high ground)? Proposed: not now.
+1. Do fighters block sight (cover behind an ally)? Proposed no, for now.
+2. Map size by encounter: a boss on a bigger board (12 × 10)?
+3. Height (cliffs, roofs: range and damage bonuses from high ground)? Proposed: not now.
+
+## Decided (15 November 2026)
+
+- **Companions are AI-led**, with a stance (Turns, Companions).
+- **Today's combat stays live** while the grid is built. The grid engine is built beside it, and the game switches once every starting option has an art to play (Water, Wind and Spear cover the three first-life starts).
+- **Spear joins the first batch** as its Body art.
+- **Opportunity strikes are in** the first build.
