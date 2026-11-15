@@ -27,6 +27,12 @@ class CultivationTest {
         return Cultivation.newLife(option, ORIGINS, 0, "Su");
     }
 
+    /** A character with stones enough to meditate at full speed (the pacing tests measure that speed). */
+    private static CharacterSheet fed(CharacterSheet sheet) {
+        sheet.stones = 1_000_000;
+        return sheet;
+    }
+
     @Test
     void firstLifeOffersTheThreeDesignedStartsAndOneRandom() {
         List<StartingOption> options = StartingOptions.firstLife(ORIGINS, new Rng(7));
@@ -69,7 +75,7 @@ class CultivationTest {
 
     @Test
     void meditationGainsLayersAndStopsAtTheRealmPeak() {
-        CharacterSheet sheet = disciple();
+        CharacterSheet sheet = fed(disciple());
         Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
         assertEquals(Cultivation.Stop.BREAKTHROUGH_READY, m.stop());
         assertEquals(10, sheet.qi());
@@ -85,25 +91,64 @@ class CultivationTest {
 
     @Test
     void untilLayerStopsAfterOneLayerAndRootSpeedMatters() {
-        CharacterSheet human = disciple();
+        CharacterSheet human = fed(disciple());
         Cultivation.Meditation m = Cultivation.meditate(human, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
         assertEquals(Cultivation.Stop.LAYER, m.stop());
         assertEquals(2, human.qi());
         assertEquals(4.8, m.cycles(), 1e-6); // layer 2 costs 120 at 25 per cycle
 
-        CharacterSheet strong = orphan(); // Strong constitution: Body ×1.2
+        CharacterSheet strong = fed(orphan()); // Strong constitution: Body ×1.2
         Cultivation.Meditation b = Cultivation.meditate(strong, Realms.BODY, Cultivation.Until.LAYER, 0, 0, 1);
         assertEquals(4.8 / 1.2, b.cycles(), 1e-6);
     }
 
     @Test
     void cyclesModeSpendsExactlyTheCyclesAsked() {
-        CharacterSheet sheet = disciple();
+        CharacterSheet sheet = fed(disciple());
         Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.CYCLES, 6, 0, 1);
         assertEquals(Cultivation.Stop.DONE, m.stop());
         assertEquals(6, m.cycles(), 1e-6);
         assertEquals(120, m.days());
         assertEquals(2, sheet.qi());
+    }
+
+    @Test
+    void withoutStonesMeditationGoesAtAQuarter() {
+        CharacterSheet poor = disciple();
+        poor.stones = 0;
+        Cultivation.Meditation m = Cultivation.meditate(poor, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
+        assertEquals(4.8 * 4, m.cycles(), 1e-6);
+        assertEquals(0, m.stonesUsed());
+        assertEquals(m.days(), m.slowDays(), 1);
+
+        // Turned off, a full purse is left alone and the pace is the same
+        CharacterSheet saving = disciple();
+        saving.stones = 500;
+        saving.useStones = false;
+        Cultivation.Meditation s = Cultivation.meditate(saving, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
+        assertEquals(4.8 * 4, s.cycles(), 1e-6);
+        assertEquals(500, saving.stones);
+    }
+
+    @Test
+    void stonesAreAbsorbedPerDayAndRunningOutSlowsTheRest() {
+        CharacterSheet sheet = disciple();
+        sheet.stones = 1000;
+        Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
+        // Layer 2 at Lv 1: 4.8 cycles of 20 days, 0.2 stones a day
+        assertEquals(4.8, m.cycles(), 1e-6);
+        assertEquals(Math.ceil(96 * 0.2 - 1e-6), m.stonesUsed(), 1e-9);
+        assertEquals(1000 - m.stonesUsed(), sheet.stones);
+
+        // 10 stones feed 50 days (2.5 cycles, half the layer); the other half takes four times as long
+        CharacterSheet short_ = disciple();
+        short_.stones = 10;
+        Cultivation.Meditation h = Cultivation.meditate(short_, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
+        assertEquals(10, h.stonesUsed());
+        assertEquals(0, short_.stones);
+        assertEquals(2.5 + (4.8 - 2.5) * 4, h.cycles(), 1e-6);
+        assertEquals(50 + (4.8 - 2.5) * 4 * 20, h.days(), 1);
+        assertEquals(2, short_.qi());
     }
 
     @Test

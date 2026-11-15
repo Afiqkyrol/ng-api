@@ -143,4 +143,34 @@ class SectsTest {
         assertEquals(halls.sect("green_reed_sect").missions().size(), halls.withHalls(regions).sect("green_reed_sect").missions().size(),
                 "adding halls twice adds nothing");
     }
+
+    @Test
+    void theStipendIsPaidWeeklyByRankAtTheSectAndBanksFourWeeksAway() {
+        CharacterSheet sheet = disciple();
+        String home = SECTS.sect("green_reed_sect").region();
+        sheet.region = home;
+        assertNull(SECTS.stipend(sheet, 10, true), "joining starts the count");
+        assertEquals(17, sheet.stipendDay);
+        assertNull(SECTS.stipend(sheet, 16, true));
+        double perWeek = 0.25 * Encounters.stonesPerDay(Encounters.playerLevel(sheet));
+        Sects.Stipend week = SECTS.stipend(sheet, 17, true);
+        assertEquals(1, week.weeks());
+        assertEquals(Math.max(1, Math.round(perWeek)), week.stones());
+
+        // A year in the cave: every week is paid
+        Sects.Stipend year = SECTS.stipend(sheet, 17 + 52 * 7, true);
+        assertEquals(52, year.weeks());
+
+        // Away for ten weeks: nothing until back, then four
+        sheet.region = "stonebrook_valley";
+        int from = sheet.stipendDay;
+        assertNull(SECTS.stipend(sheet, from + 70, false));
+        sheet.region = home;
+        assertEquals(4, SECTS.stipend(sheet, from + 70, false).weeks());
+
+        // A core disciple is paid twelve times an outer one
+        sheet.sectRank = Sects.Rank.CORE.name();
+        Sects.Stipend core = SECTS.stipend(sheet, sheet.stipendDay, true);
+        assertEquals(Math.round(3 * Encounters.stonesPerDay(Encounters.playerLevel(sheet))), core.stones());
+    }
 }

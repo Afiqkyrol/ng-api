@@ -26,7 +26,8 @@ public final class XianxiaDtos {
     }
 
     /** Picks one of the pending starting options by its key, and names the character. */
-    public record StartLifeRequest(Long worldId, String optionKey, String name, String insight) {
+    /** @param art the starting manual's art (volume 1); @param weapon the starting weapon's item id; both optional */
+    public record StartLifeRequest(Long worldId, String optionKey, String name, String insight, String art, String weapon) {
     }
 
     /**
@@ -58,7 +59,17 @@ public final class XianxiaDtos {
     public record WorldView(Long id, String name, int day, String date, String status, int lifeNumber,
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
                             RegionView region, FightView fight, EventView event, PastLifeView pastLife,
-                            SecretRealmView secretRealm) {
+                            SecretRealmView secretRealm, StartingKit startingKit) {
+    }
+
+    /** What a new life may start with: a manual of any art on its starting side, and a tier 1 weapon (by option key). */
+    public record StartingKit(Map<String, String> startRoot, List<KitArt> arts, List<KitWeapon> weapons) {
+    }
+
+    public record KitArt(String id, String name, String root, String role, String about) {
+    }
+
+    public record KitWeapon(String id, String name, List<String> attacks) {
     }
 
     /**
@@ -221,7 +232,8 @@ public final class XianxiaDtos {
 
     public record RootView(String id, int level, int realm, String realmName, double progress, double nextLayerCost,
                            double perCycle, int daysPerCycle, double speed, boolean breakthroughReady,
-                           String breakthroughItem, Integer breakthroughChance, int branchPoints, Integer tribulationBolts) {
+                           String breakthroughItem, Integer breakthroughChance, int branchPoints, Integer tribulationBolts,
+                           double stonesPerCycle) {
     }
 
     public record CharacterView(String name, String origin, int age, int lifespan, List<String> spiritRoots,
@@ -233,7 +245,7 @@ public final class XianxiaDtos {
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
                                 int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
-                                Skillbook skillbook, PartyView party, int stacks, int carryLimit) {
+                                Skillbook skillbook, PartyView party, int stacks, int carryLimit, boolean useStones) {
     }
 
     /**
@@ -306,7 +318,7 @@ public final class XianxiaDtos {
      */
     public record SectView(String id, String name, String rank, int contribution, int earned, String nextRank, String promotion,
                            boolean here, double cave, List<MissionView> board, List<MissionView> active, List<TreasureView> treasury,
-                           Integer healCost, String war, String duty, String contest) {
+                           Integer healCost, String war, String duty, String contest, long stipend, int stipendDay) {
     }
 
     /** @param progress how far along an active mission is ("2 of 6"); @param whyNot why it can't be taken, or null */

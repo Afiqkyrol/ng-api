@@ -65,7 +65,7 @@ class NarratorLiveTest {
         int wanted = Integer.getInteger("xianxia.narrate.scenes", 12);
         for (WorldSummary s : svc.list(USER)) svc.delete(USER, s.id());
         long w = svc.create(USER, new CreateWorldRequest("Live")).id();
-        svc.startLife(USER, new StartLifeRequest(w, "hard_road", "Han Li", null));
+        svc.startLife(USER, new StartLifeRequest(w, "hard_road", "Han Li", null, null, null));
         settle(w);
         // Play until there are enough narratable scenes: explore, meditate to the peak, break through.
         for (int i = 0; i < 60; i++) {

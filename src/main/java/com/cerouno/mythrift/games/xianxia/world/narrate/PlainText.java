@@ -40,9 +40,24 @@ public final class PlainText {
         return days + (days == 1 ? " day" : " days");
     }
 
+    public static String stipend(com.cerouno.mythrift.games.xianxia.world.sect.Sects.Stipend pay, String rank) {
+        return "The sect's steward counts out your stipend as " + ("AEIOU".indexOf(rank.charAt(0)) >= 0 ? "an " : "a ") + rank.toLowerCase() + ": "
+                + pay.stones() + (pay.stones() == 1 ? " spirit stone" : " spirit stones")
+                + (pay.weeks() == 1 ? " for the week." : " for " + pay.weeks() + " weeks.");
+    }
+
     public static String meditation(Cultivation.Meditation m, CharacterSheet sheet) {
         String root = rootName(m.root());
         StringBuilder text = new StringBuilder("You meditate on " + root + " for " + span(m.days()) + ".");
+        if (m.stonesUsed() > 0) {
+            text.append(" ").append(m.stonesUsed()).append(m.stonesUsed() == 1 ? " spirit stone crumbles" : " spirit stones crumble")
+                    .append(" to dust as you draw their Qi.");
+        }
+        if (m.slowDays() > 0) {
+            text.append(m.stonesUsed() > 0 ? " Then the stones run out, and " : " Without spirit stones, ")
+                    .append(m.stonesUsed() > 0 ? "for " + span(m.slowDays()) + " the thin Qi of the air comes slowly."
+                            : "you draw only the thin Qi of the air: a quarter of the speed.");
+        }
         if (m.toLevel() > m.fromLevel()) {
             int gained = m.toLevel() - m.fromLevel();
             text.append(gained == 1 ? " One layer opens." : " " + gained + " layers open.");

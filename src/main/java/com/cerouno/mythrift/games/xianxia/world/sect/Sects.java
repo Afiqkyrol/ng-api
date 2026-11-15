@@ -52,6 +52,49 @@ public final class Sects {
         public Rank next() {
             return this == ELDER ? null : values()[ordinal() + 1];
         }
+
+        /** The weekly stipend, in days of stone income at the disciple's level (17-economy.md, The sect stipend). */
+        public double stipendDays() {
+            return switch (this) {
+                case SERVANT -> 0.1;
+                case OUTER -> 0.25;
+                case INNER -> 1;
+                case CORE -> 3;
+                case ELDER -> 8;
+            };
+        }
+    }
+
+    /** Days between stipends, and the weeks a disciple away from the sect can still collect. */
+    public static final int STIPEND_DAYS = 7;
+    public static final int STIPEND_BANKED_WEEKS = 4;
+
+    /** A stipend paid: how many weeks and how many stones. */
+    public record Stipend(int weeks, long stones) {
+    }
+
+    /**
+     * Pays the sect stipend that is due, when the disciple is at the sect (11-sects-and-factions.md). Weeks spent away
+     * bank up to four; a stretch spent at the sect (meditating in its cave) is paid in full. The first call in a sect
+     * starts the count. Null when nothing is paid.
+     */
+    public Stipend stipend(CharacterSheet sheet, int day, boolean stayedAtSect) {
+        if (sheet.sect == null || sect(sheet.sect) == null) {
+            sheet.stipendDay = 0;
+            return null;
+        }
+        if (sheet.stipendDay <= 0) {
+            sheet.stipendDay = day + STIPEND_DAYS;
+            return null;
+        }
+        if (day < sheet.stipendDay || !atSect(sheet)) return null;
+        int due = (day - sheet.stipendDay) / STIPEND_DAYS + 1;
+        sheet.stipendDay += due * STIPEND_DAYS;
+        int weeks = stayedAtSect ? due : Math.min(due, STIPEND_BANKED_WEEKS);
+        double perWeek = rank(sheet).stipendDays() * com.cerouno.mythrift.games.xianxia.world.explore.Encounters.stonesPerDay(
+                com.cerouno.mythrift.games.xianxia.world.explore.Encounters.playerLevel(sheet));
+        long stones = Math.max(weeks, Math.round(weeks * perWeek));
+        return new Stipend(weeks, stones);
     }
 
     public enum MissionType { HUNT, GATHER, DELIVER, GUARD }
@@ -232,6 +275,7 @@ public final class Sects {
     public static void join(CharacterSheet sheet, String sectId, Rank rank) {
         sheet.sect = sectId;
         sheet.sectRank = rank.name();
+        sheet.stipendDay = 0;
         sheet.contribution = 0;
         sheet.contributionEarned = 0;
         sheet.missions.clear();

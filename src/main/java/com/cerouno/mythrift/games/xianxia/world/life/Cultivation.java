@@ -111,7 +111,22 @@ public final class Cultivation {
     }
 
     /** What a meditation did: cycles and calendar days spent, layers gained (minor breakthroughs), why it stopped. */
-    public record Meditation(String root, double cycles, int days, int fromLevel, int toLevel, Stop stop) {
+    public record Meditation(String root, double cycles, int days, int fromLevel, int toLevel, Stop stop, long stonesUsed, int slowDays) {
+    }
+
+    /** Meditation without spirit stones, or once they run out: a quarter of the speed (06-progression.md, Spirit stones). */
+    public static final double NO_STONES = 0.25;
+    /** Stones absorbed per day of meditation, as a share of a day's stone income at the layer (17-economy.md). */
+    public static final double STONES_PER_DAY = 0.1;
+
+    /** Spirit stones a day of meditation absorbs at a root level. */
+    public static double stonesPerDay(int level) {
+        return STONES_PER_DAY * com.cerouno.mythrift.games.xianxia.world.explore.Encounters.stonesPerDay(Math.max(1, level));
+    }
+
+    /** Whether this character absorbs stones while meditating (on unless turned off). */
+    public static boolean usesStones(CharacterSheet sheet) {
+        return sheet.useStones == null || sheet.useStones;
     }
 
     /**
@@ -133,6 +148,9 @@ public final class Cultivation {
         double cyclesLeft = until == Until.CYCLES ? maxCycles : Double.MAX_VALUE;
         double cycles = 0;
         double days = 0;
+        double slowDays = 0;
+        double stonesLeft = usesStones(sheet) ? sheet.stones : 0;
+        double stonesUsed = 0;
         Stop stop = Stop.DONE;
         while (true) {
             int level = sheet.level(root);
@@ -149,15 +167,21 @@ public final class Cultivation {
                 stop = Stop.DONE;
                 break;
             }
-            double gainPerCycle = perCycle(level) * speed * place;
+            int perCycleDays = daysPerCycle(level);
+            // Stones feed the meditation while they last; without them it crawls at a quarter.
+            double stonesPerCycle = stonesPerDay(level) * perCycleDays;
+            boolean fed = stonesLeft >= 1e-6;
+            double gainPerCycle = perCycle(level) * speed * place * (fed ? 1 : NO_STONES);
             double needed = (cost - sheet.progressOf(root)) / gainPerCycle;
             double step = Math.min(needed, cyclesLeft);
-            int perCycleDays = daysPerCycle(level);
+            if (fed && step * stonesPerCycle > stonesLeft) step = stonesLeft / stonesPerCycle;
             double stepDays = step * perCycleDays;
             if (day + days + stepDays >= deathDay) {
                 double allowed = Math.max(0, (deathDay - day - days) / perCycleDays);
                 sheet.progress.put(root, sheet.progressOf(root) + allowed * gainPerCycle);
                 cycles += allowed;
+                if (fed) stonesUsed += allowed * stonesPerCycle;
+                else slowDays += allowed * perCycleDays;
                 days = deathDay - day;
                 stop = Stop.OLD_AGE;
                 break;
@@ -165,6 +189,12 @@ public final class Cultivation {
             cycles += step;
             days += stepDays;
             cyclesLeft -= step;
+            if (fed) {
+                stonesUsed += step * stonesPerCycle;
+                stonesLeft -= step * stonesPerCycle;
+            } else {
+                slowDays += stepDays;
+            }
             sheet.progress.put(root, sheet.progressOf(root) + step * gainPerCycle);
             if (step >= needed - 1e-9) {
                 if (level > 0 && level % 10 == 0) {
@@ -184,7 +214,9 @@ public final class Cultivation {
         int spent = (int) Math.ceil(days - 1e-9);
         // Meditating purges 1 impurity point per day (06-progression.md, Pills and impurities).
         sheet.impurities = Math.max(0, sheet.impurities - spent);
-        return new Meditation(root, cycles, spent, from, sheet.level(root), stop);
+        long paid = Math.min(sheet.stones, (long) Math.ceil(stonesUsed - 1e-6));
+        sheet.stones -= paid;
+        return new Meditation(root, cycles, spent, from, sheet.level(root), stop, paid, (int) Math.round(slowDays));
     }
 
     /** Cultivation gained without calendar time (a fight, later a pill), in cycles of meditation at the current layer. */

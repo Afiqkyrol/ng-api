@@ -50,6 +50,10 @@ public class CharacterSheet {
     public int gatherUntil;
 
     public long stones;
+    /** Whether meditation absorbs spirit stones (full speed) or goes without (a quarter); null means on. */
+    public Boolean useStones;
+    /** The sect stipend (11-sects-and-factions.md): the day the next week's stones are due; 0 before any. */
+    public int stipendDay;
     /** Items by id; graded items are {@code id@GRADE} (24-item-catalog.md). */
     public Map<String, Integer> items = new LinkedHashMap<>();
     /** Gear in use by slot ({@code weapon}, {@code armour}): out of {@link #items} while it's worn. */

@@ -238,6 +238,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         String name = request.name() == null || request.name().isBlank() ? "Nameless" : request.name().trim();
         CharacterSheet sheet = Cultivation.newLife(option, origins, world.getDay(), name.length() > 40 ? name.substring(0, 40) : name);
+        try {
+            startingKit(sheet, request.art(), request.weapon());
+        } catch (IllegalStateException e) {
+            throw bad(e.getMessage());
+        }
         items.equipStartingWeapon(sheet);
 
         DtXxLife life = new DtXxLife();
@@ -295,6 +300,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (state.realm == null && "REALM_NODE".equals(request.type())) throw bad("You're not inside a secret realm.");
 
         for (String line : sects().expire(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("expired", true), line));
+        // Whether the whole action is spent at the sect: then every week's stipend in it is paid, not just the banked four
+        boolean wasAtSect = sects().atSect(sheet);
         for (String line : companionsLeave(state, sheet, day)) scenes.add(scene(life, day, "COMPANION", Map.of("left", true), line));
 
         try {
@@ -417,6 +424,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "REST", Map.of("days", days), PlainText.rest(days, wasInjured && sheet.injury == null)));
                     if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
+                case "SET_STONES" -> {
+                    if (!"ON".equals(request.choice()) && !"OFF".equals(request.choice())) throw bad("Choose ON or OFF.");
+                    sheet.useStones = "ON".equals(request.choice());
+                    scenes.add(scene(life, day, "FOCUS", Map.of("useStones", sheet.useStones), sheet.useStones
+                            ? "You set spirit stones out before you. Meditation will draw on them."
+                            : "You put the spirit stones away. Meditation will draw only on the thin Qi of the air, at a quarter of the speed."));
+                }
                 case "SET_FOCUS" -> {
                     Map<Stat, Integer> focus = new EnumMap<>(Stat.class);
                     if (request.focus() != null) request.focus().forEach((stat, weight) -> {
@@ -521,6 +535,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (String line : keepRivals(world, life, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("rivals", true), line));
             for (String line : warTick(world, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("war", true), line));
             for (String line : dutyTick(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("duty", true), line));
+            Sects.Stipend pay = sects().stipend(sheet, day, wasAtSect);
+            if (pay != null) {
+                sheet.stones += pay.stones();
+                scenes.add(scene(life, day, "SECT", Map.of("stipend", pay.stones(), "weeks", pay.weeks()), PlainText.stipend(pay, sects().rank(sheet).label())));
+            }
             int realm = sheet.highestRealm();
             if (Cultivation.age(sheet, day) >= Cultivation.lifespanYears(sheet) * 0.9 && sheet.oldAgeWarned < Math.max(1, realm)) {
                 sheet.oldAgeWarned = Math.max(1, realm);
@@ -1751,7 +1770,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 .map(o -> new TreasureView(o.key(), o.name(), o.price(), o.about(), o.locked())).toList() : List.of();
         Sects.Rank next = rank.next();
         return new SectView(sect.id(), sect.name(), rank.label(), sheet.contribution, sheet.contributionEarned,
-                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day), warLine(sheet), dutyLine(sheet, day), contestLine(sheet, day));
+                next == null ? null : next.label(), sects().promotionProblem(sheet), here, sect.cave(), board, active, treasury, healCost(sheet, day), warLine(sheet), dutyLine(sheet, day), contestLine(sheet, day),
+                Math.max(1, Math.round(rank.stipendDays() * Encounters.stonesPerDay(Encounters.playerLevel(sheet)))), sheet.stipendDay);
     }
 
     private ItemView itemView(String key, int count) {
@@ -2111,7 +2131,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 alive ? regionView(sheet.region, sheet) : null, alive && state.fight != null ? fightView(state.fight) : null,
                 alive && state.event != null ? eventView(state.event, sheet, state, world.getDay()) : null,
                 !alive && life != null ? pastLifeView(life, state) : null,
-                alive ? secretRealmView(state, sheet, world.getDay()) : null);
+                alive ? secretRealmView(state, sheet, world.getDay()) : null, alive ? null : startingKit(state));
     }
 
     private PastLifeView pastLifeView(DtXxLife life, WorldState state) {
@@ -2146,7 +2166,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
-                atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit());
+                atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit(), Cultivation.usesStones(sheet));
     }
 
     /** The recipes of the crafting arts the character has, with what each needs and the chances now. */
@@ -3211,6 +3231,59 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return out;
     }
 
+    // ---- The starting kit: a manual and a weapon of the player's choice ----
+
+    /** The side a starting option begins on: its origin's, but Body when a Qi origin has no spirit root (Cultivation.newLife). */
+    private String startRoot(StartingOption option) {
+        String root = origins.origin(option.origin()).startRoot();
+        return root.equals(Realms.QI) && option.spiritRoots().isEmpty() ? Realms.BODY : root;
+    }
+
+    /** The arts a new life may take a first manual of: every art a player can learn. */
+    private List<BranchDef> kitArts() {
+        return content.branches().stream().filter(b -> b.kind() == BranchDef.Kind.BRANCH && !b.npcOnly()).toList();
+    }
+
+    /** The weapons a new life may start with: every tier 1 weapon. */
+    private List<ItemCatalog.ItemDef> kitWeapons() {
+        return items.catalog().items().stream().filter(d -> d.kind() == ItemCatalog.Kind.WEAPON && d.tierOrOne() == 1).toList();
+    }
+
+    private StartingKit startingKit(WorldState state) {
+        if (state.pendingOptions == null || state.pendingOptions.isEmpty()) return null;
+        Map<String, String> roots = new LinkedHashMap<>();
+        for (StartingOption o : state.pendingOptions) roots.put(o.key(), startRoot(o));
+        return new StartingKit(roots,
+                kitArts().stream().map(b -> new KitArt(b.id(), b.name(), b.root(), b.role(), b.about())).toList(),
+                kitWeapons().stream().map(d -> new KitWeapon(d.id(), d.name(),
+                        d.adds() == null ? List.of() : d.adds().stream().map(Enum::name).toList())).toList());
+    }
+
+    /**
+     * Gives a new life the manual (volume 1) and the weapon (Low grade, in hand) the player chose. The manual's art must be
+     * on the side the life starts on, so its first art point can go into it.
+     */
+    private void startingKit(CharacterSheet sheet, String art, String weapon) {
+        if (art != null && !art.isBlank()) {
+            BranchDef def = kitArts().stream().filter(b -> b.id().equals(art)).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("There's no manual of that art to start with."));
+            String side = sheet.level(Realms.QI) > 0 ? Realms.QI : Realms.BODY;
+            if (!def.root().equals(side)) {
+                throw new IllegalStateException(def.name() + " is a " + (side.equals(Realms.QI) ? "Martial" : "Qi")
+                        + " art; this life starts on the other side. Pick an art of its own side.");
+            }
+            sheet.manuals.merge(art, 1, Math::max);
+        }
+        if (weapon != null && !weapon.isBlank()) {
+            ItemCatalog.ItemDef def = kitWeapons().stream().filter(d -> d.id().equals(weapon)).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("That weapon isn't one to start with."));
+            String key = def.id() + "@" + ItemCatalog.Grade.LOW.name();
+            if (items.catalog().find(key) == null) key = def.id();
+            sheet.addItem(key, 1);
+            items.equip(sheet, key);
+        }
+    }
+
     private RootView rootView(CharacterSheet sheet, String root, Stats stats) {
         int level = sheet.level(root);
         boolean ready = Cultivation.breakthroughReady(sheet, root);
@@ -3221,7 +3294,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 Cultivation.daysPerCycle(level), Cultivation.speed(sheet, root), ready, item, chance,
                 Cultivation.branchPoints(sheet, root, content),
                 ready && Realms.realm(level) >= Cultivation.HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION
-                        ? Cultivation.tribulationBolts(Realms.realm(level) + 1) : null);
+                        ? Cultivation.tribulationBolts(Realms.realm(level) + 1) : null,
+                Cultivation.stonesPerDay(level) * Cultivation.daysPerCycle(level));
     }
 
     private CharacterSheet sheet(DtXxLife life) {

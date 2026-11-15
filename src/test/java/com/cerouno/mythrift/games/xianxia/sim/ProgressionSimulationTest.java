@@ -286,7 +286,7 @@ class ProgressionSimulationTest {
         life.policy = policy;
         for (WorldSummary s : svc.list(USER)) svc.delete(USER, s.id());
         long w = svc.create(USER, new CreateWorldRequest("Sim")).id();
-        svc.startLife(USER, new StartLifeRequest(w, start, "Sim", null));
+        svc.startLife(USER, new StartLifeRequest(w, start, "Sim", null, null, null));
         int born = svc.get(USER, w).day();
         for (int step = 0; step < MAX_ACTIONS; step++) {
             settle(life, w);
