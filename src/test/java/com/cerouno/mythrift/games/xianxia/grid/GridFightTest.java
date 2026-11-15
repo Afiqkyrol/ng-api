@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The grid rules of 29-grid-combat.md, on hand-built boards. */
+/** The grid rules of prototype/grid-combat.md, on hand-built boards. */
 class GridFightTest {
 
     private static GFighter fighter(int id, int side, Pos pos, double initiative, Map<String, Integer> arts, String weapon) {

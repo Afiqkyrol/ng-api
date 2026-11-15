@@ -22,7 +22,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Service;
 
 /**
- * The grid simulator (29-grid-combat.md): one practice fight per user, kept in memory, to try the grid rules before
+ * The grid simulator (prototype/grid-combat.md): one practice fight per user, kept in memory, to try the grid rules before
  * they replace the game's fights. Nothing is saved; a restart forgets it.
  */
 @Service

@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * The board (29-grid-combat.md, The board): 20 × 16 tiles, obstacles, and each tile's ground surface and cloud. Fighters
+ * The board (prototype/grid-combat.md, The board): 20 × 16 tiles, obstacles, and each tile's ground surface and cloud. Fighters
  * are kept by the fight, not here.
  */
 public final class Board {
@@ -94,7 +94,7 @@ public final class Board {
         return out;
     }
 
-    /** Sight: no tile strictly between the two blocks it (29-grid-combat.md, Line of sight). */
+    /** Sight: no tile strictly between the two blocks it (prototype/grid-combat.md, Line of sight). */
     public boolean sight(Pos a, Pos b) {
         for (Pos p : between(a, b)) if (blocksSight(p)) return false;
         return true;
@@ -157,7 +157,7 @@ public final class Board {
 
     /**
      * A board for a fight: obstacles scattered over the middle columns, never on the two starting columns of
-     * either side (29-grid-combat.md, Start).
+     * either side (prototype/grid-combat.md, Start).
      */
     public static Board generate(Random rng, int obstacles) {
         Board b = new Board();

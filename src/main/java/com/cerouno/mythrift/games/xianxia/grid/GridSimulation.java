@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The headless grid simulator (29-grid-combat.md): the AI plays both sides of many practice fights, for each build
+ * The headless grid simulator (prototype/grid-combat.md): the AI plays both sides of many practice fights, for each build
  * against each encounter, alone and beside two companions, on random boards. The report gives win rates, fight
  * lengths, HP left, which skills the builds used, and how often each board rule fired. Balance targets stay those of
  * 05-combat.md: a normal fight wins most of the time in 3–6 rounds.

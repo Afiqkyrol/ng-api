@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A grid skill (29-grid-combat.md, First arts): what it costs and where it can be aimed. What it does is in
+ * A grid skill (prototype/grid-combat.md, First arts): what it costs and where it can be aimed. What it does is in
  * {@link GridFight}'s effects, by id, so the upgrades an art's level brings can change it.
  *
  * @param art      the art it belongs to ("water", "spear", "lightning"), or "basic" / "enemy"

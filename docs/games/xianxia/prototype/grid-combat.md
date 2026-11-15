@@ -1,0 +1,227 @@
+# Grid Combat (prototype): Draft v0.1
+
+> A **prototype**: a new fight on a board, built and tried in the grid simulator (`/xianxia/grid`, code in `grid/`) beside the live game, which still fights by `../05-combat.md`. Nothing here applies to the game until the prototype is adopted.
+
+A rework of the whole fight: fighters stand on a board, and where they stand matters. This doc replaces the "no grid or positions" rule of `../05-combat.md`. What it doesn't change (stats, the damage order, elements, AP per realm, stakes) stays in `../05-combat.md` until this design is built and the two are merged. All numbers are placeholders.
+
+The user's ten points (15 November 2026) are the brief; they're marked **(brief)**. The rest are proposals, marked **(proposed)**, to keep or change. Four were decided the same day (Decided, at the end).
+
+## Why
+
+- Without positions, every fight is "pick the best skill on the best target". A board adds a second question every turn: **where do I stand?**
+- Movement costs AP, so every step is a technique not used. That is the trade-off the AP system was built for.
+- The board lets skills do new things: push, pull, block a path, fill tiles with fire or water, hide behind a rock (point 9 of the brief).
+- The arts are rebuilt from zero for it, starting with **Water** and **Wind** (point 6 of the brief).
+
+## The board
+
+| Rule | Value |
+|---|---|
+| Size **(decided 16 November 2026)** | **20 columns × 16 rows** (doubled from the first draft's 10 × 8, which a bow's reach covered almost whole). About 20 obstacles |
+| Start **(proposed)** | The player's side in the 2 columns on the left, the enemy's in the 2 on the right: about 17 tiles apart on the 20-wide board. An ambush puts the ambushers closer (4 tiles) or on two sides |
+| Directions **(proposed)** | **8 directions**: a diagonal step costs the same as a straight one, and range is counted the same way (a square, not a diamond). Easier to read when hovering than counting a diagonal as 1.5 |
+| Corners **(proposed)** | A diagonal step can't squeeze between two blocking tiles |
+| One per tile | A fighter fills its tile. Allies can be walked through but not stopped on; enemies block. Big bosses later may fill 2 × 2 |
+| Edges | The board's edge is a wall: nothing is pushed off it (pushes into it collide, below) |
+
+### Obstacles (brief, point 5)
+
+A board gets 4–8 obstacles, from the region (a forest has trees, a cave has pillars, a town has crates and walls).
+
+| Obstacle | Walk through | Sight through | Notes |
+|---|---|---|---|
+| **Rock / pillar / wall** | No | No | Hard cover |
+| **Tree** | No | No | Can burn later (Fire), then it's ash |
+| **Tall grass / reeds** | Yes | No | Hides whoever stands in it until they attack or someone is next to them |
+| **Crate / barrel** | No | Yes | Can be broken (some HP), pushed into, or blown up later (oil barrels and Fire) |
+
+### Line of sight and fog (brief, point 5)
+
+- A tile is **in sight** if a straight line from your tile's centre to its centre crosses no sight-blocking obstacle **(proposed)**. Fighters don't block sight (a later "cover" rule could change that).
+- **Your side sees what any of its fighters sees** **(proposed)**. An enemy nobody on your side can see isn't shown: its tile shows only where it was **last seen**, faded.
+- **Targeting needs sight.** You can't attack or cast at what you can't see. An area spell can still land on a tile you see and catch someone hidden next to it.
+- The enemy follows the same rules: its AI only knows what its side sees. Hiding works against it too.
+
+## Moving (brief, points 1 and 8)
+
+- **1 AP = 1 tile** (brief).
+- Moving costs AP like any action, so a turn mixes steps and techniques in any order: step, cast, step back.
+- **Hover preview** (brief, point 8): on your turn, with no skill selected, hovering a tile shows the shortest path, its AP cost, and whether it crosses a surface or ends next to an enemy.
+- **Surfaces in the way** apply when you step on them (below). The path preview avoids them when it can and warns when it can't.
+- **First round (proposed):** drop the old "half AP in the first round" rule. It stopped the first side from wiping the other before it acted; the distance between the sides does that now.
+- **Opportunity strikes (decided):** stepping out of a tile next to an enemy that has reaction AP left lets it strike you once (its basic attack, 1 of its reaction AP). Without this, melee can't hold anyone: a mage steps away and casts every turn. Wind gets ways around it (Wind Step, below), and so will other arts (a Disengage).
+
+## Ranges (brief, points 2–4)
+
+Every attack and skill has a range, counted in tiles the 8-direction way.
+
+| Attack | Range | Accuracy |
+|---|---|---|
+| **Melee weapons, bare hands** (sword, saber, staff, shield, fist) | 1 (next to the target, diagonals count) | As now |
+| **Long melee** (spear, later glaive and whip) | 1–2 (brief) | As now |
+| **Bow** | Best at 2–7 (brief); up to 10 | −10% to hit per tile outside 2–7, near or far (brief, point 3) |
+| **Hidden weapons** (needles, darts) | Best at 2–5; up to 7 | −10% per tile past 5 |
+| **Projectile spells** (Water Bullet, Wind Blade: anything that flies to its target) | Per skill: a best band and a reach (brief, point 4) | Like a bow: penalties too near and too far (decided) |
+| **Other spells** (they appear at the target: Water Prison, an eruption) | Per skill; out of range can't be cast | Don't roll to hit; can still be dodged |
+| **Self / aura** | 0, or an area around you | — |
+
+### Hitting and missing (decided 15 November 2026)
+
+Today nothing misses except a **dodge** (a reaction). On the grid, **every projectile** can miss: arrows, needles, thrown weapons, and spells that fly to their target.
+
+- **A projectile rolls to hit:** 100%, minus its range penalties (below), −20% if the target is in tall grass, and −30% if the shot passes through or comes out of **Steam**. Then the target may still dodge.
+- **Range penalties, for every projectile:** each has a **best band**. Inside it, no penalty. **Too near** or **too far**: −10% per tile outside the band (a band of 3–5: 2 tiles −10%, 1 tile −20%, 6 tiles −10%, 8 tiles −30%), up to its reach. A bow's band is 2–7 with a reach of 10; each projectile skill lists its own.
+- **A projectile that misses or is dodged doesn't vanish.** It lands on a **random tile within 2 of the target** (the 5 × 5 square around it, not the target's own tile). Whoever stands there takes the hit, **friend or foe**, with its effects; it can't be dodged, since nobody aimed at them. On an empty tile it does what the skill does to a tile (Water Bullet leaves a puddle on it). An obstacle tile stops it.
+- **An elemental projectile that hits a fighter also marks its tile** (decided 16 November 2026), as if it had landed there: Water Bullet leaves a puddle under the target, a fire projectile (the toad's Fire Spit, a future Fireball) sets it burning or turns its water to steam, Spark electrifies the water or steam the target stands in.
+- **Melee, and spells that appear at their target** (not projectiles), don't roll to hit; they can be dodged, blocked or warded off, as now.
+- **The hover tooltip shows the final chance** ("Water Bullet · 72% to hit · 140 damage"), and which tiles a miss could land on, so the player can see that a shot next to an ally is a risk.
+
+### Areas
+
+Area skills get a shape instead of "all enemies":
+
+| Shape | Example |
+|---|---|
+| **Single** | One fighter |
+| **Circle** (radius 1 = 3 × 3) | A burst on a tile in range |
+| **Line** | Every tile from you in one direction, a set length |
+| **Cone** | Spreading from you: 1, then 3, then 3 or 5 tiles wide |
+| **Around you** | The 8 tiles next to you |
+
+Areas hit **allies too** unless the skill says "enemies only" **(proposed)**. That's what makes placement matter, and Water's heals and Wind's pushes give area skills safer uses.
+
+## Pushing and pulling (brief, point 9)
+
+- **Push n:** the target slides n tiles straight away from the attacker (or from an area's centre).
+- **Pull n:** n tiles towards the attacker.
+- **Collision:** a slide stopped by an obstacle, the board's edge or another fighter deals **10% of the target's max HP per tile not travelled** to it, and the same to a fighter it hits **(proposed)**. No collision, no damage: the push is the position.
+- A slide **over surfaces** applies each surface it crosses: pushing someone into fire is the point.
+- A slide **doesn't provoke** opportunity strikes; only walking does.
+- **Heavier is harder (proposed):** bosses ignore pushes of 1; Body Refining's high-Physique fighters may resist (a later stat rule, not in the first build).
+
+## Tile surfaces (brief, point 10)
+
+A tile can hold one **ground surface** and, separately, one **cloud**. A fighter **standing on** a surface at the start of its turn, or **stepping onto** it, gets its effect.
+
+| Surface | Made by | Effect on a fighter | Lasts | Reacts with |
+|---|---|---|---|---|
+| **Water** | Water skills (Water Bullet: 1 tile; Tidal Wave: 3 × 3), rain, rivers on the map | **Wet** | 3 rounds (a puddle) | Fire on **any one** water tile turns **every water tile connected to it** (touching, diagonals count) into **Steam**. Lightning on any one turns every connected water tile into **Electrified water**. An Ice skill on any one **freezes** every connected water tile into **Ice** |
+| **Electrified water** | Lightning meets Water | **Wet**, and **lightning damage** (30% of the attack value of whoever electrified it) with a **30% chance of Paralyze (−2 AP** on the fighter's next turn, as every Paralyze) | 2 rounds, then plain water for what's left of the puddle's time | Fire → Steam, as water does |
+| **Fire** | Fire skills, burning trees (later) | **Burn** | 3 rounds (brief) | Water puts it out → **Steam**; Wind spreads it (below); Poison → explodes (later) |
+| **Poison** | Alchemy, poison beasts (later) | **Poison** | 3 rounds | Fire → explosion (later) |
+| **Blood** | A Bleeding fighter leaves it on its tile when hit; anyone who falls leaves it | Nothing by itself | The fight | Blood arts draw on it (later); Ice → frozen blood (later) |
+| **Ice** | An Ice skill on water (every connected water tile freezes); later cold regions | A fighter **standing in** the water as it freezes is **Frozen** 1 turn. Stepping onto ice: **25% chance to slip** (Knocked down) | 3 rounds, then water again for what's left of the puddle's time | Fire → Water |
+| **Steam** (a cloud) | Fire meets Water | **Wet**; **blocks sight** like an obstacle; a projectile through or out of it −30% to hit | 2 rounds | Lightning on any one steam tile turns **every connected steam tile** into **Electrified steam**; Wind blows it away |
+| **Electrified steam** (a cloud) | Lightning meets Steam | Everything Steam does (**Wet**, **blocks sight**, −30% to hit through it), plus **lightning damage** (30% of the attack value of whoever electrified it) and a **30% chance of Paralyze** | 2 rounds, then plain steam for what's left | Wind blows it away |
+| **Poison gas** (a cloud) | Later | Poison; blocks sight | 2 rounds | Wind blows it away; Fire → explosion |
+
+- **Chains:** Steam, Electrified water, Electrified steam and Ice spread through **connected** water at once, so a line of puddles is a fuse. Water Bullet's single-tile puddles only connect when they touch; Tidal Wave's 3 × 3 is one connected block.
+- In the first build only **Water**, **Blood** and **Steam** can appear from the arts (Water, Wind and Spear), plus **Fire** and **Lightning** from test enemies, so both chains can be tested from day one.
+- **Wind and clouds:** a Wind skill passing over a cloud pushes it the same way it pushes fighters, or scatters it.
+- **Wind and fire (later):** a Wind skill over a fire surface spreads the fire one tile further along its direction.
+
+## Turns
+
+- **Initiative, AP, reactions and cooldowns stay as in `../05-combat.md`; combat Qi is gone** (Costs, below). One fighter at a time, in initiative order.
+- **The player acts one action at a time:** a move or a skill, each sent to the server and resolved at once, so the board updates after every click. (Today the client sends a whole turn's moves at once; the grid needs each step's result before the next is chosen.)
+- **End turn** is its own button. AP left over becomes reaction AP, as now.
+- **Reactions stay:** Block, Dodge, Counter (melee only, so now only from next to the attacker) and Interrupt, with the reaction plan. **Opportunity strike** joins them (above).
+- **Guard** stays.
+- **Auto-battle** stays for normal fights: the AI moves for you.
+
+### Costs: AP and cooldown, no Qi (decided 15 November 2026)
+
+- **A skill costs AP and has a cooldown. There is no Qi pool in fights.** AP was already the currency every turn is spent in, and on the grid moving spends it too; a second pool only blurred that choice, and a Qi cost that kept pace with damage at every realm was hard to keep right.
+- **The stronger the skill, the more AP or the longer its cooldown.** A 1-AP skill with no cooldown is what you use while the rest cool down, so it stays modest. A capstone can be "once per fight".
+- **A cooldown is the same at every level**: an upgrade raises power, range or area, never shortens a cooldown.
+- **Cooldowns count your turns** (cooldown 2: usable again on your turn after next), as now.
+- What used Qi: the basic attack no longer regains Qi (it's the cooldown-free filler); Guard keeps −50% damage taken and gives back nothing; Qi pills and "max Qi" gear bonuses leave fights (reworked later); skills that drained Qi drain AP, or add 1 turn to the target's cooldowns. Blood skills still cost HP. **Essence** keeps Spell attack and Protective Qi.
+- "Qi" stays what cultivation is (Qi Refining, breakthroughs); only the fight pool goes.
+
+### Companions (decided)
+
+Companions stay **AI-led**, with a **stance** the player sets before or during a fight: *Stay close* (keep within 2 tiles of you), *Hold the line* (stand between you and the enemy) or *Go for the casters* (chase the enemy's ranged fighters). Controlling them by hand, as in DOS2, would make every fight about three times as long.
+
+### Fleeing (proposed)
+
+- **Flee** stays at 3 AP with its roll, but you have to stand on **your side's edge** (the starting columns) to try. +20% if no enemy is within 3 tiles.
+- A guaranteed escape (Blood Escape, an Escape Talisman) still works from anywhere.
+
+## UI interaction (brief, point 7)
+
+| Input | With no skill selected | With a skill selected |
+|---|---|---|
+| **Hover** a tile | The path there and its AP cost (brief, point 8) | The skill's range shown on the board, its area under the cursor, and the hit chance and damage on whoever is in it |
+| **Left click** | On an enemy: the basic attack, if it's in range. On empty ground: nothing | Cast at that tile or fighter; a blessing or heal on an ally (brief) |
+| **Right click** | Move there | Cancel the skill |
+| **Esc** | — | Cancel the skill |
+
+- **Touch (proposed):** phones have no right click. One tap selects a tile and shows the path or the cast; a second tap on the same tile confirms. A "Move / Act" toggle chooses what a tap means when it's unclear.
+- The board shows: fighters with HP bars and statuses, surfaces and clouds, obstacles, the faded last-seen markers, and whose turn it is. Initiative order sits above the board.
+- The **fight log** stays beside the board, with "Show calculation" for each hit.
+
+## Statuses the grid needs
+
+New ones, beside those in `../04-skills.md`:
+
+| Status | Effect |
+|---|---|
+| **Rooted** | Can't move (it can still act and turn) |
+| **Slowed** (grid meaning) | Each tile costs 2 AP |
+| **Knocked down** | Loses its next 2 AP, and standing up is done; can't react until then |
+| **Hidden** | In tall grass or a cloud: can't be targeted until seen |
+| **Paralyze** (limit) | Each Paralyze costs −2 AP on the fighter's next turn, but a fighter loses **at most 2 AP to Paralyze per turn**, whatever the sources (decided 15 November 2026: Water Bullet and Spark alternating could otherwise lock an enemy out) |
+| **Frozen** | Can't move or act for 1 turn. A Physical, Impact or Sword Qi hit on it deals **×2** and breaks it (Shatter, `../05-combat.md`) |
+
+Burn, Wet, Poison and the rest stay as they are; surfaces are new ways of putting them on.
+
+## First arts: Water, Wind and Spear (brief, point 6)
+
+Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest.
+
+The arts are being reworked **level by level**, Water first (15 November 2026). **Every level now gives a reward** (decided): the old pattern rewarded even levels only; odd levels now give small upgrades (a longer status, more range, a stronger effect), so an art has 60 rewards instead of 30. A level marked *reworked* is decided; the rest are the first draft, still with the old Qi costs, and will change.
+
+
+The arts are in their own files: `water.md`, `spear.md`, `lightning.md`, and the first draft of `wind.md`.
+
+### The basic attack on a grid
+
+The weapon's basic attack (`../05-combat.md`, Basic attack) keeps its rules and gets the weapon's range: a sword next to the target, a spear 2 tiles away, a bow at 2–7. So a Water mage with a bow can fight at range with a weapon too, and an unarmed one has to get close.
+
+## Enemies on a grid
+
+- Every enemy template gets a **way of moving** **(proposed)**: *Charger* (closes in and hits: boars, wolves, bandit swordsmen), *Skirmisher* (hits and steps back: bandit archers, mages), *Guard* (holds a tile near the boss), *Pack* (wolves spread out to come from two sides).
+- **The AI picks a tile, then an action.** It scores tiles by what it can hit from there, how exposed it is, and whether the tile is a surface. Same rules as the player: it sees only what its side sees.
+- The first build needs only a few tier 1 templates: a **boar** (charger), a **wolf pack** (pack), a **bandit archer** (skirmisher, bow), a **fire-spitting toad** (puts down Fire, to test Water against it), and a **thunder eel** or storm-crow (a Lightning projectile, to test Electrified water).
+
+## What this changes
+
+| Today | With the grid |
+|---|---|
+| No positions; Taunt and Untargetable stood in for them | Positions; Taunt stays (a fighter's AI must attack the taunter if it can reach it), Untargetable becomes Hidden for most uses |
+| "All enemies" area skills | Shapes on the board; allies can be caught |
+| Half AP in the first round | Full AP; distance protects the side that goes second |
+| A whole turn sent at once | One action at a time |
+| The duel simulation | The simulation needs the board too: a fixed set of maps, and the AI's movement. Its balance targets (power 0.75–1.35, the fight lengths in `../05-combat.md`) stay |
+
+## Build order (proposed)
+
+1. **These docs** (this one; then the merge into `../05-combat.md` and `../04-skills.md` once decided).
+2. **The engine:** the board, positions, moving, sight and fog, ranges and to-hit, areas, push and pull, surfaces and clouds, and the opportunity strike, all with tests. Water, Wind, Spear and the weapon basic attacks; the four tier 1 enemies.
+3. **The API:** a fight view with the board, and single actions (`MOVE x,y`; `SKILL id at x,y`; `END_TURN`), checked by the server.
+4. **The UI board:** hover paths, ranges and areas, right and left click, touch taps.
+5. **A playtest** of Water, Wind and Spear against the four enemies, then the simulation on maps.
+6. **Then the arts, one at a time**, each with its own grid kit, playtest and balance pass.
+
+## Open questions
+
+1. Do fighters block sight (cover behind an ally)? Proposed no, for now.
+2. Map size by encounter: a boss on a bigger board (12 × 10)?
+3. Height (cliffs, roofs: range and damage bonuses from high ground)? Proposed: not now.
+
+## Decided (15 November 2026)
+
+- **Companions are AI-led**, with a stance (Turns, Companions).
+- **Today's combat stays live** while the grid is built. The grid engine is built beside it, and the game switches once every starting option has an art to play (Water, Wind and Spear cover the three first-life starts).
+- **Spear joins the first batch** as its Body art.
+- **Opportunity strikes are in** the first build.

@@ -19,7 +19,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * A fight on the board (29-grid-combat.md): rounds of turns in initiative order, one action at a time. Costs are AP and
+ * A fight on the board (prototype/grid-combat.md): rounds of turns in initiative order, one action at a time. Costs are AP and
  * cooldowns only; there's no Qi in fights. Realm 1 of Water, Spear and Lightning is built, with their upgrades by level.
  */
 public final class GridFight {
@@ -260,7 +260,7 @@ public final class GridFight {
         }
     }
 
-    // ---- Sight (29-grid-combat.md, Line of sight and fog) ----
+    // ---- Sight (prototype/grid-combat.md, Line of sight and fog) ----
 
     /** Whether a fighter hides from the other side: in tall grass or steam, unless it attacked or someone stands next to it. */
     private boolean hidden(GFighter t, int side) {
@@ -295,7 +295,7 @@ public final class GridFight {
         for (GFighter t : fighters) if (t.alive() && sees(1 - t.side, t)) t.lastSeen = t.pos;
     }
 
-    // ---- Moving (29-grid-combat.md, Moving) ----
+    // ---- Moving (prototype/grid-combat.md, Moving) ----
 
     private boolean hazard(GFighter f, Pos p) {
         Tile t = board.tile(p);
@@ -456,7 +456,7 @@ public final class GridFight {
         return false;
     }
 
-    // ---- Surfaces (29-grid-combat.md, Tile surfaces) ----
+    // ---- Surfaces (prototype/grid-combat.md, Tile surfaces) ----
 
     /** Stepping onto a tile (walking or sliding). */
     private void enter(GFighter f) {
@@ -705,7 +705,7 @@ public final class GridFight {
         sayAs("HEAL", null, t, null, t.hp - before, t.name + " heals " + (t.hp - before) + ".");
     }
 
-    // ---- Push and pull (29-grid-combat.md, Pushing and pulling) ----
+    // ---- Push and pull (prototype/grid-combat.md, Pushing and pulling) ----
 
     /** Slides a fighter n tiles one way; a stop against a wall or a fighter hurts both 10% of max HP per tile left. */
     private boolean slide(GFighter t, int dx, int dy, int n) {
@@ -891,7 +891,7 @@ public final class GridFight {
         void apply(Pos p);
     }
 
-    /** A projectile: a hit roll, then the target's dodge; a miss lands on a random tile within 2 (29-grid-combat.md). */
+    /** A projectile: a hit roll, then the target's dodge; a miss lands on a random tile within 2 (prototype/grid-combat.md). */
     private void projectile(GFighter f, GSkill s, Pos target, OnHit onHit, OnTile onTile) {
         GFighter t = occupant(target);
         if (t == null) {
@@ -944,7 +944,7 @@ public final class GridFight {
                 else if (!dodged(t)) damage(f, t, 1.0, basicType(f), null, 0, true);
             }
             case "water_bullet" -> projectile(f, s, target, x -> {
-                // An elemental projectile also does to the target's tile what it does to a tile (29-grid-combat.md)
+                // An elemental projectile also does to the target's tile what it does to a tile (prototype/grid-combat.md)
                 Pos under = x.pos;
                 damage(f, x, 0.7, AttackType.SPELL, Element.WATER, 0, false);
                 if (x.alive()) wet(x, f.art("water") >= 3 ? 3 : 2);

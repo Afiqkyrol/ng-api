@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.grid;
 
-/** A tile on the board: x is the column (0 = the player's edge), y the row. Distance counts 8 directions (29-grid-combat.md). */
+/** A tile on the board: x is the column (0 = the player's edge), y the row. Distance counts 8 directions (prototype/grid-combat.md). */
 public record Pos(int x, int y) {
 
     /** Tiles apart, a diagonal step counting 1 (a square, not a diamond). */

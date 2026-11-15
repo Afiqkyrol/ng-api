@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The grid AI (29-grid-combat.md, Enemies on a grid). Rule-based, no language model: each step it weighs three kinds
+ * The grid AI (prototype/grid-combat.md, Enemies on a grid). Rule-based, no language model: each step it weighs three kinds
  * of plan and takes the best.
  *
  * <ul>

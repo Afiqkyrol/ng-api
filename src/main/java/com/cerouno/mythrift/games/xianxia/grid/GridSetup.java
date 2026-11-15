@@ -15,7 +15,7 @@ import java.util.Random;
 
 /**
  * Builds a dev fight (the grid simulator): the player's build, up to 2 companions and the test enemies of
- * 29-grid-combat.md, with numbers from the same stat profile the game uses.
+ * prototype/grid-combat.md, with numbers from the same stat profile the game uses.
  */
 public final class GridSetup {
 

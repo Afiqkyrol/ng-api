@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The grid combat simulator (29-grid-combat.md): a practice fight per user, kept in memory. */
+/** The grid combat simulator (prototype/grid-combat.md): a practice fight per user, kept in memory. */
 @RestController
 @RequestMapping("/xianxia/grid")
 public class XianxiaGridController {
