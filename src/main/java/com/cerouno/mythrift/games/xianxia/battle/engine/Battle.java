@@ -1494,6 +1494,7 @@ public final class Battle {
                 if (beast == null) return;
                 int hp = beast.hp;
                 beast.defeated = true;
+                beast.hp = 0;
                 f.maxHp += hp;
                 f.hp += hp;
                 Fighter.Mod mod = new Fighter.Mod(ModStat.MAX_HP, 0, null, 3);
