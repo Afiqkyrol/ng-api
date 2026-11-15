@@ -98,8 +98,29 @@ public final class GridFight {
 
     /** Logs a line (when it has text) and records the event. */
     private void sayAs(String kind, GFighter actor, GFighter target, List<Pos> path, Integer amount, String line) {
+        line = english(line);
         if (line != null && !line.isEmpty()) log.add("R" + round + " · " + line);
         event(kind, actor, target, path, amount, line);
+    }
+
+    private static final java.util.regex.Pattern YOU_VERB = java.util.regex.Pattern.compile("^You (\\w+)\\b");
+
+    /**
+     * The player's fighter is "You": lines written for a third person get the second person ("You hits" → "You hit",
+     * "You is" → "You are"), and "You" inside a line is "you".
+     */
+    static String english(String line) {
+        if (line == null || line.isEmpty()) return line;
+        String out = line;
+        java.util.regex.Matcher m = YOU_VERB.matcher(out);
+        if (m.find()) {
+            String verb = m.group(1);
+            String fixed = verb.equals("is") ? "are"
+                    : verb.matches(".*(sh|ch|ss|x)es") ? verb.substring(0, verb.length() - 2)
+                    : verb.endsWith("s") && !verb.endsWith("ss") ? verb.substring(0, verb.length() - 1) : verb;
+            out = "You " + fixed + out.substring(m.end());
+        }
+        return out.replace(" You ", " you ").replace(" You.", " you.").replace(" You,", " you,").replace(": You ", ": you ");
     }
 
     private void event(String kind, GFighter actor, GFighter target, List<Pos> path, Integer amount, String text) {

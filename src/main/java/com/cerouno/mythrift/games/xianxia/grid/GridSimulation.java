@@ -39,7 +39,7 @@ public final class GridSimulation {
         final Map<String, Integer> rules = new LinkedHashMap<>();
     }
 
-    private static final Pattern USES = Pattern.compile("· You uses (.+)\\.$");
+    private static final Pattern USES = Pattern.compile("· You use (.+)\\.$");
 
     /** The board rules counted in the report, by the log line each writes. */
     private static final Map<String, String> RULES = new LinkedHashMap<>();
@@ -53,8 +53,8 @@ public final class GridSimulation {
         RULES.put("Stray shot", "The stray shot");
         RULES.put("Opportunity strike", "as it steps away");
         RULES.put("Spear Wall", "Spear Wall catches");
-        RULES.put("Dodge", " dodges.");
-        RULES.put("Paralyzed", "is paralyzed:");
+        RULES.put("Dodge", " dodge");
+        RULES.put("Paralyzed", "paralyzed:");
     }
 
     public static List<BuildSpec> builds(int level) {

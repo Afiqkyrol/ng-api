@@ -208,4 +208,15 @@ class GridFightTest {
         assertTrue(enemy.hp < 1000, "the enemy 3 tiles away is hit");
         assertEquals(1000, far.hp);
     }
+
+    @Test
+    void theLogSpeaksToTheYouFighterInTheSecondPerson() {
+        assertEquals("You hit Boar for 89 (crit).", GridFight.english("You hits Boar for 89 (crit)."));
+        assertEquals("You burn.", GridFight.english("You burns."));
+        assertEquals("You flash to (4,4).", GridFight.english("You flashes to (4,4)."));
+        assertEquals("You are paralyzed.", GridFight.english("You is paralyzed."));
+        assertEquals("You use Arc.", GridFight.english("You uses Arc."));
+        assertEquals("Boar hits you for 67.", GridFight.english("Boar hits You for 67."));
+        assertEquals("Boar uses Gore.", GridFight.english("Boar uses Gore."));
+    }
 }
