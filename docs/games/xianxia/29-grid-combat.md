@@ -371,6 +371,23 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 
 - **To check:** Halberd's pushes reach 4 tiles by Lv 46; with Hammering Haft, collision damage may need a cap against bosses.
 
+#### Spear, realm 6: Ascension (Lv 51–60)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **51** | **Heaven's Thrust** (upgrade: Thrust) | — | — | **120% → 140%** Physical |
+| **52** | **Thousand Spears** (area; not a projectile) | **4 AP, cooldown 5** | Centre tile 1–5 away; needs sight · **3 × 3** | **200% Physical** to everyone in it, allies too; **ignores 30% of defense**; enemies **Rooted** 1 turn |
+| **53** | A. **Soaring Dragon** · B. **Eye of the Storm** (upgrades) | — | — | **Dragon Spear:** Dragon Ascends' leap **3 → 5** tiles. **Halberd:** Halberd Storm reaches **within 3** |
+| **54** | **Spear Rain** (upgrade: Thousand Spears) | — | — | **200% → 240%** Physical |
+| **55** | **Heart Piercer** (upgrade: Piercing Thrust) | — | — | **160% → 200%** Physical |
+| **56** | A. **Dragon King's Fang** · B. **Moon Cleave** (upgrades) | — | — | **Dragon Spear:** Dragon Fang **220% → 270%**. **Halberd:** Crescent Cleave **150% → 190%** |
+| **57** | **Comet Lunge** (upgrade: Lunge) | — | — | **140% → 170%** Physical |
+| **58** | **Spear Heart** (passive) | — | — | Your **opportunity strikes and Spear Wall strikes** deal **×1.5** and can crit |
+| **59** | **Sky Lance** (upgrade: Spear Qi Lance) | — | — | **180% → 220%** Physical |
+| **60** | **Stage + capstone** | **5 AP, once per fight** | **Dragon:** a **line of 9 tiles**. **Halberd:** every enemy **within 3** | **Dragon Spear:** title **Dragon Spear Sovereign**; capstone **Heaven-Splitting Dragon**: **400% Physical** to every **enemy** on the line (allies spared), ignoring defense up to the 75% cap. **Halberd:** title **Immovable Sovereign**; capstone **Mountain-Toppling Sweep**: **250% Physical**, **push 3** outwards, **Knocked down**; for 2 rounds you and allies next to you **can't be pushed** and take **−30% damage** |
+
+- **Spear in all:** 10 skills and the capstone, about 38 upgrades, 5 passives and 6 stages.
+
 Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
 
 ### The basic attack on a grid
