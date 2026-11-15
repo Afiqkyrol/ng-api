@@ -36,6 +36,14 @@ public final class GridSetup {
     }
 
     public static GridFight create(Spec spec, Content content) {
+        return create(spec, content, false);
+    }
+
+    /**
+     * As above; with {@code aiPlayer}, the AI plays your fighter too (a charger with a spear art, otherwise a
+     * skirmisher), so the fight plays out at once: the headless simulator.
+     */
+    public static GridFight create(Spec spec, Content content, boolean aiPlayer) {
         Random rng = new Random(spec.seed());
         Board board = Board.generate(rng, clamp(spec.obstacles(), 0, 14));
         List<GFighter> all = new ArrayList<>();
@@ -49,7 +57,8 @@ public final class GridSetup {
         arts.values().removeIf(v -> v <= 0);
         Element root = arts.getOrDefault("lightning", 0) > arts.getOrDefault("water", 0) ? Element.LIGHTNING : Element.WATER;
         String weapon = WEAPONS.contains(spec.weapon()) ? spec.weapon() : "NONE";
-        all.add(fighter(1, "You", 0, Ai.PLAYER, weapon, root, qi, body, arts, new Pos(1, 3), content, 1));
+        Ai you = !aiPlayer ? Ai.PLAYER : arts.getOrDefault("spear", 0) >= Math.max(arts.getOrDefault("water", 0), arts.getOrDefault("lightning", 0)) ? Ai.CHARGER : Ai.SKIRMISHER;
+        all.add(fighter(1, "You", 0, you, weapon, root, qi, body, arts, new Pos(1, 3), content, 1));
 
         int id = 2;
         List<Pos> allySpots = List.of(new Pos(1, 1), new Pos(1, 5), new Pos(0, 2), new Pos(0, 4));
@@ -103,12 +112,12 @@ public final class GridSetup {
     private static GFighter enemy(int id, String key, int n, int level, Pos pos, Content content) {
         String suffix = n > 1 ? " " + n : "";
         GFighter base = switch (key) {
-            case "wolf" -> fighter(id, "Wolf" + suffix, 1, Ai.CHARGER, "NONE", null, 0, Math.max(1, level - 2), Map.of(), pos, content, 0.8);
-            case "archer" -> fighter(id, "Bandit archer" + suffix, 1, Ai.SKIRMISHER, "BOW", null, 0, Math.max(1, level - 1), Map.of(), pos, content, 0.9);
-            case "fire_toad" -> fighter(id, "Fire toad" + suffix, 1, Ai.SKIRMISHER, "NONE", Element.FIRE, Math.max(1, level - 1), 0, Map.of("fire", 1), pos, content, 1);
-            case "thunder_eel" -> fighter(id, "Thunder eel" + suffix, 1, Ai.SKIRMISHER, "NONE", Element.LIGHTNING, Math.max(1, level - 1), 0, Map.of("lightning", 1), pos, content, 1);
+            case "wolf" -> fighter(id, "Wolf" + suffix, 1, Ai.CHARGER, "NONE", null, Math.max(1, level - 2), Math.max(1, level - 2), Map.of(), pos, content, 0.8);
+            case "archer" -> fighter(id, "Bandit archer" + suffix, 1, Ai.SKIRMISHER, "BOW", null, Math.max(1, level - 1), Math.max(1, level - 1), Map.of(), pos, content, 0.9);
+            case "fire_toad" -> fighter(id, "Fire toad" + suffix, 1, Ai.SKIRMISHER, "NONE", Element.FIRE, Math.max(1, level - 1), Math.max(1, level - 1), Map.of("fire", 1), pos, content, 1);
+            case "thunder_eel" -> fighter(id, "Thunder eel" + suffix, 1, Ai.SKIRMISHER, "NONE", Element.LIGHTNING, Math.max(1, level - 1), Math.max(1, level - 1), Map.of("lightning", 1), pos, content, 1);
             case "dummy" -> fighter(id, "Training dummy" + suffix, 1, Ai.DUMMY, "NONE", null, 0, level, Map.of(), pos, content, 5);
-            default -> fighter(id, "Boar" + suffix, 1, Ai.CHARGER, "NONE", Element.EARTH, 0, level, Map.of(), pos, content, 1.2);
+            default -> fighter(id, "Boar" + suffix, 1, Ai.CHARGER, "NONE", Element.EARTH, level, level, Map.of(), pos, content, 1.2);
         };
         List<String> skills = switch (key) {
             case "boar" -> List.of("gore");

@@ -92,7 +92,7 @@ public final class GridFight {
         }
         if (f.alive()) standOn(f);
         int ap = f.apPerTurn + Math.min(2, f.reactionAp) - f.paralyzeLoss - f.knockLoss;
-        if (f.paralyzeLoss > 0) say(f.name + " is paralyzed: −" + f.paralyzeLoss + " AP.");
+        if (f.paralyzeLoss > 0) say(f.name + (f.name.equals("You") ? " are" : " is") + " paralyzed: −" + f.paralyzeLoss + " AP.");
         if (f.knockLoss > 0) say(f.name + " gets back up: −" + f.knockLoss + " AP.");
         f.ap = Math.max(0, ap);
         f.paralyzeLoss = 0;
@@ -103,7 +103,7 @@ public final class GridFight {
             checkEnd();
             return;
         }
-        say(f.name + "'s turn: " + f.ap + " AP.");
+        say((f.name.equals("You") ? "Your" : f.name + "'s") + " turn: " + f.ap + " AP.");
     }
 
     /** Ends the current fighter's turn: its AP left becomes reaction AP, timed statuses on it count down. */
