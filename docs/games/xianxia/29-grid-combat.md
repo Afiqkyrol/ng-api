@@ -185,6 +185,7 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 | **4** *(reworked)* | **Tidal Wave** (area; not a projectile) | **3 AP, cooldown 2** | Centre tile 1–4 away, needs sight · **3 × 3** around it | 70% Spell to **everyone** in it, allies too; **Wet** 3 rounds; **push 1** outwards from the centre (not the centre tile's fighter). Leaves a **3 × 3 puddle** (one connected block, 3 rounds) |
 | **5** *(reworked)* | **Riptide** (upgrade: Undertow) | — | — | An enemy pulled **into or across water** is **Slowed** 1 turn (each tile costs it 2 AP) |
 | **6** *(reworked)* | **Spring Water** (heal; not a projectile) | **2 AP, cooldown 2** | 0–5 · you or an ally; needs sight | Heals **15% of max HP**; removes **Burn** and **Bleed**; the target isn't made Wet. Puts out **fire** on the target's tile and the 8 around it, which by the surface rules makes **Steam** there: cover from projectiles |
+| **7** *(reworked)* | **Healing Waters** (upgrade: Spring Water) | — | — | Spring Water also heals every **other ally standing in water** within 2 tiles of the target, for **half** |
 | 8 | **Water Prison** | 2 AP, 12% Qi, CD 3 | 5 · single | 60% Spell; **Rooted** 1 turn if the target is Wet or standing in water, otherwise **Slowed** 1 turn |
 | **10** | **Water Cultivator** (perk) | — | — | Wet enemies take +10% from your water skills; you can stand in water without being Wet, and your Water skills cast from a water tile cost 1 AP less (min 1) |
 
