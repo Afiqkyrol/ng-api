@@ -294,7 +294,7 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
-| 2 | **Thrust** | 1 AP, 3% Qi | 1–2 · single | 85% Physical, ignores 15% defense |
+| **1** *(reworked)* | **Thrust** (melee) | **1 AP, no cooldown** | 1–2 · single | **85% Physical**, **ignores 25% of defense** |
 | 4 | **Piercing Thrust** | 2 AP, 8% Qi | Line from you, 2 tiles | 110% Physical to both tiles' fighters, ignores 30% defense |
 | 6 | **Spear Wall** | 2 AP, 8% Qi, CD 3 | Around you, reach 2 | Until your next turn, an enemy that steps into a tile within 2 of you is struck for 60% and stopped there (once per enemy); no reaction AP needed |
 | 8 | **Sweeping Spear** | 3 AP, 12% Qi, CD 1 | The 8 tiles around you | 80% Physical, **push 1**, 20% chance of Knocked down each |
