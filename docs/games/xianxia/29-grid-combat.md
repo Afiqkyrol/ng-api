@@ -103,7 +103,7 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 | Surface | Made by | Effect on a fighter | Lasts | Reacts with |
 |---|---|---|---|---|
 | **Water** | Water skills (Water Bullet: 1 tile; Tidal Wave: 3 × 3), rain, rivers on the map | **Wet** | 3 rounds (a puddle) | Fire on **any one** water tile turns **every water tile connected to it** (touching, diagonals count) into **Steam**. Lightning on any one turns every connected water tile into **Electrified water**. Ice → **Ice** (later) |
-| **Electrified water** | Lightning meets Water | **Wet**, and **lightning damage** (30% of the attack value of whoever electrified it) with a **30% chance of Paralyze (−1 AP** on the fighter's next turn) | 2 rounds, then plain water for what's left of the puddle's time | Fire → Steam, as water does |
+| **Electrified water** | Lightning meets Water | **Wet**, and **lightning damage** (30% of the attack value of whoever electrified it) with a **30% chance of Paralyze (−2 AP** on the fighter's next turn, as every Paralyze) | 2 rounds, then plain water for what's left of the puddle's time | Fire → Steam, as water does |
 | **Fire** | Fire skills, burning trees (later) | **Burn** | 3 rounds (brief) | Water puts it out → **Steam**; Wind spreads it (below); Poison → explodes (later) |
 | **Poison** | Alchemy, poison beasts (later) | **Poison** | 3 rounds | Fire → explosion (later) |
 | **Blood** | A Bleeding fighter leaves it on its tile when hit; anyone who falls leaves it | Nothing by itself | The fight | Blood arts draw on it (later); Ice → frozen blood (later) |
