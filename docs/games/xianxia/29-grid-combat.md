@@ -295,10 +295,15 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
 | **1** *(reworked)* | **Thrust** (melee) | **1 AP, no cooldown** | 1–2 · single | **85% Physical**, **ignores 25% of defense** |
-| 4 | **Piercing Thrust** | 2 AP, 8% Qi | Line from you, 2 tiles | 110% Physical to both tiles' fighters, ignores 30% defense |
-| 6 | **Spear Wall** | 2 AP, 8% Qi, CD 3 | Around you, reach 2 | Until your next turn, an enemy that steps into a tile within 2 of you is struck for 60% and stopped there (once per enemy); no reaction AP needed |
-| 8 | **Sweeping Spear** | 3 AP, 12% Qi, CD 1 | The 8 tiles around you | 80% Physical, **push 1**, 20% chance of Knocked down each |
-| **10** | **Spear Cultivator** (perk) | — | — | Your opportunity strikes reach 2 tiles; spear skills ignore 10% more defense; any spear hit interrupts a charged attack |
+| **2** *(reworked)* | **Hold Back** (melee) | **1 AP, cooldown 1** | 1–2 · single | **60% Physical**, **push 1** |
+| **3** *(reworked)* | **Off Balance** (upgrade: Hold Back) | — | — | If the push **collides**, the target is also **Slowed** 1 turn |
+| **4** *(reworked)* | **Piercing Thrust** (melee) | **2 AP, cooldown 2** | A **line of 2 tiles** from you | **110% Physical** to both tiles' fighters, **ignores 40% of defense** |
+| **5** *(reworked)* | **Long Point** (upgrade: Piercing Thrust) | — | — | Line **2 → 3** tiles |
+| **6** *(reworked)* | **Spear Wall** (stance) | **2 AP, cooldown 3** | Within 2 of you | Until your next turn, the first time each enemy **steps into a tile within 2 of you** it's struck for **60% Physical** and **stopped there**; needs no reaction AP |
+| **7** *(reworked)* | **Bristling Wall** (upgrade: Spear Wall) | — | — | Its strike **60% → 80%** |
+| **8** *(reworked)* | **Sweeping Spear** (melee area) | **3 AP, cooldown 2** | The **8 tiles around you** | **80% Physical** to everyone there, allies too; **push 1**; **20% chance of Knocked down** each |
+| **9** *(reworked)* | **Steady Thrust** (upgrade: Thrust) | — | — | **85% → 95%** Physical |
+| **10** *(reworked)* | **Spear Cultivator** (title) · perk **Long Guard** | — | — | Your **opportunity strikes reach 2 tiles** (stepping out of any tile within 2 of you provokes); **any spear hit interrupts** a charged attack |
 
 Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
 
