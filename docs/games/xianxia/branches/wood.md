@@ -26,7 +26,7 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 | Lv | Type | Reward |
 |---|---|---|
 | 12 | Skill | **Thorn Volley**: 3 AP, 15% Qi, CD 1. 60% to all enemies, 30% chance to Entangle each |
-| 14 | Upgrade | Vine Whip: 70% → 90% |
+| 14 | Upgrade | Vine Whip: 70% → 80% |
 | 16 | Upgrade | Entangling Roots: Entangled lasts 3 rounds |
 | 18 | Passive | **Evergreen**: you regenerate 2% of max HP at the start of each of your turns |
 | **20** | **Stage** | **Fork 1** (below) |

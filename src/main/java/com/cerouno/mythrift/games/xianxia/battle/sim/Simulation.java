@@ -61,10 +61,19 @@ public final class Simulation {
             fights++;
             if (r.outcome() == Battle.Outcome.DRAW) draws++;
             dealt += damage(r, player);
-            taken += Math.max(0, player.damageTaken() - player.healed());
+            // A summoner's summons are part of what it stands on: hits they take count as taken and their HP as its own
+            // (otherwise what they soak vanished, and summoners came out at twice their duel results).
+            double hits = player.damageTaken() - player.healed();
+            double pool = player.maxHp() + player.barrierMax();
+            for (Fighter s : r.fighters()) {
+                if (!s.isSummon() || s.owner() != player) continue;
+                hits += s.damageTaken() - s.healed();
+                pool += s.maxHp();
+            }
+            taken += Math.max(0, hits);
             ownTurns += player.turns();
             enemyTurns += enemy.turns();
-            effectiveHp += player.maxHp() + player.barrierMax();
+            effectiveHp += pool;
         }
 
         private static double damage(BattleResult r, Fighter f) {
@@ -292,13 +301,16 @@ public final class Simulation {
         md.append("### Power (from duels)\n\n")
                 .append("Win rates in mirror-like duels are close to all-or-nothing, so this compares builds by what they do per turn. ")
                 .append("**Damage per turn**: damage the build deals per turn of its own (summons, counters and damage over time included). ")
-                .append("**Taken per enemy turn**: damage that reaches the build itself per opponent turn (not its summons), minus its own healing and Protective Qi regeneration. ")
-                .append("**Turns to fall**: effective HP (HP + Protective Qi) ÷ damage taken per enemy turn, at most the 30-round fight limit. ")
-                .append("**Power index**: damage per turn × turns to fall, against the realm's geometric mean (1.00 = typical; 2.00 = twice as strong).\n\n")
+                .append("**Taken per enemy turn**: damage that reaches the build and its summons per opponent turn, minus their healing and Protective Qi regeneration. ")
+                .append("**Turns to fall**: effective HP (HP + Protective Qi + the HP of every summon it raised) ÷ damage taken per enemy turn, at most the 30-round fight limit. ")
+                .append("**Power index**: damage per turn × turns to fall, against the realm's geometric mean (1.00 = typical; 2.00 = twice as strong). ")
+                .append("The crafting arts (Alchemy, Artifact Refining, Talisman, Formation) are measured against the mean but left out of it: ")
+                .append("their strength is what they make (01-paths-and-branches.md), and their low fight power lifted every other index.\n\n")
                 .append("| Build | Damage per turn | Effective HP | Taken per enemy turn | Turns to fall | Power index | Draws |\n|---|---|---|---|---|---|---|\n");
         // Geometric means, so one extreme build (a tank that heals almost everything) doesn't move every other index.
-        double avgDamage = geometricMean(builds.stream().mapToDouble(b -> power.get(b.name()).damagePerTurn()).toArray());
-        double avgTurns = geometricMean(builds.stream().mapToDouble(b -> power.get(b.name()).turnsToFall()).toArray());
+        List<Build> fighting = builds.stream().filter(b -> !crafting(b)).toList();
+        double avgDamage = geometricMean(fighting.stream().mapToDouble(b -> power.get(b.name()).damagePerTurn()).toArray());
+        double avgTurns = geometricMean(fighting.stream().mapToDouble(b -> power.get(b.name()).turnsToFall()).toArray());
         for (Build b : builds) {
             Power p = power.get(b.name());
             double index = (p.damagePerTurn() / avgDamage) * (p.turnsToFall() / avgTurns);
@@ -308,6 +320,17 @@ public final class Simulation {
                     .append(pct(p.draws / (double) Math.max(1, p.fights))).append(" |\n");
         }
         md.append('\n');
+    }
+
+    /** The crafting arts: a crafter's strength comes from what they make. */
+    static final java.util.Set<String> CRAFTING = java.util.Set.of("alchemy", "artifact", "talisman", "formation");
+
+    /** Whether a build's highest art (its roots aside) is a crafting art. */
+    static boolean crafting(Build b) {
+        return b.levels().entrySet().stream()
+                .filter(e -> !e.getKey().equals("qi_refining") && !e.getKey().equals("body_refining"))
+                .max(Map.Entry.comparingByValue())
+                .map(e -> CRAFTING.contains(e.getKey())).orElse(false);
     }
 
     private static double geometricMean(double[] values) {

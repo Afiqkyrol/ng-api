@@ -51,7 +51,7 @@ Lightning won 73–90% of duels in the first simulation, mostly through AP trick
 |---|---|---|---|
 | 32 | Skill | **Thunderclap**: 3 AP, 20% Qi, CD 3. 120% to all enemies, 35% chance to Stun one random target | same |
 | 34 | Upgrade | Thunderclap: Stun chance 35% → 50% | same |
-| 36 | Upgrade | Thunder Mark: when the marked enemy dies, the mark jumps to another enemy | Thunder Mark: +30% → +50% |
+| 36 | Upgrade | Thunder Mark: when the marked enemy dies, the mark jumps to another enemy | Thunder Mark: +30% → +40% |
 | 38 | Passive | **Overcharge**: your Overload (Lightning on a Burning target) deals 50% → 80% | same |
 | **40** | **Stage** | **Fork 2** (below) | |
 
@@ -72,9 +72,9 @@ In the engine (Lv 40): there's no charge action for **Gathering Storm**: ending 
 |---|---|---|---|
 | 42 | Skill | **Thunder Cage**: 3 AP, 20% Qi, CD 3. 80% to all enemies; Paralyzed enemies take ×2 from it | **Heaven's Spear**: 4 AP, 25% Qi, CD 3. 300% to one target, 35% chance to Stun |
 | 44 | Upgrade | Thunder Cage: also 30% chance to Paralyze each enemy | Heaven's Spear: Stun chance 35% → 50% |
-| 46 | Upgrade | Chain Lightning: falloff 15% → 10% per jump | Lightning Bolt: 160% → 180% |
+| 46 | Upgrade | Chain Lightning: falloff 15% → 10% per jump | Lightning Bolt: 160% → 165% |
 | 48 | Passive | **Thunder Unbound**: Earth no longer counters your lightning (×0.75 → ×0.9) | same |
-| **50** | **Stage** | **Thunder Monarch** (title). Perk: your lightning ignores 20% spell defense | same |
+| **50** | **Stage** | **Thunder Monarch** (title). Perk: your lightning ignores 10% spell defense | same |
 
 ## Realm 6: Ascension (Lv 51–60)
 
