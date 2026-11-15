@@ -194,4 +194,18 @@ class GridFightTest {
             assertTrue(Math.abs(p.y() - line) <= 0.67, "step " + p + " strays from the line to (6,2): " + steps);
         }
     }
+
+    @Test
+    void arcJumpsToTheNearestEnemyBeforeAnAllyWithinThreeTiles() {
+        GFighter me = me(new Pos(2, 5), Map.of("lightning", 2));
+        GFighter target = fighter(2, 1, new Pos(6, 5), 1, Map.of(), "NONE");
+        GFighter ally = fighter(3, 0, new Pos(7, 5), 2, Map.of(), "NONE");
+        GFighter enemy = fighter(4, 1, new Pos(9, 5), 1, Map.of(), "NONE");
+        GFighter far = fighter(5, 1, new Pos(14, 5), 1, Map.of(), "NONE");
+        GridFight fight = new GridFight(new Board(), List.of(me, target, ally, enemy, far), 1);
+        fight.use(me, "arc", target.pos);
+        assertEquals(1000, ally.hp, "the ally next to the target is skipped for an enemy in reach");
+        assertTrue(enemy.hp < 1000, "the enemy 3 tiles away is hit");
+        assertEquals(1000, far.hp);
+    }
 }

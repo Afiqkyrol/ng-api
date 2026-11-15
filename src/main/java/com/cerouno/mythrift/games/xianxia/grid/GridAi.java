@@ -333,13 +333,7 @@ final class GridAi {
                 GFighter from = t;
                 double[] jumps = f.art("lightning") >= 9 ? new double[]{0.5, 0.25} : new double[]{0.5};
                 for (double power : jumps) {
-                    GFighter next = null;
-                    for (GFighter o : fight.fighters) {
-                        if (!o.alive() || done.contains(o.id)) continue;
-                        int r = f.art("lightning") >= 3 && (o.has(Status.WET) || fight.board.tile(o.pos).ground == Ground.WATER) ? 3 : 2;
-                        if (o.pos.dist(from.pos) > r) continue;
-                        if (next == null || o.pos.dist(from.pos) < next.pos.dist(from.pos)) next = o;
-                    }
+                    GFighter next = fight.arcJump(f, from, done);
                     if (next == null) break;
                     v += hit(fight, f, next, power, AttackType.SPELL, Element.LIGHTNING, 0);
                     done.add(next.id);

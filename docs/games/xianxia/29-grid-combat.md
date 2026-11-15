@@ -400,8 +400,8 @@ Added after Spear (15 November 2026) to complement Water: lightning electrifies 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
 | **1** *(reworked)* | **Spark** (projectile) | **1 AP, no cooldown** | Best 3–5, reach 7; −10% per tile outside the band · a fighter or a tile; needs sight | **70% Spell**; on a **Wet** target, **Shock** (Paralyze, Wet removed). Hitting water or steam, or a miss landing on it, **electrifies the whole connected puddle or cloud**. No Paralyze chance of its own |
-| **2** *(reworked)* | **Arc** (chain; not a projectile) | **2 AP, cooldown 1** | 1–4 · single; needs sight | **80% Spell**, then **jumps** to the nearest other fighter **within 2** of the target, **friend or foe**, for **50%**; every Wet fighter it touches is **Shocked** |
-| **3** *(reworked)* | **Conductive** (upgrade: Arc) | — | — | The jump reaches **3 tiles** if the next fighter is **Wet or standing in water** |
+| **2** *(reworked)* | **Arc** (chain; not a projectile) | **2 AP, cooldown 1** | 1–4 · single; needs sight | **80% Spell**, then **jumps** to the nearest **enemy within 3** of the target for **50%**; an ally only when no enemy is in reach (decided 16 November 2026, with the board doubled: was the nearest fighter within 2, friend or foe). Every Wet fighter it touches is **Shocked** |
+| **3** *(reworked)* | **Conductive** (upgrade: Arc) | — | — | The jump reaches **4 tiles** if the next fighter is **Wet or standing in water** |
 | **4** *(reworked)* | **Lightning Bolt** (from the sky; not a projectile) | **3 AP, cooldown 2** | A tile 1–6 away; needs sight | **140% Spell** to the fighter there; electrifies any water or steam there and connected to it |
 | **5** *(reworked)* | **High Voltage** (upgrade: your electrified surfaces) | — | — | Electrified water and steam you make deal **30% → 45%** |
 | **6** *(reworked)* | **Thunder Step** (blink) | **1 AP, cooldown 2** | A tile up to **3** away, in sight | **Teleport**; doesn't provoke; crosses obstacles and fighters; the water you **leave and land in** is electrified |

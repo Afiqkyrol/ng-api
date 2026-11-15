@@ -71,7 +71,7 @@ public record GSkill(String id, String name, String art, int level, int ap, int 
         add(new GSkill("spark", "Spark", "lightning", 1, 1, 0, Target.FIGHTER_OR_TILE, 1, 7, 3, 5, true,
                 "70% Spell; Shocks a Wet target; electrifies water or steam it lands on"));
         add(new GSkill("arc", "Arc", "lightning", 2, 2, 1, Target.ENEMY, 1, 4, 0, 0, true,
-                "80% Spell, then jumps to the nearest fighter within 2, friend or foe, for 50%"));
+                "80% Spell, then jumps to the nearest enemy within 3 of it for 50% (an ally only if no enemy is in reach)"));
         add(new GSkill("lightning_bolt", "Lightning Bolt", "lightning", 4, 3, 2, Target.FIGHTER_OR_TILE, 1, 6, 0, 0, true,
                 "140% Spell to the fighter there; electrifies water or steam there"));
         add(new GSkill("thunder_step", "Thunder Step", "lightning", 6, 1, 2, Target.TILE, 1, 3, 0, 0, true,

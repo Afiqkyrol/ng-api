@@ -818,6 +818,28 @@ public final class GridFight {
         return out;
     }
 
+    /**
+     * Where Arc jumps next (Lightning Lv 2): the nearest enemy of the caster within 3 tiles of the last fighter hit
+     * (4 with Conductive, Lv 3, when that fighter is Wet or in water); an ally only when no enemy is in reach
+     * (decided 16 November 2026). Null when nobody is.
+     */
+    public GFighter arcJump(GFighter caster, GFighter from, Set<Integer> done) {
+        GFighter enemy = null;
+        GFighter ally = null;
+        for (GFighter o : fighters) {
+            if (!o.alive() || done.contains(o.id)) continue;
+            int reach = caster.art("lightning") >= 3 && (o.has(Status.WET) || board.tile(o.pos).ground == Ground.WATER) ? 4 : 3;
+            int d = o.pos.dist(from.pos);
+            if (d > reach) continue;
+            if (o.side != caster.side) {
+                if (enemy == null || d < enemy.pos.dist(from.pos)) enemy = o;
+            } else if (ally == null || d < ally.pos.dist(from.pos)) {
+                ally = o;
+            }
+        }
+        return enemy != null ? enemy : ally;
+    }
+
     /** The tiles a missed projectile could land on: within 2 of the target, not the target's own. */
     public List<Pos> strayTiles(Pos target) {
         List<Pos> out = new ArrayList<>(board.square(target, 2));
@@ -1009,13 +1031,7 @@ public final class GridFight {
                 GFighter from = t;
                 double[] jumps = f.art("lightning") >= 9 ? new double[]{0.5, 0.25} : new double[]{0.5};
                 for (double power : jumps) {
-                    GFighter next = null;
-                    for (GFighter o : fighters) {
-                        if (!o.alive() || done.contains(o.id)) continue;
-                        int reach = f.art("lightning") >= 3 && (o.has(Status.WET) || board.tile(o.pos).ground == Ground.WATER) ? 3 : 2;
-                        if (o.pos.dist(from.pos) > reach) continue;
-                        if (next == null || o.pos.dist(from.pos) < next.pos.dist(from.pos)) next = o;
-                    }
+                    GFighter next = arcJump(f, from, done);
                     if (next == null) break;
                     event("ARC", from, next, List.of(from.pos, next.pos), 1, "");
                     say("The arc jumps to " + next.name + ".");
