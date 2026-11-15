@@ -69,7 +69,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 
 | Doc | Covers |
 |---|---|
-| `01-paths-and-branches.md` | Roots, branches, the branch level pattern, hybrids |
+| `01-paths-and-branches.md` | Roots, branches, the branch level pattern, combining arts |
 | `02-stats.md` | Stats, derived values, shares, resistances |
 | `03-realms-and-levels.md` | Realms, layers, what a layer gives, breakthroughs |
 | `04-skills.md` | Skill rules, attack values, actions |

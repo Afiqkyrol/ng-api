@@ -138,87 +138,33 @@ Lv 60 titles for the element branches are still to be named (Fire: Inferno Sover
 
 Every Body branch has its own file in `branches/`, with Fork 2.
 
-## Hybrids
+## Combining arts
 
-> **Removed (14 November 2026, the player's call):** there are no fixed dual arts. Players raise whatever arts they think suit their build (one deep, two even, three…), and how the arts combine is theirs to find, as in Divinity: Original Sin 2: through the element reactions (Wet + Lightning, Fire + Entangled…) and how one art's skills set up another's. Raising Lightning and Fist is a "thunder fist" in all but name. The design below is kept for reference only; none of it is in the game.
+There are no fixed dual arts (removed 14 November 2026, the player's call). Players raise whatever arts suit their build, one deep, two even or three, and how the arts combine is theirs to find, as in Divinity: Original Sin 2:
 
-A hybrid perk unlocks when both of its branches reach Lv 15. It follows the same pattern, based on the **lower** of the two branch levels.
+- **Element reactions** work across arts: Water's Wet makes any Lightning hit a guaranteed Paralyze (Shock), Fire on a Wood-Entangled target spreads its Burn (Wildfire), Physical, Sword Qi or Impact shatters Ice's Frozen (`05-combat.md`, Element reactions).
+- **Statuses one art sets up and another uses**, such as a Bleed, a Knockdown or a Mark.
+- **A second art's passives** count for every skill they name (a Lv 10 perk, a stat share, dodge).
 
-**Cross-side hybrids** (one Qi branch + one Body branch) have lower milestones, because they need both roots and so cost more points. Both columns are set so the builds in `03-realms-and-levels.md` (What builds look like) can reach the top hybrid title:
+Raising Lightning and Fist is a "thunder fist" in all but name. Nothing rewards particular pairs, so no build is the expected one.
 
-| Milestone | Same-side hybrid | Cross-side hybrid |
-|---|---|---|
-| Hybrid perk unlocked | 15 | 15 |
-| Fork (choose A or B) | 25 | 20 |
-| Upgrade, top hybrid title | 35 | 30 |
-
-A requirement in brackets, such as "Ghost (Corpse)", means that Fork 1 option must have been chosen.
-
-### Element Weapon template
-
-One hybrid design for every weapon branch, flavoured by whichever element it is paired with, so the list doesn't grow with every element or weapon:
-
-| Weapon branch | Side | Examples |
-|---|---|---|
-| Sword (Spirit Sword, the magic swordsman) | Same-side | Flame Sword, Frost Sword, Thunder Sword, Radiant Sword, Abyss Sword |
-| Saber | Cross-side | Flame Saber, Thunder Saber |
-| Spear | Cross-side | Frost Spear, Wind Spear |
-| Fist Arts | Cross-side | Thunder Fist, Flame Fist, Earth-Shaking Fist |
-| Staff | Cross-side | Earth Staff, Water Staff |
-| Archery | Cross-side | Wind Arrow, Ice Arrow, Light Arrow |
-| Hidden Weapons | Cross-side | Thunder Needle, Ice Needle |
-
-Element-infused weapon skills; each element adds its own effect to the shared perk: a Flame weapon burns, a Frost weapon freezes, a Radiant weapon blinds.
-
-### Element pairs (same-side)
-
-| Hybrid | Needs | Plays as |
-|---|---|---|
-| Firestorm | Fire + Wind | Spreading area burn |
-| Storm | Water + Lightning | Chain stuns on wet enemies |
-| Blade Rampart | Earth + Metal | Shields that cut attackers |
-| Black Ice | Ice + Dark | Freeze that drains Qi |
-| Dawn Flame | Light + Fire | Holy burn, heals allies |
-| Yin-Yang Balance | Light + Dark | Switches between the two each round; very rare |
-| Five Elements Harmony | All five common elements at Lv 15+ | Rare top title; all five-element reactions stronger |
-
-### Other hybrids
-
-| Hybrid | Needs | Side | Plays as |
-|---|---|---|---|
-| Blood Sword | Sword + Blood | Cross | Life-drain swordsman |
-| Sword Body | Sword + Iron Body | Cross | The body itself is a sword |
-| Ghost Sword | Sword + Ghost | Same | A sword that devours souls |
-| Formation Sword | Formation + Sword (Myriad) | Same | Flying swords placed as a killing array |
-| Corpse Lord | Ghost (Corpse) + Iron Body | Cross | You and your corpses all tank |
-| Undying Body | Ghost + Blood | Cross | Can't die while souls remain |
-| Yin Sorcerer | Ghost (Soul) + Illusion | Same | Curses and madness |
-| Rune Warrior | Talisman + Fist | Cross | Talismans placed with each punch |
-| Array Breaker | Formation + Spear | Cross | Pierces through zones, plants spear arrays |
-| Poison Fist | Alchemy (Poison) + Fist | Cross | Poison in every strike |
-| Puppet General | Artifact (Puppeteer) + Saber | Cross | Fights alongside heavy puppets |
-| Beast Warrior | Beast Taming + Bloodline | Cross | You and your beast transform together |
-| Shadow Illusionist | Shadow + Illusion | Cross | Clones and fear, almost impossible to hit |
-| Battle Monk | Iron Body (Vajra) + Sound | Cross | Chants and an unbreakable body |
-| War Bard | Sound + Spear | Cross | Leads companions, buffs while fighting |
-| Alchemist Warrior | Alchemy (Pill) + Iron Body | Cross | Feeds himself pills, outlasts anything |
+The old hybrid design (the Element Weapon template, 7 element pairs and 16 others, unlocked by two branch levels) is in git history before the removal, and its skills are listed as removed in `04-skills.md`.
 
 ## Variety
 
 - 30 branches (19 Qi, 11 Body) with 4 versions each (two forks).
-- Hybrids: the Element Weapon template (7 weapons × 10 elements), 7 element pairs and 16 others, each with 2 versions.
+- Any combination of arts: a build is its arts, how deep each goes, and the forks taken in each.
 - Builds also differ by how points are split, root, main technique, weapon and artifacts.
 - Generated NPCs draw branch levels from weighted lists per sect, region and origin, and their element branches follow their roots.
 
 ## Build order
 
-Design everything; build and balance a first set in the battle simulation: Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist, plus the Element Weapon template (Sword and Fist) and Blood Sword.
+A first set was built and balanced in the battle simulation first: Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist. All 30 arts are now in the engine (`19-build-plan.md`).
 
 ## Open questions
 
 - Roots, realms, branch points (85 per root) and stat points are settled in `03-realms-and-levels.md`.
 - The root tracks are written in `roots/` (Qi Refining, Body Refining).
-- Every one of the 30 branches has its own file in `branches/`. Hybrids (below) are still described only here.
+- Every one of the 30 branches has its own file in `branches/`.
 - Extra customisation layers proposed but not decided: meridians. (Free stat points and skill slots are now in `03-realms-and-levels.md`.)
-- Only the listed hybrids, or any two branches can merge by automatic rules?
 - Crafting details (recipes, materials, quality) are in `10-crafting.md`.

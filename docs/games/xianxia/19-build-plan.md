@@ -7,7 +7,7 @@ The order to build the game in, from the battle engine that exists to a full fir
 | Done | Where |
 |---|---|
 | Battle engine: AP rounds, damage, statuses, reactions, summons, Protective Qi | `games/xianxia/battle/engine/` |
-| Battle content: 7 branches (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist) + Spirit Sword, Blood Sword | `src/main/resources/games/xianxia/` (`skills.json`, `branches.json`, `rewards.json`) |
+| Battle content: the first 7 branches (Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist); all 30 now (below) | `src/main/resources/games/xianxia/` (`skills.json`, `branches.json`, `rewards.json`) |
 | Simulation and report: duels, groups, power table | `games/xianxia/battle/sim/` (`05-combat.md`, Battle simulation) |
 | Design docs 00–28, both roots, all 30 branch files | `docs/games/xianxia/` |
 | **Milestone 2: a life that cultivates.** Worlds and lives (`V35__xx_worlds.sql`), starting options, meditation in cycles, major breakthroughs (to realm 3), injuries, branch points, stat focus, old age; the API (`api.md`) | `games/xianxia/world/life/`, `service/`, `controller/` |
@@ -21,7 +21,7 @@ The order to build the game in, from the battle engine that exists to a full fir
 | **UI (ng-ui `/xianxia`):** Worlds, Starting options, Main, Character, Map, Fight, Event, People, Shop, Inventory, Sect | ng-ui |
 | In the battle engine and simulation: Water and Wood (Wet, Slow, Entangled; Shock, Quench, Wildfire) | `skills.json`, `rewards.json`, `sim/builds.json` |
 | **All 30 arts in the battle engine (Nov 2026)**: the 6 other elements, 8 Body and 7 Qi branches with their statuses and reactions (Chill, Frozen, Blind, Corrosion, Poison, Fear, Charm, Sleep; Shatter), stealth, clones, forms, talisman uses, arrays, songs, puppets and beasts. Every art's Lv 10 perk, both forks at Lv 20 and Lv 40 (all 120 Lv 40 paths), and the forked Lv 24, 28 and 56 rewards follow its branch file; where the engine can't take a line word for word, the file says how it plays | `skills.json`, `rewards.json`, `forks.json`, `branches/` |
-| **Milestones 9 and 10:** crafting and Formation crafting, the Sunken Palace and the other secret realms (Sword Tomb, Generals' Tombs, Rift Fragments), tiers 3–6, the big sects, tribulations and Ascension; companions; all 30 hybrids | `world/item/`, `world/realm/`, `recipes.json`, `secret_realms.json`, `regions.json` |
+| **Milestones 9 and 10:** crafting and Formation crafting, the Sunken Palace and the other secret realms (Sword Tomb, Generals' Tombs, Rift Fragments), tiers 3–6, the big sects, tribulations and Ascension; companions. (The 30 fixed hybrids were built, then removed on 14 November 2026: arts combine freely, `01-paths-and-branches.md`, Combining arts) | `world/item/`, `world/realm/`, `recipes.json`, `secret_realms.json`, `regions.json` |
 | **Balance (Nov 2026):** every art has realm 1, 3 and 6 simulation builds; `--fork1 B` and `--fork2 B` measure the other paths (`05-combat.md`). Milestone 1's 0.75–1.35 power spread is for the fighting arts; the crafting arts (Alchemy, Artifact Refining, Talisman, Formation) are measured but held to it only once crafting gives them their worth. Met for every fighting art's main path but Fire at realm 1 (1.37); Spear's, Staff's and Wind's area and counter paths sit at 0.71–0.74 in duels (`05-combat.md`, Power spread) | `battle/sim/` |
 
 ## Milestones
@@ -63,7 +63,6 @@ These run alongside the milestones; each branch file follows the pattern in `01-
 
 | Content | Count | Needed by |
 |---|---|---|
-| Hybrid files (the Element Weapon template, 7 element pairs, 16 others) | 24 | By milestone 10; Spirit Sword and Blood Sword are already in the engine |
 | Events | Tier 1 written (`23-tier1-content.md`, 49 templates); about 6 per region for tiers 2–6 | Milestones 5 and 10 |
 | First hour | Designed (`28-first-hour.md`); still to write in full: 3 First Steps versions, 9 origin openings, 9 heart demon texts | Milestone 5 |
 | Progression simulation | One tool: plays the wild meditator, the hermit and the good player (`26-pacing.md`) and checks their ages | Milestone 5 |
