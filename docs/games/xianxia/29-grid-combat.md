@@ -57,7 +57,7 @@ Every attack and skill has a range, counted in tiles the 8-direction way.
 |---|---|---|
 | **Melee weapons, bare hands** (sword, saber, staff, shield, fist) | 1 (next to the target, diagonals count) | As now |
 | **Long melee** (spear, later glaive and whip) | 1–2 (brief) | As now |
-| **Bow** | Best at 2–7 (brief); up to 10 | −10% to hit per tile past 7; −20% at 1 tile (too close to draw) (brief, point 3) |
+| **Bow** | Best at 2–7 (brief); up to 10 | −10% to hit per tile outside 2–7, near or far (brief, point 3) |
 | **Hidden weapons** (needles, darts) | Best at 2–5; up to 7 | −10% per tile past 5 |
 | **Projectile spells** (Water Bullet, Wind Blade: anything that flies to its target) | Per skill: a best band and a reach (brief, point 4) | Like a bow: penalties too near and too far (decided) |
 | **Other spells** (they appear at the target: Water Prison, an eruption) | Per skill; out of range can't be cast | Don't roll to hit; can still be dodged |
@@ -68,8 +68,8 @@ Every attack and skill has a range, counted in tiles the 8-direction way.
 Today nothing misses except a **dodge** (a reaction). On the grid, **every projectile** can miss: arrows, needles, thrown weapons, and spells that fly to their target.
 
 - **A projectile rolls to hit:** 100%, minus its range penalties (below), −20% if the target is in tall grass, and −30% if the shot passes through or comes out of **Steam**. Then the target may still dodge.
-- **Range penalties, for every projectile:** each has a **best band**. Inside it, no penalty. **Too near** (closer than the band): −20%. **Too far** (past the band, up to its reach): −10% per tile. A bow's band is 2–7 with a reach of 10; each projectile skill lists its own.
-- **A projectile that misses or is dodged doesn't vanish.** It lands on a **random tile within 2 of the target** (the 5 × 5 square around it, not the target's own tile). Whoever stands there takes the hit, **friend or foe**, with its effects; it can't be dodged, since nobody aimed at them. On an empty tile it does what the skill does to a tile (Water Bullet leaves a puddle). An obstacle tile stops it.
+- **Range penalties, for every projectile:** each has a **best band**. Inside it, no penalty. **Too near** or **too far**: −10% per tile outside the band (a band of 3–5: 2 tiles −10%, 1 tile −20%, 6 tiles −10%, 8 tiles −30%), up to its reach. A bow's band is 2–7 with a reach of 10; each projectile skill lists its own.
+- **A projectile that misses or is dodged doesn't vanish.** It lands on a **random tile within 2 of the target** (the 5 × 5 square around it, not the target's own tile). Whoever stands there takes the hit, **friend or foe**, with its effects; it can't be dodged, since nobody aimed at them. On an empty tile it does what the skill does to a tile (Water Bullet leaves a puddle on it). An obstacle tile stops it.
 - **Melee, and spells that appear at their target** (not projectiles), don't roll to hit; they can be dodged, blocked or warded off, as now.
 - **The hover tooltip shows the final chance** ("Water Bullet · 72% to hit · 140 damage"), and which tiles a miss could land on, so the player can see that a shot next to an ally is a risk.
 
@@ -102,7 +102,8 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 
 | Surface | Made by | Effect on a fighter | Lasts | Reacts with |
 |---|---|---|---|---|
-| **Water** | Water skills (Water Bullet's puddle is 3 × 3), rain, rivers on the map | **Wet** | 3 rounds (a puddle) | Fire on **any one** water tile turns **every water tile connected to it** (touching, diagonals count) into **Steam**; Lightning → **Electrified water** (later); Ice → **Ice** (later) |
+| **Water** | Water skills (Water Bullet: 1 tile; Tidal Wave: 3 × 3), rain, rivers on the map | **Wet** | 3 rounds (a puddle) | Fire on **any one** water tile turns **every water tile connected to it** (touching, diagonals count) into **Steam**. Lightning on any one turns every connected water tile into **Electrified water**. Ice → **Ice** (later) |
+| **Electrified water** | Lightning meets Water | **Wet**, and **lightning damage** (30% of the attack value of whoever electrified it) with a **30% chance of Paralyze (−1 AP** on the fighter's next turn) | 2 rounds, then plain water for what's left of the puddle's time | Fire → Steam, as water does |
 | **Fire** | Fire skills, burning trees (later) | **Burn** | 3 rounds (brief) | Water puts it out → **Steam**; Wind spreads it (below); Poison → explodes (later) |
 | **Poison** | Alchemy, poison beasts (later) | **Poison** | 3 rounds | Fire → explosion (later) |
 | **Blood** | A Bleeding fighter leaves it on its tile when hit; anyone who falls leaves it | Nothing by itself | The fight | Blood arts draw on it (later); Ice → frozen blood (later) |
@@ -110,7 +111,8 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 | **Steam** (a cloud) | Fire meets Water | **Wet**; **blocks sight** like an obstacle; a projectile through or out of it −30% to hit | 2 rounds | Wind blows it away |
 | **Poison gas** (a cloud) | Later | Poison; blocks sight | 2 rounds | Wind blows it away; Fire → explosion |
 
-- In the first build only **Water**, **Blood** and **Steam** can appear (Water and Wind are the only arts), plus **Fire** from a test enemy, so the reactions can be tested from day one.
+- **Chains:** Steam and Electrified water spread through **connected** water at once, so a line of puddles is a fuse. Water Bullet's single-tile puddles only connect when they touch; Tidal Wave's 3 × 3 is one connected block.
+- In the first build only **Water**, **Blood** and **Steam** can appear from the arts (Water, Wind and Spear), plus **Fire** and **Lightning** from test enemies, so both chains can be tested from day one.
 - **Wind and clouds:** a Wind skill passing over a cloud pushes it the same way it pushes fighters, or scatters it.
 - **Wind and fire (later):** a Wind skill over a fire surface spreads the fire one tile further along its direction.
 
@@ -177,7 +179,7 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
-| **1** *(reworked)* | **Water Bullet** (projectile) | **1 AP, no cooldown** | Best 2–5, reach 8 (too near: 1 tile) · a fighter or a tile; needs sight | On a fighter: 70% Spell, **Wet** 2 rounds. On an empty tile, or where a miss lands: a **3 × 3 puddle** (water, 3 rounds) centred there |
+| **1** *(reworked)* | **Water Bullet** (projectile) | **1 AP, no cooldown** | Best 3–5, reach 8; −10% per tile outside the band · a fighter or a tile; needs sight | On a fighter: 70% Spell, **Wet** 2 rounds. On an empty tile, or where a miss lands: a **puddle** on that one tile (water, 3 rounds) |
 | 4 | **Tidal Wave** | 3 AP, 15% Qi, CD 1 | Cone from you, 3 deep | 70% Spell, **Wet**, **push 1**; leaves **Water** on the tiles it covers |
 | 6 | **Spring Water** | 2 AP, 10% Qi, CD 2 | 5 · single ally or you | Heals 15% of max HP; removes Burn and Bleed; puts out fire on that tile |
 | 8 | **Water Prison** | 2 AP, 12% Qi, CD 3 | 5 · single | 60% Spell; **Rooted** 1 turn if the target is Wet or standing in water, otherwise **Slowed** 1 turn |
@@ -215,7 +217,7 @@ The weapon's basic attack (`05-combat.md`, Basic attack) keeps its rules and get
 
 - Every enemy template gets a **way of moving** **(proposed)**: *Charger* (closes in and hits: boars, wolves, bandit swordsmen), *Skirmisher* (hits and steps back: bandit archers, mages), *Guard* (holds a tile near the boss), *Pack* (wolves spread out to come from two sides).
 - **The AI picks a tile, then an action.** It scores tiles by what it can hit from there, how exposed it is, and whether the tile is a surface. Same rules as the player: it sees only what its side sees.
-- The first build needs only a few tier 1 templates: a **boar** (charger), a **wolf pack** (pack), a **bandit archer** (skirmisher, bow), and a **fire-spitting toad** (puts down Fire, to test Water against it).
+- The first build needs only a few tier 1 templates: a **boar** (charger), a **wolf pack** (pack), a **bandit archer** (skirmisher, bow), a **fire-spitting toad** (puts down Fire, to test Water against it), and a **thunder eel** or storm-crow (a Lightning projectile, to test Electrified water).
 
 ## What this changes
 
