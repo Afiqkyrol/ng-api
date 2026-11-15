@@ -160,6 +160,8 @@ public class GridService {
         return new GridView(fight.round, fight.winner, cur == null ? 0 : cur.id, cur == me,
                 fight.order().stream().map(f -> f.id).toList(), tiles, fighters, skills, List.copyOf(log),
                 new Options(GridSetup.ENEMIES, GridSetup.ALLIES, GridSetup.WEAPONS),
-                fight.events.stream().filter(e -> e.seq() > since).toList());
+                fight.events.stream().filter(e -> e.seq() > since).toList(),
+                cur == me ? fight.reachable(me, false).entrySet().stream()
+                        .map(e -> new GridDtos.ReachTile(e.getKey().x(), e.getKey().y(), e.getValue())).toList() : List.of());
     }
 }

@@ -40,7 +40,11 @@ public final class GridDtos {
 
     public record GridView(int round, Integer winner, int currentId, boolean playerTurn, List<Integer> order,
                            List<TileView> tiles, List<FighterView> fighters, List<SkillView> skills, List<String> log,
-                           Options options, List<GridFight.Event> events) {
+                           Options options, List<GridFight.Event> events, List<ReachTile> reach) {
+    }
+
+    /** A tile you can walk to this turn, and the AP it costs. */
+    public record ReachTile(int x, int y, int cost) {
     }
 
     public record Options(List<String> enemies, List<String> allies, List<String> weapons) {

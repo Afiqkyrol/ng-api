@@ -296,10 +296,14 @@ public final class GridFight {
         if (!board.open(dest)) return null;
         GFighter there = occupant(dest);
         if (there != null && there != f) return null;
-        Map<Pos, Integer> dist = new HashMap<>();
+        // Among routes of equal cost, the one nearest the straight line wins: a tiny extra per tile for how far it
+        // strays from the line between start and end (never enough to outweigh a step)
+        Map<Pos, Double> dist = new HashMap<>();
         Map<Pos, Pos> prev = new HashMap<>();
-        PriorityQueue<Pos> queue = new PriorityQueue<>(Comparator.comparingInt(dist::get));
-        dist.put(f.pos, 0);
+        PriorityQueue<Pos> queue = new PriorityQueue<>(Comparator.comparingDouble(dist::get));
+        Pos start = f.pos;
+        double len = Math.max(1e-9, Math.hypot(dest.x() - start.x(), dest.y() - start.y()));
+        dist.put(f.pos, 0.0);
         queue.add(f.pos);
         while (!queue.isEmpty()) {
             Pos p = queue.poll();
@@ -308,8 +312,9 @@ public final class GridFight {
                 if (!board.stepAllowed(p, n)) continue;
                 GFighter o = occupant(n);
                 if (o != null && o.side != f.side) continue;
-                int c = dist.get(p) + Math.max(1, stepCost(f, n, 0)) + (avoid && hazard(f, n) ? 3 : 0);
-                if (c < dist.getOrDefault(n, Integer.MAX_VALUE)) {
+                double stray = Math.abs((dest.x() - start.x()) * (start.y() - n.y()) - (start.x() - n.x()) * (dest.y() - start.y())) / len;
+                double c = dist.get(p) + Math.max(1, stepCost(f, n, 0)) + (avoid && hazard(f, n) ? 3 : 0) + 0.001 * stray;
+                if (c < dist.getOrDefault(n, Double.MAX_VALUE)) {
                     dist.put(n, c);
                     prev.put(n, p);
                     queue.remove(n);

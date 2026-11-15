@@ -182,4 +182,16 @@ class GridFightTest {
             }
         }
     }
+
+    @Test
+    void aPathFollowsTheStraightLineWhenRoutesCostTheSame() {
+        GFighter me = me(new Pos(0, 0), Map.of());
+        GridFight fight = new GridFight(new Board(), List.of(me, fighter(2, 1, new Pos(19, 15), 1, Map.of(), "NONE")), 1);
+        List<Pos> steps = fight.path(me, new Pos(6, 2), false);
+        assertEquals(6, steps.size());
+        for (Pos p : steps) {
+            double line = p.x() / 3.0;
+            assertTrue(Math.abs(p.y() - line) <= 0.67, "step " + p + " strays from the line to (6,2): " + steps);
+        }
+    }
 }
