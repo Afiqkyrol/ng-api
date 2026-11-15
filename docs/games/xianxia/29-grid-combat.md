@@ -189,7 +189,7 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 | **7** *(reworked)* | **Healing Waters** (upgrade: Spring Water) | — | — | Spring Water also heals every **other ally standing in water** within 2 tiles of the target, for **half** |
 | **8** *(reworked)* | **Water Prison** (control; not a projectile) | **2 AP, cooldown 3** | 1–5 · single; needs sight | 60% Spell; **Rooted** 1 turn (can't move; can still act) if the target is **Wet or standing in water**, otherwise **Slowed** 1 turn |
 | **9** *(reworked)* | **Lasting Tide** (upgrade: all your water) | — | — | Every puddle you make lasts **4** rounds instead of 3 |
-| **10** | **Water Cultivator** (perk) | — | — | Wet enemies take +10% from your water skills; you can stand in water without being Wet, and your Water skills cast from a water tile cost 1 AP less (min 1) |
+| **10** *(reworked)* | **Water Cultivator** (title) · perk **Flowing Steps** | — | — | Stepping onto a **water tile** costs **no AP**, up to 2 tiles a turn. Water, steam and electrified water no longer make you Wet, and electrified water doesn't hurt or Paralyze you |
 
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
