@@ -191,6 +191,12 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 | **9** *(reworked)* | **Lasting Tide** (upgrade: all your water) | — | — | Every puddle you make lasts **4** rounds instead of 3 |
 | **10** *(reworked)* | **Water Cultivator** (title) · perk **Flowing Steps** | — | — | Stepping onto a **water tile** costs **no AP**, up to 2 tiles a turn. Water, steam and electrified water no longer make you Wet, and electrified water doesn't hurt or Paralyze you |
 
+#### Water, realm 2: Foundation Establishment (Lv 11–20)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **11** *(reworked)* | **Steady Stream** (upgrade: Water Bullet) | — | — | Best band 3–5 → **3–6** |
+
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
 | Lv | Skill | Cost | Range · area | Effect |
