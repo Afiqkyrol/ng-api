@@ -151,4 +151,16 @@ class GridFightTest {
         int hpAfter = hit.fighters().stream().filter(x -> x.id() == 2).findFirst().orElseThrow().hp();
         assertEquals(1000 - hit.amount(), hpAfter, "the snapshot is taken after the damage");
     }
+
+    @Test
+    void anElementalProjectileThatHitsAlsoMarksTheTargetsTile() {
+        GFighter me = me(new Pos(0, 3), Map.of("water", 1, "lightning", 1));
+        GFighter target = fighter(2, 1, new Pos(4, 3), 1, Map.of(), "NONE");
+        GridFight fight = new GridFight(new Board(), List.of(me, target), 1);
+        for (int i = 0; i < 6 && fight.board.tile(target.pos).ground != Ground.WATER; i++) fight.use(me, "water_bullet", target.pos);
+        assertEquals(Ground.WATER, fight.board.tile(target.pos).ground, "a hit leaves a puddle under the target");
+        me.ap = 6;
+        for (int i = 0; i < 6 && !fight.board.tile(target.pos).charged(); i++) fight.use(me, "spark", target.pos);
+        assertTrue(fight.board.tile(target.pos).charged(), "a Spark hit electrifies the water it stands in");
+    }
 }

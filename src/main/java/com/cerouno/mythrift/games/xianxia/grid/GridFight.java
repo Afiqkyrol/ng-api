@@ -896,8 +896,11 @@ public final class GridFight {
                 else if (!dodged(t)) damage(f, t, 1.0, basicType(f), null, 0, true);
             }
             case "water_bullet" -> projectile(f, s, target, x -> {
+                // An elemental projectile also does to the target's tile what it does to a tile (29-grid-combat.md)
+                Pos under = x.pos;
                 damage(f, x, 0.7, AttackType.SPELL, Element.WATER, 0, false);
                 if (x.alive()) wet(x, f.art("water") >= 3 ? 3 : 2);
+                addWater(under, f);
             }, p -> {
                 addWater(p, f);
                 say("A puddle spreads at " + p + ".");
@@ -987,7 +990,11 @@ public final class GridFight {
                     if (o.alive() && rng.nextDouble() < 0.2) knockDown(o);
                 }
             }
-            case "spark" -> projectile(f, s, target, x -> damage(f, x, 0.7, AttackType.SPELL, Element.LIGHTNING, 0, false), p -> electrify(p, f));
+            case "spark" -> projectile(f, s, target, x -> {
+                Pos under = x.pos;
+                damage(f, x, 0.7, AttackType.SPELL, Element.LIGHTNING, 0, false);
+                electrify(under, f);
+            }, p -> electrify(p, f));
             case "arc" -> {
                 if (dodged(t)) return;
                 damage(f, t, 0.8, AttackType.SPELL, Element.LIGHTNING, 0, false);
@@ -1032,8 +1039,10 @@ public final class GridFight {
                 if (t.alive()) push(f.pos, t, 1);
             }
             case "fire_spit" -> projectile(f, s, target, x -> {
+                Pos under = x.pos;
                 damage(f, x, 0.6, AttackType.SPELL, Element.FIRE, 0, false);
                 if (x.alive()) burn(x, Math.max(1, (int) Math.round(0.2 * f.attack(AttackType.SPELL))));
+                addFire(under, Math.max(1, (int) Math.round(0.2 * f.attack(AttackType.SPELL))));
             }, p -> {
                 addFire(p, Math.max(1, (int) Math.round(0.2 * f.attack(AttackType.SPELL))));
                 say("Fire catches at " + p + ".");

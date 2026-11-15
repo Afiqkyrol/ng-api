@@ -70,6 +70,7 @@ Today nothing misses except a **dodge** (a reaction). On the grid, **every proje
 - **A projectile rolls to hit:** 100%, minus its range penalties (below), −20% if the target is in tall grass, and −30% if the shot passes through or comes out of **Steam**. Then the target may still dodge.
 - **Range penalties, for every projectile:** each has a **best band**. Inside it, no penalty. **Too near** or **too far**: −10% per tile outside the band (a band of 3–5: 2 tiles −10%, 1 tile −20%, 6 tiles −10%, 8 tiles −30%), up to its reach. A bow's band is 2–7 with a reach of 10; each projectile skill lists its own.
 - **A projectile that misses or is dodged doesn't vanish.** It lands on a **random tile within 2 of the target** (the 5 × 5 square around it, not the target's own tile). Whoever stands there takes the hit, **friend or foe**, with its effects; it can't be dodged, since nobody aimed at them. On an empty tile it does what the skill does to a tile (Water Bullet leaves a puddle on it). An obstacle tile stops it.
+- **An elemental projectile that hits a fighter also marks its tile** (decided 16 November 2026), as if it had landed there: Water Bullet leaves a puddle under the target, a fire projectile (the toad's Fire Spit, a future Fireball) sets it burning or turns its water to steam, Spark electrifies the water or steam the target stands in.
 - **Melee, and spells that appear at their target** (not projectiles), don't roll to hit; they can be dodged, blocked or warded off, as now.
 - **The hover tooltip shows the final chance** ("Water Bullet · 72% to hit · 140 damage"), and which tiles a miss could land on, so the player can see that a shot next to an ally is a risk.
 
@@ -182,7 +183,7 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 
 | Lv | Skill | Cost | Range · area | Effect |
 |---|---|---|---|---|
-| **1** *(reworked)* | **Water Bullet** (projectile) | **1 AP, no cooldown** | Best 3–5, reach 8; −10% per tile outside the band · a fighter or a tile; needs sight | On a fighter: 70% Spell, **Wet** 2 rounds. On an empty tile, or where a miss lands: a **puddle** on that one tile (water, 3 rounds) |
+| **1** *(reworked)* | **Water Bullet** (projectile) | **1 AP, no cooldown** | Best 3–5, reach 8; −10% per tile outside the band · a fighter or a tile; needs sight | On a fighter: 70% Spell, **Wet** 2 rounds, and a **puddle** under it. On an empty tile, or where a miss lands: a **puddle** on that one tile (water, 3 rounds) |
 | **2** *(reworked)* | **Undertow** (control; not a projectile) | **2 AP, cooldown 2** | 1–5 · an enemy that is **Wet or standing in water**; needs sight | 40% Spell; **pulls it 2 tiles** towards you (a slide: crosses surfaces, collides, provokes nothing) |
 | **3** *(reworked)* | **Deep Soak** (upgrade: Water Bullet) | — | — | Water Bullet's **Wet** lasts **3** rounds instead of 2, so a target wetted now is still Wet when Undertow's cooldown ends |
 | **4** *(reworked)* | **Tidal Wave** (area; not a projectile) | **3 AP, cooldown 2** | Centre tile 1–4 away, needs sight · **3 × 3** around it | 70% Spell to **everyone** in it, allies too; **Wet** 3 rounds; **push 1** outwards from the centre (not the centre tile's fighter). Leaves a **3 × 3 puddle** (one connected block, 3 rounds) |
