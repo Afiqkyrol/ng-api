@@ -102,16 +102,16 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 
 | Surface | Made by | Effect on a fighter | Lasts | Reacts with |
 |---|---|---|---|---|
-| **Water** | Water skills (Water Bullet: 1 tile; Tidal Wave: 3 × 3), rain, rivers on the map | **Wet** | 3 rounds (a puddle) | Fire on **any one** water tile turns **every water tile connected to it** (touching, diagonals count) into **Steam**. Lightning on any one turns every connected water tile into **Electrified water**. Ice → **Ice** (later) |
+| **Water** | Water skills (Water Bullet: 1 tile; Tidal Wave: 3 × 3), rain, rivers on the map | **Wet** | 3 rounds (a puddle) | Fire on **any one** water tile turns **every water tile connected to it** (touching, diagonals count) into **Steam**. Lightning on any one turns every connected water tile into **Electrified water**. An Ice skill on any one **freezes** every connected water tile into **Ice** |
 | **Electrified water** | Lightning meets Water | **Wet**, and **lightning damage** (30% of the attack value of whoever electrified it) with a **30% chance of Paralyze (−2 AP** on the fighter's next turn, as every Paralyze) | 2 rounds, then plain water for what's left of the puddle's time | Fire → Steam, as water does |
 | **Fire** | Fire skills, burning trees (later) | **Burn** | 3 rounds (brief) | Water puts it out → **Steam**; Wind spreads it (below); Poison → explodes (later) |
 | **Poison** | Alchemy, poison beasts (later) | **Poison** | 3 rounds | Fire → explosion (later) |
 | **Blood** | A Bleeding fighter leaves it on its tile when hit; anyone who falls leaves it | Nothing by itself | The fight | Blood arts draw on it (later); Ice → frozen blood (later) |
-| **Ice** | Ice skills, Water + cold (later) | Stepping on it: 25% chance to slip (Knocked down) | 3 rounds | Fire → Water |
+| **Ice** | An Ice skill on water (every connected water tile freezes); later cold regions | A fighter **standing in** the water as it freezes is **Frozen** 1 turn. Stepping onto ice: **25% chance to slip** (Knocked down) | 3 rounds, then water again for what's left of the puddle's time | Fire → Water |
 | **Steam** (a cloud) | Fire meets Water | **Wet**; **blocks sight** like an obstacle; a projectile through or out of it −30% to hit | 2 rounds | Wind blows it away |
 | **Poison gas** (a cloud) | Later | Poison; blocks sight | 2 rounds | Wind blows it away; Fire → explosion |
 
-- **Chains:** Steam and Electrified water spread through **connected** water at once, so a line of puddles is a fuse. Water Bullet's single-tile puddles only connect when they touch; Tidal Wave's 3 × 3 is one connected block.
+- **Chains:** Steam, Electrified water and Ice spread through **connected** water at once, so a line of puddles is a fuse. Water Bullet's single-tile puddles only connect when they touch; Tidal Wave's 3 × 3 is one connected block.
 - In the first build only **Water**, **Blood** and **Steam** can appear from the arts (Water, Wind and Spear), plus **Fire** and **Lightning** from test enemies, so both chains can be tested from day one.
 - **Wind and clouds:** a Wind skill passing over a cloud pushes it the same way it pushes fighters, or scatters it.
 - **Wind and fire (later):** a Wind skill over a fire surface spreads the fire one tile further along its direction.
@@ -166,12 +166,13 @@ New ones, beside those in `04-skills.md`:
 | **Slowed** (grid meaning) | Each tile costs 2 AP |
 | **Knocked down** | Loses its next 2 AP, and standing up is done; can't react until then |
 | **Hidden** | In tall grass or a cloud: can't be targeted until seen |
+| **Frozen** | Can't move or act for 1 turn. A Physical, Impact or Sword Qi hit on it deals **×2** and breaks it (Shatter, `05-combat.md`) |
 
 Burn, Wet, Poison and the rest stay as they are; surfaces are new ways of putting them on.
 
 ## First arts: Water, Wind and Spear (brief, point 6)
 
-Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest.
+Water and Wind are the brief's; **Spear** was added (decided) so a life that starts on the Body side has an art too, and so melee has a real kit to test against bows and spells. The other 27 arts are rebuilt later, one at a time, each from its old doc as a starting point. Only **realm 1 (Lv 1–10)** is designed here; realm 2 and the forks follow after the first playtest. Idea for Water's Lv 20 fork: a **Frost** path that can freeze its own water.
 
 The arts are being reworked **level by level**, Water first (15 November 2026). **Every level now gives a reward** (decided): the old pattern rewarded even levels only; odd levels now give small upgrades (a longer status, more range, a stronger effect), so an art has 60 rewards instead of 30. A level marked *reworked* is decided; the rest are the first draft, still with the old Qi costs, and will change.
 
@@ -187,6 +188,7 @@ The arts are being reworked **level by level**, Water first (15 November 2026). 
 | **6** *(reworked)* | **Spring Water** (heal; not a projectile) | **2 AP, cooldown 2** | 0–5 · you or an ally; needs sight | Heals **15% of max HP**; removes **Burn** and **Bleed**; the target isn't made Wet. Puts out **fire** on the target's tile and the 8 around it, which by the surface rules makes **Steam** there: cover from projectiles |
 | **7** *(reworked)* | **Healing Waters** (upgrade: Spring Water) | — | — | Spring Water also heals every **other ally standing in water** within 2 tiles of the target, for **half** |
 | **8** *(reworked)* | **Water Prison** (control; not a projectile) | **2 AP, cooldown 3** | 1–5 · single; needs sight | 60% Spell; **Rooted** 1 turn (can't move; can still act) if the target is **Wet or standing in water**, otherwise **Slowed** 1 turn |
+| **9** *(reworked)* | **Lasting Tide** (upgrade: all your water) | — | — | Every puddle you make lasts **4** rounds instead of 3 |
 | **10** | **Water Cultivator** (perk) | — | — | Wet enemies take +10% from your water skills; you can stand in water without being Wet, and your Water skills cast from a water tile cost 1 AP less (min 1) |
 
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
