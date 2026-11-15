@@ -164,7 +164,6 @@ public final class Fighter {
     int summonCap;
     Map<String, Integer> levels = Map.of();
     Map<String, String> forks = Map.of();
-    Map<String, Element> hybridElements = Map.of();
     List<SkillDef> skills = List.of();
     List<Passive> passives = List.of();
     boolean boss;
@@ -350,7 +349,6 @@ public final class Fighter {
         f.summonCap = p.summonCap();
         f.levels = Map.copyOf(p.levels());
         f.forks = p.build().forks();
-        f.hybridElements = Map.copyOf(p.hybridElements());
         f.skills = List.copyOf(p.skills());
         f.passives = p.passives();
         f.hp = f.maxHp;

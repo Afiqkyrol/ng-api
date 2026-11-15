@@ -22,8 +22,7 @@ import java.util.Map;
  * @param qiCost         multiplier on Qi costs
  * @param qiDamage       damage bonus for Qi-side skills (added to branch bonuses)
  * @param bodyDamage     damage bonus for Body-side skills
- * @param levels         root, branch and unlocked hybrid levels
- * @param hybridElements the element an element hybrid (e.g. Spirit Sword) currently uses
+ * @param levels         root and branch levels
  * @param skills         equipped skills with their upgrades, plus root skills that don't use a slot
  * @param notSimulated   names of rewards this build has that the engine doesn't simulate yet
  */
@@ -31,7 +30,7 @@ public record Profile(Build build, Stats stats, int qiRealm, int bodyRealm, int 
                       int barrier, int physDef, int spellDef, int soulDef, Map<AttackType, Integer> attack, double block, int ap,
                       int summonCap, double crit, double controlResist, double bleedResist, double qiRegen,
                       double regen, double healing, double qiCost, double qiDamage, double bodyDamage,
-                      Map<String, Integer> levels, Map<String, Element> hybridElements, List<Passive> passives,
+                      Map<String, Integer> levels, List<Passive> passives,
                       List<SkillDef> skills, List<String> notSimulated) {
 
     public int level(String id) {
@@ -49,6 +48,6 @@ public record Profile(Build build, Stats stats, int qiRealm, int bodyRealm, int 
         attackAdd.forEach((type, add) -> boosted.merge(type, add, Integer::sum));
         return new Profile(build, stats, qiRealm, bodyRealm, realm, maxHp, maxQi, barrier, physDef + physDefAdd,
                 spellDef + spellDefAdd, soulDef, boosted, block, ap, summonCap, crit, controlResist, bleedResist, qiRegen, regen,
-                healing, qiCost, qiDamage, bodyDamage, levels, hybridElements, passives, skills, notSimulated);
+                healing, qiCost, qiDamage, bodyDamage, levels, passives, skills, notSimulated);
     }
 }

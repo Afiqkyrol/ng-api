@@ -8,9 +8,8 @@ import java.util.Map;
  * are spent, and equipped skills.
  *
  * @param root   the spiritual root's element (root match bonus, the defender's element)
- * @param levels {@code qi_refining} and {@code body_refining} (the cultivation bases) and branches by id; hybrids are
- *               never listed, their level follows from their two branches
- * @param forks  fork choices, "A" or "B": the branch or hybrid id for Fork 1, {@code id + ":2"} for Fork 2
+ * @param levels {@code qi_refining} and {@code body_refining} (the cultivation bases) and branches by id
+ * @param forks  fork choices, "A" or "B": the branch id for Fork 1, {@code id + ":2"} for Fork 2
  * @param focus  how free stat points are split, as weights per stat (e.g. 3 Essence : 1 Physique); empty = evenly
  *               over Physique, Essence, Divine Sense and Agility
  * @param skills equipped skill ids, at most the slots of the highest realm

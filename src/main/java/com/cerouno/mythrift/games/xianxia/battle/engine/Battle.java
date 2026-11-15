@@ -569,7 +569,7 @@ public final class Battle {
         if (!free && (s.apAll() ? f.ap < Math.max(1, s.ap()) : f.ap < apCost(f, s))) return "not enough AP";
         if (s.effects().stream().anyMatch(e -> e instanceof Effect.Special sp && sp.id().equals("merge"))
                 && f.summons().stream().noneMatch(Fighter::active)) return "no beast to merge with";
-        if (payHp && !(content.inFamily(s, "sword") && f.level("blood_sword") >= BranchDef.HYBRID_UNLOCK)) return "only Blood Sword can pay Sword skills with HP";
+        if (payHp) return "no art pays its skills with HP";
         int qiCost = payHp ? 0 : qiCost(f, s);
         int hpCost = hpCost(f, s, payHp);
         if (qiCost > f.qi) return "not enough Qi";
@@ -1184,7 +1184,6 @@ public final class Battle {
             power *= 1.5;
         }
         double lifesteal = d.lifesteal() + f.passiveSum(Passive.Kind.LIFESTEAL, p -> family(p, c.skill));
-        if (c.skill.spendsAllIntent() && f.level("blood_sword") >= BranchDef.HYBRID_UNLOCK) lifesteal += 0.10 * c.spent;
         boolean area = d.target() == Target.ALL_ENEMIES;
         boolean melee = melee(c.skill);
         double extraRaw = d.hpScaling() * f.hpUnit();
@@ -1317,9 +1316,6 @@ public final class Battle {
             applyStatus(f, t, StatusType.SLOW, 1, 0, 1, 0, 0);
         }
         if (d.applyElement() == Effect.ElementApply.EACH_HIT) applyElementStatus(f, elementOf(f, c.skill), t);
-        if (d.applyElement() == Effect.ElementApply.NONE && content.inFamily(c.skill, "sword") && f.level("element_sword") >= BranchDef.HYBRID_UNLOCK) {
-            applyElementStatus(f, f.hybridElements.get("element_sword"), t);
-        }
     }
 
     private void chain(Cast c, Effect.Damage d, Fighter main, double power, double lifesteal) {
@@ -1371,12 +1367,9 @@ public final class Battle {
         if (f.special("combo_knockdown") && before < 5 && f.combo >= 5 && c.lastHit != null && c.lastHit.active()) {
             applyStatus(f, c.lastHit, StatusType.KNOCKDOWN, 1, 0, 1, 0, 0);
         }
-        if (f.combo % 3 == 0 && f.level("element_fist") >= BranchDef.HYBRID_UNLOCK && c.lastHit != null && content.inFamily(c.skill, "fist")) {
-            applyElementStatus(f, f.hybridElements.get("element_fist"), c.lastHit);
-        }
     }
 
-    /** The status an element applies through element hybrids. Only Fire and Lightning are in the first set. */
+    /** The status an element applies when a skill applies its element (Effect.ElementApply). */
     private void applyElementStatus(Fighter f, Element element, Fighter t) {
         if (element == null || !t.active()) return;
         switch (element) {
@@ -2564,10 +2557,9 @@ public final class Battle {
             bonus += p.value();
         }
         BranchDef b = content.branch(s.branch());
-        String side = b.kind() == BranchDef.Kind.HYBRID ? null : content.side(b.id());
+        String side = content.side(b.id());
         if (Realms.QI.equals(side)) bonus += f.qiDamage;
         else if (Realms.BODY.equals(side)) bonus += f.bodyDamage;
-        else if (b.kind() == BranchDef.Kind.HYBRID) bonus += Math.min(f.qiDamage, f.bodyDamage > 0 ? f.bodyDamage : f.qiDamage);
         // Blood Lv 38 (Blood Debt): +5% per 20% of max HP paid this fight, up to +25%.
         if (f.special("blood_debt") && f.maxHp > 0) bonus += Math.min(0.25, 0.05 * Math.floor(f.hpPaidTotal / (f.maxHp * 0.2)));
         // Soul Weaver Fork 2 B (Nightmare Chorus): +5% soul damage per Soul held.
@@ -2631,25 +2623,23 @@ public final class Battle {
     private double attackValue(Fighter f, SkillDef s) {
         BranchDef b = content.branch(s.branch());
         if (b.kind() == BranchDef.Kind.ROOT) return f.attack(f.bestAttack());
-        if (b.kind() != BranchDef.Kind.HYBRID) return f.attack(b.attack());
-        return b.parts().stream().mapToInt(p -> f.attack(content.partAttack(p))).average().orElse(0);
+        return f.attack(b.attack());
     }
 
     private AttackType attackType(SkillDef s) {
         BranchDef b = content.branch(s.branch());
         if (b.kind() == BranchDef.Kind.ROOT) return AttackType.IMPACT;
-        return b.kind() == BranchDef.Kind.HYBRID ? content.partAttack(b.parts().getFirst()) : b.attack();
+        return b.attack();
     }
 
-    /** A skill's element as this fighter uses it (a hybrid branch's current element), or null when neutral. */
+    /** A skill's element as this fighter uses it, or null when neutral. */
     public Element skillElement(Fighter f, SkillDef s) {
         return elementOf(f, s);
     }
 
     private Element elementOf(Fighter f, SkillDef s) {
         BranchDef b = content.branch(s.branch());
-        if (b.element() != null) return b.element();
-        return b.parts().contains(BranchDef.ANY_ELEMENT) ? f.hybridElements.get(b.id()) : null;
+        return b.element();
     }
 
     /** Whether a skill is melee: by tag, otherwise Physical, Sword Qi and Impact skills are melee. */

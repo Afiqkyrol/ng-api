@@ -1,6 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.battle.content;
 
-import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -111,10 +110,7 @@ public final class Content {
         }
         for (BranchDef b : branches.values()) {
             if (b.kind() == BranchDef.Kind.BRANCH && !branches.containsKey(b.root())) errors.add(b.id() + ": unknown root " + b.root());
-            if (b.kind() != BranchDef.Kind.HYBRID && b.attack() == null && b.kind() == BranchDef.Kind.BRANCH) errors.add(b.id() + ": no attack type");
-            for (String part : b.parts()) {
-                if (!part.equals(BranchDef.ANY_ELEMENT) && !branches.containsKey(part)) errors.add(b.id() + ": unknown part " + part);
-            }
+            if (b.attack() == null && b.kind() == BranchDef.Kind.BRANCH) errors.add(b.id() + ": no attack type");
         }
         for (SkillDef s : skills.values()) {
             if (!branches.containsKey(s.branch())) errors.add(s.id() + ": unknown branch " + s.branch());
@@ -177,13 +173,12 @@ public final class Content {
         return patcher.apply(skill, upgrades);
     }
 
-    /** Which root a branch grows from: its own id for a root, null for a hybrid. */
+    /** Which root a branch grows from: its own id for a root. */
     public String side(String branchId) {
         BranchDef b = branch(branchId);
         return switch (b.kind()) {
             case ROOT -> b.id();
             case BRANCH -> b.root();
-            case HYBRID -> null;
         };
     }
 
@@ -195,23 +190,12 @@ public final class Content {
         return List.copyOf(skills.values());
     }
 
-    public List<BranchDef> hybrids() {
-        return branches.values().stream().filter(b -> b.kind() == BranchDef.Kind.HYBRID).toList();
-    }
-
     public List<BranchDef> elementBranches() {
         return branches.values().stream().filter(b -> b.kind() == BranchDef.Kind.BRANCH && b.element() != null).toList();
     }
 
-    /** The attack value a part of a hybrid uses: an element part attacks with Spell. */
-    public AttackType partAttack(String part) {
-        return part.equals(BranchDef.ANY_ELEMENT) ? AttackType.SPELL : branch(part).attack();
-    }
-
-    /** Whether a skill belongs to a branch, or to a hybrid that contains it (e.g. Blood Sword is in the Sword family). */
+    /** Whether a skill belongs to a branch. */
     public boolean inFamily(SkillDef skill, String branchId) {
-        if (skill.branch().equals(branchId)) return true;
-        BranchDef b = branch(skill.branch());
-        return b.kind() == BranchDef.Kind.HYBRID && b.parts().contains(branchId);
+        return skill.branch().equals(branchId);
     }
 }

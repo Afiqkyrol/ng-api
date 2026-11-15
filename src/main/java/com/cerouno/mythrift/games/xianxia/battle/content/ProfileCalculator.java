@@ -2,14 +2,12 @@ package com.cerouno.mythrift.games.xianxia.battle.content;
 
 import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
 import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Profile;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
 import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
 import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -133,23 +131,7 @@ public final class ProfileCalculator {
     /** Everything that follows from the six stats: levels, skills, combat values. */
     private static Profile derive(Build build, Content content, Stats s, int qi, int body, List<Passive> extra) {
 
-        // Hybrid levels.
         Map<String, Integer> levels = new HashMap<>(build.levels());
-        Map<String, Element> hybridElements = new HashMap<>();
-        for (BranchDef hybrid : content.hybrids()) {
-            BranchDef element = hybrid.parts().contains(BranchDef.ANY_ELEMENT) ? bestElement(build, content) : null;
-            int level = Integer.MAX_VALUE;
-            for (String part : hybrid.parts()) {
-                int partLevel = part.equals(BranchDef.ANY_ELEMENT)
-                        ? element == null ? 0 : build.levelOf(element.id())
-                        : build.levelOf(part);
-                level = Math.min(level, partLevel);
-            }
-            if (level >= BranchDef.HYBRID_UNLOCK) {
-                levels.put(hybrid.id(), level);
-                if (element != null) hybridElements.put(hybrid.id(), element.element());
-            }
-        }
 
         // Branch rewards: passives and skill upgrades.
         List<Passive> passives = new ArrayList<>();
@@ -237,7 +219,7 @@ public final class ProfileCalculator {
                 1 - 0.0025 * qi,
                 0.005 * qi + (qi >= 51 ? 0.05 : 0),
                 0.005 * body + (body >= 51 ? 0.05 : 0),
-                levels, hybridElements, List.copyOf(passives), List.copyOf(skills), List.copyOf(notSimulated));
+                levels, List.copyOf(passives), List.copyOf(skills), List.copyOf(notSimulated));
     }
 
     private static double sum(List<Passive> passives, Passive.Kind kind) {
@@ -255,15 +237,6 @@ public final class ProfileCalculator {
         weights.forEach((stat, w) -> stats[stat.ordinal()] += points * w / total / stat.cost());
     }
 
-    /** The highest element branch; on a tie, the one matching the spiritual root. */
-    private static BranchDef bestElement(Build build, Content content) {
-        return content.elementBranches().stream()
-                .filter(e -> build.levelOf(e.id()) > 0)
-                .max(Comparator.<BranchDef>comparingInt(e -> build.levelOf(e.id()))
-                        .thenComparing(e -> e.element() == build.root() ? 1 : 0))
-                .orElse(null);
-    }
-
     /** Everything wrong with a build; empty when it follows the rules. */
     public static List<String> validate(Build build, Content content) {
         List<String> errors = new ArrayList<>();
@@ -274,10 +247,6 @@ public final class ProfileCalculator {
             int level = entry.getValue();
             if (b == null) {
                 errors.add("Unknown branch " + entry.getKey());
-                continue;
-            }
-            if (b.kind() == BranchDef.Kind.HYBRID) {
-                errors.add(b.name() + " is a hybrid: its level comes from its branches");
                 continue;
             }
             if (level < 0 || level > Realms.MAX_LEVEL) errors.add(b.name() + " level must be 0–60");

@@ -41,7 +41,7 @@ public sealed interface Effect {
      * @param splash        power dealt to every other enemy as well (Meteor)
      * @param lifesteal     fraction of the damage dealt that heals the attacker
      * @param hitsAddCombo  every hit adds a Combo (Flurry), instead of the skill adding one
-     * @param applyElement  element hybrids: apply the element's status on every hit, or once per Combo
+     * @param applyElement  apply the skill's element status on every hit, or once per Combo
      * @param hpScaling     extra raw damage as a fraction of the caster's max HP (Mountain Crush)
      * @param missingHpBonus extra power per 100% of the caster's HP missing (Rampage Strike: 1.0 = +1% per 1%)
      */

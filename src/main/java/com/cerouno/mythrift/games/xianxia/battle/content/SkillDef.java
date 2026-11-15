@@ -6,8 +6,8 @@ import java.util.Set;
 /**
  * A skill (docs/games/xianxia/04-skills.md).
  *
- * @param branch  the branch or hybrid it belongs to
- * @param level   branch (or hybrid) level that unlocks it
+ * @param branch  the branch it belongs to
+ * @param level   branch level that unlocks it
  * @param fork    for capstones, the Fork 1 choice ("A" or "B") it needs
  * @param type    A attack, D defense, M mobility, U utility
  * @param apAll   uses all remaining AP, at least {@code ap}
