@@ -56,7 +56,7 @@ An origin sets where the life starts:
 - **+4 stat points**, on top of the base 5 in each stat (`02-stats.md`);
 - which root starts at **Lv 1**; the other root starts at 0;
 - a starting place and how factions see you;
-- one starting item.
+- one starting item. A weapon (the Hunter's bow, the Fisher's spear) starts equipped: the basic attack strikes with the weapon in hand (`05-combat.md`), and bare hands are weaker.
 
 | Origin | Stats (+4) | Starts at Lv 1 | Place, standing | Item |
 |---|---|---|---|---|

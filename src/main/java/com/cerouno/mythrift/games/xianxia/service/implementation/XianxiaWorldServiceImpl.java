@@ -238,6 +238,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         String name = request.name() == null || request.name().isBlank() ? "Nameless" : request.name().trim();
         CharacterSheet sheet = Cultivation.newLife(option, origins, world.getDay(), name.length() > 40 ? name.substring(0, 40) : name);
+        items.equipStartingWeapon(sheet);
 
         DtXxLife life = new DtXxLife();
         life.setWorld(world);

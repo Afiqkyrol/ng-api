@@ -218,6 +218,21 @@ public final class Items {
         return equip(sheet, key, null);
     }
 
+    /**
+     * A new life comes with its origin's weapon in hand, not in the pack (the hunter's bow): the basic attack strikes
+     * with the weapon equipped (05-combat.md, Basic attack). Returns the weapon equipped, or null.
+     */
+    public String equipStartingWeapon(CharacterSheet sheet) {
+        if (sheet.equipped.containsKey(WEAPON)) return null;
+        for (String key : List.copyOf(sheet.items.keySet())) {
+            ItemDef def = catalog.find(key);
+            if (def == null || def.kind() != Kind.WEAPON || sheet.itemCount(key) <= 0) continue;
+            equip(sheet, key, null);
+            return key;
+        }
+        return null;
+    }
+
     /** As above; an accessory goes to the slot asked for, else the first free one, else the first. */
     public String equip(CharacterSheet sheet, String key, String wanted) {
         if (sheet.itemCount(key) <= 0) throw new IllegalStateException("You don't have that.");

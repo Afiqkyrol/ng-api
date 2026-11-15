@@ -129,6 +129,22 @@ class ItemsTest {
         assertEquals(0, dirty.impurities, "one cycle at realm 1 is 20 days: 20 points purged");
     }
 
+    /** A new life holds its origin's weapon (the hunter's bow), and a basic attack strikes with it. */
+    @Test
+    void aNewLifeStartsWithItsWeaponInHand() {
+        CharacterSheet hunter = sheet(1);
+        hunter.addItem("pine_bow@MID", 1);
+        hunter.addItem("escape_talisman@LOW", 1);
+        assertEquals("pine_bow@MID", ITEMS.equipStartingWeapon(hunter));
+        assertEquals("pine_bow@MID", hunter.equipped.get(Items.WEAPON));
+        assertEquals(0, hunter.itemCount("pine_bow@MID"), "out of the pack");
+        assertEquals(new Items.Weapon("Bow", AttackType.PHYSICAL), ITEMS.weapon(hunter.equipped));
+        CharacterSheet orphan = sheet(1);
+        orphan.addItem("escape_talisman@LOW", 1);
+        assertNull(ITEMS.equipStartingWeapon(orphan), "no weapon, bare hands");
+        assertNull(ITEMS.weapon(orphan.equipped));
+    }
+
     @Test
     void cleansingAndHealingPills() {
         CharacterSheet sheet = sheet(3);
