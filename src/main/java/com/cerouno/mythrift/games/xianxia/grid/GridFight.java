@@ -1001,6 +1001,8 @@ public final class GridFight {
                 electrify(under, f);
             }, p -> electrify(p, f));
             case "arc" -> {
+                // ARC events draw the bolt: caster to target, then each jump
+                event("ARC", f, t, List.of(f.pos, t.pos), 1, "");
                 if (dodged(t)) return;
                 damage(f, t, 0.8, AttackType.SPELL, Element.LIGHTNING, 0, false);
                 Set<Integer> done = new HashSet<>(List.of(f.id, t.id));
@@ -1015,6 +1017,7 @@ public final class GridFight {
                         if (next == null || o.pos.dist(from.pos) < next.pos.dist(from.pos)) next = o;
                     }
                     if (next == null) break;
+                    event("ARC", from, next, List.of(from.pos, next.pos), 1, "");
                     say("The arc jumps to " + next.name + ".");
                     damage(f, next, power, AttackType.SPELL, Element.LIGHTNING, 0, false);
                     done.add(next.id);
