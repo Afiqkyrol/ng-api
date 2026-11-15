@@ -242,6 +242,25 @@ A level with two entries differs by the Lv 20 path; one entry means both paths g
 
 - **To check:** Absolute Zero (two freezes a turn on a 5 × 5 Great Flood) could lock most of a board.
 
+#### Water, realm 5: Soul Transformation (Lv 41–50)
+
+The Lv 40 paths keep their own perk; the levels below follow the Lv 20 path.
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **41** | **Maelstrom Pull** (upgrade: Whirlpool) | — | — | Pulls **1 → 2** tiles |
+| **42** | A. **Glacier Spike** (area; not a projectile) · B. **Water of Life** (heal) | **Frost: 3 AP, cooldown 3. Spring: 3 AP, cooldown 4** | **Frost:** a **line of 4 tiles** from you. **Spring:** every ally within 3 tiles of you | **Frost:** **150% Spell** to everyone on the line; leaves **ice** on all 4 tiles; anyone standing in water there is **Frozen**. **Spring:** heals **25% of max HP**; removes Burn, Bleed and Poison |
+| **43** | **Swift Current** (upgrade: Flowing Steps) | — | — | Free water tiles **2 → 3** a turn |
+| **44** | A. **Deeper Spike** · B. **Living Water** (upgrades) | — | — | **Frost:** Glacier Spike **150% → 180%**. **Spring:** Water of Life **25% → 30%** |
+| **45** | **Torrent Bullet** (upgrade: Water Bullet) | — | — | **100% → 115%** Spell |
+| **46** | A. **Cold Blood** (passive upgrade) · B. **Rain of Mercy** (upgrade: Water of Life) | — | — | **Frost:** Frozen enemies have **−20% defense**. **Spring:** Water of Life also gives the Spring **shield** (15% of max HP) |
+| **47** | **Deluge** (upgrade: Great Flood) | — | — | **140% → 160%** Spell |
+| **48** | **Boundless Water** (passive) | — | — | Earth's counter on your water **×0.75 → ×0.9** |
+| **49** | **Rolling Mist** (upgrade: Mist Veil) | — | — | **3 × 3 → 5 × 5** |
+| **50** | **Stage** | — | — | **Frost:** title **Winter Monarch**; water skills **+15%**; Frozen enemies take **+30% → +40%** from you; slipping on your ice **25% → 50%**. **Spring:** title **Spring Monarch**; water skills **+15%**; healing **+45% → +60%** |
+
+- **To check:** Frost's stack on a Frozen enemy (−20% defense, +40% taken, Shatter ×2.5) against bosses; damage bonuses diminish past +50% (`05-combat.md`).
+
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
 | Lv | Skill | Cost | Range · area | Effect |
