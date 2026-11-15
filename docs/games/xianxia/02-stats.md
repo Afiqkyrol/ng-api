@@ -35,7 +35,64 @@ Spell attack    = Essence × 3 + focus
 Crit chance     = 5% + Agility share × 50%               max 50%
 Crit damage     = 150% + Comprehension share × 100%
 Hit chance      = 90% + (attacker's Comprehension share − defender's Agility share) × 60%, between 25% and 95%
+
+Initiative      = Qi Refining level + Body Refining level + Agility
+                  ties go to the higher Agility, then at random
 ```
+
+Shares count only the seven attributes; Dao Heart and Fortune (below) aren't part of the total.
+
+### Breakthrough chance
+
+Each root's major breakthroughs draw on two attributes (the rest of the chance is in `06-progression.md`):
+
+```
+Qi Refining     + (Divine Sense + Essence) share × 30%      max +15%
+Body Refining   + (Physique + Strength) share × 30%         max +15%
+```
+
+## Event-only values
+
+**Dao Heart** and **Fortune** can't be raised with points. Only events change them: breakthroughs, heart demons, tribulations, story choices.
+
+| Value | What it does |
+|---|---|
+| **Dao Heart** | Heart demon checks at major breakthroughs, Qi deviation checks, tribulation resistance, resistance to Fear, Charm and Illusion |
+| **Fortune** (hidden) | Loot, encounters, discoveries; rolled at birth |
+
+## Gaining attributes
+
+Every layer of either root gives **free points** to place on any of the seven. It starts at 1 and grows with the realm:
+
+| Realm | Layers | Points per layer | Points in the realm |
+|---|---|---|---|
+| 1 | 1–10 | 1 | 10 |
+| 2 | 11–20 | 2 | 20 |
+| 3 | 21–30 | 3 | 30 |
+| 4 | 31–40 | 4 | 40 |
+| 5 | 41–50 | 5 | 50 |
+| 6 | 51–60 | 6 | 60 |
+
+A root at Lv 60 has given 210 points. Branches no longer place points for you: every point is the player's choice.
+
+## Crafted items
+
+Talismans, formations, poison pills and thrown hidden weapons carry their **own damage**, set when they're made: the item's grade and the maker's level in the craft branch (Talisman, Formation, Alchemy, Artifact Refining). Using one adds the user's attack:
+
+- **Talismans, formations, pills:** spell damage, + the user's Essence × 3. They hit spell armour.
+- **Hidden weapons and thrown artifacts:** physical damage, + the user's Strength × 3. They hit physical armour.
+
+So any build can use a talisman, and a crafter's edge is making better ones, not a crafting attribute. Crafting quality comes from the craft branch's level, not from an attribute.
+
+## Divine Sense outside combat
+
+Divine Sense keeps the soul's perception. None of it touches combat numbers, so it doesn't upset the balance; it gives a reason to raise Divine Sense beyond spell armour.
+
+| Use | Rule (placeholder) |
+|---|---|
+| **Spot an ambush** | Your side's best Divine Sense × (1 + random 0–20%) against the ambusher's Agility. Win: no ambush. Win by more than 20%: you ambush them instead |
+| **Read an enemy** | Realm: always. HP and armour: your Divine Sense ≥ half of theirs. Attributes and skills: yours ≥ theirs |
+| **Search** | Finds herbs, treasures and hidden paths; more Divine Sense finds rarer things |
 
 ## HP and armour
 
@@ -75,10 +132,7 @@ Piercing is the only way past armour. It sits on **weapons and skills, not on an
 
 ## Open questions
 
-- **Turn order:** if combat keeps initiative, it needs a source. Agility is the natural home, but that makes Agility the strongest attribute.
-- **Cultivation side:** breakthrough chance, heart demons, Qi deviation and crafting no longer have an attribute. They could stay off attributes (items, places, events) or take a light link to Comprehension and Divine Sense.
-- **Dao Heart and Fortune** aren't in the seven. Whether they stay as hidden or event-only values is open.
-- **Out-of-combat Divine Sense** (detection, reading enemies, searching) isn't decided yet.
-- **How attributes are gained** per layer and per branch (`03-realms-and-levels.md`, `branches/`) needs redoing for seven attributes.
-- **Removing Qi costs:** every skill moves to AP and cooldowns (`04-skills.md`).
-- `05-combat.md`, `branches/` and the code still describe v0.4 until they're reworked.
+- **Starting attributes:** what a new character has before the first layer (origins may add some).
+- **Removing Qi costs:** every skill moves to AP and cooldowns (`04-skills.md`). Decided; the rework is still to do.
+- **Tuning for the small point counts:** with 1 point per layer early, the ×20 HP, ×12 armour and ×3 attack values need the simulation.
+- `03-realms-and-levels.md`, `05-combat.md`, `06-progression.md`, `branches/` and the code still describe v0.4 until they're reworked.
