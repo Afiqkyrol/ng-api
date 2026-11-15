@@ -225,6 +225,23 @@ A level with two entries differs by the Lv 20 path; one entry means both paths g
 
 - **To check in the playtest:** Frost freezes are strong (Frozen loses a whole turn). "Once per turn" for the Lv 20 freeze may need to mean once per your turn across all your skills.
 
+#### Water, realm 4: Nascent Soul (Lv 31–40)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **31** | A. **Permafrost** · B. **Far Spring** (upgrades) | — | — | **Frost:** ice you make lasts **3 → 4** rounds. **Spring:** Spring Water range 0–5 → **0–7** |
+| **32** | **Great Flood** (area; not a projectile) | **4 AP, cooldown 4** | Centre tile 1–5 away; needs sight · **5 × 5** | **120% Spell** to everyone in it (Calm Waters: allies take none), **Wet**, **push 2** outwards from the centre. Leaves a **5 × 5 puddle** (one connected block) |
+| **33** | **Piercing Stream** (upgrade: Water Bullet) | — | — | **85% → 100%** Spell |
+| **34** | A. **Freezing Mist** · B. **Veil of Grace** (upgrades: Mist Veil) | — | — | **Frost:** enemies in your Mist Veil are **Slowed**. **Spring:** Mist Veil dodge **+15% → +25%** |
+| **35** | **Breaking Surf** (upgrade: Tidal Wave) | — | — | Push **1 → 2** |
+| **36** | A. **Ice Shards** (passive upgrade) · B. **Deep Spring** (upgrade: Spring Water) | — | — | **Frost:** when ice you made melts or is shattered, anyone on that tile takes **30% Spell**. **Spring:** Spring Water heals **20% → 25%** |
+| **37** | **Long Prison** (upgrade: Water Prison) | — | — | Range 1–5 → **1–6** |
+| **38** | **Water Mirror** (passive) | — | — | Spell damage taken **−15%** |
+| **39** | **Rising Flood** (upgrade: Great Flood) | — | — | **120% → 140%** Spell |
+| **40** | **Fork 2** | — | — | After Frost: **A. Absolute Zero** (the Lv 20 freeze can be used **twice** per turn) or **B. Shatterstorm** (a Shatter on a Frozen enemy also hits every fighter **next to it** for **50%**). After Spring: **A. Fountain of Life** (healing past full HP becomes a **shield**, up to 20% of max HP) or **B. Purifying Spring** (Spring Water also ends **Paralyze's AP loss, Knocked down and Frozen**) |
+
+- **To check:** Absolute Zero (two freezes a turn on a 5 × 5 Great Flood) could lock most of a board.
+
 ### Wind (Qi, Spell, Agility): mobility, pushes and clouds
 
 | Lv | Skill | Cost | Range · area | Effect |
