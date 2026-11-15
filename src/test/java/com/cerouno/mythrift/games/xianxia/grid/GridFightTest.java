@@ -163,4 +163,23 @@ class GridFightTest {
         for (int i = 0; i < 6 && !fight.board.tile(target.pos).charged(); i++) fight.use(me, "spark", target.pos);
         assertTrue(fight.board.tile(target.pos).charged(), "a Spark hit electrifies the water it stands in");
     }
+
+    @Test
+    void theAiDoesNotEndItsTurnStandingInFire() {
+        Content content = Content.load();
+        for (String art : List.of("water", "spear", "lightning")) {
+            for (long seed = 1; seed <= 10; seed++) {
+                GridFight fight = GridSetup.create(new GridSetup.Spec(10, 10, art.equals("water") ? 10 : 0, art.equals("spear") ? 10 : 0,
+                        art.equals("lightning") ? 10 : 0, art.equals("spear") ? "SPEAR" : "NONE", List.of(), List.of("boar"), 10, seed, 0), content);
+                GFighter me = fight.fighter(1);
+                if (fight.current() != me) continue;
+                for (GFighter o : fight.fighters) if (o.side == 1) o.pos = me.pos.plus(4, 0);
+                fight.addFire(me.pos, 20);
+                for (Pos p : fight.board.neighbours(me.pos)) fight.addFire(p, 20);
+                me.style = art.equals("spear") ? Ai.CHARGER : Ai.SKIRMISHER;
+                GridAi.takeTurn(fight, me);
+                assertNotEquals(Ground.FIRE, fight.board.tile(me.pos).ground, art + " seed " + seed + " ended its turn in fire");
+            }
+        }
+    }
 }

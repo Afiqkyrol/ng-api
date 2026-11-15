@@ -63,9 +63,25 @@ final class GridAi {
 
     private static Choice plan(GridFight fight, GFighter f) {
         double scale = scale(fight, f);
-        Choice here = bestSkill(fight, f, f.ap);
-        Choice best = here != null && here.value() > 0.02 * scale ? here : null;
         Map<Pos, Integer> reach = fight.reachable(f, true);
+        // Standing in fire or charged water: keep the AP to step out, or step out first if there isn't enough for both
+        int keep = 0;
+        if (hazard(fight, f, f.pos) > 0) {
+            Pos out = null;
+            int outCost = Integer.MAX_VALUE;
+            for (Map.Entry<Pos, Integer> e : reach.entrySet()) {
+                if (hazard(fight, f, e.getKey()) == 0 && e.getValue() < outCost) {
+                    out = e.getKey();
+                    outCost = e.getValue();
+                }
+            }
+            if (out != null) {
+                if (f.ap <= outCost) return new Choice(null, null, out, 0, 0);
+                keep = outCost;
+            }
+        }
+        Choice here = bestSkill(fight, f, f.ap - keep);
+        Choice best = here != null && here.value() > 0.02 * scale ? here : null;
         double dangerHere = danger(fight, f, f.pos);
         // Move, then act: a tile it can reach and the best skill from there with the AP left
         Pos home = f.pos;
@@ -388,14 +404,28 @@ final class GridAi {
             if (!ranged && dist > reach) share *= 0.7;
             d += threat(fight, e, f) * share;
         }
-        // Water under you when the enemy has lightning; fire and electrified ground
+        // Water under you when the enemy has lightning; fire and electrified ground at what they really cost
         Tile t = fight.board.tile(p);
         boolean enemyLightning = fight.fighters.stream().anyMatch(o -> o.alive() && o.side != f.side && o.art("lightning") > 0);
         if (enemyLightning && (t.ground == Ground.WATER || t.cloud == Cloud.STEAM) && !f.conduit()) d += 0.3 * scale(fight, f);
-        if (t.ground == Ground.FIRE) d += 0.4 * scale(fight, f);
-        if (t.charged() && !f.flowing() && !f.conduit()) d += 0.6 * scale(fight, f);
         if (t.obstacle == Board.Obstacle.GRASS) d *= 0.8;
+        d += hazard(fight, f, p);
         return d;
+    }
+
+    /**
+     * What standing on a tile at the start of the next turn costs: fire burns about twice its power (Burn lasts 2
+     * rounds); electrified water or steam deals its charge and may Paralyze (2 AP). Zero for a safe tile, or one the
+     * fighter is immune to (Flowing Steps, Storm Conduit).
+     */
+    static double hazard(GridFight fight, GFighter f, Pos p) {
+        Tile t = fight.board.tile(p);
+        double v = 0;
+        if (t.ground == Ground.FIRE && !f.has(Status.WET)) v += 2.0 * Math.max(1, t.firePower) + 0.1 * scale(fight, f);
+        double paralyze = 0.3 * 2 * scale(fight, f) * 0.8;
+        if (t.charged() && !f.flowing() && !f.conduit()) v += t.chargePower + paralyze;
+        if (t.cloudCharged() && !f.conduit()) v += t.cloudChargePower + paralyze;
+        return v;
     }
 
     /** The best tile to end the turn on when there's nothing to do this turn: closer for a charger, in range and safe for a caster. */
@@ -437,6 +467,8 @@ final class GridAi {
         sc -= near * 1.5;
         double danger = danger(fight, f, p) / scale(fight, f);
         sc -= danger * (f.role() == Ai.SKIRMISHER ? 3.0 : 0.8);
+        // Never end a turn in fire or charged water by choice: a turn standing there costs at least as much as the hazard
+        sc -= hazard(fight, f, p) / scale(fight, f) * 6;
         return sc - cost * 0.2;
     }
 
