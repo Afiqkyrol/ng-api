@@ -43,8 +43,7 @@ All stat growth comes from the two roots' layers, and it grows **about 15% per l
 - **Points per layer** = 7 × 1.15^(layer − 1), doubled on the first layer of each new realm (the breakthrough jump).
 - **3 of every 7 are free points**: the player spends them on Physique, Essence, Divine Sense or Agility (Comprehension costs 2 points each). **Dao Heart can't be bought.**
 - **4 of every 7 follow that root's branches**, using each branch's stat split (at the top of its file in `branches/`), weighted by the branches' levels. Fire 60 and Sword 25 send 70% of these points down Fire's split and 30% down Sword's. A root with no branch yet makes them free points too.
-- So branches decide **where** a root's power goes, and the root's level decides **how much** there is. That keeps same-side hybrids (Fire 43 + Sword 42) as strong as a pure build.
-- **Hybrids** give no stats, only their perk.
+- So branches decide **where** a root's power goes, and the root's level decides **how much** there is. That keeps a build split over two arts of the same root (Fire 43 + Sword 42) as strong as a pure one.
 - Each branch split raises at least two stats. Comprehension and Dao Heart are kept rare in branches: only branches about will (Ghost, Iron Body, later Illusion) include Dao Heart.
 - **Dao Heart from events** is sized to your cultivation, so it still matters at high realms: a major breakthrough gives as much Dao Heart as that layer's free points ÷ 3; overcoming a heart demon or surviving a tribulation gives that much ×1.5. Failing a heart demon check can lower it.
 
@@ -100,7 +99,6 @@ Impact atk      = Physique × 2.5 + armour          (Iron Body, Shield, Bloodlin
 Spell atk       = Essence × 3 + focus
 Soul atk        = Divine Sense × 3 + focus       (Ghost, Illusion, Sound)
 Craft atk       = Comprehension × 3 + own creation   (Alchemy, Artifact Refining, Formation; `10-crafting.md`)
-Hybrid atk      = average of the two branches' attack values   (hybrid skills)
 
 (weapon, focus, armour and robe values: `09-items-and-equipment.md`)
 

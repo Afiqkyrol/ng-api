@@ -1,6 +1,6 @@
 # Skills: Draft v0.3 (first battle set)
 
-Covers the first set for the battle simulation: Sword, Fire, Lightning, Ghost, Iron Body, Blood Refining, Fist Arts, the Element Weapon hybrid (Sword and Fist) and Blood Sword. All numbers are placeholders.
+Covers the first set for the battle simulation: Sword, Fire, Lightning, Ghost, Iron Body, Blood Refining, Fist Arts. (The Element Weapon hybrid and Blood Sword were in it too; hybrids were removed on 14 November 2026.) All numbers are placeholders.
 
 **Plan:** build and balance the battle simulation with this set first, then write everything in [Not written yet](#not-written-yet) using the tuned numbers, so ~350 skills aren't written twice.
 
@@ -17,7 +17,7 @@ Covers the first set for the battle simulation: Sword, Fire, Lightning, Ghost, I
 
 ### Skill mix per branch
 
-Each branch has **4–5 attack skills, 1–2 defense, 1 mobility and 1 utility**, plus its two Lv 60 capstones. A branch can leave a category out **on purpose**; that gap is what makes hybrids worth it (Iron Body never evades).
+Each branch has **4–5 attack skills, 1–2 defense, 1 mobility and 1 utility**, plus its two Lv 60 capstones. A branch can leave a category out **on purpose**; that gap is what a second art can fill (Iron Body never evades).
 
 There's no grid, so **mobility** means: evasion (dodge, untargetable), tempo (gaining AP, acting first next round), escape (guaranteed flee) and shaking off control.
 
@@ -33,7 +33,6 @@ Every stat is the attack stat for some branches, so no branch is weak in combat 
 | Soul | Divine Sense × 3 + focus | Ghost, Illusion, Sound. Uses soul defense; Soul Weaver skills ignore part of it |
 | Impact | Physique × 3 + armour | Iron Body, Shield, Bloodline |
 | Craft | Comprehension × 3 + own creation | Alchemy, Artifact Refining, Formation |
-| Hybrid | Average of the two branches' attack values | Hybrid skills |
 
 Damage then goes through defense, element, root match and crit as in `05-combat.md`.
 
@@ -45,7 +44,7 @@ Damage then goes through defense, element, root match and crit as in `05-combat.
 
 ### Equipped skills
 
-**4 to 8 skill slots** (4 in your first realm, +1 per highest realm up to 8; `03-realms-and-levels.md`), filled from any of your branches and hybrids; basic actions and reactions are always available and don't use a slot. With 9–10 skills per branch plus hybrids, choosing what to bring is part of the build. Perks are always active and don't use slots.
+**4 to 8 skill slots** (4 in your first realm, +1 per highest realm up to 8; `03-realms-and-levels.md`), filled from any of your branches; basic actions and reactions are always available and don't use a slot. With 9–10 skills per branch, choosing what to bring is part of the build. Perks are always active and don't use slots.
 
 ## Basic actions (everyone)
 
@@ -261,9 +260,9 @@ Every branch now has its 12 skills in `skills.json` (Lv 2, 4, 6, 8, 12, 22, 32, 
 
 ## The other hybrids (built, then removed 2026-11-14)
 
-**Removed:** no fixed dual arts in the game (see `01-paths-and-branches.md`, Hybrids). The three first hybrids went too. What follows is the record of what was built.
+**Removed:** no fixed dual arts in the game (see `01-paths-and-branches.md`, Combining arts). The three first hybrids went too. What follows is the record of what was built.
 
-Every hybrid of `01-paths-and-branches.md` is now in the game: the Element Weapon template for Saber, Spear, Staff, Archery and Hidden Weapons; the element pairs (Firestorm, Storm, Blade Rampart, Black Ice, Dawn Flame, Yin-Yang Balance, and Five Elements Harmony, which needs all five common elements); and the others (Sword Body, Ghost Sword, Formation Sword, Corpse Lord, Undying Body, Yin Sorcerer, Rune Warrior, Array Breaker, Poison Fist, Puppet General, Beast Warrior, Shadow Illusionist, Battle Monk, War Bard, Alchemist Warrior). Each has two skills, at Lv 15 and at its top level (30 cross-side, 35 same-side), and a ladder: +10% to its skills at 15, a fork at 20/25 (+10% to its area or its single-target skills), and the title at 30/35 (+10% and +5% max HP). Their skills use the same stand-ins as the branches. Fork requirements such as "Ghost (Corpse)" aren't checked yet: any Ghost and Iron Body make a Corpse Lord.
+Every hybrid then in `01-paths-and-branches.md` was built: the Element Weapon template for Saber, Spear, Staff, Archery and Hidden Weapons; the element pairs (Firestorm, Storm, Blade Rampart, Black Ice, Dawn Flame, Yin-Yang Balance, and Five Elements Harmony, which needs all five common elements); and the others (Sword Body, Ghost Sword, Formation Sword, Corpse Lord, Undying Body, Yin Sorcerer, Rune Warrior, Array Breaker, Poison Fist, Puppet General, Beast Warrior, Shadow Illusionist, Battle Monk, War Bard, Alchemist Warrior). Each has two skills, at Lv 15 and at its top level (30 cross-side, 35 same-side), and a ladder: +10% to its skills at 15, a fork at 20/25 (+10% to its area or its single-target skills), and the title at 30/35 (+10% and +5% max HP). Their skills use the same stand-ins as the branches. Fork requirements such as "Ghost (Corpse)" aren't checked yet: any Ghost and Iron Body make a Corpse Lord.
 
 ## Not written yet
 
@@ -291,7 +290,7 @@ The hybrids below. (The branch list that was here is done; see above.) Written a
 - Fork 2 (Lv 40) effects on skills, and the per-level rewards (`01-paths-and-branches.md`, Branch levels), for every branch except Fire.
 - Element-specific effects for the Element Weapon template with the 8 elements not in the first set.
 
-Rough size: ~270 branch skills and ~80 hybrid skills.
+Rough size: ~270 branch skills (the ~80 hybrid skills were removed).
 
 ## Open questions
 

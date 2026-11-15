@@ -26,7 +26,6 @@ Each character has **0–5 element roots**. Fewer roots means a purer root and f
 | Damage | The root match bonus, ×1.2 on that element's skills (`05-combat.md`) | No bonus |
 
 - This applies to the 10 element branches (`01-paths-and-branches.md`). Other branches (Sword, Ghost, Blood, the Body branches…) don't need a root.
-- **Hybrids:** the element half of a hybrid follows the same cap. So a hybrid needs the matching root to reach its top title above Lv 30 (same-side hybrids: Lv 35).
 
 ## Body constitution (Body side)
 

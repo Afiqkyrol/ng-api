@@ -85,4 +85,4 @@ Body side, demonic. Role: berserker who **pays HP** for power and gets stronger 
 ## Summary
 
 - **Skills:** 8 shared + 1 fork skill + capstone. 4 attack (Blood Strike, Leech Cut, Hemorrhage, fork skill), 1 defense (Blood Shield), 2 mobility (Blood Rush, Blood Escape), 2 utility (Blood Frenzy, Berserk Heart).
-- **Cut from the v0.2 skill list:** Blood Transfusion (healing allies doesn't fit a solo berserker; a Blood + support hybrid can bring it back). Crimson Burst moved from Lv 20 to the Blood Demon fork skill.
+- **Cut from the v0.2 skill list:** Blood Transfusion (healing allies doesn't fit a solo berserker; a support art beside Blood can bring it back). Crimson Burst moved from Lv 20 to the Blood Demon fork skill.

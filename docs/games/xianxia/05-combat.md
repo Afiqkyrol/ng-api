@@ -120,7 +120,7 @@ Some skills (boss attacks, and later some big spells) are **charged**: the caste
 For every hit, in this order:
 
 ```
-1. Raw        = skill power × attack value            (Physical / Spell / Soul / Impact / Craft / Hybrid)
+1. Raw        = skill power × attack value            (Physical / Sword Qi / Spell / Soul / Impact / Craft)
 2. Defense    × (1 − def ÷ (def + 1.5 × the hit's attack value))
                 Physical, Sword Qi and Impact use physical def; Spell and Craft use spell def; Soul uses soul def
                 "Ignores X% defense" lowers def before this step

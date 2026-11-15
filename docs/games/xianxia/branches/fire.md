@@ -94,7 +94,7 @@ The level pattern every branch follows is in `../01-paths-and-branches.md` (Bran
 | Stages | 6 | 10, 20 (Fork 1), 30, 40 (Fork 2), 50, 60 |
 
 - **Skill mix:** 6 attack (Fireball, Ember Flick, Blazing Wave, Ignite, Meteor, Sea of Flames) and 2 defense (Flame Shield, Fire Cloak), plus the fork skill: Inferno gets another attack (Pyroclasm), Phoenix a mobility skill (Phoenix Wings).
-- **Deliberate gap:** Inferno has no mobility skill; Phoenix covers it, and hybrids (Firestorm with Wind) can too.
+- **Deliberate gap:** Inferno has no mobility skill; Phoenix covers it, and a second art (Wind) can too.
 - **Cut from the v0.2 skill list:** Smoke Veil, and Cauterize, which became part of Phoenix Wings.
 
 ## Open questions

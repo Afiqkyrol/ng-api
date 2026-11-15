@@ -87,7 +87,7 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 ## Summary
 
 - **Skills:** 8 shared + 1 fork skill + capstone. 1 attack (Shoulder Charge; Mountain Crush for Mountain Body; Golden Bell also bursts for damage), 6 defense (Iron Skin, Provoke, Iron Counter, Stone Stance, Unyielding, Retaliation Aura; Golden Bell for Vajra), 1 utility (Shake Off).
-- **Deliberate gap:** no mobility. Tanks don't evade; a hybrid can add it.
+- **Deliberate gap:** no mobility. Tanks don't evade; a second art can add it.
 - **Cut from the v0.2 skill list:** Iron Will Shout (now the Lv 34 Provoke upgrade).
 
 **Balance pass (Nov 2026):** Golden Body −3% always on (was −5%); Mountain Body (Fork 1 B) +10% max HP and 1% regeneration (was +30% and 3%); Lv 56 B +1% regeneration (was +2%); Stone Stance heals 1% per AP (was 2%), 1.5% with the Lv 24 B upgrade (was 3%); Deep Roots ×1.25 the turn after a Guard (was ×2 after a Guard or Stone Stance, and exempt from Stone Stance's pause). Mountain Body's power was 2.24 at realm 3 and 2.54 at realm 6. See `../05-combat.md` (Power spread).

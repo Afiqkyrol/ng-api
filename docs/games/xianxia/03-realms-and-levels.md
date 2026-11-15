@@ -113,12 +113,12 @@ Branch stages are at Lv 10, 20 … 60 (`01-paths-and-branches.md`), and a branch
 | Build | Roots | Branch points | Spend | Free stats |
 |---|---|---|---|---|
 | **Pure** | Qi 60 | 85 Qi | Fire 60 + Sword 25 (Fork 1 taken) | ~215,000 |
-| **Same-side hybrid** | Qi 60 | 85 Qi | Fire 43 + Sword 42: the Element Sword hybrid reaches its top title (lower branch ≥ 35) | ~215,000 |
+| **Two arts, one root** | Qi 60 | 85 Qi | Fire 43 + Sword 42: both past their Lv 40 fork (`01-paths-and-branches.md`, Combining arts) | ~215,000 |
 | **Dual (cross-side)** | Qi 55 + Body 55 (the same total cultivation) | 75 Qi + 75 Body | Fire 55 + Sword 20, Iron Body 55 + Fist 20: two capstone-level branches minus 5 layers each | ~223,000 |
 
 - A pure build has one root at the top: the highest realm (more AP) and one capstone.
 - A dual build is 5 layers lower on each root but has about as many stat points, two sets of root modifiers and branches on both sides.
-- A same-side hybrid has the same points as a pure build: branches only decide where they go.
+- Two arts on the same root have the same points as a pure build: branches only decide where they go.
 
 ## Breakthroughs
 
