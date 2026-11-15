@@ -39,7 +39,7 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 
 | Lv | Type | A. Vajra Body | B. Mountain Body |
 |---|---|---|---|
-| 22 | Skill | **Stone Stance**: all remaining AP (min 2), no cost. −60% damage taken and immune to AP loss until your next turn; heals 2% HP per AP used | same |
+| 22 | Skill | **Stone Stance**: all remaining AP (min 2), no cost. −45% damage taken and immune to AP loss until your next turn; heals 2% HP per AP used. A stone doesn't heal: no regeneration at the start of your next turn (Deep Roots keeps it, doubled) | same |
 | 24 | Upgrade | Shake Off: also immune to control for 1 round | Stone Stance: heals 2% → 3% HP per AP |
 | 26 | Upgrade | Iron Counter: counters also Weaken for 1 round | same |
 | 28 | Passive | **Qi-Tempered Skin**: spell defense +0.5 × Physique | same |
@@ -70,9 +70,9 @@ Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then t
 |---|---|---|---|
 | 42 | Skill | **Golden Bell**: 2 AP, 15% Qi, CD 4. Shield worth 30% of max HP for 2 rounds; immune to control while it holds. When it breaks, it bursts for 150% to the attacker; if it expires unbroken, 100% to all enemies | **Mountain Crush**: 3 AP, 15% Qi, CD 2. 150% plus 10% of your max HP as damage |
 | 44 | Upgrade | Golden Bell: 30% → 40% of max HP | Mountain Crush: 10% → 15% of max HP |
-| 46 | Upgrade | Stone Stance: −60% → −70% | same |
+| 46 | Upgrade | Stone Stance: −45% → −50% | same |
 | 48 | Passive | **Rooted Stance**: while you Taunt, counters cost 1 AP | same |
-| **50** | **Stage** | **Golden Body** (title). Perk: Iron Skin's effect is always on at −15% (using Iron Skin still gives its full value) | same |
+| **50** | **Stage** | **Golden Body** (title). Perk: Iron Skin's effect is always on at −5% (using Iron Skin still gives its full value) | same |
 
 ## Realm 6: Ascension (Lv 51–60)
 

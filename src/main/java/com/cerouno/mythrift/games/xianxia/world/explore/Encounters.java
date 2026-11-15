@@ -93,7 +93,24 @@ public final class Encounters {
     /** A boss's HP against a peer's of its level: a long fight, not a harder-hitting one. */
     public static final double BOSS_HP = Double.parseDouble(System.getProperty("xianxia.bossHp", "2.0"));
 
-    static int groupOffset(int size) {
+    /**
+     * How far below a player of this level a group of this size is set. The layers in {@link #baseOffset} are what
+     * makes each member about 1/size of a peer at Lv 10; stats grow ×1.15 a layer, so higher up the same layers
+     * leave each member nearer half a peer (three bandits at Lv 60 were 1.5 peers). Past Lv 10 the group is set
+     * as far down as keeps that Lv 10 share of a peer's stat points, and never less far than the table.
+     */
+    static int groupOffset(int size, int playerLevel) {
+        int base = baseOffset(size);
+        if (playerLevel <= 10) return base;
+        double share = Realms.totalStatPoints(10 - base) / Realms.totalStatPoints(10);
+        double peer = Realms.totalStatPoints(playerLevel);
+        int offset = base;
+        while (playerLevel - offset > 1 && Realms.totalStatPoints(playerLevel - offset) / peer > share) offset++;
+        return offset;
+    }
+
+    /** The offsets at Lv 10, by group size. */
+    static int baseOffset(int size) {
         return switch (size) {
             case 1 -> 2;
             case 2 -> 3;
@@ -131,7 +148,7 @@ public final class Encounters {
         RegionCatalog.LevelRange range = region.levelRange();
         // A player below the range meets fewer of them, so the group stays about one peer's worth.
         int floor = range != null ? range.lo() : t.minLevel();
-        while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size) < floor) size--;
+        while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size, playerLevel(sheet)) < floor) size--;
         OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, content, rng, seed, day);
         Double killer = KILLERS.get(t.id());
         if (killer != null && !entry.elite() && sheet.highestRealm() >= 2 && rng.chance(killer)) fight.lethal = true;
@@ -168,7 +185,7 @@ public final class Encounters {
                 level = clamp(level, t.minLevel(), t.maxLevel() + 4);
             } else {
                 // Below the template's range when the player is: the budget matters more than the bestiary's numbers.
-                level = clamp(player - groupOffset(size) - rng.nextInt(3), 1, t.maxLevel());
+                level = clamp(player - groupOffset(size, player) - rng.nextInt(3), 1, t.maxLevel());
             }
             String label = size == 1 ? name : name + " " + (char) ('A' + i);
             if (alpha) label = "Alpha " + label;
@@ -177,7 +194,7 @@ public final class Encounters {
         fight.label = groupLabel(name, size, entry.elite());
         // A normal group set below a player too low to be below: weaker by the layers it couldn't drop
         if (!entry.elite() && range == null) {
-            int missing = groupOffset(size) - (player - 1);
+            int missing = groupOffset(size, player) - (player - 1);
             if (missing > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * missing);
         }
         fight.player = playerBuild(sheet, content);
@@ -483,7 +500,7 @@ public final class Encounters {
     /** 1 when the enemies were about one peer's worth; less the further below the player they were. */
     static double threat(CharacterSheet sheet, OpenFight fight) {
         double average = fight.enemies.stream().mapToInt(OpenFight.Enemy::level).average().orElse(0);
-        int expected = fight.elite ? 0 : groupOffset(fight.enemies.size());
+        int expected = fight.elite ? 0 : groupOffset(fight.enemies.size(), playerLevel(sheet));
         double gap = playerLevel(sheet) - average - expected;
         return gap <= 2 ? 1 : Math.max(0.05, 1 - (gap - 2) * 0.1);
     }

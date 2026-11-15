@@ -308,6 +308,28 @@ class BattleEngineTest {
         assertEquals(1.4 * b.modSum(ModStat.DEFENSE), a.modSum(ModStat.DEFENSE), 1e-9, "−5% → −7% a stack");
     }
 
+    /** A stone doesn't heal: no regeneration the turn after Stone Stance (Iron Body stacked it with its reduction). */
+    @Test
+    void stoneStanceSkipsTheNextRegeneration() {
+        Battle battle = new Battle(CONTENT, new Battle.Options(1, 2, Fighter.Side.PLAYER, false));
+        Map<String, Integer> levels = Map.of("body_refining", 50, "iron_body", 30);
+        Fighter stone = player(build("Stone", Element.EARTH, levels, Map.of("iron_body", "A"), Map.of(Stat.PHYSIQUE, 1), List.of("stone_stance")));
+        Fighter still = player(build("Still", Element.EARTH, levels, Map.of("iron_body", "A"), Map.of(Stat.PHYSIQUE, 1), List.of("stone_stance")));
+        Fighter dummy = enemy(ironDummy());
+        battle.add(stone, new Script().on(1, x -> Action.skill("stone_stance", stone)));
+        battle.add(still, new Script().on(1, x -> Action.end()));
+        battle.add(dummy, new Script());
+        stone.hp = stone.maxHp() / 2;
+        still.hp = still.maxHp() / 2;
+        List<String> log = battle.run().log();
+        int start = 0;
+        while (start < log.size() && !log.get(start).contains("Round 2")) start++;
+        List<String> second = log.subList(start, log.size());
+        assertFalse(second.isEmpty(), "a second round: " + log);
+        assertTrue(second.stream().anyMatch(l -> l.contains("Still heals")), "the other regenerates: " + second);
+        assertFalse(second.stream().anyMatch(l -> l.contains("Stone heals")), "the stone doesn't: " + second);
+    }
+
     @Test
     void plagueSpreadsADeadEnemysPoison() {
         Battle battle = new Battle(CONTENT, new Battle.Options(3, 1, Fighter.Side.PLAYER, false));

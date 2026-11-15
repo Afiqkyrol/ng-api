@@ -330,7 +330,10 @@ public final class Battle {
             f.barrier = Math.min(f.barrierMax, f.barrier + (int) Math.round(f.barrierMax * BARRIER_REGEN));
             f.healed += f.barrier - before;
         }
-        if (f.regen > 0) {
+        // Stone Stance: a stone doesn't heal, so no regeneration the turn after one (Deep Roots keeps it, doubled)
+        boolean stoneStill = f.stanceHeld && !f.special("deep_roots");
+        f.stanceHeld = false;
+        if (f.regen > 0 && !stoneStill) {
             // Iron Body Fork 2 B-A (Deep Roots): regeneration doubled after you guarded or held Stone Stance
             double regen = f.regen * (f.braced && f.special("deep_roots") ? 2 : 1);
             heal(f, (int) Math.round(f.hpUnit() * regen));
@@ -866,7 +869,10 @@ public final class Battle {
         // Saber Fork 2 A-A (One Cut): the first saber skill of the fight has had its sure crit
         if (f.special("one_cut") && content.inFamily(c.skill, "saber") && c.skill.dealsDamage()) f.onceUsed.add("one_cut");
         if (id.startsWith("song_")) songForks(c);
-        if (id.equals("stone_stance")) f.braced = true;
+        if (id.equals("stone_stance")) {
+            f.braced = true;
+            f.stanceHeld = true;
+        }
         // Ghost Lv 34 (Curse of Weakness): a second target
         if (id.equals("curse_of_weakness") && f.special("curse_two")) {
             Fighter other = rng.pick(others(f, c.target));

@@ -87,6 +87,18 @@ class EncountersTest {
         assertEquals(6, elite.enemies.getFirst().level(), "the alpha stands one above the range");
     }
 
+    /** Stats grow ×1.15 a layer, so the same layers below are worth less high up: a group is set lower there. */
+    @Test
+    void highUpAGroupIsSetFurtherBelowToStayAboutOnePeer() {
+        assertEquals(5, Encounters.groupOffset(3, 10), "the table at Lv 10");
+        assertEquals(2, Encounters.groupOffset(1, 4), "and below it");
+        assertEquals(9, Encounters.groupOffset(3, 60), "three at Lv 60: about a third of a peer each");
+        assertEquals(9, Encounters.groupOffset(3, 30));
+        for (int size = 1; size <= 5; size++)
+            for (int level = 11; level <= 60; level++)
+                assertTrue(Encounters.groupOffset(size, level) >= Encounters.baseOffset(size), "never less far than the table");
+    }
+
     /** Fork skills reach the fight: they were checked without the forks taken, so every one was dropped. */
     @Test
     void thePlayerFightsWithTheirForkSkills() {

@@ -235,6 +235,8 @@ public final class Fighter {
     int corpseGuardRound = -1;
     /** Iron Body Fork 2 B-A (Deep Roots): guarded or held Stone Stance last turn. */
     boolean braced;
+    /** Held Stone Stance last turn: a stone doesn't heal (its regeneration skips a tick, unless Deep Roots). */
+    boolean stanceHeld;
     /** Fire Fork 2 B-A (Undying Flame): the Phoenix Feather shield is up; who hits it burns. */
     boolean featherBurn;
     /** Archery Lv 28 A (Steady Aim): took damage since the end of your last turn. */

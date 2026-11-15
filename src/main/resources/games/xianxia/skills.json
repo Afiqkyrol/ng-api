@@ -118,7 +118,7 @@
   { "id": "shake_off", "name": "Shake Off", "branch": "iron_body", "level": 12, "type": "U", "ap": 1, "cd": 3,
     "effects": [ { "type": "cleanse", "what": "CONTROL", "count": 0 } ] },
   { "id": "stone_stance", "name": "Stone Stance", "branch": "iron_body", "level": 22, "type": "D", "ap": 2, "apAll": true,
-    "effects": [ { "type": "modifier", "stat": "DAMAGE_TAKEN", "value": -0.6, "rounds": 1 }, { "type": "status", "status": "AP_LOSS_IMMUNE", "rounds": 1 },
+    "effects": [ { "type": "modifier", "stat": "DAMAGE_TAKEN", "value": -0.45, "rounds": 1 }, { "type": "status", "status": "AP_LOSS_IMMUNE", "rounds": 1 },
                  { "type": "heal", "perAp": 0.02 } ] },
   { "id": "unyielding", "name": "Unyielding", "branch": "iron_body", "level": 32, "type": "D", "ap": 2, "qi": 0.10, "cd": 5,
     "effects": [ { "type": "status", "status": "SURVIVE", "rounds": 3 } ] },
