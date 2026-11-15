@@ -108,10 +108,11 @@ A tile can hold one **ground surface** and, separately, one **cloud**. A fighter
 | **Poison** | Alchemy, poison beasts (later) | **Poison** | 3 rounds | Fire → explosion (later) |
 | **Blood** | A Bleeding fighter leaves it on its tile when hit; anyone who falls leaves it | Nothing by itself | The fight | Blood arts draw on it (later); Ice → frozen blood (later) |
 | **Ice** | An Ice skill on water (every connected water tile freezes); later cold regions | A fighter **standing in** the water as it freezes is **Frozen** 1 turn. Stepping onto ice: **25% chance to slip** (Knocked down) | 3 rounds, then water again for what's left of the puddle's time | Fire → Water |
-| **Steam** (a cloud) | Fire meets Water | **Wet**; **blocks sight** like an obstacle; a projectile through or out of it −30% to hit | 2 rounds | Wind blows it away |
+| **Steam** (a cloud) | Fire meets Water | **Wet**; **blocks sight** like an obstacle; a projectile through or out of it −30% to hit | 2 rounds | Lightning on any one steam tile turns **every connected steam tile** into **Electrified steam**; Wind blows it away |
+| **Electrified steam** (a cloud) | Lightning meets Steam | Everything Steam does (**Wet**, **blocks sight**, −30% to hit through it), plus **lightning damage** (30% of the attack value of whoever electrified it) and a **30% chance of Paralyze** | 2 rounds, then plain steam for what's left | Wind blows it away |
 | **Poison gas** (a cloud) | Later | Poison; blocks sight | 2 rounds | Wind blows it away; Fire → explosion |
 
-- **Chains:** Steam, Electrified water and Ice spread through **connected** water at once, so a line of puddles is a fuse. Water Bullet's single-tile puddles only connect when they touch; Tidal Wave's 3 × 3 is one connected block.
+- **Chains:** Steam, Electrified water, Electrified steam and Ice spread through **connected** water at once, so a line of puddles is a fuse. Water Bullet's single-tile puddles only connect when they touch; Tidal Wave's 3 × 3 is one connected block.
 - In the first build only **Water**, **Blood** and **Steam** can appear from the arts (Water, Wind and Spear), plus **Fire** and **Lightning** from test enemies, so both chains can be tested from day one.
 - **Wind and clouds:** a Wind skill passing over a cloud pushes it the same way it pushes fighters, or scatters it.
 - **Wind and fire (later):** a Wind skill over a fire surface spreads the fire one tile further along its direction.
