@@ -322,6 +322,23 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 
 - **To check:** Dragon Spear's armour piercing stacks (Thrust ignores 50% of defense by Lv 20, Piercing Thrust 55%).
 
+#### Spear, realm 3: Core Formation (Lv 21–30)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **21** | **Rooted Stance** (passive upgrade) | — | — | Pushes and pulls on you are **1 tile shorter** |
+| **22** | A. **Dragon Fang** · B. **Crescent Cleave** (melee) | **3 AP, cooldown 3** | **Dragon Fang:** 1–2 · single. **Crescent Cleave:** a block **3 wide, 2 deep** in front of you | **Dragon Fang:** **180% Physical**, **ignores 50% of defense**; **×1.5** against a target below **30% HP**. **Crescent Cleave:** **120% Physical** to everyone in it, allies too; **push 1** (2 with the Halberd perk) |
+| **23** | A. **Hunting Fang** · B. **Toppling Cleave** (upgrades) | — | — | **Dragon Spear:** Dragon Fang's ×1.5 below **30% → 40%** HP. **Halberd:** Crescent Cleave **25% chance of Knocked down** each |
+| **24** | **Deadly Wall** (upgrade: Spear Wall) | — | — | Its strike **80% → 100%** |
+| **25** | **Driving Lunge** (upgrade: Lunge) | — | — | **100% → 120%** Physical |
+| **26** | A. **Piercing Gaze** · B. **Hammering Haft** (upgrades) | — | — | **Dragon Spear:** Piercing Thrust ignores **40% → 60%** of defense. **Halberd:** collision damage from your pushes **×2** (20% of max HP per tile not travelled) |
+| **27** | **Forceful Hold** (upgrade: Hold Back) | — | — | **60% → 80%** Physical |
+| **28** | A. **Dragon's Focus** · B. **Unmoving Line** (passives) | — | — | **Dragon Spear:** your spear crits deal **×1.5 → ×1.8**. **Halberd:** allies **next to you** take **−10% damage** |
+| **29** | **Crushing Sweep** (upgrade: Sweeping Spear) | — | — | Knocked down chance **20% → 30%** |
+| **30** | **Stage** | — | — | **Dragon Spear:** title **Dragon Lancer**; armour piercing **+15% → +25%**, crit chance **+10% → +15%**. **Halberd:** title **Iron Halberdier**; Sweeping Spear push **1 → 2**; an enemy you push into a **collision** is **Knocked down** 25% of the time |
+
+- **To check:** armour piercing may need a cap (at most 75% of defense ignored); Hammering Haft's collisions may need a smaller value against bosses.
+
 Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
 
 ### The basic attack on a grid
