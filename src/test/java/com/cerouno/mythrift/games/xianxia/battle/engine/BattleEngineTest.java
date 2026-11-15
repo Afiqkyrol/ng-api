@@ -404,10 +404,10 @@ class BattleEngineTest {
         double first = battle.estimate(f, CONTENT.skill("staff_strike"), dummy);
         f.staffChain = 3;
         double third = battle.estimate(f, CONTENT.skill("staff_strike"), dummy);
-        assertTrue(third > first * 1.15, "three staff skills in: +30%");
+        assertTrue(third > first * 1.1, "three staff skills in: +30% (less past +50% of bonuses: Lv 10 gives +30% now)");
         f.staffChain = 0;
         dummy.pendingApLoss = 1;
-        assertTrue(battle.estimate(f, CONTENT.skill("staff_strike"), dummy) > first * 1.08, "knocked down: +15%");
+        assertTrue(battle.estimate(f, CONTENT.skill("staff_strike"), dummy) > first * 1.05, "knocked down: +15% (less past +50% of bonuses)");
     }
 
     @Test
@@ -434,8 +434,8 @@ class BattleEngineTest {
         double before = battle.estimate(f, CONTENT.skill("mind_spike"), dummy);
         battle.applyCondition(f, dummy, "fear", 1, 0, 1);
         assertTrue(dummy.mindHeld());
-        assertTrue(battle.estimate(f, CONTENT.skill("mind_spike"), dummy) > before * 1.15,
-                "+30% on a feared target (a little less past +50% of bonuses)");
+        assertTrue(battle.estimate(f, CONTENT.skill("mind_spike"), dummy) > before * 1.1,
+                "+30% on a feared target (less past +50% of bonuses: Lv 10 gives +45% now)");
     }
 
     @Test

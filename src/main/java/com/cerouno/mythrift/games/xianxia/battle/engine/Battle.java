@@ -334,8 +334,8 @@ public final class Battle {
         boolean stoneStill = f.stanceHeld && !f.special("deep_roots");
         f.stanceHeld = false;
         if (f.regen > 0 && !stoneStill) {
-            // Iron Body Fork 2 B-A (Deep Roots): regeneration doubled after you guarded or held Stone Stance
-            double regen = f.regen * (f.braced && f.special("deep_roots") ? 2 : 1);
+            // Iron Body Fork 2 B-A (Deep Roots): regeneration ×1.5 after you guarded or held Stone Stance
+            double regen = f.regen * (f.braced && f.special("deep_roots") ? 1.5 : 1);
             heal(f, (int) Math.round(f.hpUnit() * regen));
             // Wood Fork 2 A-A (World Tree): your regeneration heals your allies too
             if (f.special("world_tree")) {
@@ -724,11 +724,16 @@ public final class Battle {
         log("  " + f.name() + " guards (" + used + " AP)");
     }
 
+    /** The chance to get away: Agility against the fastest enemy's, between 10% and 90%. */
+    public double fleeChance(Fighter f) {
+        double fastest = enemiesOf(f).stream().filter(e -> !e.isSummon()).mapToDouble(e -> e.agilityShare).max().orElse(0);
+        return clamp(0.5 + 1.0 * (f.agilityShare - fastest), 0.1, 0.9);
+    }
+
     private void flee(Fighter f) {
         f.ap -= FLEE_AP;
         f.apSpentThisTurn += FLEE_AP;
-        double fastest = enemiesOf(f).stream().filter(e -> !e.isSummon()).mapToDouble(e -> e.agilityShare).max().orElse(0);
-        double chance = clamp(0.5 + 1.0 * (f.agilityShare - fastest), 0.1, 0.9);
+        double chance = fleeChance(f);
         if (!rng.chance(chance)) {
             log(String.format(Locale.ROOT, "  %s tries to flee and fails (%.0f%%)", f.name(), chance * 100));
             return;
@@ -1712,14 +1717,14 @@ public final class Battle {
                 }
             }
         }
-        // Wood Fork 1 B (Thorn): attackers take 15% of your Spell attack, Entangled attackers double.
+        // Wood Fork 1 B (Thorn): attackers take 12% of your Spell attack, Entangled attackers double.
         if (!s.noReactions() && t.side() != a.side() && t.active() && a.active() && t.special("thorn_aura")) {
-            double power = 0.15 * (a.has(StatusType.ENTANGLED) ? 2 : 1);
+            double power = 0.12 * (a.has(StatusType.ENTANGLED) ? 2 : 1);
             hit(t, a, new HitSpec("Thorns", power, t.attack(AttackType.SPELL), AttackType.SPELL, Element.WOOD, false, false,
                     false, true, false, 0, t.qiDamage, 0, true, "thorns", 0, null));
-            // Thorn Fork 2 B (Iron Thorns): the thorns also send back 20% of the damage taken.
+            // Thorn Fork 2 B (Iron Thorns): the thorns also send back 10% of the damage taken.
             if (t.special("iron_thorns") && damage > 0 && a.active()) {
-                int reflected = (int) Math.round(damage * 0.2);
+                int reflected = (int) Math.round(damage * 0.1);
                 use(t, "reflect").damage += reflected;
                 takeDamage(t, a, reflected);
             }
