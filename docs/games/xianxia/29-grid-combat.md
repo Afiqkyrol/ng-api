@@ -167,6 +167,7 @@ New ones, beside those in `04-skills.md`:
 | **Slowed** (grid meaning) | Each tile costs 2 AP |
 | **Knocked down** | Loses its next 2 AP, and standing up is done; can't react until then |
 | **Hidden** | In tall grass or a cloud: can't be targeted until seen |
+| **Paralyze** (limit) | Each Paralyze costs −2 AP on the fighter's next turn, but a fighter loses **at most 2 AP to Paralyze per turn**, whatever the sources (decided 15 November 2026: Water Bullet and Spark alternating could otherwise lock an enemy out) |
 | **Frozen** | Can't move or act for 1 turn. A Physical, Impact or Sword Qi hit on it deals **×2** and breaks it (Shatter, `05-combat.md`) |
 
 Burn, Wet, Poison and the rest stay as they are; surfaces are new ways of putting them on.
@@ -390,6 +391,14 @@ Needs a spear in the weapon slot. Its reach is the point: it hits from 2 tiles, 
 - **Spear in all:** 10 skills and the capstone, about 38 upgrades, 5 passives and 6 stages.
 
 Together, a Qi life with both Water and Wind can wet a group with Tidal Wave, root the front one with Water Prison, and Gust the rest back into the water or into each other.
+
+### Lightning (Qi, Spell, Essence and Agility): chains, Paralyze, and Water's partner
+
+Added after Spear (15 November 2026) to complement Water: lightning electrifies water and steam, and Shocks Wet fighters.
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **1** *(reworked)* | **Spark** (projectile) | **1 AP, no cooldown** | Best 3–5, reach 7; −10% per tile outside the band · a fighter or a tile; needs sight | **70% Spell**; on a **Wet** target, **Shock** (Paralyze, Wet removed). Hitting water or steam, or a miss landing on it, **electrifies the whole connected puddle or cloud**. No Paralyze chance of its own |
 
 ### The basic attack on a grid
 
