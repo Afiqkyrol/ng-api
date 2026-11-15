@@ -473,6 +473,23 @@ Added after Spear (15 November 2026) to complement Water: lightning electrifies 
 | **49** | **Sky Step** (upgrade: Thunder Step) | — | — | Range **4 → 5** |
 | **50** | **Stage** | — | — | **Chain Thunder:** title **Storm Monarch**; lightning skills **+15%**; your fields' Paralyze chance **+10%**. **Heaven's Wrath:** title **Thunder Monarch**; lightning skills **+15%**; your crits **×1.5 → ×1.8** |
 
+#### Lightning, realm 6: Ascension (Lv 51–60)
+
+| Lv | Skill | Cost | Range · area | Effect |
+|---|---|---|---|---|
+| **51** | **Searing Arc** (upgrade: Arc) | — | — | **110% → 130%** Spell |
+| **52** | **Thunder God's Path** (dash) | **4 AP, cooldown 5** | A straight line up to **6 tiles** | Dash through fighters and obstacles (doesn't provoke): **150% Spell** to every **enemy** on the line; water and steam along it are electrified; you land on the last free tile |
+| **53** | A. **Wide Web** · B. **Shattering Tribulation** (upgrades) | — | — | **Chain Thunder:** Lightning Web links **4 → 6** enemies. **Heaven's Wrath:** Tribulation Bolt's crit splash **100% → 150%** |
+| **54** | **God's Stride** (upgrade: Thunder God's Path) | — | — | **150% → 190%** Spell |
+| **55** | **Star Spark** (upgrade: Spark) | — | — | **115% → 130%** Spell |
+| **56** | A. **Endless Storm** · B. **Heaven Fall** (upgrades) | — | — | **Chain Thunder:** Thunderstorm **4 → 6** bolts. **Heaven's Wrath:** Lightning Bolt **200% → 260%** |
+| **57** | **Storm Aura** (upgrade: Static Field) | — | — | **35% → 50%** Spell |
+| **58** | **Thunder Heart** (passive) | — | — | You **can't be Paralyzed** |
+| **59** | **Heaven's Chain** (upgrade: Chain Lightning) | — | — | **150% → 190%** Spell |
+| **60** | **Stage + capstone** | **5 AP, once per fight** | **Chain Thunder:** the whole board. **Heaven's Wrath:** one enemy 1–8 away | **Chain Thunder:** title **Sovereign of Storms**; capstone **Heaven-Shattering Storm**: every water and steam tile on the board is electrified (**×2** for 2 rounds), and **every enemy** is struck for **150% Spell**, chaining once to the nearest enemy. **Heaven's Wrath:** title **Thunder Emperor**; capstone **Divine Tribulation**: **600% Spell**, ignores **30% of spell defense**, a **guaranteed Paralyze**; everyone **next to it** takes **200%** |
+
+- **Lightning in all:** 11 skills and the capstone, about 38 upgrades, 5 passives and 6 stages.
+
 ### The basic attack on a grid
 
 The weapon's basic attack (`05-combat.md`, Basic attack) keeps its rules and gets the weapon's range: a sword next to the target, a spear 2 tiles away, a bow at 2–7. So a Water mage with a bow can fight at range with a weapon too, and an unarmed one has to get close.
