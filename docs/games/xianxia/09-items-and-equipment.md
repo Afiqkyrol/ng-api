@@ -1,6 +1,8 @@
-# Items and Equipment: Draft v0.1
+# Items and Equipment: Draft v0.2
 
 Gear, artifacts, consumables and money. Crafting is in `10-crafting.md`. All numbers are placeholders, to be tuned in the battle simulation.
+
+v0.2: gear for the v0.5 stats (`02-stats.md`): **one weapon slot and one armour slot**, nothing else for now. A weapon or focus adds about as much attack as a mid-realm cultivator's attributes; an armour piece adds about half their armour, split between physical and spell by its type. "As built" below still describes v0.1 until the code is reworked.
 
 ## Tiers and grades
 
@@ -20,40 +22,68 @@ Every item has a **tier** and a **grade**.
 
 ## Equipment slots
 
+Two slots, for now:
+
 | Slot | Items | Gives |
 |---|---|---|
-| **Weapon or focus** | Sword, saber, spear, fist wraps, bow…; or for casters a fan, staff or orb | Flat attack added to its attack value: a weapon to Physical, Impact or Sword Qi; a focus to Spell or Soul (`02-stats.md`). Craft attack uses your own creations instead |
-| **Robe or armour** | Robes, inner armour, battle armour | Physical and spell defense; armour also adds to **Impact** attack (Iron Body, Shield, Bloodline fight with their bodies) |
-| **Accessory ×2** | Rings, pendants, bracelets, hairpins | Bonuses only (below) |
+| **Weapon** | A weapon (sword, saber, spear, fist wraps, bow…) or a **focus**, a caster's weapon (fan, staff, orb) | A weapon adds to **physical attack**, a focus to **spell attack**: the same value at the same tier and grade |
+| **Armour** | Heavy armour, light armour or a robe | **Physical and spell armour**, split by its type (below) |
 
+- A hybrid holds one weapon or one focus, not both: its other attack goes without.
 - A **storage ring** is a utility item, not a combat slot: it sets how much you can carry.
-- **Flying swords and combat artifacts** (bells, mirrors, banners) don't use a slot. The number active at once is limited by artifact control (1 + Divine Sense share × 4, `02-stats.md`). Each one is used through skills (Sword's Flying Swords) or as its own 1 AP action.
+- Accessories (rings, pendants, bracelets, hairpins) and flying swords or combat artifacts are left out for now.
 
 ## What gear gives
 
-- **Base value:** a weapon or focus adds attack, armour adds defense. Both are set by tier and grade:
+### Armour types
 
-| Grade | Share of the tier's reference value |
+| Type | Physical armour | Spell armour | For |
+|---|---|---|---|
+| **Heavy armour** | 75% | 25% | Front-liners facing weapons |
+| **Light armour** | 50% | 50% | All-rounders |
+| **Robe** | 25% | 75% | Facing mages |
+
+### Values per tier (Mid grade)
+
+Each value is set by a typical cultivator at the **middle of its realm** (layer 5, 15, 25 …): a weapon or focus adds about as much attack as their attributes give, an armour piece about half their armour. Each tier is about ×4 the one before, the way characters grow.
+
+| Tier | Layers | Weapon / focus | Armour total | Heavy (phys / spell) | Light (phys / spell) | Robe (phys / spell) |
+|---|---|---|---|---|---|---|
+| 1 | 1–10 | 8 | 40 | 30 / 10 | 20 / 20 | 10 / 30 |
+| 2 | 11–20 | 40 | 200 | 150 / 50 | 100 / 100 | 50 / 150 |
+| 3 | 21–30 | 160 | 840 | 630 / 210 | 420 / 420 | 210 / 630 |
+| 4 | 31–40 | 660 | 3,400 | 2,550 / 850 | 1,700 / 1,700 | 850 / 2,550 |
+| 5 | 41–50 | 2,700 | 14,000 | 10,500 / 3,500 | 7,000 / 7,000 | 3,500 / 10,500 |
+| 6 | 51–60 | 11,000 | 57,000 | 42,750 / 14,250 | 28,500 / 28,500 | 14,250 / 42,750 |
+
+### Grades
+
+| Grade | Share of the Mid value |
 |---|---|
-| Low | 60% |
-| Mid | 80% |
-| High | 100% |
-| Peak | 125% |
+| Low | 75% |
+| Mid | 100% |
+| High | 125% |
+| Peak | 150% |
 
-  The **reference value** of a tier is set so that a High-grade weapon adds about **12% to the attack** of a typical cultivator at layer 5 of that realm, and High-grade armour about **12% to their defense**. Higher layers in the same realm get less out of the same gear, so it needs replacing every realm.
-- **Bonuses:** each piece has **1 small bonus** (Peak: 2), rolled from the item's type:
+A Peak tier 1 weapon (12) is still below a Low tier 2 one (30): a new realm's gear always beats a better grade of the old.
 
-| Bonus | Range |
-|---|---|
-| Element or branch damage (Fire, Sword…) | +3–6% |
-| Dodge, block or crit | +2–4% |
-| Max HP or Protective Qi | +3–6% |
-| A status resistance (Burn, Paralyze…) | +5–10% |
-| Qi cost | −3–6% |
-| Initiative | +3–6% of Agility |
+### What it does to a fight (simulated)
 
-- **Target:** a full set of High-grade gear of your tier is worth about **25% more power**, roughly 2 layers. Realms stay the main source of strength.
-- Bonuses add to branch and root bonuses and count toward the same caps (resistance 75%, `05-combat.md`).
+Equal builds with Mid gear of their tier, no crits, 4 AP of skills a turn:
+
+| Point in the realm | Turns, hitting the weaker armour | Turns, hitting the stronger | Without gear |
+|---|---|---|---|
+| Start (Lv 1, 11, 21 …) | 3 | 5 | 7 |
+| Middle (Lv 5, 15, 25 …) | 4 | 6 | 7 |
+| End (Lv 10, 20, 30 …) | 5 | 7 | 7 |
+
+- Gear brings fights to **3–5 turns**, the same in every realm.
+- Gear **falls behind** as you climb a realm: a weapon is about 60% of your attack at its start and 35% by its end, so next-realm gear is what you look for when you break through.
+- A weapon at ×1.5 of these values made the start of a realm 2–3 turns: too fast.
+
+### Bonuses
+
+Gear bonuses (crit, dodge, a branch's damage, a resistance) wait for the rework of the accessories and combat: the v0.1 list used Protective Qi, Qi costs and stat shares that v0.5 removed.
 
 ## Soul-binding
 
@@ -118,5 +148,7 @@ Prices are in `17-economy.md`.
 
 ## Open questions
 
-- The reference values per tier, from the simulation (the 12% targets above).
+- **Piercing per weapon type:** spears about 50%, daggers and assassin arts higher, blunt weapons 0% (`02-stats.md`).
+- **Bonuses on gear**, and whether accessories, flying swords and combat artifacts come back as slots.
+- **Consumables under v0.5:** healing pills restore HP only (there is no Qi), and talismans add the user's Essence or Strength (`02-stats.md`, Crafted items); the table above still reads as v0.1.
 - Item sets or named artifacts with unique effects, and how rare they are.
