@@ -95,7 +95,7 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | 27 | R | Bleed resistance +5% (20%) |
 | 28 | U | Spear Wall · **Spear Forest**: the wall also covers your **allies**: enemies attacking them are struck first too |
 | 29 | R | Knockdown resistance +5% (30%) |
-| **30** | P | **Weak Point**: each Momentum gives **+4% crit chance** with spear skills (up to +20%). Stun resistance −5% (−15%) |
+| **30** | P | **Weak Point**: each Momentum gives **+2% crit chance** with spear skills (up to +10%) *(band Lv 26–35, sim 16 November 2026)*. Stun resistance −5% (−15%) |
 
 ### Realm 4: Dharma Body (Lv 31–40)
 

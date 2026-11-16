@@ -137,6 +137,9 @@ public final class CorpseKit implements Kit {
         pup.hp = hp;
         pup.maxPa = self.learned(26) ? 0.3 * self.maxPa : 0;
         pup.pa = pup.maxPa;
+        // Hardened Flesh covers spell armour too (band Lv 26-35): against spells the puppets were bare
+        pup.maxSa = self.learned(26) ? 0.3 * self.maxSa : 0;
+        pup.sa = pup.maxSa;
         fight.add(pup);
         fight.say(self + " raises a puppet");
         if (self.learned(30)) strike(fight, self, pup, 0.6);

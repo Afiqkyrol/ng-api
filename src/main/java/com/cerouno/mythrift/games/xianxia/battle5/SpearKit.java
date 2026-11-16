@@ -26,6 +26,8 @@ public final class SpearKit implements Kit {
     static final double EDGE = 0.05;
     /** Band Lv 6-15: Twin Thrust's second strike. */
     static final double TWIN_PCT = 0.6;
+    /** Band Lv 26-35: Weak Point's crit chance per Momentum. */
+    static final double WEAK_POINT = 0.02;
 
     /** Momentum's Edge (Lv 5): +5% damage per Momentum on hits on your mark. */
     Fight.HitOpts edge(Fighter self, Fighter t, Fight.HitOpts o) {
@@ -295,7 +297,7 @@ public final class SpearKit implements Kit {
 
     @Override
     public double critBonus(Fight fight, Fighter self, Fighter target) {
-        return self.learned(30) ? 0.04 * self.momentum : 0;
+        return self.learned(30) ? WEAK_POINT * self.momentum : 0;
     }
 
     @Override

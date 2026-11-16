@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 23:00:00
+
+**Task:** Balance band Lv 26-35 (checked at Lv 35).
+
+**Changes:**
+*   `battle5/CorpseKit`: Hardened Flesh gives puppets spell armour too (30% of yours). `battle5/SpearKit`: Weak Point +2% crit per Momentum (`WEAK_POINT`). Lv 35: Thunder 67%, Spear 73%, Corpse 72%; art matchups 32/68, 65/35, 45/55.
+*   Docs: `branches/corpse.md`, `spear.md`; `sim-reports/band-35.md`.
+
+---
+
 ## 2026-11-16 22:00:00
 
 **Task:** Balance band Lv 16-25 (checked at Lv 25), Thunder's levels only.

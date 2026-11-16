@@ -111,7 +111,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 23 | U | Puppet Rend · **Feeding Frenzy**: a puppet that strikes an enemy carrying **Corpse Poison** heals **20%** of its own HP |
 | 24 | R | Poison resistance +5% (25%) |
 | 25 | U | Corpse Poison Palm · **Grasping Dead**: the Palm can be laid on a **corpse** instead: it rises as a puppet at **half HP**, for 1 AP |
-| 26 | U | Raise Puppet · **Hardened Flesh**: puppets get **physical armour equal to 30% of yours** |
+| 26 | U | Raise Puppet · **Hardened Flesh**: puppets get **physical and spell armour equal to 30% of yours** *(band Lv 26–35, sim 16 November 2026: with physical only, Thunder's chains went through the puppets and it won 84%)* |
 | 27 | R | Fear resistance +5% (25%) |
 | 28 | U | Corpse Explosion · **Bone Shrapnel**: **half** the burst is **physical** damage: it hits both armours |
 | 29 | R | Poison resistance +5% (30%) |
