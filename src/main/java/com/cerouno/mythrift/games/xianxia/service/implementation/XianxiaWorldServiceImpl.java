@@ -30,7 +30,9 @@ import com.cerouno.mythrift.games.xianxia.world.life.Reincarnation;
 import com.cerouno.mythrift.games.xianxia.world.event.OpenEvent;
 import com.cerouno.mythrift.games.xianxia.world.abode.Abode;
 import com.cerouno.mythrift.games.xianxia.world.abode.Abodes;
+import com.cerouno.mythrift.games.xianxia.world.item.Auctions;
 import com.cerouno.mythrift.games.xianxia.world.item.Jobs;
+import com.cerouno.mythrift.games.xianxia.world.item.Spirits;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;
@@ -311,6 +313,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         boolean chooseAction = "CHOOSE".equals(request.type());
         if (state.event != null && !chooseAction) throw bad("Something is waiting for your choice.");
         if (state.event == null && chooseAction) throw bad("There's nothing to choose.");
+        if (state.auction != null && !"BID".equals(request.type())) throw bad("The bidding is on: raise, raise hard or pass.");
         if (state.realm != null && !REALM_ACTIONS.contains(request.type())) {
             throw bad("You're inside " + secretRealms.realm(state.realm.id).name() + ". Pick the way on, or leave by an exit.");
         }
@@ -320,6 +323,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         // Whether the whole action is spent at the sect: then every week's stipend in it is paid, not just the banked four
         boolean wasAtSect = sects().atSect(sheet);
         for (String line : companionsLeave(state, sheet, day)) scenes.add(scene(life, day, "COMPANION", Map.of("left", true), line));
+        for (String line : consignments(world, state, sheet, day)) scenes.add(scene(life, day, "AUCTION", Map.of("consigned", true), line));
 
         try {
             switch (request.type()) {
@@ -346,6 +350,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 }
                 case "BUY" -> scenes.add(buy(life, sheet, day, request));
                 case "SELL" -> scenes.add(sell(life, sheet, day, request));
+                case "BID" -> day = bid(world, life, state, sheet, day, request, scenes);
+                case "CONSIGN" -> scenes.add(consign(life, sheet, day, request));
                 case "USE" -> {
                     if (request.item() == null) throw bad("Use what?");
                     Items.Used used = items.use(sheet, request.item(), day, rng(world, state));
@@ -404,6 +410,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                                 PlainText.heartDemon(sheet.origin, sheet.flags.contains("hunter.father_missing"), b.heartDemonPassed())));
                     }
                     scenes.add(scene(life, day, "BREAKTHROUGH", b, PlainText.breakthrough(b)));
+                    if (b.outcome() == Cultivation.Outcome.SUCCESS) {
+                        for (String line : Spirits.onBreakthrough(sheet.spirits, sheet.equipped.values())) {
+                            scenes.add(scene(life, day, "SPIRIT", Map.of("grew", true), line));
+                        }
+                    }
                     // The world's first breakthrough that holds: that night, the first Thread dream
                     if (b.outcome() == Cultivation.Outcome.SUCCESS && !Boolean.TRUE.equals(state.flags.get("thread.first_dream"))) {
                         state.flags.put("thread.first_dream", true);
@@ -723,6 +734,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     found = "A cave mouth you've never seen, and yet your feet knew the way. Inside, someone has been here first: nothing left but a cold hearth.";
                 } else {
                     legacy.items.forEach(sheet::addItem);
+                    for (String key : legacy.items.keySet()) {
+                        Spirits.Spirit s = state.spiritMemory.remove(key);
+                        if (s != null && Spirits.of(sheet.spirits, key) == null) sheet.spirits.add(s);
+                    }
                     sheet.stones += legacy.stones;
                     found = "A cave mouth you've never seen, and yet your feet knew the way. Inside, under dust, the things a past life left behind"
                             + (legacy.items.isEmpty() ? "" : ": " + PlainText.items(legacy.items))
@@ -815,7 +830,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** The player as they come into a fight: attributes (an injury lowers them), arts within their root caps, loadout, gear. */
     private LiveFights.Spec playerSpec(CharacterSheet sheet, int day) {
-        return LiveFights.player(sheet, day, fightLoadout(sheet), items.weaponOf(sheet), items.armourOf(sheet));
+        Spirits.Spirit ws = Spirits.of(sheet.spirits, sheet.equipped.get(Items.WEAPON));
+        Spirits.Spirit as = Spirits.of(sheet.spirits, sheet.equipped.get(Items.ARMOUR));
+        LiveFights.Spec s = LiveFights.player(sheet, day, fightLoadout(sheet), Spirits.weapon(items.weaponOf(sheet), ws),
+                Spirits.armour(items.armourOf(sheet), as));
+        if (ws == null && as == null) return s;
+        return new LiveFights.Spec(s.name(), s.level(), Spirits.attrs(s.attrs(), ws, as), s.arts(), s.loadout(), s.weapon(), s.armour(),
+                s.art(), s.family(), s.hp());
     }
 
     /** What a carried item does in a fight (battle5), or null when it isn't a fight item. */
@@ -982,7 +1003,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         if (outcome == Outcome.PLAYER_WIN || outcome == Outcome.ENEMY_FLED) {
             for (String line : sects().onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
+            for (String line : Spirits.onWin(sheet.spirits, sheet.equipped.values(), sheet.bound, owned(sheet))) {
+                scenes.add(scene(life, day, "SPIRIT", Map.of("grew", true), line));
+            }
         }
+        if (fight.robberId != null) robberAfter(life, state, sheet, fight, won, day, scenes);
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
         if (fight.rivalId != null) rivalAfter(life, state, sheet, fight.rivalId, won, day, scenes);
         if (fight.contestRound > 0) day = contestAfter(world, life, state, sheet, fight.contestRound, won, day, scenes);
@@ -1833,6 +1858,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         ShopCatalog.Shop shop = shopHere(sheet, request.shop());
         ShopCatalog.Offer offer = shops().stock(shop.id()).stream().filter(o -> o.key().equals(request.item())).findFirst()
                 .orElseThrow(() -> bad(shop.name() + " doesn't sell that."));
+        if (shop.id().startsWith(AUCTION_PREFIX)) {
+            if (Auctions.bidding(day)) throw bad("It's the bidding days: the lots go to the highest bid (BID).");
+            if (lotSold(currentState.get(), shop.id(), offer.key(), day)) throw bad("That lot is gone this season.");
+        }
         int count = request.count() == null ? 1 : request.count();
         if (count < 1 || count > 99) throw bad("Buy 1 to 99.");
         if (offer.item().kind() == ItemCatalog.Kind.MANUAL) {
@@ -2947,6 +2976,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         for (ShopCatalog.Shop shop : shops().inRegion(region)) {
             List<OfferView> offers = shops().stock(shop.id()).stream()
                     .filter(o -> o.item().kind() != ItemCatalog.Kind.MANUAL || sheet.manuals.getOrDefault(o.item().branch(), 0) < shop.volumeCap())
+                    .filter(o -> !shop.id().startsWith(AUCTION_PREFIX) || !lotSold(currentState.get(), shop.id(), o.key(), currentDay.get()))
                     .map(o -> {
                         int volume = o.item().kind() == ItemCatalog.Kind.MANUAL ? sheet.manuals.getOrDefault(o.item().branch(), 0) + 1 : 1;
                         return new OfferView(o.key(),
@@ -3065,6 +3095,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (own != null) {
             state.oldAbodes.remove(own.vein);
             state.veinHolders.put(own.vein, "sect:" + own.id);
+        }
+        for (Spirits.Spirit s : sheet.spirits) {
+            if (sheet.itemCount(s.item) > 0 || sheet.equipped.containsValue(s.item)) state.spiritMemory.put(s.item, Spirits.remembered(s, sheet.bound.contains(s.item)));
         }
         Reincarnation.onDeath(sheet, state, life.getNumber(), Cultivation.stats(sheet, day).daoHeart());
         state.pendingOptions = Reincarnation.options(origins, rng(world, state), merit);
@@ -3273,7 +3306,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 alive ? secretRealmView(state, sheet, world.getDay()) : null, alive ? null : startingKit(state),
                 alive ? abodeView(sheet, world.getDay()) : null,
                 alive ? ownSectView(state, sheet, world.getDay()) : null,
-                alive ? foundingView(state, sheet, life.getNumber()) : null);
+                alive ? foundingView(state, sheet, life.getNumber()) : null,
+                alive ? auctionView(state) : null, alive ? spiritViews(sheet) : List.of());
     }
 
     private PastLifeView pastLifeView(DtXxLife life, WorldState state) {
@@ -3381,6 +3415,238 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (!gearPicks.isEmpty()) lines.add(new ShopCatalog.Line(gearPicks, null, null, List.of(ItemCatalog.Grade.PEAK)));
             if (!books.isEmpty()) lines.add(new ShopCatalog.Line(List.of(books.get(rng.nextInt(books.size()))), null, null, List.of(ItemCatalog.Grade.LOW)));
             out.add(new ShopCatalog.Shop("auction_" + e.getKey(), e.getValue() + " (this season)", e.getKey(), lines, 1));
+        }
+        return out;
+    }
+
+    // ---- Live bidding and consigning (29-abodes-founding-and-lords.md, section 4) ----
+
+    static final String AUCTION_PREFIX = "auction_";
+
+    private static String soldKey(String shop, String lot, int day) {
+        return Auctions.season(day) + "|" + shop + "|" + lot;
+    }
+
+    private static boolean lotSold(WorldState state, String shop, String lot, int day) {
+        return state != null && state.auctionSold.contains(soldKey(shop, lot, day));
+    }
+
+    /** The items this life holds or wears (a spirit only counts while its treasure is still with you). */
+    private static java.util.Set<String> owned(CharacterSheet sheet) {
+        java.util.Set<String> out = new java.util.HashSet<>(sheet.equipped.values());
+        for (Spirits.Spirit s : sheet.spirits) if (sheet.itemCount(s.item) > 0) out.add(s.item);
+        return out;
+    }
+
+    /**
+     * 2–4 named cultivators of the lot's tier bid against you: one of your rivals if one is alive, the region's other
+     * cultivators, and new faces. Each gets a hidden budget by its traits.
+     */
+    private List<Auctions.Rival> auctionRivals(WorldState state, CharacterSheet sheet, DtXxLife life, int day, int tier, long price, Rng rng) {
+        int want = 2 + rng.nextInt(3);
+        List<Npc> picked = new ArrayList<>();
+        List<Npc> mine = rivals(state, life);
+        if (!mine.isEmpty()) picked.add(rng.pick(mine));
+        java.util.Set<Integer> skip = new java.util.HashSet<>();
+        sheet.companions.forEach(c -> skip.add(c.npcId));
+        List<Npc> local = new ArrayList<>();
+        for (Npc n : state.npcs) {
+            if (n.alive && sheet.region.equals(n.region) && n.level > 0 && !skip.contains(n.id) && !picked.contains(n)
+                    && !"mortal".equals(n.kind)) local.add(n);
+        }
+        while (picked.size() < want && !local.isEmpty()) picked.add(local.remove(rng.nextInt(local.size())));
+        while (picked.size() < want) {
+            Npc n = Events.npcFor(new EventDef.Role(null, null, "cultivator", null, null, null), state, sheet.region, day,
+                    life.getNumber(), this.names, rng);
+            n.level = Math.max(1, Math.min(Realms.MAX_LEVEL, 10 * tier - 7 + rng.nextInt(5)));
+            picked.add(n);
+        }
+        List<Auctions.Rival> out = new ArrayList<>();
+        for (Npc n : picked) {
+            Auctions.Rival r = new Auctions.Rival();
+            r.npcId = n.id;
+            r.name = n.name;
+            r.traits = new ArrayList<>(n.traits);
+            r.rival = n.facts.contains("rival");
+            r.budget = Auctions.budget(price, r.traits, rng);
+            out.add(r);
+            n.facts.add("met");
+        }
+        return out;
+    }
+
+    /** {@code BID}: open a lot (shop + item), then RAISE, RAISE_HARD or PASS until it's won, lost or unsold. */
+    private int bid(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, ActionRequest request,
+                    List<DtXxScene> scenes) {
+        String choice = request.choice() == null ? "OPEN" : request.choice().toUpperCase(java.util.Locale.ROOT);
+        Auctions.Open a = state.auction;
+        Rng rng = rng(world, state);
+        if (a == null) {
+            if (!"OPEN".equals(choice)) throw bad("No lot is being bid on. Pick one at an auction house.");
+            ShopCatalog.Shop shop = shopHere(sheet, request.shop());
+            if (!shop.id().startsWith(AUCTION_PREFIX)) throw bad("Bidding is only at an auction house.");
+            if (!Auctions.bidding(day)) {
+                throw bad("The bidding days are the first " + Auctions.BID_DAYS + " of each season. The lots left sell at their price now.");
+            }
+            ShopCatalog.Offer offer = shops().stock(shop.id()).stream().filter(o -> o.key().equals(request.item())).findFirst()
+                    .orElseThrow(() -> bad(shop.name() + " has no such lot."));
+            if (lotSold(state, shop.id(), offer.key(), day)) throw bad("That lot is gone this season.");
+            long price = items.price(offer.item(), offer.grade(), 1);
+            int tier = offer.item().tierOrOne();
+            a = Auctions.open(shop.id(), sheet.region, offer.key(), PlainText.itemName(offer.key()), tier, price,
+                    auctionRivals(state, sheet, life, day, tier, price, rng));
+            state.auction = a;
+            List<String> who = a.rivals.stream().map(r -> r.name + (r.traits.isEmpty() ? "" : " (" + String.join(", ", r.traits) + ")")
+                    + (r.rival ? ", your rival" : "")).toList();
+            scenes.add(scene(life, day, "AUCTION", Map.of("lot", a.lot, "bid", a.bid), shop.name() + ". " + a.log.getFirst()
+                    + " Bidding against you: " + String.join("; ", who) + "."));
+            return day;
+        }
+        int before = a.log.size();
+        Auctions.Result r;
+        switch (choice) {
+            case "RAISE", "RAISE_HARD" -> {
+                boolean hard = "RAISE_HARD".equals(choice);
+                long next = a.bid + (hard ? a.hardStep() : a.step());
+                if (sheet.stones < next) throw bad("That bid is " + next + " spirit stones; you have " + sheet.stones + ".");
+                r = Auctions.raise(a, hard, rng);
+            }
+            case "PASS" -> r = Auctions.pass(a, rng);
+            default -> throw bad("Raise, raise hard or pass.");
+        }
+        String text = String.join(" ", a.log.subList(before, a.log.size()));
+        if (r == Auctions.Result.ONGOING) {
+            scenes.add(scene(life, day, "AUCTION", Map.of("bid", a.bid, "leader", a.leaderName()), text));
+            return day;
+        }
+        state.auction = null;
+        if (r == Auctions.Result.UNSOLD) {
+            scenes.add(scene(life, day, "AUCTION", Map.of("unsold", a.lot), text + " It stays on the list at its price after the bidding days."));
+            return day;
+        }
+        state.auctionSold.add(soldKey(a.shop, a.lot, day));
+        if (r == Auctions.Result.LOST) {
+            scenes.add(scene(life, day, "AUCTION", Map.of("lost", a.lot, "price", a.bid), text));
+            return day;
+        }
+        sheet.stones -= a.bid;
+        sheet.addItem(a.lot, 1);
+        for (Auctions.Rival rv : Auctions.outbid(a)) {
+            Npc n = Events.npc(state, rv.npcId);
+            if (n != null) n.mood -= rv.rival ? Auctions.RIVAL_GRUDGE : Auctions.GRUDGE;
+        }
+        StringBuilder won = new StringBuilder(text).append(" It's yours for ").append(a.bid).append(" spirit stones.");
+        ItemCatalog.ItemDef def = items.catalog().find(a.lot);
+        boolean gear = def != null && (def.kind() == ItemCatalog.Kind.WEAPON || def.kind() == ItemCatalog.Kind.ARMOUR);
+        if (gear && a.tier >= Spirits.LOT_MIN_TIER && rng.chance(Spirits.LOT_CHANCE) && Spirits.of(sheet.spirits, a.lot) == null) {
+            Spirits.Spirit s = Spirits.create(a.lot, rng);
+            sheet.spirits.add(s);
+            won.append(" When you take it, something in it stirs, and goes still: a dormant spirit, ").append(s.name).append(".");
+        }
+        scenes.add(scene(life, day, "AUCTION", Map.of("won", a.lot, "price", a.bid), won.toString()));
+        Auctions.Rival robber = Auctions.robber(a, Items.tierD(a.tier), rng);
+        Npc n = robber == null ? null : Events.npc(state, robber.npcId);
+        if (n != null) {
+            String art = artFor(n, null, rng);
+            OpenFight fight = Encounters.openDuel(sheet, sheet.region, n.name + ", who lost the lot",
+                    Encounters.npcSpec(n.name, art, n.level), n.level, fightSeed(world, state), day);
+            fight.robberId = n.id;
+            fight.robberLot = a.lot;
+            scenes.add(scene(life, day, "AUCTION", Map.of("robber", n.id), "Outside the pavilion, " + n.name
+                    + " is waiting in the lane. \"That was mine.\""));
+            day = startFight(world, life, state, sheet, day, fight, scenes);
+        }
+        return day;
+    }
+
+    /** After the robbery fight: lose it and the lot goes with them. */
+    private void robberAfter(DtXxLife life, WorldState state, CharacterSheet sheet, OpenFight fight, boolean won, int day, List<DtXxScene> scenes) {
+        Npc n = Events.npc(state, fight.robberId);
+        if (n != null) n.facts.add(won ? "beaten_by_you" : "beat_you");
+        String name = n == null ? "The robber" : n.name;
+        if (won) {
+            scenes.add(scene(life, day, "AUCTION", Map.of("robbed", false), name + " runs. The lot is still yours."));
+            return;
+        }
+        boolean took = false;
+        if (sheet.itemCount(fight.robberLot) > 0) {
+            sheet.addItem(fight.robberLot, -1);
+            took = true;
+        } else if (sheet.equipped.containsValue(fight.robberLot)) {
+            sheet.equipped.values().removeIf(k -> k.equals(fight.robberLot));
+            took = true;
+        }
+        if (took && sheet.itemCount(fight.robberLot) == 0 && !sheet.equipped.containsValue(fight.robberLot)) {
+            sheet.spirits.removeIf(s -> s.item.equals(fight.robberLot));
+        }
+        scenes.add(scene(life, day, "AUCTION", Map.of("robbed", took), took
+                ? name + " takes " + PlainText.itemName(fight.robberLot) + " and is gone into the crowd."
+                : name + " finds nothing worth taking and spits at your feet."));
+    }
+
+    /** {@code CONSIGN}: leave an item with the auction house for the next season's bidding, for 10% of its price now. */
+    private DtXxScene consign(DtXxLife life, CharacterSheet sheet, int day, ActionRequest request) {
+        ShopCatalog.Shop shop = shopHere(sheet, request.shop());
+        if (!shop.id().startsWith(AUCTION_PREFIX)) throw bad("Only an auction house takes consignments.");
+        String key = request.item();
+        if (key == null || sheet.itemCount(key) < 1) throw bad("You don't have that (take it off first if you're wearing it).");
+        if (sheet.bound.contains(key)) throw bad("It's soul-bound to you. Unbind it first.");
+        ItemCatalog.ItemDef def = items.catalog().find(key);
+        if (def == null || def.kind() == ItemCatalog.Kind.MANUAL || def.kind() == ItemCatalog.Kind.KEY) throw bad("The house won't take that.");
+        long price = items.price(def, ItemCatalog.gradeOf(key), 1);
+        long fee = Auctions.fee(price);
+        if (sheet.stones < fee) throw bad("The fee is " + fee + " spirit stones; you have " + sheet.stones + ".");
+        sheet.stones -= fee;
+        sheet.addItem(key, -1);
+        if (sheet.itemCount(key) == 0) sheet.spirits.removeIf(s -> s.item.equals(key));
+        Auctions.Consigned c = new Auctions.Consigned();
+        c.item = key;
+        c.shop = shop.id();
+        c.region = sheet.region;
+        c.season = Auctions.season(day);
+        c.price = price;
+        sheet.consigned.add(c);
+        return scene(life, day, "AUCTION", Map.of("consigned", key, "fee", fee), "You leave " + PlainText.itemName(key) + " with "
+                + shop.name() + " for " + fee + " spirit stones. It goes up in next season's bidding; the stones reach you after it.");
+    }
+
+    /** Consigned items whose season has come and gone: the stones they fetched. */
+    private List<String> consignments(DtXxWorld world, WorldState state, CharacterSheet sheet, int day) {
+        List<String> lines = new ArrayList<>();
+        if (sheet.consigned.stream().noneMatch(c -> Auctions.sold(c, day))) return lines;
+        Rng rng = rng(world, state);
+        for (java.util.Iterator<Auctions.Consigned> it = sheet.consigned.iterator(); it.hasNext(); ) {
+            Auctions.Consigned c = it.next();
+            if (!Auctions.sold(c, day)) continue;
+            long sale = Auctions.sale(c, rng);
+            sheet.stones += sale;
+            it.remove();
+            String house = AUCTION_HOUSES.getOrDefault(c.region, "The auction house");
+            lines.add("Word from the " + house + ": " + PlainText.itemName(c.item) + " sold for " + sale + " spirit stones.");
+        }
+        return lines;
+    }
+
+    private AuctionView auctionView(WorldState state) {
+        Auctions.Open a = state.auction;
+        if (a == null) return null;
+        List<AuctionRivalView> rivals = a.rivals.stream().map(r -> new AuctionRivalView(r.name, r.traits, r.out, r.rival,
+                r.npcId == a.leader)).toList();
+        return new AuctionView(a.shop, a.lot, a.name, a.price, a.bid, a.bid + a.step(), a.bid + a.hardStep(), a.leaderName(),
+                a.leader == Auctions.YOU, a.round, rivals, a.log);
+    }
+
+    private List<SpiritView> spiritViews(CharacterSheet sheet) {
+        List<SpiritView> out = new ArrayList<>();
+        java.util.Set<String> owned = owned(sheet);
+        for (Spirits.Spirit s : sheet.spirits) {
+            if (!owned.contains(s.item)) continue;
+            ItemCatalog.ItemDef def = items.catalog().find(s.item);
+            boolean weapon = def != null && def.kind() == ItemCatalog.Kind.WEAPON;
+            boolean bound = sheet.bound.contains(s.item);
+            out.add(new SpiritView(s.item, PlainText.itemName(s.item), s.name, s.temper, s.stage.name(), s.wins, Spirits.toNext(s, bound),
+                    s.stage == Spirits.Stage.AWARE && s.wins >= Spirits.KINDRED && !s.throughBreakthrough, Spirits.gives(s, weapon),
+                    s.stage == Spirits.Stage.DORMANT ? "" : Spirits.voice(s), sheet.equipped.containsValue(s.item)));
         }
         return out;
     }
@@ -4193,6 +4459,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         sheet.bound.remove(key);
         sheet.bound.add(next);
+        Spirits.Spirit spirit = Spirits.of(sheet.spirits, key);
+        if (spirit != null) spirit.item = next;
         if (sheet.made.containsKey(key)) {
             sheet.made.merge(key, -1, Integer::sum);
             sheet.made.merge(next, 1, Integer::sum);

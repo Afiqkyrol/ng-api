@@ -1008,6 +1008,61 @@ class XianxiaWorldApiIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void aLotIsWonByBiddingAndAConsignedItemSellsNextSeason() throws Exception {
+        long worldId = newWorld("Auction");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Bai\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
+        sheet.put("region", "cloudrest_city");
+        sheet.put("stones", 50_000_000);
+        sheet.putNull("sect");
+        saveSheet(worldId, sheet);
+        jdbc.update("UPDATE dt_xx_world SET day = ? WHERE id = ?", 270, worldId);
+
+        JsonNode house = null;
+        for (JsonNode s : world(worldId).get("region").get("shops")) if (s.get("id").asString().startsWith("auction_")) house = s;
+        assertNotNull(house, "Cloudrest has its auction house");
+        String shop = house.get("id").asString();
+        String lot = house.get("offers").get(0).get("key").asString();
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BUY\",\"shop\":\"%s\",\"item\":\"%s\"}}"
+                .formatted(worldId, shop, lot)).andExpect(status().isBadRequest());
+
+        act(worldId, "\"type\":\"BID\",\"choice\":\"OPEN\",\"shop\":\"" + shop + "\",\"item\":\"" + lot + "\"");
+        JsonNode auction = world(worldId).get("auction");
+        assertNotNull(auction);
+        int rivals = auction.get("rivals").size();
+        assertTrue(rivals >= 2 && rivals <= 4, "2–4 rivals: " + rivals);
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"REST\",\"days\":1}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        for (int i = 0; i < 40 && !world(worldId).get("auction").isNull(); i++) act(worldId, "\"type\":\"BID\",\"choice\":\"RAISE_HARD\"");
+        JsonNode after = world(worldId);
+        assertTrue(after.get("auction").isNull(), "the bidding ended");
+        if (!after.get("fight").isNull()) act(worldId, "\"type\":\"AUTO_FIGHT\"");
+        tools.jackson.databind.node.ObjectNode won = aliveSheet(worldId);
+        boolean have = won.get("items").has(lot);
+        long stones = won.get("stones").asLong();
+        assertTrue(stones < 50_000_000, "the winning bid was paid");
+        for (JsonNode s : world(worldId).get("region").get("shops")) {
+            if (!s.get("id").asString().equals(shop)) continue;
+            for (JsonNode o : s.get("offers")) assertNotEquals(lot, o.get("key").asString(), "a sold lot leaves the list");
+        }
+        if (!have) return; // robbed on the way out: the rest needs the lot
+
+        act(worldId, "\"type\":\"CONSIGN\",\"shop\":\"" + shop + "\",\"item\":\"" + lot + "\"");
+        tools.jackson.databind.node.ObjectNode left = aliveSheet(worldId);
+        assertEquals(1, left.get("consigned").size());
+        long feePaid = stones - left.get("stones").asLong();
+        assertTrue(feePaid > 0, "the fee is paid up front");
+        jdbc.update("UPDATE dt_xx_world SET day = ? WHERE id = ?", 380, worldId);
+        act(worldId, "\"type\":\"REST\",\"days\":1");
+        tools.jackson.databind.node.ObjectNode paid = aliveSheet(worldId);
+        assertEquals(0, paid.get("consigned").size());
+        long sale = paid.get("stones").asLong() - left.get("stones").asLong();
+        assertTrue(sale >= feePaid * 9 && sale <= feePaid * 15 + 15, "90–150% of the price (the fee is 10%): " + sale + " vs fee " + feePaid);
+    }
+
     tools.jackson.databind.node.ObjectNode aliveSheet(long worldId) throws Exception {
         String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
                 String.class, worldId);

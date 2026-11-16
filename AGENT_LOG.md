@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 23:55:00
+
+**Task:** Auctions by live bidding, consigning, and artifact spirits in the live game (29-abodes-founding-and-lords.md, section 4).
+
+**Changes:**
+*   New `world/item/Auctions.java` (bidding rounds vs 2–4 named rivals with hidden budgets by trait, the deepest pocket answering each raise, Cautious drop-outs, pass, unsold lots, outbid grudges, the robbery chance, consignment fee/sale/timing) and `world/item/Spirits.java` (dormant spirits, awakening at 30 wins worn / 15 soul-bound, one awake at a time, Aware at 100, Kindred at 250 plus a breakthrough worn; a grade higher once awake, +5% attributes at Aware and Kindred; names, tempers and voice lines from a table; remembered by soul-bound treasures across death).
+*   State: `WorldState.auction`, `auctionSold`, `spiritMemory`; `CharacterSheet.spirits`, `consigned`; `OpenFight.robberId` / `robberLot`.
+*   Service: `BID` (OPEN / RAISE / RAISE_HARD / PASS) holding the player like an event; no fixed-price buying on the bidding days; sold lots leave the list; grudges as NPC mood; the robbery duel and its aftermath; `CONSIGN` and the payout when the next season's bidding is over; 5% of tier 4+ gear lots carry a dormant spirit; spirits count fights won, grow on breakthroughs, follow a refined item, shape the player's fight spec, and are remembered in legacies. DTOs: `AuctionView`, `AuctionRivalView`, `SpiritView` on the world view.
+*   Tests: `AuctionsTest` (8), `SpiritsTest` (5), and an API test bidding a lot to the end and consigning it into the next season.
+*   Docs: `29-abodes-founding-and-lords.md` Built section.
+
+---
+
 ## 2026-11-17 22:00:00
 
 **Task:** Sect v2: a founded sect with ranks that have jobs, staffed buildings, the real-crafting chain, the vein split, the Training Hall, relocation, champion duels; and the user's sync decisions (abode buildings merge into the sect's, the tithe paid wherever you are, job XP for hall workers, a Core disciple as a companion, relocation as the exception to one abode per life).

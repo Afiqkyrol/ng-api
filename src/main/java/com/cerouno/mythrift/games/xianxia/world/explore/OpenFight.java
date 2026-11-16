@@ -66,6 +66,9 @@ public class OpenFight {
     public boolean relocate;
     /** A rival's duel: the rival's NPC id. */
     public Integer rivalId;
+    /** A rival from the auction waiting outside to rob you: its NPC and the lot it wants. */
+    public Integer robberId;
+    public String robberLot;
     /** A past-life enemy who recognised you and came to kill you. */
     public Integer hunterId;
     /** A boss fight: the first enemy is a boss (a higher cultivator by its level, never a stat multiplier; 05-combat.md, Enemies). */

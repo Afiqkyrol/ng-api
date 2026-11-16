@@ -23,6 +23,12 @@ public class WorldState {
     public com.cerouno.mythrift.games.xianxia.world.event.OpenEvent event;
     /** A secret realm run in progress (14-secret-realms.md), or null. */
     public com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms.Run realm;
+    /** A lot being bid on at an auction house, or null (29-abodes-founding-and-lords.md, section 4). */
+    public com.cerouno.mythrift.games.xianxia.world.item.Auctions.Open auction;
+    /** Lots already sold this season, as "season|shop|lot" (to you or to a rival). */
+    public java.util.Set<String> auctionSold = new java.util.LinkedHashSet<>();
+    /** Spirits remembered by treasures a past life left behind, by item key: they come back when the treasure is found. */
+    public java.util.Map<String, com.cerouno.mythrift.games.xianxia.world.item.Spirits.Spirit> spiritMemory = new java.util.LinkedHashMap<>();
     /** The frontier's uncharted exits (null until first needed), and the regions and roads found through them. */
     public List<com.cerouno.mythrift.games.xianxia.world.explore.Frontier.Slot> frontier;
     /** Hidden sites and settlements found while exploring (21-ai-discovery.md). */

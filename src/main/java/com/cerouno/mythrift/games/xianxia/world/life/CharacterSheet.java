@@ -68,6 +68,10 @@ public class CharacterSheet {
     public Map<String, Integer> made = new LinkedHashMap<>();
     /** Soul-bound items, by key (09-items-and-equipment.md): never lost on defeat; must be unbound to sell. */
     public java.util.Set<String> bound = new java.util.LinkedHashSet<>();
+    /** Artifact spirits in this life's treasures (29-abodes-founding-and-lords.md, section 4). */
+    public java.util.List<com.cerouno.mythrift.games.xianxia.world.item.Spirits.Spirit> spirits = new java.util.ArrayList<>();
+    /** Items left with an auction house for the next season's bidding. */
+    public java.util.List<com.cerouno.mythrift.games.xianxia.world.item.Auctions.Consigned> consigned = new java.util.ArrayList<>();
     /** Up to 2 companions (11-sects-and-factions.md). */
     public java.util.List<CompanionState> companions = new java.util.ArrayList<>();
     /** The day a rival last came for a duel. */

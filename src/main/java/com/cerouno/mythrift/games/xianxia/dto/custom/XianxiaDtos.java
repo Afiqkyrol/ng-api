@@ -60,7 +60,23 @@ public final class XianxiaDtos {
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
                             RegionView region, FightView fight, EventView event, PastLifeView pastLife,
                             SecretRealmView secretRealm, StartingKit startingKit, AbodeView abode, OwnSectView ownSect,
-                            FoundingView founding) {
+                            FoundingView founding, AuctionView auction, List<SpiritView> spirits) {
+    }
+
+    /**
+     * A lot being bid on (29-abodes-founding-and-lords.md, section 4): {@code BID} with choice RAISE, RAISE_HARD or PASS;
+     * a lot is opened with BID, the auction house's shop id and the lot's key (choice OPEN). Rivals' budgets stay hidden.
+     */
+    public record AuctionView(String shop, String lot, String name, long price, long bid, long raiseTo, long raiseHardTo,
+                              String leader, boolean youLead, int round, List<AuctionRivalView> rivals, List<String> log) {
+    }
+
+    public record AuctionRivalView(String name, List<String> traits, boolean out, boolean rival, boolean leading) {
+    }
+
+    /** An artifact spirit in one of your treasures: its stage, fights won, fights to its next stage, and what it gives. */
+    public record SpiritView(String item, String itemName, String name, String temper, String stage, int wins, int toNext,
+                             boolean needsBreakthrough, String gives, String voice, boolean worn) {
     }
 
     /**
