@@ -16,6 +16,8 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 ## Joining a sect
 
+*Founding your own sect (from a cave abode on a spirit vein), companion bonds by affinity and Region Lords: `29-abodes-founding-and-lords.md`.*
+
 - **Entrance trial:** a root check (`08-origins-and-roots.md`: a big sect takes Earth roots and better, a middling one Human roots, a small sect anyone) and a test, a fight or an event. Some trials take anyone who passes the test, whatever their root.
 - **Other ways in:** a recommendation from an elder, a past-life connection (`07-death-and-reincarnation.md`), or the origin (Outer sect disciple, `08-origins-and-roots.md`).
 - **One sect at a time.** Clans, guilds and temples can be joined alongside a sect, unless the sect forbids it.

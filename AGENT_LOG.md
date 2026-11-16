@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 19:00:00
+
+**Task:** Design doc for the features the user approved: cave abodes, founding a sect, companion bonds, live auctions with artifact spirits, Region Lords.
+
+**Changes:**
+*   New `docs/games/xianxia/29-abodes-founding-and-lords.md`: vein grades (x2 / x2.5 / x3, yield 2/4/8 x D(tier) a month), claiming and seizing, 6 abode buildings, yearly raids, legacy on death; founding (Nascent Soul, a Middle+ vein, a Lv 30+ branch, 200 x D(tier)), Minor/Middling/Great grades, disciples, posted missions with simulated outcomes, sect buildings, treasury income vs stipends, reputation, wars; the stone-coverage target curve; affinity sources and 25/50/75/100 unlocks, refusals, betrayal; bidding rounds against NPC rivals, consigning, artifact spirit stages; contested regions, Region Lords by rule (b), a lord per region; build order and open questions.
+*   Cross-references in `00-overview.md` and `11-sects-and-factions.md`.
+
+---
+
 ## 2026-11-17 22:00:00
 
 **Task:** Sword Arts (Qi), the ten-arts run: designed fresh on v0.5, built into the battle simulation, tuned for duels band by band against the baseline arts.

@@ -97,6 +97,7 @@ Higher Fortune makes discoveries and good meetings more likely.
 | `26-pacing.md` | Cultivation cycles and calendar time per realm, revised lifespans, three sample players, real play time targets, progress gates, the yearly world tick |
 | `27-sect-missions.md` | Mission board and 10 mission types, duties and seclusion leave by rank, treasury prices, sect wars, the Green Reed and Jade Spring sects |
 | `28-first-hour.md` | The prologue, 3 first-life starts, the First Steps chain, origin openings, hints, Paths ahead, the first breakthrough |
+| `29-abodes-founding-and-lords.md` | Cave abodes on spirit veins, founding a sect, companion bonds by affinity, live auctions and artifact spirits, Region Lords |
 | `branches/`, `roots/` | Every branch and both roots, level by level |
 
 ## Open questions
