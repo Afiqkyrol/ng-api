@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 19:00:00
+
+**Task:** Ten-arts run, art 1: Fist Arts (Body), designed fresh, built and tuned for duels band by band.
+
+**Changes:**
+*   `branches/fist-arts.md` v0.3: Combo (built inside one turn, +2 for a different skill than the last, +10% a Combo, spent by Dragon Rising, gone at the turn's end), Dazed and Sealed statuses, 8 skills, every level; no element of its own (combination skills later).
+*   Engine: Dazed (−20% hit chance, no crits), Sealed (only 1-AP skills, in the planner), Daze resistance. New `FistKit`; "fist" in Sim5 with an agile build.
+*   Tuning (Fist only): Jab 85%, Combo +10%, Snap Jab 95%, Unbroken Rhythm +11%, Seamless Flow +1, Body of Flow a quarter, Rising Tide +45%, Blur = Jab +1 Combo (was a free Jab each turn).
+*   Results: power 58-71%; Thunder high from Lv 25 (73-84%), Corpse low at Lv 45 (21%), Spear 26-27% at Lv 15 and 35.
+*   Docs: `sim-reports/fist-bands.md`. Tests: a Combo test.
+
+---
+
 ## 2026-11-17 17:00:00
 
 **Task:** Build Fire v0.2 into the battle simulation and tune it for duels, band by band, against the baseline arts.

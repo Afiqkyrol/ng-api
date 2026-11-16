@@ -28,6 +28,7 @@ public final class Fighter implements Cloneable {
     public double paralyzeRes;
     public double stunRes;
     public double slowRes;
+    public double dazeRes;
     public double knockdownRes;
     public double bleedRes;
 
@@ -145,6 +146,21 @@ public final class Fighter implements Cloneable {
     public boolean hitSinceTurn;
     public int hardestBy = -1;
     public double hardestHit;
+
+    // ---- Fist, and the statuses it brings ----
+    /** Dazed: −20% hit chance and no crits, until the end of its next turn. */
+    public int dazedTurns;
+    /** Sealed: only 1-AP skills (and Guard) on its next turns. */
+    public int sealedTurns;
+    /** Combo: built by Fist skills inside one turn; banked Combo starts the next turn. */
+    public double combo;
+    public double comboBank;
+    public String lastFist;
+    public int parryLeft;
+    public boolean parried;
+    public int weaveTurns;
+    public int endlessRounds;
+    public boolean firstJabDone;
 
     // ---- Fire ----
     /** Heat: stoked by Fire skills, +4% Fire damage each, burns its owner past the line. */

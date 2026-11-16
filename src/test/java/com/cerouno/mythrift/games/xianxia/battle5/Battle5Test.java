@@ -184,4 +184,19 @@ class Battle5Test {
         assertEquals(0, f.burnStacks(c));
         assertTrue(before - c.hp - c.sa < 100);
     }
+
+    @Test
+    void fistComboGrowsFasterOnAVariedChainAndEndsWithTheTurn() {
+        Fight f = duel("fist", "brute", 5);
+        Fighter fist = f.get(0);
+        FistKit k = FistKit.INSTANCE;
+        k.chain(fist, FistKit.JAB, 0);
+        assertEquals(1, fist.combo, 1e-9);
+        fist.lastFist = "jab";
+        k.chain(fist, FistKit.PALM, 0);
+        assertEquals(3, fist.combo, 1e-9);
+        assertEquals(1 + 3 * FistKit.PER, k.damageMult(f, fist, DamageType.PHYSICAL, false), 1e-9);
+        k.turnEnd(f, fist);
+        assertEquals(0, fist.combo, 1e-9);
+    }
 }

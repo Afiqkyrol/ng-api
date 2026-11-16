@@ -71,6 +71,8 @@ public final class Planner {
         if (!self.summon && !self.guard && Fight.GUARD.ap() <= ap) out.add(new Action(Fight.GUARD, self.id));
         for (Skill s : self.kit.skills()) {
             if (!self.learned(s.level()) || self.kit.ap(self, s) > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
+            // Sealed (Fist Arts): only 1-AP skills
+            if (self.sealedTurns > 0 && s.ap() > 1) continue;
             for (Fighter t : self.kit.targets(fight, self, s)) {
                 if (self.kit.usable(fight, self, s, t)) out.add(new Action(s, t.id));
             }

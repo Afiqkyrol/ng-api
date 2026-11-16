@@ -244,6 +244,9 @@ public final class Fight {
         double hidden = Math.max(smoke, tgt.hidden ? HIDDEN_PENALTY : 0);
         // Wet −10% dodge, Slow −15% (Water Arts)
         hidden -= (tgt.wetTurns > 0 ? 0.10 : 0) + (tgt.slowed ? 0.15 : 0);
+        // Dazed (Fist Arts): its hits land less
+        Fighter dz = src.summon && get(src.ownerId) != null ? get(src.ownerId) : src;
+        if (dz.dazedTurns > 0) hidden += 0.20;
         // Ashfall (Fire Lv 49): while a Fire cultivator's field burns, its enemies hit less
         for (Fighter g : fs) {
             if (g.alive && g.side != src.side && g.fieldRounds > 0 && g.learned(49) && g.kit.id().equals("fire")) {
@@ -316,6 +319,8 @@ public final class Fight {
             double cc = o.crit ? 1 : Math.max(0, Math.min(0.75, sp.crit() + dealer.kit.critBonus(this, dealer, tgt)));
             // Ash Veil (Shadow Lv 57): no hit can crit a fighter in its own smoke
             if (tgt.smokeTurns > 0 && tgt.learned(57) && tgt.kit.id().equals("shadow")) cc = 0;
+            // Dazed: no crits
+            if (dealer.dazedTurns > 0) cc = 0;
             if (planning) mult *= 1 + cc * (cd - 1);
             else if (cc >= 1 || rng.nextDouble() < cc) {
                 crit = true;
@@ -553,6 +558,14 @@ public final class Fight {
         return w;
     }
 
+    /** Daze: −20% hit chance and no crits until the end of the target's next turn. Returns its weight. */
+    public double daze(Fighter src, Fighter tgt, double chance) {
+        if (!tgt.alive) return 0;
+        double w = weight(chance * (1 - tgt.dazeRes));
+        if (happens(w)) tgt.dazedTurns = Math.max(tgt.dazedTurns, 1);
+        return w;
+    }
+
     /** Knockdown: −1 AP next turn and no dodge until then. */
     public double knockdown(Fighter src, Fighter tgt, double chance) {
         // Bedrock (Iron Body Lv 40): a Knockdown costs no AP; it tempers instead
@@ -750,6 +763,8 @@ public final class Fight {
         f.ambushReady = false;
         if (f.exposedTurns > 0) f.exposedTurns--;
         if (f.wetTurns > 0) f.wetTurns--;
+        if (f.dazedTurns > 0) f.dazedTurns--;
+        if (f.sealedTurns > 0) f.sealedTurns--;
         f.slowed = false;
         f.cd.replaceAll((k, v) -> Math.max(0, v - 1));
     }

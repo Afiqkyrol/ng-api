@@ -26,8 +26,8 @@ public final class Sim5 {
 
     /** The baseline arts (01-paths-and-branches.md, Balance baseline), then the arts being tuned against them. */
     static final List<String> BASELINE = List.of("thunder", "spear", "corpse");
-    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire");
-    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "brute", "mage");
+    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist");
+    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "brute", "mage");
 
     static Kit kit(String id) {
         return switch (id) {
@@ -38,6 +38,7 @@ public final class Sim5 {
             case "water" -> WaterKit.INSTANCE;
             case "iron" -> IronKit.INSTANCE;
             case "fire" -> FireKit.INSTANCE;
+            case "fist" -> FistKit.INSTANCE;
             case "brute" -> BasicKit.BRUTE;
             case "mage" -> BasicKit.MAGE;
             default -> throw new IllegalArgumentException(id);
@@ -63,6 +64,10 @@ public final class Sim5 {
             // The tank leans on Vitality and Physique beside Strength
             case "iron" -> new Build("Iron", kit, level, false, Build.split(Attr.STRENGTH, Double.parseDouble(System.getProperty("iron.str", "30")), Attr.VITALITY, Double.parseDouble(System.getProperty("iron.vit", "35")), Attr.PHYSIQUE, Double.parseDouble(System.getProperty("iron.phys", "20")),
                     Attr.DIVINE_SENSE, 10, Attr.COMPREHENSION, 5), "HEAVY", "BLADE", hpMult);
+            // The combo fighter: Strength, then Agility (dodge, crit chance) beside the body
+            case "fist" -> new Build("Fist", kit, level, false, Build.split(Attr.STRENGTH, FistKit.d("str", 35), Attr.VITALITY, FistKit.d("vit", 25),
+                    Attr.PHYSIQUE, FistKit.d("phys", 10), Attr.DIVINE_SENSE, 10, Attr.AGILITY, FistKit.d("agi", 15), Attr.COMPREHENSION, 5),
+                    System.getProperty("fist.armour", "HEAVY"), "BLADE", hpMult);
             case "brute" -> new Build("Brute", kit, level, false, body, "HEAVY", "BLADE", hpMult);
             default -> throw new IllegalArgumentException(kit);
         };
