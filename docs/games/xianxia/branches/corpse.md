@@ -130,7 +130,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 37 | R | Fear resistance +5% (35%) |
 | 38 | U | Raise Puppet · **Legion**: you hold **3 puppets** |
 | 39 | R | Poison resistance +5% (40%) |
-| **40** | P | **Corpse Qi Body**: while you have a puppet, **20% of the damage you take** goes to your puppets instead. Light resistance −5% (−20%) |
+| **40** | P | **Corpse Qi Body**: while you have a puppet, **10% of the damage you take** goes to your puppets instead *(band Lv 36–45, sim 16 November 2026)*. Light resistance −5% (−20%) |
 
 ### Realm 5: Soul Transformation (Lv 41–50)
 

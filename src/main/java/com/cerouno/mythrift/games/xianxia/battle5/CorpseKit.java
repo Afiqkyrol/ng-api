@@ -28,6 +28,8 @@ public final class CorpseKit implements Kit {
     /** Band Lv 1-5 tuning (sim, 16 November 2026): a puppet's share of your max HP, and the Palm's %. */
     static final double PUPPET_HP = 0.30;
     static final double PALM_PCT = 0.90;
+    /** Band Lv 36-45: the share of damage Corpse Qi Body sends to the puppets. */
+    static final double QI_BODY = 0.10;
     /** How full the coffin is at the start of a simulated fight (1: full, 0: empty); set by Sim5 --coffin. */
     public static volatile double coffinFill = 1.0;
     static final DamageType POISON = DamageType.POISON;
@@ -308,7 +310,7 @@ public final class CorpseKit implements Kit {
         if (!self.learned(40) || self.summon) return damage;
         List<Fighter> pups = fight.puppetsOf(self);
         if (pups.isEmpty()) return damage;
-        double part = damage * 0.2;
+        double part = damage * QI_BODY;
         for (Fighter pup : pups) fight.rawHp(pup, part / pups.size(), self);
         return damage - part;
     }

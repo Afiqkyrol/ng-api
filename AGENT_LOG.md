@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 23:30:00
+
+**Task:** Balance band Lv 36-45 (checked at Lv 45).
+
+**Changes:**
+*   `battle5/CorpseKit`: Corpse Qi Body sends 10% of damage to the puppets (`QI_BODY`). Lv 45: Thunder 67%, Spear 72%, Corpse 80%; art matchups 42/58, 35/65, 47/53.
+*   Docs: `branches/corpse.md`; `sim-reports/band-45.md`.
+
+---
+
 ## 2026-11-16 23:00:00
 
 **Task:** Balance band Lv 26-35 (checked at Lv 35).
