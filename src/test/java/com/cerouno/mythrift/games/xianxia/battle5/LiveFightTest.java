@@ -110,10 +110,11 @@ class LiveFightTest {
         assertTrue(me.hasArt("fire"));
         // Thunder's skills to Lv 15; Fire only Fire Palm and Fireball at Lv 3 (Ember Shroud is Lv 8)
         List<String> skills = st.options().stream().filter(o -> o.move().kind() == LiveFight.Move.Kind.SKILL).map(o -> o.move().skill()).distinct().toList();
-        assertTrue(skills.contains("palm"));
-        assertTrue(skills.contains("spark"));
-        assertFalse(skills.contains("shroud"));
-        assertFalse(skills.contains("ride"), "Storm Ride is Thunder Lv 31");
+        // A fighter with several arts names its skills art:skill (Fire and Corpse share "palm")
+        assertTrue(skills.contains("fire:palm"));
+        assertTrue(skills.contains("thunder:spark"));
+        assertFalse(skills.contains("fire:shroud"));
+        assertFalse(skills.contains("thunder:ride"), "Storm Ride is Thunder Lv 31");
         // Each art's resistances add up: Thunder's Lightning resistance at Lv 15 and Fire's at Lv 3
         assertTrue(me.res(DamageType.LIGHTNING) > 0);
         assertTrue(me.res(DamageType.FIRE) > 0);
@@ -125,7 +126,7 @@ class LiveFightTest {
         Fighter wolf = monster("Wolf", MonsterKit.PACK, 15, "spear");
         LiveFight.State st = LiveFight.play(new LiveFight.Setup(List.of(me, wolf), 0, 1, 2, true, ITEMS), List.of());
         List<String> skills = st.options().stream().filter(o -> o.move().kind() == LiveFight.Move.Kind.SKILL).map(o -> o.move().skill()).distinct().toList();
-        assertEquals(List.of("spark", "palm"), skills);
+        assertEquals(List.of("thunder:spark", "fire:palm"), skills);
         List<String> nine = List.of("spark", "arc", "bolt", "step", "palm", "ball", "spark", "arc", "bolt");
         assertThrows(IllegalArgumentException.class, () -> new MultiKit(List.of(Sim5.kit("thunder"), Sim5.kit("fire")), nine));
     }

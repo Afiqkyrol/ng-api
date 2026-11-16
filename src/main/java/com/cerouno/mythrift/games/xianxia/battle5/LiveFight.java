@@ -178,7 +178,7 @@ public final class LiveFight {
             case SKILL: {
                 Planner planner = new Planner(1);
                 for (Planner.Action a : planner.legal(fight, me, ap)) {
-                    if (a.skill() != Fight.GUARD && a.skill().id().equals(m.skill()) && a.targetId() == m.target()) return a;
+                    if (a.skill() != Fight.GUARD && (key(me, a.skill()).equals(m.skill()) || a.skill().id().equals(m.skill())) && a.targetId() == m.target()) return a;
                 }
                 throw new IllegalArgumentException(at + "can't use " + m.skill() + " on " + fight.get(m.target()) + " now (AP, cooldown, target, or not learned)");
             }
@@ -187,13 +187,21 @@ public final class LiveFight {
         }
     }
 
+    /**
+     * A skill's key in a move: {@code art:skill} for a fighter with several arts (arts share skill ids: Fire and Corpse
+     * both have "palm"), its bare id otherwise.
+     */
+    static String key(Fighter me, Skill s) {
+        return me.kit instanceof MultiKit m ? m.artOf(s) + ":" + s.id() : s.id();
+    }
+
     /** Everything the player can do now, for the fight screen. */
     static List<Option> options(Fight fight, Fighter me, int ap) {
         List<Option> out = new ArrayList<>();
         for (Planner.Action a : new Planner(1).legal(fight, me, ap)) {
             Fighter t = fight.get(a.targetId());
             if (a.skill() == Fight.GUARD) out.add(new Option(Move.guard(), "Guard", Fight.GUARD.ap()));
-            else out.add(new Option(Move.skill(a.skill().id(), a.targetId()), a.skill().name() + (t != null && t != me ? " → " + t : ""), me.kit.ap(me, a.skill())));
+            else out.add(new Option(Move.skill(key(me, a.skill()), a.targetId()), a.skill().name() + (t != null && t != me ? " → " + t : ""), me.kit.ap(me, a.skill())));
         }
         if (ap >= Fight.ITEM.ap()) {
             for (Map.Entry<String, Integer> e : me.pack.entrySet()) {

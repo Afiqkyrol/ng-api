@@ -487,7 +487,7 @@ public final class Encounters {
                 long lost = Math.round(sheet.stones * 0.2);
                 sheet.stones -= lost;
                 stones = -lost;
-                if (content != null) layerLost = Cultivation.loseLayer(sheet, content);
+                layerLost = Cultivation.loseLayer(sheet);
                 for (var e : List.copyOf(sheet.items.entrySet())) {
                     if (!e.getKey().contains("@") || e.getValue() <= 0) continue;
                     if (sheet.bound.contains(e.getKey())) continue;
@@ -500,7 +500,7 @@ public final class Encounters {
             case PLAYER_FLED -> {
                 if (hpShare < 0.2) {
                     injury = Cultivation.injure(sheet, Injury.HEAVY, day);
-                    if (content != null) layerLost = Cultivation.loseLayer(sheet, content);
+                    layerLost = Cultivation.loseLayer(sheet);
                 } else if (hpShare < 0.5) {
                     injury = Cultivation.injure(sheet, Injury.HEAVY, day);
                 } else if (hpShare < 0.999) {

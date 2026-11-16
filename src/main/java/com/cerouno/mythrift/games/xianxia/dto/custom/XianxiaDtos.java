@@ -351,7 +351,13 @@ public final class XianxiaDtos {
     public record CodexEntry(String id, String name, String art, int level, String fork, String about) {
     }
 
-    public record ArtSkills(String art, String name, int level, List<SkillView> skills, ForkView fork1, ForkView fork2) {
+    /** {@code fork1}/{@code fork2} are always null on the v0.5 arts (no forks); {@code levels} is every level's reward. */
+    public record ArtSkills(String art, String name, int level, List<SkillView> skills, ForkView fork1, ForkView fork2,
+                            List<ArtLevelView> levels) {
+    }
+
+    /** One level of an art (30-engine-switch.md): N new battle skill, U upgrade, R resistance, P passive. */
+    public record ArtLevelView(int level, String type, String text, boolean reached) {
     }
 
     /** @param unlocked its art's level and fork reached; @param equipped in the loadout now */
@@ -370,7 +376,7 @@ public final class XianxiaDtos {
      */
     public record ArtPreview(String id, String name, String side, String attack, String element, String role, String about,
                              int level, int volumes, List<SkillView> skills, List<ForkOption> fork1,
-                             Map<String, List<ForkOption>> fork2) {
+                             Map<String, List<ForkOption>> fork2, List<ArtLevelView> levels) {
     }
 
     public record ForkOption(String id, String name, String about) {

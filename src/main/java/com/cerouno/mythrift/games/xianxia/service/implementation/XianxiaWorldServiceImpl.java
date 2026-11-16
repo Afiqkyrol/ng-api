@@ -61,7 +61,7 @@ import com.cerouno.mythrift.games.xianxia.world.explore.Sites;
 import com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
-import com.cerouno.mythrift.games.xianxia.world.life.ForkCatalog;
+import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
 import com.cerouno.mythrift.games.xianxia.world.life.CompanionState;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 import com.cerouno.mythrift.games.xianxia.world.life.OriginCatalog;
@@ -122,8 +122,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final ThreadLocal<Integer> currentDay = new ThreadLocal<>();
     private final EventCatalog eventCatalog = EventCatalog.load(bestiary);
     private final Names names = Names.load();
-    private final com.cerouno.mythrift.games.xianxia.world.life.ForkCatalog forkCatalog =
-            com.cerouno.mythrift.games.xianxia.world.life.ForkCatalog.load();
+    /** The v0.5 arts (30-engine-switch.md, stage 3). */
+    private final ArtCatalog arts = ArtCatalog.shared();
     private final Items items = new Items(ItemCatalog.load(), content);
     private final ShopCatalog baseShops = ShopCatalog.load(items.catalog());
     /** The shops of the world being served: the hand-made ones and its settlements', set with its map. */
@@ -537,8 +537,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 case "SPEND_BRANCH_POINTS" -> {
                     if (request.branch() == null) throw bad("Which branch?");
                     int points = request.points() == null ? 1 : request.points();
-                    int level = Cultivation.spendBranchPoints(sheet, request.branch(), points, content);
-                    BranchDef branch = content.branch(request.branch());
+                    int level = Cultivation.spendBranchPoints(sheet, request.branch(), points);
+                    ArtCatalog.ArtDef branch = arts.get(request.branch());
                     scenes.add(scene(life, day, "BRANCH", Map.of("branch", branch.id(), "level", level),
                             branch.name() + " rises to Lv " + level + "."));
                 }
@@ -1125,9 +1125,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** A new sect for a discovered region: arts, treasury and missions by the engine; its name by the AI when it can be. */
     private Sects.Sect foundSect(DtXxWorld world, WorldState state, RegionCatalog.Region region, RegionCatalog.Region parent, Rng rng) {
-        List<String> arts = new ArrayList<>(content.branches().stream()
-                .filter(b -> b.kind() == com.cerouno.mythrift.games.xianxia.battle.content.BranchDef.Kind.BRANCH)
-                .map(com.cerouno.mythrift.games.xianxia.battle.content.BranchDef::id).toList());
+        List<String> arts = new ArrayList<>(this.arts.all().stream().map(ArtCatalog.ArtDef::id).toList());
         List<String> teaches = new ArrayList<>();
         int n = 2 + rng.nextInt(2);
         for (int i = 0; i < n && !arts.isEmpty(); i++) teaches.add(arts.remove(rng.nextInt(arts.size())));
@@ -2057,14 +2055,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** The arts this character could found a sect on: branches at Lv 30+, best first. */
     private List<String> teachable(CharacterSheet sheet) {
         return sheet.levels.entrySet().stream()
-                .filter(e -> !e.getKey().equals(Realms.QI) && !e.getKey().equals(Realms.BODY) && e.getValue() >= OwnSects.ART_LEVEL)
+                .filter(e -> arts.isArt(e.getKey()) && e.getValue() >= OwnSects.ART_LEVEL)
                 .sorted((a, b) -> b.getValue() - a.getValue()).map(Map.Entry::getKey).toList();
     }
 
     private int bestArtLevel(CharacterSheet sheet) {
         int best = 0;
         for (Map.Entry<String, Integer> e : sheet.levels.entrySet()) {
-            if (!e.getKey().equals(Realms.QI) && !e.getKey().equals(Realms.BODY)) best = Math.max(best, e.getValue());
+            if (arts.isArt(e.getKey())) best = Math.max(best, e.getValue());
         }
         return best;
     }
@@ -3528,12 +3526,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** The art an NPC fights with: its sect's, else one suited to its kind. */
     private String artFor(Npc n, String sectId, Rng rng) {
+        if (n.art != null && !arts.isArt(n.art)) n.art = ArtCatalog.nearest(n.art);
         if (n.art != null) return n.art;
         Sects.Sect sect = sects().sect(sectId);
         List<String> pool = sect != null && !sect.teaches().isEmpty() ? sect.teaches()
-                : "demonic".equals(n.kind) ? List.of("blood", "ghost", "dark")
-                : "monk".equals(n.kind) ? List.of("iron_body", "fist", "light")
-                : List.of("sword", "fist", "fire", "water", "spear", "saber", "wood", "lightning");
+                : "demonic".equals(n.kind) ? List.of("saber", "corpse", "shadow")
+                : "monk".equals(n.kind) ? List.of("iron", "fist", "water")
+                : List.of("sword", "fist", "fire", "water", "spear", "saber", "ice", "thunder", "shadow");
         n.art = rng.pick(pool);
         return n.art;
     }
@@ -3775,161 +3774,114 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return day + days;
     }
 
-    // ---- Forks and the loadout (25-player-choices.md) ----
+    // ---- The loadout (30-engine-switch.md: v0.5 arts have no forks; a fight takes 8 battle skills) ----
 
-    /** CHOOSE_FORK: {@code branch}, {@code choice} A or B, {@code slot} "2" for the Lv 40 fork. Once a life. */
+    /** CHOOSE_FORK: the v0.5 arts have no forks (every level gives its reward). */
     private DtXxScene chooseFork(DtXxLife life, CharacterSheet sheet, int day, ActionRequest request) {
-        if (request.branch() == null) throw bad("Which art?");
-        BranchDef art = content.findBranch(request.branch());
-        if (art == null || art.kind() != BranchDef.Kind.BRANCH) throw bad("Unknown art.");
-        String choice = request.choice() == null ? "" : request.choice().toUpperCase(java.util.Locale.ROOT);
-        if (!choice.equals("A") && !choice.equals("B")) throw bad("Choose A or B.");
-        boolean second = "2".equals(request.slot());
-        String why = forkWhyNot(sheet, art, second);
-        if (why != null) throw bad(why);
-        sheet.forks.put(second ? art.id() + ":2" : art.id(), choice);
-        ForkCatalog.Option option = forkOption(art.id(), second, sheet.forks.get(art.id()), choice);
-        String name = option == null ? "path " + choice : option.name();
-        return scene(life, day, "FORK", Map.of("art", art.id(), "fork", second ? 2 : 1, "choice", choice),
-                "You choose your path in " + art.name() + ": " + name + "." + (option != null && option.about() != null ? " " + option.about() + "." : ""));
+        throw bad("The arts have no forks any more: every level gives its own reward.");
     }
 
-    private String forkWhyNot(CharacterSheet sheet, BranchDef art, boolean second) {
-        int need = second ? BranchDef.FORK_2 : art.forkLevel();
-        String key = second ? art.id() + ":2" : art.id();
-        if (sheet.forks.containsKey(key)) return "You've chosen that path already in this life.";
-        if (second && !sheet.forks.containsKey(art.id())) return "Choose the Lv " + art.forkLevel() + " path first.";
-        if (sheet.level(art.id()) < need) return art.name() + " needs Lv " + need + " for this choice.";
-        return null;
+    /** A skill's key: {@code art:skill} (arts share skill ids: Fire and Corpse both have "palm"). */
+    static String skillKey(ArtCatalog.ArtDef art, ArtCatalog.ArtSkill skill) {
+        return art.id() + ":" + skill.id();
     }
 
-    private ForkCatalog.Option forkOption(String art, boolean second, String first, String choice) {
-        ForkCatalog.Entry e = forkCatalog.of(art);
-        if (e == null) return null;
-        if (!second) return e.fork1() == null ? null : e.fork1().get(choice);
-        if (e.fork2() == null || first == null || e.fork2().get(first) == null) return null;
-        return e.fork2().get(first).get(choice);
+    /** The battle skills the character has learned, as keys, highest level first (Grasping Dead-like upgrades aside). */
+    private List<String> learnedSkills(CharacterSheet sheet) {
+        List<String[]> found = new ArrayList<>();
+        for (ArtCatalog.ArtDef art : arts.all()) {
+            int level = sheet.level(art.id());
+            if (level <= 0) continue;
+            for (ArtCatalog.ArtSkill sk : art.skillsAt(level)) if (sk.battle()) found.add(new String[] {skillKey(art, sk), String.valueOf(sk.level())});
+        }
+        found.sort((a, b) -> Integer.compare(Integer.parseInt(b[1]), Integer.parseInt(a[1])));
+        return found.stream().map(x -> x[0]).toList();
     }
 
-    /** SET_LOADOUT: the skills to take into fights, in order; none (or null) hands the choice back to the game. */
+    /** The skills taken into fights: the chosen loadout, or the 8 highest-level learned ones. */
+    private List<String> fightLoadout(CharacterSheet sheet) {
+        List<String> learned = learnedSkills(sheet);
+        if (sheet.loadout != null) {
+            List<String> kept = sheet.loadout.stream().filter(learned::contains).toList();
+            if (!kept.isEmpty()) return kept;
+        }
+        return learned.stream().limit(com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT).toList();
+    }
+
+    private String skillName(String key) {
+        ArtCatalog.ArtDef art = arts.artOfSkill(key);
+        ArtCatalog.ArtSkill sk = art == null ? null : art.skill(key.substring(key.indexOf(':') + 1));
+        return sk == null ? key : sk.name();
+    }
+
+    /** SET_LOADOUT: up to 8 learned battle skills ({@code art:skill}), in order; none (or null) lets the game choose. */
     private DtXxScene setLoadout(DtXxLife life, CharacterSheet sheet, int day, List<String> skills) {
         if (skills == null || skills.isEmpty()) {
             sheet.loadout = null;
             return scene(life, day, "LOADOUT", Map.of("auto", true), "You'll let your instincts choose your techniques.");
         }
-        List<String> available = Encounters.availableSkills(sheet, content, Encounters.forksHeld(sheet, content));
+        List<String> learned = learnedSkills(sheet);
         List<String> wanted = new ArrayList<>();
-        for (String id : skills) {
-            if (!available.contains(id)) {
-                var def = content.findSkill(id);
-                throw bad((def == null ? id : def.name()) + " isn't yours to use yet.");
-            }
-            if (!wanted.contains(id)) wanted.add(id);
+        for (String key : skills) {
+            if (!learned.contains(key)) throw bad(skillName(key) + " isn't yours to use yet.");
+            if (!wanted.contains(key)) wanted.add(key);
         }
-        int slots = Realms.skillSlots(Math.max(1, sheet.highestRealm()));
-        if (wanted.size() > slots) throw bad("At most " + slots + " techniques at your realm.");
+        int slots = com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT;
+        if (wanted.size() > slots) throw bad("At most " + slots + " techniques go into a fight.");
         sheet.loadout = wanted;
-        Build check = Encounters.playerBuild(sheet, content);
-        if (check.skills().size() < wanted.size()) {
-            sheet.loadout = null;
-            throw bad("That set doesn't fit together: " + String.join("; ", ProfileCalculator.validate(
-                    new Build(check.name(), check.root(), check.levels(), check.forks(), check.focus(), wanted), content)) + ".");
-        }
         return scene(life, day, "LOADOUT", Map.of("skills", wanted), "You settle on " + wanted.size() + " techniques: "
-                + String.join(", ", wanted.stream().map(id -> content.skill(id).name()).toList()) + ".");
+                + String.join(", ", wanted.stream().map(this::skillName).toList()) + ".");
     }
 
-    /** The character's skills, forks and loadout, for the Inventory tab. */
+    private SkillView skillView(ArtCatalog.ArtDef art, ArtCatalog.ArtSkill sk, int level, java.util.Set<String> equipped) {
+        String cost = sk.ap() + " AP" + (sk.cooldown() > 0 ? ", cooldown " + sk.cooldown() : "");
+        return new SkillView(skillKey(art, sk), sk.name(), sk.level(), sk.kind(), cost, sk.effect(), null,
+                level >= sk.level(), equipped.contains(skillKey(art, sk)));
+    }
+
+    private List<ArtLevelView> levelViews(ArtCatalog.ArtDef art, int level) {
+        return art.levels().stream().map(l -> new ArtLevelView(l.level(), l.type(), l.text(), level >= l.level())).toList();
+    }
+
+    /** The character's arts, skills and loadout, for the Inventory tab. */
     private Skillbook skillbook(CharacterSheet sheet) {
-        Build build = Encounters.playerBuild(sheet, content);
-        java.util.Set<String> equipped = new java.util.LinkedHashSet<>(build.skills());
-        Map<String, String> held = Encounters.forksHeld(sheet, content);
-        java.util.Set<String> ids = new java.util.LinkedHashSet<>(sheet.manuals.keySet());
-        sheet.levels.keySet().forEach(ids::add);
-        List<ArtSkills> arts = new ArrayList<>();
-        for (String id : ids) {
-            BranchDef art = content.findBranch(id);
-            if (art == null || art.kind() != BranchDef.Kind.BRANCH || art.npcOnly()) continue;
-            int level = sheet.level(id);
-            String fork1 = sheet.forks.get(id);
-            List<SkillView> skills = content.skills().stream().filter(s -> s.branch().equals(id))
-                    // a fork's skills, once that fork is taken (before, both sides show); a Fork 2 skill, its path
-                    .filter(s -> s.fork() == null || fork1 == null || s.fork().startsWith(fork1)
-                            && (s.fork().length() < 2 || sheet.forks.get(id + ":2") == null || s.fork().endsWith(sheet.forks.get(id + ":2"))))
-                    .sorted(java.util.Comparator.comparingInt(com.cerouno.mythrift.games.xianxia.battle.content.SkillDef::level))
-                    .map(s -> new SkillView(s.id(), s.name(), s.level(), s.type(),
-                            com.cerouno.mythrift.games.xianxia.battle.content.SkillText.cost(s),
-                            com.cerouno.mythrift.games.xianxia.battle.content.SkillText.effects(s), s.fork(),
-                            level >= s.level() && s.forkAllows(held), equipped.contains(s.id())))
-                    .toList();
-            arts.add(new ArtSkills(id, art.name(), level, skills, forkView(sheet, art, false), forkView(sheet, art, true)));
+        java.util.Set<String> equipped = new java.util.LinkedHashSet<>(fightLoadout(sheet));
+        List<ArtSkills> list = new ArrayList<>();
+        for (ArtCatalog.ArtDef art : arts.all()) {
+            int level = sheet.level(art.id());
+            if (level <= 0 && sheet.manuals.getOrDefault(art.id(), 0) <= 0) continue;
+            List<SkillView> skills = art.skills().stream().filter(ArtCatalog.ArtSkill::battle)
+                    .map(sk -> skillView(art, sk, level, equipped)).toList();
+            list.add(new ArtSkills(art.id(), art.name(), level, skills, null, null, levelViews(art, level)));
         }
-        int slots = Realms.skillSlots(Math.max(1, sheet.highestRealm()));
         WorldState st = currentState.get();
-        List<CodexEntry> codex = st == null ? List.of() : st.codex.stream().map(content::findSkill).filter(java.util.Objects::nonNull)
-                .filter(s -> !s.branch().equals(Realms.QI) && !s.branch().equals(Realms.BODY))
-                .sorted(java.util.Comparator.comparing((com.cerouno.mythrift.games.xianxia.battle.content.SkillDef s) -> s.branch())
-                        .thenComparingInt(com.cerouno.mythrift.games.xianxia.battle.content.SkillDef::level))
-                .map(s -> new CodexEntry(s.id(), s.name(), content.branch(s.branch()).name(), s.level(), s.fork(),
-                        com.cerouno.mythrift.games.xianxia.battle.content.SkillText.describe(s))).toList();
-        return new Skillbook(slots, sheet.loadout == null, List.copyOf(build.skills()), arts, codex);
+        List<CodexEntry> codex = new ArrayList<>();
+        if (st != null) {
+            for (String key : st.codex) {
+                ArtCatalog.ArtDef art = arts.artOfSkill(key);
+                ArtCatalog.ArtSkill sk = art == null ? null : art.skill(key.substring(key.indexOf(':') + 1));
+                if (sk != null) codex.add(new CodexEntry(key, sk.name(), art.name(), sk.level(), null, sk.effect()));
+            }
+        }
+        return new Skillbook(com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT, sheet.loadout == null,
+                List.copyOf(equipped), list, codex);
     }
 
     @Override
     public ArtPreview art(Long userId, Long worldId, String artId) {
         DtXxWorld world = owned(userId, worldId);
-        BranchDef art = content.findBranch(artId);
-        if (art == null || art.kind() != BranchDef.Kind.BRANCH || art.npcOnly()) throw new IllegalArgumentException("There's no such art.");
+        ArtCatalog.ArtDef art = arts.find(artId);
+        if (art == null) throw new IllegalArgumentException("There's no such art.");
         CharacterSheet sheet = lifeRepository.findFirstByWorldIdOrderByNumberDesc(world.getId())
                 .filter(l -> "ALIVE".equals(l.getStatus())).map(this::sheet).orElse(null);
         int level = sheet == null ? 0 : sheet.level(artId);
         int volumes = sheet == null ? 0 : sheet.manuals.getOrDefault(artId, 0);
-        Map<String, String> held = sheet == null ? Map.of() : Encounters.forksHeld(sheet, content);
-        List<SkillView> skills = content.skills().stream().filter(s -> s.branch().equals(artId))
-                .sorted(java.util.Comparator.comparingInt(com.cerouno.mythrift.games.xianxia.battle.content.SkillDef::level)
-                        .thenComparing(s -> s.fork() == null ? "" : s.fork()))
-                .map(s -> new SkillView(s.id(), s.name(), s.level(), s.type(),
-                        com.cerouno.mythrift.games.xianxia.battle.content.SkillText.cost(s),
-                        com.cerouno.mythrift.games.xianxia.battle.content.SkillText.effects(s), s.fork(),
-                        level >= s.level() && s.forkAllows(held), false))
-                .toList();
-        ForkCatalog.Entry e = forkCatalog.of(artId);
-        List<ForkOption> fork1 = new ArrayList<>();
-        Map<String, List<ForkOption>> fork2 = new LinkedHashMap<>();
-        if (e != null) {
-            for (String id : List.of("A", "B")) {
-                ForkCatalog.Option o = e.fork1() == null ? null : e.fork1().get(id);
-                if (o != null) fork1.add(new ForkOption(id, o.name(), o.perk() != null && !o.perk().isBlank() ? o.about() + ". " + o.perk() : o.about()));
-                Map<String, ForkCatalog.Option> second = e.fork2() == null ? null : e.fork2().get(id);
-                if (second == null) continue;
-                List<ForkOption> paths = new ArrayList<>();
-                for (String id2 : List.of("A", "B")) {
-                    ForkCatalog.Option p = second.get(id2);
-                    if (p != null) paths.add(new ForkOption(id2, p.name(), p.perk() != null && !p.perk().isBlank() ? p.about() + ". " + p.perk() : p.about()));
-                }
-                fork2.put(id, paths);
-            }
-        }
+        java.util.Set<String> equipped = sheet == null ? java.util.Set.of() : new java.util.LinkedHashSet<>(fightLoadout(sheet));
+        List<SkillView> skills = art.skills().stream().filter(ArtCatalog.ArtSkill::battle).map(sk -> skillView(art, sk, level, equipped)).toList();
         boolean qi = Realms.QI.equals(art.root());
-        return new ArtPreview(artId, art.name(), qi ? "Qi" : "Body", art.attack() == null ? null : PlainText.label(art.attack().name()),
-                art.element() == null ? null : PlainText.label(art.element().name()), art.role(), art.about(), level, volumes, skills,
-                fork1, fork2);
-    }
-
-    private ForkView forkView(CharacterSheet sheet, BranchDef art, boolean second) {
-        ForkCatalog.Entry e = forkCatalog.of(art.id());
-        String first = sheet.forks.get(art.id());
-        Map<String, ForkCatalog.Option> opts = e == null ? null : !second ? e.fork1() : first == null ? null : e.fork2().get(first);
-        List<ForkOption> options = new ArrayList<>();
-        for (String id : List.of("A", "B")) {
-            ForkCatalog.Option o = opts == null ? null : opts.get(id);
-            options.add(new ForkOption(id, o == null ? "Path " + id : o.name(), o == null ? null
-                    : o.perk() != null && !o.perk().isBlank() ? o.about() + ". " + o.perk() : o.about()));
-        }
-        String why = forkWhyNot(sheet, art, second);
-        String chosen = sheet.forks.get(second ? art.id() + ":2" : art.id());
-        return new ForkView(second ? BranchDef.FORK_2 : art.forkLevel(), chosen, chosen == null && why == null,
-                chosen != null ? null : why, options);
+        return new ArtPreview(artId, art.name(), qi ? "Qi" : "Body", PlainText.label(art.attack()),
+                art.element() == null ? null : PlainText.label(art.element().name()), art.role(), art.mechanic(), level, volumes, skills,
+                List.of(), Map.of(), levelViews(art, level));
     }
 
     private Map<String, BranchInfo> branchInfo(CharacterSheet sheet) {
@@ -3937,13 +3889,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         sheet.levels.keySet().stream().filter(id -> !id.equals(Realms.QI) && !id.equals(Realms.BODY)).forEach(ids::add);
         Map<String, BranchInfo> out = new LinkedHashMap<>();
         for (String id : ids) {
-            BranchDef def = content.findBranch(id);
-            if (def == null || def.kind() != BranchDef.Kind.BRANCH) continue;
+            ArtCatalog.ArtDef def = arts.find(id);
+            if (def == null) continue;
             boolean qi = Realms.QI.equals(def.root());
             String rootName = qi ? "Qi Refining" : "Body Refining";
             int level = sheet.level(id);
             int cap = Cultivation.branchCap(sheet, def);
-            int free = Cultivation.branchPoints(sheet, def.root(), content);
+            int free = Cultivation.branchPoints(sheet, def.root());
             String blocked = null;
             if (free <= 0) {
                 blocked = "No " + (qi ? "Qi" : "Body") + " branch points: they come from " + rootName + " layers";
@@ -4020,8 +3972,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** The arts a new life may take a first manual of: every art a player can learn. */
-    private List<BranchDef> kitArts() {
-        return content.branches().stream().filter(b -> b.kind() == BranchDef.Kind.BRANCH && !b.npcOnly()).toList();
+    private List<ArtCatalog.ArtDef> kitArts() {
+        return arts.all();
     }
 
     /** The weapons a new life may start with: every tier 1 weapon. */
@@ -4034,7 +3986,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         Map<String, String> roots = new LinkedHashMap<>();
         for (StartingOption o : state.pendingOptions) roots.put(o.key(), startRoot(o));
         return new StartingKit(roots,
-                kitArts().stream().map(b -> new KitArt(b.id(), b.name(), b.root(), b.role(), b.about())).toList(),
+                kitArts().stream().map(b -> new KitArt(b.id(), b.name(), b.root(), b.role(), b.mechanic())).toList(),
                 kitWeapons().stream().map(d -> new KitWeapon(d.id(), d.name(),
                         d.adds() == null ? List.of() : d.adds().stream().map(Enum::name).toList())).toList());
     }
@@ -4045,7 +3997,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
      */
     private void startingKit(CharacterSheet sheet, String art, String weapon) {
         if (art != null && !art.isBlank()) {
-            BranchDef def = kitArts().stream().filter(b -> b.id().equals(art)).findFirst()
+            ArtCatalog.ArtDef def = kitArts().stream().filter(b -> b.id().equals(art)).findFirst()
                     .orElseThrow(() -> new IllegalStateException("There's no manual of that art to start with."));
             String side = sheet.level(Realms.QI) > 0 ? Realms.QI : Realms.BODY;
             if (!def.root().equals(side)) {
@@ -4072,7 +4024,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new RootView(root, level, Realms.realm(level), PlainText.realmName(root, level), sheet.progressOf(root),
                 level >= Realms.MAX_LEVEL ? 0 : Cultivation.layerCost(level + 1), Cultivation.perCycle(level),
                 Cultivation.daysPerCycle(level), Cultivation.speed(sheet, root), ready, item, chance,
-                Cultivation.branchPoints(sheet, root, content),
+                Cultivation.branchPoints(sheet, root),
                 ready && Realms.realm(level) >= Cultivation.HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION
                         ? Cultivation.tribulationBolts(Realms.realm(level) + 1) : null,
                 Cultivation.stonesPerDay(level) * Cultivation.daysPerCycle(level), previews(sheet, root, day));

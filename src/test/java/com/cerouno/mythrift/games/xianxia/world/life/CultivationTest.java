@@ -233,15 +233,15 @@ class CultivationTest {
     @Test
     void branchPointsNeedAManualAndRespectTheCap() {
         CharacterSheet sheet = orphan();
-        assertEquals(1, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
-        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 1, CONTENT));
+        assertEquals(1, Cultivation.branchPoints(sheet, Realms.BODY));
+        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 1));
         sheet.manuals.put("fist", 1);
-        assertEquals(1, Cultivation.spendBranchPoints(sheet, "fist", 1, CONTENT));
-        assertEquals(0, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
+        assertEquals(1, Cultivation.spendBranchPoints(sheet, "fist", 1));
+        assertEquals(0, Cultivation.branchPoints(sheet, Realms.BODY));
         Cultivation.meditate(sheet, Realms.BODY, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
-        assertEquals(9, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
-        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 10, CONTENT));
-        assertEquals(10, Cultivation.spendBranchPoints(sheet, "fist", 9, CONTENT));
+        assertEquals(9, Cultivation.branchPoints(sheet, Realms.BODY));
+        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 10));
+        assertEquals(10, Cultivation.spendBranchPoints(sheet, "fist", 9));
     }
 
     @Test
@@ -249,9 +249,13 @@ class CultivationTest {
         CharacterSheet sheet = disciple(); // Wood, Water, Earth
         sheet.manuals.put("fire", 6);
         sheet.levels.put(Realms.QI, 45);
-        assertEquals(30, Cultivation.branchCap(sheet, CONTENT.branch("fire")));
-        sheet.manuals.put("wood", 6);
-        assertEquals(45, Cultivation.branchCap(sheet, CONTENT.branch("wood")));
+        var arts = com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog.shared();
+        assertEquals(30, Cultivation.branchCap(sheet, arts.get("fire")));
+        // The v0.5 arts (30-engine-switch.md): Water has its root here; Sword has no element, so no root rule
+        sheet.manuals.put("water", 6);
+        assertEquals(45, Cultivation.branchCap(sheet, arts.get("water")));
+        sheet.manuals.put("sword", 6);
+        assertEquals(45, Cultivation.branchCap(sheet, arts.get("sword")));
     }
 
     @Test

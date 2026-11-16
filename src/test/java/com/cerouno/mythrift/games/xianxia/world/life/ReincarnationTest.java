@@ -78,9 +78,9 @@ class ReincarnationTest {
         assertTrue(state.insightOffer.isEmpty());
         assertEquals(new WorldState.Insight("fire", 22), state.insight, "kept for later lives");
         // 8 points give 12 levels: 1 extra per 2 points until Fire reaches 11.
-        int level = Cultivation.spendBranchPoints(next, "fire", 8, CONTENT);
+        int level = Cultivation.spendBranchPoints(next, "fire", 8);
         assertTrue(level >= 11 && level <= 12, "level " + level);
-        assertEquals(Realms.branchPoints(20) - 8, Cultivation.branchPoints(next, Realms.QI, CONTENT), "the extra levels cost no points");
+        assertEquals(Realms.branchPoints(20) - 8, Cultivation.branchPoints(next, Realms.QI), "the extra levels cost no points");
         assertThrows(IllegalStateException.class, () -> Reincarnation.begin(sheet(1), state, "sword"));
     }
 

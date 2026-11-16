@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
+import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
@@ -423,11 +423,11 @@ public final class Cultivation {
     // ---- Branch points ----
 
     /** Branch points a root has given (1 per layer, +5 per major breakthrough) minus those spent on its branches. */
-    public static int branchPoints(CharacterSheet sheet, String root, Content content) {
+    public static int branchPoints(CharacterSheet sheet, String root) {
         int spent = 0;
         for (var e : sheet.levels.entrySet()) {
-            BranchDef def = content.findBranch(e.getKey());
-            if (def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root())) {
+            ArtCatalog.ArtDef def = ArtCatalog.shared().find(e.getKey());
+            if (def != null && root.equals(def.root())) {
                 spent += e.getValue();
                 // A past life's insight gave some of this branch's levels for free.
                 if (e.getKey().equals(sheet.insightBranch)) spent -= sheet.insightBonus;
@@ -440,19 +440,19 @@ public final class Cultivation {
      * The highest level a branch can reach now: its root's level, 10 per manual volume owned, and Lv 30 for an element
      * branch without the matching spirit root (08-origins-and-roots.md).
      */
-    public static int branchCap(CharacterSheet sheet, BranchDef branch) {
+    public static int branchCap(CharacterSheet sheet, ArtCatalog.ArtDef branch) {
         int cap = Math.min(sheet.level(branch.root()), 10 * sheet.manuals.getOrDefault(branch.id(), 0));
         if (branch.element() != null && !sheet.spiritRoots.contains(branch.element())) cap = Math.min(cap, 30);
         return cap;
     }
 
     /** Spends branch points on a branch; returns its new level. */
-    public static int spendBranchPoints(CharacterSheet sheet, String branchId, int points, Content content) {
-        BranchDef branch = content.findBranch(branchId);
-        if (branch == null || branch.kind() != BranchDef.Kind.BRANCH) throw new IllegalArgumentException("Unknown branch " + branchId);
+    public static int spendBranchPoints(CharacterSheet sheet, String branchId, int points) {
+        ArtCatalog.ArtDef branch = ArtCatalog.shared().find(branchId);
+        if (branch == null) throw new IllegalArgumentException("Unknown art " + branchId);
         if (points <= 0) throw new IllegalArgumentException("Spend at least 1 point.");
         if (sheet.manuals.getOrDefault(branchId, 0) == 0) throw new IllegalStateException("You need a manual to start " + branch.name() + ".");
-        int available = branchPoints(sheet, branch.root(), content);
+        int available = branchPoints(sheet, branch.root());
         if (points > available) throw new IllegalStateException("Only " + available + " branch points are free on that root.");
         int target = sheet.level(branchId) + points;
         int cap = branchCap(sheet, branch);
@@ -477,7 +477,7 @@ public final class Cultivation {
      * level, not below 1, and its progress on the layer is gone. Its arts can't stay above it, and art points spent
      * beyond what the lower root gives are taken back from the highest arts. Null when there was nothing to lose.
      */
-    public static LayerLoss loseLayer(CharacterSheet sheet, Content content) {
+    public static LayerLoss loseLayer(CharacterSheet sheet) {
         String root = sheet.body() > sheet.qi() ? Realms.BODY : Realms.QI;
         int from = sheet.level(root);
         if (from <= 1) return null;
@@ -485,11 +485,11 @@ public final class Cultivation {
         sheet.levels.put(root, to);
         sheet.progress.put(root, 0.0);
         List<String> arts = sheet.levels.keySet().stream().filter(id -> {
-            BranchDef def = content.findBranch(id);
-            return def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root());
+            ArtCatalog.ArtDef def = ArtCatalog.shared().find(id);
+            return def != null && root.equals(def.root());
         }).toList();
         for (String id : arts) if (sheet.level(id) > to) sheet.levels.put(id, to);
-        while (branchPoints(sheet, root, content) < 0) {
+        while (branchPoints(sheet, root) < 0) {
             String highest = arts.stream().filter(id -> sheet.level(id) > 0)
                     .max(java.util.Comparator.comparingInt(sheet::level)).orElse(null);
             if (highest == null) break;

@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
+import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
@@ -101,8 +101,8 @@ public final class Reincarnation {
     public static List<WorldState.Insight> insightOffer(CharacterSheet sheet, Content content) {
         List<WorldState.Insight> offer = new ArrayList<>();
         for (Map.Entry<String, Integer> e : sheet.levels.entrySet()) {
-            BranchDef def = content.findBranch(e.getKey());
-            if (def != null && def.kind() == BranchDef.Kind.BRANCH && e.getValue() >= INSIGHT_MIN_LEVEL) {
+            // The v0.5 arts (30-engine-switch.md): only the 11 arts carry an insight
+            if (ArtCatalog.shared().isArt(e.getKey()) && e.getValue() >= INSIGHT_MIN_LEVEL) {
                 offer.add(new WorldState.Insight(e.getKey(), e.getValue()));
             }
         }

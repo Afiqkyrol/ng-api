@@ -23,25 +23,34 @@ public final class MultiKit implements Kit {
     public static final int LOADOUT = 8;
 
     private final List<Kit> kits;
-    /** Skill id → the kit it belongs to. */
-    private final Map<String, Kit> owner = new LinkedHashMap<>();
+    /** Skill → the kit it belongs to (by the skill itself: several arts share skill ids, e.g. Fire and Corpse both have "palm"). */
+    private final Map<Skill, Kit> owner = new java.util.IdentityHashMap<>();
     /** The skills chosen for the fight, in order; empty = every known skill (enemies and NPCs). */
     private final List<Skill> loadout;
 
     /**
      * @param kits     the arts, the main one first (its damage type is the fighter's for the planner's threat estimate)
-     * @param loadout  skill ids chosen for the fight (at most 8), or empty for every skill the fighter knows
+     * @param loadout  skills chosen for the fight (at most 8) as {@code art:skill} (a bare skill id means the first art that
+     *                 has it), or empty for every skill the fighter knows
      */
     public MultiKit(List<Kit> kits, List<String> loadout) {
         if (kits.isEmpty()) throw new IllegalArgumentException("A fighter needs an art");
         this.kits = List.copyOf(kits);
-        for (Kit k : kits) for (Skill s : k.skills()) owner.putIfAbsent(s.id(), k);
+        for (Kit k : kits) for (Skill s : k.skills()) owner.putIfAbsent(s, k);
         if (loadout.size() > LOADOUT) throw new IllegalArgumentException("A loadout holds at most " + LOADOUT + " skills");
         List<Skill> chosen = new ArrayList<>();
-        for (String id : loadout) {
-            Kit k = owner.get(id);
-            if (k == null) throw new IllegalArgumentException("No art here has the skill " + id);
-            for (Skill s : k.skills()) if (s.id().equals(id) && !chosen.contains(s)) chosen.add(s);
+        for (String key : loadout) {
+            int colon = key.indexOf(':');
+            String art = colon < 0 ? null : key.substring(0, colon);
+            String id = colon < 0 ? key : key.substring(colon + 1);
+            Skill found = null;
+            for (Kit k : kits) {
+                if (art != null && !k.id().equals(art)) continue;
+                for (Skill s : k.skills()) if (s.id().equals(id)) found = s;
+                if (found != null) break;
+            }
+            if (found == null) throw new IllegalArgumentException("No art here has the skill " + key);
+            if (!chosen.contains(found)) chosen.add(found);
         }
         this.loadout = List.copyOf(chosen);
     }
@@ -51,13 +60,13 @@ public final class MultiKit implements Kit {
     }
 
     public String artOf(Skill s) {
-        Kit k = owner.get(s.id());
+        Kit k = owner.get(s);
         return k == null ? "?" : k.id();
     }
 
     /** Learned at its art's level, and in the loadout if there is one. */
     public boolean knows(Fighter self, Skill s) {
-        Kit k = owner.get(s.id());
+        Kit k = owner.get(s);
         if (k == null) return false;
         if (!loadout.isEmpty() && !loadout.contains(s)) return false;
         return self.arts.getOrDefault(k.id(), 0) >= s.level();
@@ -89,7 +98,7 @@ public final class MultiKit implements Kit {
     }
 
     private Kit kitOf(Skill s) {
-        Kit k = owner.get(s.id());
+        Kit k = owner.get(s);
         if (k == null) throw new IllegalArgumentException("No art here has the skill " + s.id());
         return k;
     }
@@ -173,13 +182,13 @@ public final class MultiKit implements Kit {
 
     @Override
     public int cooldown(Fighter self, Skill skill) {
-        if (!owner.containsKey(skill.id())) return skill.cooldown();
+        if (!owner.containsKey(skill)) return skill.cooldown();
         return in(self, kitOf(skill), k -> k.cooldown(self, skill));
     }
 
     @Override
     public int ap(Fighter self, Skill skill) {
-        if (!owner.containsKey(skill.id())) return skill.ap();
+        if (!owner.containsKey(skill)) return skill.ap();
         return in(self, kitOf(skill), k -> k.ap(self, skill));
     }
 

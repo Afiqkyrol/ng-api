@@ -164,6 +164,26 @@ battle5 can now be played by a person; the world code doesn't use it yet. Everyt
 - A live fighter needs: `level` (the layer), `arts` (art → level, capped by the root rule), `kit = new MultiKit(kits, loadout)`, `p = Gear.profile(...)`, its bars set from `p`, `pack`, `side`, `name`. Companions are fighters on the player's side with the planner (an empty loadout gives them every skill they know).
 - Root-rule caps (Lv 30 without the matching root), placing points and the root bonus belong to the sheet, not the engine.
 
+## Stage 3, part 1: built (17 November 2026, branch `engine-switch`)
+
+The arts side of stage 3. The character's attributes, gear and event checks are part 2.
+
+- **`arts.json`** (new, `src/main/resources/games/xianxia/`): the 11 arts, generated from the battle5 kits (skill ids, AP, cooldowns, levels) and the art docs (skill effects, every level's reward) by `docs/games/xianxia/tools/gen-arts.js`: rerun it when an art doc or kit changes. **One id everywhere:** the kits' ids (`thunder`, `spear`, `corpse`, `shadow`, `water`, `iron`, `fire`, `fist`, `ice`, `saber`, `sword`); the live game's `lightning` and `iron_body` are gone.
+- **`world/art/ArtCatalog`** (new): the arts, their skills and level rewards, the root and element (the root rule), and `nearest(old)`, the mapping from a removed art to the nearest new one (The mapping, above).
+- **The world on the catalog:** art points, caps and the root rule (`Cultivation.branchPoints`, `branchCap`, `spendBranchPoints`, `loseLayer`: no `Content` argument any more), the kept insight (`Reincarnation`), the Arts tab's data (skillbook, art preview: every level's reward as `levels`; fork fields stay in the DTOs, always empty), the starting kit's arts, generated sects' arts, NPCs' arts (an NPC holding a removed art gets the nearest new one when it next needs it), the arts a sect can be founded on.
+- **No forks:** `CHOOSE_FORK` answers that the arts have no forks; `forks.json` and `ForkCatalog` stay only for the old engine (the grid).
+- **The loadout:** up to **8** learned battle skills, stored as `art:skill` keys; without a choice, the 8 highest-level ones. Corpse's Grasping Dead (an upgrade action, kind "upgrade") takes no slot.
+- **Skill ids are shared between arts** (`palm`: Corpse, Fire, Fist; `sea`: Corpse, Fire; `step`: Thunder, Fire, Shadow; `lotus`, `heaven`, `mountain`): battle5's `MultiKit` now keys skills by the skill itself and takes loadouts as `art:skill` (a bare id still means the first art that has it); `LiveFight`'s options and moves name a multi-art fighter's skills `art:skill`.
+- **Data:** `items.json` has 11 manuals (`manual_<art>`) in place of 26; shops, sects' teachings and treasuries and events' manual grants are mapped to the nearest new art (Green Reed: Fist, Water; Blood River: Saber, Fist; Azure Cloud: Thunder, Sword; Hundred Beast: Iron Body, Fist, Saber); the first-life manual choices say the new arts (Green Reed's Water; Hunter Bai's knife for Shadow and the spear).
+- **Left for the old engine (the grid prototype):** `branches.json`, `skills.json`, `rewards.json`, `forks.json`, `statuses.json`, `reactions.json`, `sim/`.
+- **Stage 4 must know:** the old fight code (`Encounters`: player and NPC builds, the codex) still reads the old content, so fights on this branch fail at runtime for the new art ids until stage 4 moves them to battle5; `bestiary.json`'s people keep their old arts until stage 4 gives enemies v0.5 builds; Grasping Dead has no loadout slot, so the fight must let it through whatever the loadout says; the codex should record `art:skill` keys.
+
+### Stage 3, part 2: left
+
+- The sheet on the **v0.5 attributes** (`focus`, `placed`, `bonusStats` on `battle5.Attr`, with Dao Heart and Fortune as event-only values), free points 1.15^(L−1) a layer of each root, the root bonus 2:1:1 and ×4 at a major breakthrough, HP/armour/attack from `Gear.profile`; `SET_FOCUS` / `PLACE_STATS` / stat modes on the 7 attributes; breakthrough chance and tribulations on Divine Sense + Essence (Qi) and Physique + Strength (Body) with Dao Heart.
+- **Origins' stats** (`origins.json`) and **events' stat checks and focus grants** (89 checks) rewritten on the 7 attributes, targets rescaled.
+- **Gear:** `items.json`'s weapons, foci and armour on weapon types and HEAVY / LIGHT / ROBE with tiers and grades (`battle5.Gear`); the 24 accessories and the accessory slots removed; rolled bonuses as v0.5 effects; the starting weapon choice.
+
 ## Risks
 
 - **Balance outside the sim.** The 11 arts were tuned as duels on the sim's builds (fixed point weights, Mid gear, one art each). Live characters place points freely, wear any grade and mix arts; mixed builds and gear grades are untested. Plan a check after stage 4: duels with a few live-style builds per band.

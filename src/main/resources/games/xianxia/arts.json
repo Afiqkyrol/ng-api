@@ -1,0 +1,4347 @@
+{
+ "arts": [
+  {
+   "id": "thunder",
+   "name": "Thunder Arts",
+   "root": "qi_refining",
+   "element": "LIGHTNING",
+   "attack": "SPELL",
+   "role": "Burst and Paralyze",
+   "mechanic": "Charge",
+   "doc": "branches/lightning.md",
+   "skills": [
+    {
+     "id": "spark",
+     "name": "Spark",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "100% to one enemy. 10% Paralyze. +1 Charge. Only the first Spark each turn on an enemy can Paralyze it : four Sparks a turn, each rolling a growing chance, Paralyzed the enemy about half its turns"
+    },
+    {
+     "id": "arc",
+     "name": "Arc",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "160% to one enemy, then jumps to a second for 80%. +1 Charge on each"
+    },
+    {
+     "id": "bolt",
+     "name": "Lightning Bolt",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 8,
+     "targetsEnemy": true,
+     "effect": "320% to one enemy, consuming all its Charge: +15% per Charge (up to 395% at 5) *(band Lv 6–15, sim 16 November 2026)*: Sparks keep a duel target at 5 Charge, so it was 450% for 3 AP nearly every time. 30% Paralyze"
+    },
+    {
+     "id": "step",
+     "name": "Thunder Step",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Until your next turn: +30% dodge, and you act first in the next round, ahead of initiative"
+    },
+    {
+     "id": "barrier",
+     "name": "Lightning Barrier",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 4,
+     "level": 21,
+     "targetsEnemy": false,
+     "effect": "Restores 25% of your max spell armour. Until your next turn, an enemy that hits you takes 60% and has a 15% Paralyze chance, once per enemy *(band Lv 16–25, sim 16 November 2026)*: it struck back at every hit, so an enemy with many small hits (a Corpse cultivator and its puppets) fed it again and again"
+    },
+    {
+     "id": "ride",
+     "name": "Storm Ride",
+     "kind": "movement",
+     "ap": 2,
+     "cooldown": 5,
+     "level": 31,
+     "targetsEnemy": false,
+     "effect": "You become lightning until your next turn: you can't be targeted or hit, by single or group attacks. It's no escape: fleeing works as it always does"
+    },
+    {
+     "id": "judgment",
+     "name": "Heaven's Judgment",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "500% to one enemy. If its spell armour was already broken, Paralyze is certain"
+    },
+    {
+     "id": "domain",
+     "name": "Tribulation Domain",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "At once, a bolt strikes every enemy for 120% (+1 Charge) . Then for 3 rounds the field is yours: each enemy gains 1 Charge at the start of its turn, enemies' Charge doesn't fade, and your Paralyze chances are +15%"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Spark (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Lightning resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Arc (damage)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Spark · Static Build-up: its Paralyze chance rises +5% per Charge on the target (10% → up to 35%)"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Paralyze resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Arc · Seeking Arc: the jump puts 2 Charge instead of 1"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Lightning resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Lightning Bolt (damage)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Lightning Bolt · Thunderclap: if it consumes 3+ Charge, the target's spell armour doesn't regenerate on its next turn"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Ionised (title: Thunder Cultivator): each Charge on an enemy lowers its Lightning resistance by 2% (up to −10% at 5), down to 0, never below *(band Lv 6–15, sim 16 November 2026)*: it took a target with no resistance into a weakness, +10–15% damage on everyone. Earth resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Thunder Step (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Paralyze resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Spark · Grounding Spark: on an enemy with 3+ Charge, Spark also jumps to another enemy for 50%"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Lightning resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Thunder Step · Afterimage: the first attack that misses you while it lasts puts 2 Charge on the attacker"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Arc · Forked Arc: if the first target has 2+ Charge, Arc jumps to a third enemy too"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Paralyze resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Lightning Bolt · Ground Strike: each Charge it consumes splashes 25% onto another enemy (the most Charged first)"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Lightning resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Conductive: an enemy you Paralyze gains 1 Charge *(band Lv 16–25, sim 16 November 2026)*. Earth resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Lightning Barrier (defense)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Paralyze resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Lightning Barrier · Capacitor: each enemy the barrier strikes back at gives you 1 stored Charge; your next Lightning skill spends it for +15% damage per stored Charge (up to +75%)"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Lightning resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Spark · Full Discharge: on an enemy at 5 Charge, Spark discharges: consumes all 5 for 200% and a certain Paralyze, which counts as that turn's one Spark Paralyze on that enemy *(band Lv 16–25, sim 16 November 2026)*: at 250%, with Sparks refilling 5 Charge in about a turn, it landed a certain Paralyze every other turn"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Arc · Return Arc: with no other enemy, the jump comes back to the first target for half (no longer wasted on a lone enemy)"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Paralyze resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Lightning Bolt · Storm Call: when it Paralyzes, its cooldown resets"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Lightning resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Piercing Thunder: your Lightning damage ignores 15% of the target's Lightning resistance (stacks with Ionised; down to 0, never below). Earth resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Storm Ride (movement)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Paralyze resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Arc · Chain Arc: Arc keeps jumping, up to 3 jumps, −20% per jump after the first (the old Chain Lightning, now Arc's)"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Lightning resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Storm Ride · Static Trail: when you come back, every enemy gains 1 Charge"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Thunder Step · Flash Strike: Thunder Step also casts a Spark at an enemy, at no AP cost"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Paralyze resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Lightning Bolt · Thunderhead: also strikes every other Paralyzed enemy for 50%"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Lightning resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Storm Heart: each time you Paralyze an enemy, restore 10% of your max spell armour. Earth resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Heaven's Judgment (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Paralyze resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Heaven's Judgment · Verdict: consumes all the target's Charge for +30% per Charge (500% → up to 650%)"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Lightning resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Arc · Path of Least Resistance: a jump to an enemy holding Charge loses only 10% instead of 20%"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Lightning Barrier · Grounding Field: while it lasts, Paralyze can't land on you, and each attacker gains 1 Charge"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Spark · Static Rain: Spark also puts 1 Charge on every other enemy"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Arc · Arc Discharge: each jump strips 20% of the jump target's max spell armour before it hits (sets up Heaven's Judgment)"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Heaven's Judgment · Echoing Heaven: if it kills, the damage left over strikes another enemy"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Heaven's Wrath: +10% crit chance against Paralyzed enemies. Earth resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Tribulation Domain (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Tribulation Domain · Eye of the Storm: while it lasts, at the start of each of your turns a bolt strikes the most Charged enemy for 120%; on an enemy at 5 Charge it discharges (consumes all for +100%)"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Thunder Step · Riding the Bolt: can be used while Paralyzed, and ends the Paralyze (the AP already lost stays lost)"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Storm Ride · Thunder Return: you come back striking: 150% to the most Charged enemy"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Lightning Bolt · Twin Bolts: strikes twice; the second strike is 50%, on the same target if it stands, else the most Charged enemy"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Lightning Barrier · Overcharge: when it ends, any stored Charge you haven't spent bursts for 40% per Charge onto the most Charged enemy"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Arc · Endless Chain: when no new enemy is left to jump to, it may jump back once to one already hit"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Heaven's Judgment · Heavenly Decree: it can't be dodged"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Tribulation Domain · Endless Tribulation: lasts 3 → 4 rounds"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Thunder Sovereign (title): all your Lightning damage +15%. Earth resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "corpse",
+   "name": "Corpse Arts",
+   "root": "qi_refining",
+   "element": null,
+   "attack": "SPELL",
+   "role": "Summoner",
+   "mechanic": "Corpses and puppets",
+   "doc": "branches/corpse.md",
+   "skills": [
+    {
+     "id": "palm",
+     "name": "Corpse Poison Palm",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "90% Poison to one enemy, and Corpse Poison *(band Lv 1–5, sim 16 November 2026)*"
+    },
+    {
+     "id": "raise",
+     "name": "Raise Puppet",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 2,
+     "level": 3,
+     "targetsEnemy": false,
+     "effect": "Spends 1 corpse: it rises as your puppet (30% of your max HP; strikes for 60% physical at the end of each of your turns)"
+    },
+    {
+     "id": "explode",
+     "name": "Corpse Explosion",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 2,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Spends 1 corpse: it bursts for 180% Poison to every enemy"
+    },
+    {
+     "id": "swap",
+     "name": "Puppet Swap",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Needs a puppet. You and your puppet trade places: until your next turn, every single-target attack aimed at you hits your puppet instead, and you act first in the next round"
+    },
+    {
+     "id": "rend",
+     "name": "Puppet Rend",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "Every puppet strikes one enemy at once for 130% physical (one puppet 130%, three 390%). With no puppet, your own hand rends for 160% Poison , so the art isn't empty when there are no dead"
+    },
+    {
+     "id": "grasp",
+     "name": "Grasping Dead",
+     "kind": "upgrade",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 25,
+     "targetsEnemy": false
+    },
+    {
+     "id": "devour",
+     "name": "Devour Corpse",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 4,
+     "level": 31,
+     "targetsEnemy": false,
+     "effect": "Spends 1 corpse: restore 20% of your max HP and end one harmful status on you"
+    },
+    {
+     "id": "sea",
+     "name": "Corpse Sea",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 5,
+     "level": 41,
+     "targetsEnemy": false,
+     "effect": "Spends every corpse on the field (up to 5; not the coffin's : emptying a full coffin into it was ~870% in one hit): 150% Poison to every enemy, +60% per corpse spent, and Corpse Poison on each"
+    },
+    {
+     "id": "transfer",
+     "name": "Body Transfer",
+     "kind": "movement",
+     "ap": 2,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "Needs a puppet. Your soul moves into it: your HP becomes the higher of yours and the puppet's, the puppet is gone, and your old body is left as a corpse"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Corpse Poison Palm (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Poison resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Raise Puppet (defense)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Corpse Poison Palm · Grave Mark: an enemy that falls while carrying Corpse Poison leaves 2 corpses"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Fear resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Raise Puppet · Fresh Corpse: a puppet raised from a corpse of this fight (not from your coffin) has +50% HP, so the coffin can be saved for when the field is empty"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Poison resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Corpse Explosion (damage)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Corpse Explosion · Plague Burst: every enemy it hits gets Corpse Poison"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Coffin Bearer (title: Corpse Refiner): your coffin holds 1 more corpse *(band Lv 6–15, sim 16 November 2026)*: what Corpse gains at Lv 6–15 nearly all needs corpses, and with one in the coffin it won 33% at Lv 15. And the corpses of elites and bosses go into it as refined corpses: puppets raised from them have +50% HP. Light resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Puppet Swap (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Fear resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Corpse Poison Palm · Seeping Poison: Corpse Poison's damage goes straight to HP: armour doesn't stop it"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Poison resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Puppet Swap · Corpse Shield: an attack your puppet takes in your place deals half"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Raise Puppet · Twin Puppets: you hold 2 puppets"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Fear resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Corpse Explosion · Chain of Corpses: if the burst kills, the new corpse bursts at once for half, once a cast"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Poison resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Death's Harvest: each time a fighter falls (not a puppet), you restore 5% of your max HP. Light resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Puppet Rend (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Fear resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Puppet Rend · Feeding Frenzy: a puppet that strikes an enemy carrying Corpse Poison heals 20% of its own HP"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Poison resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Corpse Poison Palm · Grasping Dead: the Palm can be laid on a corpse instead: it rises as a puppet at half HP, for 1 AP"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Raise Puppet · Hardened Flesh: puppets get physical and spell armour equal to 30% of yours *(band Lv 26–35, sim 16 November 2026: with physical only, Thunder's chains went through the puppets and it won 84%)*"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Fear resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Corpse Explosion · Bone Shrapnel: half the burst is physical damage: it hits both armours"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Poison resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Undying Host: a puppet strikes as it rises, not only at the end of your turn. Light resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Devour Corpse (defense)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Fear resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Puppet Rend · Pack Hunt: each puppet striking the same enemy deals +20% for every other puppet striking it"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Poison resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Devour Corpse · Borrowed Vigour: devouring also gives +20% spell attack for 2 turns"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Puppet Swap · Rotting Embrace: an enemy whose attack your puppet takes gets Corpse Poison"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Fear resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Raise Puppet · Legion: you hold 3 puppets"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Poison resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Corpse Qi Body: while you have a puppet, 10% of the damage you take goes to your puppets instead *(band Lv 36–45, sim 16 November 2026)*. Light resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Corpse Sea (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Fear resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Corpse Sea · Ebb Tide: the sea leaves 2 corpses behind when it drains"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Poison resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Corpse Explosion · Puppet Bomb: you may burst a puppet instead of a corpse: its remaining HP is added to the damage, split between the enemies"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Devour Corpse · Swallow Whole: you may devour a puppet: you gain its remaining HP instead of 20%"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Corpse Poison Palm · Corpse Seed: an enemy that falls with Corpse Poison rises at once as your puppet, if you have room"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Puppet Rend · Rending Claws: puppet strikes cause Bleed"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Corpse Sea · Undertow: every enemy it hits loses 1 AP on its next turn for each 2 corpses spent (at most 2)"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Lord of Graves: the field holds up to 8 corpses *(band Lv 46–55, sim 16 November 2026)*. Light resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Body Transfer (movement)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Body Transfer · Many Bodies: cooldown 6 → 4"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Puppet Swap · Shed Skin: your harmful statuses move onto the puppet too"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Raise Puppet · Refined Corpse: puppets rise with 40% of your max HP, not 30% *(band Lv 46–55, sim 16 November 2026)*: at 60%, a Puppet Bomb on one dealt about 60% of a peer's HP"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Puppet Rend · Final Command: a puppet under 25% HP bursts after it strikes, as a Corpse Explosion that spends no corpse"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Devour Corpse · Endless Hunger: cooldown 4 → 2"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Corpse Sea · Abyssal Sea: +90% per corpse, not +60%"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Body Transfer · Deathless Shell: after the transfer, you can't fall below 1 HP until your next turn"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Corpse Poison Palm · Ten Thousand Poisons: Corpse Poison stacks up to 3 times"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Corpse Emperor (title): all your Poison damage and your puppets' strikes +15%. Light resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "name": "Water Arts",
+   "root": "qi_refining",
+   "element": "WATER",
+   "attack": "SPELL",
+   "role": "Healer",
+   "mechanic": "The Spring",
+   "doc": "branches/water.md",
+   "skills": [
+    {
+     "id": "bullet",
+     "name": "Water Bullet",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "92% to one enemy, and Wet *(band Lv 1–5, sim 17 November 2026)*"
+    },
+    {
+     "id": "stream",
+     "name": "Healing Stream",
+     "kind": "healing",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": false,
+     "effect": "An ally or you: heal up to 15% of its max HP from the Spring, and wash off its damage over time (Bleed, Corpse Poison): it ends, and what it had left to deal fills your Spring by 30% : \"end one harmful status\" is Corpse's Devour Corpse"
+    },
+    {
+     "id": "wave",
+     "name": "Tidal Wave",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "180% to every enemy, Wet, and 30% Slow on each"
+    },
+    {
+     "id": "undertow",
+     "name": "Undertow Step",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Flow to an ally: until your next turn, the next single-target attack on it hits you instead, at −30%. On yourself: the next single-target attack on you this round flows into the Spring: you take none of it, and it fills the Spring by 30% of the attacker's attack (was +30% dodge: Thunder Step)"
+    },
+    {
+     "id": "shield",
+     "name": "Water Shield",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 3,
+     "level": 21,
+     "targetsEnemy": false,
+     "effect": "An ally or you: a shield that absorbs damage (before armour), up to 25% of its max HP from the Spring *(band Lv 16–25, sim 17 November 2026)*, until its next turn"
+    },
+    {
+     "id": "whirlpool",
+     "name": "Whirlpool",
+     "kind": "control",
+     "ap": 3,
+     "cooldown": 4,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "200% to one enemy; it loses 1 AP on its next turn, and Wet"
+    },
+    {
+     "id": "torrent",
+     "name": "Dragon Torrent",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "480% to one enemy. On a Wet enemy, 25% of the damage heals your most hurt ally (or you)"
+    },
+    {
+     "id": "life",
+     "name": "Spring of Life",
+     "kind": "healing",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds, at the start of each of your turns, every ally and you heal 10% of max HP (not from the Spring), and their damage over time is washed off"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Water Bullet (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Water resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Healing Stream (healing)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Water Bullet · Soaking Shot: +25% on a Wet enemy, and it spends the Wet (the next Bullet Wets again) *(band Lv 1–5, sim 17 November 2026)*: every Bullet Wets, so it was +25% on all of them"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Burn resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Healing Stream · Cleansing Water: it also ends any Paralyze, Knockdown or Slow waiting on the target"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Water resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Tidal Wave (damage)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Tidal Wave · Undertow: on a Wet enemy, the Slow is certain"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Living Spring (title: Water Cultivator): the Spring holds up to 80% of your max HP and fills by 45% of your Water damage *(band Lv 6–15, sim 17 November 2026)*. Lightning resistance −3% (−3%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Undertow Step (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Burn resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Water Bullet · Twin Bullets: also strikes a second enemy for 50% (and Wets it): another fighter, not a summon; with none, the second bullet strikes the same enemy for 10% *(band Lv 6–15, sim 17 November 2026)*"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Water resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Healing Stream · Overflow: healing past full HP becomes spell armour (up to its max)"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Tidal Wave · Drag Under: an enemy already Slowed it hits loses 1 AP on its next turn instead"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Burn resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Undertow Step · Riptide: the enemy whose attack you take is Slowed and Wet"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Water resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Still Water: while your Spring is above half, you take −5% damage *(band Lv 16–25, sim 17 November 2026)*. Lightning resistance −3% (−6%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Water Shield (defense)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Burn resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Water Shield · Mirror Surface: when a shield breaks, the attacker takes Water damage equal to 50% of what it absorbed"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Water resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Healing Stream · Spring Rain: also heals every other ally for half as much (from the Spring)"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Water Bullet · Pressure Jet: on a Wet enemy, it pierces 75% (straight to HP)"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Burn resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Tidal Wave · Rising Tide: cooldown 3 → 2"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Water resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Endless Flow: each time you heal, your next Water attack deals +20%. Lightning resistance −3% (−9%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Whirlpool (control)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Burn resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Whirlpool · Maelstrom: drags in a second enemy too (200%, −1 AP, Wet)"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Water resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Water Shield · Bubble Ward: shields last until the end of the ally's second turn"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Undertow Step · Flowing Guard: cooldown 3 → 2"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Burn resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Healing Stream · Deep Well: it takes only half of what it heals from the Spring"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Water resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Deep Current: Wet enemies take +10% damage from every source, your allies' too. Lightning resistance −3% (−12%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Dragon Torrent (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Burn resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Dragon Torrent · Returning Tide: 30% of its damage goes into your Spring at once (on top of the usual)"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Water resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Whirlpool · Drown: a Wet enemy loses 2 AP, not 1"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Tidal Wave · Cleansing Tide: it also washes the damage over time off every ally"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Water Shield · Twin Bubbles: shields two allies (or one and you)"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Water Bullet · Rain of Bullets: also strikes every other Wet enemy for 50%"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Dragon Torrent · Coiling Dragon: Wets and Slows every enemy"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Ocean Heart: the Spring holds up to 100% of your max HP, and at the start of your turn it pours 5% of your max HP into your most hurt ally. Lightning resistance −3% (−15%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Spring of Life (healing)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Spring of Life · Evergreen: lasts 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Undertow Step · Tidal Body: the hit you take for an ally is −60%, not −30%"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Healing Stream · Rebirth Water: it can raise a fallen ally at 20% HP, once a fight"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Tidal Wave · Undertow Current: the wave's damage fills the Spring in full, not by 30–45% (was a second wave at 50%: Thunder's Twin Bolts)"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Whirlpool · Abyssal Eye: cooldown 4 → 3"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Dragon Torrent · Dragon's Gift: its healing (25% of the damage, on a Wet enemy) goes to every ally, not just the most hurt (was a second torrent on another enemy: Spear's Pierce Through)"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Water Shield · Ocean Wall: shields up to 45% of max HP, not 25%"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Spring of Life · Source: while it lasts, healing doesn't drain the Spring"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Water Sovereign (title): all your Water damage and healing +15%. Lightning resistance −3% (−18%)"
+    }
+   ]
+  },
+  {
+   "id": "fire",
+   "name": "Fire Arts",
+   "root": "qi_refining",
+   "element": "FIRE",
+   "attack": "SPELL",
+   "role": "Damage over time",
+   "mechanic": "Heat",
+   "doc": "branches/fire.md",
+   "skills": [
+    {
+     "id": "palm",
+     "name": "Fire Palm",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "90% to one enemy, 1 Burn. +1 Heat"
+    },
+    {
+     "id": "ball",
+     "name": "Fireball",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "150% to one enemy, 1 Burn, and 50% to every other enemy. +2 Heat"
+    },
+    {
+     "id": "shroud",
+     "name": "Ember Shroud",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 3,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Until your next turn you take −30% damage, each hit on you stokes 1 Heat, and an enemy that hits you with a physical attack gets 1 Burn"
+    },
+    {
+     "id": "step",
+     "name": "Blazing Step",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Vent up to 3 Heat and act first in the next round; the trail you leave gives every enemy 1 Burn. (Venting adds no Heat)"
+    },
+    {
+     "id": "ignite",
+     "name": "Ignite",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 2,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "100% to one enemy, then all its Burn goes off at once: everything its stacks had left to deal, ×0.8 , now. Its Burn ends. +2 Heat"
+    },
+    {
+     "id": "sea",
+     "name": "Sea of Flames",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 4,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "140% to every enemy, 1 Burn each, and the field burns for 2 rounds: each enemy gets 1 Burn at the start of its turn. +3 Heat"
+    },
+    {
+     "id": "nova",
+     "name": "Supernova",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "Vent all your Heat: 450% to one enemy, +60% per Heat vented (1050% at 10) : with Heat cooling 3 a turn it rarely starts above 5. Adds no Heat"
+    },
+    {
+     "id": "phoenix",
+     "name": "Phoenix Body",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds: Overheat doesn't hurt you, Heat can rise to 15, and once, if a hit would make you fall, you're reborn from the ashes at 30% HP and every enemy takes 150% Fire. Adds no Heat"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Fire Palm (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Fire resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Fireball (damage)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Fire Palm · Kindling: on an enemy already Burning, it puts 2 Burn, not 1"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Slow resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Fireball · Spreading Flames: the 50% splash also puts 1 Burn"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Fire resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Ember Shroud (defense)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Ember Shroud · Banked Coals: your Heat doesn't cool at the start of your next turn"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Inner Furnace (title: Fire Cultivator): Overheat burns 2% of your max HP per Heat, not 3% (was: the line at 7, which made Fire beat Corpse 88%). Water resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Blazing Step (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Slow resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Fire Palm · Searing Palm: +3.5% for each Burn on the target"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Fire resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Blazing Step · Afterburn: your next Fire skill this turn costs 1 AP less (at least 1)"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Fireball · Greater Fireball: 150% → 180% on the main target"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Slow resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Ember Shroud · Scorching Aura: any attacker gets Burn, not only physical ones, and 2 Burn, not 1"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Fire resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Burning Heart: Overheat can't take you below 1 HP (was a 4th Burn stack: Fire won 76% at Lv 25). Water resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Ignite (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Slow resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Ignite · Flashover: when it goes off with 3+ Burn, every other enemy gets 1 Burn"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Fire resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Fire Palm · Smouldering: Burn you put lasts 4 turns, not 3"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Blazing Step · Cauterize: you heal 3% of your max HP per Heat vented"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Slow resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Ignite · Rekindle: the target keeps 1 Burn after it goes off"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Fire resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Searing Heat: your Burn deals double (was +25%: Burn had faded to nothing by Lv 35, power 40%). Water resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Sea of Flames (damage)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Slow resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Sea of Flames · Fire Rain: the field burns 3 rounds, not 2"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Fire resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Fireball · Meteor: at 7+ Heat, the splash is the full main-target damage, not 50%"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Ember Shroud · Fire Body: −30% → −40%"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Slow resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Ignite · Funeral Pyre: if it kills, every other enemy gets 2 Burn"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Fire resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Furnace Body: Overheat burns you for half. Water resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Supernova (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Slow resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Supernova · Collapsing Star: it also sets off the target's Burn, +20% per stack (the stacks end)"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Fire resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Sea of Flames · Firestorm: its hit 140% → 320% (180% left Fire at 44% power; over the group budget, to watch in parties)"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Blazing Step · Wildfire Trail: the trail puts 2 Burn"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Fire Palm · Melting Palm: on an enemy with 3+ Burn, it strips 10% of its max spell armour before it hits"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Supernova · Solar Flare: cooldown 4 → 3"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Sea of Flames · Ashfall: while the field burns, enemies have −10% hit chance"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Undying Flame: Heat gives +5% per Heat, not +4%. Water resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Phoenix Body (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Phoenix Body · Eternal Flame: lasts 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Ember Shroud · Purifying Fire: it burns away the damage over time on you (Bleed, Corpse Poison, Burn)"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Ignite · Detonation: the Burn goes off at ×1.3, not ×0.8 (×2 gave 81% power)"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Fireball · Twin Suns: cooldown 1 → 0"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Supernova · Hypernova: 50% of it also strikes every other enemy"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Blazing Step · Flash Fire: cooldown 3 → 2"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Sea of Flames · Eternal Pyre: the field's Burn ignores Fire resistance"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Phoenix Body · Nirvana: you're reborn at 60% HP, not 30%"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Sun Sovereign (title): your Fire damage +15%. Water resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "ice",
+   "name": "Ice Arts",
+   "root": "qi_refining",
+   "element": "ICE",
+   "attack": "SPELL",
+   "role": "Control",
+   "mechanic": "Chill and Frozen",
+   "doc": "branches/ice.md",
+   "skills": [
+    {
+     "id": "needle",
+     "name": "Frost Needle",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "90% to one enemy, +1 Chill"
+    },
+    {
+     "id": "hail",
+     "name": "Hailstorm",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "70% to every enemy, +1 Chill each"
+    },
+    {
+     "id": "mirror",
+     "name": "Ice Mirror",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 3,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Until your next turn, the first single-target attack on you freezes in the mirror: it deals nothing, and the attacker gets +2 Chill"
+    },
+    {
+     "id": "slide",
+     "name": "Glacial Slide",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "You skate away: until your next turn +25% dodge, and an enemy that misses you gets +2 Chill"
+    },
+    {
+     "id": "shatter",
+     "name": "Frost Shatter",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "160% to one enemy; on a Frozen enemy ×2, and the Frozen ends (Ice breaking its own ice)"
+    },
+    {
+     "id": "blizzard",
+     "name": "Blizzard",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 4,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "220% to every enemy, +1 Chill each"
+    },
+    {
+     "id": "zero",
+     "name": "Absolute Zero",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "400% to one enemy, +50% per Chill on it (the Chill is spent); usable at any Chill"
+    },
+    {
+     "id": "winter",
+     "name": "Eternal Winter",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds: every enemy gets +1 Chill at the start of its turn, and Chill doesn't thaw"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Frost Needle (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Ice resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Hailstorm (damage)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Frost Needle · Biting Cold: on an enemy at 3+ Chill, it adds 2 Chill"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Freeze resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Hailstorm · Heavy Hail: 70% → 75%"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Ice resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Ice Mirror (defense)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Ice Mirror · Lingering Frost: the attacker it stops gets 3 Chill, not 2 (holding for two attacks won 65–75%)"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Frostbite (title: Ice Cultivator): your Ice hits deal +3% per Chill on the target. Fire resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Glacial Slide (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Freeze resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Frost Needle · Splinter: +50% on a Frozen enemy"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Ice resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Glacial Slide · Black Ice: a miss gives 3 Chill, not 2"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Hailstorm · Whiteout: an enemy it hits at 3+ Chill has −10% hit chance until its turn ends"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Freeze resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Ice Mirror · Mirror Freeze: an attacker already at 3+ Chill is Frozen at once"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Ice resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Deep Freeze: your Frozen costs 2 AP, not 1 . Fire resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Frost Shatter (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Freeze resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Frost Shatter · Splinter Storm: shattering a Frozen enemy throws shards at every other enemy for 50% and +1 Chill"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Ice resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Frost Needle · Permafrost: your Chill thaws 0.75 a turn, not 1"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Glacial Slide · Ice Path: cooldown 3 → 2"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Freeze resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Frost Shatter · Refreeze: an enemy it shatters keeps 3 Chill"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Ice resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Frozen Core: Frozen enemies take +20% from your Ice. Fire resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Blizzard (damage)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Freeze resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Blizzard · Endless Snow: the storm lingers 2 rounds: each enemy gets +1 Chill at the start of its turn"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Ice resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Hailstorm · Glaze: +2 Chill on each, not 1"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Ice Mirror · Crystal Ward: cooldown 3 → 2"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Freeze resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Frost Shatter · Brittle: Shatter on an enemy you froze is ×2.5, not ×2 (for your allies' blows too)"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Ice resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Glacial Body: you take −20% damage from Chilled enemies. Fire resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Absolute Zero (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Freeze resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Absolute Zero · Stillness: on a Frozen enemy, it stays Frozen one more turn"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Ice resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Blizzard · Polar Storm: 220% → 340%"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Glacial Slide · Frost Trail: the slide gives every enemy +1 Chill"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Frost Needle · Ice Hail: +2 Chill, not 1"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Absolute Zero · Cold Snap: cooldown 4 → 3"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Ice Mirror · Frozen Tomb: the attacker it stops is Frozen at once"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Endless Winter: enemies Freeze at 4 Chill, not 5. Fire resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Eternal Winter (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Eternal Winter · Ice Age: lasts 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Frost Shatter · Diamond Dust: cooldown 3 → 2"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Hailstorm · Hailfall: 75% → 130%"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Absolute Zero · Zero Point: +70% per Chill, not +50%"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Blizzard · White Death: while Endless Snow lingers, each enemy also takes 30% Ice at the start of its turn"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Glacial Slide · Skate: cooldown 2 → 1"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Ice Mirror · Hall of Mirrors: it holds for two attacks"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Eternal Winter · Frozen Throne: while it lasts, a Frozen enemy loses its whole turn"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Winter Sovereign (title): your Ice damage +15%. Fire resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "sword",
+   "name": "Sword Arts",
+   "root": "qi_refining",
+   "element": null,
+   "attack": "SPELL",
+   "role": "Flying swords",
+   "mechanic": "Flying swords",
+   "doc": "branches/sword.md",
+   "skills": [
+    {
+     "id": "slash",
+     "name": "Sword Qi Slash",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "87.5% to one enemy"
+    },
+    {
+     "id": "fly",
+     "name": "Flying Sword",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "Needs a sword aloft. 90% to one enemy, and the sword embeds in it"
+    },
+    {
+     "id": "recall",
+     "name": "Sword Recall",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Every embedded sword tears out of its host, 50% each , and flies back aloft"
+    },
+    {
+     "id": "flight",
+     "name": "Sword Flight",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "You ride a sword: until your next turn area attacks can't reach you"
+    },
+    {
+     "id": "rain",
+     "name": "Sword Rain",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "Every sword aloft falls on the enemies, one after another across them (fighters first): 70% each, and embeds where it strikes"
+    },
+    {
+     "id": "lotus",
+     "name": "Blade Lotus",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 4,
+     "level": 31,
+     "targetsEnemy": false,
+     "effect": "The aloft swords spin into a lotus: until your next turn each sword aloft guards −8% more"
+    },
+    {
+     "id": "myriad",
+     "name": "Ten Thousand Swords",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "Every sword, aloft or embedded, gathers into one great sword: 300% + 60% per sword to one enemy. It breaks back into its swords, which embed in that enemy"
+    },
+    {
+     "id": "heart",
+     "name": "Sword Heart",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds every sword counts ×1.3 in everything it does (guard, embed bonus, Recall, Rain, Ten Thousand Swords)"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Sword Qi Slash (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Sword resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Flying Sword (damage)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Sword Qi Slash · Sword Sense: on an enemy holding your swords, the Slash can't be dodged: the swords guide it"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Bleed resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Flying Sword · Swift Flight: 90% → 100%"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Sword resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Sword Recall (damage)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Sword Recall · Tearing Return: a host that held 2+ swords Bleeds"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Sword Cultivator (title): you hold 4 swords. Fire resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Sword Flight (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Bleed resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Sword Qi Slash · Sword Light: the Slash also strikes every other host of your swords for 30%"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Sword resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Sword Flight · Wind Rider: your next Flying Sword this turn costs no AP"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Flying Sword · Deep Bite: each embedded sword's bonus +5% → +7%"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Bleed resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Sword Recall · Snaring Return: a host your swords tear out of is Exposed until its next turn"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Sword resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Unbroken Edge: when a host falls, the swords it held fly back through another enemy, 50% each . Fire resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Sword Rain (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Poison resistance +5% (5%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Sword Rain · Storm of Blades: 70% → 75% per sword"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Sword resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Flying Sword · Piercing Flight: the flying sword pierces 40% (straight to HP)"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Sword Flight · Cloud Walker: cooldown 3 → 2"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Poison resistance +5% (10%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Sword Recall · Hundred Returns: cooldown 1 → 0"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Sword resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Aloft Guard: each sword aloft guards −4%, not −2.5% . Fire resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Blade Lotus (defense)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Poison resistance +5% (15%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Blade Lotus · Gathering Petals: the lotus first recalls every embedded sword, as Sword Recall"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Sword resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Sword Rain · Endless Rain: each falling sword cuts through every enemy on its way to its host (the same % to each)"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Sword Qi Slash · Sword Intent: +20% while every sword is aloft"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Poison resistance +5% (20%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Flying Sword · Split Flight: it sends two swords, 55% each"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Sword resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Tempered Edge: Poison resistance +10% . Fire resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Ten Thousand Swords (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Poison resistance +5% (25%, and 35% with Tempered Edge)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Ten Thousand Swords · Return to One: +80% per sword, not +60%"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Sword resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Blade Lotus · Lotus of Ten Petals: each sword aloft guards −12% more, not −8%"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Sword Recall · Sword Net: 55% per sword, not 50%"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Sword Flight · Sky Sword: while you ride, your Sword hits deal +20%"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Sword Rain · Heaven Rain: the embedded swords rise and fall again too: every sword joins the rain"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Ten Thousand Swords · Unstoppable Edge: it can't be dodged"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Sword Body: your Sword damage +10%. Fire resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Sword Heart (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Sword Heart · Boundless Heart: lasts 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Sword Qi Slash · Severing Qi: +15% on a host holding 3+ of your swords"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Flying Sword · Flash: a sword that joins 2 others in its host strikes again for 50%"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Sword Recall · Myriad Return: Snaring Return's Exposed lasts 2 turns"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Sword Rain · Rain of Ten Thousand: 120% per sword"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Blade Lotus · Eternal Lotus: it spins for 2 turns"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Ten Thousand Swords · One Sword, Ten Thousand Forms: it also strikes every other enemy for half"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Sword Heart · Sword Immortal's Heart: Ten Thousand Swords' cooldown resets when the heart starts"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Sword Sovereign (title): you hold 5 swords . Fire resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "spear",
+   "name": "Spear Arts",
+   "root": "body_refining",
+   "element": null,
+   "attack": "PHYSICAL",
+   "role": "Duelist",
+   "mechanic": "Momentum",
+   "doc": "branches/spear.md",
+   "skills": [
+    {
+     "id": "thrust",
+     "name": "Thrust",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "100% to one enemy. +1 Momentum on your mark"
+    },
+    {
+     "id": "sweep",
+     "name": "Sweeping Spear",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "160% to one enemy *(band Lv 1–5, sim 16 November 2026)* and 70% to every other; 20% Knockdown on each"
+    },
+    {
+     "id": "wall",
+     "name": "Spear Wall",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 3,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Until your next turn, each enemy that attacks you is struck first for 80%, before its attack lands; physical attacks on you deal −25%"
+    },
+    {
+     "id": "dash",
+     "name": "Spear Dash",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": true,
+     "effect": "Rush your mark: +2 Momentum at once, and you act first in the next round, ahead of initiative"
+    },
+    {
+     "id": "piercer",
+     "name": "Dragon Piercer",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "330% to your mark, consuming all Momentum: +25% per Momentum (up to 455% at 5)"
+    },
+    {
+     "id": "vault",
+     "name": "Pole Vault",
+     "kind": "movement",
+     "ap": 2,
+     "cooldown": 4,
+     "level": 31,
+     "targetsEnemy": false,
+     "effect": "Vault out of reach until your next turn: physical attacks on you miss. Spells still land"
+    },
+    {
+     "id": "heaven",
+     "name": "Heaven-Splitting Spear",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "480% to one enemy and 50% to every other. At 3+ Momentum it can't be dodged"
+    },
+    {
+     "id": "intent",
+     "name": "Spear Intent",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "At once, a thrust of intent strikes your mark for 200% (+2 Momentum) . Then for 3 rounds: every spear hit on your mark gives +2 Momentum, your Momentum doesn't fall, and every spear hit interrupts a charged attack"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Thrust (damage)"
+    },
+    {
+     "level": 2,
+     "type": "U",
+     "text": "Thrust · Driving Thrust: at 3+ Momentum, Thrust gives +2 Momentum instead of 1 (moved from Lv 4 : Spear was the weakest art at Lv 5)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Sweeping Spear (damage)"
+    },
+    {
+     "level": 4,
+     "type": "R",
+     "text": "Knockdown resistance +5% (5%)"
+    },
+    {
+     "level": 5,
+     "type": "U",
+     "text": "Momentum's Edge: your spear hits on your mark deal +5% per Momentum (up to +25%) *(band Lv 1–5, sim 16 November 2026)*: before it, Momentum did nothing until Lv 13 and Spear won 22% at Lv 5"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Sweeping Spear · Held Line: the sweep keeps your mark (it strikes your mark first) and gives it +1 Momentum, so clearing the others costs you nothing"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Knockdown resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Spear Wall (defense)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Spear Wall · Bristling Wall: each strike the wall makes on your mark gives +1 Momentum"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Long Reach (title: Spear Cultivator): every spear hit interrupts a charged attack. Stun resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Spear Dash (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Bleed resistance +5% (5%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Thrust · Twin Thrust: at 5 Momentum, the first Thrust each turn strikes twice, the second strike at 60% : every Thrust striking twice at full was 8 hits a turn"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Knockdown resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Spear Dash · Running Start: your first spear skill in the next round can't be dodged"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Sweeping Spear · Wide Arc: Knockdown on enemies other than your mark 20% → 35% (keeps them off you while you duel)"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Bleed resistance +5% (10%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Spear Wall · Interception: an attacker the wall strikes deals −30% with that attack (on top of −25% for physical)"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Knockdown resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Unbroken Advance: a turn without hitting your mark costs 1 Momentum, not 2. Stun resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Dragon Piercer (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Bleed resistance +5% (15%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Dragon Piercer · Dragon's Fang: at 5 Momentum it pierces 100%: all of it goes to HP"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Knockdown resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Thrust · Bleeding Point: at 3+ Momentum, Thrust causes Bleed"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Spear Dash · Line Breaker: the dash strikes your mark for 80%, and it can't dodge until its next turn"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Bleed resistance +5% (20%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Spear Wall · Spear Forest: the wall also covers your allies: enemies attacking them are struck first too"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Knockdown resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Weak Point: each Momentum gives +2% crit chance with spear skills (up to +10%) *(band Lv 26–35, sim 16 November 2026)*. Stun resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Pole Vault (movement)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Bleed resistance +5% (25%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Sweeping Spear · Whirlwind: every enemy takes the full 120%, not 70%"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Knockdown resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Pole Vault · Falling Spear: you come down on your mark at the start of your next turn: 150% and +2 Momentum"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Dragon Piercer · Pierce Through: the thrust goes through: another enemy takes 50% of what your mark took"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Bleed resistance +5% (30%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Thrust · Keen Point: at 5 Momentum, Thrust can't be dodged"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Knockdown resistance +5% (40%, cap)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Spear Heart: while your Momentum is at its most, you take −15% physical damage. Stun resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Heaven-Splitting Spear (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Bleed resistance +5% (35%)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Heaven-Splitting Spear · Gathered Intent: consumes all Momentum for +30% per Momentum on the main strike (480% → up to 630%)"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Bleed resistance +5% (40%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Spear Wall · Iron Thicket: the wall stands for 2 turns"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Pole Vault · Vault Strike: your first spear skill after landing deals +40%"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Spear Dash · Unstoppable: the dash ends Knockdown and Slow on you, and you can't be Knocked down until your next turn"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Dragon Piercer · Relentless: cooldown 3 → 2"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Heaven-Splitting Spear · Sky Rend: the shockwave on the others 50% → 100%, with 30% Knockdown"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Spear Saint's Focus: Momentum holds up to 6 (anything that reads \"at 5\" reads \"at your most\"). Stun resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Spear Intent (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Spear Intent · Overflowing Intent: while it lasts, Momentum that would go past your most turns into +30% damage on that hit instead"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Thrust · Phantom Thrusts: Thrust strikes 3 times at 40% (120% in all), each hit on your mark adding Momentum"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Pole Vault · Skyward: cooldown 4 → 3, and you act first in the round you land"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Sweeping Spear · Dragon Tail: enemies it Knocks down also Bleed"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Spear Wall · Immovable: while it stands, you can't be Knocked down or Stunned (a short window, `../02-stats.md`, Damage types and resistances)"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Dragon Piercer · Dragon Ascends: at your most Momentum, it also strikes every other enemy for 60%"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Heaven-Splitting Spear · Unblockable: it ignores dodge and block whatever your Momentum"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Spear Intent · Endless Intent: lasts 3 → 4 rounds"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Spear Sovereign (title): all your spear damage +15%. Stun resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "shadow",
+   "name": "Shadow Arts",
+   "root": "body_refining",
+   "element": null,
+   "attack": "PHYSICAL",
+   "role": "Assassin",
+   "mechanic": "Hidden",
+   "doc": "branches/shadow.md",
+   "skills": [
+    {
+     "id": "backstab",
+     "name": "Backstab",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "110% to one enemy (band Lv 1–5 ). From Hidden it's an Ambush (certain crit, +50%)"
+    },
+    {
+     "id": "vanish",
+     "name": "Vanish",
+     "kind": "movement",
+     "ap": 2,
+     "cooldown": 2,
+     "level": 3,
+     "targetsEnemy": false,
+     "effect": "You become Hidden"
+    },
+    {
+     "id": "twin",
+     "name": "Twin Fangs",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 8,
+     "targetsEnemy": true,
+     "effect": "Two strikes at one enemy, 110% each; each can crit on its own. From Hidden, the first is an Ambush"
+    },
+    {
+     "id": "smoke",
+     "name": "Smoke Bomb",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 4,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Until your next turn, every enemy's hit chance is −25%"
+    },
+    {
+     "id": "execution",
+     "name": "Execution",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "300% to one enemy, +100% if it's below 50% HP. Never an Ambush, and it doesn't spend one (band Lv 16–25 : from hiding it was about 900% for 3 AP)"
+    },
+    {
+     "id": "step",
+     "name": "Shadow Step",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "You slip behind an enemy: your next attack this turn is a certain crit (an Ambush without its +50%), and you have +15% dodge until your next turn (band Lv 26–35 ; designed: an Ambush, +30% dodge, cooldown 3)"
+    },
+    {
+     "id": "lotus",
+     "name": "Death Lotus",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": false,
+     "effect": "5 strikes of 100%, each at a random enemy (all five on a lone one)"
+    },
+    {
+     "id": "night",
+     "name": "Moonless Night",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds, you become Hidden at the end of each of your turns: an Ambush every turn"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Backstab (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Blind resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Vanish (movement)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Backstab · Hamstring: an Ambush Backstab causes Bleed"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Slow resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Vanish · Light Feet: Vanish costs 1 AP"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Blind resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Twin Fangs (damage)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Twin Fangs · Open Vein: if both fangs hit, the target is Exposed"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Lingering Shadow (title: Shadow Walker): an Ambush that kills doesn't reveal you. Light resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Smoke Bomb (defense)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Slow resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Backstab · Finishing Blow: +50% on an enemy below 30% HP"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Blind resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Smoke Bomb · Into the Smoke: you also become Hidden"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Twin Fangs · Serrated: each fang that crits causes Bleed"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Slow resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Vanish · Patient Blade: the Ambush after a Vanish deals +10% more (band Lv 16–25 ; designed +30%)"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Blind resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Predator's Eye: +10% crit chance against enemies below 50% HP. Light resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Execution (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Slow resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Execution · Clean Kill: if it kills, its cooldown resets and you become Hidden"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Blind resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Twin Fangs · Third Fang: a third strike at 60% if the target is Exposed"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Smoke Bomb · Choking Smoke: every enemy is Slowed while the smoke holds (was Clearing Smoke, ending a status: Corpse's Devour Corpse does that)"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Slow resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Backstab · Shadow Flurry: an Ambush Backstab leaves the target Exposed (was a second strike: Spear's Twin Thrust)"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Blind resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Bloodletter: your Bleeds tick +25% (band Lv 26–35 ; designed +50%). Light resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Shadow Step (movement)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Slow resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Execution · Low Blood: its bonus works below 60% HP, not 50%"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Blind resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Shadow Step · Blink Strike: the step itself strikes the enemy for 40% (not an Ambush; the next attack still is) *(band Lv 26–35, sim 17 November 2026)*"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Vanish · Deep Shadow: while Hidden by Vanish, area attacks deal −50% to you and don't reveal you"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Slow resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Twin Fangs · Lasting Wound: Exposed lasts 2 turns"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Blind resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Unseen Hand: Ambushes deal +25% more. Light resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Death Lotus (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Slow resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Death Lotus · Petal Storm: 7 strikes, not 5"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Blind resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Execution · Mercy Stroke: on an Exposed enemy, it's a certain crit"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Smoke Bomb · Shared Shroud: your allies get +25% dodge in the smoke too"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Shadow Step · Twin Shadows: cooldown 4 → 3"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Death Lotus · Lotus in the Dark: used from Hidden, every strike is a certain crit, and the first an Ambush *(band Lv 46–55, sim 17 November 2026)*: with 7 strikes, all of them Ambushes was about 2,000% for 4 AP"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Backstab · Kidney Strike: an Ambush Backstab Knocks down the target"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Thousand Faces: an enemy whose attack misses you is Exposed *(band Lv 46–55, sim 17 November 2026)*: hiding again on every miss chained, since Hidden makes misses likelier. Light resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Moonless Night (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Moonless Night · Long Night: lasts 3 → 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Twin Fangs · Fang Dance: three strikes, not two; the third at 60% *(band Lv 46–55, sim 17 November 2026)*"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Execution · Executioner: its bonus +100% → +125% *(band Lv 46–55, sim 17 November 2026)* (designed +150%)"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Vanish · Fade: the enemies lose your trail: any Charge on you ends, and a Spear cultivator who marked you loses its mark and Momentum (was an armour restore, like Ash Veil)"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Death Lotus · Withering: each strike that crits causes Bleed"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Smoke Bomb · Ash Veil: while the smoke holds, no hit can crit you (was an armour restore)"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Shadow Step · Behind You: the step leaves the enemy Exposed (was acting first: Thunder Step and Spear Dash do that)"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Moonless Night · Eternal Night: your allies become Hidden too when it starts"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Shadow Sovereign (title): all your damage +15%. Light resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "iron",
+   "name": "Iron Body Arts",
+   "root": "body_refining",
+   "element": null,
+   "attack": "PHYSICAL",
+   "role": "Tank",
+   "mechanic": "Tempering",
+   "doc": "branches/iron-body.md",
+   "skills": [
+    {
+     "id": "fist",
+     "name": "Iron Fist",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "100% to one enemy; +20% if you were hit since your last turn (the counter-punch)"
+    },
+    {
+     "id": "provoke",
+     "name": "Provoke",
+     "kind": "tank",
+     "ap": 1,
+     "cooldown": 2,
+     "level": 3,
+     "targetsEnemy": false,
+     "effect": "Taunt every enemy until your next turn"
+    },
+    {
+     "id": "skin",
+     "name": "Iron Skin",
+     "kind": "defense",
+     "ap": 2,
+     "cooldown": 3,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Until your next turn, no single hit can take more than 15% of your max HP from you (armour and HP together); the rest of that hit is lost"
+    },
+    {
+     "id": "charge",
+     "name": "Mountain Charge",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": true,
+     "effect": "Rush an enemy: 80%, and that enemy is Taunted until your next turn"
+    },
+    {
+     "id": "rebound",
+     "name": "Rebound",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 2,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "Spend all your Tempering: 100% to one enemy plus 40% of the Tempering spent, as physical damage : the whole of it won Lv 25 duels 73–88%"
+    },
+    {
+     "id": "stomp",
+     "name": "Quake Stomp",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "150% to every enemy, 20% Stun each"
+    },
+    {
+     "id": "diamond",
+     "name": "Diamond Body",
+     "kind": "defense",
+     "ap": 3,
+     "cooldown": 5,
+     "level": 41,
+     "targetsEnemy": false,
+     "effect": "For 2 rounds: you take −40% damage, and a hit that would kill you is soaked by your Tempering instead (it empties as much as it takes; if it can't cover the hit, you fall)"
+    },
+    {
+     "id": "mountain",
+     "name": "Indestructible Mountain",
+     "kind": "tank",
+     "ap": 4,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds: every enemy is Taunted at the start of each of your turns, you take −50% damage, and at the end of each of your turns you Rebound for free at the enemy that hit you hardest (spending Tempering)"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Iron Fist (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Stun resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Provoke (tank)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Iron Fist · Heavy Knuckles: +25% on an enemy you've Taunted"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Earth resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Provoke · Call the Blows: each enemy Provoke Taunts adds 5% of your max HP to your Tempering"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Stun resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Iron Skin (defense)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Iron Skin · Absorb: the part of a hit Iron Skin cuts off fills Tempering too"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Tempered Body (title: Iron Body Cultivator): Tempering fills by 40% of the damage you take. Fire resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Mountain Charge (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Earth resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Iron Fist · Tempered Fist: +6% for every 10% of your max HP in Tempering (it isn't spent)"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Stun resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Mountain Charge · Shoulder Bash: 50% Knockdown on the charged enemy"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Provoke · Challenge: a Taunted enemy deals −5% damage"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Earth resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Iron Skin · Returned Blow: the part of a hit Iron Skin cuts off strikes the attacker instead"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Stun resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Unyielding: your iron hide thickens: piercing on you counts ×0.62 (was −15% damage below 30% HP, close to Spear's Lv 40 passive) . Fire resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Rebound (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Earth resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Rebound · Full Return: 30% Knockdown on the target"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Stun resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Iron Skin · Thicker Skin: the cap per hit 15% → 10% of your max HP"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Mountain Charge · Rallying Charge: the charge Taunts every enemy, not just the one"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Earth resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Provoke · Grudge: a Taunted enemy's hits on you fill Tempering twice as much"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Stun resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Iron Bones: Tempering holds up to 60% of your max HP. Fire resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Quake Stomp (damage)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Earth resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Quake Stomp · Aftershock: an enemy it Stuns also loses 1 AP on the turn after"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Stun resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Rebound · Echo: Rebound keeps 30% of the Tempering it spends"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Iron Fist · Crushing Fist: on a Knocked-down enemy, Iron Fist Stuns it (certain)"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Earth resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Mountain Charge · Collision: you drive the charged enemy into another: both take the 80%"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Stun resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Bedrock: a Knockdown on you costs no AP; it adds 10% of your max HP to your Tempering instead. Fire resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Diamond Body (defense)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Earth resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Diamond Body · Vajra: while it lasts, a Stun or Paralyze on you is turned into 10% of your max HP of Tempering instead"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Stun resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Quake Stomp · Fault Line: Stun 20% → 35%"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Provoke · Banner of Iron: while it holds, your allies take −10% damage"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Rebound · Mountain's Answer: it strikes every enemy (the Tempering split between them)"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Iron Skin · Iron Wall: cooldown 3 → 2"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Diamond Body · Golden Body: when it ends, every enemy that hit you during it is Knocked down"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Immovable Mountain: Tempering also fills from damage your allies take, at half. Fire resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Indestructible Mountain (tank)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Indestructible Mountain · Boundless: while it lasts, Tempering has no cap"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Iron Fist · Heaven-Shaking Fist: 5% Stun (15% on a 1-AP skill used four times a turn Stunned nearly every other turn: Water 39% → 82%)"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Mountain Charge · Earth-Splitting: cooldown 3 → 2"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Rebound · Thousandfold Return: the Tempering it spends deals ×1.25"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Quake Stomp · World-Shaker: 150% → 200%"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Iron Skin · Adamant: it also covers one ally of your choice"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Diamond Body · Undying: when it ends, half your Tempering becomes HP (spent)"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Indestructible Mountain · Peak: its free Rebound strikes every enemy"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Indestructible Body (title): you take −15% damage from everything. Fire resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "fist",
+   "name": "Fist Arts",
+   "root": "body_refining",
+   "element": null,
+   "attack": "PHYSICAL",
+   "role": "Combo fighter",
+   "mechanic": "Combo",
+   "doc": "branches/fist-arts.md",
+   "skills": [
+    {
+     "id": "jab",
+     "name": "Jab",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "85% to one enemy"
+    },
+    {
+     "id": "palm",
+     "name": "Palm Strike",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "100% to one enemy, 25% Daze"
+    },
+    {
+     "id": "block",
+     "name": "Flowing Block",
+     "kind": "defense",
+     "ap": 1,
+     "cooldown": 2,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Until your next turn, the first attack on you is parried: −60% damage. Your next turn starts with +2 Combo if it parried"
+    },
+    {
+     "id": "weave",
+     "name": "Weaving Step",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Until your next turn: +20% dodge, and each attack that misses you banks 1 Combo for your next turn"
+    },
+    {
+     "id": "hundred",
+     "name": "Hundred Fists",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 2,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "4 strikes of 35% at one enemy; each strike that lands adds 1 Combo (and gets the Combo bonus so far)"
+    },
+    {
+     "id": "dragon",
+     "name": "Dragon Rising",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "Spend all Combo: 200% to one enemy +40% per Combo spent; at 5+ Combo it Knocks down (certain)"
+    },
+    {
+     "id": "seal",
+     "name": "Meridian Seal",
+     "kind": "control",
+     "ap": 2,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "150% to one enemy, and it's Sealed on its next turn"
+    },
+    {
+     "id": "endless",
+     "name": "Endless Combo",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds, your Combo doesn't end with your turn (it carries over, up to its most)"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Jab (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Knockdown resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Palm Strike (damage)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Jab · Opening Jab: the first Jab of your turn adds +2 Combo"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Daze resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Palm Strike · Rattling Palm: +30% on a Dazed enemy"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Knockdown resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Flowing Block (defense)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Flowing Block · Redirect: the attacker you parry is Dazed"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Flow State (title: Fist Cultivator): Combo holds up to 8. Poison resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Weaving Step (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Daze resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Jab · Snap Jab: 85% → 95%"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Knockdown resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Weaving Step · Counter Stance: an attack that misses you is answered: you strike the attacker for 50%"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Palm Strike · Inner Force: half of Palm Strike's damage goes straight to HP"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Daze resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Flowing Block · Iron Wrist: it parries the first two attacks"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Knockdown resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Unbroken Rhythm: each Combo +11%, not +10% . Poison resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Hundred Fists (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Daze resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Hundred Fists · Thousand Hands: 6 strikes, not 4"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Knockdown resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Palm Strike · Shock Palm: a Palm Strike that crits Knocks down"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Weaving Step · Ghost Steps: cooldown 3 → 2"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Daze resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Jab · Setup Jab: a Jab on a Dazed enemy adds +2 Combo more"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Knockdown resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Seamless Flow: every turn starts with +1 Combo (+2 gave 76% power at Lv 35). Poison resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Dragon Rising (damage)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Daze resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Dragon Rising · Soaring Dragon: spending 6+ Combo, it's a certain crit"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Knockdown resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Hundred Fists · Pummel: each strike on a Knocked-down enemy +25%"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Flowing Block · Yielding Flow: a parried attack deals −80%, not −60%"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Daze resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Palm Strike · Echo Palm: the inner force strikes again at the start of the target's next turn, for half, straight to HP"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Knockdown resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Body of Flow: at the end of your turn a quarter of your Combo stays (half gave 79% power at Lv 45). Poison resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Meridian Seal (control)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Daze resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Meridian Seal · Deep Seal: Sealed for 2 turns"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Knockdown resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Dragon Rising · Rising Tide: +45% per Combo, not +40%"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Weaving Step · Flowing Counter: Counter Stance strikes for 100%"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Jab · Blur: every Jab adds 1 more Combo (was: the first Jab each turn free, an extra action every turn: 86% power at Lv 55)"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Meridian Seal · Severed Flow: a Sealed enemy takes +20% from your Fist hits"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Hundred Fists · Rhythm Break: if it brings you to your most Combo, the target is Dazed"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Grandmaster's Flow: Combo holds up to 10. Poison resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Endless Combo (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Endless Combo · Eternal Rhythm: lasts 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Palm Strike · Heart-Shaking Palm: all of Palm Strike goes straight to HP"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Flowing Block · Perfect Parry: a parried attack deals nothing"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Dragon Rising · Dragon's Return: after it, you keep 2 Combo"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Hundred Fists · Ten Thousand Fists: 8 strikes"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Meridian Seal · Total Seal: cooldown 4 → 3"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Weaving Step · Untouchable: +20% → +35% dodge"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Endless Combo · Limitless: while it lasts, Combo has no cap"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Fist Saint (title): your Fist hits +15%. Poison resistance −5% (−30%)"
+    }
+   ]
+  },
+  {
+   "id": "saber",
+   "name": "Saber Arts",
+   "root": "body_refining",
+   "element": null,
+   "attack": "PHYSICAL",
+   "role": "Heavy hitter",
+   "mechanic": "Heft",
+   "doc": "branches/saber.md",
+   "skills": [
+    {
+     "id": "heavy",
+     "name": "Heavy Cut",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "210% to one enemy; spends Heft"
+    },
+    {
+     "id": "pommel",
+     "name": "Pommel Strike",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "70% to one enemy, and it's Sundered"
+    },
+    {
+     "id": "brace",
+     "name": "Brace",
+     "kind": "defense",
+     "ap": 1,
+     "cooldown": 2,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Until your next turn you take −35% damage"
+    },
+    {
+     "id": "draw",
+     "name": "Retreating Draw",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Step back out of reach, drawing the blade: until your next turn single-target physical attacks on you deal −50%, and you gain 1 Heft"
+    },
+    {
+     "id": "sunder",
+     "name": "Sunder Blow",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 2,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "230% to one enemy, +50% on a Sundered one; spends Heft; it Sunders"
+    },
+    {
+     "id": "whirl",
+     "name": "Whirlwind Slash",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "150% to every enemy, Sundering each; spends Heft (on every cut)"
+    },
+    {
+     "id": "mountain",
+     "name": "Mountain-Splitting Saber",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "450% to one enemy, +35% per Heft spent. On a Sundered enemy it splits its physical armour open first (to 0)"
+    },
+    {
+     "id": "heaven",
+     "name": "Unsheathed Heaven",
+     "kind": "utility",
+     "ap": 3,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "For 3 rounds, you gain 1.5 Heft at once and at the start of each of your turns"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Heavy Cut (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Knockdown resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Pommel Strike (damage)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Heavy Cut · Bone Splitter: +30% on a Sundered enemy"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Bleed resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Pommel Strike · Rattle: 15% Knockdown"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Knockdown resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Brace (defense)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Brace · Loaded Guard: each hit you take while Braced loads 0.5 Heft"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Heavy Hand (title: Saber Cultivator): Heft holds up to 5. Ice resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Retreating Draw (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Bleed resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Heavy Cut · Cleaving Edge: Heavy Cut also Sunders"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Knockdown resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Retreating Draw · Coiled Spring: you gain 1.5 Heft, not 1"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Pommel Strike · Hilt Rhythm: Pommel Strike loads 0.25 Heft (was Crack Armour, Sundered for 3 turns: 83% power at Lv 25)"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Bleed resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Brace · Weathered: −35% → −40%"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Knockdown resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Unbowed: a Knockdown or Stun on you loads 0.5 Heft (was Sundering Weight, +15% on Sundered enemies: it stacked on the Sunder itself). Ice resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Sunder Blow (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Bleed resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Sunder Blow · Deep Wound: on an enemy already Sundered, it causes Bleed"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Knockdown resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Heavy Cut · Measured Swing: Heft gives +27% per point, not +25%"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Retreating Draw · Bait: an enemy that attacks you while you're drawn back is Sundered"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Bleed resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Sunder Blow · Split Plate: it also tears off 25% of the target's remaining physical armour"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Knockdown resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Edge of Mastery: +2% crit chance per Heft. Ice resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Whirlwind Slash (damage)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Bleed resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Whirlwind Slash · Cyclone: 150% → 170%"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Knockdown resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Pommel Strike · Pommel Rhythm: Pommel Strike loads 1 Heft"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Brace · Stone Stance: cooldown 2 → 1"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Bleed resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Whirlwind Slash · Shredding Wind: an enemy it hits that was already Sundered Bleeds"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Knockdown resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Broken Armour: Sundered armour loses +50%, not +45%. Ice resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Mountain-Splitting Saber (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Bleed resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Mountain-Splitting Saber · Collapse: if it kills, you load 2 Heft"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Knockdown resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Sunder Blow · Executioner's Weight: on a Sundered enemy +100%, not +50%"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Retreating Draw · Long Draw: −50% → −70%"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Heavy Cut · Overhead Chop: spending 3+ Heft, it Knocks down (certain)"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Whirlwind Slash · Storm of Steel: cooldown 3 → 2"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Mountain-Splitting Saber · Sundering Heaven: every enemy is Sundered"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Saber Heart: Heft holds up to 6. Ice resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Unsheathed Heaven (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Unsheathed Heaven · Endless Edge: lasts 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Pommel Strike · Disarming Hilt: the target's hits on you deal −20% on its next turn"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Sunder Blow · Ceaseless Edge: cooldown 2 → 1"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Mountain-Splitting Saber · Heaven's Weight: +50% per Heft, not +35%"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Whirlwind Slash · Blade Typhoon: 170% → 300%"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Retreating Draw · Light Retreat: cooldown 3 → 2"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Brace · Unbreakable Stance: Brace also loads 1 Heft"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Unsheathed Heaven · Sovereign's Will: while it lasts Heft holds up to 8"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Saber God (title): your damage +15%. Ice resistance −5% (−30%)"
+    }
+   ]
+  }
+ ]
+}

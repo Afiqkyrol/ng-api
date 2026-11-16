@@ -82,14 +82,14 @@ class StakesTest {
     @Test
     void losingALayerKeepsArtsWithinTheRootAndItsPoints() {
         CharacterSheet sheet = swordsman(9, 9);
-        Cultivation.LayerLoss loss = Cultivation.loseLayer(sheet, CONTENT);
+        Cultivation.LayerLoss loss = Cultivation.loseLayer(sheet);
         assertEquals(9, loss.fromLevel());
         assertEquals(8, loss.toLevel());
         assertTrue(sheet.level("sword") <= 8, "an art can't pass its root");
-        assertTrue(Cultivation.branchPoints(sheet, Realms.QI, CONTENT) >= 0, "no art points spent beyond what's left");
+        assertTrue(Cultivation.branchPoints(sheet, Realms.QI) >= 0, "no art points spent beyond what's left");
 
         CharacterSheet beginner = swordsman(1, 0);
-        assertNull(Cultivation.loseLayer(beginner, CONTENT), "nothing to lose at layer 1");
+        assertNull(Cultivation.loseLayer(beginner), "nothing to lose at layer 1");
     }
 
     @Test

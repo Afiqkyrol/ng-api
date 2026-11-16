@@ -98,7 +98,7 @@
           "success": { "fight": { "template": "demonic_cultivator", "count": 2, "name": "Blood Priest",
             "win": { "text": "The villagers scatter into the reeds. One comes back to press a cold stone into your hand.", "karma": 4, "items": { "3rd_order_beast_core@MID": 1 }, "standing": { "blood_river_sect": -10 }, "flags": ["bm.altar_done"], "facts": { "priest": "grudge" } } } } },
         { "id": "join", "label": "Ask to join the rite", "requires": { "karmaMax": -5 },
-          "success": { "text": "{priest} laughs and hands you the knife.", "karma": -6, "cult": 6, "standing": { "blood_river_sect": 8 }, "flags": ["bm.altar_done"], "manuals": { "blood": 3 } } },
+          "success": { "text": "{priest} laughs and hands you the knife.", "karma": -6, "cult": 6, "standing": { "blood_river_sect": 8 }, "flags": ["bm.altar_done"], "manuals": { "saber": 3 } } },
         { "id": "leave", "label": "Leave quietly", "success": { "karma": -1 } }
       ]
     },

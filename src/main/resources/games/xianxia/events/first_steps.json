@@ -10,13 +10,13 @@
           "success": { "text": "You dig until dark. Spend art points on Fist Arts in the Arts tab.", "karma": 1, "manuals": { "fist": 1 },
             "focus": { "PHYSIQUE": 3, "AGILITY": 1 }, "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "iron_bury", "label": "Bury him, and keep the Iron Body manual",
-          "success": { "text": "You dig until dark. Spend art points on Iron Body in the Arts tab.", "karma": 1, "manuals": { "iron_body": 1 },
+          "success": { "text": "You dig until dark. Spend art points on Iron Body Arts in the Arts tab.", "karma": 1, "manuals": { "iron": 1 },
             "focus": { "PHYSIQUE": 4 }, "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "fist_take", "label": "Just take the Fist Arts manual",
           "success": { "text": "Spend art points on Fist Arts in the Arts tab.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 3, "AGILITY": 1 },
             "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "iron_take", "label": "Just take the Iron Body manual",
-          "success": { "text": "Spend art points on Iron Body in the Arts tab.", "manuals": { "iron_body": 1 }, "focus": { "PHYSIQUE": 4 },
+          "success": { "text": "Spend art points on Iron Body Arts in the Arts tab.", "manuals": { "iron": 1 }, "focus": { "PHYSIQUE": 4 },
             "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
       ]
     },
@@ -25,8 +25,8 @@
       "roles": { "mo": { "key": "elder_mo_tie", "name": "Elder Mo Tie", "kind": "cultivator", "gender": "male", "level": 16, "age": 85 } },
       "summary": "{mo} of the Green Reed Sect drops two manuals on the table in front of the new outer disciples. \"Pick one. Don't waste my time.\"",
       "choices": [
-        { "id": "wood", "label": "Wood (Qi Refining, uses your Wood root)",
-          "success": { "text": "Spend art points on Wood in the Arts tab.", "manuals": { "wood": 1 }, "focus": { "ESSENCE": 3, "DIVINE_SENSE": 1 },
+        { "id": "wood", "label": "Water Arts (Qi Refining; your Water root lets it reach Lv 60)",
+          "success": { "text": "Spend art points on Water Arts in the Arts tab.", "manuals": { "water": 1 }, "focus": { "ESSENCE": 3, "DIVINE_SENSE": 1 },
             "flags": ["seen.fist"], "facts": { "mo": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "fist", "label": "Fist Arts (Body Refining: it rises once you start Body Refining)",
           "success": { "text": "A Body branch: it needs Body Refining layers before it can rise.", "manuals": { "fist": 1 }, "flags": ["seen.wood"], "facts": { "mo": "met" },
@@ -51,15 +51,15 @@
           "age": 52
         }
       },
-      "summary": "{bai} gives you your father's old bow, and a spear he took off a corpse in the hills. \"One's for the deer. The other's for whatever eats the deer.\"",
+      "summary": "{bai} gives you your father's old hunting knife, and a spear he took off a corpse in the hills. \"One's for the deer. The other's for whatever eats the deer.\"",
       "choices": [
         {
           "id": "archery",
-          "label": "Archery",
+          "label": "Shadow Arts (the knife)",
           "success": {
-            "text": "Spend art points on Archery in the Arts tab.",
+            "text": "Spend art points on Shadow Arts in the Arts tab.",
             "manuals": {
-              "archery": 1
+              "shadow": 1
             },
             "focus": {
               "AGILITY": 2,
@@ -81,9 +81,9 @@
         },
         {
           "id": "spear",
-          "label": "Spear",
+          "label": "Spear Arts",
           "success": {
-            "text": "Spend art points on Spear in the Arts tab.",
+            "text": "Spend art points on Spear Arts in the Arts tab.",
             "manuals": {
               "spear": 1
             },
