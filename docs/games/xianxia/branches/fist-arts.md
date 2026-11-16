@@ -2,6 +2,8 @@
 
 Body side, the bare hands as the art. Attack: **physical** (Strength + fist wraps, no piercing of their own). Role: **the combo fighter**: many cheap strikes in one turn, each one feeding the next, closed by a finisher that spends the chain. All numbers are placeholders for the simulation.
 
+- **Stat split** in the live game (the pre-v0.5 engine, `branches.json`; the battle5 simulation uses its own builds): **2 Physique, 2 Agility**.
+
 v0.3 (17 November 2026): built into the battle simulation and tuned for duels band by band against the baseline arts (`../sim-reports/fist-bands.md`); tuned values are marked. Simulated build: Strength 35, Agility 15, Vitality 25, Physique 10, Divine Sense 10, Comprehension 5, heavy armour, fist wraps (a blade's numbers): the agile build was what let it stand against the Spear at Lv 5.
 
 v0.2 (17 November 2026) was designed fresh on the v0.5 rules (`../02-stats.md`), not on v0.1 (in git history). Eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**4 damage, 1 movement, 1 defense, 1 control, 1 utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Combo**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). Checked against every art already made for copied effects (`lightning.md`, The rules every art follows).

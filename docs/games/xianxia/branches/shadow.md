@@ -2,6 +2,8 @@
 
 Body side, weapon art. Attack: **physical** (Strength + weapon); needs a **dagger** in the weapon slot, which brings **100% piercing** at ×0.7 attack (`../09-items-and-equipment.md`, Piercing per weapon type): every hit goes **straight to HP**, past any armour. Role: **the assassin**: slip out of sight, strike from it with a **certain crit**, finish the wounded, and be gone again. It's the first art built on **crits**: it wants **Agility** (crit chance, dodge) and **Comprehension** (crit damage, accuracy) as much as Strength. All numbers are placeholders for the simulation.
 
+- **Stat split** in the live game (the pre-v0.5 engine, `branches.json`; the battle5 simulation uses its own builds): **2 Agility, 1 Physique, 1 Divine Sense**.
+
 v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**4 damage, 2 defense or utility, 2 movement or utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Hidden**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). v0.1 is in git history.
 
 ## Hidden

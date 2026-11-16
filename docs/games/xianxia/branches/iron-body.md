@@ -2,6 +2,8 @@
 
 Body side, the body itself as the art. Attack: **physical** (Strength + weapon; fist wraps or any weapon, no piercing of its own). Role: **the tank**: draw the enemies' attacks onto yourself, take them, and **turn what you took into a blow of your own**. The art that completes the party (a tank, Water's healer, the damage arts). All numbers are placeholders for the simulation.
 
+- **Stat split** in the live game (the pre-v0.5 engine, `branches.json`; the battle5 simulation uses its own builds): **2 Physique, 1 Divine Sense, 1 Dao Heart**.
+
 v0.4 (17 November 2026): built into the battle simulation and tuned band by band against the baseline arts (`../sim-reports/iron-bands.md`). The changes: an **iron hide** that piercing gets through less, **Earth** resistance in place of Poison (Poison resistance hard-countered Corpse, the art named as Iron Body's weakness), and lower numbers on Tempered Fist, Challenge, Rebound, Full Return, Heaven-Shaking Fist and Thousandfold Return. Unyielding now deepens the iron hide.
 
 v0.3: checked against every art already made under the rule of **no copied effects** (`lightning.md`, The rules every art follows); v0.2 had several (Iron Skin was Guard by another name, Rampart was Water's Undertow Step, Avalanche was Spear's Dragon Ascends, a strike back like Spear Wall's and Lightning Barrier's, status immunities like Grounding Field's and Immovable's, armour restores like Shadow's). Every effect now comes from Tempering or Taunt. v0.2 and v0.1 are in git history.

@@ -2,6 +2,8 @@
 
 Body side, weapon art. Attack: **physical** (Strength + a **saber**: a heavy blade, **×1.1 attack, no piercing**). Role: **the heavy hitter**: few, committed swings that crack armour open, for itself and for every physical blow after it. All numbers are placeholders for the simulation.
 
+- **Stat split** in the live game (the pre-v0.5 engine, `branches.json`; the battle5 simulation uses its own builds): **3 Physique, 1 Agility**.
+
 v0.2 (17 November 2026) is designed fresh on the v0.5 rules (`../02-stats.md`), not on v0.1 (in git history), and built into the battle simulation and tuned for duels band by band against the baseline arts (`../sim-reports/saber-bands.md`); tuned values are marked *(sim, 17 November 2026)*. Simulated build: Strength 40, Vitality 25, Physique 15, Divine Sense 10, Agility 5, Comprehension 5; heavy armour, a saber. Eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**5 damage, 1 movement, 1 defense, 1 utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Heft**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). Checked against every art already made for copied effects (`lightning.md`, The rules every art follows).
 
 **No element of its own** (for later combination skills, 17 November 2026): every Saber cut is plain physical. A flaming or frozen saber belongs to a future combination skill (Saber with Fire, Saber with Ice), not to this art.

@@ -2,6 +2,8 @@
 
 Qi side, sword cultivation: the cultivator doesn't swing a sword, it **commands flying swords** with its spirit. Attack: **spell** (Essence + focus), **Sword** damage (a type of its own, met by spell armour and Sword resistance). Role: **the sword commander**: a set of swords that guard you while they're near and wound the enemy while they're in it. All numbers are placeholders for the simulation.
 
+- **Stat split** in the live game (the pre-v0.5 engine, `branches.json`; the battle5 simulation uses its own builds): **2 Essence, 1 Physique, 1 Agility**.
+
 v0.2 (17 November 2026) is designed fresh on the v0.5 rules (`../02-stats.md`), not on v0.1 (in git history), built into the battle simulation and tuned for duels band by band against the baseline arts (`../sim-reports/sword-bands.md`). Eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**5 damage, 1 movement, 1 defense, 1 utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **the flying swords**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). Checked against every art already made for copied effects (`lightning.md`, The rules every art follows).
 
 **Elementless, on purpose:** the swords carry no fire, frost or thunder of their own. A flaming or freezing flying sword is left to a future **combination skill** (Sword with an element art, both at a level), not built into this art.

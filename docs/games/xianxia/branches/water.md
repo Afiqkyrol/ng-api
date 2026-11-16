@@ -2,6 +2,8 @@
 
 Qi side, element art, element **Water**. Attack: **spell** (Essence + focus); its hits deal **Water damage** (spell armour, Water resistance). Role: **the healer and the tide**: wear enemies down with Wet and Slow, and turn the damage you deal into healing for the party. The first art made for the **party** (you and up to 3 companions, `../05-combat.md`), and it can still keep itself alive alone. All numbers are placeholders for the simulation.
 
+- **Stat split** in the live game (the pre-v0.5 engine, `branches.json`; the battle5 simulation uses its own builds): **2 Essence, 2 Divine Sense**.
+
 v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**at least 3 damage, 1 movement, 1 defense**, the rest for its role: here **2 healing** skills and **1 control**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: the **Spring**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). v0.1 is in git history.
 
 ## The Spring

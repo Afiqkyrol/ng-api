@@ -2,6 +2,8 @@
 
 Qi side, element **Fire**, common root. Attack: **spell** (Essence + focus), Fire damage. Role: **the burner**: damage that keeps going after the hit, spread over every enemy, and a furnace inside you that makes your fire hotter the longer you push it, until it burns you too. All numbers are placeholders for the simulation.
 
+- **Stat split** in the live game (the pre-v0.5 engine, `branches.json`; the battle5 simulation uses its own builds): **3 Essence, 1 Divine Sense**.
+
 v0.3 (17 November 2026): built into the battle simulation and tuned for duels band by band against the baseline arts (`../sim-reports/fire-bands.md`). The changes, all Fire's own: Burn 20% → **12%** a stack, Heat cools **3** a turn (not 1), and new numbers on Inner Furnace, Searing Palm, Burning Heart, Ignite, Searing Heat, Supernova, Firestorm and Detonation, marked below. Parties not yet checked.
 
 v0.2 (17 November 2026) was designed fresh on the v0.5 rules (`../02-stats.md`), not on v0.1 (in git history). Eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**5 damage, 1 movement, 1 defense, 1 utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Heat**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). Checked against every art already made for copied effects (`lightning.md`, The rules every art follows): where an effect has the shape of another element's (a burst that consumes stacks, a hit that splashes), it carries Fire's own status, Burn, and is fed by Heat.
