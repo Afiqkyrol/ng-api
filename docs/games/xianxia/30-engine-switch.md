@@ -231,7 +231,70 @@ The fight core and wild fights on battle5.
   Normal fights land in 86–100% (target 85–95%; several regions sit a little easy). Elites land in 43–72% (target about 60%), except Stonebrook's alpha wolf (24%: at Lv 1–3 one layer is a large share of everything) and the Ancient Battlefield's War Puppet (100%: **the Undead family is weak**, losing nearly every one-on-one at its level; a `MonsterKit` tune for part 2). Layer for layer, beasts lose to cultivators (a player wins 80–100% one-on-one against a family at its level), which is why a beast alpha stands one above.
 - **Tests:** `LiveFightsTest` (new: replay determinism through the stored setup and moves, root caps and the loadout, people and beasts, fight items, Grasping Dead), `EnemySweepTest` (new), `EncountersTest` (placement on v0.5, v0.5 enemy builds, no boss multiplier), the API test's fights (a move by hand, then AUTO_FIGHT), and the two API tests stage 3 left failing rewritten (the loadout as `art:skill` with no forks; an art's manual: 8 skills and 60 levels). `EliteProbeTest` and `OpeningFightTest` (old-engine balance probes) are gone; `FightItemsTest` keeps only the old engine's names, for the grid.
 
-### Left for stage 4, part 2
+## Stage 4, part 2: built (17 November 2026, branch `engine-switch`)
+
+Every other fight source on v0.5, companions' stances, the Undead family, the three fight items, and a sweep of bosses and tribulations.
+
+- **Bosses with followers** (`Encounters.openBoss`, boss rule (b), `05-combat.md`): a higher cultivator, never a multiplier.
+  - **Set piece** (a Region Lord): the boss **3 above** the party's level with **2 followers 2 below** it, as measured for a party of 4.
+  - **Scaled to the party** (a secret realm's boss): with 0 / 1 / 2 / 3 companions the boss stands 0 / 1 / 2 / 3 above and brings 0 / 0 / 1 / 2 followers, so a lone cultivator meets a peer and a full party the set piece. The companions counted are those who'd fight today (`fitCompanions`).
+  - **Inside the party's realm:** the boss never stands in a higher realm than the party's lowest member (the companions, 2 below). Across the realm line a breakthrough's points make it a wall: the first sweep had a party at Lv 11 with companions at 9 winning **9%** against a Lv 14 lord.
+- **Region Lords' hook** (`Encounters.openLord`, `lordPartyLevel`): the lord at the region's top, the party at its natural level **top − 3**, but never with its companions below the top's realm (Cloudrest, top 14: the party at 13, the lord at 16). The Region Lords step builds on it.
+- **Secret realm fights:** their bosses go through `openBoss` (scaled, followers from the zone's fights); the zone's other fights keep the range placement of part 1.
+- **Tribulations and the Ascension** (`Encounters.openTribulation`): the bolts are **Heavenly Lightning**, a new `MonsterKit` family (`LIGHTNING`): Lightning Strike, Gathering Storm (+25% a stack, up to 3), Heaven's Judgment (240% + 40% a stack). **No Paralyze**: as Thunder cultivators, two or more bolts chained Paralyze on a lone cultivator and won 100%. A glass-cannon build (Essence, little Vitality: a bolt strikes and fades). Every bolt stands **3 below** the level the breakthrough reaches and **3 more for each other bolt**, never below the caller's realm. Still death fights, alone.
+- **Fights without a region range** (event fights, sect war parties, outposts, any `openGroup` with no range): part 1's placement around the player instead of the old `groupOffset`. A normal group's members stand **2 below**, **2 more per other member**; an elite's alpha **level with the player** (a beast one above from Lv 6), its pack 4 below.
+- **Abode seizures:** a sect's outpost is now an **elite** (its leader level with you and two disciples 4 below), not three disciples far below. The rogue cultivator and a follower were already one.
+- **Duels** (contests, rivals, past-life foes): unchanged on the new core (`openDuel`, the NPC on the nearest new art at its level).
+- **Beast alphas below Lv 6** stand level with the player, not one above (`xianxia.beastAlphaFrom`): one layer is too large a share at Lv 1–3, and Stonebrook's alpha wolf went **24% → 68%**.
+- **The Undead family:** Grave Claw and Crushing Palm strike as **Spell** (grave qi). Their build is Essence on a focus, so a physical claw had hit with almost nothing. The War Puppet went **100% → 58%**.
+- **Companions' stances** (`Planner.Valuer.stanceLean`): FOLLOW weighs the enemy its leader last struck ×1.6; PROTECT values its leader's health ×2 (and the enemy that hit the leader hardest ×1.6); SUPPORT values every ally ×1.4 and the enemies ×0.9; FREE leaves the weights alone. `LiveFights.setup` gives each companion its stance and the player as its leader.
+- **The three fight items** now have v0.5 effects:
+  - **Berserk Pill:** 3 rounds of +15 / 20 / 25 / 35% damage dealt by grade, and 15% more taken (`24-item-catalog.md`).
+  - **Antidote Pill:** washes Corpse Poison and Poison out.
+  - **Divine Wind Talisman:** +50% (+10% a grade) to the next flee this fight.
+  - `FightItem` gained `rounds`, `dealtUp`, `takenUp`, `cleanse` and `fleeUp`; `Fighter` gained the Berserk rounds and the flee bonus.
+
+### The sweep (`EnemySweepTest`)
+
+Normal fights are unchanged at **86–100%**. Elites are **43–78%**: Stonebrook 68%, Old Iron Mine 78%, Black Wind 60%, Thousand Sword Peak 43%, Blood River 53%, Red Sand 67%, Deep Beast 65%, Sunken Palace 72%, Ancient Battlefield 58%, Heaven's Rift 69%.
+
+**Region Lords** (a party of 4 at the natural level, a Sect Elite lord with 2 followers): **27–69%, about 50% on average.** That's a little under rule (b)'s 56–64% from the party simulation, where the companions were the base party on the sim's own builds.
+
+| Region | Party Lv | Win | Region | Party Lv | Win |
+|---|---|---|---|---|---|
+| Stonebrook Valley | 3 | 60% | Thousand Sword Peak | 23 | 46% |
+| Riverbend Town | 3 | 69% | Blood River Marsh | 24 | 58% |
+| Misty Pine Hills | 5 | 46% | Red Sand Desert | 25 | 33% |
+| Old Iron Mine | 7 | 48% | Deep Beast Mountains | 33 | 52% |
+| Cloudrest City | 13 | 38% | Sunken Palace Lake | 33 | 52% |
+| Black Wind Forest | 13 | 46% | Ancient Battlefield | 44 | 54% |
+| Jade Spring Valley | 15 | 27% | Heaven's Rift | 55 | 67% |
+
+**Realm bosses** (scaled), alone / with 3 companions: the Drowned King 54% / 67%, the Founder's Sword Spirit 63% / 90%, the Undying General 50% / 88%, the Guardian of the Gate Above 52% / 75%.
+
+**Tribulations** (alone, a death fight): Lv 30 → 31 with 2 bolts **100%**, 40 → 41 with 3 bolts **81%**, 50 → 51 with 4 bolts **73%**; the Ascension (5 bolts at Lv 60) **67%**. Heaven grows harsher with each realm.
+
+### Tests
+
+- `FightSourcesTest` (new): a lord's set piece and its realm, a realm boss scaled and kept in its realm, a tribulation's bolts, fights without a range, a duel on the nearest new art. Each fight is played to its end.
+- `FightItemsAndStancesTest` (new): the three items, the four stances' weights, and no Paralyze from heaven's lightning.
+- `EnemySweepTest`: the boss and tribulation sweeps.
+- `EncountersTest` and `LiveFightsTest` updated: the beast alpha below Lv 6, and the three items.
+- The full xianxia suite: 291 tests, 0 failures, 3 skipped.
+
+### Left after stage 4
+
+- **No API test per fight source.** Sources are covered at the `Encounters` level (opened, then played through battle5), and the API test plays a wild fight. A tribulation, a realm boss and a lord can't yet be reached through the API without long setup.
+- **Region Lords** themselves (the step after Sect v2): the regions' lords, the contested lock and their fights, built on `openLord`.
+- **Sect duels** (Sect v2's champion duels) don't exist yet; war parties and outposts are covered.
+- **Balance to watch:**
+  - Lords run a little hard (about 50%, Jade Spring 27%).
+  - Realm bosses run easy with a full party (67–90%).
+  - The sweep's companions are sim builds 2 below; live companions are NPCs at their own levels.
+- The UI (stage 5) on the new `FightView`.
+
+### What part 1 left (now done)
+
 
 Every fight source already opens through the new core (`startFight` builds them all; they compile and run), but these still use group rules made for the old engine and haven't been checked by a sweep or an API test:
 

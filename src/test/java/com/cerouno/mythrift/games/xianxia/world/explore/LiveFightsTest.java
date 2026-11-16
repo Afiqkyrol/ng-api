@@ -92,7 +92,12 @@ class LiveFightsTest {
         FightItem fire = LiveFights.item("fireball_talisman@LOW", "fireball_talisman", "Fireball Talisman", 1, 0);
         assertEquals(DamageType.FIRE, fire.type());
         assertEquals("burn", fire.status());
-        assertNull(LiveFights.item("berserk_pill@LOW", "berserk_pill", "Berserk Pill", 1, 0), "no v0.5 counterpart yet");
+        // Stage 4 part 2: the three that had no v0.5 counterpart
+        FightItem rage = LiveFights.item("berserk_pill@HIGH", "berserk_pill", "Berserk Pill", 1, 2);
+        assertEquals(3, rage.rounds());
+        assertEquals(0.25, rage.dealtUp(), 1e-9);
+        assertTrue(LiveFights.item("antidote_pill@LOW", "antidote_pill", "Antidote Pill", 1, 0).cleanse());
+        assertEquals(0.5, LiveFights.item("divine_wind_talisman@LOW", "divine_wind_talisman", "Divine Wind Talisman", 1, 0).fleeUp(), 1e-9);
     }
 
     /** Grasping Dead is an upgrade's action: it takes no loadout slot (30-engine-switch.md, stage 3). */

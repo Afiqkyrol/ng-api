@@ -1621,10 +1621,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         SecretRealms.Zone zone = realm.zones().get(run.zone);
         day += 1;
         Bestiary.Template t = bestiary.template(template);
-        OpenFight fight = Encounters.openGroup(sheet, realm.region(), t, count, null, elite,
-                new RegionCatalog.LevelRange(zone.lo(), zone.hi()), content, rng(world, state), fightSeed(world, state), day);
+        boolean isBoss = label != null && label.equals(realm.boss().name());
+        OpenFight fight;
+        if (isBoss) {
+            // The realm's boss: rule (b) scaled to the party that comes (05-combat.md; 30-engine-switch.md, stage 4 part 2),
+            // its followers from the zone's fights
+            Rng rng = rng(world, state);
+            Bestiary.Template follower = zone.fights().isEmpty() ? null : bestiary.template(rng.pick(zone.fights()));
+            int partyLevel = Math.min(Encounters.playerLevel(sheet), zone.hi());
+            fight = Encounters.openBoss(sheet, realm.region(), t, label, follower, partyLevel, fitCompanions(state, sheet, day), false,
+                    rng, fightSeed(world, state), day);
+        } else {
+            fight = Encounters.openGroup(sheet, realm.region(), t, count, null, elite,
+                    new RegionCatalog.LevelRange(zone.lo(), zone.hi()), content, rng(world, state), fightSeed(world, state), day);
+        }
         if (label != null) fight.label = label;
-        fight.boss = label != null && label.equals(realm.boss().name());
+        fight.boss = isBoss;
         fight.hurt = run.hurt;
         fight.deathFight = death;
         fight.inRealm = true;
@@ -1782,8 +1794,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** A tribulation's lightning: a death fight against bolts at a fixed level, which can't be fled or automated. */
     private OpenFight lightning(DtXxWorld world, WorldState state, CharacterSheet sheet, int day, int bolts, int level, String label) {
         Bestiary.Template t = bestiary.template("tribulation_lightning");
-        OpenFight fight = Encounters.openGroup(sheet, sheet.region, t, bolts, "Heavenly Lightning", false,
-                new RegionCatalog.LevelRange(level, level), content, rng(world, state), fightSeed(world, state), day);
+        OpenFight fight = Encounters.openTribulation(t, bolts, level, sheet.region, rng(world, state), fightSeed(world, state), day);
         fight.label = label;
         fight.deathFight = true;
         return fight;
@@ -1955,7 +1966,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Sects.Sect sect = sects().sect(holder.substring(5));
             String sectName = sect == null ? "a sect" : "the " + sect.name();
             Bestiary.Template t = bestiary.template("sect_elite");
-            fight = Encounters.openGroup(sheet, region.id(), t, 3, "Outpost disciples of " + (sect == null ? "the sect" : sect.name()), false,
+            fight = Encounters.openGroup(sheet, region.id(), t, 3, "Outpost disciples of " + (sect == null ? "the sect" : sect.name()), true,
                     region.levelRange(), content, rng, fightSeed(world, state), day);
             text = "You walk up to " + sectName + "'s outpost over " + vein.name() + " and tell them it's yours now. They draw.";
         } else {
@@ -3659,6 +3670,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** The companions able to fight join the fight, built from their level and art. */
+    /** How many companions would fight beside the character today (as {@link #addCompanions} picks them). */
+    private int fitCompanions(WorldState state, CharacterSheet sheet, int day) {
+        int n = 0;
+        for (CompanionState c : sheet.companions) {
+            Npc npc = Events.npc(state, c.npcId);
+            if (npc != null && npc.alive && npc.level > 0 && day >= c.injuredUntil) n++;
+        }
+        return Math.min(n, 3);
+    }
+
     private void addCompanions(WorldState state, CharacterSheet sheet, OpenFight fight, int day) {
         for (CompanionState c : sheet.companions) {
             Npc n = Events.npc(state, c.npcId);

@@ -6,6 +6,33 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ## 2026-11-17 22:00:00
 
+**Task:** Engine switch stage 4 part 2 (branch `engine-switch`): every remaining fight source on battle5, companions' stances, the Undead tune, the three fight items, and a boss and tribulation sweep.
+
+**Changes:**
+*   **Fight placement** (`Encounters`):
+    *   `openBoss`: rule (b) as a set piece, or scaled to the party; always inside the party's realm.
+    *   `openLord` and `lordPartyLevel`: the Region Lords hook.
+    *   `openTribulation`: Heavenly Lightning bolts, inside the caller's realm.
+    *   Fights without a range use part 1's placement; a beast alpha below Lv 6 stands level with the player.
+*   **Engine** (`battle5`):
+    *   `MonsterKit`: a LIGHTNING family (no Paralyze); Undead claws strike as Spell.
+    *   `FightItem`: rage, antidote and flight items. `Fight` handles Berserk, the antidote and the flee bonus.
+    *   `Planner`: stance lean. `Fighter`: stance, leader, Berserk and flee fields.
+*   **Service:**
+    *   Realm bosses go through `openBoss` with `fitCompanions`; tribulations through `openTribulation`.
+    *   A sect's outpost is an elite.
+*   **Sweep results:**
+    *   Elites 43–78% (Stonebrook 24 → 68, War Puppet 100 → 58).
+    *   Lords 27–69% (about 50).
+    *   Realm bosses 50–63% alone, 67–90% with a full party.
+    *   Tribulations 100 / 81 / 73%, Ascension 67%.
+*   **Tests:** `FightSourcesTest`, `FightItemsAndStancesTest` (new); `EnemySweepTest`, `EncountersTest`, `LiveFightsTest` updated. The xianxia suite: 291 tests, 0 failures.
+*   **Docs:** `30-engine-switch.md` (stage 4 part 2: built, and what's left).
+
+---
+
+## 2026-11-17 22:00:00
+
 **Task:** Engine switch stage 4, part 1 (branch `engine-switch`): the fight core and wild fights on battle5.
 
 **Changes:**

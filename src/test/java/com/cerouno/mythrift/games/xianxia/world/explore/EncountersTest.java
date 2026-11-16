@@ -78,7 +78,11 @@ class EncountersTest {
         OpenFight elite = Encounters.open(swordsman(4, 4), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
         assertEquals(1, elite.enemies.size(), "an elite is its alpha");
         assertTrue(elite.enemies.getFirst().spec().name().startsWith("Alpha"));
-        assertEquals(5, elite.enemies.getFirst().level(), "a beast alpha one above a Lv 4 player");
+        // Below Lv 6 a beast alpha stands level with the player (one above was 24% at Stonebrook; stage 4 part 2)
+        assertEquals(4, elite.enemies.getFirst().level(), "a beast alpha level with a Lv 4 player");
+        OpenFight later = Encounters.open(swordsman(9, 5), REGIONS.region("old_iron_mine"), new RegionCatalog.FightEntry("grey_wolf", 1, true, null),
+                BESTIARY, CONTENT, new Rng(3), 1, 0);
+        assertEquals(10, later.enemies.getFirst().level(), "from Lv 6 a beast alpha stands one above");
         OpenFight high = Encounters.open(swordsman(9, 9), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
         assertEquals(6, high.enemies.getFirst().level(), "never above the region's top + 1");
     }

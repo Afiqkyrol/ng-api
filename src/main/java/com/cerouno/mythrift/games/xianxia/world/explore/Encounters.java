@@ -84,6 +84,14 @@ public final class Encounters {
     static final int ALPHA_ABOVE = Integer.getInteger("xianxia.alphaAbove", 0);
     /** A beast or undead alpha stands further above: layer for layer a beast is weaker than a cultivator (stage 4 sweep). */
     static final int BEAST_ALPHA_ABOVE = Integer.getInteger("xianxia.beastAlphaAbove", 1);
+    /** The player level from which a beast alpha stands above (below it one layer is too large a share; stage 4 part 2). */
+    static final int BEAST_ALPHA_FROM = Integer.getInteger("xianxia.beastAlphaFrom", 6);
+    /** Boss rule (b) (05-combat.md): a boss stands this far above the party, its followers this far below. */
+    public static final int BOSS_ABOVE = Integer.getInteger("xianxia.bossAbove", 3);
+    public static final int FOLLOWERS_BELOW = Integer.getInteger("xianxia.followersBelow", 2);
+    /** A tribulation: its bolts stand this far below the level the breakthrough reaches, and step down per bolt. */
+    static final int BOLT_BELOW = Integer.getInteger("xianxia.boltBelow", 3);
+    static final int BOLT_STEP = Integer.getInteger("xianxia.boltStep", 3);
     /** Enemy HP lost per layer a normal group couldn't be set below a low-level player, and the least it keeps. */
     static final double LOW_LEVEL_HP_PER_LAYER = 0.22;
     static final double LOW_LEVEL_HP_FLOOR = 0.3;
@@ -176,21 +184,24 @@ public final class Encounters {
                 // One above the range, never into the next realm (a realm-2 alpha in a realm-1 region was a wall)
                 boolean beast = "monster".equals(t.branches().getFirst());
                 int alphaLevel = Math.max(1, Math.min(Math.min(Realms.realm(range.hi()) * 10, range.hi() + 1),
-                        player + (beast ? BEAST_ALPHA_ABOVE : ALPHA_ABOVE)));
+                        player + (beast && player >= BEAST_ALPHA_FROM ? BEAST_ALPHA_ABOVE : ALPHA_ABOVE)));
                 // v0.5 (30-engine-switch.md, stage 4): one cultivator against several near-peers loses, so a group's
                 // members stand below the rolled level by its size, and an elite's pack below its alpha
                 level = alpha ? alphaLevel
                         : entry.elite() ? Math.max(1, alphaLevel - ELITE_PACK_BELOW)
                         : Math.max(1, Math.min(range.roll(rng), player - NORMAL_BELOW) - GROUP_STEP * (size - 1));
             } else if (entry.elite()) {
-                level = player + (alpha ? 2 : rng.nextInt(2));
-                level = clamp(level, t.minLevel(), t.maxLevel() + 4);
+                // v0.5 (stage 4 part 2): placed as a region's elite is, around the player: the alpha level with them
+                // (a beast one above from Lv 6), its pack well below
+                boolean beast = "monster".equals(t.branches().getFirst());
+                int alphaLevel = Math.max(1, player + (beast && player >= BEAST_ALPHA_FROM ? BEAST_ALPHA_ABOVE : ALPHA_ABOVE));
+                level = alpha ? alphaLevel : Math.max(1, alphaLevel - ELITE_PACK_BELOW);
             } else {
-                // Below the template's range when the player is: the budget matters more than the bestiary's numbers.
-                level = clamp(player - groupOffset(size, player) - rng.nextInt(3), 1, t.maxLevel());
+                // v0.5: a normal group's members stand below the player by NORMAL_BELOW, and GROUP_STEP more per other member
+                level = Math.max(1, player - NORMAL_BELOW - GROUP_STEP * (size - 1) - rng.nextInt(2));
             }
             // An elite's pack comes only where it can stand well below its alpha (a Lv 1 alpha comes alone)
-            if (range != null && entry.elite() && !alpha && level <= 1 && ELITE_PACK_BELOW > 0) continue;
+            if (entry.elite() && !alpha && level <= 1 && ELITE_PACK_BELOW > 0) continue;
             String label = size == 1 ? name : name + " " + (char) ('A' + i);
             if (alpha) label = "Alpha " + label;
             fight.enemies.add(new OpenFight.Enemy(t.id(), t.kind(), level, t.drop(), LiveFights.enemy(t, level, alpha, label, rng)));
@@ -198,7 +209,7 @@ public final class Encounters {
         fight.label = groupLabel(name, size, entry.elite());
         // A normal group set below a player too low to be below: weaker by the layers it couldn't drop
         if (!entry.elite() && range == null) {
-            int missing = groupOffset(size, player) - (player - 1);
+            int missing = 1 - (player - NORMAL_BELOW - GROUP_STEP * (size - 1));
             if (missing > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * missing);
         }
         // A region's normal fight, for a player still too low for that region: its levels come from the region, so a
@@ -211,6 +222,88 @@ public final class Encounters {
             if (above > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * above);
         }
         // The player, their pack and companions are set when the fight starts (the service's startFight)
+        return fight;
+    }
+
+    /**
+     * A boss with followers (05-combat.md, Enemies, rule (b)): a higher cultivator, never a stat multiplier.
+     * <ul>
+     *   <li>{@code setPiece} (a Region Lord, 29-abodes-founding-and-lords.md): always the boss {@link #BOSS_ABOVE} above
+     *   {@code partyLevel} with 2 followers {@link #FOLLOWERS_BELOW} below it, the set piece measured for a party of 4
+     *   (the player and 3 companions, 56-64%);</li>
+     *   <li>otherwise (a secret realm's boss): scaled to the party that comes, {@code companions} 0-3: the boss 0/1/2/3
+     *   above and 0/0/1/2 followers, so a lone cultivator meets a peer and a full party the set piece.</li>
+     * </ul>
+     */
+    public static OpenFight openBoss(CharacterSheet sheet, String regionId, Bestiary.Template boss, String bossName,
+                                     Bestiary.Template follower, int partyLevel, int companions, boolean setPiece, Rng rng,
+                                     long seed, int day) {
+        int n = Math.max(0, Math.min(3, companions));
+        int above = setPiece ? BOSS_ABOVE : Math.min(BOSS_ABOVE, n);
+        int followers = setPiece ? 2 : Math.max(0, n - 1);
+        OpenFight fight = new OpenFight();
+        fight.seed = seed;
+        fight.region = regionId;
+        fight.startedDay = day;
+        fight.elite = true;
+        fight.boss = true;
+        String name = bossName != null ? bossName : boss.name();
+        // Rule (b) holds inside the party's realm: across the realm line a breakthrough's points make the boss a wall
+        // (stage 4 part 2 sweep: a party at Lv 11 with companions at 9 won 9% against a Lv 14 lord), so the boss stays
+        // in the realm of the party's lowest member
+        int realmTop = Realms.realm(Math.max(1, partyLevel - (setPiece || n > 0 ? FOLLOWERS_BELOW : 0))) * 10;
+        int level = Math.max(1, Math.min(Math.min(60, realmTop), partyLevel + above));
+        fight.enemies.add(new OpenFight.Enemy(boss.id(), boss.kind(), level, boss.drop(), LiveFights.enemy(boss, level, true, name, rng)));
+        Bestiary.Template ft = follower != null ? follower : boss;
+        int fl = Math.max(1, partyLevel - FOLLOWERS_BELOW);
+        for (int i = 0; i < followers; i++) {
+            String label = name + "'s follower " + (char) ('A' + i);
+            fight.enemies.add(new OpenFight.Enemy(ft.id(), ft.kind(), fl, ft.drop(), LiveFights.enemy(ft, fl, true, label, rng)));
+        }
+        fight.label = followers == 0 ? name : name + " and " + (followers == 1 ? "a follower" : followers + " followers");
+        return fight;
+    }
+
+    /**
+     * A Region Lord (29-abodes-founding-and-lords.md, section 5): the set piece of rule (b) for a party at the region's
+     * natural level, its top - 3: the lord stands at the region's top, its 2 followers 5 below. The hook the Region Lords
+     * step builds on.
+     */
+    public static OpenFight openLord(CharacterSheet sheet, RegionCatalog.Region region, Bestiary.Template lord, String lordName,
+                                     Bestiary.Template follower, Rng rng, long seed, int day) {
+        RegionCatalog.LevelRange range = region.levelRange();
+        int top = range != null ? range.hi() : playerLevel(sheet);
+        // The party's natural level: the region's top − 3, but never with its companions (2 below) under the top's realm
+        int party = lordPartyLevel(top);
+        return openBoss(sheet, region.id(), lord, lordName, follower, party, 3, true, rng, seed, day);
+    }
+
+    /** A lord's party's natural level for a region topping at {@code top}: top − 3, its companions kept in the top's realm. */
+    public static int lordPartyLevel(int top) {
+        int realmStart = (Realms.realm(top) - 1) * 10 + 1;
+        return Math.max(1, Math.max(top - BOSS_ABOVE, realmStart + FOLLOWERS_BELOW));
+    }
+
+    /**
+     * A tribulation's lightning: {@code bolts} bolts of Heavenly Lightning (a Thunder person each) set below the level the
+     * breakthrough reaches: the first {@link #BOLT_BELOW} below it, each other {@link #BOLT_STEP} further. The world code
+     * marks it a death fight.
+     */
+    public static OpenFight openTribulation(Bestiary.Template lightning, int bolts, int level, String regionId, Rng rng, long seed, int day) {
+        OpenFight fight = new OpenFight();
+        fight.seed = seed;
+        fight.region = regionId;
+        fight.startedDay = day;
+        int n = Math.max(1, bolts);
+        for (int i = 0; i < n; i++) {
+            // Like a group: every bolt as far below as the number of bolts asks (stepping them one by one left near-peers)
+            // and never below the realm of the cultivator who calls it (across the realm line a bolt is nothing)
+            int floor = (Realms.realm(Math.max(1, level - 1)) - 1) * 10 + 1;
+            int lv = Math.max(floor, level - BOLT_BELOW - BOLT_STEP * (n - 1));
+            String label = n == 1 ? lightning.name() : lightning.name() + " " + (i + 1);
+            fight.enemies.add(new OpenFight.Enemy(lightning.id(), lightning.kind(), lv, null, LiveFights.enemy(lightning, lv, true, label, rng)));
+        }
+        fight.label = lightning.name();
         return fight;
     }
 

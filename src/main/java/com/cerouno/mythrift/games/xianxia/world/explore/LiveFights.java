@@ -74,6 +74,8 @@ public final class LiveFights {
     /** An enemy from a bestiary template: a monster family for its beasts and undead, else a person on the nearest new art. */
     public static Spec enemy(Bestiary.Template t, int level, boolean alpha, String label, Rng rng) {
         String branch = t.branches().size() == 1 ? t.branches().getFirst() : rng.pick(t.branches());
+        // A tribulation's bolts are heaven's lightning, not cultivators on Thunder
+        if ("tribulation_lightning".equals(t.id())) return monster(label, MonsterKit.Family.LIGHTNING, level);
         if ("monster".equals(branch)) return monster(label, family(t), level);
         int artLevel = alpha || "FULL".equals(t.depth()) ? level : Math.max(1, level / 2);
         return person(label, branch, level, artLevel);
@@ -106,6 +108,8 @@ public final class LiveFights {
                     Attr.COMPREHENSION, 10, Attr.PHYSIQUE, 10), "LIGHT", "BLADE", 1);
             case UNDEAD -> new Build(name, "undead", level, true, Build.split(Attr.VITALITY, 30, Attr.ESSENCE, 30, Attr.DIVINE_SENSE, 25,
                     Attr.PHYSIQUE, 15), "HEAVY", "FOCUS", 1);
+            case LIGHTNING -> new Build(name, "lightning", level, true, Build.split(Attr.ESSENCE, 45, Attr.VITALITY, Double.parseDouble(System.getProperty("xianxia.boltVit", "5")), Attr.DIVINE_SENSE, 25,
+                    Attr.COMPREHENSION, 20), "LIGHT", "FOCUS", 1);
         };
     }
 
@@ -185,7 +189,13 @@ public final class LiveFights {
         Fighter me = fighter(fight.player, 0);
         me.pack.putAll(fight.pack);
         fs.add(me);
-        for (OpenFight.Companion c : fight.companions) fs.add(fighter(c.spec(), 0));
+        for (OpenFight.Companion c : fight.companions) {
+            Fighter cf = fighter(c.spec(), 0);
+            // Its stance leans the planner (FOLLOW, PROTECT, SUPPORT, FREE), standing by the player (fighter 0)
+            cf.stance = c.stance() == null ? null : c.stance().toUpperCase(java.util.Locale.ROOT);
+            cf.leaderId = 0;
+            fs.add(cf);
+        }
         // A group that couldn't be set far enough below a low-level player starts with part of its HP
         double share = fight.enemyHp > 0 && fight.enemyHp < 1 ? fight.enemyHp : 1;
         for (OpenFight.Enemy e : fight.enemies) fs.add(fighter(share < 1 ? e.spec().withHp(share) : e.spec(), 1));
@@ -214,6 +224,11 @@ public final class LiveFights {
             case "fireball_talisman" -> FightItem.talisman(key, name, 1.5 * power, DamageType.FIRE, false, "burn", 1.0);
             case "water_talisman" -> FightItem.talisman(key, name, power, DamageType.WATER, false, "wet", 1.0);
             case "minor_killing_array" -> FightItem.talisman(key, name, 0.6 * power, DamageType.SPELL, true, "slow", 1.0);
+            // 24-item-catalog.md: 3 rounds of +15 / 20 / 25 / 35% damage dealt by grade, at the price of 15% more taken
+            case "berserk_pill" -> FightItem.rage(key, name, 3, new double[]{0.15, 0.20, 0.25, 0.35}[Math.max(0, Math.min(3, grade))], 0.15);
+            case "antidote_pill" -> FightItem.antidote(key, name);
+            // +50% to the next flee (grade adds 10% a step)
+            case "divine_wind_talisman" -> FightItem.flight(key, name, 0.5 + 0.1 * grade);
             default -> null;
         };
     }

@@ -15,17 +15,20 @@ import java.util.List;
  *   <li><b>Flyer</b> (bats, cranes, monkeys): +15% dodge every turn; a screech that dazes, a diving strike.</li>
  *   <li><b>Undead</b> (corpses, guardians, ghosts, spirits): poison and Bleed barely touch them, Fire burns them (−25%);
  *   a grave-cold palm that chills.</li>
+ *   <li><b>Heavenly Lightning</b> (a tribulation's bolts): pure Lightning, no Paralyze (several Thunder cultivators chained
+ *   Paralyze on a lone cultivator, stage 4 part 2); each bolt gathers and strikes harder until the Judgment.</li>
  * </ul>
  */
 public final class MonsterKit implements Kit {
 
-    public enum Family { PACK, BRUTE, VENOMOUS, FLYER, UNDEAD }
+    public enum Family { PACK, BRUTE, VENOMOUS, FLYER, UNDEAD, LIGHTNING }
 
     public static final MonsterKit PACK = new MonsterKit(Family.PACK);
     public static final MonsterKit BRUTE = new MonsterKit(Family.BRUTE);
     public static final MonsterKit VENOMOUS = new MonsterKit(Family.VENOMOUS);
     public static final MonsterKit FLYER = new MonsterKit(Family.FLYER);
     public static final MonsterKit UNDEAD = new MonsterKit(Family.UNDEAD);
+    public static final MonsterKit LIGHTNING = new MonsterKit(Family.LIGHTNING);
 
     public static MonsterKit of(Family f) {
         return switch (f) {
@@ -34,6 +37,7 @@ public final class MonsterKit implements Kit {
             case VENOMOUS -> VENOMOUS;
             case FLYER -> FLYER;
             case UNDEAD -> UNDEAD;
+            case LIGHTNING -> LIGHTNING;
         };
     }
 
@@ -59,6 +63,14 @@ public final class MonsterKit implements Kit {
     static final Skill CLAW = new Skill("m_claw", "Grave Claw", "damage", 1, 0, 0, true);
     static final Skill PALM = new Skill("m_palm", "Crushing Palm", "damage", 2, 1, 0, true);
     static final Skill COLD = new Skill("m_cold", "Grave Cold", "damage", 2, 3, 0, true);
+    // Heavenly Lightning
+    static final Skill STRIKE = new Skill("m_strike", "Lightning Strike", "damage", 1, 0, 0, true);
+    static final Skill GATHER = new Skill("m_gather", "Gathering Storm", "utility", 1, 2, 0, false);
+    static final Skill JUDGMENT = new Skill("m_judgment", "Heaven's Judgment", "damage", 3, 3, 0, true);
+
+    /** The undead's strikes (stage 4 part 2 tuning; knobs while tuning). */
+    static final double UNDEAD_CLAW = Double.parseDouble(System.getProperty("xianxia.undeadClaw", "1.0"));
+    static final double UNDEAD_PALM = Double.parseDouble(System.getProperty("xianxia.undeadPalm", "1.8"));
 
     private final Family family;
 
@@ -77,7 +89,8 @@ public final class MonsterKit implements Kit {
 
     @Override
     public DamageType mainType() {
-        return family == Family.VENOMOUS ? DamageType.POISON : family == Family.UNDEAD ? DamageType.SPELL : P;
+        return family == Family.VENOMOUS ? DamageType.POISON : family == Family.UNDEAD ? DamageType.SPELL
+                : family == Family.LIGHTNING ? DamageType.LIGHTNING : P;
     }
 
     @Override
@@ -88,6 +101,7 @@ public final class MonsterKit implements Kit {
             case VENOMOUS -> List.of(FANG, WEB, COIL);
             case FLYER -> List.of(PECK, SCREECH, DIVE);
             case UNDEAD -> List.of(CLAW, PALM, COLD);
+            case LIGHTNING -> List.of(STRIKE, GATHER, JUDGMENT);
         };
     }
 
@@ -146,10 +160,19 @@ public final class MonsterKit implements Kit {
                 if (fight.happens(fight.weight(0.5 * (1 - t.dazeRes)))) t.dazedTurns = Math.max(t.dazedTurns, 1);
             }
             case "m_dive" -> fight.hit(self, t, 1.7, P, Fight.HitOpts.single());
-            case "m_claw" -> fight.hit(self, t, 1.0, P, Fight.HitOpts.single());
-            case "m_palm" -> fight.hit(self, t, 1.8, P, Fight.HitOpts.single());
+            // The undead strike with grave qi: their build is Essence on a focus, so a physical claw hit with almost
+            // nothing (stage 4: the War Puppet lost 100% of its fights)
+            case "m_claw" -> fight.hit(self, t, UNDEAD_CLAW, DamageType.SPELL, Fight.HitOpts.single());
+            case "m_palm" -> fight.hit(self, t, UNDEAD_PALM, DamageType.SPELL, Fight.HitOpts.single());
             case "m_cold" -> {
                 if (fight.hit(self, t, 1.5, DamageType.SPELL, Fight.HitOpts.single()).landed()) fight.chill(self, t, 2);
+            }
+            case "m_strike" -> fight.hit(self, t, 1.0 + 0.25 * self.howlRounds, DamageType.LIGHTNING, Fight.HitOpts.single());
+            // Gathering Storm: the next strikes +25% each gathered (up to 3), spent by the Judgment
+            case "m_gather" -> self.howlRounds = Math.min(3, self.howlRounds + 1);
+            case "m_judgment" -> {
+                fight.hit(self, t, 2.4 + 0.4 * self.howlRounds, DamageType.LIGHTNING, Fight.HitOpts.single());
+                self.howlRounds = 0;
             }
             default -> throw new IllegalArgumentException(skill.id());
         }
@@ -158,7 +181,7 @@ public final class MonsterKit implements Kit {
 
     @Override
     public void turnStart(Fight fight, Fighter self) {
-        if (self.howlRounds > 0) self.howlRounds--;
+        if (family != Family.LIGHTNING && self.howlRounds > 0) self.howlRounds--;
     }
 
     /** Flyers dodge more: +15% from the end of their turn until their next (the fight clears dodge as a turn starts). */

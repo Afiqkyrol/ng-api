@@ -243,6 +243,18 @@ public final class Fighter implements Cloneable {
     // ---- Beasts and undead (MonsterKit) ----
     /** Howl: the pack hits +25% for this many more of the beast's turns. */
     public int howlRounds;
+    /** A Berserk Pill's rounds left, and its damage dealt and taken. */
+    public int berserkRounds;
+    public double berserkDealt;
+    public double berserkTaken;
+    /** A Divine Wind Talisman's bonus to the next flee. */
+    public double fleeBonus;
+    /**
+     * A companion's stance (FOLLOW, PROTECT, SUPPORT, FREE; null for anyone else) and the fighter it stands by (the
+     * player): the planner leans its choices by it (11-sects-and-factions.md, Companions).
+     */
+    public String stance;
+    public int leaderId = -1;
 
     // ---- Corpse ----
     public int coffin;

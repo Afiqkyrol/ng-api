@@ -33,6 +33,9 @@ public final class Planner implements Fight.Brain {
         }
     }
 
+    /** How much a stance leans (the target it favours, the leader it guards, the allies it supports). */
+    static final double STANCE_FOLLOW = 1.6, STANCE_PROTECT = 2.0, STANCE_SUPPORT = 1.4;
+
     private final int beam;
 
     public Planner(int beam) {
@@ -93,7 +96,7 @@ public final class Planner implements Fight.Brain {
         me.apLeft = Math.max(0, apLeft);
         if (me.alive) s.endTurn(me);
         me.apLeft = 0;
-        return new Valuer(s, me.side).value();
+        return new Valuer(s, me.side, me).value();
     }
 
     /**
@@ -106,9 +109,17 @@ public final class Planner implements Fight.Brain {
         final Map<Fighter, Double> threat = new LinkedHashMap<>();
         double meanOut;
 
+        /** The fighter whose choice this values (its stance leans the weights), or null. */
+        final Fighter self;
+
         Valuer(Fight s, int side) {
+            this(s, side, null);
+        }
+
+        Valuer(Fight s, int side, Fighter self) {
             this.s = s;
             this.side = side;
+            this.self = self;
             double sum = 0;
             int n = 0;
             for (Fighter f : s.fs) {
@@ -147,7 +158,26 @@ public final class Planner implements Fight.Brain {
         }
 
         double weight(Fighter x) {
-            return x.side == side ? (x.summon ? 0.3 : 1) : threat.getOrDefault(x, 1.0);
+            double w = x.side == side ? (x.summon ? 0.3 : 1) : threat.getOrDefault(x, 1.0);
+            return w * stanceLean(x);
+        }
+
+        /**
+         * A companion's stance (11-sects-and-factions.md): FOLLOW leans on the enemy its leader last struck; PROTECT
+         * values its leader's health twice and the enemy that last struck the leader more; SUPPORT values every ally's
+         * health more and the enemies a little less; FREE (or no stance) leaves the weights alone.
+         */
+        double stanceLean(Fighter x) {
+            if (self == null || self.stance == null || self.leaderId < 0) return 1;
+            Fighter leader = s.get(self.leaderId);
+            if (leader == null) return 1;
+            return switch (self.stance) {
+                case "FOLLOW" -> x.side != side && x.id == leader.lastTarget ? STANCE_FOLLOW : 1;
+                case "PROTECT" -> x.id == leader.id ? STANCE_PROTECT
+                        : x.side != side && x.id == leader.hardestBy ? STANCE_FOLLOW : 1;
+                case "SUPPORT" -> x.side == side ? STANCE_SUPPORT : 0.9;
+                default -> 1;
+            };
         }
 
         /** What dealing this much damage to x is worth to the side x is the enemy of. */
