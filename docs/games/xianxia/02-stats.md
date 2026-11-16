@@ -158,7 +158,7 @@ Piercing is the only way past armour. It sits on **weapons and skills, not on an
 
 ## Damage types and resistances
 
-Every hit has a **damage type**: **physical**, or an **element** (Lightning, Fire, Water …). Element damage is spell damage: it hits **spell armour**.
+Every hit has a **damage type**: **physical**, an **element** (Lightning, Fire, Water …), or **Poison** (corpse poison, `branches/corpse.md`). Element and Poison damage are spell damage: they hit **spell armour**, and each has its own resistance.
 
 - **Every character starts with all resistances at 0%.** Arts, gear and events add them.
 - **Element resistance** lowers that element's damage by its %, **before** the damage meets armour: a 400 Lightning hit against 30% Lightning resistance is 280, which then goes to spell armour and HP as usual.
