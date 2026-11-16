@@ -173,7 +173,7 @@ public final class Planner {
             if (!e.alive || !x.alive || x.untargetable) return 0;
             double reach = 1;
             DamageType t = e.kit.mainType();
-            double apFrac = Math.max(0, Fight.AP - Math.min(2, e.pendingAp) - e.knockPending) / Fight.AP;
+            double apFrac = Math.max(0, Fight.AP - Math.min(2, e.pendingAp) - e.knockPending) / Fight.AP * (1 - e.stunPending);
             double hc = x.knockedDown ? 1 : s.hitChance(e, x);
             double crit = 1 + e.p.crit() * (e.p.critDmg() - 1);
             double d = 0;
@@ -187,6 +187,11 @@ public final class Planner {
                     double res = Math.max(-0.5, Math.min(0.75, x.res(DamageType.PHYSICAL)));
                     d += e.p.spellAtk() * 0.6 * hc * crit * (1 - res) * x.kit.damageTakenMult(s, x, DamageType.PHYSICAL);
                 }
+            }
+            // Iron Skin: no single hit over its cap, so a turn of hits takes at most about two caps
+            if (x.ironSkinTurns > 0) {
+                Fighter skin = s.get(x.ironSkinBy);
+                d = Math.min(d, 2 * (skin != null && skin.learned(25) ? 0.10 : 0.15) * x.maxHp);
             }
             // Guard lowers hits, not damage over time (counted apart, in value())
             return d * reach * s.impatience * (x.guard ? Fight.GUARD_TAKEN : 1);
@@ -221,7 +226,14 @@ public final class Planner {
                 if (!e.alive || e.summon || e.side == victimSide) continue;
                 Fighter target = null;
                 double best = -1;
+                // A Taunted enemy has to go for its taunter
+                Fighter by = s.get(e.tauntBy);
+                if (by != null && by.alive && by.side == victimSide) {
+                    target = by;
+                    best = 0;
+                }
                 for (Fighter x : s.fs) {
+                    if (target != null && best == 0) break;
                     if (!x.alive || x.summon || x.side != victimSide) continue;
                     double share = expected(e, x) / Math.max(1, ehp(x));
                     if (share > best) {

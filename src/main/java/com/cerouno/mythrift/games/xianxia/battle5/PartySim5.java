@@ -35,6 +35,13 @@ public final class PartySim5 {
             p.set(i, "water");
             out.put("Water for " + Sim5.cap(BASE.get(i)), p);
         }
+        // Iron Body, the tank, in place of each base art; and a tank and a healer together
+        for (int i = 0; i < BASE.size(); i++) {
+            List<String> p = new ArrayList<>(BASE);
+            p.set(i, "iron");
+            out.put("Iron for " + Sim5.cap(BASE.get(i)), p);
+        }
+        out.put("Iron + Water for Spear, Shadow", List.of("thunder", "iron", "corpse", "water"));
         return out;
     }
 

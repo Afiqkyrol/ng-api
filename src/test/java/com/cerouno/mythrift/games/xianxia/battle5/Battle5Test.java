@@ -141,4 +141,29 @@ class Battle5Test {
             assertTrue(w >= -1 && w <= 1);
         }
     }
+
+    @Test
+    void ironBodyTempersFromHitsAndATauntLimitsTargets() {
+        Fight f = duel("brute", "iron", 15);
+        Fighter b = f.get(0), iron = f.get(1);
+        f.hit(b, iron, 0, DamageType.PHYSICAL, flat(100));
+        assertEquals(40, iron.tempering, 1e-9);
+        Fight.HitOpts dot = flat(100);
+        dot.dot = true;
+        f.hit(b, iron, 0, DamageType.PHYSICAL, dot);
+        assertEquals(40, iron.tempering, 1e-9);
+        b.tauntBy = iron.id;
+        assertEquals(List.of(iron), f.targetableEnemies(b));
+    }
+
+    @Test
+    void ironSkinCapsASingleHit() {
+        Fight f = duel("brute", "iron", 15);
+        Fighter b = f.get(0), iron = f.get(1);
+        iron.ironSkinTurns = 1;
+        iron.ironSkinBy = iron.id;
+        double before = iron.hp + iron.pa;
+        f.hit(b, iron, 0, DamageType.PHYSICAL, flat(iron.maxHp));
+        assertEquals(0.15 * iron.maxHp, before - iron.hp - iron.pa, 1e-6);
+    }
 }

@@ -26,6 +26,7 @@ public final class Fighter implements Cloneable {
     // ---- Resistances (fixed for the fight; shared between copies) ----
     public Map<DamageType, Double> res = new EnumMap<>(DamageType.class);
     public double paralyzeRes;
+    public double stunRes;
     public double knockdownRes;
     public double bleedRes;
 
@@ -121,6 +122,28 @@ public final class Fighter implements Cloneable {
     public boolean reviveUsed;
     /** Undertow Step on yourself: the next single-target attack on you this round flows into the Spring. */
     public boolean springWard;
+
+    // ---- Iron Body, and the statuses it brings ----
+    /** Taunted: its single-target attacks must aim at this fighter (an id), until that fighter's next turn. */
+    public int tauntBy = -1;
+    /** Stunned: loses its whole next turn (fractional while planning). */
+    public double stunPending;
+    /** Tempering: a gauge filled by the damage it takes. */
+    public double tempering;
+    /** Iron Skin's turns left: no single hit takes more than a share of max HP. The Iron Body cultivator whose skin it is. */
+    public int ironSkinTurns;
+    public int ironSkinBy = -1;
+    public int diamondTurns;
+    public long diamondHitters;
+    public int mountainRounds;
+    /** Aftershock: Stunned by Quake Stomp, it also loses 1 AP on the turn after. */
+    public boolean aftershock;
+    /** Provoke holds until its next turn (Banner of Iron reads it). */
+    public boolean provoking;
+    /** It took a hit since its last turn (Iron Fist's counter-punch), and the enemy that hit hardest this round. */
+    public boolean hitSinceTurn;
+    public int hardestBy = -1;
+    public double hardestHit;
 
     // ---- Corpse ----
     public int coffin;

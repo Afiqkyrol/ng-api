@@ -117,6 +117,15 @@ public interface Kit {
         return 1;
     }
 
+    /** How much of a hit's piercing counts on this fighter (an Iron Body's skin turns some of it onto armour). */
+    default double pierceTaken(Fighter self) {
+        return 1;
+    }
+
+    /** This fighter took a hit of this much (not damage over time): Tempering fills from it. */
+    default void taken(Fight fight, Fighter self, Fighter attacker, double damage) {
+    }
+
     /** This fighter's hit dealt damage (the Spring fills from Water damage). */
     default void dealt(Fight fight, Fighter self, Fighter target, DamageType type, double damage) {
     }

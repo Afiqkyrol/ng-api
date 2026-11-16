@@ -26,8 +26,8 @@ public final class Sim5 {
 
     /** The baseline arts (01-paths-and-branches.md, Balance baseline), then the arts being tuned against them. */
     static final List<String> BASELINE = List.of("thunder", "spear", "corpse");
-    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water");
-    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "brute", "mage");
+    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron");
+    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "brute", "mage");
 
     static Kit kit(String id) {
         return switch (id) {
@@ -36,6 +36,7 @@ public final class Sim5 {
             case "corpse" -> CorpseKit.INSTANCE;
             case "shadow" -> ShadowKit.INSTANCE;
             case "water" -> WaterKit.INSTANCE;
+            case "iron" -> IronKit.INSTANCE;
             case "brute" -> BasicKit.BRUTE;
             case "mage" -> BasicKit.MAGE;
             default -> throw new IllegalArgumentException(id);
@@ -57,6 +58,9 @@ public final class Sim5 {
             // The assassin leans on crits: Agility (chance) and Comprehension (damage) beside Strength
             case "shadow" -> new Build("Shadow", kit, level, false, Build.split(Attr.STRENGTH, 30, Attr.AGILITY, 20, Attr.COMPREHENSION, 15,
                     Attr.VITALITY, 20, Attr.PHYSIQUE, 10, Attr.DIVINE_SENSE, 5), "LIGHT", "DAGGER", hpMult);
+            // The tank leans on Vitality and Physique beside Strength
+            case "iron" -> new Build("Iron", kit, level, false, Build.split(Attr.STRENGTH, Double.parseDouble(System.getProperty("iron.str", "30")), Attr.VITALITY, Double.parseDouble(System.getProperty("iron.vit", "35")), Attr.PHYSIQUE, Double.parseDouble(System.getProperty("iron.phys", "20")),
+                    Attr.DIVINE_SENSE, 10, Attr.COMPREHENSION, 5), "HEAVY", "BLADE", hpMult);
             case "brute" -> new Build("Brute", kit, level, false, body, "HEAVY", "BLADE", hpMult);
             default -> throw new IllegalArgumentException(kit);
         };

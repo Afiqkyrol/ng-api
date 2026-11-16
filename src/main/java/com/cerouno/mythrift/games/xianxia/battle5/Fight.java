@@ -103,6 +103,8 @@ public final class Fight {
 
     public List<Fighter> targetableEnemies(Fighter f) {
         List<Fighter> out = new ArrayList<>();
+        Fighter by = get(f.tauntBy);
+        if (by != null && by.alive && by.side != f.side && !by.untargetable) return new ArrayList<>(List.of(by));
         for (Fighter g : fs) if (g.alive && g.side != f.side && !g.untargetable) out.add(g);
         return out;
     }
@@ -319,6 +321,31 @@ public final class Fight {
         if (res > 0) res = Math.max(0, res - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type));
         dmg *= 1 - Math.max(-0.5, Math.min(0.75, res));
         dmg *= tgt.kit.damageTakenMult(this, tgt, type);
+        Fighter taunter = dealer == null ? null : get(dealer.tauntBy);
+        if (taunter != null && taunter.alive && taunter.learned(16) && taunter.kit.id().equals("iron")) dmg *= IronKit.CHALLENGE;
+        for (Fighter g : fs) {
+            if (g.alive && g != tgt && g.side == tgt.side && g.provoking && g.learned(46) && g.kit.id().equals("iron")) {
+                dmg *= 0.9;
+                break;
+            }
+        }
+        // Iron Skin: no single hit takes more than its share of max HP; the rest is cut off
+        if (tgt.ironSkinTurns > 0 && !o.dot) {
+            Fighter skin = get(tgt.ironSkinBy);
+            double cap = (skin != null && skin.learned(25) ? 0.10 : 0.15) * tgt.maxHp;
+            if (dmg > cap) {
+                double cut = dmg - cap;
+                dmg = cap;
+                if (skin != null) {
+                    if (skin.learned(9)) skin.kit.taken(this, skin, src, cut);
+                    if (skin.learned(18) && src.alive && src.side != tgt.side) {
+                        HitOpts back = HitOpts.effect();
+                        back.flat = cut;
+                        hit(skin, owner(src), 0, DamageType.PHYSICAL, back);
+                    }
+                }
+            }
+        }
         if (tgt.wetTurns > 0) {
             for (Fighter g : fs) {
                 if (g.alive && g.side != tgt.side && g.kit.id().equals("water") && g.learned(40)) {
@@ -330,6 +357,8 @@ public final class Fight {
         if (tgt.guard && !o.dot) dmg *= GUARD_TAKEN;
         dmg = tgt.kit.divert(this, tgt, dmg);
         double pierce = o.straightToHp ? 1 : o.pierce != null ? o.pierce : type.physical() && !src.summon ? src.p.pierce() : 0;
+        // An Iron Body is hard to pierce: piercing on it counts for less (not damage over time, nor what goes straight to HP)
+        if (!o.straightToHp && pierce > 0) pierce *= tgt.kit.pierceTaken(tgt);
         Result r = apply(tgt, dmg, type, pierce, crit);
         if (log != null) say(src + " hits " + tgt + " for " + Math.round(r.dealt()) + (crit ? " (crit)" : "")
                 + (r.killed() ? ", and " + tgt + " falls" : ""));
@@ -337,6 +366,20 @@ public final class Fight {
             usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[3])[1] += r.dealt();
         }
         double broke = lastShieldBreak;
+        if (!o.dot && r.dealt() > 0 && tgt.side != src.side) {
+            tgt.hitSinceTurn = true;
+            Fighter by = owner(src);
+            if (by != null && r.dealt() > tgt.hardestHit) {
+                tgt.hardestHit = r.dealt();
+                tgt.hardestBy = by.id;
+            }
+            if (tgt.diamondTurns > 0 && by != null) tgt.diamondHitters |= 1L << (by.id & 63);
+            tgt.kit.taken(this, tgt, src, r.dealt());
+            // Immovable Mountain: an Iron Body ally tempers from what its allies take, at half
+            for (Fighter g : fs) {
+                if (g.alive && g != tgt && g.side == tgt.side && g.learned(50) && g.kit.id().equals("iron")) g.kit.taken(this, g, src, r.dealt() / 2);
+            }
+        }
         if (dealer != null && r.dealt() > 0) dealer.kit.dealt(this, dealer, tgt, type, r.dealt());
         if (r.killed()) die(tgt, src);
         else {
@@ -377,6 +420,13 @@ public final class Fight {
             double a = Math.min(tgt.sa, toArm);
             tgt.sa -= a;
             toHp += toArm - a;
+        }
+        if (tgt.diamondTurns > 0 && toHp >= tgt.hp) {
+            double over = toHp - (tgt.hp - 1);
+            if (tgt.tempering >= over) {
+                tgt.tempering -= over;
+                toHp = tgt.hp - 1;
+            }
         }
         tgt.hp -= toHp;
         if (tgt.deathless && tgt.hp < 1) tgt.hp = 1;
@@ -425,6 +475,10 @@ public final class Fight {
     /** Paralyze: −2 AP next turn (at most 2 a turn). Certain ignores resistance. Returns its weight. */
     public double paralyze(Fighter src, Fighter tgt, double chance, boolean certain) {
         if (!tgt.alive || tgt.grounding) return 0;
+        if (tgt.diamondTurns > 0 && tgt.learned(43) && tgt.kit.id().equals("iron")) {
+            tgt.tempering += 0.1 * tgt.maxHp;
+            return 0;
+        }
         double p = certain ? 1 : chance * (1 - tgt.paralyzeRes);
         double w = weight(p);
         if (w <= 0) return 0;
@@ -438,8 +492,31 @@ public final class Fight {
         return w;
     }
 
+    /** Stun: the target loses its whole next turn. Returns its weight. */
+    public double stun(Fighter src, Fighter tgt, double chance, boolean certain) {
+        if (!tgt.alive) return 0;
+        double w = weight(certain ? 1 : chance * (1 - tgt.stunRes));
+        if (w <= 0) return 0;
+        // Vajra (Iron Body Lv 43): while Diamond Body lasts, a Stun becomes Tempering
+        if (tgt.diamondTurns > 0 && tgt.learned(43) && tgt.kit.id().equals("iron")) {
+            tgt.tempering += 0.1 * tgt.maxHp * w;
+            return 0;
+        }
+        tgt.stunPending = Math.min(1, tgt.stunPending + w);
+        if (happens(w)) {
+            say(tgt + " is Stunned");
+            tgt.kit.knockedDown(this, tgt);
+        }
+        return w;
+    }
+
     /** Knockdown: −1 AP next turn and no dodge until then. */
     public double knockdown(Fighter src, Fighter tgt, double chance) {
+        // Bedrock (Iron Body Lv 40): a Knockdown costs no AP; it tempers instead
+        if (tgt.alive && tgt.kit.id().equals("iron") && tgt.learned(IronKit.BEDROCK_LV)) {
+            tgt.tempering += 0.1 * tgt.maxHp * weight(chance);
+            return 0;
+        }
         if (!tgt.alive || tgt.unstoppable || (tgt.wallTurns > 0 && tgt.learned(56) && tgt.kit.id().equals("spear"))) return 0;
         double w = weight(chance * (1 - tgt.knockdownRes));
         if (w <= 0) return 0;
@@ -524,6 +601,11 @@ public final class Fight {
     void turn(Fighter f, Planner planner) {
         actor = f;
         turnNo++;
+        // Taunts by this fighter and the Iron Skin it gave end as its turn starts (before its kit can renew them)
+        for (Fighter g : fs) {
+            if (g.tauntBy == f.id) g.tauntBy = -1;
+            if (g.ironSkinBy == f.id) g.ironSkinTurns = 0;
+        }
         f.kit.turnStart(this, f);
         if (!f.alive) return;
         f.dodgeBonus = 0;
@@ -533,6 +615,7 @@ public final class Fight {
         f.deathless = false;
         f.guard = false;
         f.guardFor = -1;
+        f.provoking = false;
         f.springWard = false;
         if (f.shieldTurns > 0 && --f.shieldTurns == 0) f.shield = 0;
         f.afterimage = false;
@@ -552,7 +635,14 @@ public final class Fight {
         }
         f.dots.removeIf(d -> d.turns <= 0);
         int ap = AP - (int) Math.round(Math.min(2, f.pendingAp)) - (int) Math.round(f.knockPending);
-        f.pendingAp = 0;
+        boolean stunned = f.stunPending >= 0.5;
+        if (stunned) {
+            say(f + " is Stunned and loses the turn");
+            ap = 0;
+        }
+        f.stunPending = 0;
+        f.pendingAp = stunned && f.aftershock ? 1 : 0;
+        if (stunned) f.aftershock = false;
         f.knockPending = 0;
         f.knockedDown = false;
         ap = Math.max(0, ap);
@@ -574,6 +664,7 @@ public final class Fight {
         if (f.charge > 0 && !domain) f.charge--;
         f.paralyzed = false;
         f.runningStart = false;
+        f.hitSinceTurn = false;
         // Hidden lasts until the end of the fighter's next turn after it hid
         if (f.hidden && f.hiddenSince != turnNo) {
             f.hidden = false;

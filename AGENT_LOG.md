@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 14:00:00
+
+**Task:** Build Iron Body (the tank) into the battle simulation and tune it band by band against the baseline arts.
+
+**Changes:**
+*   Engine (`battle5`): Taunt (a taunted fighter's single-target choices are its taunter only; the planner's threat estimate follows it), Stun (loses the whole next turn, Stun resistance, Spear loses Momentum), Tempering (`Kit.taken` hook, fills from hits, not damage over time), Iron Skin's per-hit cap (the planner sees it), Diamond Body's killing-blow soak, `Kit.pierceTaken`, a FIRE damage type. New `IronKit`; "iron" in Sim5 and PartySim5 (Iron in each base seat, and Iron + Water).
+*   Tuning (Iron only): iron hide (piercing x0.85, x0.62 from Lv 20 in place of Unyielding), Earth resistance in place of Poison, Tempered Fist +6%, Challenge -5%, Rebound +40% of the Tempering, Full Return 30%, Heaven-Shaking Fist 5%, Thousandfold x1.25.
+*   Results: Lv 5-25 within 30-70% (two cells at 71-72%); Spear beats Iron 4-15% at Lv 35-55 (nothing in Iron's levels moved it); Thunder and Corpse ~77% at Lv 55.
+*   Docs: `branches/iron-body.md` v0.4; `sim-reports/iron-bands.md`, `sim-reports/party-iron.md`. Tests: two Iron Body tests in Battle5Test.
+
+---
+
 ## 2026-11-17 09:00:00
 
 **Task:** Boss rules (a) placement across the realm line and (b) a retinue, measured in the party simulation.
