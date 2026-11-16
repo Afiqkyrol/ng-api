@@ -6,6 +6,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ## 2026-11-17 22:00:00
 
+**Task:** Engine switch, stage 2: battle5 playable by a person (engine only); the user's answers to the switch's open questions recorded.
+
+**Changes:**
+*   `30-engine-switch.md`: the open questions are decided (accessories removed, a loadout of 8, items 1 AP, flee 2 AP by chance, the grid prototype kept on its own, the root rule kept, removed arts mapped to the nearest new art); a "Stage 2: built" section with notes for stage 3.
+*   `battle5`: `LiveFight` (setup + the player's moves, replayed deterministically; stops at the player's choice with its options, or plays to the end; auto play), `Fight.Brain` (the planner, or the player's moves), `MultiKit` (several arts per fighter, each at its own level via `Fighter.arts`/`artCtx`, a loadout of at most 8), `Gear` (weapon and armour types, grades, `Gear.profile` from placed attributes), `FightItem` (pills and talismans, 1 AP), flee (2 AP, by chance; `fleeAllowed`), `MonsterKit` (Pack, Brute, Venomous, Flyer, Undead), `StatusView` (statuses and each art's mechanic, with explanations). `Fight`'s cross-art checks ask `learned(art, n)` / `hasArt(art)`; the planner's fighter-keyed maps are ordered.
+*   Replay timing: a 30-round fight about 5 ms; a whole 6-fighter fight at Lv 55 about 60 ms (no state caching needed). The Lv 15 band report is identical before and after.
+*   Tests: `LiveFightTest` (13). The xianxia suite passes except the known flaky `aLifeCultivatesToRealmTwo` (random world seed; passes alone).
+
+---
+
+## 2026-11-17 22:00:00
+
 **Task:** Engine switch, stage 1: survey the live game's combat and old-stat touchpoints and plan the move to battle5 and the v0.5 rules with the 11 new arts.
 
 **Changes:**

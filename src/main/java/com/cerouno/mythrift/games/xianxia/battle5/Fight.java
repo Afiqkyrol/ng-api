@@ -22,6 +22,10 @@ public final class Fight {
     public static final double REGEN = 0.15;
     /** Guard: a skill every fighter has, beside its art's. Until your next turn, hits on you deal x0.75. */
     public static final Skill GUARD = new Skill("guard", "Guard", "defense", 1, 0, 0, false);
+    /** Live play: use a fight item (a pill or a talisman), 1 AP (decided 17 November 2026). */
+    public static final Skill ITEM = new Skill("item", "Use an item", "utility", 1, 0, 0, false);
+    /** Live play: try to flee, 2 AP, by chance; not in a death fight or a killer's fight. */
+    public static final Skill FLEE = new Skill("flee", "Flee", "movement", 2, 0, 0, false);
     /** What a guarded fighter takes from a hit (0.75); Sim5 --guard changes it to compare. */
     public static volatile double GUARD_TAKEN = 0.75;
 
@@ -42,6 +46,18 @@ public final class Fight {
     public Fighter actor;
     /** What the last hit's shield absorbed if the hit broke it (Mirror Surface), else 0. */
     double lastShieldBreak;
+    /** Live play: whether fleeing is allowed (not in a death fight or a killer's fight). */
+    public boolean fleeAllowed = true;
+    /** The side that fled, or -1. A fled fight is over, with no winner. */
+    public int fled = -1;
+    /** Live play: the fight items there are, by id. */
+    public Map<String, FightItem> items = Map.of();
+
+    /** Who chooses a fighter's actions: the {@link Planner} for the AI, a script of the player's moves in live play. */
+    public interface Brain {
+        /** The next action for {@code me} with this much AP, or null to end the turn. */
+        Planner.Action choose(Fight fight, Fighter me, int ap);
+    }
 
     public Fight(List<Fighter> fighters, long seed, boolean keepLog) {
         this.fs = new ArrayList<>(fighters);
@@ -66,6 +82,9 @@ public final class Fight {
         this.usage = null;
         this.skillInUse = o.skillInUse;
         this.actor = o.actor == null ? null : fs.get(o.actor.id);
+        this.fleeAllowed = o.fleeAllowed;
+        this.fled = o.fled;
+        this.items = o.items;
     }
 
     public Fight copyForPlanning() {
@@ -149,11 +168,12 @@ public final class Fight {
     }
 
     public boolean over() {
-        return sideDown(0) || sideDown(1);
+        return fled >= 0 || sideDown(0) || sideDown(1);
     }
 
     /** 0 or 1, or -1 for a draw (both down, or the round limit). */
     public int winner() {
+        if (fled >= 0) return -1;
         boolean a = sideDown(0), b = sideDown(1);
         if (a == b) return -1;
         return a ? 1 : 0;
@@ -238,7 +258,7 @@ public final class Fight {
         // Smoke Bomb: hits on the smoker (and, with Shared Shroud, its allies) are less likely
         double smoke = 0;
         for (Fighter g : fs) {
-            if (g.alive && g.side == tgt.side && g.smokeTurns > 0 && (g == tgt || g.learned(46))) smoke = 0.25;
+            if (g.alive && g.side == tgt.side && g.smokeTurns > 0 && (g == tgt || g.learned("shadow", 46))) smoke = 0.25;
         }
         // Smoke and Hidden both conceal: the bigger counts, they don't stack (sim, 17 November 2026)
         double hidden = Math.max(smoke, tgt.hidden ? HIDDEN_PENALTY : 0);
@@ -250,7 +270,7 @@ public final class Fight {
         if (src.whiteout) hidden += 0.10;
         // Ashfall (Fire Lv 49): while a Fire cultivator's field burns, its enemies hit less
         for (Fighter g : fs) {
-            if (g.alive && g.side != src.side && g.fieldRounds > 0 && g.learned(49) && g.kit.id().equals("fire")) {
+            if (g.alive && g.side != src.side && g.fieldRounds > 0 && g.learned("fire", 49)) {
                 hidden += 0.10;
                 break;
             }
@@ -273,8 +293,8 @@ public final class Fight {
                 for (Fighter g : fs) {
                     if (g.alive && g != tgt && g.guardFor == tgt.id && g.side == tgt.side) {
                         g.guardFor = -1;
-                        o.times(g.learned(53) ? 0.4 : 0.7);
-                        if (g.learned(18)) {
+                        o.times(g.learned("water", 53) ? 0.4 : 0.7);
+                        if (g.learned("water", 18)) {
                             Fighter at = owner(src);
                             if (at != null && at.alive) {
                                 at.slowed = true;
@@ -297,7 +317,7 @@ public final class Fight {
         }
         double mult = o.mult * impatience;
         // Deep Shadow: an area attack deals half to a fighter Hidden by Vanish, and doesn't reveal it
-        boolean deepShadow = o.attack && !o.single && tgt.hidden && tgt.hiddenByVanish && tgt.learned(36) && tgt.kit.id().equals("shadow");
+        boolean deepShadow = o.attack && !o.single && tgt.hidden && tgt.hiddenByVanish && tgt.learned("shadow", 36);
         if (deepShadow) mult *= 0.5;
         if (o.attack && !o.undodgeable && !tgt.knockedDown && tgt.exposedTurns <= 0 && tgt.frozenTurns <= 0) {
             double w = weight(hitChance(src, tgt));
@@ -321,7 +341,7 @@ public final class Fight {
             double cd = sp.critDmg() + (tgt.exposedTurns > 0 ? 0.2 : 0);
             double cc = o.crit ? 1 : Math.max(0, Math.min(0.75, sp.crit() + dealer.kit.critBonus(this, dealer, tgt)));
             // Ash Veil (Shadow Lv 57): no hit can crit a fighter in its own smoke
-            if (tgt.smokeTurns > 0 && tgt.learned(57) && tgt.kit.id().equals("shadow")) cc = 0;
+            if (tgt.smokeTurns > 0 && tgt.learned("shadow", 57)) cc = 0;
             // Dazed: no crits
             if (dealer.dazedTurns > 0) cc = 0;
             if (planning) mult *= 1 + cc * (cd - 1);
@@ -334,7 +354,7 @@ public final class Fight {
         // Shatter (a physical hit) and Melt (a Fire hit) break a Frozen fighter
         if (!o.dot && tgt.frozenTurns > 0 && (type.physical() || type == DamageType.FIRE)) {
             Fighter by = get(tgt.frozenBy);
-            double x = type == DamageType.FIRE ? 1.5 : by != null && by.learned(38) && by.kit.id().equals("ice") ? 2.5 : 2.0;
+            double x = type == DamageType.FIRE ? 1.5 : by != null && by.learned("ice", 38) ? 2.5 : 2.0;
             base *= x;
             tgt.frozenTurns = 0;
             tgt.frozenAp = 0;
@@ -354,9 +374,9 @@ public final class Fight {
             say("Steam!");
         }
         Fighter taunter = dealer == null ? null : get(dealer.tauntBy);
-        if (taunter != null && taunter.alive && taunter.learned(16) && taunter.kit.id().equals("iron")) dmg *= IronKit.CHALLENGE;
+        if (taunter != null && taunter.alive && taunter.learned("iron", 16)) dmg *= IronKit.CHALLENGE;
         for (Fighter g : fs) {
-            if (g.alive && g != tgt && g.side == tgt.side && g.provoking && g.learned(46) && g.kit.id().equals("iron")) {
+            if (g.alive && g != tgt && g.side == tgt.side && g.provoking && g.learned("iron", 46)) {
                 dmg *= 0.9;
                 break;
             }
@@ -364,13 +384,13 @@ public final class Fight {
         // Iron Skin: no single hit takes more than its share of max HP; the rest is cut off
         if (tgt.ironSkinTurns > 0 && !o.dot) {
             Fighter skin = get(tgt.ironSkinBy);
-            double cap = (skin != null && skin.learned(25) ? 0.10 : 0.15) * tgt.maxHp;
+            double cap = (skin != null && skin.learned("iron", 25) ? 0.10 : 0.15) * tgt.maxHp;
             if (dmg > cap) {
                 double cut = dmg - cap;
                 dmg = cap;
                 if (skin != null) {
-                    if (skin.learned(9)) skin.kit.taken(this, skin, src, cut);
-                    if (skin.learned(18) && src.alive && src.side != tgt.side) {
+                    if (skin.learned("iron", 9)) skin.kit.taken(this, skin, src, cut);
+                    if (skin.learned("iron", 18) && src.alive && src.side != tgt.side) {
                         HitOpts back = HitOpts.effect();
                         back.flat = cut;
                         hit(skin, owner(src), 0, DamageType.PHYSICAL, back);
@@ -380,7 +400,7 @@ public final class Fight {
         }
         if (tgt.wetTurns > 0) {
             for (Fighter g : fs) {
-                if (g.alive && g.side != tgt.side && g.kit.id().equals("water") && g.learned(40)) {
+                if (g.alive && g.side != tgt.side && g.learned("water", 40)) {
                     dmg *= 1.10;
                     break;
                 }
@@ -395,7 +415,7 @@ public final class Fight {
         if (log != null) say(src + " hits " + tgt + " for " + Math.round(r.dealt()) + (crit ? " (crit)" : "")
                 + (r.killed() ? ", and " + tgt + " falls" : ""));
         if (usage != null && actor != null && skillInUse != null && owner(src) != null && owner(src).side == actor.side) {
-            usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[3])[1] += r.dealt();
+            usage.computeIfAbsent(usageKey(actor, skillInUse), k -> new double[3])[1] += r.dealt();
         }
         double broke = lastShieldBreak;
         if (!o.dot && r.dealt() > 0 && tgt.side != src.side) {
@@ -409,7 +429,7 @@ public final class Fight {
             tgt.kit.taken(this, tgt, src, r.dealt());
             // Immovable Mountain: an Iron Body ally tempers from what its allies take, at half
             for (Fighter g : fs) {
-                if (g.alive && g != tgt && g.side == tgt.side && g.learned(50) && g.kit.id().equals("iron")) g.kit.taken(this, g, src, r.dealt() / 2);
+                if (g.alive && g != tgt && g.side == tgt.side && g.learned("iron", 50)) g.kit.taken(this, g, src, r.dealt() / 2);
             }
         }
         if (dealer != null && r.dealt() > 0) dealer.kit.dealt(this, dealer, tgt, type, r.dealt());
@@ -453,7 +473,7 @@ public final class Fight {
             }
             // Mirror Surface: a broken shield strikes the attacker back for half of what it absorbed
             Fighter by = get(tgt.shieldBy);
-            if (broke > 0 && o.attack && by != null && by.learned(23) && by.kit.id().equals("water") && src.alive && src.side != tgt.side) {
+            if (broke > 0 && o.attack && by != null && by.learned("water", 23) && src.alive && src.side != tgt.side) {
                 HitOpts back = HitOpts.effect();
                 back.flat = 0.5 * broke;
                 hit(by, owner(src), 0, DamageType.WATER, back);
@@ -493,9 +513,9 @@ public final class Fight {
         }
         tgt.hp -= toHp;
         if (tgt.deathless && tgt.hp < 1) tgt.hp = 1;
-        if (tgt.hp <= 0 && tgt.phoenixRounds > 0 && !tgt.rebornUsed && tgt.kit.id().equals("fire")) {
+        if (tgt.hp <= 0 && tgt.phoenixRounds > 0 && !tgt.rebornUsed && tgt.hasArt("fire")) {
             tgt.rebornUsed = true;
-            tgt.hp = (tgt.learned(59) ? 0.6 : 0.3) * tgt.maxHp;
+            tgt.hp = (tgt.learned("fire", 59) ? 0.6 : 0.3) * tgt.maxHp;
             tgt.justReborn = true;
         }
         boolean killed = tgt.hp <= 0;
@@ -516,7 +536,7 @@ public final class Fight {
         f.hp += healed;
         // Healing done counts for the skill in use (usage[2]), real fights only
         if (usage != null && actor != null && skillInUse != null && healed > 0) {
-            usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[3])[2] += healed;
+            usage.computeIfAbsent(usageKey(actor, skillInUse), k -> new double[3])[2] += healed;
         }
     }
 
@@ -529,7 +549,7 @@ public final class Fight {
             // Grave Mark: an enemy that falls carrying Corpse Poison leaves 2 corpses
             for (Fighter.Dot d : f.dots) {
                 Fighter src = get(d.sourceId);
-                if (d.kind.equals("corpse_poison") && src != null && src.learned(4) && src.kit.id().equals("corpse")) n = 2;
+                if (d.kind.equals("corpse_poison") && src != null && src.learned("corpse", 4)) n = 2;
             }
             corpses = Math.min(corpseCap, corpses + n);
             for (Fighter g : List.copyOf(fs)) if (g.alive && g != f) g.kit.anyDeath(this, g, f);
@@ -543,7 +563,7 @@ public final class Fight {
     /** Paralyze: −2 AP next turn (at most 2 a turn). Certain ignores resistance. Returns its weight. */
     public double paralyze(Fighter src, Fighter tgt, double chance, boolean certain) {
         if (!tgt.alive || tgt.grounding) return 0;
-        if (tgt.diamondTurns > 0 && tgt.learned(43) && tgt.kit.id().equals("iron")) {
+        if (tgt.diamondTurns > 0 && tgt.learned("iron", 43)) {
             tgt.tempering += 0.1 * tgt.maxHp;
             return 0;
         }
@@ -566,7 +586,7 @@ public final class Fight {
         double w = weight(certain ? 1 : chance * (1 - tgt.stunRes));
         if (w <= 0) return 0;
         // Vajra (Iron Body Lv 43): while Diamond Body lasts, a Stun becomes Tempering
-        if (tgt.diamondTurns > 0 && tgt.learned(43) && tgt.kit.id().equals("iron")) {
+        if (tgt.diamondTurns > 0 && tgt.learned("iron", 43)) {
             tgt.tempering += 0.1 * tgt.maxHp * w;
             return 0;
         }
@@ -589,11 +609,11 @@ public final class Fight {
     /** Knockdown: −1 AP next turn and no dodge until then. */
     public double knockdown(Fighter src, Fighter tgt, double chance) {
         // Bedrock (Iron Body Lv 40): a Knockdown costs no AP; it tempers instead
-        if (tgt.alive && tgt.kit.id().equals("iron") && tgt.learned(IronKit.BEDROCK_LV)) {
+        if (tgt.alive && tgt.learned("iron", IronKit.BEDROCK_LV)) {
             tgt.tempering += 0.1 * tgt.maxHp * weight(chance);
             return 0;
         }
-        if (!tgt.alive || tgt.unstoppable || (tgt.wallTurns > 0 && tgt.learned(56) && tgt.kit.id().equals("spear"))) return 0;
+        if (!tgt.alive || tgt.unstoppable || (tgt.wallTurns > 0 && tgt.learned("spear", 56))) return 0;
         double w = weight(chance * (1 - tgt.knockdownRes));
         if (w <= 0) return 0;
         tgt.knockPending = Math.min(1, tgt.knockPending + w);
@@ -617,7 +637,7 @@ public final class Fight {
         d.turns = 3;
         Fighter by = owner(src);
         // Bloodletter (Shadow Lv 30): its Bleeds tick harder
-        double letter = by != null && by.kit.id().equals("shadow") && by.learned(30) ? 1 + ShadowKit.BLOODLETTER : 1;
+        double letter = by != null && by.learned("shadow", 30) ? 1 + ShadowKit.BLOODLETTER : 1;
         d.amount = 0.2 * attackOf(src, DamageType.PHYSICAL) * w * letter;
         d.straight = true;
         tgt.dots.removeIf(x -> x.kind.equals("bleed"));
@@ -658,7 +678,7 @@ public final class Fight {
     public void chill(Fighter src, Fighter tgt, double n) {
         if (tgt == null || !tgt.alive || n <= 0 || src == null || tgt.thawedTurns > 0 || tgt.frozenTurns > 0) return;
         tgt.chill = Math.min(5, tgt.chill + n);
-        double at = src.learned(50) && src.kit.id().equals("ice") ? 4 : 5;
+        double at = src.learned("ice", 50) ? 4 : 5;
         if (tgt.chill >= at) freeze(src, tgt, 1 - tgt.freezeRes);
     }
 
@@ -668,9 +688,8 @@ public final class Fight {
         double w = weight(chance);
         tgt.chill = 0;
         if (!happens(w)) return;
-        boolean ice = src.kit.id().equals("ice");
         tgt.frozenTurns = Math.max(tgt.frozenTurns, actor == tgt ? 2 : 1);
-        tgt.frozenAp = ice && src.winterRounds > 0 && src.learned(59) ? AP : ice && src.learned(20) ? (int) IceKit.d("deep", 2) : (int) IceKit.d("frozenap", 1);
+        tgt.frozenAp = src.winterRounds > 0 && src.learned("ice", 59) ? AP : src.learned("ice", 20) ? (int) IceKit.d("deep", 2) : (int) IceKit.d("frozenap", 1);
         tgt.frozenBy = src.id;
         say(tgt + " is Frozen");
     }
@@ -711,8 +730,16 @@ public final class Fight {
         for (Fighter f : List.copyOf(fs)) f.kit.setup(this, f);
     }
 
-    /** Runs the fight; returns the winning side, or -1 for a draw. */
+    /** Runs the fight with the planner choosing for everyone; returns the winning side, or -1 for a draw. */
     public int run(Planner planner) {
+        return run(f -> planner);
+    }
+
+    /**
+     * Runs the fight, each fighter's actions chosen by its brain (live play: the player's moves for the player, the
+     * planner for everyone else). Returns the winning side, or -1 for a draw or a flight.
+     */
+    public int run(java.util.function.Function<Fighter, Brain> brains) {
         setup();
         while (round < MAX_ROUNDS && !over()) {
             round++;
@@ -725,13 +752,13 @@ public final class Fight {
             for (Fighter f : order) f.actFirst = false;
             for (Fighter f : order) {
                 if (over()) break;
-                if (f.alive) turn(f, planner);
+                if (f.alive) turn(f, brains.apply(f));
             }
         }
         return winner();
     }
 
-    void turn(Fighter f, Planner planner) {
+    void turn(Fighter f, Brain brain) {
         actor = f;
         turnNo++;
         // Taunts by this fighter and the Iron Skin it gave end as its turn starts (before its kit can renew them)
@@ -785,13 +812,17 @@ public final class Fight {
         f.knockPending = 0;
         f.knockedDown = false;
         ap = Math.max(0, ap);
+        f.apNow = ap;
         while (ap > 0 && f.alive && !over()) {
-            Planner.Action a = planner.choose(this, f, ap);
+            f.apNow = ap;
+            Planner.Action a = brain.choose(this, f, ap);
             if (a == null) break;
-            int cost = f.kit.ap(f, a.skill());
+            int cost = cost(f, a);
+            if (cost > ap) throw new IllegalArgumentException(a.skill().name() + " costs " + cost + " AP; " + f + " has " + ap);
             execute(f, a);
             ap -= cost;
         }
+        f.apNow = 0;
         f.apLeft = f.alive ? Math.max(0, ap) : 0;
         endTurn(f);
         f.apLeft = 0;
@@ -815,9 +846,9 @@ public final class Fight {
         if (f.chill > 0) {
             boolean winter = false, perma = false;
             for (Fighter g : enemiesOf(f)) {
-                if (!g.kit.id().equals("ice")) continue;
+                if (!g.hasArt("ice")) continue;
                 if (g.winterRounds > 0) winter = true;
-                if (g.learned(25)) perma = true;
+                if (g.learned("ice", 25)) perma = true;
             }
             if (!winter) f.chill = Math.max(0, f.chill - (perma ? IceKit.d("perma", 0.75) : 1));
         }
@@ -837,17 +868,129 @@ public final class Fight {
         f.cd.replaceAll((k, v) -> Math.max(0, v - 1));
     }
 
+    /** What an action costs: Guard 1, an item 1, fleeing 2, a skill what its art says now. */
+    public int cost(Fighter f, Planner.Action a) {
+        Skill s = a.skill();
+        if (s == GUARD || s == ITEM || s == FLEE) return s.ap();
+        return f.kit.ap(f, s);
+    }
+
+    /** The key a skill's use is counted under: its art and its id. */
+    String usageKey(Fighter f, String skillId) {
+        if (f == null) return "?:" + skillId;
+        if (f.kit instanceof MultiKit m) {
+            for (Skill s : m.skills()) if (s.id().equals(skillId)) return m.artOf(s) + ":" + skillId;
+            return "?:" + skillId;
+        }
+        return f.kit.id() + ":" + skillId;
+    }
+
     public void execute(Fighter f, Planner.Action a) {
         Fighter target = get(a.targetId());
         Skill s = a.skill();
         actor = f;
+        if (s == ITEM) {
+            useItem(f, a.item(), target);
+            return;
+        }
+        if (s == FLEE) {
+            flee(f);
+            return;
+        }
         skillInUse = s.id();
         int cd = f.kit.cooldown(f, s);
         if (cd > 0) f.cd.put(s.id(), cd + 1);
-        if (usage != null) usage.computeIfAbsent(f.kit.id() + ":" + s.id(), k -> new double[3])[0]++;
+        if (usage != null) usage.computeIfAbsent(s == GUARD ? f.kit.id() + ":guard" : usageKey(f, s.id()), k -> new double[3])[0]++;
         say(f + " uses " + s.name() + (target != null && target != f ? " on " + target : ""));
         if (s == GUARD) f.guard = true;
         else f.kit.use(this, f, s, target);
         skillInUse = null;
+    }
+
+    // ---- Live play: items and fleeing ----
+
+    /**
+     * Uses a fight item from the fighter's pack on a target: a pill heals or restores armour (the target an ally or
+     * yourself), a talisman strikes an enemy (or every enemy) and may put a status on it. Its power is the item's, not
+     * the user's attack (09-items-and-equipment.md: talismans and pills are set by tier and grade).
+     */
+    public void useItem(Fighter f, String id, Fighter target) {
+        FightItem it = items.get(id);
+        if (it == null) throw new IllegalArgumentException("No such fight item: " + id);
+        int have = f.pack.getOrDefault(id, 0);
+        if (have <= 0) throw new IllegalArgumentException(f + " carries no " + it.name());
+        if (have == 1) f.pack.remove(id);
+        else f.pack.put(id, have - 1);
+        if (usage != null) usage.computeIfAbsent("item:" + id, k -> new double[3])[0]++;
+        Fighter t = target == null ? f : target;
+        say(f + " uses " + it.name() + (t != f ? " on " + t : ""));
+        if (it.heal() > 0) heal(t, it.heal() * t.maxHp);
+        if (it.armour() > 0) {
+            t.pa = Math.min(t.maxPa, t.pa + it.armour() * t.maxPa);
+            t.sa = Math.min(t.maxSa, t.sa + it.armour() * t.maxSa);
+        }
+        if (it.damage() > 0 || it.status() != null) {
+            List<Fighter> hitThem = new ArrayList<>();
+            if (it.area()) {
+                for (Fighter e : enemiesOf(f)) if (e.alive) hitThem.add(e);
+            } else if (t.side != f.side) hitThem.add(t);
+            for (Fighter e : hitThem) {
+                Result r = it.damage() > 0 ? hit(f, e, 0, it.type(), flatOpts(it)) : null;
+                if ((r == null || r.landed()) && it.status() != null && e.alive) status(f, e, it.status(), it.chance());
+            }
+        }
+    }
+
+    private static HitOpts flatOpts(FightItem it) {
+        HitOpts o = it.area() ? HitOpts.area() : HitOpts.single();
+        o.flat = it.damage();
+        return o;
+    }
+
+    /** Puts a status from an item on a fighter, through the status's own rule (and its resistance). */
+    void status(Fighter src, Fighter tgt, String status, double chance) {
+        switch (status) {
+            case "paralyze" -> paralyze(src, tgt, chance, false);
+            case "knockdown" -> knockdown(src, tgt, chance);
+            case "stun" -> stun(src, tgt, chance, false);
+            case "bleed" -> bleed(src, tgt, chance);
+            case "burn" -> {
+                if (happens(weight(chance))) burn(src, tgt, 1, 3, 3, 1, false);
+            }
+            case "chill" -> chill(src, tgt, 2 * chance);
+            case "wet" -> {
+                if (happens(weight(chance))) tgt.wetTurns = Math.max(tgt.wetTurns, 2);
+            }
+            case "slow" -> {
+                if (happens(weight(chance * (1 - tgt.slowRes)))) tgt.slowed = true;
+            }
+            case "poison" -> corpsePoison(src, tgt, weight(chance), 1, false);
+            default -> throw new IllegalArgumentException("No such status: " + status);
+        }
+    }
+
+    /**
+     * Flee: by chance, 50% to start, +100% of the Agility share over the enemies' best, +5% a layer over their highest,
+     * between 10% and 90%. The whole side gets away; the fight ends with no winner. Not allowed in a death fight or a
+     * killer's fight ({@link #fleeAllowed}).
+     */
+    public double fleeChance(Fighter f) {
+        double agi = 0;
+        int lvl = 0;
+        for (Fighter e : enemiesOf(f)) {
+            if (e.summon) continue;
+            agi = Math.max(agi, e.p.agiShare());
+            lvl = Math.max(lvl, e.level);
+        }
+        return Math.max(0.1, Math.min(0.9, 0.5 + (f.p.agiShare() - agi) + 0.05 * (f.level - lvl)));
+    }
+
+    public void flee(Fighter f) {
+        if (!fleeAllowed) throw new IllegalArgumentException("There's no fleeing this fight");
+        if (usage != null) usage.computeIfAbsent("flee", k -> new double[3])[0]++;
+        if (happens(weight(fleeChance(f)))) {
+            fled = f.side;
+            say(f + " flees, and gets away");
+        } else say(f + " tries to flee, and is cut off");
     }
 }

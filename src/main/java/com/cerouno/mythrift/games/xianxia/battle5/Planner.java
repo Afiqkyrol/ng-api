@@ -2,7 +2,7 @@ package com.cerouno.mythrift.games.xianxia.battle5;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,9 +24,13 @@ import java.util.Map;
  * </ul>
  * It replans after every action, since the dice may have changed things.
  */
-public final class Planner {
+public final class Planner implements Fight.Brain {
 
-    public record Action(Skill skill, int targetId) {
+    /** A skill on a target; in live play also a fight item ({@link Fight#ITEM} with the item's id) or fleeing. */
+    public record Action(Skill skill, int targetId, String item) {
+        public Action(Skill skill, int targetId) {
+            this(skill, targetId, null);
+        }
     }
 
     private final int beam;
@@ -39,6 +43,7 @@ public final class Planner {
     }
 
     /** The first action of the best plan for the AP left, or null to end the turn. */
+    @Override
     public Action choose(Fight fight, Fighter me, int ap) {
         Fight base = fight.copyForPlanning();
         double baseValue = evaluate(base, me.id, ap);
@@ -71,7 +76,7 @@ public final class Planner {
         // Guard: every fighter has it; once a turn (a second Guard would do nothing)
         if (!self.summon && !self.guard && Fight.GUARD.ap() <= ap) out.add(new Action(Fight.GUARD, self.id));
         for (Skill s : self.kit.skills()) {
-            if (!self.learned(s.level()) || self.kit.ap(self, s) > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
+            if (!self.knows(s) || self.kit.ap(self, s) > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
             // Sealed (Fist Arts): only 1-AP skills
             if (self.sealedTurns > 0 && s.ap() > 1) continue;
             for (Fighter t : self.kit.targets(fight, self, s)) {
@@ -98,7 +103,7 @@ public final class Planner {
     public static final class Valuer {
         final Fight s;
         final int side;
-        final Map<Fighter, Double> threat = new HashMap<>();
+        final Map<Fighter, Double> threat = new LinkedHashMap<>();
         double meanOut;
 
         Valuer(Fight s, int side) {
@@ -196,7 +201,7 @@ public final class Planner {
             // Iron Skin: no single hit over its cap, so a turn of hits takes at most about two caps
             if (x.ironSkinTurns > 0) {
                 Fighter skin = s.get(x.ironSkinBy);
-                d = Math.min(d, 2 * (skin != null && skin.learned(25) ? 0.10 : 0.15) * x.maxHp);
+                d = Math.min(d, 2 * (skin != null && skin.learned("iron", 25) ? 0.10 : 0.15) * x.maxHp);
             }
             // Ice Mirror stops whole attacks: about one of a turn's three for each charge
             if (x.mirrorCharges > 0) d *= Math.max(0, 1 - 0.33 * x.mirrorCharges);
@@ -227,7 +232,7 @@ public final class Planner {
 
         /** What the enemies of {@code victimSide} would take from it next round, in standing lost. */
         double incoming(int victimSide) {
-            Map<Fighter, Double> taken = new HashMap<>();
+            Map<Fighter, Double> taken = new LinkedHashMap<>();
             double counter = 0;
             for (Fighter e : s.fs) {
                 if (!e.alive || e.summon || e.side == victimSide) continue;
@@ -253,7 +258,7 @@ public final class Planner {
                 Fighter hitWho = target;
                 if (target.swap && !s.puppetsOf(target).isEmpty()) {
                     hitWho = s.puppetsOf(target).getFirst();
-                    if (target.learned(15) && target.kit.id().equals("corpse")) d *= 0.5;
+                    if (target.learned("corpse", 15)) d *= 0.5;
                 }
                 taken.merge(hitWho, d, Double::sum);
                 // Walls and barriers strike back

@@ -3,6 +3,7 @@ package com.cerouno.mythrift.games.xianxia.battle5;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +18,19 @@ public final class Fighter implements Cloneable {
     public int side;
     public String name;
     public Kit kit;
+    /** The cultivation layer: initiative and the profile come from it. A simulated fighter's art is at this level too. */
     public int level;
+    /**
+     * Live play: each art the fighter knows and its own level (02-stats.md: an art is levelled apart from the layer).
+     * Empty for a simulated fighter, whose single art is at {@link #level}. Fixed for the fight; shared between copies.
+     */
+    public Map<String, Integer> arts = new LinkedHashMap<>();
+    /** The art whose hook is running now ({@link MultiKit} sets it), so a kit's {@link #learned(int)} reads its own level. */
+    public String artCtx;
+    /** The AP the fighter has left now, while it's choosing (the live view shows it). */
+    public int apNow;
+    /** Fight items carried (id → count): pills and talismans, 1 AP each. */
+    public Map<String, Integer> pack = new LinkedHashMap<>();
     public Profile p;
     /** A puppet or another summon: it doesn't count for winning, and acts only through its owner. */
     public boolean summon;
@@ -227,6 +240,10 @@ public final class Fighter implements Cloneable {
     /** Steam took this hit's Fire: it puts no Burn. */
     public boolean steamBlock;
 
+    // ---- Beasts and undead (MonsterKit) ----
+    /** Howl: the pack hits +25% for this many more of the beast's turns. */
+    public int howlRounds;
+
     // ---- Corpse ----
     public int coffin;
     public boolean swap;
@@ -260,6 +277,7 @@ public final class Fighter implements Cloneable {
         try {
             Fighter f = (Fighter) super.clone();
             f.cd = new HashMap<>(cd);
+            f.pack = new LinkedHashMap<>(pack);
             f.dots = new ArrayList<>(dots.size());
             for (Dot d : dots) f.dots.add(d.copy());
             return f;
@@ -277,8 +295,48 @@ public final class Fighter implements Cloneable {
         return false;
     }
 
+    /**
+     * Whether an art level is reached. Inside an art's hook ({@link #artCtx} set) it's that art's own level; a
+     * simulated fighter, with no {@link #arts}, has its art at its layer.
+     */
     public boolean learned(int lv) {
+        if (artCtx != null && !arts.isEmpty()) return arts.getOrDefault(artCtx, 0) >= lv;
         return level >= lv;
+    }
+
+    /** Whether this fighter knows an art at this level or above (Fight's cross-art rules ask this way). */
+    public boolean learned(String art, int lv) {
+        if (arts.isEmpty()) return kit != null && kit.id().equals(art) && level >= lv;
+        return arts.getOrDefault(art, 0) >= lv;
+    }
+
+    /** Whether this fighter fights with this art. */
+    public boolean hasArt(String art) {
+        if (arts.isEmpty()) return kit != null && kit.id().equals(art);
+        return arts.containsKey(art);
+    }
+
+    /** The art a skill belongs to (for usage counts); a simulated fighter's single kit. */
+    public String artOf(Skill s) {
+        if (kit instanceof MultiKit m) return m.artOf(s);
+        return kit == null ? "?" : kit.id();
+    }
+
+    /** Whether a skill can be used at all: learned at its art's level (and, live, in the loadout). */
+    public boolean knows(Skill s) {
+        if (kit instanceof MultiKit m) return m.knows(this, s);
+        return learned(s.level());
+    }
+
+    /**
+     * A clean copy of a fighter set up for a fight but not yet in one: its own maps (resistances, cooldowns, pack),
+     * so a replay starts from the same fighter every time.
+     */
+    public Fighter fresh() {
+        Fighter f = copy();
+        f.res = new java.util.EnumMap<>(DamageType.class);
+        f.res.putAll(res);
+        return f;
     }
 
     @Override
