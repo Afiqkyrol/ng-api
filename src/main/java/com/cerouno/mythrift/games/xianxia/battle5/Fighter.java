@@ -27,6 +27,7 @@ public final class Fighter implements Cloneable {
     public Map<DamageType, Double> res = new EnumMap<>(DamageType.class);
     public double paralyzeRes;
     public double stunRes;
+    public double slowRes;
     public double knockdownRes;
     public double bleedRes;
 
@@ -145,6 +146,23 @@ public final class Fighter implements Cloneable {
     public int hardestBy = -1;
     public double hardestHit;
 
+    // ---- Fire ----
+    /** Heat: stoked by Fire skills, +4% Fire damage each, burns its owner past the line. */
+    public double heat;
+    /** Sea of Flames: rounds the field still burns. */
+    public int fieldRounds;
+    public int phoenixRounds;
+    public boolean rebornUsed;
+    /** Reborn by Phoenix Body this hit: the ashes burst. */
+    public boolean justReborn;
+    public int shroudTurns;
+    /** Banked Coals: Heat doesn't cool at the next turn's start. */
+    public boolean banked;
+    /** Afterburn: the next Fire skill this turn costs 1 AP less. */
+    public boolean afterburn;
+    /** Steam took this hit's Fire: it puts no Burn. */
+    public boolean steamBlock;
+
     // ---- Corpse ----
     public int coffin;
     public boolean swap;
@@ -158,6 +176,8 @@ public final class Fighter implements Cloneable {
         public int turns;
         public double amount;
         public boolean straight;
+        /** Eternal Pyre: this Burn ignores Fire resistance. */
+        public boolean ignoreRes;
 
         Dot copy() {
             Dot d = new Dot();
@@ -167,6 +187,7 @@ public final class Fighter implements Cloneable {
             d.turns = turns;
             d.amount = amount;
             d.straight = straight;
+            d.ignoreRes = ignoreRes;
             return d;
         }
     }

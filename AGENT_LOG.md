@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 17:00:00
+
+**Task:** Build Fire v0.2 into the battle simulation and tune it for duels, band by band, against the baseline arts.
+
+**Changes:**
+*   Engine (`battle5`): Burn (stacks, renewed by a new stack, Eternal Pyre ignores resistance), Steam (Fire on Wet: the Wet ends, half damage, no Burn), Overload (Lightning attack on a Burning fighter), Toxic Smoke (Fire attack on Corpse Poison), Phoenix rebirth, Ashfall hit penalty, Slow resistance (on Water's Slow chance). New `FireKit`; "fire" in Sim5.
+*   Tuning (Fire only): Burn 12% a stack, Heat cools 3, Inner Furnace 2% Overheat, Searing Palm +3.5%, Burning Heart = Overheat can't kill, Ignite x0.8, Searing Heat x2 Burn, Supernova 450% +60%/Heat, Firestorm 320%, Detonation x1.3.
+*   Results: against Thunder, Spear and Corpse 36-70% in every band; power 52-63%. Water beats it (Steam), it beats Iron Body (its weakness), Shadow beats it at Lv 55 (17%). Parties not checked.
+*   Docs: `branches/fire.md` v0.3, `sim-reports/fire-bands.md`. Tests: a Burn and Steam test.
+
+---
+
 ## 2026-11-17 15:00:00
 
 **Task:** Spear kept as the counter to Shadow and Iron Body; element arts may share an effect's shape; Fire v0.2 designed.

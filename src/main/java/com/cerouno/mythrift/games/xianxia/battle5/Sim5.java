@@ -26,8 +26,8 @@ public final class Sim5 {
 
     /** The baseline arts (01-paths-and-branches.md, Balance baseline), then the arts being tuned against them. */
     static final List<String> BASELINE = List.of("thunder", "spear", "corpse");
-    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron");
-    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "brute", "mage");
+    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire");
+    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "brute", "mage");
 
     static Kit kit(String id) {
         return switch (id) {
@@ -37,6 +37,7 @@ public final class Sim5 {
             case "shadow" -> ShadowKit.INSTANCE;
             case "water" -> WaterKit.INSTANCE;
             case "iron" -> IronKit.INSTANCE;
+            case "fire" -> FireKit.INSTANCE;
             case "brute" -> BasicKit.BRUTE;
             case "mage" -> BasicKit.MAGE;
             default -> throw new IllegalArgumentException(id);
@@ -52,6 +53,7 @@ public final class Sim5 {
         return switch (kit) {
             case "thunder" -> new Build("Thunder", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "corpse" -> new Build("Corpse", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
+            case "fire" -> new Build("Fire", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "water" -> new Build("Water", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "mage" -> new Build("Mage", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "spear" -> new Build("Spear", kit, level, false, body, "HEAVY", "SPEAR", hpMult);

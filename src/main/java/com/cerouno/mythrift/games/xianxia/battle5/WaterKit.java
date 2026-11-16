@@ -109,7 +109,7 @@ public final class WaterKit implements Kit {
     }
 
     void slow(Fight fight, Fighter t, double chance) {
-        if (t.alive && fight.happens(fight.weight(chance))) t.slowed = true;
+        if (t.alive && fight.happens(fight.weight(chance * (1 - t.slowRes)))) t.slowed = true;
     }
 
     /** Ends harmful statuses: one, or all. */

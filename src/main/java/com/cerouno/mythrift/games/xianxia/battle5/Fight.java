@@ -244,6 +244,13 @@ public final class Fight {
         double hidden = Math.max(smoke, tgt.hidden ? HIDDEN_PENALTY : 0);
         // Wet −10% dodge, Slow −15% (Water Arts)
         hidden -= (tgt.wetTurns > 0 ? 0.10 : 0) + (tgt.slowed ? 0.15 : 0);
+        // Ashfall (Fire Lv 49): while a Fire cultivator's field burns, its enemies hit less
+        for (Fighter g : fs) {
+            if (g.alive && g.side != src.side && g.fieldRounds > 0 && g.learned(49) && g.kit.id().equals("fire")) {
+                hidden += 0.10;
+                break;
+            }
+        }
         return Math.max(0.25, Math.min(0.95, 0.90 + (sp.compShare() - tgt.p.agiShare()) * 0.6 - tgt.dodgeBonus - hidden));
     }
 
@@ -253,6 +260,7 @@ public final class Fight {
      */
     public Result hit(Fighter src, Fighter tgt, double pct, DamageType type, HitOpts o) {
         if (tgt == null || !tgt.alive || src == null) return Result.miss(tgt);
+        tgt.steamBlock = false;
         if (o.attack) {
             Fighter r = tgt.kit.redirect(this, tgt, src, o);
             if (r == tgt && o.single) {
@@ -321,6 +329,13 @@ public final class Fight {
         if (res > 0) res = Math.max(0, res - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type));
         dmg *= 1 - Math.max(-0.5, Math.min(0.75, res));
         dmg *= tgt.kit.damageTakenMult(this, tgt, type);
+        // Steam: Fire on a Wet fighter boils the Wet off, deals half and Burns nothing
+        if (type == DamageType.FIRE && !o.dot && tgt.wetTurns > 0) {
+            tgt.wetTurns = 0;
+            tgt.steamBlock = true;
+            dmg *= 0.5;
+            say("Steam!");
+        }
         Fighter taunter = dealer == null ? null : get(dealer.tauntBy);
         if (taunter != null && taunter.alive && taunter.learned(16) && taunter.kit.id().equals("iron")) dmg *= IronKit.CHALLENGE;
         for (Fighter g : fs) {
@@ -381,9 +396,32 @@ public final class Fight {
             }
         }
         if (dealer != null && r.dealt() > 0) dealer.kit.dealt(this, dealer, tgt, type, r.dealt());
+        // Phoenix Body: reborn from the ashes, which burst on every enemy
+        if (tgt.justReborn) {
+            tgt.justReborn = false;
+            say(tgt + " is reborn from the ashes");
+            for (Fighter e : List.copyOf(fs)) if (e.alive && e.side != tgt.side) hit(tgt, e, 1.5, DamageType.FIRE, HitOpts.effect());
+        }
         if (r.killed()) die(tgt, src);
         else {
             if (o.attack) tgt.kit.afterAttacked(this, tgt, src, r);
+            // Overload: a Lightning attack on a Burning fighter: 50% Lightning to every enemy, and the Burn ends
+            if (type == DamageType.LIGHTNING && o.attack && tgt.alive && tgt.has("burn")) {
+                tgt.dots.removeIf(d -> d.kind.equals("burn"));
+                say("Overload!");
+                for (Fighter e : List.copyOf(fs)) if (e.alive && e.side == tgt.side) hit(src, e, 0.5, DamageType.LIGHTNING, HitOpts.effect());
+            }
+            // Toxic Smoke: a Fire attack on Corpse Poison: 60% of the hit as Poison to every enemy, the Poison ends
+            if (type == DamageType.FIRE && o.attack && tgt.alive && tgt.has("corpse_poison") && r.dealt() > 0) {
+                tgt.dots.removeIf(d -> d.kind.equals("corpse_poison"));
+                say("Toxic Smoke!");
+                for (Fighter e : List.copyOf(fs)) {
+                    if (!e.alive || e.side != tgt.side) continue;
+                    HitOpts smoke = HitOpts.effect();
+                    smoke.flat = 0.6 * r.dealt();
+                    hit(src, e, 0, DamageType.POISON, smoke);
+                }
+            }
             // Shock: Lightning on a Wet fighter is a certain Paralyze, and the Wet ends
             if (type == DamageType.LIGHTNING && tgt.wetTurns > 0 && tgt.alive) {
                 tgt.wetTurns = 0;
@@ -430,6 +468,11 @@ public final class Fight {
         }
         tgt.hp -= toHp;
         if (tgt.deathless && tgt.hp < 1) tgt.hp = 1;
+        if (tgt.hp <= 0 && tgt.phoenixRounds > 0 && !tgt.rebornUsed && tgt.kit.id().equals("fire")) {
+            tgt.rebornUsed = true;
+            tgt.hp = (tgt.learned(59) ? 0.6 : 0.3) * tgt.maxHp;
+            tgt.justReborn = true;
+        }
         boolean killed = tgt.hp <= 0;
         double overflow = killed ? -tgt.hp : 0;
         return new Result(true, crit, dmg + absorbed, toHp, killed, tgt, overflow);
@@ -548,6 +591,39 @@ public final class Fight {
         tgt.dots.add(d);
     }
 
+    /**
+     * Burn: one stack is 20% of the burner's spell attack a turn (Fire; the burner's Heat counts when it ticks), lasting
+     * {@code turns}; a new stack renews them all. At most {@code max} stacks: past it the oldest goes. Steam stops it.
+     */
+    public void burn(Fighter src, Fighter tgt, int stacks, int turns, int max, double mult, boolean ignoreRes) {
+        if (!tgt.alive || stacks <= 0 || tgt.steamBlock) return;
+        Fighter by = owner(src);
+        for (int i = 0; i < stacks; i++) {
+            Fighter.Dot d = new Fighter.Dot();
+            d.kind = "burn";
+            d.type = DamageType.FIRE;
+            d.sourceId = by.id;
+            d.turns = turns;
+            d.amount = 0.2 * attackOf(by, DamageType.FIRE) * mult;
+            d.ignoreRes = ignoreRes;
+            long have = tgt.dots.stream().filter(x -> x.kind.equals("burn")).count();
+            if (have >= max) {
+                for (Fighter.Dot x : tgt.dots) if (x.kind.equals("burn")) {
+                    tgt.dots.remove(x);
+                    break;
+                }
+            }
+            tgt.dots.add(d);
+        }
+        for (Fighter.Dot x : tgt.dots) if (x.kind.equals("burn")) x.turns = Math.max(x.turns, turns);
+    }
+
+    public int burnStacks(Fighter f) {
+        int n = 0;
+        for (Fighter.Dot d : f.dots) if (d.kind.equals("burn")) n++;
+        return n;
+    }
+
     /** Corpse Poison: 2 turns of 20% of the caster's attack as Poison damage. */
     public void corpsePoison(Fighter src, Fighter tgt, double weight, int maxStacks, boolean straight) {
         if (!tgt.alive || weight <= 0) return;
@@ -629,6 +705,7 @@ public final class Fight {
             o.flat = d.amount;
             o.straightToHp = d.straight;
             o.dot = true;
+            if (d.ignoreRes) o.resIgnore = 1;
             hit(src == null ? f : src, f, 0, d.type, o);
             d.turns--;
             if (!f.alive) return;

@@ -166,4 +166,22 @@ class Battle5Test {
         f.hit(b, iron, 0, DamageType.PHYSICAL, flat(iron.maxHp));
         assertEquals(0.15 * iron.maxHp, before - iron.hp - iron.pa, 1e-6);
     }
+
+    @Test
+    void burnStacksToThreeAndSteamPutsNoBurn() {
+        Fight f = duel("fire", "brute", 15);
+        Fighter fire = f.get(0), b = f.get(1);
+        f.burn(fire, b, 5, 3, 3, 1, false);
+        assertEquals(3, f.burnStacks(b));
+        Fighter c = f.get(1);
+        c.dots.clear();
+        c.wetTurns = 2;
+        double before = c.hp + c.sa;
+        f.hit(fire, c, 0, DamageType.FIRE, flat(100));
+        assertEquals(0, c.wetTurns);
+        assertTrue(c.steamBlock);
+        f.burn(fire, c, 1, 3, 3, 1, false);
+        assertEquals(0, f.burnStacks(c));
+        assertTrue(before - c.hp - c.sa < 100);
+    }
 }
