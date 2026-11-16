@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 00:00:00
+
+**Task:** Balance band Lv 46-55 (checked at Lv 55), and rerun every band together.
+
+**Changes:**
+*   `battle5/CorpseKit`: realm 6 coffin 3 (was 4); Lord of Graves no longer adds a coffin corpse (the field still holds 8); Refined Corpse 40% (`REFINED_HP`). Lv 55: Thunder 74%, Spear 71%, Corpse 78%; art matchups 50/50, 51/49, 37/63.
+*   Docs: `branches/corpse.md`; `sim-reports/band-55.md`; `arts-v05-full-coffin.md` and `arts-v05-empty-coffin.md` rerun at 300 fights over every band.
+
+---
+
 ## 2026-11-16 23:30:00
 
 **Task:** Balance band Lv 36-45 (checked at Lv 45).

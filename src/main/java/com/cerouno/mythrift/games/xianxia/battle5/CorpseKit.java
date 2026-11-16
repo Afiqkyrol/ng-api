@@ -24,12 +24,14 @@ public final class CorpseKit implements Kit {
     static final Skill TRANSFER = new Skill("transfer", "Body Transfer", "movement", 2, 6, 51, false);
     static final List<Skill> SKILLS = List.of(PALM, RAISE, EXPLODE, SWAP, REND, GRASP, DEVOUR, SEA, TRANSFER);
 
-    static final int[] COFFIN = {1, 1, 2, 2, 3, 4};
+    static final int[] COFFIN = {1, 1, 2, 2, 3, 3};
     /** Band Lv 1-5 tuning (sim, 16 November 2026): a puppet's share of your max HP, and the Palm's %. */
     static final double PUPPET_HP = 0.30;
     static final double PALM_PCT = 0.90;
     /** Band Lv 36-45: the share of damage Corpse Qi Body sends to the puppets. */
     static final double QI_BODY = 0.10;
+    /** Band Lv 46-55: Refined Corpse's puppet HP. */
+    static final double REFINED_HP = 0.40;
     /** How full the coffin is at the start of a simulated fight (1: full, 0: empty); set by Sim5 --coffin. */
     public static volatile double coffinFill = 1.0;
     static final DamageType POISON = DamageType.POISON;
@@ -60,7 +62,7 @@ public final class CorpseKit implements Kit {
         self.res.put(POISON, 0.05 * ThunderKit.count(self.level, 2, 7, 14, 19, 24, 29, 34, 39, 44));
         self.res.put(DamageType.LIGHT, -0.05 * ThunderKit.count(self.level, 10, 20, 30, 40, 50, 60));
         int realm = Math.max(1, Math.min(6, (self.level + 9) / 10));
-        self.coffin = (int) Math.round((COFFIN[realm - 1] + (self.learned(10) ? 1 : 0) + (self.learned(50) ? 1 : 0)) * coffinFill);
+        self.coffin = (int) Math.round((COFFIN[realm - 1] + (self.learned(10) ? 1 : 0)) * coffinFill);
         if (self.learned(50)) fight.corpseCap = Math.max(fight.corpseCap, 8);
     }
 
@@ -134,7 +136,7 @@ public final class CorpseKit implements Kit {
         pup.p = self.p;
         pup.summon = true;
         pup.ownerId = self.id;
-        double hp = self.maxHp * (self.learned(54) ? 0.6 : PUPPET_HP) * scale * (fresh && self.learned(6) ? 1.5 : 1);
+        double hp = self.maxHp * (self.learned(54) ? REFINED_HP : PUPPET_HP) * scale * (fresh && self.learned(6) ? 1.5 : 1);
         pup.maxHp = hp;
         pup.hp = hp;
         pup.maxPa = self.learned(26) ? 0.3 * self.maxPa : 0;

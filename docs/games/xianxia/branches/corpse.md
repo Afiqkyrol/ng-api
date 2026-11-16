@@ -26,9 +26,9 @@ Thunder's Charge sits on enemies, Spear's Momentum on you. Corpse's mechanic sit
 | 3 | 2 |
 | 4 | 2 |
 | 5 | 3 |
-| 6 | 4 |
+| 6 | 3 |
 
-  Lord of Graves (Lv 50) adds 1. (Was 2 / 3 / 4 / 5 / 6 / 8, +2: with a full coffin Corpse won 92–97% at Lv 45–60 *(sim, 16 November 2026)*.)
+  Coffin Bearer (Lv 10) adds 1. (Was 2 / 3 / 4 / 5 / 6 / 8, +2: with a full coffin Corpse won 92–97% at Lv 45–60 *(sim, 16 November 2026)*. Realm 6 was 4 and Lord of Graves added 1 more *(band Lv 46–55, sim 16 November 2026)*: each step took Corpse from about 80% to over 90% at Lv 50–55, through more half-HP puppets from Grasping Dead.)
 - So a Corpse cultivator who hunts goes into the next fight stocked, and one who has spent everything goes in with little until the dead come to him. A duel against a single strong enemy is where a full coffin matters most.
 - **Refined corpses** (Coffin Bearer, Lv 10): the corpse of an **elite or a boss** is kept as a refined corpse; a puppet raised from it has **+50% HP**.
 
@@ -145,7 +145,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 47 | U | Corpse Poison Palm · **Corpse Seed**: an enemy that falls **with Corpse Poison** rises **at once** as your puppet, if you have room |
 | 48 | U | Puppet Rend · **Rending Claws**: puppet strikes cause **Bleed** |
 | 49 | U | Corpse Sea · **Undertow**: every enemy it hits **loses 1 AP** on its next turn for each 2 corpses spent (at most 2) |
-| **50** | P | **Lord of Graves**: your coffin holds **1 more** than your realm allows, and the field holds **up to 8**. Light resistance −5% (−25%) |
+| **50** | P | **Lord of Graves**: the field holds **up to 8** corpses *(band Lv 46–55, sim 16 November 2026)*. Light resistance −5% (−25%) |
 
 ### Realm 6: Ascension (Lv 51–60)
 
@@ -154,7 +154,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 51 | N | **Body Transfer** (movement) |
 | 52 | U | Body Transfer · **Many Bodies**: cooldown 6 → **4** |
 | 53 | U | Puppet Swap · **Shed Skin**: your **harmful statuses move onto the puppet** too |
-| 54 | U | Raise Puppet · **Refined Corpse**: puppets rise with **60%** of your max HP, not 30% |
+| 54 | U | Raise Puppet · **Refined Corpse**: puppets rise with **40%** of your max HP, not 30% *(band Lv 46–55, sim 16 November 2026)*: at 60%, a Puppet Bomb on one dealt about 60% of a peer's HP |
 | 55 | U | Puppet Rend · **Final Command**: a puppet **under 25% HP** bursts after it strikes, as a Corpse Explosion that spends no corpse |
 | 56 | U | Devour Corpse · **Endless Hunger**: cooldown 4 → **2** |
 | 57 | U | Corpse Sea · **Abyssal Sea**: **+90% per corpse**, not +60% |
