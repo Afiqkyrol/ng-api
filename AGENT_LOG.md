@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 15:00:00
+
+**Task:** Spear kept as the counter to Shadow and Iron Body; element arts may share an effect's shape; Fire v0.2 designed.
+
+**Changes:**
+*   `01-paths-and-branches.md` (Balance baseline): Spear is the accepted counter to Shadow and Iron Body from Lv 35.
+*   `branches/lightning.md` (rules): element arts may share an effect's shape when each carries its own element's status.
+*   `branches/fire.md` v0.2, fresh on the v0.5 rules: Heat (stoked by Fire skills, +4% Fire damage each, burns you above 6), Burn, 8 skills (5 damage, 1 movement, 1 defense, 1 utility), every level. `05-combat.md`: Steam reaction (Fire on Wet), Overload and Toxic Smoke now with Fire v0.2.
+
+---
+
 ## 2026-11-17 14:00:00
 
 **Task:** Build Iron Body (the tank) into the battle simulation and tune it band by band against the baseline arts.

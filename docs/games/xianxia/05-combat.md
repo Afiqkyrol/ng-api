@@ -176,12 +176,13 @@ Applying one element to a target already carrying another element's status trigg
 
 | Reaction | Trigger | Effect | Status |
 |---|---|---|---|
-| Overload | Lightning hit on a Burning target | 50% Lightning damage to all enemies; the target loses its Burn | Thunder (v0.4) + Fire |
+| Overload | Lightning hit on a Burning target | 50% Lightning damage to all enemies; the target loses its Burn | Thunder (v0.4) + Fire (v0.2) |
 | Wildfire | Fire on an Entangled target (Wood) | The target's Burn spreads to every other enemy; Entangled ends | With Wood |
 | Shock | Lightning on a Wet target (Water) | **Certain** Paralyze; Wet ends | Thunder (v0.4) + Water |
 | Quench | Fire hit on a Wet target | Wet ends | With Water |
 | Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Spear (v0.2) + Ice |
-| Toxic Smoke | Fire hit on a target with Corpse Poison | 60% of the Fire hit as Poison damage to every enemy, −15% accuracy for 1 turn; Corpse Poison ends | Corpse (v0.1) + Fire, planned |
+| Toxic Smoke | Fire hit on a target with Corpse Poison | 60% of the Fire hit as Poison damage to every enemy, −15% accuracy for 1 turn; Corpse Poison ends | Corpse (v0.1) + Fire (v0.2) |
+| Steam | Fire hit on a Wet target | The Wet ends; the hit deals −50% and puts no Burn | Water (v0.2) + Fire (v0.2) |
 | Others | | | To be designed with each element art, so every art has reactions to set up and to trigger |
 
 ## Targeting

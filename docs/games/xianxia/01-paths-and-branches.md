@@ -9,6 +9,7 @@ Working title: xianxia build game (code name not chosen yet; this folder will be
 - **A new art is tuned against the baseline arts**, band by band the same way: in each band, its duels against Thunder, Spear and Corpse should sit inside about **30–70%**, and its power should be near theirs.
 - **Tuning a new art never changes the baseline arts.** If a new art can't be brought in line without touching Thunder, Spear or Corpse, the new art is what changes.
 - **Changing a baseline art** is its own decision, and needs every band rerun against the other two.
+- **Spear is the counter to Shadow and Iron Body** (decided 17 November 2026): from Lv 35 Spear beats Shadow about 73–27 and Iron Body 85–96. That's accepted as a natural counter, not tuned away; a new art may have Spear as its counter too.
 - The plain Brute and Mage in the simulation are references on the damage budget, not targets: the baseline arts beat them easily from Lv 15.
 
 ## How it works
