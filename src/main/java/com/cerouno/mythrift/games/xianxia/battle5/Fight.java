@@ -472,9 +472,11 @@ public final class Fight {
         double toHp = dmg * pierce;
         double toArm = dmg - toHp;
         if (type.physical()) {
-            double a = Math.min(tgt.pa, toArm);
+            // Sundered (Saber): the cracked armour loses more for each point it stops
+            double worse = tgt.sunderTurns > 0 ? 1 + tgt.sunder : 1;
+            double a = Math.min(tgt.pa, toArm * worse);
             tgt.pa -= a;
-            toHp += toArm - a;
+            toHp += toArm - a / worse;
         } else {
             double a = Math.min(tgt.sa, toArm);
             tgt.sa -= a;
@@ -788,7 +790,9 @@ public final class Fight {
             execute(f, a);
             ap -= cost;
         }
+        f.apLeft = f.alive ? Math.max(0, ap) : 0;
         endTurn(f);
+        f.apLeft = 0;
     }
 
     /** The end of a turn: the kit's (puppets strike, Momentum fades), Charge fades, cooldowns count down. */
@@ -799,6 +803,8 @@ public final class Fight {
         if (f.charge > 0 && !domain) f.charge--;
         f.paralyzed = false;
         if (f.thawedTurns > 0) f.thawedTurns--;
+        if (f.sunderTurns > 0 && --f.sunderTurns == 0) f.sunder = 0;
+        if (f.disarmedTurns > 0) f.disarmedTurns--;
         if (f.frozenTurns > 0 && --f.frozenTurns == 0) {
             f.frozenAp = 0;
             f.thawedTurns = THAWED;

@@ -10,7 +10,7 @@ import java.util.Map;
  *
  * @param weights  how free points are split (any scale; normalised)
  * @param armour   HEAVY (75% physical / 25% spell), LIGHT (50/50) or ROBE (25/75)
- * @param weapon   SPEAR (75% piercing, x0.9 attack), BLADE (no piercing) or FOCUS (adds to spell attack)
+ * @param weapon   SPEAR (75% piercing, x0.9 attack), BLADE (no piercing), SABER (no piercing, x1.1 attack) or FOCUS (adds to spell attack)
  * @param hpMult   a boss's extra HP (1 for everyone else)
  */
 public record Build(String name, String kit, int level, boolean qiRoot, Map<Attr, Double> weights, String armour,
@@ -18,6 +18,8 @@ public record Build(String name, String kit, int level, boolean qiRoot, Map<Attr
 
     /** Mid-grade weapon or focus attack, and armour total, by tier 1-6. */
     static final double[] WEAPON = {8, 40, 160, 660, 2700, 11000};
+    /** A saber: a heavier blade, more attack and no piercing. */
+    static final double SABER_ATK = Double.parseDouble(System.getProperty("saber.weapon", "1.1"));
     static final double[] ARMOUR = {40, 200, 840, 3400, 14000, 57000};
 
     public static Map<Attr, Double> split(Object... pairs) {
@@ -63,11 +65,12 @@ public record Build(String name, String kit, int level, boolean qiRoot, Map<Attr
         boolean spear = weapon.equals("SPEAR");
         boolean dagger = weapon.equals("DAGGER");
         boolean focus = weapon.equals("FOCUS");
+        boolean saber = weapon.equals("SABER");
         double sum = a.values().stream().mapToDouble(Double::doubleValue).sum();
         double maxHp = (20 + a.get(Attr.VITALITY) * 20) * hpMult;
         double pa = a.get(Attr.PHYSIQUE) * 12 + armourTotal * physShare;
         double sa = a.get(Attr.DIVINE_SENSE) * 12 + armourTotal * (1 - physShare);
-        double physAtk = (a.get(Attr.STRENGTH) + (focus ? 0 : WEAPON[tier])) * (spear ? 0.9 : dagger ? 0.7 : 1);
+        double physAtk = (a.get(Attr.STRENGTH) + (focus ? 0 : WEAPON[tier])) * (spear ? 0.9 : dagger ? 0.7 : saber ? SABER_ATK : 1);
         double spellAtk = a.get(Attr.ESSENCE) + (focus ? WEAPON[tier] : 0);
         double agiShare = a.get(Attr.AGILITY) / sum;
         double compShare = a.get(Attr.COMPREHENSION) / sum;

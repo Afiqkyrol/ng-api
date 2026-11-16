@@ -26,8 +26,8 @@ public final class Sim5 {
 
     /** The baseline arts (01-paths-and-branches.md, Balance baseline), then the arts being tuned against them. */
     static final List<String> BASELINE = List.of("thunder", "spear", "corpse");
-    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice");
-    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "brute", "mage");
+    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber");
+    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber", "brute", "mage");
 
     static Kit kit(String id) {
         return switch (id) {
@@ -40,6 +40,7 @@ public final class Sim5 {
             case "fire" -> FireKit.INSTANCE;
             case "fist" -> FistKit.INSTANCE;
             case "ice" -> IceKit.INSTANCE;
+            case "saber" -> SaberKit.INSTANCE;
             case "brute" -> BasicKit.BRUTE;
             case "mage" -> BasicKit.MAGE;
             default -> throw new IllegalArgumentException(id);
@@ -70,6 +71,9 @@ public final class Sim5 {
             case "fist" -> new Build("Fist", kit, level, false, Build.split(Attr.STRENGTH, FistKit.d("str", 35), Attr.VITALITY, FistKit.d("vit", 25),
                     Attr.PHYSIQUE, FistKit.d("phys", 10), Attr.DIVINE_SENSE, 10, Attr.AGILITY, FistKit.d("agi", 15), Attr.COMPREHENSION, 5),
                     System.getProperty("fist.armour", "HEAVY"), "BLADE", hpMult);
+            // A heavy blade: the Body split, heavy armour, a saber (no piercing, more attack)
+            case "saber" -> new Build("Saber", kit, level, false, Build.split(Attr.STRENGTH, SaberKit.d("str", 40), Attr.VITALITY, SaberKit.d("vit", 25),
+                    Attr.PHYSIQUE, SaberKit.d("phys", 15), Attr.DIVINE_SENSE, 10, Attr.AGILITY, SaberKit.d("agi", 5), Attr.COMPREHENSION, 5), "HEAVY", "SABER", hpMult);
             case "brute" -> new Build("Brute", kit, level, false, body, "HEAVY", "BLADE", hpMult);
             default -> throw new IllegalArgumentException(kit);
         };

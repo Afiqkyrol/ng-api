@@ -215,4 +215,19 @@ class Battle5Test {
         assertEquals(20, before - b.hp - b.pa, 1e-9);
         assertEquals(0, b.frozenTurns);
     }
+
+    @Test
+    void sunderedArmourSoaksWorseAndUnspentApBecomesHeft() {
+        Fight f = duel("brute", "saber", 15);
+        Fighter b = f.get(0), saber = f.get(1);
+        double pa = b.pa, hp = b.hp;
+        b.sunderTurns = 2;
+        b.sunder = 0.45;
+        f.hit(saber, b, 0, DamageType.PHYSICAL, flat(100));
+        assertEquals(pa - 145, b.pa, 1e-6);
+        assertEquals(hp, b.hp, 1e-9);
+        saber.apLeft = 2;
+        f.endTurn(saber);
+        assertEquals(2, saber.heft, 1e-9);
+    }
 }

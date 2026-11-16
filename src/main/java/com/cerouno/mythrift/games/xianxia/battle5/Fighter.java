@@ -181,6 +181,21 @@ public final class Fighter implements Cloneable {
     public int snowRounds;
     public int winterRounds;
 
+    // ---- Saber, and the Sundered status ----
+    /** AP left unspent when the turn ends (set by the turn loop and by the planner's look-ahead). */
+    public int apLeft;
+    /** Heft: unspent AP banked into the next heavy swing. */
+    public double heft;
+    /** Sundered: turns left, and how much worse its armour soaks a physical hit (+0.3 = armour loses 30% more). */
+    public int sunderTurns;
+    public double sunder;
+    public int braceTurns;
+    /** Retreating Draw: until its next turn, single-target physical attacks on it are out of reach. */
+    public int drawTurns;
+    public int unsheathedRounds;
+    /** Disarming Hilt: its next turn's hits deal less. */
+    public int disarmedTurns;
+
     // ---- Fire ----
     /** Heat: stoked by Fire skills, +4% Fire damage each, burns its owner past the line. */
     public double heat;

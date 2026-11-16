@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 21:00:00
+
+**Task:** Ten-arts run: Saber (Body), designed fresh on v0.5, built into the battle simulation, tuned for duels band by band against the baseline arts.
+
+**Changes:**
+*   Engine (`battle5`): Sundered status (physical armour loses more per point it stops), `Fighter.apLeft` (AP left at turn end, set by the turn loop and by the planner's look-ahead so it can value holding AP), a SABER weapon in `Build` (x1.1 attack, no piercing). New `SaberKit`; "saber" in Sim5.
+*   Mechanic: Heft, AP left unspent becomes Heft, spent by the next heavy swing (+25% each).
+*   Tuning (Saber only): Heavy Cut 210%, Sunder +45%, Rattle 15%, Retreating Draw 1 Heft (Coiled Spring 1.5), Loaded Guard 0.5, Crack Armour and Sundering Weight replaced (Hilt Rhythm, Unbowed), Measured Swing +27%, Weathered -40%, Sunder Blow 230% +50%, Whirlwind 150% / Cyclone 170%, Unsheathed Heaven 1.5 Heft a round (and valued by the planner, which never cast it before), Knockdown resistance in place of Paralyze resistance.
+*   Results: vs Thunder, Spear, Corpse 41-68% except Spear at Lv 35-45 (22-29%, the accepted counter); power 56-66%.
+*   Docs: `branches/saber.md` v0.2, `sim-reports/saber-bands.md`. Tests: Sundered and Heft.
+
+---
+
 ## 2026-11-17 19:30:00
 
 **Task:** Ice Arts (Qi), the second art of the ten-arts run: designed fresh on v0.5, built into the sim, tuned for duels band by band against the baseline.

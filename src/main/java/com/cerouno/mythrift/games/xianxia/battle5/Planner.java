@@ -41,7 +41,7 @@ public final class Planner {
     /** The first action of the best plan for the AP left, or null to end the turn. */
     public Action choose(Fight fight, Fighter me, int ap) {
         Fight base = fight.copyForPlanning();
-        double baseValue = evaluate(base, me.id);
+        double baseValue = evaluate(base, me.id, ap);
         List<Plan> frontier = List.of(new Plan(List.of(), base, ap, baseValue));
         Plan best = frontier.getFirst();
         for (int depth = 0; depth < 4; depth++) {
@@ -54,7 +54,8 @@ public final class Planner {
                     s.execute(s.get(me.id), a);
                     List<Action> acts = new ArrayList<>(plan.acts());
                     acts.add(a);
-                    next.add(new Plan(acts, s, plan.ap() - self.kit.ap(self, a.skill()), evaluate(s, me.id)));
+                    int left = plan.ap() - self.kit.ap(self, a.skill());
+                    next.add(new Plan(acts, s, left, evaluate(s, me.id, left)));
                 }
             }
             if (next.isEmpty()) break;
@@ -81,10 +82,12 @@ public final class Planner {
     }
 
     /** The state's worth to this fighter's side, after its end of turn. */
-    double evaluate(Fight state, int meId) {
+    double evaluate(Fight state, int meId, int apLeft) {
         Fight s = state.copyForPlanning();
         Fighter me = s.get(meId);
+        me.apLeft = Math.max(0, apLeft);
         if (me.alive) s.endTurn(me);
+        me.apLeft = 0;
         return new Valuer(s, me.side).value();
     }
 
