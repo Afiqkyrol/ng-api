@@ -90,7 +90,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 22 | R | Paralyze resistance +5% (20%) |
 | 23 | U | Lightning Barrier · **Capacitor**: each hit the barrier takes gives you **1 stored Charge**; your next Lightning skill spends it for **+15% damage per stored Charge** (up to +75%) |
 | 24 | R | Lightning resistance +5% (25%) |
-| 25 | U | Spark · **Overload**: on an enemy at **5 Charge**, Spark **discharges**: consumes all 5 for **250%** and a **certain Paralyze** |
+| 25 | U | Spark · **Full Discharge**: on an enemy at **5 Charge**, Spark **discharges**: consumes all 5 for **250%** and a **certain Paralyze** |
 | 26 | U | Arc · **Return Arc**: with no other enemy, the jump **comes back** to the first target for half (no longer wasted on a lone enemy) |
 | 27 | R | Paralyze resistance +5% (25%) |
 | 28 | U | Lightning Bolt · **Storm Call**: when it **Paralyzes**, its cooldown **resets** |
@@ -155,18 +155,28 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | Lightning Barrier | Defense | 2 | 60% per hit taken | — | 40% spell armour back, and strikes back |
 | Tribulation Domain | Utility | 3 | — | 1 Charge an enemy a turn | Feeds every Charge payoff for 3 rounds |
 
-The upgrades add few flat numbers. Their power is in **Charge**: how fast it builds (Seeking Arc, Static Rain, Static Trail, Conductive, the Domain), what it unlocks (Overload, Verdict, Eye of the Storm), and how it lowers resistance (Ionised). The simulation has to measure the build-then-spend rhythm rather than single hits.
+The upgrades add few flat numbers. Their power is in **Charge**: how fast it builds (Seeking Arc, Static Rain, Static Trail, Conductive, the Domain), what it unlocks (Full Discharge, Verdict, Eye of the Storm), and how it lowers resistance (Ionised). The simulation has to measure the build-then-spend rhythm rather than single hits.
 
 ## How a Thunder cultivator fights
 
-- **Build, then spend.** Spark and Arc put Charge on enemies; Lightning Bolt, and later Overload and Verdict, spend it for big hits and certain Paralyze. Charge fades a point a turn, so the rhythm is two or three turns of building, then a spend. Tribulation Domain builds it for you.
+- **Build, then spend.** Spark and Arc put Charge on enemies; Lightning Bolt, and later Full Discharge and Verdict, spend it for big hits and certain Paralyze. Charge fades a point a turn, so the rhythm is two or three turns of building, then a spend. Tribulation Domain builds it for you.
 - **Against a group:** Arc (Forked, then Chain Arc) spreads Charge over everyone, jumps chase the most Charged, and Ground Strike and Thunderhead splash the spend.
 - **Against one strong enemy:** Return Arc keeps Arc useful alone; Arc Discharge strips spell armour, then Heaven's Judgment lands with Verdict on a target holding 5 Charge.
 - **Out of reach:** Thunder Step dodges and takes the first move (and later breaks a Paralyze); Storm Ride skips a whole enemy round (time for armour to regenerate, or to wait out a big skill).
 - **Weakness:** Earth cultivators hit it harder at every realm (−30% Earth resistance by Lv 60). Everything it deals hits spell armour and is cut by Lightning resistance; Ionised and Piercing Thunder take back up to 30% of it.
 
+## Reactions
+
+Thunder **triggers** reactions; it sets up none of its own (Charge is its mechanic, not an element status). The rules are in `../05-combat.md` (Element reactions).
+
+| Reaction | When | Effect |
+|---|---|---|
+| **Shock** | A Lightning hit on a **Wet** enemy (Water) | **Certain** Paralyze; Wet ends |
+| **Overload** | A Lightning hit on a **Burning** enemy (Fire) | **50%** Lightning damage to every enemy; Burn ends |
+
+So Thunder is worth most beside Water or Fire, in a party or as a second art. Arc's jumps go to the most Charged enemy, not the Wet one, so setting up a Shock is the player's choice of target.
+
 ## Open questions
 
 - **Charge in the fight screen:** each enemy shows its Charge (0–5) with its statuses; the player shows stored Charge.
-- **Element reactions** (Water's Wet with Lightning, in the grid prototype) aren't in the main game yet.
 - **Paralyze at −2 AP** is half a turn, and several upgrades make it certain; the simulation should check how often a Thunder build keeps an enemy locked.

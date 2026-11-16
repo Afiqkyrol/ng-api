@@ -166,14 +166,22 @@ Light and Dark counter each other both ways: each is ×1.3 against the other.
 
 Applying one element to a target already carrying another element's status triggers a reaction.
 
+**v0.5 (16 November 2026): reactions stay.** The rules for the v0.5 stats (`02-stats.md`):
+
+- A reaction happens when a hit of one damage type lands on a target carrying a **status** another art put there. It **consumes** that status (the status ends), so setting it up is the cost.
+- The **reaction's damage** is a % of the **reacting hit's attack**, of the type the table gives, and meets that type's armour and resistance like any hit.
+- A **status a reaction gives** (Shock's Paralyze) still meets the target's status resistance, unless the table says it's certain.
+- An art's **own mechanic** (Thunder's Charge, Spear's Momentum) is **not** an element status and doesn't react; reactions are between arts, which is what makes a party or a two-art build worth more than its parts.
+- Each art doc lists the reactions it takes part in.
+
 | Reaction | Trigger | Effect | Status |
 |---|---|---|---|
-| Overload | Lightning hit on a Burning target | 50% Spell to all enemies; the target loses its Burn | In the first set |
+| Overload | Lightning hit on a Burning target | 50% Lightning damage to all enemies; the target loses its Burn | Thunder (v0.4) + Fire |
 | Wildfire | Fire on an Entangled target (Wood) | The target's Burn spreads to every other enemy; Entangled ends | With Wood |
-| Shock | Lightning on a Wet target (Water) | Guaranteed Paralyze; Wet ends | With Water |
+| Shock | Lightning on a Wet target (Water) | **Certain** Paralyze; Wet ends | Thunder (v0.4) + Water |
 | Quench | Fire hit on a Wet target | Wet ends | With Water |
-| Shatter | Physical, Impact or Sword Qi hit on a Frozen target (Ice) | ×2 damage, removes Frozen | With Ice |
-| Others | | | To be designed with the other element branches |
+| Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Spear (v0.2) + Ice |
+| Others | | | To be designed with each element art, so every art has reactions to set up and to trigger |
 
 ## Targeting
 

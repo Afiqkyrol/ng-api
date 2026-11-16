@@ -175,6 +175,16 @@ The two arts are built to feel different, not just named differently:
 | Damage meets | spell armour, Lightning resistance | physical armour, mostly pierced (75%) |
 | Weakness | Earth (an element) | Stun (a status) |
 
+## Reactions
+
+Spear **triggers** one reaction and sets up none (Momentum is its mechanic, Knockdown and Bleed aren't element statuses). The rules are in `../05-combat.md` (Element reactions).
+
+| Reaction | When | Effect |
+|---|---|---|
+| **Shatter** | A physical hit on a **Frozen** enemy (Ice) | **×2** damage; Frozen ends |
+
+A Frozen mark is the best target there is: Dragon Piercer at 5 Momentum on a Frozen enemy is ×2 on top of 455%. Whether Bleed should react too (with Fire, say, searing the wound) waits for the Fire art.
+
 ## Open questions
 
 - **Knockdown, Bleed and Interrupt** are defined here as placeholders until the status rework (`../05-combat.md`).
