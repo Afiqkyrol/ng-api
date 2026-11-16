@@ -1,93 +1,179 @@
-# Iron Body: Draft v0.1
+# Iron Body Arts: Draft v0.2
 
-Body side. Role: tank (damage reduction, taunts, counters). Attack value: **Impact** (Physique). The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
+Body side, the body itself as the art. Attack: **physical** (Strength + weapon; fist wraps or any weapon, no piercing of its own). Role: **the tank**: draw the enemies' attacks onto yourself, take them, and **turn what you took into a blow of your own**. The art that completes the party (a tank, Water's healer, the damage arts). All numbers are placeholders for the simulation.
 
-- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **2 Physique, 1 Divine Sense, 1 Dao Heart** (Divine Sense for spell and soul defense).
-- **Even levels:** the reward listed below.
-- **Forks:** Lv 20 (Vajra Body or Mountain Body) and Lv 40 (two options per Lv 20 choice).
+v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (at least 3 damage, 1 movement, 1 defense, the rest for its role: here **3 damage, 1 movement, 2 defense, 2 tank** skills that draw attacks), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Tempering**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). v0.1 is in git history.
 
-Titles follow the body's tempering: Copper Skin, Iron Bones, Golden Body, then the top title.
+## Tempering
 
-## Realm 1: Qi Condensation (Lv 1–10)
+Water's Spring fills from the damage you **deal**; Iron Body's Tempering fills from the damage you **take**. Body Refining is tempering the body with blows, and every blow makes it harder.
 
-| Lv | Type | Reward |
+- **Tempering** is a gauge on you. It starts each fight **empty** and holds at most **40% of your max HP** (Iron Bones: 60%).
+- **Every hit you take fills it** by **30%** of the damage (Tempered Body: 40%), to armour and HP alike. Damage over time doesn't count.
+- **Rebound spends it** as damage of your own, and some upgrades read it. It doesn't fade.
+- So the more the enemies hit you, which **Provoke** makes them do, the harder your answer. It shows on you like a gauge.
+
+## Statuses it uses
+
+| Status | What it does (placeholder) |
+|---|---|
+| **Taunt** | Until the taunter's next turn, the target's **single-target attacks must aim at the taunter** (`../05-combat.md`, Targeting). Area attacks are free |
+| **Stun** | The target **loses its whole next turn**. Lowered by Stun resistance. Spear's weakness, and a Stun takes all of a Spear cultivator's Momentum |
+| **Knockdown** | **−1 AP** next turn and no dodge until then (`spear.md`) |
+
+## Resistances it gives
+
+| | Levels | Total |
 |---|---|---|
-| 2 | Skill | **Shoulder Charge**: 1 AP, no cost. 80%, Taunt for 1 round |
-| 4 | Skill | **Iron Skin**: 1 AP, 5% Qi, CD 2. −30% damage taken for 2 rounds |
-| 6 | Skill | **Provoke**: 1 AP, 5% Qi, CD 2. Taunts all enemies for 1 round; +20% block |
-| 8 | Skill | **Iron Counter**: 1 AP, 5% Qi, CD 2. This round, Counter reactions cost 1 AP instead of 2 and deal 120% |
-| **10** | **Stage** | **Copper Skin** (title). Perk: −10% damage taken; Iron Body skills +40%; your counters deal +40%; **Vengeance**: every hit you take stores 50% of its damage (up to 50% of your max HP), and your next attack (Iron Body skill, counter or Basic Strike) adds it as damage |
+| **Stun resistance** +5% | 2, 7, 14, 19, 24, 29, 34, 39, 44 | **45%** (the art's cap): a head of iron |
+| **Poison resistance** +5% | 5, 12, 17, 22, 27, 32, 37, 42 | **40%** (the art's cap): a tempered body shrugs off poison |
+| **Fire resistance** −5% (its weakness) | 10, 20, 30, 40, 50, 60 | **−30%** |
 
-## Realm 2: Foundation Establishment (Lv 11–20)
+Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 
-| Lv | Type | Reward |
+## The battle skills (as learned)
+
+| Lv | Skill | Kind | AP | Cooldown | Effect |
+|---|---|---|---|---|---|
+| **1** | **Iron Fist** | Damage | 1 | — | **100%** to one enemy |
+| **3** | **Provoke** | Tank | 1 | 2 | **Taunt** every enemy until your next turn |
+| **8** | **Iron Skin** | Defense | 2 | 3 | Until your next turn, you take **−30%** damage |
+| **11** | **Mountain Charge** | Movement | 1 | 3 | Rush an enemy: **80%**, **30%** Knockdown, and **you act first** in the next round |
+| **21** | **Rebound** | Damage | 2 | 2 | **Spend all your Tempering**: **100%** to one enemy **plus the Tempering spent**, as physical damage |
+| **31** | **Quake Stomp** | Damage | 3 | 3 | **150%** to **every enemy**, **20%** Stun each |
+| **41** | **Diamond Body** | Defense | 3 | 5 | For **2 rounds**: you **can't drop below 1 HP**, take **−40%** damage, and Tempering fills **twice** as fast |
+| **51** | **Indestructible Mountain** | Tank | 4 | 6 | For **3 rounds**: at the start of each of your turns every enemy is **Taunted**, you take **−50%** damage, and **each hit on you strikes back for 60%** |
+
+## Every level
+
+**N** = new battle skill · **U** = upgrade (named, changing what the skill does) · **R** = resistance · **P** = passive
+
+### Realm 1: Skin Tempering (Lv 1–10)
+
+| Lv | | Reward |
 |---|---|---|
-| 12 | Skill | **Shake Off**: 1 AP, no cost, CD 3. Removes all control effects from yourself |
-| 14 | Upgrade | Shoulder Charge: 80% → 110% |
-| 16 | Upgrade | Iron Skin: −30% → −35%, lasts 3 rounds |
-| 18 | Passive | **Thick Skin**: Bleed and Poison on you deal −50%; +10% physical defense |
-| **20** | **Stage** | **Fork 1** (below) |
+| 1 | N | **Iron Fist** (damage) |
+| 2 | R | Stun resistance +5% (5%) |
+| 3 | N | **Provoke** (tank) |
+| 4 | U | Iron Fist · **Heavy Knuckles**: **+25%** on an enemy you've **Taunted** |
+| 5 | R | Poison resistance +5% (5%) |
+| 6 | U | Provoke · **Unmoving**: Provoke also restores **15%** of your max physical armour |
+| 7 | R | Stun resistance +5% (10%) |
+| 8 | N | **Iron Skin** (defense) |
+| 9 | U | Iron Skin · **Absorb**: the damage Iron Skin **prevents** fills Tempering too |
+| **10** | P | **Tempered Body** (title: Iron Body Cultivator): Tempering fills by **40%** of the damage you take. Fire resistance −5% (−5%) |
 
-### Fork 1 (Lv 20)
+### Realm 2: Bone Forging (Lv 11–20)
 
-| Option | Perk upgrade | Plays as |
+| Lv | | Reward |
 |---|---|---|
-| **A. Vajra Body** | −10% more damage taken (20% total); control effects on you last 1 turn less | Unbreakable: almost nothing gets through or stops you |
-| **B. Mountain Body** | +30% max HP; regain 3% of max HP at the start of each turn | Huge HP that keeps coming back |
+| 11 | N | **Mountain Charge** (movement) |
+| 12 | R | Poison resistance +5% (10%) |
+| 13 | U | Iron Fist · **Tempered Fist**: **+10%** for every **10% of your max HP** in Tempering (it isn't spent) |
+| 14 | R | Stun resistance +5% (15%) |
+| 15 | U | Mountain Charge · **Shoulder Bash**: Knockdown 30% → **60%** |
+| 16 | U | Provoke · **Challenge**: a **Taunted** enemy deals **−10%** damage |
+| 17 | R | Poison resistance +5% (15%) |
+| 18 | U | Iron Skin · **Thorned Skin**: while it holds, attackers take **30%** physical |
+| 19 | R | Stun resistance +5% (20%) |
+| **20** | P | **Unyielding**: below **30% HP**, you take **−15%** damage. Fire resistance −5% (−10%) |
 
-## Realm 3: Core Formation (Lv 21–30)
+### Realm 3: Marrow Washing (Lv 21–30)
 
-| Lv | Type | A. Vajra Body | B. Mountain Body |
-|---|---|---|---|
-| 22 | Skill | **Stone Stance**: all remaining AP (min 2), no cost. −45% damage taken and immune to AP loss until your next turn; heals 2% HP per AP used. A stone doesn't heal: no regeneration at the start of your next turn | same |
-| 24 | Upgrade | Shake Off: also immune to control for 1 round | Stone Stance: heals 2% → 3% HP per AP |
-| 26 | Upgrade | Iron Counter: counters also Weaken for 1 round | same |
-| 28 | Passive | **Qi-Tempered Skin**: spell defense +0.5 × Physique | same |
-| **30** | **Stage** | **Iron Bones** (title). Perk: +10% block; Knockdown resistance 60% | same |
-
-## Realm 4: Nascent Soul (Lv 31–40)
-
-| Lv | Type | A. Vajra Body | B. Mountain Body |
-|---|---|---|---|
-| 32 | Skill | **Unyielding**: 2 AP, 10% Qi, CD 5. The next hit within 3 rounds that would defeat you leaves you at 1 HP | same |
-| 34 | Upgrade | Provoke: allies also get +20% defense for 2 rounds | same |
-| 36 | Upgrade | Unyielding: also heals 20% of max HP when it triggers | same |
-| 38 | Passive | **Iron Will**: fear resistance 60% | same |
-| **40** | **Stage** | **Fork 2** (below) | |
-
-### Fork 2 (Lv 40)
-
-| After | Option | Perk upgrade |
+| Lv | | Reward |
 |---|---|---|
-| Vajra Body | **A. Immovable** | AP loss resistance 60% (Paralyze, Knockdown, Tide…) |
-| Vajra Body | **B. Vajra Thorns** | Hits you block reflect 20% of their damage |
-| Mountain Body | **A. Deep Roots** | Regeneration is ×1.25 the turn after you Guard |
-| Mountain Body | **B. Towering Mountain** | While you are standing, enemy area attacks deal −30% to your allies |
+| 21 | N | **Rebound** (damage) |
+| 22 | R | Poison resistance +5% (20%) |
+| 23 | U | Rebound · **Full Return**: it also **Knocks down** the target |
+| 24 | R | Stun resistance +5% (25%) |
+| 25 | U | Iron Skin · **Lasting Skin**: it holds **one more enemy round** |
+| 26 | U | Mountain Charge · **Rampart**: after the charge, the next single-target attack on an **ally** hits you instead |
+| 27 | R | Poison resistance +5% (25%) |
+| 28 | U | Provoke · **War Cry**: Provoke also restores **10%** of your max **spell** armour |
+| 29 | R | Stun resistance +5% (30%) |
+| **30** | P | **Iron Bones**: Tempering holds up to **60%** of your max HP. Fire resistance −5% (−15%) |
 
-## Realm 5: Soul Transformation (Lv 41–50)
+### Realm 4: Dharma Body (Lv 31–40)
 
-| Lv | Type | A. Vajra Body | B. Mountain Body |
-|---|---|---|---|
-| 42 | Skill | **Golden Bell**: 2 AP, 15% Qi, CD 4. Shield worth 30% of max HP for 2 rounds; immune to control while it holds. When it breaks, it bursts for 150% to the attacker; if it expires unbroken, 100% to all enemies | **Mountain Crush**: 3 AP, 15% Qi, CD 2. 150% plus 10% of your max HP as damage |
-| 44 | Upgrade | Golden Bell: 30% → 40% of max HP | Mountain Crush: 10% → 15% of max HP |
-| 46 | Upgrade | Stone Stance: −45% → −50% | same |
-| 48 | Passive | **Rooted Stance**: while you Taunt, counters cost 1 AP | same |
-| **50** | **Stage** | **Golden Body** (title). Perk: Iron Skin's effect is always on at −5% (using Iron Skin still gives its full value) | same |
+| Lv | | Reward |
+|---|---|---|
+| 31 | N | **Quake Stomp** (damage) |
+| 32 | R | Poison resistance +5% (30%) |
+| 33 | U | Quake Stomp · **Aftershock**: a second quake at **50%** strikes at the start of your next turn |
+| 34 | R | Stun resistance +5% (35%) |
+| 35 | U | Rebound · **Echo**: Rebound keeps **30%** of the Tempering it spends |
+| 36 | U | Iron Fist · **Crushing Fist**: strips **10%** of the target's max physical armour before it hits |
+| 37 | R | Poison resistance +5% (35%) |
+| 38 | U | Mountain Charge · **Avalanche**: the charge also strikes **every other enemy** for **60%** |
+| 39 | R | Stun resistance +5% (40%) |
+| **40** | P | **Bedrock**: you **can't be Knocked down**. Fire resistance −5% (−20%) |
 
-## Realm 6: Ascension (Lv 51–60)
+### Realm 5: Saint Body (Lv 41–50)
 
-| Lv | Type | A. Vajra Body | B. Mountain Body |
-|---|---|---|---|
-| 52 | Skill | **Retaliation Aura**: 3 AP, 20% Qi, CD 5. 3 rounds: reflects 25% of damage taken | same |
-| 54 | Upgrade | Retaliation Aura: 25% → 35%, lasts 4 rounds | same |
-| 56 | Upgrade | Shake Off: no cooldown | Mountain Body regeneration 3% → 5% |
-| 58 | Passive | **Body of Ten Thousand Trials**: once per fight, the first hit that would deal over 30% of your max HP is halved | same |
-| **60** | **Stage** | **Indestructible Body** (title) + capstone **Diamond Body**: 4 AP, 30% Qi, CD 5. Immune to damage for 1 round, immune to control for 3 rounds | **Mountain God** (title) + capstone **Mountain Heart**: 4 AP, 30% Qi, once per fight. Heals 40% HP; +30% max HP for the rest of the fight |
+| Lv | | Reward |
+|---|---|---|
+| 41 | N | **Diamond Body** (defense) |
+| 42 | R | Poison resistance +5% (**40%**, cap) |
+| 43 | U | Diamond Body · **Vajra**: while it lasts you **can't be Stunned or Paralyzed** (a short window, `../02-stats.md`) |
+| 44 | R | Stun resistance +5% (**45%**, cap) |
+| 45 | U | Quake Stomp · **Fault Line**: Stun 20% → **35%** |
+| 46 | U | Provoke · **Banner of Iron**: while it holds, your **allies** take **−10%** damage |
+| 47 | U | Rebound · **Mountain's Answer**: it strikes **every enemy** (the Tempering split between them) |
+| 48 | U | Iron Skin · **Iron Wall**: −30% → **−45%** |
+| 49 | U | Diamond Body · **Golden Body**: lasts **3** rounds |
+| **50** | P | **Immovable Mountain**: Tempering also fills from damage your **allies** take, at half. Fire resistance −5% (−25%) |
 
-## Summary
+### Realm 6: Immortal Body (Lv 51–60)
 
-- **Skills:** 8 shared + 1 fork skill + capstone. 1 attack (Shoulder Charge; Mountain Crush for Mountain Body; Golden Bell also bursts for damage), 6 defense (Iron Skin, Provoke, Iron Counter, Stone Stance, Unyielding, Retaliation Aura; Golden Bell for Vajra), 1 utility (Shake Off).
-- **Deliberate gap:** no mobility. Tanks don't evade; a second art can add it.
-- **Cut from the v0.2 skill list:** Iron Will Shout (now the Lv 34 Provoke upgrade).
+| Lv | | Reward |
+|---|---|---|
+| 51 | N | **Indestructible Mountain** (tank) |
+| 52 | U | Indestructible Mountain · **Eternal**: lasts **4** rounds |
+| 53 | U | Iron Fist · **Heaven-Shaking Fist**: **15%** Stun |
+| 54 | U | Mountain Charge · **Earth-Splitting**: cooldown 3 → **2** |
+| 55 | U | Rebound · **Thousandfold Return**: the Tempering it spends deals **×1.5** |
+| 56 | U | Quake Stomp · **World-Shaker**: 150% → **200%** |
+| 57 | U | Iron Skin · **Adamant**: cooldown 3 → **2** |
+| 58 | U | Diamond Body · **Undying**: when it ends, you heal **20%** of your max HP |
+| 59 | U | Indestructible Mountain · **Peak**: the strike back 60% → **100%** |
+| **60** | P | **Indestructible Body** (title): you take **−15%** damage from everything. Fire resistance −5% (**−30%**) |
 
-**Balance pass (Nov 2026):** Golden Body −3% always on (was −5%); Mountain Body (Fork 1 B) +10% max HP and 1% regeneration (was +30% and 3%); Lv 56 B +1% regeneration (was +2%); Stone Stance heals 1% per AP (was 2%), 1.5% with the Lv 24 B upgrade (was 3%); Deep Roots ×1.25 the turn after a Guard (was ×2 after a Guard or Stone Stance, and exempt from Stone Stance's pause). Mountain Body's power was 2.24 at realm 3 and 2.54 at realm 6. See `../05-combat.md` (Power spread).
+## Against the budget (as learned)
+
+| Skill | Kind | AP | One enemy | Several enemies | Notes |
+|---|---|---|---|---|---|
+| Iron Fist | Damage | 1 | 100% | — | The filler |
+| Mountain Charge | Movement | 1 | 80% | — | Under budget, for a Knockdown chance and the first move |
+| Rebound | Damage | 2 | 100% + the Tempering | — | Only as strong as what you took |
+| Quake Stomp | Damage | 3 | 150% | 150% each | Under budget alone, over it on a group; Stun chances |
+| Provoke | Tank | 1 | — | — | Pulls every single-target attack onto you for a round |
+| Iron Skin | Defense | 2 | — | — | −30% for a round |
+| Diamond Body | Defense | 3 | — | — | Can't fall for 2 rounds, −40% |
+| Indestructible Mountain | Tank | 4 | — | — | 3 rounds of taunting, −50%, striking back |
+
+Its own damage is the lowest of the arts on paper: Rebound is where it catches up, and only after it has been hit. Alone, enemies have no one else to hit, so Tempering fills fast; in a party, Provoke makes sure of it.
+
+## How an Iron Body cultivator fights
+
+- **Draw, take, return.** Provoke pulls the enemies' attacks onto you; Iron Skin and Diamond Body make them bounce; every hit fills Tempering; Rebound sends it back.
+- **In a party:** the wall. Provoke protects the Water healer and the damage arts; Rampart and Banner of Iron cover allies; Quake Stomp Stuns the group.
+- **Alone:** slow but hard to kill: Rebound grows with every hit the enemy lands, so a heavy hitter feeds its own defeat.
+- **Weakness:** **Fire** (−30% by Lv 60), and enemies who don't hit: damage over time (Corpse's poison, Bleeds) doesn't fill Tempering, and Iron Skin doesn't stop it.
+
+## How it differs from the other arts
+
+| | Spear | Shadow | Water | Iron Body |
+|---|---|---|---|---|
+| Its mechanic | Momentum, built by hitting one mark | Hidden, a state you enter | the Spring, filled by damage **dealt** | **Tempering**, filled by damage **taken** |
+| Its role | duelist | assassin | healer | **tank** |
+| It wants enemies to | stand still | not see it | get Wet | **hit it** |
+
+## Reactions
+
+None: Iron Body sets up no element status, and its hits are physical. **Stun** and **Knockdown** are statuses other arts can use (a Stunned enemy is an easy target for Shadow's Execution, a Spear's Dragon Piercer).
+
+## Open questions
+
+- **Taunt in the AI:** a Taunted enemy must aim its single-target attacks at the taunter; the planner must only offer it those targets.
+- **Duels can't show a tank's worth**, like Water's: the party simulation should measure it (a party with Iron Body against the same party without it).
+- **Stun at a whole turn** is strong; Quake Stomp's 20% on a group, and certain Stuns from other arts later, need watching.
