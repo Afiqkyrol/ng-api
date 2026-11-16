@@ -71,6 +71,23 @@ class Battle5Test {
     }
 
     @Test
+    void guardLowersHitsButNotDamageOverTime() {
+        Fight f = duel("brute", "brute", 15);
+        Fighter me = f.get(0), b = f.get(1);
+        f.execute(b, new Planner.Action(Fight.GUARD, b.id));
+        assertTrue(b.guard);
+        double before = b.sa + b.hp;
+        f.hit(me, b, 0, DamageType.SPELL, flat(100));
+        assertEquals(before - 75, b.sa + b.hp, 1e-9);
+        double before2 = b.sa + b.hp;
+        Fight.HitOpts tick = flat(100);
+        tick.dot = true;
+        f.hit(me, b, 0, DamageType.SPELL, tick);
+        assertEquals(before2 - 100, b.sa + b.hp, 1e-9);
+        assertTrue(new Planner(4).legal(f, me, Fight.AP).stream().anyMatch(a -> a.skill() == Fight.GUARD));
+    }
+
+    @Test
     void lightningBoltSpendsTheTargetsCharge() {
         Fight f = duel("thunder", "brute", 15).copyForPlanning();
         Fighter me = f.get(0), b = f.get(1);

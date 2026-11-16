@@ -67,6 +67,8 @@ public final class Planner {
 
     public List<Action> legal(Fight fight, Fighter self, int ap) {
         List<Action> out = new ArrayList<>();
+        // Guard: every fighter has it; once a turn (a second Guard would do nothing)
+        if (!self.summon && !self.guard && Fight.GUARD.ap() <= ap) out.add(new Action(Fight.GUARD, self.id));
         for (Skill s : self.kit.skills()) {
             if (!self.learned(s.level()) || s.ap() > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
             for (Fighter t : self.kit.targets(fight, self, s)) {
@@ -185,7 +187,8 @@ public final class Planner {
                     d += e.p.spellAtk() * 0.6 * hc * crit * (1 - res) * x.kit.damageTakenMult(s, x, DamageType.PHYSICAL);
                 }
             }
-            return d * s.impatience;
+            // Guard lowers hits, not damage over time (counted apart, in value())
+            return d * s.impatience * (x.guard ? Fight.GUARD_TAKEN : 1);
         }
 
         double value() {

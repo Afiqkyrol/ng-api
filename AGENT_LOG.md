@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 19:00:00
+
+**Task:** Add Guard, a default skill for every fighter, teach the AI, and simulate it.
+
+**Changes:**
+*   `battle5/Fight`: `GUARD` (2 AP, no cooldown): until your next turn, hits on you deal x0.75 (`GUARD_TAKEN`); damage-over-time ticks are marked `dot` and aren't lowered.
+*   `battle5/Planner`: Guard is offered to every fighter once a turn, and the threat estimate counts it.
+*   `battle5/Sim5`: `--guard` sets its value to compare; the baselines' skill use is reported too.
+*   Tests: `Battle5Test.guardLowersHitsButNotDamageOverTime`.
+*   Docs: `02-stats.md` (Guard); `sim-reports/` rerun with Guard, and at x0.5.
+
+---
+
 ## 2026-11-16 18:00:00
 
 **Task:** A battle engine and simulation for the v0.5 stats and the first three arts (Thunder, Spear, Corpse), with a planning AI.

@@ -20,6 +20,10 @@ public final class Fight {
     public static final int AP = 4;
     public static final int MAX_ROUNDS = 30;
     public static final double REGEN = 0.15;
+    /** Guard: a skill every fighter has, beside its art's. Until your next turn, hits on you deal x0.75. */
+    public static final Skill GUARD = new Skill("guard", "Guard", "defense", 2, 0, 0, false);
+    /** What a guarded fighter takes from a hit (0.75); Sim5 --guard changes it to compare. */
+    public static volatile double GUARD_TAKEN = 0.75;
 
     public final List<Fighter> fs;
     public int round;
@@ -175,6 +179,9 @@ public final class Fight {
         }
 
         /** Retaliation, splashes, ticks: no dodge, no walls, no swaps. */
+        /** A tick of damage over time (Bleed, Corpse Poison): Guard doesn't lower it. */
+        public boolean dot;
+
         public static HitOpts effect() {
             HitOpts o = new HitOpts();
             o.attack = false;
@@ -258,6 +265,7 @@ public final class Fight {
         double res = tgt.res(type) - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type);
         dmg *= 1 - Math.max(-0.5, Math.min(0.75, res));
         dmg *= tgt.kit.damageTakenMult(this, tgt, type);
+        if (tgt.guard && !o.dot) dmg *= GUARD_TAKEN;
         dmg = tgt.kit.divert(this, tgt, dmg);
         double pierce = o.straightToHp ? 1 : o.pierce != null ? o.pierce : type.physical() && !src.summon ? src.p.pierce() : 0;
         Result r = apply(tgt, dmg, type, pierce, crit);
@@ -427,6 +435,7 @@ public final class Fight {
         f.vaulted = false;
         f.swap = false;
         f.deathless = false;
+        f.guard = false;
         f.afterimage = false;
         for (Fighter g : enemiesOf(f)) if (!g.summon) g.kit.enemyTurnStart(this, g, f);
         f.pa = Math.min(f.maxPa, f.pa + REGEN * f.maxPa);
@@ -437,6 +446,7 @@ public final class Fight {
             HitOpts o = HitOpts.effect();
             o.flat = d.amount;
             o.straightToHp = d.straight;
+            o.dot = true;
             hit(src == null ? f : src, f, 0, d.type, o);
             d.turns--;
             if (!f.alive) return;
@@ -476,7 +486,8 @@ public final class Fight {
         if (cd > 0) f.cd.put(s.id(), cd + 1);
         if (usage != null) usage.computeIfAbsent(f.kit.id() + ":" + s.id(), k -> new double[2])[0]++;
         say(f + " uses " + s.name() + (target != null && target != f ? " on " + target : ""));
-        f.kit.use(this, f, s, target);
+        if (s == GUARD) f.guard = true;
+        else f.kit.use(this, f, s, target);
         skillInUse = null;
     }
 }

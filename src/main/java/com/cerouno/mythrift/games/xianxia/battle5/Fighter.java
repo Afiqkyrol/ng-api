@@ -49,6 +49,8 @@ public final class Fighter implements Cloneable {
     public boolean vaulted;
     /** Can't drop below 1 HP until its next turn (Body Transfer's Deathless Shell). */
     public boolean deathless;
+    /** Guarding (the default skill): hits on it deal x0.75 until its next turn; damage over time doesn't. */
+    public boolean guard;
     /** Spell armour doesn't regenerate at the start of the next turn (Thunderclap). */
     public boolean noSpellRegen;
     public List<Dot> dots = new ArrayList<>();

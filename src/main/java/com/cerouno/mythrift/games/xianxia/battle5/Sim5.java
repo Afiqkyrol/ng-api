@@ -116,6 +116,7 @@ public final class Sim5 {
                 case "--levels" -> levels = java.util.Arrays.stream(args[++i].split(",")).mapToInt(Integer::parseInt).toArray();
                 case "--out" -> out = args[++i];
                 case "--coffin" -> CorpseKit.coffinFill = Double.parseDouble(args[++i]);
+                case "--guard" -> Fight.GUARD_TAKEN = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException(args[i]);
             }
         }
@@ -214,7 +215,7 @@ public final class Sim5 {
     static String report(Map<String, Tally> t, Map<String, double[]> usage, int[] levels, int fights, int beam, double secs) {
         StringBuilder sb = new StringBuilder();
         sb.append("# Arts simulation (v0.5 stats)\n\n");
-        sb.append(String.format(Locale.ROOT, "%d fights a matchup, planner beam %d, %.0f s. Win rates count a draw as half. Corpse's coffin starts %.0f%% full.%n%n", fights, beam, secs, 100 * CorpseKit.coffinFill));
+        sb.append(String.format(Locale.ROOT, "%d fights a matchup, planner beam %d, %.0f s. Win rates count a draw as half. Corpse's coffin starts %.0f%% full. Guard: hits x%.2f.%n%n", fights, beam, secs, 100 * CorpseKit.coffinFill, Fight.GUARD_TAKEN));
         sb.append("## Power: average win rate against the other four (thunder, spear, corpse, brute, mage)\n\n");
         sb.append("| Level |");
         for (String k : FIELD) sb.append(" ").append(cap(k)).append(" |");
@@ -261,7 +262,7 @@ public final class Sim5 {
             }
         }
         sb.append("\n## What the planner used (uses per fight · share of the art's damage)\n");
-        for (String a : ARTS) {
+        for (String a : FIELD) {
             sb.append("\n### ").append(cap(a)).append("\n\n| Level | Skills |\n|---|---|\n");
             for (int level : levels) {
                 Map<String, double[]> mine = new LinkedHashMap<>();
