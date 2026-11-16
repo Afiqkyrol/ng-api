@@ -31,6 +31,7 @@ One base per kind. Its attack is the tier's reference value × the grade (`09-it
 | **Staff** | Weapon | Impact | Staff | Staff damage, block, Max HP |
 | **Bow** | Weapon | Physical | Archery | Archery damage, crit, initiative |
 | **Throwing needles** | Weapon | Physical | Hidden Weapons | Hidden Weapons damage, crit, Poison resistance |
+| **Dagger** (planned) | Weapon | Physical | Shadow | Shadow damage, crit, initiative |
 | **Shield** | Weapon | Impact | Shield | Block, Max HP, a status resistance |
 | **Jade orb** | Focus | Spell | Element branches (Fire, Water, Wood, Metal, Earth…) | Any one element's damage, Qi cost, Protective Qi |
 | **Spirit fan** | Focus | Spell | Wind, Sound, Illusion | Wind / Sound / Illusion damage, dodge, Qi cost |
@@ -38,7 +39,7 @@ One base per kind. Its attack is the tier's reference value × the grade (`09-it
 | **Blood ring-blade** | Weapon | Physical | Blood Refining | Blood Refining damage, Max HP, Bleed resistance |
 | **Furnace, forge, brush, array disc** | Tool (not a slot) | Crafting score (`10-crafting.md`) | The crafting branches | — |
 
-**Tier 1 and 2 names:** Green Steel Sword / Cold Iron Sword, Green Steel Saber / Cold Iron Saber, Pine Spear / Spirit Bamboo Spear, Wolf-Hide Wraps / Iron-Boar Wraps, Pine Staff / Spirit Bamboo Staff, Pine Bow / Spirit Bamboo Bow, Green Steel Needles / Cold Iron Needles, Pine Shield / Iron-Boar Shield, River Jade Orb / Mist Jade Orb, Hemp Fan / Spirit Silk Fan, Green Steel Bell / Cold Iron Bell, Green Steel Ring-Blade / Cold Iron Ring-Blade.
+**Tier 1 and 2 names:** Green Steel Sword / Cold Iron Sword, Green Steel Saber / Cold Iron Saber, Pine Spear / Spirit Bamboo Spear, Wolf-Hide Wraps / Iron-Boar Wraps, Pine Staff / Spirit Bamboo Staff, Pine Bow / Spirit Bamboo Bow, Green Steel Needles / Cold Iron Needles, Green Steel Dagger / Cold Iron Dagger (planned), Pine Shield / Iron-Boar Shield, River Jade Orb / Mist Jade Orb, Hemp Fan / Spirit Silk Fan, Green Steel Bell / Cold Iron Bell, Green Steel Ring-Blade / Cold Iron Ring-Blade.
 
 ## Robes and armour
 

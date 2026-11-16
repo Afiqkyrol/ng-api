@@ -90,6 +90,7 @@ Equal builds with Mid gear of their tier, no crits, 4 AP of skills a turn:
 | Sword, saber, fist wraps, staff, bow, shield, blood ring-blade | 0% | ×1 | Full damage; best against weak armour |
 | **Spear** | **75%** | **×0.9** | Anti-armour: good against both, best against heavy armour |
 | **Throwing needles** | **100%** | **×0.7** | Ignores armour entirely: the same damage against any target |
+| **Dagger** (planned, for Shadow) | **100%** | **×0.7** | The same as needles in numbers; Shadow's skills give it the assassin's crits and backstabs |
 | Foci (orb, fan, bell) | 0% | ×1 | Spells pierce only through skills (Metal's arts) |
 
 Simulated turns to kill an equal build at mid-realm (Lv 15; the same at every realm):
@@ -171,7 +172,6 @@ Prices are in `17-economy.md`.
 
 ## Open questions
 
-- **A weapon for Shadow:** the catalog has no dagger; if one is added, it would sit with the needles (high piercing, lower attack).
 - **Bonuses on gear**, and whether accessories, flying swords and combat artifacts come back as slots.
 - **Consumables under v0.5:** healing pills restore HP only (there is no Qi), and talismans add the user's Essence or Strength (`02-stats.md`, Crafted items); the table above still reads as v0.1.
 - Item sets or named artifacts with unique effects, and how rare they are.
