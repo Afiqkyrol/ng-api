@@ -156,6 +156,16 @@ Armour comes back every turn and HP doesn't, so a point of armour must give less
 
 Piercing is the only way past armour. It sits on **weapons and skills, not on an attribute**, so each weapon type has a role. Piercing below about 50% changes nothing (armour is always stripped before HP runs out), so it's either high or none: spears 75% at ×0.9 attack, throwing needles 100% at ×0.7, the rest 0% (`09-items-and-equipment.md`, Piercing per weapon type).
 
+## Damage types and resistances
+
+Every hit has a **damage type**: **physical**, or an **element** (Lightning, Fire, Water …). Element damage is spell damage: it hits **spell armour**.
+
+- **Every character starts with all resistances at 0%.** Arts, gear and events add them.
+- **Element resistance** lowers that element's damage by its %, **before** the damage meets armour: a 400 Lightning hit against 30% Lightning resistance is 280, which then goes to spell armour and HP as usual.
+- **Status resistance** (Paralyze, Burn, Stun …) lowers the status's chance by its %: a 30% Paralyze against 40% Paralyze resistance lands 18% of the time.
+- **Caps:** each art caps what it gives (Thunder: Lightning resistance 45%, Paralyze resistance 40%; `branches/`), and **no resistance goes above 75%** in total, so nothing is ever immune.
+- Order of a hit: dodge, then crit, then element resistance, then piercing, armour and HP.
+
 ## Tuning knobs
 
 - **×20 HP per Vitality** sets how strong the safe choice is.
