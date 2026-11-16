@@ -9,7 +9,7 @@ v0.4: the eight skills follow the mix every art has (below): Chain Lightning fol
 ## The rules every art follows
 
 - **Every level gives something.** Eight levels give a **new battle skill**: three in realm 1 (**Lv 1, 3, 8**) and one in each realm after (**Lv 11, 21, 31, 41, 51**). The others **upgrade** a skill, give a **resistance**, or (at each realm's peak, Lv 10, 20 … 60) a **passive**.
-- **The eight skills are 4 damage skills, 2 defense or utility skills, and 2 movement or utility skills.** The main game has no grid, so "movement" means getting out of reach: dodging, acting first, becoming untargetable, escaping.
+- **The eight skills: at least 3 damage skills, at least 1 movement skill and at least 1 defense skill; the rest are whatever suits the art's build and role** (healing, support, control, more damage …) (decided 17 November 2026; it was 4 damage, 2 defense or utility, 2 movement or utility, which Thunder, Spear, Corpse and Shadow still follow). The main game has no grid, so "movement" means getting out of reach or into place: dodging, acting first, becoming untargetable, stepping in front of an ally.
 - **Its own mechanic.** Each art has one mechanic no other art has, and most of its upgrades are about it: building it, reading it, spending it. Two arts may both deal damage or both Paralyze, but never through the same upgrade. Thunder's is **Charge**; Fire would have its own (heat that builds into Burn, say), Spear its own.
 - **Statuses** are the game's status effects (`../05-combat.md`, Statuses; to be reworked for the v0.5 stats): they land by their chance, are lowered by the matching status resistance, and last their rounds. Thunder uses **Paralyze**, and **Charge** is a status of its own, stacking.
 

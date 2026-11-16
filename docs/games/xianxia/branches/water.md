@@ -1,107 +1,186 @@
-# Water Cultivation: Draft v0.1
+# Water Arts: Draft v0.2
 
-Qi side, element branch, element **Water**, common root. Attack value: **Spell** (Essence). Role: control and healing through **Wet** and **Slow**.
+Qi side, element art, element **Water**. Attack: **spell** (Essence + focus); its hits deal **Water damage** (spell armour, Water resistance). Role: **the healer and the tide**: wear enemies down with Wet and Slow, and turn the damage you deal into healing for the party. The first art made for the **party** (you and up to 3 companions, `../05-combat.md`), and it can still keep itself alive alone. All numbers are placeholders for the simulation.
 
-The level pattern every branch follows is in `../01-paths-and-branches.md` (Branch levels). Skill costs, statuses and the damage order are in `../04-skills.md` and `../05-combat.md`. All numbers are placeholders.
+v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**at least 3 damage, 1 movement, 1 defense**, the rest for its role: here **2 healing** skills and **1 control**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: the **Spring**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). v0.1 is in git history.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Essence, 2 Divine Sense**.
-- **Even levels:** the reward listed below.
-- **Forks:** Lv 20 (Tide or Spring) and Lv 40 (two options that depend on the Lv 20 choice).
+## The Spring
 
-**Statuses:**
-- **Wet** (2 rounds): −20% control resistance. Lightning on a Wet target triggers **Shock** (a guaranteed Paralyze, removes Wet); a Fire hit removes Wet (`../05-combat.md`, Element reactions).
-- **Slow:** the target loses 1 AP at the start of its next turn. It's control, resisted like Paralyze.
+Thunder's Charge sits on enemies, Spear's Momentum on you as a count, Corpse's corpses on the field, Shadow's Hidden on you as a state. Water's mechanic is a **pool of healing on you**, filled by the damage you deal: **what the water takes, the water gives back**.
 
-## Realm 1: Qi Condensation (Lv 1–10)
+- **The Spring** is a pool of HP-to-give. It starts each fight at **25% of your max HP**, and holds at most **60%** of it (Living Spring: 80%; Ocean Heart: 100%).
+- **Your Water damage fills it** by **30%** of the damage dealt (Living Spring: 40%).
+- **Healing skills pour from it:** Healing Stream and Water Shield give what they say **up to what the Spring holds**, and take it out. An empty Spring heals nothing (Spring of Life heals from nowhere).
+- So a Water cultivator alone heals itself by fighting, and in a party it turns its damage into the party's HP: HP that nothing else gives back (`../02-stats.md`, HP and armour).
+- The Spring shows on you like a gauge.
 
-| Lv | Type | Reward |
+## Statuses it uses
+
+| Status | What it does (placeholder) |
+|---|---|
+| **Wet** (Water's own, a reaction status) | For **2 turns**: **−10% dodge**. A **Lightning** hit on it is **Shock** (a certain Paralyze); a **Fire** hit on it is **Quench** (`../05-combat.md`, Element reactions). Wet ends when it reacts |
+| **Slow** | The target **acts last** in the next round, and has **−15% dodge** until then |
+
+## Resistances it gives
+
+| | Levels | Total |
 |---|---|---|
-| 2 | Skill | **Water Bullet**: 1 AP, 4% Qi. 70%, Wet |
-| 4 | Skill | **Tidal Wave**: 3 AP, 15% Qi, CD 1. 80% to all enemies, Wet |
-| 6 | Skill | **Spring Water**: 2 AP, 10% Qi, CD 2. Heals an ally (or you) 15% of max HP and removes Burn and Bleed |
-| 8 | Skill | **Water Prison**: 2 AP, 12% Qi, CD 3. 60%; Slow (100% on a Wet target, 50% otherwise) |
-| **10** | **Stage** | **Water Cultivator** (title). Perk: Wet enemies take +10% from your water skills |
+| **Water resistance** +5% | 2, 7, 14, 19, 24, 29, 34, 39, 44 | **45%** (the art's cap) |
+| **Burn resistance** +5% | 5, 12, 17, 22, 27, 32, 37, 42 | **40%** (the art's cap): water puts out fire |
+| **Lightning resistance** −5% (its weakness) | 10, 20, 30, 40, 50, 60 | **−30%** |
 
-## Realm 2: Foundation Establishment (Lv 11–20)
+Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunder cultivator facing a Wet Water cultivator Shocks it.
 
-| Lv | Type | Reward |
+## The battle skills (as learned)
+
+| Lv | Skill | Kind | AP | Cooldown | Effect |
+|---|---|---|---|---|---|
+| **1** | **Water Bullet** | Damage | 1 | — | **100%** to one enemy, and **Wet** |
+| **3** | **Healing Stream** | Healing | 2 | 1 | An ally or you: heal up to **25%** of its max HP **from the Spring**, and end **one harmful status** |
+| **8** | **Tidal Wave** | Damage | 3 | 3 | **180%** to **every enemy**, **Wet**, and **30%** Slow on each |
+| **11** | **Undertow Step** | Movement | 1 | 3 | Flow to an ally: until your next turn, the **next single-target attack on it hits you instead**, at **−30%**. On yourself: **+30% dodge** until your next turn |
+| **21** | **Water Shield** | Defense | 2 | 3 | An ally or you: a **shield** that absorbs damage (before armour), up to **30%** of its max HP **from the Spring**, until its next turn |
+| **31** | **Whirlpool** | Control | 3 | 4 | **200%** to one enemy; it **loses 1 AP** on its next turn, and **Wet** |
+| **41** | **Dragon Torrent** | Damage | 4 | 4 | **480%** to one enemy. On a **Wet** enemy, **25%** of the damage **heals** your most hurt ally (or you) |
+| **51** | **Spring of Life** | Healing | 3 | 6 | For **3 rounds**, at the start of each of your turns, **every ally and you** heal **10%** of max HP (not from the Spring) and end **one harmful status** |
+
+## Every level
+
+**N** = new battle skill · **U** = upgrade (named, changing what the skill does) · **R** = resistance · **P** = passive
+
+### Realm 1: Qi Condensation (Lv 1–10)
+
+| Lv | | Reward |
 |---|---|---|
-| 12 | Skill | **Whirlpool**: 2 AP, 12% Qi, CD 2. 100% to the target; every other Wet enemy takes 40% |
-| 14 | Upgrade | Water Bullet: 70% → 90% |
-| 16 | Upgrade | Spring Water: heals 15% → 20% |
-| 18 | Passive | **Flowing Body**: Burn damage taken −30%; +5% dodge |
-| **20** | **Stage** | **Fork 1** (below) |
+| 1 | N | **Water Bullet** (damage) |
+| 2 | R | Water resistance +5% (5%) |
+| 3 | N | **Healing Stream** (healing) |
+| 4 | U | Water Bullet · **Soaking Shot**: **+25%** on a **Wet** enemy |
+| 5 | R | Burn resistance +5% (5%) |
+| 6 | U | Healing Stream · **Cleansing Water**: ends **every** harmful status, not one |
+| 7 | R | Water resistance +5% (10%) |
+| 8 | N | **Tidal Wave** (damage) |
+| 9 | U | Tidal Wave · **Undertow**: on a **Wet** enemy, the Slow is **certain** |
+| **10** | P | **Living Spring** (title: Water Cultivator): the Spring holds up to **80%** of your max HP and fills by **40%** of your Water damage. Lightning resistance −5% (−5%) |
 
-### Fork 1 (Lv 20)
+### Realm 2: Foundation Establishment (Lv 11–20)
 
-| Option | Perk upgrade | Plays as |
+| Lv | | Reward |
 |---|---|---|
-| **A. Tide** | Area water skills +20%; they Slow every Wet enemy they hit | Waves that drown a whole group's turns |
-| **B. Spring** | Healing you do +30%; Spring Water also gives the target a shield of 10% of max HP | The healer who keeps a party standing |
+| 11 | N | **Undertow Step** (movement) |
+| 12 | R | Burn resistance +5% (10%) |
+| 13 | U | Water Bullet · **Twin Bullets**: also strikes a **second enemy** for **50%** (and Wets it) |
+| 14 | R | Water resistance +5% (15%) |
+| 15 | U | Healing Stream · **Overflow**: healing past full HP becomes **spell armour** (up to its max) |
+| 16 | U | Tidal Wave · **Drag Under**: an enemy **already Slowed** it hits **loses 1 AP** on its next turn instead |
+| 17 | R | Burn resistance +5% (15%) |
+| 18 | U | Undertow Step · **Riptide**: the enemy whose attack you take is **Slowed** and **Wet** |
+| 19 | R | Water resistance +5% (20%) |
+| **20** | P | **Still Water**: while your Spring is **above half**, you take **−10% damage**. Lightning resistance −5% (−10%) |
 
-## Realm 3: Core Formation (Lv 21–30)
+### Realm 3: Core Formation (Lv 21–30)
 
-| Lv | Type | A. Tide | B. Spring |
-|---|---|---|---|
-| 22 | Skill | **Mist Veil**: 2 AP, 12% Qi, CD 4. You and your allies: +15% dodge for 2 rounds | same |
-| 24 | Upgrade | Tidal Wave: 80% → 100% | Spring Water: heals all allies (60% of its value on the others) |
-| 26 | Upgrade | Water Prison: cooldown 3 → 2 | same |
-| 28 | Passive | **Undertow**: enemies you Slowed take +15% from you until their turn ends | **Living Spring**: you regenerate 2% of max HP at the start of each of your turns |
-| **30** | **Stage** | **Tide Lord** (title). Perk: +10% → +20% against Wet enemies | same |
-
-## Realm 4: Nascent Soul (Lv 31–40)
-
-| Lv | Type | A. Tide | B. Spring |
-|---|---|---|---|
-| 32 | Skill | **Great Flood**: 4 AP, 25% Qi, CD 3. 170% to all enemies, Wet | same |
-| 34 | Upgrade | Mist Veil: +15% → +25% dodge | same |
-| 36 | Upgrade | Whirlpool: the splash 40% → 60% | Spring Water: cooldown 2 → 1 |
-| 38 | Passive | **Water Mirror**: spell damage taken −15% | same |
-| **40** | **Stage** | **Fork 2** (below) | |
-
-### Fork 2 (Lv 40)
-
-| After | Option | Perk upgrade |
+| Lv | | Reward |
 |---|---|---|
-| Tide | **A. Tsunami** | Great Flood hits a second time for 50% |
-| Tide | **B. Riptide** | Your Slow takes 2 AP instead of 1 |
-| Spring | **A. Fountain of Life** | Healing past full HP becomes a shield (up to 20% of max HP) |
-| Spring | **B. Purifying Spring** | Spring Water also removes the AP loss waiting from Paralyze, Stun, Knockdown and Slow |
+| 21 | N | **Water Shield** (defense) |
+| 22 | R | Burn resistance +5% (20%) |
+| 23 | U | Water Shield · **Mirror Surface**: when a shield breaks, the attacker takes Water damage equal to **50%** of what it absorbed |
+| 24 | R | Water resistance +5% (25%) |
+| 25 | U | Healing Stream · **Spring Rain**: also heals **every other ally** for half as much (from the Spring) |
+| 26 | U | Water Bullet · **Pressure Jet**: on a **Wet** enemy, it **pierces 75%** (straight to HP) |
+| 27 | R | Burn resistance +5% (25%) |
+| 28 | U | Tidal Wave · **Rising Tide**: cooldown 3 → **2** |
+| 29 | R | Water resistance +5% (30%) |
+| **30** | P | **Endless Flow**: each time you heal, your next Water attack deals **+20%**. Lightning resistance −5% (−15%) |
 
-## Realm 5: Soul Transformation (Lv 41–50)
+### Realm 4: Nascent Soul (Lv 31–40)
 
-| Lv | Type | A. Tide | B. Spring |
-|---|---|---|---|
-| 42 | Skill | **Maelstrom**: 3 AP, 20% Qi, CD 3. 200% to the target and Slow; 100% to every other Wet enemy | **Water of Life**: 3 AP, 20% Qi, CD 4. Heals all allies 25% of max HP and removes Burn and Bleed |
-| 44 | Upgrade | Maelstrom: 200% → 240% | Water of Life: 25% → 30% |
-| 46 | Upgrade | Whirlpool: 100% → 140% | same |
-| 48 | Passive | **Boundless Water**: Earth no longer counters your water (×0.75 → ×0.9) | same |
-| **50** | **Stage** | **Water Monarch** (title). Perk: Wet enemies deal −10% damage; water skills +15% | same |
-
-## Realm 6: Ascension (Lv 51–60)
-
-| Lv | Type | A. Tide | B. Spring |
-|---|---|---|---|
-| 52 | Skill | **Heavenly Deluge**: 3 AP, 20% Qi, CD 5. Zone for 3 rounds: every enemy becomes Wet each round and takes 40% | same |
-| 54 | Upgrade | Heavenly Deluge: lasts 4 rounds | same |
-| 56 | Upgrade | Great Flood: 170% → 200% | Spring Water: heals 20% → 30% |
-| 58 | Passive | **Ocean Heart**: water attacks against you deal ×0.5 | same |
-| **60** | **Stage** | **Sovereign of Tides** (title) + capstone **Ocean Collapse**: 5 AP, 40% Qi, CD 4. 250% to all enemies, Slow on all | **Eternal Spring** (title) + capstone **Spring of Eternity**: 4 AP, 35% Qi, once per fight. Heals all allies 60% of max HP, removes Burn and Bleed; for 2 rounds allies take −30% damage |
-
-## Summary
-
-| Reward | Count | Levels |
+| Lv | | Reward |
 |---|---|---|
-| Skills | 9 + capstone | 2, 4, 6, 8, 12, 22, 32, 42 (fork skill), 52; capstone at 60 |
-| Upgrades | 10 | 14, 16, 24, 26, 34, 36, 44, 46, 54, 56 |
-| Passives | 5 | 18, 28, 38, 48, 58 |
-| Stages | 6 | 10, 20 (Fork 1), 30, 40 (Fork 2), 50, 60 |
+| 31 | N | **Whirlpool** (control) |
+| 32 | R | Burn resistance +5% (30%) |
+| 33 | U | Whirlpool · **Maelstrom**: drags in a **second enemy** too (200%, −1 AP, Wet) |
+| 34 | R | Water resistance +5% (35%) |
+| 35 | U | Water Shield · **Bubble Ward**: shields last until the end of the ally's **second** turn |
+| 36 | U | Undertow Step · **Flowing Guard**: cooldown 3 → **2** |
+| 37 | R | Burn resistance +5% (35%) |
+| 38 | U | Healing Stream · **Deep Well**: it takes only **half** of what it heals from the Spring |
+| 39 | R | Water resistance +5% (40%) |
+| **40** | P | **Deep Current**: **Wet** enemies take **+10%** damage from every source, your allies' too. Lightning resistance −5% (−20%) |
 
-- **Skill mix:** 5 attack (Water Bullet, Tidal Wave, Whirlpool, Great Flood, Heavenly Deluge), 1 control (Water Prison), 1 healing (Spring Water), 1 defense (Mist Veil), plus the fork skill: Tide gets another attack (Maelstrom), Spring a team heal (Water of Life).
-- **Synergy:** Wet sets up Lightning's Shock; a Water + Lightning pair is the planned element pair (`../01-paths-and-branches.md`).
-- Taught by the Azure Cloud Sect and the Jade Spring Sect (`../12-world-map.md`).
+### Realm 5: Soul Transformation (Lv 41–50)
+
+| Lv | | Reward |
+|---|---|---|
+| 41 | N | **Dragon Torrent** (damage) |
+| 42 | R | Burn resistance +5% (**40%**, cap) |
+| 43 | U | Dragon Torrent · **Returning Tide**: **30%** of its damage goes into your Spring at once (on top of the usual) |
+| 44 | R | Water resistance +5% (**45%**, cap) |
+| 45 | U | Whirlpool · **Drown**: a **Wet** enemy loses **2 AP**, not 1 |
+| 46 | U | Tidal Wave · **Cleansing Tide**: it also ends **one harmful status on every ally** |
+| 47 | U | Water Shield · **Twin Bubbles**: shields **two** allies (or one and you) |
+| 48 | U | Water Bullet · **Rain of Bullets**: also strikes **every other Wet enemy** for **50%** |
+| 49 | U | Dragon Torrent · **Coiling Dragon**: **Wets** and **Slows** every enemy |
+| **50** | P | **Ocean Heart**: the Spring holds up to **100%** of your max HP, and at the start of your turn it pours **5%** of your max HP into your most hurt ally. Lightning resistance −5% (−25%) |
+
+### Realm 6: Ascension (Lv 51–60)
+
+| Lv | | Reward |
+|---|---|---|
+| 51 | N | **Spring of Life** (healing) |
+| 52 | U | Spring of Life · **Evergreen**: lasts **4** rounds |
+| 53 | U | Undertow Step · **Tidal Body**: the hit you take for an ally is **−60%**, not −30% |
+| 54 | U | Healing Stream · **Rebirth Water**: it can **raise a fallen ally** at **20%** HP, once a fight |
+| 55 | U | Tidal Wave · **Second Wave**: a second wave follows at **50%** |
+| 56 | U | Whirlpool · **Abyssal Eye**: cooldown 4 → **3** |
+| 57 | U | Dragon Torrent · **Twin Dragons**: a second torrent strikes **another enemy** for **50%** |
+| 58 | U | Water Shield · **Ocean Wall**: shields up to **45%** of max HP, not 30% |
+| 59 | U | Spring of Life · **Source**: while it lasts, **healing doesn't drain the Spring** |
+| **60** | P | **Water Sovereign** (title): all your Water damage and healing **+15%**. Lightning resistance −5% (**−30%**) |
+
+## Against the budget (as learned)
+
+| Skill | Kind | AP | One enemy | Several enemies | Notes |
+|---|---|---|---|---|---|
+| Water Bullet | Damage | 1 | 100% | — | The filler; Wets, and fills the Spring |
+| Tidal Wave | Damage | 3 | 180% | 180% each | Under budget alone, over it on a group; Wets and Slows |
+| Whirlpool | Control | 3 | 200% | — | Under budget, for −1 AP on the target |
+| Dragon Torrent | Damage | 4 | 480% | — | On budget; heals on a Wet target |
+| Healing Stream | Healing | 2 | — | — | Up to 25% HP, paid from the Spring |
+| Water Shield | Defense | 2 | — | — | Up to 30% HP of shield, paid from the Spring |
+| Undertow Step | Movement | 1 | — | — | Takes a hit for an ally, or +30% dodge |
+| Spring of Life | Healing | 3 | — | 10% HP to everyone, 3 rounds | The one heal not from the Spring |
+
+Its damage is a little under budget: the difference is the healing. Alone, the Spring makes it hard to wear down; in a party it's the only HP that comes back.
+
+## How a Water cultivator fights
+
+- **Fill, then pour.** Water Bullet and Tidal Wave Wet the enemies and fill the Spring; Healing Stream and Water Shield pour it back where it's needed.
+- **In a party:** Undertow Step takes the hit meant for a hurt companion; Water Shield and Healing Stream keep the front line standing; Deep Current (Lv 40) makes every Wet enemy take more from everyone.
+- **Alone:** a slow, patient fighter: it heals itself from its own damage, Slows the enemy to act last, and Whirlpool takes its AP.
+- **With Thunder:** Wet sets up **Shock**: a Thunder ally's Lightning on a Wet enemy is a certain Paralyze.
+- **Weakness:** **Lightning** (−30% by Lv 60), and a Thunder enemy Shocks it whenever it's Wet. Its damage is the lowest of the arts.
+
+## How it differs from the other arts
+
+| | Thunder | Spear | Corpse | Shadow | Water |
+|---|---|---|---|---|---|
+| Its mechanic | Charge on enemies | Momentum on you | corpses on the field | Hidden on you | **the Spring**: a pool of healing on you |
+| Builds by | hitting anyone | hitting one mark | enemies dying | hiding | **dealing Water damage** |
+| Spends it on | big hits | big thrusts | puppets, bursts, HP | Ambushes | **healing and shields for anyone** |
+| Weakness | Earth | Stun | Light | Light | Lightning |
+
+## Reactions
+
+Water **sets up** reactions; it triggers none.
+
+| Reaction | When | Effect |
+|---|---|---|
+| **Shock** | A **Lightning** hit on a **Wet** enemy | **Certain** Paralyze; Wet ends |
+| **Quench** | A **Fire** hit on a **Wet** enemy | Wet ends (`../05-combat.md`) |
 
 ## Open questions
 
-- Whether Spring is strong enough solo, or only shines with companions (it's meant to be the party healer).
-- Slow and Paralyze both take AP; watch that Tide + Riptide doesn't lock a single enemy out of its turns.
+- **Duels can't show a healer's worth:** the simulation needs **party fights** (a party of 4 against a higher-level boss, `../05-combat.md`, Enemies) to tune Water; in duels it can only show it isn't too weak alone.
+- **Healing and fight length:** HP that comes back makes fights longer; the impatience (from round 16, `../05-combat.md`) keeps a healer from stalling a fight forever.
+- **Rebirth Water** (raising a fallen ally) is strong in a party of 4; once a fight may still be too much.
