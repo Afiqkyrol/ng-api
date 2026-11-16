@@ -38,6 +38,8 @@ public class CharacterSheet {
     public Map<Stat, Integer> bonusStats = new EnumMap<>(Stat.class);
     /** Manual volumes owned per branch: a branch can't go past 10 × volumes (11-sects-and-factions.md). */
     public Map<String, Integer> manuals = new LinkedHashMap<>();
+    /** Job XP by job (Alchemy, Craft; 10-crafting.md): grows only by crafting and by reading job books. */
+    public Map<String, Integer> jobs = new LinkedHashMap<>();
 
     public int impurities;
     /** LIGHT, HEAVY or CRIPPLING; null when healthy. */

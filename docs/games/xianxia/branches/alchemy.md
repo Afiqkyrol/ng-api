@@ -1,8 +1,10 @@
 # Alchemy: Draft v0.1
 
+> **Removed (17 November 2026).** This crafting art is gone: crafting is the **Alchemy** and **Craft** jobs now (`../10-crafting.md`), levelled by crafting and books, with no combat skills. The text below is the old art, kept for reference; none of it is in the game.
+
 Qi side, crafting branch. Attack value: **Craft** (Comprehension + your best self-made pill, `../10-crafting.md`). Role: support with **pills in combat**, or **Poison**. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Comprehension, 1 Essence, 1 Physique**.
+- Stat split (removed art): how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Comprehension, 1 Essence, 1 Physique**.
 - **Forks:** Lv 20 (Pill Sage or Poison Master) and Lv 40 (two options per Lv 20 choice).
 - **Crafting:** the branch level sets the highest pill tier you can make (`../10-crafting.md`).
 - **Poison** is the shared status in `hidden-weapons.md`.

@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 22:30:00
+
+**Task:** Crafting becomes two jobs, Alchemy and Craft (Lv 1–10, grown only by crafting and job books); the four crafting arts are removed.
+
+**Changes:**
+*   `world/item/Jobs.java` (new): the XP table (Lv 2–10 at 400 / 800 / 1,600 / 2,400 / 4,000 / 5,600 / 8,800 / 12,000 / 18,400), tier gates (Lv 1–2 tier 1 … 9 tier 5, 10 tier 6), craft XP (10 × 2^(tier−1), ×1 to ×2 by grade, a fifth on a failure, half per tier below your best), books (300 × 2^(tier−1) XP, capped at their tier's top level), old-save migration (art level to job level; the art, its manuals and fork removed; its points free again), NPC job levels (rolled once by kind, traits and realm).
+*   `Crafting`: the job level gates tiers and feeds the quality roll (on the old art-level scale), each attempt gives job XP (in its result), recipes show up to one tier past the job. `CharacterSheet.jobs`, `Npc.jobs`; item kind `BOOK` (20 × D(tier), read with USE in 2 days); `REFINE_BOUND` needs the Craft level; an event's `branchMin` reads a job; ruins (20%) and auctions carry higher books; old worlds' NPCs, founded sects and kept insights drop removed arts.
+*   Data: the four arts out of branches, skills (48), rewards, forks and the sim builds; their manuals out of items; 12 job books in; shops and sect treasuries carry books where they carried the manuals; Jade Spring teaches Water, the Oasis Furnace Hall Fire.
+*   DTOs: `JobView` on the character, `job` on each recipe; books are usable from the inventory.
+*   Docs: `10-crafting.md` v0.2 (jobs, the XP curve, books, migration, as built), `01-paths-and-branches.md` (26 arts; crafting is a job), the four art docs marked removed.
+*   Tests: `JobsTest` (5), `CraftingTest` on jobs; the content count 33 → 29; the three removed-art battle tests dropped; `StatSplitDocsTest`'s floor 28 → 24.
+
+---
+
 ## 2026-11-17 21:00:00
 
 **Task:** Founding a sect (29-abodes-founding-and-lords.md, section 2), built on the cave abode.

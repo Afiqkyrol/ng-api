@@ -38,6 +38,7 @@ import com.cerouno.mythrift.games.xianxia.world.life.Reincarnation;
 import com.cerouno.mythrift.games.xianxia.world.event.OpenEvent;
 import com.cerouno.mythrift.games.xianxia.world.abode.Abode;
 import com.cerouno.mythrift.games.xianxia.world.abode.Abodes;
+import com.cerouno.mythrift.games.xianxia.world.item.Jobs;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;
@@ -496,7 +497,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                             + (made.made() != null
                             ? "Out comes " + PlainText.itemName(made.made()) + (made.count() > 1 ? " ×" + made.count() : "") + "."
                             : "It fails" + (made.injury() != null ? " with a bang: a Light injury" : "") + ". The materials are gone.")
-                            + " (" + made.stones() + " stones of fuel; roll " + made.roll() + " + skill " + made.score() + ".)";
+                            + " (" + made.stones() + " stones of fuel; roll " + made.roll() + " + skill " + made.score() + ".)"
+                            + " " + Jobs.label(made.job()) + " +" + made.xp() + " XP"
+                            + (made.levelUp() ? ": " + Jobs.label(made.job()) + " rises to Lv " + made.jobLevel() + "." : ".");
                     scenes.add(scene(life, day, "CRAFT", made, text));
                     if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
@@ -1221,6 +1224,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 String bonus = items.rollBonus(def, rng);
                 found.merge(def.id() + "@" + (rng.nextInt(100) < 70 ? "MID" : "HIGH") + (bonus == null ? "" : "~" + bonus), 1, Integer::sum);
             }
+        }
+        // A ruin sometimes kept a crafter's book, a tier past its own (10-crafting.md, Books)
+        if (site.kind == Sites.Kind.RUIN && rng.chance(0.2)) {
+            found.merge("book_" + rng.pick(Jobs.ALL) + "_" + Math.min(6, site.tier + 1), 1, Integer::sum);
         }
         long stones = Math.max(1, Math.round(Items.tierD(site.tier) * 3));
         found.forEach(sheet::addItem);
@@ -2519,7 +2526,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (def == null) return new ItemView(key, PlainText.itemName(key), "KEY", count, 0, false, null, "", false, false);
         ItemCatalog.Grade grade = ItemCatalog.gradeOf(key);
         boolean usable = def.kind() == ItemCatalog.Kind.FLAG || def.kind() == ItemCatalog.Kind.CULT_PILL || def.kind() == ItemCatalog.Kind.HEAL_PILL
-                || def.kind() == ItemCatalog.Kind.CLEANSE_PILL;
+                || def.kind() == ItemCatalog.Kind.CLEANSE_PILL || def.kind() == ItemCatalog.Kind.BOOK;
         String about = items.describe(def, grade);
         String rolled = ItemCatalog.bonusOf(key);
         if (rolled != null) {
@@ -2918,12 +2925,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
-                atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit(), Cultivation.usesStones(sheet));
+                atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit(), Cultivation.usesStones(sheet),
+                jobViews(sheet));
     }
 
-    /** The recipes of the crafting arts the character has, with what each needs and the chances now. */
+    /** Both jobs, with their XP toward the next level. */
+    private static List<JobView> jobViews(CharacterSheet sheet) {
+        return Jobs.ALL.stream().map(j -> {
+            int lv = Jobs.level(sheet, j);
+            return new JobView(j, Jobs.label(j), lv, Jobs.xp(sheet, j), Jobs.xpAt(lv), Jobs.nextAt(lv), Jobs.maxTier(lv));
+        }).toList();
+    }
+
+    /** The recipes the character's jobs reach (and the next tier), with what each needs and the chances now. */
     private List<CraftView> craftViews(CharacterSheet sheet, int day) {
         return crafting.options(sheet, content, day).stream().map(o -> new CraftView(o.recipe().id(), o.name(), o.recipe().art(),
+                com.cerouno.mythrift.games.xianxia.world.item.Crafting.job(o.recipe()),
                 o.recipe().tier(), o.batch(), o.days(), o.stones(),
                 o.recipe().materials().entrySet().stream().map(m -> new MaterialNeed(m.getKey(),
                         items.catalog().item(m.getKey()).name(), m.getValue(), o.have().getOrDefault(m.getKey(), 0))).toList(),
@@ -2952,11 +2969,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             List<String> rare = new ArrayList<>();
             List<String> keys = new ArrayList<>();
             List<String> gear = new ArrayList<>();
+            List<String> books = new ArrayList<>();
             for (ItemCatalog.ItemDef d : items.catalog().items()) {
                 int t = d.tierOrOne();
                 if (d.kind() == ItemCatalog.Kind.BREAKTHROUGH && t <= tier + 1) rare.add(d.id());
                 if (d.kind() == ItemCatalog.Kind.KEY && d.price() != null && t <= tier + 2) keys.add(d.id());
                 if ((d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.ARMOUR || d.kind() == ItemCatalog.Kind.ACCESSORY) && t == tier + 1) gear.add(d.id());
+                // Job books the shops don't carry: one or two tiers up
+                if (d.kind() == ItemCatalog.Kind.BOOK && t > tier && t <= tier + 2) books.add(d.id());
             }
             List<ShopCatalog.Line> lines = new ArrayList<>();
             List<String> picks = new ArrayList<>();
@@ -2968,6 +2988,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             List<String> gearPicks = new ArrayList<>();
             for (int i = 0; i < 2 && !gear.isEmpty(); i++) gearPicks.add(gear.remove(rng.nextInt(gear.size())));
             if (!gearPicks.isEmpty()) lines.add(new ShopCatalog.Line(gearPicks, null, null, List.of(ItemCatalog.Grade.PEAK)));
+            if (!books.isEmpty()) lines.add(new ShopCatalog.Line(List.of(books.get(rng.nextInt(books.size()))), null, null, List.of(ItemCatalog.Grade.LOW)));
             out.add(new ShopCatalog.Shop("auction_" + e.getKey(), e.getValue() + " (this season)", e.getKey(), lines, 1));
         }
         return out;
@@ -3701,7 +3722,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /**
-     * REFINE_BOUND: an Artifact Refining crafter raises a bound piece one grade (up to Peak) with its recipe's materials
+     * REFINE_BOUND: a Craft crafter raises a bound piece one grade (up to Peak) with its recipe's materials
      * and fuel. Its tier stays, its bonus stays; it takes the recipe's days.
      */
     private int refineBound(DtXxLife life, CharacterSheet sheet, int day, String key, List<DtXxScene> scenes) {
@@ -3709,8 +3730,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         ItemCatalog.ItemDef def = items.catalog().item(key);
         ItemCatalog.Grade grade = ItemCatalog.gradeOf(key);
         if (grade == ItemCatalog.Grade.PEAK) throw bad("It's at Peak already.");
-        int need = (def.tierOrOne() - 1) * 10 + 1;
-        if (sheet.level("artifact") < need) throw bad("Raising a tier " + def.tierOrOne() + " piece takes Artifact Refining Lv " + need + ".");
+        if (Jobs.maxTier(Jobs.level(sheet, Jobs.CRAFT)) < def.tierOrOne()) {
+            int need = def.tierOrOne() <= 4 ? 2 * def.tierOrOne() - 1 : def.tierOrOne() == 5 ? 9 : 10;
+            throw bad("Raising a tier " + def.tierOrOne() + " piece takes Craft Lv " + need + ".");
+        }
         var recipe = crafting.recipeFor(def.id());
         if (recipe == null) throw bad("No forge knows how to work that.");
         // The materials: the recipe's, any grade (the lowest first, so the good ones are kept)
@@ -4150,8 +4173,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private CharacterSheet sheet(DtXxLife life) {
         CharacterSheet sheet = json.readValue(life.getCharacterJson(), CharacterSheet.class);
+        // The crafting arts became jobs (17 November 2026): an old save's levels turn into job XP
+        Jobs.migrate(sheet);
         currentSheet.set(sheet);
         return sheet;
+    }
+
+    /** Old worlds: NPCs, founded sects and kept insights that used a removed crafting art lose it (it became a job). */
+    private static void migrateJobs(WorldState state) {
+        for (Npc n : state.npcs) if (n.art != null && Jobs.OLD_ARTS.containsKey(n.art)) n.art = null;
+        for (var s : state.ownSects) s.arts.removeIf(Jobs.OLD_ARTS::containsKey);
+        if (state.insight != null && Jobs.OLD_ARTS.containsKey(state.insight.branch())) state.insight = null;
+        state.insightOffer.removeIf(i -> Jobs.OLD_ARTS.containsKey(i.branch()));
     }
 
     private void save(DtXxLife life, CharacterSheet sheet) {
@@ -4161,6 +4194,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private WorldState state(DtXxWorld world) {
         WorldState state = json.readValue(world.getStateJson(), WorldState.class);
+        migrateJobs(state);
         currentDay.set(world.getDay());
         worldRegions.set(baseRegions.with(state.discovered, state.discoveredRoads));
         List<ShopCatalog.Shop> extraShops = new ArrayList<>(settlementShops(state));

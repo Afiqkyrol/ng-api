@@ -110,7 +110,7 @@
       "choices": [
         { "id": "enter", "label": "Go in", "success": { "fight": { "template": "rock_ape", "count": 1, "name": "Elder Ape of the Deep Tunnels", "elite": true,
           "win": { "text": "The Elder Ape falls. Its den is full of old bones and older ore.", "stones": 6, "items": { "ape_bone@HIGH": 1, "cold_iron_ore@MID": 3 }, "flags": ["world:om.ape_dead"] } } } },
-        { "id": "seal", "label": "Seal it again", "requires": { "branchMin": { "formation": 5 } }, "success": { "karma": 1, "stones": 3 } },
+        { "id": "seal", "label": "Seal it again", "requires": { "branchMin": { "craft": 3 } }, "success": { "karma": 1, "stones": 3 } },
         { "id": "leave", "label": "Leave it", "success": {} }
       ]
     }

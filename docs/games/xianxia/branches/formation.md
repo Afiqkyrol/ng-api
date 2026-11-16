@@ -1,8 +1,10 @@
 # Formation: Draft v0.1
 
+> **Removed (17 November 2026).** This crafting art is gone: crafting is the **Alchemy** and **Craft** jobs now (`../10-crafting.md`), levelled by crafting and books, with no combat skills. The text below is the old art, kept for reference; none of it is in the game.
+
 Qi side, crafting branch. Attack value: **Craft** (Comprehension + your best self-made array disc, `../10-crafting.md`). Role: battlefield control with **arrays**: zones that last several rounds. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Essence, 2 Comprehension**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
+- Stat split (removed art): how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Essence, 2 Comprehension**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
 - **Forks:** Lv 20 (Killing Array or Guardian Array) and Lv 40 (two options per Lv 20 choice).
 - **Crafting:** the branch level sets the highest tier of flags and discs you can make (`../10-crafting.md`).
 

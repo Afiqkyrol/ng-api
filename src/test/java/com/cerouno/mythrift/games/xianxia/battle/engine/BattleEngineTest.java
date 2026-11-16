@@ -117,7 +117,7 @@ class BattleEngineTest {
 
     @Test
     void contentLoads() {
-        assertEquals(33, CONTENT.branches().size(), "2 roots, 30 branches and the NPC-only monster branch; no fixed hybrids");
+        assertEquals(29, CONTENT.branches().size(), "2 roots, 26 branches and the NPC-only monster branch; no fixed hybrids; the crafting arts are jobs now");
         assertTrue(CONTENT.skills().size() >= 80);
         CONTENT.skills().forEach(s -> assertNotNull(CONTENT.branch(s.branch()), s.id()));
         for (String branch : List.of("fire", "sword", "lightning", "ghost", "iron_body", "blood", "fist")) {
@@ -239,21 +239,6 @@ class BattleEngineTest {
     }
 
     @Test
-    void preparedTalismansCostNothingThreeTimesAFight() {
-        Build talisman = build("Talisman", Element.METAL, Map.of("qi_refining", 10, "talisman", 10), Map.of(), Map.of(Stat.ESSENCE, 1),
-                List.of("fire_talisman", "thunder_talisman", "binding_talisman"));
-        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
-        Fighter f = player(talisman);
-        Fighter dummy = enemy(ironDummy());
-        battle.add(f, new Script().on(1, x -> Action.skill("fire_talisman", dummy), x -> Action.skill("thunder_talisman", dummy),
-                x -> Action.skill("binding_talisman", dummy)));
-        battle.add(dummy, new Script());
-        assertEquals(0, battle.apCost(f, CONTENT.skill("binding_talisman")), "prepared: free");
-        battle.run();
-        assertEquals(1, battle.apCost(f, CONTENT.skill("fire_talisman")), "three spent: back to 1 AP");
-    }
-
-    @Test
     void shieldBashSpendsGuardForPower() {
         Build shield = build("Shield", Element.EARTH, Map.of("body_refining", 10, "shield", 10), Map.of(), Map.of(Stat.PHYSIQUE, 1),
                 List.of("shield_bash", "raise_shield"));
@@ -349,22 +334,6 @@ class BattleEngineTest {
     }
 
     @Test
-    void plagueSpreadsADeadEnemysPoison() {
-        Battle battle = new Battle(CONTENT, new Battle.Options(3, 1, Fighter.Side.PLAYER, false));
-        Fighter f = player(lv40("alchemy", Element.WOOD, "B", "A", Stat.ESSENCE, List.of("toxic_powder")));
-        Fighter a = enemy(ironDummy());
-        Fighter b = enemy(ironDummy());
-        battle.add(f, new Script().on(1, x -> Action.skill("toxic_powder", a)));
-        battle.add(a, new Script());
-        battle.add(b, new Script());
-        battle.applyCondition(f, a, "poison", 4, 0, 1);
-        a.hp = 1;
-        BattleResult r = battle.run();
-        assertTrue(r.log().stream().anyMatch(l -> l.contains("spreads to the others")), "the poison spreads");
-        assertTrue(b.stacksNamed("poison") > 0, "onto the other enemy");
-    }
-
-    @Test
     void endlessDanceRaisesTheStaffChainCap() {
         Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
         Fighter dance = player(lv40("staff", Element.EARTH, "A", "A", Stat.PHYSIQUE, List.of("staff_strike")));
@@ -376,23 +345,6 @@ class BattleEngineTest {
         double five = battle.estimate(dance, CONTENT.skill("staff_strike"), dummy);
         double three = battle.estimate(other, CONTENT.skill("staff_strike"), dummy);
         assertTrue(five > three * 1.05, "+50% instead of +30%: " + five + " vs " + three);
-    }
-
-    @Test
-    void sealMasterBindsTwiceAFight() {
-        Build talisman = build("Talisman", Element.METAL, Map.of("qi_refining", 20, "talisman", 20), Map.of("talisman", "B"),
-                Map.of(Stat.ESSENCE, 1), List.of("binding_talisman"));
-        Battle battle = new Battle(CONTENT, new Battle.Options(5, 1, Fighter.Side.PLAYER, false));
-        Fighter f = player(talisman);
-        Fighter dummy = enemy(ironDummy());
-        battle.add(f, new Script().on(1, x -> Action.skill("binding_talisman", dummy), x -> Action.skill("binding_talisman", dummy)));
-        battle.add(dummy, new Script());
-        battle.run();
-        f.ap = 5;
-        assertTrue(f.usedThisFight.contains("binding_talisman#2"), "used a second time");
-        assertNull(battle.whyNot(f, Action.skill("binding_talisman", dummy)), "a third: Talisman Master and Seal Master each +1");
-        f.usedThisFight.add("binding_talisman#3");
-        assertNotNull(battle.whyNot(f, Action.skill("binding_talisman", dummy)), "but not a fourth");
     }
 
     @Test

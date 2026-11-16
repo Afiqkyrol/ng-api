@@ -326,7 +326,18 @@ public final class XianxiaDtos {
                                 SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
                                 int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
-                                Skillbook skillbook, PartyView party, int stacks, int carryLimit, boolean useStones) {
+                                Skillbook skillbook, PartyView party, int stacks, int carryLimit, boolean useStones,
+                                List<JobView> jobs) {
+    }
+
+    /**
+     * A job (10-crafting.md): Alchemy or Craft, Lv 1–10, grown by crafting and books.
+     *
+     * @param levelXp the XP its level started at
+     * @param nextXp  the XP the next level starts at, or -1 at Lv 10
+     * @param maxTier the highest tier it makes
+     */
+    public record JobView(String id, String name, int level, int xp, int levelXp, int nextXp, int maxTier) {
     }
 
     /**
@@ -371,7 +382,7 @@ public final class XianxiaDtos {
      * @param chances percent chances of FAIL, LOW, MID, HIGH and PEAK with what they carry now
      * @param whyNot  why it can't be crafted now, or null
      */
-    public record CraftView(String id, String name, String art, int tier, int batch, int days, long stones,
+    public record CraftView(String id, String name, String art, String job, int tier, int batch, int days, long stones,
                             List<MaterialNeed> materials, Map<String, Integer> chances, String whyNot,
                             List<BonusChoice> bonuses) {
     }

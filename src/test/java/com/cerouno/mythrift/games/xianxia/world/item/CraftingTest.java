@@ -14,20 +14,20 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Crafting: recipes, tools, materials, fuel and the quality roll (10-crafting.md). */
+/** Crafting: recipes, tools, materials, fuel, the quality roll and the Alchemy job (10-crafting.md). */
 class CraftingTest {
 
     private static final Content CONTENT = Content.load();
     private static final Items ITEMS = new Items(ItemCatalog.load(), CONTENT);
     private static final Crafting CRAFTING = Crafting.load(ITEMS);
 
+    /** A crafter whose Alchemy job is at this level. */
     private static CharacterSheet alchemist(int alchemy) {
         CharacterSheet sheet = new CharacterSheet();
         sheet.name = "Su Qing";
         sheet.spiritRoots = new ArrayList<>(List.of(Element.WOOD));
         sheet.levels.put(Realms.QI, 20);
-        sheet.levels.put("alchemy", alchemy);
-        sheet.manuals.put("alchemy", 2);
+        sheet.jobs.put(Jobs.ALCHEMY, Jobs.xpAt(alchemy));
         sheet.focus.put(Stat.COMPREHENSION, 1);
         sheet.stones = 500;
         sheet.addItem("alchemy_furnace@LOW", 1);
@@ -41,17 +41,22 @@ class CraftingTest {
     }
 
     @Test
-    void everyRecipeLoadsAndTheTiersMapToArtLevels() {
+    void everyRecipeLoadsAndTheTiersMapToJobLevels() {
         assertTrue(CRAFTING.recipes().size() >= 50);
         assertEquals(1, Crafting.maxTier(1));
-        assertEquals(1, Crafting.maxTier(10));
-        assertEquals(2, Crafting.maxTier(11));
+        assertEquals(1, Crafting.maxTier(2));
+        assertEquals(2, Crafting.maxTier(3));
+        assertEquals(4, Crafting.maxTier(8));
+        assertEquals(5, Crafting.maxTier(9));
+        assertEquals(6, Crafting.maxTier(10));
         assertEquals(0, Crafting.maxTier(0));
+        assertEquals(Jobs.ALCHEMY, Crafting.job(CRAFTING.recipe("r.qi_gathering_pill")));
+        assertTrue(CRAFTING.recipes().stream().filter(r -> !r.art().equals("alchemy")).allMatch(r -> Crafting.job(r).equals(Jobs.CRAFT)));
     }
 
     @Test
     void aRecipeShowsWhatItNeedsAndItsChances() {
-        Crafting.Option qi = option(alchemist(5), "r.qi_gathering_pill");
+        Crafting.Option qi = option(alchemist(2), "r.qi_gathering_pill");
         assertNotNull(qi);
         assertNull(qi.whyNot(), qi.whyNot());
         assertEquals(3, qi.batch());
@@ -59,9 +64,10 @@ class CraftingTest {
         assertEquals(100, qi.chances().values().stream().mapToInt(Integer::intValue).sum());
         assertEquals(10, qi.have().get("spirit_grass"));
 
-        Crafting.Option tier2 = option(alchemist(5), "r.foundation_building_pill");
-        assertEquals("Needs Alchemy Lv 11", tier2.whyNot());
-        assertNull(option(alchemist(5), "r.foundation_pill"), "a rare recipe only shows once its scroll is carried");
+        Crafting.Option tier2 = option(alchemist(2), "r.foundation_building_pill");
+        assertEquals("Needs Alchemy Lv 3", tier2.whyNot());
+        assertNull(option(alchemist(2), "r.foundation_pill"), "a rare recipe only shows once its scroll is carried");
+        assertTrue(CRAFTING.options(alchemist(1), CONTENT, 0).stream().noneMatch(o -> o.recipe().tier() > 2), "one tier past the job shows, no more");
     }
 
     @Test
@@ -69,11 +75,15 @@ class CraftingTest {
         int made = 0;
         int failed = 0;
         for (int seed = 0; seed < 40; seed++) {
-            CharacterSheet sheet = alchemist(8);
+            CharacterSheet sheet = alchemist(2);
+            int xpBefore = Jobs.xp(sheet, Jobs.ALCHEMY);
             Crafting.Result r = CRAFTING.craft(sheet, "r.qi_gathering_pill", new Rng(seed), CONTENT, 0);
             assertEquals(8, sheet.itemCount("spirit_grass@LOW"), "2 spirit grass used");
             assertEquals(4, sheet.itemCount("mist_herb@MID"), "1 mist herb used");
             assertEquals(500 - r.stones(), sheet.stones);
+            assertEquals(Jobs.ALCHEMY, r.job());
+            assertEquals(xpBefore + r.xp(), Jobs.xp(sheet, Jobs.ALCHEMY), "every attempt teaches the job");
+            assertTrue(r.xp() > 0);
             if (r.made() != null) {
                 made++;
                 assertEquals(3, sheet.itemCount(r.made()));
@@ -87,17 +97,17 @@ class CraftingTest {
     }
 
     @Test
-    void noToolNoArtOrNoMaterialsMeansNoCraft() {
-        CharacterSheet noTool = alchemist(5);
+    void noToolOrNoMaterialsMeansNoCraft() {
+        CharacterSheet noTool = alchemist(2);
         noTool.addItem("alchemy_furnace@LOW", -1);
         assertEquals("Needs an Alchemy Furnace", option(noTool, "r.qi_gathering_pill").whyNot());
 
-        CharacterSheet noHerbs = alchemist(5);
+        CharacterSheet noHerbs = alchemist(2);
         noHerbs.addItem("mist_herb@MID", -5);
         assertEquals("Not enough materials", option(noHerbs, "r.qi_gathering_pill").whyNot());
         assertThrows(IllegalStateException.class, () -> CRAFTING.craft(noHerbs, "r.qi_gathering_pill", new Rng(1), CONTENT, 0));
 
-        CharacterSheet scroll = alchemist(5);
+        CharacterSheet scroll = alchemist(2);
         scroll.addItem("recipe_foundation_pill", 1);
         assertNotNull(option(scroll, "r.foundation_pill"), "the scroll unlocks the rare recipe");
     }

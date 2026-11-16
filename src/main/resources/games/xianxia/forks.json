@@ -1,42 +1,6 @@
 {
  "_doc": "Each art's fork options (docs/games/xianxia/branches): fork1 at Lv 20 (A or B); fork2 at Lv 40, by the fork 1 taken. Names and what they do, for the player; the numbers are in rewards.json and skills.json.",
  "forks": {
-  "alchemy": {
-   "fork1": {
-    "A": {
-     "name": "Pill Sage",
-     "about": "The party's medicine chest",
-     "perk": "Healing and buffs you give +30%; you can use 1 more item per fight"
-    },
-    "B": {
-     "name": "Poison Master",
-     "about": "A cloud of slow death",
-     "perk": "Poison max 5 → 8 on your targets; your Poison ticks +25%"
-    }
-   },
-   "fork2": {
-    "A": {
-     "A": {
-      "name": "Heaven's Remedy",
-      "about": "Quick Remedy heals every ally"
-     },
-     "B": {
-      "name": "Ten-Thousand Herb Body",
-      "about": "You regenerate 3% of max HP at the start of your turns"
-     }
-    },
-    "B": {
-     "A": {
-      "name": "Plague",
-      "about": "When a Poisoned enemy dies, its Poison spreads to every other enemy"
-     },
-     "B": {
-      "name": "Venom Burst",
-      "about": "Corrosive Elixir also deals 40% per Poison stack on the target"
-     }
-    }
-   }
-  },
   "archery": {
    "fork1": {
     "A": {
@@ -69,42 +33,6 @@
      "B": {
       "name": "Pinning Arrows",
       "about": "Volley arrows have a 10% chance of Knockdown"
-     }
-    }
-   }
-  },
-  "artifact": {
-   "fork1": {
-    "A": {
-     "name": "Puppeteer",
-     "about": "A small army of wood and iron",
-     "perk": "Puppets +30% HP and damage; +1 summon cap for puppets"
-    },
-    "B": {
-     "name": "Treasure Master",
-     "about": "A cultivator armed with their own treasures",
-     "perk": "Gear you made gives +10% more base value (../09-items-and-equipment.md); artifact skills +25%"
-    }
-   },
-   "fork2": {
-    "A": {
-     "A": {
-      "name": "War Puppets",
-      "about": "Puppets act with 3 AP"
-     },
-     "B": {
-      "name": "Self-Destruct",
-      "about": "When a puppet is destroyed, it explodes for 100% to every enemy"
-     }
-    },
-    "B": {
-     "A": {
-      "name": "Treasure Soul",
-      "about": "Your weapon's and armour's bonuses count double in combat"
-     },
-     "B": {
-      "name": "Sky-Splitting Artifacts",
-      "about": "Artifact Barrage ignores 30% defense"
      }
     }
    }
@@ -357,42 +285,6 @@
      "B": {
       "name": "Iron Palm Guard",
       "about": "Deflecting Palm also gives +20% block, and its counters hit through shields"
-     }
-    }
-   }
-  },
-  "formation": {
-   "fork1": {
-    "A": {
-     "name": "Killing Array",
-     "about": "A battlefield that kills whoever stands on it",
-     "perk": "Killing arrays +30%; enemies in your killing arrays take +10% from your allies"
-    },
-    "B": {
-     "name": "Guardian Array",
-     "about": "A fortress drawn on the ground",
-     "perk": "Guarding arrays +50% effect; you and your allies get +10% dodge while one is active"
-    }
-   },
-   "fork2": {
-    "A": {
-     "A": {
-      "name": "Ten Directions",
-      "about": "Killing arrays strike twice each round (second strike 50%)"
-     },
-     "B": {
-      "name": "Blood Array",
-      "about": "Damage from your killing arrays heals you 20% of it"
-     }
-    },
-    "B": {
-     "A": {
-      "name": "Unbreakable Formation",
-      "about": "You and your allies in a guarding array get +30% control resistance"
-     },
-     "B": {
-      "name": "Reversal Array",
-      "about": "20% of the damage your guarding arrays prevent is dealt back to the attacker"
      }
     }
    }
@@ -933,42 +825,6 @@
      "B": {
       "name": "Orbiting Swords",
       "about": "At the start of your turn, each Intent you hold fires a flying sword at a random enemy for 40%"
-     }
-    }
-   }
-  },
-  "talisman": {
-   "fork1": {
-    "A": {
-     "name": "Battle Talisman",
-     "about": "A rain of exploding paper",
-     "perk": "Talisman damage +25%; Talisman Barrage +2 talismans"
-    },
-    "B": {
-     "name": "Seal Master",
-     "about": "Shuts down an enemy's techniques",
-     "perk": "Seal chances +25%; Binding Talisman +1 use and its Seal lasts 2 rounds"
-    }
-   },
-   "fork2": {
-    "A": {
-     "A": {
-      "name": "Chain Detonation",
-      "about": "When a talisman hit kills, that talisman's use comes back"
-     },
-     "B": {
-      "name": "Five Elements Script",
-      "about": "Talisman Barrage applies all three statuses on every hit"
-     }
-    },
-    "B": {
-     "A": {
-      "name": "Heaven Sealing Script",
-      "about": "Sealed enemies also can't react"
-     },
-     "B": {
-      "name": "Bind the Body",
-      "about": "Sealed enemies are also Slowed (−1 AP)"
      }
     }
    }

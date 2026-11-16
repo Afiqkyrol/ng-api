@@ -119,7 +119,7 @@
       "summary": "{herbalist}, a Jade Spring herbalist, is stuck to her knees in marsh mud, poisoned and out of antidotes.",
       "choices": [
         { "id": "help", "label": "Pull her out and share an antidote", "requires": { "items": ["antidote_pill"] },
-          "success": { "text": "She lives. She gives you a page of poison lore and her own jar of herbs.", "items": { "antidote_pill": -1, "poison_herb@HIGH": 2 }, "karma": 3, "manuals": { "alchemy": 3 }, "standing": { "jade_spring_sect": 3 }, "facts": { "herbalist": "owes_you" } } },
+          "success": { "text": "She lives. She gives you a page of poison lore and her own jar of herbs.", "items": { "antidote_pill": -1, "poison_herb@HIGH": 2, "book_alchemy_2": 1 }, "karma": 3, "standing": { "jade_spring_sect": 3 }, "facts": { "herbalist": "owes_you" } } },
         { "id": "pull", "label": "Pull her out at least", "success": { "text": "Out of the mud, still poisoned. She thanks you through grey lips.", "karma": 1, "facts": { "herbalist": "met" } } },
         { "id": "rob", "label": "Take her herb bag", "success": { "text": "She can't stop you.", "items": { "poison_herb@MID": 3, "blood_lotus@MID": 1 }, "karma": -4 } }
       ]

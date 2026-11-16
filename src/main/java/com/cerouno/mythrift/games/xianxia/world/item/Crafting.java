@@ -18,13 +18,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Crafting (docs/games/xianxia/10-crafting.md): an art (Alchemy, Talisman, Artifact Refining), its tool, a recipe of its
- * tier, materials of any grade and spirit stones for fuel. Each attempt rolls 1–100 plus a crafting score for the grade
+ * Crafting (docs/games/xianxia/10-crafting.md): a job (Alchemy for pills, Craft for the rest; {@link Jobs}), the recipe
+ * family's tool, a recipe of a tier the job level reaches, materials of any grade and spirit stones for fuel. Each attempt rolls 1–100 plus a crafting score for the grade
  * of what comes out, or a failure that loses the materials.
  */
 public final class Crafting {
 
-    /** The arts that craft, and what their tool is called. */
+    /** The recipe families (the old crafting arts' ids, kept in recipes.json) and what their tool is called. */
     public static final Map<String, String> TOOLS = Map.of("alchemy", "alchemy_furnace", "artifact", "artifact_forge",
             "talisman", "talisman_brush", "formation", "array_disc");
 
@@ -48,7 +48,7 @@ public final class Crafting {
 
     /** What an attempt made: the item key and count (none on a failure), and what it cost. */
     public record Result(String recipe, String made, int count, int roll, int score, int days, long stones,
-                         Map<String, Integer> used, Injury injury) {
+                         Map<String, Integer> used, Injury injury, String job, int xp, int jobLevel, boolean levelUp) {
     }
 
     private final Map<String, Recipe> recipes = new LinkedHashMap<>();
@@ -89,9 +89,19 @@ public final class Crafting {
     private static final int[] TOOL_BONUS = {0, 5, 10, 20};
     private static final int[] MATERIAL_BONUS = {0, 5, 10, 15};
 
-    /** The highest tier an art level can make: Lv 1–10 tier 1, 11–20 tier 2, … */
-    public static int maxTier(int level) {
-        return level <= 0 ? 0 : (level - 1) / 10 + 1;
+    /** The highest tier a job level can make (Jobs.maxTier). */
+    public static int maxTier(int jobLevel) {
+        return Jobs.maxTier(jobLevel);
+    }
+
+    /** The job a recipe trains and uses. */
+    public static String job(Recipe r) {
+        return Jobs.of(r.art());
+    }
+
+    /** The lowest job level that makes a tier. */
+    static int levelFor(int tier) {
+        return tier <= 4 ? 2 * tier - 1 : tier == 5 ? 9 : 10;
     }
 
     /** How many come out of one attempt: pills 3, talismans 5; breakthrough pills, the escape talisman and gear 1. */
@@ -148,8 +158,10 @@ public final class Crafting {
 
     /** The crafting score for a recipe with these materials and this tool (the roll adds 1–100). */
     int score(CharacterSheet sheet, Recipe r, Map<String, Integer> materials, String tool, Content content, int day) {
-        int level = sheet.level(r.art());
-        int top = maxTier(level);
+        int jobLevel = Jobs.level(sheet, job(r));
+        int top = maxTier(jobLevel);
+        // The job level counts on the art-level scale the roll was tuned on (Jobs.skill)
+        int level = Jobs.skill(jobLevel);
         int withinTier = Math.max(0, Math.min(10, level - (r.tier() - 1) * 10));
         int score = 5 * (r.tier() < top ? 10 : withinTier) + 20 * Math.max(0, top - r.tier());
         Stats st = Cultivation.stats(sheet, content, day);
@@ -183,10 +195,8 @@ public final class Crafting {
 
     /** Why the character can't craft a recipe now, or null. */
     String whyNot(CharacterSheet sheet, Recipe r, Map<String, Integer> materials, String tool, long stones) {
-        String art = com.cerouno.mythrift.games.xianxia.world.narrate.PlainText.label(r.art());
-        int level = sheet.level(r.art());
-        if (level <= 0) return "Needs the " + art + " art";
-        if (maxTier(level) < r.tier()) return "Needs " + art + " Lv " + ((r.tier() - 1) * 10 + 1);
+        String job = job(r);
+        if (maxTier(Jobs.level(sheet, job)) < r.tier()) return "Needs " + Jobs.label(job) + " Lv " + levelFor(r.tier());
         if (r.rare() && sheet.itemCount("recipe_" + r.item()) <= 0) return "Needs its recipe scroll";
         if (tool == null) {
             String name = items.catalog().item(TOOLS.get(r.art())).name();
@@ -197,11 +207,14 @@ public final class Crafting {
         return null;
     }
 
-    /** Every recipe of the arts the character knows (a rare one only once its scroll is carried), with its state. */
+    /**
+     * Every recipe up to one tier past what the character's job level makes (a rare one only once its scroll is carried),
+     * with its state.
+     */
     public List<Option> options(CharacterSheet sheet, Content content, int day) {
         List<Option> out = new ArrayList<>();
         for (Recipe r : recipes.values()) {
-            if (sheet.level(r.art()) <= 0 && sheet.manuals.getOrDefault(r.art(), 0) <= 0) continue;
+            if (r.tier() > maxTier(Jobs.level(sheet, job(r))) + 1) continue;
             if (r.rare() && sheet.itemCount("recipe_" + r.item()) <= 0) continue;
             ItemDef def = items.catalog().item(r.item());
             Map<String, Integer> materials = pick(sheet, r);
@@ -213,8 +226,7 @@ public final class Crafting {
                 for (Grade g : Grade.values()) n += sheet.itemCount(m + "@" + g.name());
                 have.put(m, n);
             });
-            Map<String, Integer> chances = sheet.level(r.art()) > 0
-                    ? chances(score(sheet, r, materials == null ? Map.of() : materials, tool, content, day)) : Map.of();
+            Map<String, Integer> chances = chances(score(sheet, r, materials == null ? Map.of() : materials, tool, content, day));
             out.add(new Option(r, def.name(), batch(def), days(def), stones, have, chances,
                     whyNot(sheet, r, materials, tool, stones)));
         }
@@ -251,15 +263,20 @@ public final class Crafting {
         int roll = rng.nextInt(100) + 1;
         Grade grade = gradeFor(roll + score);
         int days = Math.max(1, (int) Math.round(days(def) * timeMult));
+        // Every attempt teaches the job something, a success more (Jobs.craftXp)
+        String job = job(r);
+        int before = Jobs.level(sheet, job);
+        int xp = Jobs.craftXp(r.tier(), maxTier(before), grade);
+        int after = Jobs.gain(sheet, job, xp);
         if (grade == null) {
             // A failure on 1–5 is a furnace explosion, a cracked forge, a backlash
             Injury injury = roll <= 5 ? Cultivation.injure(sheet, Injury.LIGHT, day + days) : null;
-            return new Result(recipeId, null, 0, roll, score, days, stones, materials, injury);
+            return new Result(recipeId, null, 0, roll, score, days, stones, materials, injury, job, xp, after, after > before);
         }
         String key = def.id() + "@" + grade.name() + (bonus != null ? "~" + bonus : "");
         int count = batch(def);
         sheet.addItem(key, count);
         sheet.made.merge(key, count, Integer::sum);
-        return new Result(recipeId, key, count, roll, score, days, stones, materials, null);
+        return new Result(recipeId, key, count, roll, score, days, stones, materials, null, job, xp, after, after > before);
     }
 }

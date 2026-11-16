@@ -91,6 +91,8 @@ public final class Items {
             case WEAPON, FOCUS, ARMOUR -> 30 * d * g;
             case ACCESSORY -> 25 * d * g;
             case MANUAL -> 50 * tierD(Math.max(1, volume));
+            // A job book (10-crafting.md): 20 days of income at its tier
+            case BOOK -> 20 * d;
             case TOOL, FLAG -> (def.price() == null ? 10 : def.price()) * d * g;
             // A key item sells only when it has a price (a recipe scroll); otherwise it is not for sale
             case KEY -> def.price() == null ? 0 : def.price() * d;
@@ -104,6 +106,7 @@ public final class Items {
         if (def == null) return 0;
         if (def.kind() == Kind.KEY) return def.sell() == null ? 0 : def.sell();
         if (def.kind() == Kind.MANUAL) return 0;
+        if (def.kind() == Kind.BOOK) return Math.max(1, Math.round(price(def, Grade.LOW, 1) * SELL_SHARE));
         return Math.max(1, Math.round(price(def, ItemCatalog.gradeOf(key), 1) * SELL_SHARE));
     }
 
@@ -142,6 +145,19 @@ public final class Items {
             case FIGHT_ITEM -> throw new IllegalStateException("It's for fights: use it from the Items row during one.");
             case WEAPON, FOCUS, ARMOUR, ACCESSORY -> throw new IllegalStateException("Equip it instead.");
             case TOOL -> throw new IllegalStateException("It is used when you craft, from the Craft tab.");
+            case BOOK -> {
+                String job = def.branch();
+                int before = Jobs.level(sheet, job);
+                int gained = Jobs.read(sheet, job, def.tierOrOne());
+                if (gained <= 0) {
+                    throw new IllegalStateException("There's nothing left in it for you: a tier " + def.tierOrOne() + " book teaches "
+                            + Jobs.label(job) + " up to Lv " + Jobs.topLevel(def.tierOrOne()) + ".");
+                }
+                sheet.addItem(key, -1);
+                int after = Jobs.level(sheet, job);
+                yield new Used("You read the " + name + " through, twice. " + Jobs.label(job) + " +" + gained + " XP"
+                        + (after > before ? ": " + Jobs.label(job) + " rises to Lv " + after + "." : "."), 2);
+            }
             case FLAG -> {
                 int days = (int) Math.round(def.values().get(grade.ordinal()));
                 sheet.addItem(key, -1);
@@ -486,6 +502,8 @@ public final class Items {
             case TOOL -> "A tool for " + PlainText.label(def.branch()) + ": +" + new int[]{0, 5, 10, 20}[g] + " to the quality of what you craft";
             case MANUAL -> "Volume 1: learn " + PlainText.label(def.branch()) + " and raise it to Lv 10. Later volumes come from sects and events";
             case FLAG -> def.id().equals("concealment_flags") ? "Use: no fights find you while exploring for " + Math.round(def.values().get(grade.ordinal())) + " days" : "Use: meditation away from a sect ×1.2 for " + Math.round(def.values().get(grade.ordinal())) + " days";
+            case BOOK -> "Read: +" + Jobs.bookXp(def.tierOrOne()) + " " + Jobs.label(def.branch()) + " XP, up to " + Jobs.label(def.branch()) + " Lv "
+                    + Jobs.topLevel(def.tierOrOne());
             case KEY -> "";
         };
     }

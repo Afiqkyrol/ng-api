@@ -82,11 +82,9 @@ Lv 60  Sword Immortal (Fork 1 A) / Sword Sovereign (Fork 1 B), capstone skill
 
 All numbers in this doc are placeholders.
 
-## Crafting branches
+## Crafting is a job, not an art
 
-Alchemy, Artifact Refining, Talisman and Formation are both combat branches and crafting skills. Crafting doesn't have its own points: **a crafter's strength comes from what they make**. Their levels unlock recipes and raise the quality of what they make (pills, artifacts, talismans, arrays), and their best combat tools are their own creations. Choosing to be a crafter is a build choice like any other. Rules in `10-crafting.md`.
-
-Alchemy, Artifact Refining and Formation skills use **Comprehension** as their attack stat (see `02-stats.md`), so those branches aren't weaker in combat for putting points into Comprehension.
+The four crafting arts (Alchemy, Artifact Refining, Talisman, Formation) were **removed** on 17 November 2026. Crafting is two **jobs**, **Alchemy** and **Craft**, Lv 1–10, grown only by crafting and by reading job books, not by art points; they have no combat skills. Rules in `10-crafting.md`.
 
 ## Qi side: element branches (10)
 
@@ -114,16 +112,12 @@ Lv 60 titles for the element branches are still to be named (Fire: Inferno Sover
 - Light and Dark oppose each other: each deals extra damage to the other. Light is also strong against ghosts.
 - The full element matchup table (the five-element cycle plus the rare and heavenly elements) belongs in the combat doc.
 
-## Qi side: other branches (9)
+## Qi side: other branches (5)
 
 | Branch | Role | Unique mechanic | Fork 1 at Lv 20 (choose one) | Lv 60 title |
 |---|---|---|---|---|
 | Sword | Burst | Sword Intent stacks | Sword Heart (one sword, huge finishers) / Myriad Swords (flying sword swarm, hits many) | Sword Immortal / Sword Sovereign |
 | Ghost | Summoner | Souls → summons | Corpse Refiner (tough corpse soldiers) / Soul Weaver (ghosts, soul damage ignores armour) | Corpse Emperor / Netherworld King |
-| Talisman | Utility burst (crafting) | Prepared talismans, 1 AP each | Battle Talisman (damage) / Seal Master (seals meridians, binds) | Talisman Sage / Heaven Sealer |
-| Formation | Battlefield control (crafting) | Zones lasting several rounds | Killing Array (damaging zones) / Guardian Array (shields, buffs) | Array Grandmaster / Heavenly Bastion |
-| Alchemy | Support / poison (crafting) | Pills in combat, poison stacks | Pill Sage (heals, buffs) / Poison Master (stacking poison, debuffs) | Pill Immortal / Myriad Poison Ancestor |
-| Artifact Refining | Puppets / gear (crafting) | Puppets that use AP; refines gear | Puppeteer (war puppets) / Treasure Master (stronger artifacts) | Puppet Lord / Artifact Sage |
 | Beast Taming | Companion | One spirit beast that grows with you | Beast Bond (fight side by side, you and the beast share buffs) / Herd Master (several smaller beasts) | Beast Sovereign / Primal Shepherd |
 | Illusion | Mind control | Fear, charm, confusion | Dream Weaver (sleep, illusions) / Heart Demon (fear, madness damage) | Dream Lord / Heart Demon Sovereign |
 | Sound | Buffs / debuffs | Songs that stay active while you keep paying AP | War Song (party buffs) / Soul-Rending Melody (area debuff and damage) | Celestial Musician / Requiem Master |
@@ -169,7 +163,7 @@ The old hybrid design (the Element Weapon template, 7 element pairs and 16 other
 
 ## Build order
 
-A first set was built and balanced in the battle simulation first: Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist. All 30 arts are now in the engine (`19-build-plan.md`).
+A first set was built and balanced in the battle simulation first: Sword, Fire, Lightning, Ghost, Iron Body, Blood, Fist. All 30 arts were in the engine (`19-build-plan.md`); the four crafting arts became jobs on 17 November 2026, which leaves 26.
 
 ## Open questions
 
@@ -177,4 +171,4 @@ A first set was built and balanced in the battle simulation first: Sword, Fire, 
 - The root tracks are written in `roots/` (Qi Refining, Body Refining).
 - Every one of the 30 branches has its own file in `branches/`.
 - Extra customisation layers proposed but not decided: meridians. (Free stat points and skill slots are now in `03-realms-and-levels.md`.)
-- Crafting details (recipes, materials, quality) are in `10-crafting.md`.
+- Crafting (the Alchemy and Craft jobs, recipes, materials, quality) is in `10-crafting.md`.

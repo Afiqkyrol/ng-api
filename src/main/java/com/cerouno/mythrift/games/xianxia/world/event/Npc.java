@@ -35,6 +35,8 @@ public class Npc {
     public String goal;
     /** What has happened between you lately (unpaid stipends, a generous table …): added to its affinity. */
     public int mood;
+    /** Job XP (Alchemy, Craft), rolled once by {@code Jobs.npcLevel}. */
+    public java.util.Map<String, Integer> jobs = new java.util.LinkedHashMap<>();
     public boolean alive = true;
     public int diedDay;
 

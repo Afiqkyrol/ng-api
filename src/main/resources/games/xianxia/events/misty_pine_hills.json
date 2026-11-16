@@ -47,7 +47,7 @@
       "roles": { "woodcutter": { "kind": "mortal", "gender": "male" } },
       "summary": "{woodcutter} lies on the path, his leg swollen black from a snake bite.",
       "choices": [
-        { "id": "treat", "label": "Treat him", "requires": { "any": [ { "branchMin": { "alchemy": 1 } }, { "items": ["antidote_pill"] } ] },
+        { "id": "treat", "label": "Treat him", "requires": { "any": [ { "branchMin": { "alchemy": 2 } }, { "items": ["antidote_pill"] } ] },
           "success": { "text": "The swelling goes down by evening.", "karma": 2, "facts": { "woodcutter": "owes_you" } } },
         { "id": "carry", "label": "Carry him to the temple", "success": { "text": "The monks take him in.", "days": 2, "karma": 2, "standing": { "stillwater_temple": 1 }, "facts": { "woodcutter": "owes_you" } } },
         { "id": "walk", "label": "Walk on", "success": { "karma": -2 } }
@@ -76,7 +76,7 @@
         { "id": "repair", "label": "Repair the formation", "check": { "stat": "COMPREHENSION", "target": 0.25 },
           "success": { "text": "The flag hums as it closes the circle. Inside, the hermit left a page of formation notes, and the Qi is calm.", "days": 5, "cult": 8, "flags": ["mp.hermit_hut"] },
           "failure": { "text": "The flag snaps back at you.", "injury": "light" } },
-        { "id": "repair_skill", "label": "Repair it with your formation craft", "requires": { "branchMin": { "formation": 3 } },
+        { "id": "repair_skill", "label": "Repair it with your formation craft", "requires": { "branchMin": { "craft": 2 } },
           "success": { "days": 5, "cult": 8, "flags": ["mp.hermit_hut"] } },
         { "id": "leave", "label": "Leave", "success": {} }
       ]

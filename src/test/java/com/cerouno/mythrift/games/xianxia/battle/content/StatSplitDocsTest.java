@@ -49,7 +49,7 @@ class StatSplitDocsTest {
             if (!written.equals(game)) wrong.add(b.id() + ": the game has " + game + ", " + doc.getFileName() + " says " + written);
             checked++;
         }
-        assertTrue(checked >= 28, "checked " + checked + " arts");
+        assertTrue(checked >= 24, "checked " + checked + " arts");
         assertEquals(List.of(), wrong, "art stat splits that differ from their docs");
     }
 

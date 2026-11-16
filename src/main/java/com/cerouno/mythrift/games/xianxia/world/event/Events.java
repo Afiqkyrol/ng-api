@@ -54,7 +54,12 @@ public final class Events {
             }
         }
         if (c.branchMin() != null) {
-            for (var e : c.branchMin().entrySet()) if (sheet.level(e.getKey()) < e.getValue()) return false;
+            for (var e : c.branchMin().entrySet()) {
+                // A job (Alchemy, Craft) is read from its job level, not an art's
+                int have = com.cerouno.mythrift.games.xianxia.world.item.Jobs.isJob(e.getKey())
+                        ? com.cerouno.mythrift.games.xianxia.world.item.Jobs.level(sheet, e.getKey()) : sheet.level(e.getKey());
+                if (have < e.getValue()) return false;
+            }
         }
         if (c.flags() != null) for (String f : c.flags()) if (!hasFlag(sheet, state, f)) return false;
         if (c.notFlags() != null) for (String f : c.notFlags()) if (hasFlag(sheet, state, f)) return false;
