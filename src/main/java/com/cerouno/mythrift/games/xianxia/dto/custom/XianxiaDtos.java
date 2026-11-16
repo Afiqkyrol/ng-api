@@ -1,7 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.dto.custom;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.explore.Move;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.StartingOption;
 
 import java.util.List;
@@ -38,11 +38,11 @@ public final class XianxiaDtos {
      * BODY; {@code until} is CYCLES, LAYER or BREAKTHROUGH.
      */
     public record ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
-                                Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
+                                Map<Attribute, Integer> focus, String branch, Integer points, String to, Move move,
                                 String choice, String shop, String item, Integer count, String slot, String mission,
                                 List<String> skills) {
         public ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
-                             Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
+                             Map<Attribute, Integer> focus, String branch, Integer points, String to, Move move,
                              String choice, String shop, String item, Integer count, String slot, String mission) {
             this(worldId, type, root, until, cycles, days, focus, branch, points, to, move, choice, shop, item, count, slot, mission, null);
         }
@@ -251,36 +251,34 @@ public final class XianxiaDtos {
     }
 
     /**
-     * A fight waiting for the player's move (18-ui-screens.md, Fight). Fighters are named by {@code index}, which moves
-     * use as their target; the player is fighter 0.
+     * A fight waiting for the player's move (18-ui-screens.md, Fight; battle5, 30-engine-switch.md stage 4). Fighters are
+     * named by {@code index}, which moves use as their target; the player is fighter 0, then companions, then enemies.
+     *
+     * @param death a death fight: no fleeing, and losing ends the life unless an escape saves it
+     * @param ap    the player's AP left this turn
      */
-    /** @param death a death fight: no fleeing, and losing ends the life unless an escape saves it */
-    public record FightView(String label, boolean elite, boolean death, int round, boolean canAuto, List<FighterView> fighters,
+    public record FightView(String label, boolean elite, boolean death, int round, boolean canAuto, int ap, List<FighterView> fighters,
                             List<FightOption> options, List<String> log) {
     }
 
-    public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int qi, int maxQi,
-                              int barrier, int barrierMax, int ap, int reactionAp, boolean charging,
-                              Map<String, Integer> statuses, String element, Integer level, List<StatusInfo> statusInfo) {
+    /** A fighter: HP and both armours (physical, spell), its level (null for a summon) and its statuses and art mechanics. */
+    public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int physArmour,
+                              int maxPhysArmour, int spellArmour, int maxSpellArmour, Integer level, boolean summon,
+                              List<StatusInfo> statuses) {
     }
 
     /**
-     * A status on a fighter, explained for the fight screen: {@code key} matches its entry in {@code statuses};
-     * {@code rounds} left (0: until it's used up or the fight ends).
+     * A status or an art's mechanic on a fighter, explained for the fight screen. {@code kind}: harmful, helpful or
+     * mechanic; {@code stacks} its value (Charge, Heat …); {@code rounds} left (0: until used up or the fight ends).
      */
-    public record StatusInfo(String key, String name, int stacks, int rounds, String about) {
+    public record StatusInfo(String key, String name, int stacks, int rounds, String about, String kind) {
     }
 
     /**
-     * One thing the player could do now. {@code type}: SKILL, BASIC, GUARD or FLEE. {@code targets}: the fighters it can
-     * be aimed at (empty when it needs no target). {@code whyNot}: why it can't be done now, or null.
+     * One thing the player could do now. {@code type}: SKILL, GUARD, ITEM, FLEE or END; {@code skill} the skill's
+     * {@code art:skill} or the item's key; {@code targets} the fighters it can be aimed at (empty: no target needed).
      */
-    /**
-     * @param element the skill's element, or null when neutral
-     * @param versus  the element multiplier against each target it isn't ×1 against (fighter index → 1.3, 0.75 or 0.8)
-     */
-    public record FightOption(String type, String skill, String name, int ap, int cooldown, List<Integer> targets,
-                              String whyNot, String element, Map<Integer, Double> versus, String about) {
+    public record FightOption(String type, String skill, String name, int ap, List<Integer> targets, String about) {
     }
 
     /**
@@ -319,15 +317,23 @@ public final class XianxiaDtos {
 
     public record CharacterView(String name, String origin, int age, int lifespan, List<String> spiritRoots,
                                 String rootGrade, String constitution, String perk, String realm,
-                                RootView qi, RootView body, Map<Stat, Integer> stats, Map<Stat, Integer> focus,
+                                RootView qi, RootView body, Map<Attribute, Integer> stats, Map<Attribute, Integer> focus,
                                 Map<String, Integer> branches, Map<String, Integer> manuals, String injury,
                                 Integer injuryUntil, int impurities, long stones, Map<String, Integer> items,
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
-                                SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
+                                SectView sectView, Map<String, Integer> resist, Map<Attribute, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
                                 int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
                                 Skillbook skillbook, PartyView party, int stacks, int carryLimit, boolean useStones,
-                                List<JobView> jobs) {
+                                List<JobView> jobs, FightNumbers fight) {
+    }
+
+    /**
+     * The character's fight numbers on the v0.5 stats (02-stats.md): from the attributes and the gear worn
+     * (battle5.Gear.profile), with any injury's penalty.
+     */
+    public record FightNumbers(int maxHp, int physArmour, int spellArmour, int physAttack, int spellAttack, double pierce,
+                               double crit, double critDamage, double dodgeShare, double accuracyShare, double initiative) {
     }
 
     /**
@@ -351,7 +357,13 @@ public final class XianxiaDtos {
     public record CodexEntry(String id, String name, String art, int level, String fork, String about) {
     }
 
-    public record ArtSkills(String art, String name, int level, List<SkillView> skills, ForkView fork1, ForkView fork2) {
+    /** {@code fork1}/{@code fork2} are always null on the v0.5 arts (no forks); {@code levels} is every level's reward. */
+    public record ArtSkills(String art, String name, int level, List<SkillView> skills, ForkView fork1, ForkView fork2,
+                            List<ArtLevelView> levels) {
+    }
+
+    /** One level of an art (30-engine-switch.md): N new battle skill, U upgrade, R resistance, P passive. */
+    public record ArtLevelView(int level, String type, String text, boolean reached) {
     }
 
     /** @param unlocked its art's level and fork reached; @param equipped in the loadout now */
@@ -370,7 +382,7 @@ public final class XianxiaDtos {
      */
     public record ArtPreview(String id, String name, String side, String attack, String element, String role, String about,
                              int level, int volumes, List<SkillView> skills, List<ForkOption> fork1,
-                             Map<String, List<ForkOption>> fork2) {
+                             Map<String, List<ForkOption>> fork2, List<ArtLevelView> levels) {
     }
 
     public record ForkOption(String id, String name, String about) {

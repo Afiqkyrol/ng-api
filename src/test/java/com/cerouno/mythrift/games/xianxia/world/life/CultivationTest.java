@@ -1,11 +1,10 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
+import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,8 +12,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CultivationTest {
-
-    private static final Content CONTENT = Content.load();
     private static final OriginCatalog ORIGINS = OriginCatalog.load();
 
     private static CharacterSheet orphan() {
@@ -48,7 +45,8 @@ class CultivationTest {
         assertEquals(0, orphan.qi());
         assertEquals(1, orphan.itemCount("escape_talisman@LOW"));
         assertEquals("stonebrook_valley", orphan.region);
-        assertEquals(2, orphan.bonusStats.get(Stat.PHYSIQUE));
+        assertEquals(1, orphan.bonusStats.get(Attribute.STRENGTH));
+        assertEquals(1, orphan.bonusStats.get(Attribute.VITALITY));
 
         CharacterSheet disciple = disciple();
         assertEquals(1, disciple.qi());
@@ -159,7 +157,7 @@ class CultivationTest {
             CharacterSheet sheet = disciple();
             sheet.addItem("foundation_pill@MID", 1);
             Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
-            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed), CONTENT);
+            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed));
             assertEquals("foundation_pill@MID", b.itemUsed());
             assertEquals(0, sheet.itemCount("foundation_pill@MID"));
             if (b.outcome() == Cultivation.Outcome.SUCCESS) {
@@ -170,7 +168,7 @@ class CultivationTest {
                 failures++;
                 assertEquals(Injury.HEAVY, sheet.injury);
                 assertTrue(sheet.qi() == 10 || sheet.qi() == 9);
-                assertThrows(IllegalStateException.class, () -> Cultivation.breakthrough(sheet, Realms.QI, 1001, new Rng(1), CONTENT));
+                assertThrows(IllegalStateException.class, () -> Cultivation.breakthrough(sheet, Realms.QI, 1001, new Rng(1)));
             }
         }
         assertTrue(successes > 60 && failures > 20, "successes " + successes + ", failures " + failures);
@@ -184,16 +182,16 @@ class CultivationTest {
             sheet.levels.put(Realms.QI, 30);
             sheet.progress.put(Realms.QI, Cultivation.layerCost(31));
             sheet.addItem("soul_infant_fruit@PEAK", 1);
-            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed), CONTENT);
+            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed));
             if (b.outcome() == Cultivation.Outcome.TRIBULATION) {
                 tribulations++;
                 assertEquals(30, sheet.qi(), "the realm waits on the lightning");
                 assertEquals(31, b.toLevel());
-                int heart = sheet.bonusStats.getOrDefault(Stat.DAO_HEART, 0);
+                int heart = sheet.bonusStats.getOrDefault(Attribute.DAO_HEART, 0);
                 int gained = Cultivation.passTribulation(sheet, Realms.QI, b.toLevel());
                 assertEquals(31, sheet.qi());
                 assertTrue(gained >= 2);
-                assertEquals(heart + gained, sheet.bonusStats.get(Stat.DAO_HEART));
+                assertEquals(heart + gained, sheet.bonusStats.get(Attribute.DAO_HEART));
             }
         }
         assertTrue(tribulations > 30, "tribulations " + tribulations);
@@ -214,7 +212,7 @@ class CultivationTest {
     @Test
     void aBareBreakthroughIsAllowedButHarder() {
         CharacterSheet sheet = disciple();
-        Stats stats = Cultivation.stats(sheet, CONTENT, 0);
+        Stats stats = Cultivation.stats(sheet, 0);
         Cultivation.Chance bare = Cultivation.chance(sheet, Realms.QI, null, stats, 0, 0);
         Cultivation.Chance mid = Cultivation.chance(sheet, Realms.QI, "foundation_pill@MID", stats, 0, 0);
         assertEquals(30, mid.total() - bare.total());
@@ -233,15 +231,15 @@ class CultivationTest {
     @Test
     void branchPointsNeedAManualAndRespectTheCap() {
         CharacterSheet sheet = orphan();
-        assertEquals(1, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
-        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 1, CONTENT));
+        assertEquals(1, Cultivation.branchPoints(sheet, Realms.BODY));
+        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 1));
         sheet.manuals.put("fist", 1);
-        assertEquals(1, Cultivation.spendBranchPoints(sheet, "fist", 1, CONTENT));
-        assertEquals(0, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
+        assertEquals(1, Cultivation.spendBranchPoints(sheet, "fist", 1));
+        assertEquals(0, Cultivation.branchPoints(sheet, Realms.BODY));
         Cultivation.meditate(sheet, Realms.BODY, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
-        assertEquals(9, Cultivation.branchPoints(sheet, Realms.BODY, CONTENT));
-        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 10, CONTENT));
-        assertEquals(10, Cultivation.spendBranchPoints(sheet, "fist", 9, CONTENT));
+        assertEquals(9, Cultivation.branchPoints(sheet, Realms.BODY));
+        assertThrows(IllegalStateException.class, () -> Cultivation.spendBranchPoints(sheet, "fist", 10));
+        assertEquals(10, Cultivation.spendBranchPoints(sheet, "fist", 9));
     }
 
     @Test
@@ -249,19 +247,23 @@ class CultivationTest {
         CharacterSheet sheet = disciple(); // Wood, Water, Earth
         sheet.manuals.put("fire", 6);
         sheet.levels.put(Realms.QI, 45);
-        assertEquals(30, Cultivation.branchCap(sheet, CONTENT.branch("fire")));
-        sheet.manuals.put("wood", 6);
-        assertEquals(45, Cultivation.branchCap(sheet, CONTENT.branch("wood")));
+        var arts = com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog.shared();
+        assertEquals(30, Cultivation.branchCap(sheet, arts.get("fire")));
+        // The v0.5 arts (30-engine-switch.md): Water has its root here; Sword has no element, so no root rule
+        sheet.manuals.put("water", 6);
+        assertEquals(45, Cultivation.branchCap(sheet, arts.get("water")));
+        sheet.manuals.put("sword", 6);
+        assertEquals(45, Cultivation.branchCap(sheet, arts.get("sword")));
     }
 
     @Test
     void statsComeFromLevelsAndBonusesAndInjuriesLowerThem() {
         CharacterSheet sheet = orphan();
-        Stats healthy = Cultivation.stats(sheet, CONTENT, 0);
-        assertTrue(healthy.physique() > 5 + 2);
+        Stats healthy = Cultivation.stats(sheet, 0);
+        assertTrue(healthy.vitality() > 1);
         Cultivation.injure(sheet, Injury.HEAVY, 0);
-        Stats hurt = Cultivation.stats(sheet, CONTENT, 0);
-        assertTrue(hurt.physique() < healthy.physique());
+        Stats hurt = Cultivation.stats(sheet, 0);
+        assertTrue(hurt.vitality() < healthy.vitality());
     }
 
     @Test

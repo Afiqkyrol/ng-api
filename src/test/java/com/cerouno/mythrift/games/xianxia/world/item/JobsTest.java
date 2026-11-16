@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
@@ -11,8 +10,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Jobs (10-crafting.md): Alchemy and Craft, Lv 1–10, from crafting and books; old crafting arts become jobs. */
 class JobsTest {
-
-    private static final Content CONTENT = Content.load();
 
     @Test
     void levelsFollowTheXpTableAndGateTiers() {
@@ -65,7 +62,7 @@ class JobsTest {
         s.levels.put("fire", 5);
         s.manuals.put("alchemy", 3);
         s.forks.put("alchemy", "A");
-        int before = Cultivation.branchPoints(s, Realms.QI, CONTENT);
+        int before = Cultivation.branchPoints(s, Realms.QI);
         assertTrue(Jobs.migrate(s));
         assertFalse(s.levels.containsKey("alchemy"));
         assertFalse(s.levels.containsKey("talisman"));
@@ -74,7 +71,7 @@ class JobsTest {
         assertFalse(s.forks.containsKey("alchemy"));
         assertEquals(5, Jobs.level(s, Jobs.ALCHEMY), "Alchemy Lv 23 (tier 3, low half) → job Lv 5");
         assertEquals(4, Jobs.level(s, Jobs.CRAFT), "the best of Artifact 12 (→ 3) and Talisman 17 (→ 4)");
-        assertEquals(before, Cultivation.branchPoints(s, Realms.QI, CONTENT),
+        assertEquals(before, Cultivation.branchPoints(s, Realms.QI),
                 "the removed arts weren't counted as spent anyway (their branches are gone), so the points are free");
         assertFalse(Jobs.migrate(s), "a migrated sheet stays as it is");
         assertEquals(9, Jobs.fromArtLevel(45));

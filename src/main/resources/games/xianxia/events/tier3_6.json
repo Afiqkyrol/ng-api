@@ -20,10 +20,10 @@
       "roles": { "elder": { "key": "elder_lan", "name": "Elder Lan", "kind": "cultivator", "gender": "male", "level": 34, "age": 210 } },
       "summary": "A thousand swords stand in the slope below the Thousand Sword Sect's gate, old blades driven in by those who came and failed. {elder} sits by the path. \"Pull one out. Any one.\"",
       "choices": [
-        { "id": "pull", "label": "Pull a sword from the slope", "check": { "stat": "DAO_HEART", "target": 0.26 },
+        { "id": "pull", "label": "Pull a sword from the slope", "check": { "stat": "DAO_HEART", "target": 0.22 },
           "success": { "text": "It comes free and hums in your hand. {elder} gets up for the first time in a month. \"Welcome.\"", "joinSect": "thousand_sword_sect", "standing": { "thousand_sword_sect": 10 }, "flags": ["sect.outer"], "facts": { "elder": "met" } },
           "failure": { "text": "It won't move. Neither will {elder}.", "facts": { "elder": "met" }, "days": 1 } },
-        { "id": "sense", "label": "Feel for the one that wants to leave", "check": { "stat": "DIVINE_SENSE", "target": 0.28 },
+        { "id": "sense", "label": "Feel for the one that wants to leave", "check": { "stat": "DIVINE_SENSE", "target": 0.24 },
           "success": { "text": "A rusted blade near the bottom almost jumps into your hand. {elder} laughs. \"That one never liked anyone before.\"", "joinSect": "thousand_sword_sect", "standing": { "thousand_sword_sect": 12 }, "flags": ["sect.outer"], "facts": { "elder": "owes_you" } },
           "failure": { "text": "They're all just swords to you.", "facts": { "elder": "met" } } },
         { "id": "leave", "label": "Walk on", "success": {} }
@@ -36,7 +36,7 @@
         { "id": "enter", "label": "Go in",
           "success": { "fight": { "template": "sword_spirit", "count": 2, "name": "Tomb Sword Spirit",
             "win": { "text": "The spirits break apart into shards of intent. You gather what you can hold.", "items": { "sword_intent_shard@MID": 2, "sword_iron@MID": 1 } } } } },
-        { "id": "listen", "label": "Listen at the mouth", "check": { "stat": "DIVINE_SENSE", "target": 0.25 },
+        { "id": "listen", "label": "Listen at the mouth", "check": { "stat": "DIVINE_SENSE", "target": 0.21 },
           "success": { "text": "The swords are humming one old technique, over and over. You hear enough to learn something.", "manuals": { "sword": 3 } },
           "failure": { "text": "Wind, and a feeling of being watched.", "days": 1 } }
       ]
@@ -98,7 +98,7 @@
           "success": { "fight": { "template": "demonic_cultivator", "count": 2, "name": "Blood Priest",
             "win": { "text": "The villagers scatter into the reeds. One comes back to press a cold stone into your hand.", "karma": 4, "items": { "3rd_order_beast_core@MID": 1 }, "standing": { "blood_river_sect": -10 }, "flags": ["bm.altar_done"], "facts": { "priest": "grudge" } } } } },
         { "id": "join", "label": "Ask to join the rite", "requires": { "karmaMax": -5 },
-          "success": { "text": "{priest} laughs and hands you the knife.", "karma": -6, "cult": 6, "standing": { "blood_river_sect": 8 }, "flags": ["bm.altar_done"], "manuals": { "blood": 3 } } },
+          "success": { "text": "{priest} laughs and hands you the knife.", "karma": -6, "cult": 6, "standing": { "blood_river_sect": 8 }, "flags": ["bm.altar_done"], "manuals": { "saber": 3 } } },
         { "id": "leave", "label": "Leave quietly", "success": { "karma": -1 } }
       ]
     },
@@ -108,7 +108,7 @@
       "choices": [
         { "id": "hunt", "label": "Hunt it", "success": { "fight": { "template": "blood_beast", "count": 1, "elite": true, "name": "Swollen Blood Beast",
           "win": { "text": "Its core is the colour of the river.", "items": { "3rd_order_beast_core@MID": 1, "blood_bone@HIGH": 1 } } } } },
-        { "id": "sneak", "label": "Sneak past", "check": { "stat": "AGILITY", "target": 0.24 },
+        { "id": "sneak", "label": "Sneak past", "check": { "stat": "AGILITY", "target": 0.21 },
           "success": { "text": "You pass close enough to smell it. Poison herbs grow in its wake.", "items": { "poison_herb@MID": 2 } },
           "failure": { "fight": { "template": "blood_beast", "count": 1, "name": "Blood Beast" } } }
       ]
@@ -131,7 +131,7 @@
       "choices": [
         { "id": "fight", "label": "Fight", "success": { "fight": { "template": "demonic_cultivator", "count": 2, "name": "Blood River Hunter",
           "win": { "text": "They carried stones and something worse.", "stones": 3, "items": { "blood_lotus@MID": 1 } } } } },
-        { "id": "run", "label": "Run for open water", "check": { "stat": "AGILITY", "target": 0.25 },
+        { "id": "run", "label": "Run for open water", "check": { "stat": "AGILITY", "target": 0.21 },
           "success": { "text": "They don't follow you into the deep river.", "days": 1 },
           "failure": { "fight": { "template": "demonic_cultivator", "count": 2, "hurt": 0.2, "name": "Blood River Hunter" } } }
       ]
@@ -143,7 +143,7 @@
       "roles": { "master": { "key": "furnace_master_he", "name": "Furnace Master He", "kind": "cultivator", "gender": "female", "level": 35, "age": 160 } },
       "summary": "The Oasis Furnace Hall's great furnace is visible for a day's walk, a pillar of heat over the dunes. {master} tests the newcomers at its door: hold your hand to the fire and say what burns in it.",
       "choices": [
-        { "id": "read", "label": "Read the fire", "check": { "stat": "DIVINE_SENSE", "target": 0.27 },
+        { "id": "read", "label": "Read the fire", "check": { "stat": "DIVINE_SENSE", "target": 0.23 },
           "success": { "text": "Sun herb, fire ore, and something you can't name. \"Nobody can,\" says {master}. \"You're in.\"", "joinSect": "oasis_furnace_hall", "standing": { "oasis_furnace_hall": 10 }, "flags": ["sect.outer"], "facts": { "master": "met" } },
           "failure": { "text": "\"Smoke,\" you say. {master} sighs.", "injury": "LIGHT", "facts": { "master": "met" } } },
         { "id": "bring", "label": "Bring her fire ore instead", "requires": { "items": ["fire_ore"] },
@@ -168,7 +168,7 @@
       "choices": [
         { "id": "fight", "label": "Break the guardian", "success": { "fight": { "template": "ruin_guardian", "count": 1, "elite": true, "name": "Waking Ruin Guardian",
           "win": { "text": "Behind it, a furnace older than the Hall, and a cold pill still inside.", "items": { "violet_qi_pill@HIGH": 1, "fire_ore@HIGH": 2 } } } } },
-        { "id": "slip", "label": "Slip in before it wakes", "check": { "stat": "AGILITY", "target": 0.27 },
+        { "id": "slip", "label": "Slip in before it wakes", "check": { "stat": "AGILITY", "target": 0.23 },
           "success": { "text": "Shelves of cracked jars. One holds a recipe slip.", "items": { "recipe_dharma_body_essence": 1 } },
           "failure": { "fight": { "template": "ruin_guardian", "count": 1, "hurt": 0.15, "name": "Ruin Guardian" } } }
       ]
@@ -177,7 +177,7 @@
       "id": "rs.mirage", "regions": ["red_sand_desert"], "repeatable": true, "cooldown": 60, "weight": 8,
       "summary": "An oasis shimmers ahead: palms, water, a pavilion with silk curtains. It wasn't there an hour ago.",
       "choices": [
-        { "id": "see", "label": "See through it", "check": { "stat": "DIVINE_SENSE", "target": 0.25 },
+        { "id": "see", "label": "See through it", "check": { "stat": "DIVINE_SENSE", "target": 0.21 },
           "success": { "text": "Sand and a real spring under it, ringed with sun herb.", "items": { "sun_herb@HIGH": 2 } },
           "failure": { "text": "You walk for two days towards it.", "days": 2, "injury": "LIGHT" } },
         { "id": "ignore", "label": "Keep to the road", "success": { "text": "It follows you for a while, then gives up.", "stats": { "DAO_HEART": 1 } } }
@@ -200,7 +200,7 @@
       "roles": { "keeper": { "key": "beast_keeper_mo", "name": "Beast Keeper Mo", "kind": "cultivator", "gender": "male", "level": 38, "age": 140 } },
       "summary": "Hundred Beast Valley doesn't test with words. {keeper} opens a pen and lets a thunder wolf out. \"Make it sit.\"",
       "choices": [
-        { "id": "stare", "label": "Stare it down", "check": { "stat": "DAO_HEART", "target": 0.28 },
+        { "id": "stare", "label": "Stare it down", "check": { "stat": "DAO_HEART", "target": 0.24 },
           "success": { "text": "It sits. {keeper} feeds it a whole goat. \"It likes you. So we do.\"", "joinSect": "hundred_beast_valley", "standing": { "hundred_beast_valley": 10 }, "flags": ["sect.outer"], "facts": { "keeper": "met" } },
           "failure": { "fight": { "template": "thunder_wolf", "count": 1, "name": "Pen Wolf",
             "win": { "text": "\"That's one way,\" says {keeper}. \"We'll take it.\"", "joinSect": "hundred_beast_valley", "standing": { "hundred_beast_valley": 5 }, "flags": ["sect.outer"], "facts": { "keeper": "met" } },
@@ -224,7 +224,7 @@
       "choices": [
         { "id": "fight", "label": "Stand and fight", "success": { "fight": { "template": "thunder_wolf", "count": 3, "name": "Thunder Wolf",
           "win": { "text": "Their cores still spark.", "items": { "4th_order_beast_core@LOW": 1, "beast_king_fang@LOW": 1 } } } } },
-        { "id": "climb", "label": "Climb out of reach", "check": { "stat": "AGILITY", "target": 0.28 },
+        { "id": "climb", "label": "Climb out of reach", "check": { "stat": "AGILITY", "target": 0.24 },
           "success": { "text": "They circle the tree till dusk and leave. Cloud ginseng grows in its crook.", "items": { "cloud_ginseng@MID": 2 } },
           "failure": { "fight": { "template": "thunder_wolf", "count": 3, "hurt": 0.2, "name": "Thunder Wolf" } } }
       ]
@@ -233,7 +233,7 @@
       "id": "db.ginseng", "regions": ["deep_beast_mountains"], "repeatable": true, "cooldown": 60, "weight": 8,
       "summary": "A cloud ginseng root as thick as your arm, guarded by nothing you can see. That's what worries you.",
       "choices": [
-        { "id": "dig", "label": "Dig it up", "check": { "stat": "DIVINE_SENSE", "target": 0.28 },
+        { "id": "dig", "label": "Dig it up", "check": { "stat": "DIVINE_SENSE", "target": 0.24 },
           "success": { "text": "You feel the trap formation before you trip it, and dig around it.", "items": { "cloud_ginseng@PEAK": 1 } },
           "failure": { "fight": { "template": "mountain_bear", "count": 1, "name": "Ginseng Guardian Bear" } } },
         { "id": "leave", "label": "Leave it", "success": {} }
@@ -256,7 +256,7 @@
       "choices": [
         { "id": "hunt", "label": "Hunt it", "success": { "fight": { "template": "lake_serpent", "count": 1, "elite": true, "name": "Lake Serpent",
           "win": { "text": "It swallowed something shiny once.", "items": { "lake_pearl@HIGH": 1, "4th_order_beast_core@MID": 1 } } } } },
-        { "id": "dive", "label": "Dive while it's busy", "check": { "stat": "AGILITY", "target": 0.28 },
+        { "id": "dive", "label": "Dive while it's busy", "check": { "stat": "AGILITY", "target": 0.24 },
           "success": { "text": "Pearls in the mud, and a bar of black iron.", "items": { "lake_pearl@MID": 2, "abyss_iron@MID": 1 } },
           "failure": { "fight": { "template": "lake_serpent", "count": 1, "hurt": 0.25, "name": "Lake Serpent" } } }
       ]
@@ -278,7 +278,7 @@
       "choices": [
         { "id": "fight", "label": "Take the jetty", "success": { "fight": { "template": "sect_elite", "count": 2, "name": "Sect Elite",
           "win": { "text": "They leave a token behind in their hurry.", "items": { "abyss_iron@HIGH": 1 }, "stones": 4, "facts": { "elite": "grudge" } } } } },
-        { "id": "talk", "label": "Offer to join their party", "check": { "stat": "DAO_HEART", "target": 0.27 },
+        { "id": "talk", "label": "Offer to join their party", "check": { "stat": "DAO_HEART", "target": 0.23 },
           "success": { "text": "\"We could use a body,\" he says. He doesn't say whose.", "facts": { "elite": "met" }, "flags": ["sp.party"] },
           "failure": { "text": "Laughter follows you down the shore.", "facts": { "elite": "met" } } },
         { "id": "leave", "label": "Find your own lake", "success": {} }
@@ -291,7 +291,7 @@
       "choices": [
         { "id": "fight", "label": "Cut through the rank", "success": { "fight": { "template": "ghost_soldier", "count": 3, "name": "Ghost Soldier",
           "win": { "text": "They fall back into the earth, leaving their weapons.", "items": { "ancient_weapon_shard@MID": 2, "5th_order_beast_core@LOW": 1 } } } } },
-        { "id": "salute", "label": "Stand aside and salute", "check": { "stat": "DAO_HEART", "target": 0.3 },
+        { "id": "salute", "label": "Stand aside and salute", "check": { "stat": "DAO_HEART", "target": 0.26 },
           "success": { "text": "The last soldier in the line salutes back, and drops a jade at your feet.", "items": { "ancient_ghost_jade@HIGH": 1 }, "karma": 2 },
           "failure": { "fight": { "template": "ghost_soldier", "count": 3, "hurt": 0.2, "name": "Ghost Soldier" } } }
       ]
@@ -313,7 +313,7 @@
       "choices": [
         { "id": "fight", "label": "Fight", "success": { "fight": { "template": "treasure_hunter", "count": 2, "name": "Treasure Hunter",
           "win": { "text": "Their finds are yours now.", "stones": 5, "items": { "ancient_weapon_shard@HIGH": 1 }, "facts": { "hunter": "grudge" } } } } },
-        { "id": "share", "label": "Offer to split the ridge", "check": { "stat": "DAO_HEART", "target": 0.3 },
+        { "id": "share", "label": "Offer to split the ridge", "check": { "stat": "DAO_HEART", "target": 0.26 },
           "success": { "text": "She shakes on it. The ridge is bigger than both of you.", "items": { "ancient_ghost_jade@MID": 1 }, "facts": { "hunter": "friend" } },
           "failure": { "fight": { "template": "treasure_hunter", "count": 2, "name": "Treasure Hunter" } } }
       ]
@@ -322,7 +322,7 @@
       "id": "ab.war_intent", "regions": ["ancient_battlefield"], "repeatable": true, "cooldown": 90, "weight": 7,
       "summary": "A broken spear stands upright in a ring of bones. The intent in it is still trying to kill someone.",
       "choices": [
-        { "id": "grasp", "label": "Grasp it", "check": { "stat": "DAO_HEART", "target": 0.32 },
+        { "id": "grasp", "label": "Grasp it", "check": { "stat": "DAO_HEART", "target": 0.27 },
           "success": { "text": "For a breath you are the one who held it, ten thousand years ago. You let go with the technique still in your hands.", "manuals": { "spear": 4 }, "stats": { "DAO_HEART": 1 } },
           "failure": { "text": "It nearly kills you instead.", "injury": "HEAVY" } },
         { "id": "leave", "label": "Leave it standing", "success": {} }
@@ -335,7 +335,7 @@
       "choices": [
         { "id": "fight", "label": "Fight the walking lightning", "success": { "fight": { "template": "thunder_spirit", "count": 2, "name": "Thunder Spirit",
           "win": { "text": "What's left of them is thunder you can hold.", "items": { "thunder_essence@MID": 2 } } } } },
-        { "id": "temper", "label": "Stand in it and temper your body", "check": { "stat": "ESSENCE", "target": 0.33 },
+        { "id": "temper", "label": "Stand in it and temper your body", "check": { "stat": "ESSENCE", "target": 0.28 },
           "success": { "text": "It hurts in a way that leaves you stronger.", "cult": 8, "injury": "LIGHT" },
           "failure": { "text": "It hurts in a way that just hurts.", "injury": "HEAVY" } }
       ]

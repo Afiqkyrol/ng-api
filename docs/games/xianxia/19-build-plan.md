@@ -1,5 +1,7 @@
 # Build Plan: Draft v0.1
 
+> **Engine switch (17 November 2026):** the old engine (`battle/engine`, `battle/sim`) is deleted; fights run on `battle5/` (`30-engine-switch.md`). The rows below that point at `battle/` are history.
+
 The order to build the game in, from the battle engine that exists to a full first continent. Each milestone ends with something that runs and is tested. The design docs are listed in `00-overview.md`.
 
 ## Where it stands

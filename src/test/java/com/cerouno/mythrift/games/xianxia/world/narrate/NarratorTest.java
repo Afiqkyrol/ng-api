@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.narrate;
 
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import org.junit.jupiter.api.Test;

@@ -1,32 +1,16 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
-import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Fighters;
-import com.cerouno.mythrift.games.xianxia.battle.engine.ReactionPlan;
-import com.cerouno.mythrift.games.xianxia.battle.engine.ReplayController;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
-import com.cerouno.mythrift.games.xianxia.battle.sim.ScoringAi;
+import com.cerouno.mythrift.games.xianxia.world.explore.Outcome;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.UnaryOperator;
 
 /**
  * Exploring and fights out in the world (docs/games/xianxia/00-overview.md "Exploring", 05-combat.md "Encounters",
@@ -86,12 +70,30 @@ public final class Encounters {
     // ---- Spawning to the threat budget (05-combat.md) ----
 
     /** How far below the player a group of this size is set, so the whole group is about one peer's worth. */
-    static final int ELITE_SIZE = 3;
+    static final int ELITE_SIZE = Integer.getInteger("xianxia.eliteSize", 1);
+    /** The most enemies a normal fight brings (v0.5: one cultivator against many near-peers loses; stage 4 tuning). */
+    static final int GROUP_MAX = Integer.getInteger("xianxia.groupMax", 3);
+    /** A normal fight's enemies stand at least this many layers below the player (v0.5: equals are a coin toss). */
+    static final int NORMAL_BELOW = Integer.getInteger("xianxia.normalBelow", 2);
+    /** Layers a group member stands below the rolled level for each other member (v0.5 tuning, stage 4). */
+    static final int GROUP_STEP = Integer.getInteger("xianxia.groupStep", 2);
+    /** Layers an elite's pack stands below its alpha. */
+    static final int ELITE_PACK_BELOW = Integer.getInteger("xianxia.elitePackBelow", 4);
+    /** Layers an elite's alpha stands above the player (never above the region's top + 1, nor into the next realm). */
+    static final int ALPHA_ABOVE = Integer.getInteger("xianxia.alphaAbove", 0);
+    /** A beast or undead alpha stands further above: layer for layer a beast is weaker than a cultivator (stage 4 sweep). */
+    static final int BEAST_ALPHA_ABOVE = Integer.getInteger("xianxia.beastAlphaAbove", 1);
+    /** The player level from which a beast alpha stands above (below it one layer is too large a share; stage 4 part 2). */
+    static final int BEAST_ALPHA_FROM = Integer.getInteger("xianxia.beastAlphaFrom", 6);
+    /** Boss rule (b) (05-combat.md): a boss stands this far above the party, its followers this far below. */
+    public static final int BOSS_ABOVE = Integer.getInteger("xianxia.bossAbove", 3);
+    public static final int FOLLOWERS_BELOW = Integer.getInteger("xianxia.followersBelow", 2);
+    /** A tribulation: its bolts stand this far below the level the breakthrough reaches, and step down per bolt. */
+    static final int BOLT_BELOW = Integer.getInteger("xianxia.boltBelow", 3);
+    static final int BOLT_STEP = Integer.getInteger("xianxia.boltStep", 3);
     /** Enemy HP lost per layer a normal group couldn't be set below a low-level player, and the least it keeps. */
     static final double LOW_LEVEL_HP_PER_LAYER = 0.22;
     static final double LOW_LEVEL_HP_FLOOR = 0.3;
-    /** A boss's HP against a peer's of its level: a long fight, not a harder-hitting one. */
-    public static final double BOSS_HP = Double.parseDouble(System.getProperty("xianxia.bossHp", "2.0"));
 
     /**
      * How far below a player of this level a group of this size is set. The layers in {@link #baseOffset} are what
@@ -139,17 +141,17 @@ public final class Encounters {
      * the range meets a smaller group, so a group stays about one peer's worth.
      */
     public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
-                                 Bestiary bestiary, Content content, Rng rng, long seed, int day) {
+                                 Bestiary bestiary, Rng rng, long seed, int day) {
         Bestiary.Template t = bestiary.template(entry.template());
         int min = t.group().get(0);
         int max = t.group().get(1);
         // An elite: the alpha and at most two of its pack (the full pack was five near-peers, a wall at any level)
-        int size = entry.elite() ? Math.min(max, ELITE_SIZE) : min + rng.nextInt(max - min + 1);
+        int size = entry.elite() ? Math.min(max, ELITE_SIZE) : Math.min(GROUP_MAX, min + rng.nextInt(max - min + 1));
         RegionCatalog.LevelRange range = region.levelRange();
         // A player below the range meets fewer of them, so the group stays about one peer's worth.
         int floor = range != null ? range.lo() : t.minLevel();
         while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size, playerLevel(sheet)) < floor) size--;
-        OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, content, rng, seed, day);
+        OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, rng, seed, day);
         Double killer = KILLERS.get(t.id());
         if (killer != null && !entry.elite() && sheet.highestRealm() >= 2 && rng.chance(killer)) fight.lethal = true;
         return fight;
@@ -157,13 +159,13 @@ public final class Encounters {
 
     /** Opens a fight with a set group: {@code size} of a template, sized to the player like any group (an event's fight). */
     public static OpenFight openGroup(CharacterSheet sheet, String regionId, Bestiary.Template t, int size, String nameOverride,
-                                      boolean elite, Content content, Rng rng, long seed, int day) {
-        return openGroup(sheet, regionId, t, size, nameOverride, elite, null, content, rng, seed, day);
+                                      boolean elite, Rng rng, long seed, int day) {
+        return openGroup(sheet, regionId, t, size, nameOverride, elite, null, rng, seed, day);
     }
 
     /** As above; with a level range, the enemies' levels come from it instead of from the player's. */
     public static OpenFight openGroup(CharacterSheet sheet, String regionId, Bestiary.Template t, int size, String nameOverride,
-                                      boolean elite, RegionCatalog.LevelRange range, Content content, Rng rng, long seed,
+                                      boolean elite, RegionCatalog.LevelRange range, Rng rng, long seed,
                                       int day) {
         int player = playerLevel(sheet);
         String name = nameOverride != null ? nameOverride : t.name();
@@ -179,22 +181,34 @@ public final class Encounters {
             boolean alpha = entry.elite() && i == 0;
             if (range != null) {
                 // One above the range, never into the next realm (a realm-2 alpha in a realm-1 region was a wall)
-                level = alpha ? Math.min(Realms.realm(range.hi()) * 10, range.hi() + 1) : range.roll(rng);
+                boolean beast = "monster".equals(t.branches().getFirst());
+                int alphaLevel = Math.max(1, Math.min(Math.min(Realms.realm(range.hi()) * 10, range.hi() + 1),
+                        player + (beast && player >= BEAST_ALPHA_FROM ? BEAST_ALPHA_ABOVE : ALPHA_ABOVE)));
+                // v0.5 (30-engine-switch.md, stage 4): one cultivator against several near-peers loses, so a group's
+                // members stand below the rolled level by its size, and an elite's pack below its alpha
+                level = alpha ? alphaLevel
+                        : entry.elite() ? Math.max(1, alphaLevel - ELITE_PACK_BELOW)
+                        : Math.max(1, Math.min(range.roll(rng), player - NORMAL_BELOW) - GROUP_STEP * (size - 1));
             } else if (entry.elite()) {
-                level = player + (alpha ? 2 : rng.nextInt(2));
-                level = clamp(level, t.minLevel(), t.maxLevel() + 4);
+                // v0.5 (stage 4 part 2): placed as a region's elite is, around the player: the alpha level with them
+                // (a beast one above from Lv 6), its pack well below
+                boolean beast = "monster".equals(t.branches().getFirst());
+                int alphaLevel = Math.max(1, player + (beast && player >= BEAST_ALPHA_FROM ? BEAST_ALPHA_ABOVE : ALPHA_ABOVE));
+                level = alpha ? alphaLevel : Math.max(1, alphaLevel - ELITE_PACK_BELOW);
             } else {
-                // Below the template's range when the player is: the budget matters more than the bestiary's numbers.
-                level = clamp(player - groupOffset(size, player) - rng.nextInt(3), 1, t.maxLevel());
+                // v0.5: a normal group's members stand below the player by NORMAL_BELOW, and GROUP_STEP more per other member
+                level = Math.max(1, player - NORMAL_BELOW - GROUP_STEP * (size - 1) - rng.nextInt(2));
             }
+            // An elite's pack comes only where it can stand well below its alpha (a Lv 1 alpha comes alone)
+            if (entry.elite() && !alpha && level <= 1 && ELITE_PACK_BELOW > 0) continue;
             String label = size == 1 ? name : name + " " + (char) ('A' + i);
             if (alpha) label = "Alpha " + label;
-            fight.enemies.add(new OpenFight.Enemy(t.id(), t.kind(), level, t.drop(), enemyBuild(t, level, alpha, label, content, rng)));
+            fight.enemies.add(new OpenFight.Enemy(t.id(), t.kind(), level, t.drop(), LiveFights.enemy(t, level, alpha, label, rng)));
         }
         fight.label = groupLabel(name, size, entry.elite());
         // A normal group set below a player too low to be below: weaker by the layers it couldn't drop
         if (!entry.elite() && range == null) {
-            int missing = groupOffset(size, player) - (player - 1);
+            int missing = 1 - (player - NORMAL_BELOW - GROUP_STEP * (size - 1));
             if (missing > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * missing);
         }
         // A region's normal fight, for a player still too low for that region: its levels come from the region, so a
@@ -206,21 +220,94 @@ public final class Encounters {
             int above = top - (player - groupOffset(size, player));
             if (above > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * above);
         }
-        fight.player = playerBuild(sheet, content);
-        sheet.items.forEach((key, count) -> {
-            if (count != null && count > 0 && com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.usable(key)) {
-                fight.pack.put(key, count);
-            }
-        });
-        fight.placed = sheet.placed == null ? null : new EnumMap<>(sheet.placed);
-        fight.bonusStats = new EnumMap<>(Stat.class);
-        fight.bonusStats.putAll(sheet.bonusStats);
-        fight.statFactor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
+        // The player, their pack and companions are set when the fight starts (the service's startFight)
         return fight;
     }
 
-    /** A one-on-one fight against a person with a build of their own (a rival's duel), with the player set up as for any fight. */
-    public static OpenFight openDuel(CharacterSheet sheet, String regionId, String label, Build enemy, int level, Content content,
+    /**
+     * A boss with followers (05-combat.md, Enemies, rule (b)): a higher cultivator, never a stat multiplier.
+     * <ul>
+     *   <li>{@code setPiece} (a Region Lord, 29-abodes-founding-and-lords.md): always the boss {@link #BOSS_ABOVE} above
+     *   {@code partyLevel} with 2 followers {@link #FOLLOWERS_BELOW} below it, the set piece measured for a party of 4
+     *   (the player and 3 companions, 56-64%);</li>
+     *   <li>otherwise (a secret realm's boss): scaled to the party that comes, {@code companions} 0-3: the boss 0/1/2/3
+     *   above and 0/0/1/2 followers, so a lone cultivator meets a peer and a full party the set piece.</li>
+     * </ul>
+     */
+    public static OpenFight openBoss(CharacterSheet sheet, String regionId, Bestiary.Template boss, String bossName,
+                                     Bestiary.Template follower, int partyLevel, int companions, boolean setPiece, Rng rng,
+                                     long seed, int day) {
+        int n = Math.max(0, Math.min(3, companions));
+        int above = setPiece ? BOSS_ABOVE : Math.min(BOSS_ABOVE, n);
+        int followers = setPiece ? 2 : Math.max(0, n - 1);
+        OpenFight fight = new OpenFight();
+        fight.seed = seed;
+        fight.region = regionId;
+        fight.startedDay = day;
+        fight.elite = true;
+        fight.boss = true;
+        String name = bossName != null ? bossName : boss.name();
+        // Rule (b) holds inside the party's realm: across the realm line a breakthrough's points make the boss a wall
+        // (stage 4 part 2 sweep: a party at Lv 11 with companions at 9 won 9% against a Lv 14 lord), so the boss stays
+        // in the realm of the party's lowest member
+        int realmTop = Realms.realm(Math.max(1, partyLevel - (setPiece || n > 0 ? FOLLOWERS_BELOW : 0))) * 10;
+        int level = Math.max(1, Math.min(Math.min(60, realmTop), partyLevel + above));
+        fight.enemies.add(new OpenFight.Enemy(boss.id(), boss.kind(), level, boss.drop(), LiveFights.enemy(boss, level, true, name, rng)));
+        Bestiary.Template ft = follower != null ? follower : boss;
+        int fl = Math.max(1, partyLevel - FOLLOWERS_BELOW);
+        for (int i = 0; i < followers; i++) {
+            String label = name + "'s follower " + (char) ('A' + i);
+            fight.enemies.add(new OpenFight.Enemy(ft.id(), ft.kind(), fl, ft.drop(), LiveFights.enemy(ft, fl, true, label, rng)));
+        }
+        fight.label = followers == 0 ? name : name + " and " + (followers == 1 ? "a follower" : followers + " followers");
+        return fight;
+    }
+
+    /**
+     * A Region Lord (29-abodes-founding-and-lords.md, section 5): the set piece of rule (b) for a party at the region's
+     * natural level, its top - 3: the lord stands at the region's top, its 2 followers 5 below. The hook the Region Lords
+     * step builds on.
+     */
+    public static OpenFight openLord(CharacterSheet sheet, RegionCatalog.Region region, Bestiary.Template lord, String lordName,
+                                     Bestiary.Template follower, Rng rng, long seed, int day) {
+        RegionCatalog.LevelRange range = region.levelRange();
+        int top = range != null ? range.hi() : playerLevel(sheet);
+        // The party's natural level: the region's top − 3, but never with its companions (2 below) under the top's realm
+        int party = lordPartyLevel(top);
+        return openBoss(sheet, region.id(), lord, lordName, follower, party, 3, true, rng, seed, day);
+    }
+
+    /** A lord's party's natural level for a region topping at {@code top}: top − 3, its companions kept in the top's realm. */
+    public static int lordPartyLevel(int top) {
+        int realmStart = (Realms.realm(top) - 1) * 10 + 1;
+        return Math.max(1, Math.max(top - BOSS_ABOVE, realmStart + FOLLOWERS_BELOW));
+    }
+
+    /**
+     * A tribulation's lightning: {@code bolts} bolts of Heavenly Lightning (a Thunder person each) set below the level the
+     * breakthrough reaches: the first {@link #BOLT_BELOW} below it, each other {@link #BOLT_STEP} further. The world code
+     * marks it a death fight.
+     */
+    public static OpenFight openTribulation(Bestiary.Template lightning, int bolts, int level, String regionId, Rng rng, long seed, int day) {
+        OpenFight fight = new OpenFight();
+        fight.seed = seed;
+        fight.region = regionId;
+        fight.startedDay = day;
+        int n = Math.max(1, bolts);
+        for (int i = 0; i < n; i++) {
+            // Like a group: every bolt as far below as the number of bolts asks (stepping them one by one left near-peers)
+            // and never below the realm of the cultivator who calls it (across the realm line a bolt is nothing)
+            int floor = (Realms.realm(Math.max(1, level - 1)) - 1) * 10 + 1;
+            int lv = Math.max(floor, level - BOLT_BELOW - BOLT_STEP * (n - 1));
+            String label = n == 1 ? lightning.name() : lightning.name() + " " + (i + 1);
+            fight.enemies.add(new OpenFight.Enemy(lightning.id(), lightning.kind(), lv, null, LiveFights.enemy(lightning, lv, true, label, rng)));
+        }
+        fight.label = lightning.name();
+        return fight;
+    }
+
+    /** A one-on-one fight against a person who fights as {@code enemy} (a rival's duel, a contest round, a past-life foe). */
+    public static OpenFight openDuel(CharacterSheet sheet, String regionId, String label, LiveFights.Spec enemy, int level,
                                      long seed, int day) {
         OpenFight fight = new OpenFight();
         fight.seed = seed;
@@ -228,14 +315,6 @@ public final class Encounters {
         fight.startedDay = day;
         fight.enemies.add(new OpenFight.Enemy("rogue_cultivator", Bestiary.Kind.PERSON, level, null, enemy));
         fight.label = label;
-        fight.player = playerBuild(sheet, content);
-        sheet.items.forEach((key, count) -> {
-            if (count != null && count > 0 && com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.usable(key)) fight.pack.put(key, count);
-        });
-        fight.placed = sheet.placed == null ? null : new EnumMap<>(sheet.placed);
-        fight.bonusStats = new EnumMap<>(Stat.class);
-        fight.bonusStats.putAll(sheet.bonusStats);
-        fight.statFactor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
         return fight;
     }
 
@@ -252,159 +331,9 @@ public final class Encounters {
         return elite ? "An alpha and its pack: " + count.toLowerCase() + " " + plural : count + " " + plural;
     }
 
-    /** An enemy's build from its template at a level: its branch, focus, element and the skills the branch reaches. */
-    static Build enemyBuild(Bestiary.Template t, int level, boolean alpha, String name, Content content, Rng rng) {
-        String branchId = t.branches().size() == 1 ? t.branches().getFirst() : rng.pick(t.branches());
-        BranchDef branch = content.branch(branchId);
-        String root = "ANY".equals(t.root()) ? branch.root() : "QI".equals(t.root()) ? Realms.QI : Realms.BODY;
-        int branchLevel = alpha || "FULL".equals(t.depth()) ? level : Math.max(1, level / 2);
-        branchLevel = Math.min(branchLevel, Realms.branchPoints(level));
-
-        Map<String, Integer> levels = new LinkedHashMap<>();
-        levels.put(root, level);
-        levels.put(branchId, branchLevel);
-        Element element = element(t, branchId, rng);
-        Map<Stat, Integer> focus = t.focus() != null ? t.focus() : randomFocus(rng);
-
-        List<String> candidates = t.skills() != null ? t.skills() : content.skills().stream()
-                .filter(s -> s.branch().equals(branchId) && s.fork() == null)
-                .sorted(Comparator.comparingInt(SkillDef::level)).map(SkillDef::id).toList();
-        return withSkills(name, element, levels, Map.of(), focus, candidates, branchLevel, content);
-    }
-
-    private static Element element(Bestiary.Template t, String branchId, Rng rng) {
-        if (!"ANY".equals(t.element())) return Element.valueOf(t.element());
-        for (Element e : Element.values()) if (e.name().equalsIgnoreCase(branchId)) return e;
-        return switch (branchId) {
-            case "sword" -> Element.METAL;
-            case "fist" -> Element.EARTH;
-            default -> rng.pick(List.of(Element.values()));
-        };
-    }
-
-    private static Map<Stat, Integer> randomFocus(Rng rng) {
-        List<Stat> buyable = List.of(Stat.PHYSIQUE, Stat.ESSENCE, Stat.DIVINE_SENSE, Stat.AGILITY);
-        Map<Stat, Integer> focus = new EnumMap<>(Stat.class);
-        focus.put(rng.pick(buyable), 2);
-        focus.merge(rng.pick(buyable), 2, Integer::sum);
-        return focus;
-    }
-
-    /** The player's build: levels and focus from the sheet, and the highest skills its branches reach, up to its slots. */
-    /** An NPC's build for a fight beside the player: its level in its root and its art, its art's split, its best skills. */
-    public static Build npcBuild(String name, String art, int level, Content content) {
-        BranchDef def = content.branch(art);
-        Map<String, Integer> levels = new LinkedHashMap<>();
-        levels.put(def.root(), level);
-        levels.put(art, level);
-        Map<Stat, Integer> focus = new java.util.EnumMap<>(Stat.class);
-        def.gains().forEach((stat, w) -> {
-            if (stat.buyable()) focus.put(stat, w);
-        });
-        if (!focus.containsKey(Stat.PHYSIQUE)) focus.put(Stat.PHYSIQUE, 1);
-        List<String> candidates = content.skills().stream()
-                .filter(s -> s.branch().equals(art) && s.fork() == null && s.level() <= level)
-                .sorted(Comparator.comparingInt(SkillDef::level).reversed()).map(SkillDef::id).toList();
-        return withSkills(name, def.element(), levels, Map.of(), focus, candidates, Integer.MAX_VALUE, content);
-    }
-
-    public static Build playerBuild(CharacterSheet sheet, Content content) {
-        Map<String, Integer> levels = new LinkedHashMap<>();
-        sheet.levels.forEach((id, level) -> {
-            if (level > 0) levels.put(id, level);
-        });
-        Map<String, String> forks = forksHeld(sheet, content);
-        List<String> available = availableSkills(sheet, content, forks);
-        // The loadout the player set (what of it is still theirs), else the highest-level skills that fit
-        List<String> candidates = sheet.loadout != null
-                ? sheet.loadout.stream().filter(available::contains).toList()
-                : available;
-        Element element = sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst();
-        // Checked with the forks taken: without them every fork skill (Lv 42, the capstones) failed the check and was dropped
-        return withSkills(sheet.name, element, levels, forks, sheet.focus, candidates, Integer.MAX_VALUE, content);
-    }
-
-    /** The fork choices that still hold: an art that lost levels below its fork keeps the choice but not its effect. */
-    public static Map<String, String> forksHeld(CharacterSheet sheet, Content content) {
-        Map<String, String> out = new LinkedHashMap<>();
-        sheet.forks.forEach((key, choice) -> {
-            boolean second = key.endsWith(":2");
-            String art = second ? key.substring(0, key.length() - 2) : key;
-            BranchDef b = content.findBranch(art);
-            if (b == null) return;
-            int need = second ? BranchDef.FORK_2 : b.forkLevel();
-            if (sheet.level(art) >= need) out.put(key, choice);
-        });
-        return out;
-    }
-
-    /** Every skill the character can take into a fight now, highest level first: its art's level reached, its fork chosen. */
-    public static List<String> availableSkills(CharacterSheet sheet, Content content, Map<String, String> forks) {
-        return content.skills().stream()
-                .filter(s -> !s.branch().equals(Realms.QI) && !s.branch().equals(Realms.BODY)
-                        && sheet.level(s.branch()) >= s.level()
-                        && s.forkAllows(forks))
-                .sorted(Comparator.comparingInt(SkillDef::level).reversed()).map(SkillDef::id).toList();
-    }
-
-    /** Adds skills one at a time while the build stays valid and slots remain. */
-    private static Build withSkills(String name, Element element, Map<String, Integer> levels, Map<String, String> forks,
-                                    Map<Stat, Integer> focus, List<String> candidates, int maxSkillLevel, Content content) {
-        Build build = new Build(name, element, levels, forks, focus, List.of());
-        int slots = Realms.skillSlots(Math.max(1, build.highestRealm()));
-        List<String> skills = new ArrayList<>();
-        for (String id : candidates) {
-            if (skills.size() >= slots) break;
-            if (content.skill(id).level() > maxSkillLevel || skills.contains(id)) continue;
-            List<String> next = new ArrayList<>(skills);
-            next.add(id);
-            Build attempt = new Build(name, element, levels, forks, focus, next);
-            if (ProfileCalculator.validate(attempt, content).isEmpty()) skills = next;
-        }
-        return new Build(name, element, levels, forks, focus, skills);
-    }
-
-    // ---- The battle ----
-
-    /** The fight rebuilt from its setup, with the player's moves to replay (the player is fighter 0). */
-    public static Battle battle(OpenFight fight, Content content) {
-        Battle battle = new Battle(content, new Battle.Options(fight.seed, MAX_ROUNDS, null, fight.deathFight, true));
-        UnaryOperator<Stats> adjust = statAdjust(fight.bonusStats, fight.statFactor);
-        var profile = ProfileCalculator.compute(fight.player, content, adjust, fight.placed, fight.gearPassives).withGear(fight.gearAttack, fight.gearPhysDef, fight.gearSpellDef);
-        Fighter player = Fighter.of(profile, fight.player.name(), Fighter.Side.PLAYER);
-        // The player strikes with what they carry, not what their art implies: no weapon equipped, bare hands
-        player.arm(fight.weaponName, fight.weaponAttack);
-        player.carry(fight.pack);
-        if (fight.hurt > 0) player.loseHpShare(fight.hurt);
-        battle.add(player, new ReplayController(fight.moves, ReactionPlan.DEFAULT, new ScoringAi()));
-        for (OpenFight.Companion c : fight.companions) {
-            battle.add(Fighters.create(content, c.build(), Fighter.Side.PLAYER),
-                    new ScoringAi(ScoringAi.Stance.valueOf(c.stance()), player));
-        }
-        boolean first = true;
-        for (OpenFight.Enemy enemy : fight.enemies) {
-            Fighter f = Fighters.create(content, enemy.build(), Fighter.Side.ENEMY);
-            if (fight.boss && first) {
-                f.scaleHp(BOSS_HP);
-                f.setBoss(true);
-            } else if (fight.enemyHp > 0 && fight.enemyHp < 1) {
-                f.scaleHp(fight.enemyHp);
-            }
-            first = false;
-            battle.add(f, new ScoringAi());
-        }
-        return battle;
-    }
-
-    /** Bonus stats added and an injury's penalty applied, as {@link Cultivation#stats} does. */
-    public static UnaryOperator<Stats> statAdjust(Map<Stat, Integer> bonus, double factor) {
-        return s -> {
-            int[] v = new int[Stat.values().length];
-            for (Stat stat : Stat.values()) {
-                v[stat.ordinal()] = (int) Math.round(Math.max(0, s.get(stat) + bonus.getOrDefault(stat, 0)) * factor);
-            }
-            return new Stats(v[0], v[1], v[2], v[3], v[4], v[5]);
-        };
+    /** An NPC fighting as itself (a companion, a rival, a contest opponent): its art (the nearest new one) at its level. */
+    public static LiveFights.Spec npcSpec(String name, String art, int level) {
+        return LiveFights.person(name, art == null ? "fist" : art, level, level);
     }
 
     // ---- After the fight (06-progression.md) ----
@@ -421,7 +350,7 @@ public final class Encounters {
      * @param layerLost what losing a layer took (a bad flight or a knockout), or null
      * @param itemsLost what the player lost when knocked out
      */
-    public record Aftermath(Battle.Outcome outcome, double cycles, Cultivation.Gain gain, Map<String, Integer> items,
+    public record Aftermath(Outcome outcome, double cycles, Cultivation.Gain gain, Map<String, Integer> items,
                             long stones, Injury injury, Cultivation.LayerLoss layerLost, Map<String, Integer> itemsLost) {
     }
 
@@ -434,8 +363,8 @@ public final class Encounters {
      * cultivators 0.5 × D(level) stones each, elites three times as much. A defeat leaves a Light injury (Heavy against an
      * elite) and costs 20% of the stones carried. Fleeing or a draw gives nothing.
      */
-    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Battle.Outcome outcome, int day, Rng rng) {
-        return resolve(sheet, fight, outcome, day, rng, 1, null);
+    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Outcome outcome, int day, Rng rng) {
+        return resolve(sheet, fight, outcome, day, rng, 1);
     }
 
     /**
@@ -444,10 +373,9 @@ public final class Encounters {
      * a fight that isn't to the death: a Heavy injury, a layer, a fifth of your stones and some of what you carry.
      *
      * @param hpShare the player's HP when the fight ended, as a share of the most
-     * @param content to lose a layer (its arts); null skips the layer loss
      */
-    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Battle.Outcome outcome, int day, Rng rng,
-                                    double hpShare, com.cerouno.mythrift.games.xianxia.battle.content.Content content) {
+    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Outcome outcome, int day, Rng rng,
+                                    double hpShare) {
         Map<String, Integer> items = new LinkedHashMap<>();
         Map<String, Integer> itemsLost = new LinkedHashMap<>();
         Cultivation.LayerLoss layerLost = null;
@@ -487,7 +415,7 @@ public final class Encounters {
                 long lost = Math.round(sheet.stones * 0.2);
                 sheet.stones -= lost;
                 stones = -lost;
-                if (content != null) layerLost = Cultivation.loseLayer(sheet, content);
+                layerLost = Cultivation.loseLayer(sheet);
                 for (var e : List.copyOf(sheet.items.entrySet())) {
                     if (!e.getKey().contains("@") || e.getValue() <= 0) continue;
                     if (sheet.bound.contains(e.getKey())) continue;
@@ -500,7 +428,7 @@ public final class Encounters {
             case PLAYER_FLED -> {
                 if (hpShare < 0.2) {
                     injury = Cultivation.injure(sheet, Injury.HEAVY, day);
-                    if (content != null) layerLost = Cultivation.loseLayer(sheet, content);
+                    layerLost = Cultivation.loseLayer(sheet);
                 } else if (hpShare < 0.5) {
                     injury = Cultivation.injure(sheet, Injury.HEAVY, day);
                 } else if (hpShare < 0.999) {
@@ -516,7 +444,8 @@ public final class Encounters {
     /** 1 when the enemies were about one peer's worth; less the further below the player they were. */
     static double threat(CharacterSheet sheet, OpenFight fight) {
         double average = fight.enemies.stream().mapToInt(OpenFight.Enemy::level).average().orElse(0);
-        int expected = fight.elite ? 0 : groupOffset(fight.enemies.size(), playerLevel(sheet));
+        int size = fight.enemies.size();
+        int expected = fight.elite ? 0 : Math.max(groupOffset(size, playerLevel(sheet)), NORMAL_BELOW + GROUP_STEP * (size - 1));
         double gap = playerLevel(sheet) - average - expected;
         return gap <= 2 ? 1 : Math.max(0.05, 1 - (gap - 2) * 0.1);
     }

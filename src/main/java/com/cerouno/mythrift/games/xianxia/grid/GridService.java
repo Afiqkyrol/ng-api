@@ -1,8 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.grid;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.content.Content;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.model.AttackType;
+import com.cerouno.mythrift.games.xianxia.common.Element;
 import com.cerouno.mythrift.games.xianxia.grid.GFighter.Ai;
 import com.cerouno.mythrift.games.xianxia.grid.GridDtos.ActRequest;
 import com.cerouno.mythrift.games.xianxia.grid.GridDtos.FighterView;

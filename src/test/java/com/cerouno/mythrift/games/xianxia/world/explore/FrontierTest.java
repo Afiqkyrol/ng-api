@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import org.junit.jupiter.api.Test;
 
@@ -10,9 +9,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FrontierTest {
-
-    static final Content CONTENT = Content.load();
-    static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    static final Bestiary BESTIARY = Bestiary.load();
     static final RegionCatalog REGIONS = RegionCatalog.load(BESTIARY);
     static final ItemCatalog ITEMS = ItemCatalog.load();
 

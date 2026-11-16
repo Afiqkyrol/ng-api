@@ -1,5 +1,7 @@
 # Saves, Data and API: Draft v0.1
 
+> **Engine switch (17 November 2026):** worlds carry a format version (`dt_xx_world.content_ver`); 1.0 is the switch. Older worlds are listed as OUTDATED, refused with HTTP 410 and can only be deleted (`30-engine-switch.md`, The reset). Open fights are a battle5 `LiveFight` setup plus the player's moves, replayed per request.
+
 How a world is saved, the tables, the code layout and the API outline. It follows the repo's rules (`../../README.md`, Adding a game): package `games.xianxia`, URLs under `/xianxia/...`, tables `dt_xx_...`, MySQL with Flyway migrations, the usual audit columns (`created_by`, `created_at`, `maintain_by`, `maintain_at`).
 
 ## Saves
@@ -113,7 +115,7 @@ Foreign keys, indexes (`npc` by world and region, `scene` by life and day) and t
 
 ## Fights by replay
 
-- The battle engine (`games/xianxia/battle/`) is deterministic for a seed. A fight in progress is stored as **its seed, its setup and the player's actions so far**.
+- The battle engine (`games/xianxia/battle5/`, since the engine switch; the old `battle/` is gone) is deterministic for a seed. A fight in progress is stored as **its seed, its setup and the player's actions so far**.
 - To continue a fight, the engine rebuilds it from the setup and replays the actions; enemy turns come out the same. This needs no serialising of the engine's internals and keeps rows small.
 - A finished fight's log goes to `dt_xx_scene`; the fight row can then be dropped.
 - **Why:** the engine plays a fight in one loop (`Battle.run()`), but through the API each click is its own request, and the server keeps nothing in memory between them. The fight only ever stops at the player's own choices (their actions and End turn), never on its own: enemy turns run straight through to the player's next decision.
@@ -136,7 +138,9 @@ A world records the `content_ver` it was made with; content changes must keep ol
 
 ```
 games/xianxia/
-  battle/        model, content, engine, sim   (exists)
+  battle5/       the fight engine (LiveFight, MultiKit, kits, Planner, Sim5)
+  common/        Rng, Realms, Element, Json
+  grid/          the grid prototype, with grid/legacy/ (the old content and model it reads)
   world/         the world engine
     time/        days, monthly NPC ticks, schedules
     explore/     encounter rolls, gathering, discoveries

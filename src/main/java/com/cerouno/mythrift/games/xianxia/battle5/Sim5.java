@@ -29,7 +29,7 @@ public final class Sim5 {
     static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber", "sword");
     static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber", "sword", "brute", "mage");
 
-    static Kit kit(String id) {
+    public static Kit kit(String id) {
         return switch (id) {
             case "thunder" -> ThunderKit.INSTANCE;
             case "spear" -> SpearKit.INSTANCE;

@@ -1,8 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
 
@@ -139,7 +138,7 @@ public final class RegionCatalog {
     }
 
     public static RegionCatalog load(Bestiary bestiary) {
-        return new RegionCatalog(Content.read(Content.mapper(), "regions.json", new TypeReference<File>() {
+        return new RegionCatalog(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "regions.json", new TypeReference<File>() {
         }), bestiary);
     }
 

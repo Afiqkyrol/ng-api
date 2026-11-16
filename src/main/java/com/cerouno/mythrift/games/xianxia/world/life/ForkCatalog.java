@@ -1,6 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
 
@@ -29,7 +28,7 @@ public final class ForkCatalog {
     }
 
     public static ForkCatalog load() {
-        return new ForkCatalog(Content.read(Content.mapper(), "forks.json", new TypeReference<File>() {
+        return new ForkCatalog(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "forks.json", new TypeReference<File>() {
         }));
     }
 

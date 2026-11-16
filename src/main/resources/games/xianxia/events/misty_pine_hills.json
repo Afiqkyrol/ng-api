@@ -35,7 +35,7 @@
       "roles": { "merchant": { "kind": "merchant" } },
       "summary": "{merchant} and family are lost in the fog, going in circles around the same three pines.",
       "choices": [
-        { "id": "guide", "label": "Guide them out", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+        { "id": "guide", "label": "Guide them out", "check": { "stat": "DIVINE_SENSE", "target": 0.17 },
           "success": { "text": "You feel the slope of the land through the fog and lead them down.", "karma": 2, "stones": 1, "facts": { "merchant": "owes_you" } },
           "failure": { "text": "Three days lost with them, then out at last.", "days": 3, "karma": 1, "facts": { "merchant": "met" } } },
         { "id": "rob", "label": "Rob them", "success": { "stones": 2, "karma": -4, "facts": { "merchant": "grudge" } } },
@@ -58,13 +58,13 @@
       "roles": { "monk": { "kind": "monk", "name": "a young monk", "gender": "male" } },
       "summary": "{monk} asks you, sincerely, why you cultivate.",
       "choices": [
-        { "id": "live", "label": "\"To live forever.\"", "check": { "stat": "DAO_HEART", "target": 0.20 },
+        { "id": "live", "label": "\"To live forever.\"", "check": { "stat": "DAO_HEART", "target": 0.17 },
           "success": { "text": "He nods slowly, as if you'd said something sad.", "stats": { "DAO_HEART": 1 }, "flags": ["answer.live_forever"] },
           "failure": { "text": "The words sound smaller out loud.", "flags": ["answer.live_forever"] } },
-        { "id": "protect", "label": "\"To protect someone.\"", "check": { "stat": "DAO_HEART", "target": 0.20 },
+        { "id": "protect", "label": "\"To protect someone.\"", "check": { "stat": "DAO_HEART", "target": 0.17 },
           "success": { "text": "\"Then don't forget who,\" he says.", "stats": { "DAO_HEART": 1 }, "flags": ["answer.protect"] },
           "failure": { "text": "You can't think of anyone's face.", "flags": ["answer.protect"] } },
-        { "id": "defy", "label": "\"To defy the heavens.\"", "check": { "stat": "DAO_HEART", "target": 0.20 },
+        { "id": "defy", "label": "\"To defy the heavens.\"", "check": { "stat": "DAO_HEART", "target": 0.17 },
           "success": { "text": "He laughs, delighted. The sky does nothing.", "stats": { "DAO_HEART": 1 }, "flags": ["answer.defy"] },
           "failure": { "text": "Thunder rolls somewhere far off. Probably nothing.", "flags": ["answer.defy"] } }
       ]
@@ -73,7 +73,7 @@
       "id": "mp.hermits_hut", "regions": ["misty_pine_hills"],
       "summary": "A hut in a valley the fog never leaves. A broken formation flag lies at the door.",
       "choices": [
-        { "id": "repair", "label": "Repair the formation", "check": { "stat": "COMPREHENSION", "target": 0.25 },
+        { "id": "repair", "label": "Repair the formation", "check": { "stat": "COMPREHENSION", "target": 0.21 },
           "success": { "text": "The flag hums as it closes the circle. Inside, the hermit left a page of formation notes, and the Qi is calm.", "days": 5, "cult": 8, "flags": ["mp.hermit_hut"] },
           "failure": { "text": "The flag snaps back at you.", "injury": "light" } },
         { "id": "repair_skill", "label": "Repair it with your formation craft", "requires": { "branchMin": { "craft": 2 } },
@@ -90,7 +90,7 @@
             "win": { "text": "It comes apart like smoke. Something glitters where it stood.", "items": { "ghost_crystal@LOW": 1 } } } } },
         { "id": "rites", "label": "Perform the rites for the dead", "requires": { "any": [ { "standingMin": { "stillwater_temple": 10 } }, { "origins": ["monk_apprentice"] } ] },
           "success": { "text": "The figure bows, and is gone.", "karma": 2, "cult": 5 } },
-        { "id": "ask", "label": "Ask whose name it is", "check": { "stat": "DAO_HEART", "target": 0.20 },
+        { "id": "ask", "label": "Ask whose name it is", "check": { "stat": "DAO_HEART", "target": 0.17 },
           "success": { "text": "A woman's name, and the place she's buried, under the pine split by lightning.", "flags": ["mp.pine_ghost.grave"], "followUp": { "event": "mp.pine_ghost.grave", "minDays": 1, "maxDays": 10 } },
           "failure": { "text": "It turns its face toward you. You run, and don't remember deciding to.", "injury": "light" } }
       ]

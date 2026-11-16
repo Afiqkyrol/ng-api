@@ -1,11 +1,10 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -98,11 +97,11 @@ public final class Reincarnation {
     }
 
     /** The branches at Lv 20 or higher that the next life may take as its insight. */
-    public static List<WorldState.Insight> insightOffer(CharacterSheet sheet, Content content) {
+    public static List<WorldState.Insight> insightOffer(CharacterSheet sheet) {
         List<WorldState.Insight> offer = new ArrayList<>();
         for (Map.Entry<String, Integer> e : sheet.levels.entrySet()) {
-            BranchDef def = content.findBranch(e.getKey());
-            if (def != null && def.kind() == BranchDef.Kind.BRANCH && e.getValue() >= INSIGHT_MIN_LEVEL) {
+            // The v0.5 arts (30-engine-switch.md): only the 11 arts carry an insight
+            if (ArtCatalog.shared().isArt(e.getKey()) && e.getValue() >= INSIGHT_MIN_LEVEL) {
                 offer.add(new WorldState.Insight(e.getKey(), e.getValue()));
             }
         }
@@ -110,8 +109,8 @@ public final class Reincarnation {
     }
 
     /** What the death leaves in the world's state: the insight offer, the Dao Heart to carry, and a legacy site. */
-    public static void onDeath(CharacterSheet sheet, WorldState state, int lifeNumber, int daoHeart, Content content) {
-        state.insightOffer = insightOffer(sheet, content);
+    public static void onDeath(CharacterSheet sheet, WorldState state, int lifeNumber, int daoHeart) {
+        state.insightOffer = insightOffer(sheet);
         state.daoHeartCarry = (int) Math.round(Math.max(0, daoHeart) * DAO_HEART_KEPT);
         WorldState.Legacy legacy = new WorldState.Legacy();
         legacy.life = lifeNumber;
@@ -153,7 +152,7 @@ public final class Reincarnation {
             sheet.insightBranch = state.insight.branch();
             sheet.insightCap = state.insight.level() / 2;
         }
-        if (state.daoHeartCarry > 0) sheet.bonusStats.merge(Stat.DAO_HEART, state.daoHeartCarry, Integer::sum);
+        if (state.daoHeartCarry > 0) sheet.bonusStats.merge(Attribute.DAO_HEART, state.daoHeartCarry, Integer::sum);
         state.daoHeartCarry = 0;
     }
 

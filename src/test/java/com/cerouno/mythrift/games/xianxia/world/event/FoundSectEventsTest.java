@@ -31,8 +31,7 @@ class FoundSectEventsTest {
 
     @Test
     void foundSectEventsOnlyHappenInTheirLands() {
-        EventCatalog catalog = EventCatalog.load(com.cerouno.mythrift.games.xianxia.world.explore.Bestiary.load(
-                com.cerouno.mythrift.games.xianxia.battle.content.Content.load()));
+        EventCatalog catalog = EventCatalog.load(com.cerouno.mythrift.games.xianxia.world.explore.Bestiary.load());
         WorldState state = new WorldState();
         CharacterSheet sheet = new CharacterSheet();
         sheet.region = "gen_1";

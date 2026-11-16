@@ -361,6 +361,9 @@ public final class Fight {
             say(type == DamageType.FIRE ? "Melt!" : "Shatter!");
         }
         double dmg = base * mult * dealer.kit.damageMult(this, dealer, type, src.summon);
+        // A Berserk Pill: more damage dealt, and taken
+        if (dealer.berserkRounds > 0) dmg *= 1 + dealer.berserkDealt;
+        if (tgt.berserkRounds > 0) dmg *= 1 + tgt.berserkTaken;
         // Ignoring or lowering resistance takes it down to 0, never below: it doesn't make a weakness (sim, 16 November 2026)
         double res = tgt.res(type);
         if (res > 0) res = Math.max(0, res - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type));
@@ -412,8 +415,11 @@ public final class Fight {
         // An Iron Body is hard to pierce: piercing on it counts for less (not damage over time, nor what goes straight to HP)
         if (!o.straightToHp && pierce > 0) pierce *= tgt.kit.pierceTaken(tgt);
         Result r = apply(tgt, dmg, type, pierce, crit);
+        // The target's bars after the hit ride at the end of the line, in brackets the UI hides, so a turn's playback
+        // can move them hit by hit
         if (log != null) say(src + " hits " + tgt + " for " + Math.round(r.dealt()) + (crit ? " (crit)" : "")
-                + (r.killed() ? ", and " + tgt + " falls" : ""));
+                + (r.killed() ? ", and " + tgt + " falls" : "") + " [hp " + Math.round(Math.max(0, tgt.hp)) + " pa "
+                + Math.round(tgt.pa) + " sa " + Math.round(tgt.sa) + "]");
         if (usage != null && actor != null && skillInUse != null && owner(src) != null && owner(src).side == actor.side) {
             usage.computeIfAbsent(usageKey(actor, skillInUse), k -> new double[3])[1] += r.dealt();
         }
@@ -761,6 +767,7 @@ public final class Fight {
     void turn(Fighter f, Brain brain) {
         actor = f;
         turnNo++;
+        if (f.berserkRounds > 0) f.berserkRounds--;
         // Taunts by this fighter and the Iron Skin it gave end as its turn starts (before its kit can renew them)
         for (Fighter g : fs) {
             if (g.tauntBy == f.id) g.tauntBy = -1;
@@ -925,6 +932,13 @@ public final class Fight {
         Fighter t = target == null ? f : target;
         say(f + " uses " + it.name() + (t != f ? " on " + t : ""));
         if (it.heal() > 0) heal(t, it.heal() * t.maxHp);
+        if (it.rounds() > 0) {
+            t.berserkRounds = Math.max(t.berserkRounds, it.rounds());
+            t.berserkDealt = Math.max(t.berserkDealt, it.dealtUp());
+            t.berserkTaken = Math.max(t.berserkTaken, it.takenUp());
+        }
+        if (it.cleanse()) t.dots.removeIf(d -> d.type == DamageType.POISON || "corpse_poison".equals(d.kind));
+        if (it.fleeUp() > 0) f.fleeBonus += it.fleeUp();
         if (it.armour() > 0) {
             t.pa = Math.min(t.maxPa, t.pa + it.armour() * t.maxPa);
             t.sa = Math.min(t.maxSa, t.sa + it.armour() * t.maxSa);
@@ -982,13 +996,15 @@ public final class Fight {
             agi = Math.max(agi, e.p.agiShare());
             lvl = Math.max(lvl, e.level);
         }
-        return Math.max(0.1, Math.min(0.9, 0.5 + (f.p.agiShare() - agi) + 0.05 * (f.level - lvl)));
+        return Math.max(0.1, Math.min(0.95, 0.5 + (f.p.agiShare() - agi) + 0.05 * (f.level - lvl) + f.fleeBonus));
     }
 
     public void flee(Fighter f) {
         if (!fleeAllowed) throw new IllegalArgumentException("There's no fleeing this fight");
         if (usage != null) usage.computeIfAbsent("flee", k -> new double[3])[0]++;
-        if (happens(weight(fleeChance(f)))) {
+        boolean away = happens(weight(fleeChance(f)));
+        f.fleeBonus = 0;
+        if (away) {
             fled = f.side;
             say(f + " flees, and gets away");
         } else say(f + " tries to flee, and is cut off");

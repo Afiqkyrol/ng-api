@@ -2,7 +2,7 @@ package com.cerouno.mythrift.games.xianxia.grid;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.content.Content;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;

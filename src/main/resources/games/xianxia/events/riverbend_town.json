@@ -6,7 +6,7 @@
       "roles": { "mother": { "kind": "mortal", "gender": "female" } },
       "summary": "A child has fallen into the river by the docks. {mother} screams for help; the current is strong.",
       "choices": [
-        { "id": "dive", "label": "Dive in after the child", "check": { "stat": "PHYSIQUE", "target": 0.20 },
+        { "id": "dive", "label": "Dive in after the child", "check": { "stat": "STRENGTH", "target": 0.17 },
           "success": { "text": "You come up with the child coughing in your arms.", "karma": 3, "standing": { "green_reed_sect": 2 }, "facts": { "mother": "owes_you" } },
           "failure": { "text": "The current slams you into a piling. A boatman fishes you both out.", "injury": "light", "karma": 1 } },
         { "id": "qi", "label": "Pull the child out with Qi", "requires": { "rootMin": { "qi": 3 } },
@@ -20,10 +20,10 @@
       "roles": { "examiner": { "kind": "disciple", "name": "the examining disciple" } },
       "summary": "The Green Reed Sect opens its gate for its yearly trial. Anyone may try. {examiner} looks bored already.",
       "choices": [
-        { "id": "body", "label": "Test your body", "check": { "stat": "PHYSIQUE", "target": 0.25 },
+        { "id": "body", "label": "Test your body", "check": { "stat": "STRENGTH", "target": 0.21 },
           "success": { "text": "The weight stone lifts. The examiner stops looking bored.", "joinSect": "green_reed_sect", "standing": { "green_reed_sect": 10 }, "flags": ["sect.outer"] },
           "failure": { "text": "You fail, but the sect needs hands. They offer you a servant's place.", "next": "rb.green_reed_servant" } },
-        { "id": "mind", "label": "Test your mind", "check": { "stat": "COMPREHENSION", "target": 0.20 },
+        { "id": "mind", "label": "Test your mind", "check": { "stat": "COMPREHENSION", "target": 0.17 },
           "success": { "text": "You read the formation on the gate before the incense burns down.", "joinSect": "green_reed_sect", "standing": { "green_reed_sect": 10 }, "flags": ["sect.outer"] },
           "failure": { "text": "You fail, but the sect needs hands. They offer you a servant's place.", "next": "rb.green_reed_servant" } },
         { "id": "skip", "label": "Don't try", "success": {} }
@@ -43,7 +43,7 @@
       "summary": "{clerk} pins up a delivery: a sealed box of herbs for Stillwater Temple, three days into the hills.",
       "choices": [
         { "id": "deliver", "label": "Take it and deliver it", "success": { "text": "The monks sign for the box without a word.", "days": 6, "stones": 2, "standing": { "myriad_treasure_guild": 1 } } },
-        { "id": "peek", "label": "Take it, and open the box on the way", "check": { "stat": "DIVINE_SENSE", "target": 0.15 },
+        { "id": "peek", "label": "Take it, and open the box on the way", "check": { "stat": "DIVINE_SENSE", "target": 0.13 },
           "success": { "text": "One pill fewer, and the seal looks untouched.", "days": 6, "stones": 2, "items": { "qi_gathering_pill@LOW": 1 } },
           "failure": { "text": "The temple notices the broken seal. So does the guild.", "days": 6, "standing": { "myriad_treasure_guild": -3 } } },
         { "id": "decline", "label": "Decline", "success": {} }
@@ -54,7 +54,7 @@
       "roles": { "girl": { "kind": "mortal", "gender": "female" } },
       "summary": "A girl of ten bumps into you in the market. Your pouch is lighter.",
       "choices": [
-        { "id": "chase", "label": "Chase her", "check": { "stat": "AGILITY", "target": 0.20 },
+        { "id": "chase", "label": "Chase her", "check": { "stat": "AGILITY", "target": 0.17 },
           "success": { "text": "You catch her by the collar two alleys on. She hands it back, glaring.", "facts": { "girl": "met" } },
           "failure": { "text": "She's gone into the crowd like a fish into water.", "stones": -0.5 } },
         { "id": "let", "label": "Let her keep it", "success": { "text": "Later {girl} finds you and whispers what she's heard in the market.", "stones": -0.5, "karma": 1, "facts": { "girl": "owes_you" }, "flags": ["rb.informant"] } },
@@ -67,7 +67,7 @@
       "summary": "A dice house by the docks. The house wins too often.",
       "choices": [
         { "id": "honest", "label": "Play honestly", "success": { "text": "The house wins.", "stones": -1 } },
-        { "id": "watch", "label": "Watch the dice with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.25 },
+        { "id": "watch", "label": "Watch the dice with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.21 },
           "success": { "text": "Weighted, every one. You bet against the weights.", "stones": 3, "facts": { "owner": "grudge" }, "next": "rb.rigged_dice.expose" },
           "failure": { "text": "Whatever the trick is, you can't see it.", "stones": -1 } },
         { "id": "leave", "label": "Leave", "success": {} }
@@ -103,7 +103,7 @@
         { "id": "stop", "label": "Stop them",
           "success": { "fight": { "template": "rogue_cultivator", "count": 2, "name": "Green Reed Disciple",
             "win": { "text": "They limp off toward the sect gate, promising trouble.", "standing": { "green_reed_sect": -2 }, "facts": { "potter": "owes_you" } } } } },
-        { "id": "report", "label": "Report them to the sect", "requires": { "sect": "green_reed_sect" }, "check": { "stat": "DAO_HEART", "target": 0.15 },
+        { "id": "report", "label": "Report them to the sect", "requires": { "sect": "green_reed_sect" }, "check": { "stat": "DAO_HEART", "target": 0.13 },
           "success": { "text": "An elder hears you out. The two are made to sweep the courtyard for a month.", "standing": { "green_reed_sect": 1 }, "facts": { "potter": "owes_you" } },
           "failure": { "text": "The elder waves you away. The two disciples heard about it.", "standing": { "green_reed_sect": -1 } } },
         { "id": "look_away", "label": "Look away", "success": {} }
@@ -124,7 +124,7 @@
       "roles": { "old": { "key": "old_fisherman", "name": "the old fisherman", "kind": "cultivator", "gender": "male", "level": 47, "age": 600 } },
       "summary": "An old man fishing off the pier offers you tea. You can't read his cultivation at all.",
       "choices": [
-        { "id": "sit", "label": "Sit with him", "check": { "stat": "COMPREHENSION", "target": 0.30 },
+        { "id": "sit", "label": "Sit with him", "check": { "stat": "COMPREHENSION", "target": 0.26 },
           "success": { "text": "He asks a riddle about a river that flows uphill. You answer, and he laughs for a long time.", "cult": 20, "flags": ["world:rb.fisherman.liked"], "facts": { "old": "friend" } },
           "failure": { "text": "He laughs at your answer, finishes his tea, and is gone.", "facts": { "old": "met" } } },
         { "id": "leave", "label": "Leave politely", "success": {} },
@@ -137,7 +137,7 @@
       "summary": "A stall sells Foundation Pills at a tenth of the price. {seller} smiles a lot.",
       "choices": [
         { "id": "buy", "label": "Buy one", "requires": { "stones": 2 }, "success": { "text": "It dissolves on your tongue. It tastes of honey.", "stones": -2 } },
-        { "id": "check", "label": "Check it with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+        { "id": "check", "label": "Check it with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.17 },
           "success": { "text": "Chalk and honey.", "next": "rb.fake_pills.expose" },
           "failure": { "text": "It looks like a pill. That's all you can tell." } },
         { "id": "leave", "label": "Walk on", "success": {} }

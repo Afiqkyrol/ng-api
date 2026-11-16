@@ -1,9 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.sect;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
@@ -19,11 +18,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Sect ranks, missions and the treasury (docs/games/xianxia/11-sects-and-factions.md, 27-sect-missions.md). */
 class SectsTest {
-
-    private static final Content CONTENT = Content.load();
-    private static final Items ITEMS = new Items(ItemCatalog.load(), CONTENT);
+    private static final Items ITEMS = new Items(ItemCatalog.load());
     private static final Sects SECTS = Sects.load(ITEMS);
-    private static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    private static final Bestiary BESTIARY = Bestiary.load();
 
     private static CharacterSheet disciple() {
         CharacterSheet sheet = new CharacterSheet();
@@ -39,10 +36,10 @@ class SectsTest {
     void huntsCountKillsOfTheirTemplateInTheirRegion() {
         CharacterSheet sheet = disciple();
         SECTS.take(sheet, "gr.crabs", 0);
-        OpenFight crabs = Encounters.openGroup(sheet, "riverbend_town", BESTIARY.template("river_crab"), 2, null, false, CONTENT, new Rng(1), 1, 0);
+        OpenFight crabs = Encounters.openGroup(sheet, "riverbend_town", BESTIARY.template("river_crab"), 2, null, false, new Rng(1), 1, 0);
         assertTrue(SECTS.onFightWon(sheet, crabs, 5).isEmpty());
         assertEquals(2, sheet.missions.getFirst().progress());
-        OpenFight elsewhere = Encounters.openGroup(sheet, "stonebrook_valley", BESTIARY.template("river_crab"), 2, null, false, CONTENT, new Rng(1), 1, 0);
+        OpenFight elsewhere = Encounters.openGroup(sheet, "stonebrook_valley", BESTIARY.template("river_crab"), 2, null, false, new Rng(1), 1, 0);
         SECTS.onFightWon(sheet, elsewhere, 6);
         assertEquals(2, sheet.missions.getFirst().progress(), "only crabs under the sect's pier count");
         List<String> done = SECTS.onFightWon(sheet, crabs, 7);

@@ -2,9 +2,9 @@ package com.cerouno.mythrift.games.xianxia.grid;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.content.Content;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.model.AttackType;
+import com.cerouno.mythrift.games.xianxia.common.Element;
 import com.cerouno.mythrift.games.xianxia.grid.Board.Cloud;
 import com.cerouno.mythrift.games.xianxia.grid.Board.Ground;
 import com.cerouno.mythrift.games.xianxia.grid.GFighter.Ai;

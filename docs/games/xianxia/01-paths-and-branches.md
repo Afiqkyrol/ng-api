@@ -12,6 +12,10 @@ Working title: xianxia build game (code name not chosen yet; this folder will be
 - **Spear is the counter to Shadow and Iron Body** (decided 17 November 2026): from Lv 35 Spear beats Shadow about 73–27 and Iron Body 85–96. That's accepted as a natural counter, not tuned away; a new art may have Spear as its counter too.
 - The plain Brute and Mage in the simulation are references on the damage budget, not targets: the baseline arts beat them easily from Lv 15.
 
+## The arts in the live game (engine switch, 17 November 2026)
+
+The live game is moving to the battle5 engine and the v0.5 arts (`30-engine-switch.md`). Its arts are the 11 v0.5 arts in `arts.json` (ids `thunder`, `corpse`, `water`, `fire`, `ice`, `sword` on the Qi side; `spear`, `shadow`, `iron`, `fist`, `saber` on the Body side), each with 8 battle skills and a reward at every level, **no forks**; a fight takes a loadout of 8 skills from all of a character's arts. Every other art below is removed until it is remade on the v0.5 rules; NPCs, sects and data that named one use the nearest new art. The catalogue below is the earlier design, kept for the arts still to be remade.
+
 ## How it works
 
 ```

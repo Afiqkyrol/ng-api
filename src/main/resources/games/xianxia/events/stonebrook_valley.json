@@ -11,7 +11,7 @@
             "win": { "text": "{farmer} presses a meal and a dry bed on you.", "karma": 2, "facts": { "farmer": "owes_you" } },
             "lose": { "text": "The wolves take two sheep while you lie in the mud." } } } },
         { "id": "qi", "label": "Scare them off with a flare of Qi", "requires": { "rootMin": { "qi": 3 } },
-          "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+          "check": { "stat": "DIVINE_SENSE", "target": 0.17 },
           "success": { "text": "Your Qi rolls over the field like cold water. The wolves bolt.", "karma": 2, "facts": { "farmer": "owes_you" } },
           "failure": { "text": "The wolves flinch, then come anyway.", "fight": { "template": "grey_wolf", "count": 3,
             "win": { "karma": 2, "facts": { "farmer": "owes_you" } } } } },
@@ -48,7 +48,7 @@
       "roles": { "mother": { "kind": "mortal", "gender": "female" } },
       "summary": "A village boy went up Wolf Ridge for firewood and didn't come back. Dusk is close, and {mother} is already on the path with a lantern.",
       "choices": [
-        { "id": "senses", "label": "Search with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.25 },
+        { "id": "senses", "label": "Search with your senses", "check": { "stat": "DIVINE_SENSE", "target": 0.21 },
           "success": { "text": "You find him in a gully with a twisted ankle, and carry him down.", "karma": 3, "facts": { "mother": "owes_you" } },
           "failure": { "text": "Your senses find wolves first.", "fight": { "template": "grey_wolf", "count": 2,
             "win": { "text": "The boy was hiding in a tree above them.", "karma": 2, "facts": { "mother": "owes_you" } } } } },
@@ -85,7 +85,7 @@
       "roles": { "rogue": { "kind": "cultivator", "gender": "male" } },
       "summary": "A rogue cultivator lies in a ditch, a sword wound in his side. His storage pouch is still on his belt.",
       "choices": [
-        { "id": "heal", "label": "Bind his wound and stay the night", "check": { "stat": "COMPREHENSION", "target": 0.15 },
+        { "id": "heal", "label": "Bind his wound and stay the night", "check": { "stat": "COMPREHENSION", "target": 0.13 },
           "success": { "text": "By morning {rogue} can stand. \"I won't forget this,\" he says, and means it.", "days": 1, "karma": 3,
             "facts": { "rogue": "owes_you" }, "followUp": { "event": "sb.wounded_cultivator.repay", "minDays": 30, "maxDays": 90 } },
           "failure": { "text": "You do what you can. He's gone in the morning without a word.", "days": 1, "karma": 1 } },
@@ -112,7 +112,7 @@
         { "id": "fight", "label": "Fight",
           "success": { "fight": { "template": "petty_bandit", "count": 3,
             "win": { "text": "Their pockets were fuller than the toll.", "stones": 0.5, "count": { "sb.bandits": 1 } } } } },
-        { "id": "talk", "label": "Talk them down", "check": { "stat": "DAO_HEART", "target": 0.20 },
+        { "id": "talk", "label": "Talk them down", "check": { "stat": "DAO_HEART", "target": 0.17 },
           "success": { "text": "Something in your face makes them step aside. One of them even tells you where the fort is.", "flags": ["sb.fort_found"] },
           "failure": { "text": "They laugh, and draw.", "fight": { "template": "petty_bandit", "count": 3,
             "win": { "stones": 0.5, "count": { "sb.bandits": 1 } } } } }
@@ -129,7 +129,7 @@
             "win": { "text": "Iron Jaw goes down for good. The valley will sleep better.", "karma": 3, "stones": 5,
               "flags": ["world:sb.fort_fallen"], "facts": { "hu": "killed_by_you" } },
             "lose": { "text": "Hu has you thrown down the hill.", "facts": { "hu": "grudge" } } } } },
-        { "id": "sneak", "label": "Sneak in for the stash", "check": { "stat": "AGILITY", "target": 0.25 },
+        { "id": "sneak", "label": "Sneak in for the stash", "check": { "stat": "AGILITY", "target": 0.21 },
           "success": { "text": "You're over the palisade and out again with his strongbox before the dogs wake.", "stones": 5, "facts": { "hu": "grudge" } },
           "failure": { "text": "A dog wakes. Then everyone does.", "fight": { "template": "bandit_swordsman", "count": 1, "name": "Bandit Chief Hu",
             "elite": true, "hurt": 0.2,
@@ -152,7 +152,7 @@
       "id": "sb.cliff_herb", "regions": ["stonebrook_valley"],
       "summary": "A herb glows on a cliff face above the river.",
       "choices": [
-        { "id": "climb", "label": "Climb", "check": { "stat": "AGILITY", "target": 0.25 },
+        { "id": "climb", "label": "Climb", "check": { "stat": "AGILITY", "target": 0.21 },
           "success": { "items": { "spirit_grass@MID": 1 } },
           "failure": { "text": "The rock gives way under your hand.", "injury": "light" } },
         { "id": "qi", "label": "Pluck it with Qi", "requires": { "rootMin": { "qi": 5 } }, "success": { "items": { "spirit_grass@MID": 1 } } },

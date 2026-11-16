@@ -1,6 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.world.sect;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
@@ -249,7 +248,7 @@ public final class Sects {
     }
 
     public static Sects load(Items items) {
-        return new Sects(Content.read(Content.mapper(), "sects.json", new TypeReference<File>() {
+        return new Sects(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "sects.json", new TypeReference<File>() {
         }), items);
     }
 

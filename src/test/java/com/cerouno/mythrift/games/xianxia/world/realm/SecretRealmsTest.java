@@ -1,8 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.realm;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.event.Names;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
@@ -18,10 +17,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SecretRealmsTest {
-
-    static final Content CONTENT = Content.load();
-    static final Items ITEMS = new Items(ItemCatalog.load(), CONTENT);
-    static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    static final Items ITEMS = new Items(ItemCatalog.load());
+    static final Bestiary BESTIARY = Bestiary.load();
     static final SecretRealms REALMS = SecretRealms.load(ITEMS.catalog(), BESTIARY);
     static final Sects SECTS = Sects.load(ITEMS);
     static final Names NAMES = Names.load();

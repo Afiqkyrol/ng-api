@@ -11,7 +11,7 @@
           "success": { "fight": { "template": "sect_elite", "count": 1, "name": "Gatekeeper",
             "win": { "text": "{gatekeeper} picks themself up and opens the gate. \"Outer disciple. Welcome.\"", "joinSect": "@here", "standing": { "@here": 10 }, "facts": { "gatekeeper": "friend" } },
             "lose": { "text": "\"Not yet,\" {gatekeeper} says, and means it kindly.", "facts": { "gatekeeper": "met" } } } } },
-        { "id": "talk", "label": "Tell them about the old lands", "check": { "stat": "DAO_HEART", "target": 0.22 },
+        { "id": "talk", "label": "Tell them about the old lands", "check": { "stat": "DAO_HEART", "target": 0.19 },
           "success": { "text": "They listen to everything. The sect will hear your name.", "standing": { "@here": 5 }, "facts": { "gatekeeper": "friend" } },
           "failure": { "text": "They don't believe half of it.", "facts": { "gatekeeper": "met" } } }
       ]
@@ -45,7 +45,7 @@
       "choices": [
         { "id": "stop", "label": "Stop it", "success": { "fight": { "template": "sect_elite", "count": 2, "name": "Sect Bully",
           "win": { "text": "The third disciple bows to the ground. The sect will hear about this, one way or another.", "karma": 2, "standing": { "@here": -5 } } } } },
-        { "id": "ask", "label": "Ask what the question was", "check": { "stat": "DIVINE_SENSE", "target": 0.22 },
+        { "id": "ask", "label": "Ask what the question was", "check": { "stat": "DIVINE_SENSE", "target": 0.19 },
           "success": { "text": "Something about where the founder's body is buried. Nobody knows. That's the point.", "flags": ["fs.founder_secret"] },
           "failure": { "text": "They tell you to mind your own business." } },
         { "id": "leave", "label": "Walk on", "success": {} }

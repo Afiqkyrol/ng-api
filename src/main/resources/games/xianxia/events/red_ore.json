@@ -6,7 +6,7 @@
       "conditions": { "flags": ["mine.rumour"], "notFlags": ["ro.camp_found", "world:mine.freed", "world:mine.rebellion_failed"] },
       "summary": "Behind a false wall of timber you find it: the hidden camp. Slaves dig red ore that hums with blood Qi. The dead are thrown in a pit.",
       "choices": [
-        { "id": "watch", "label": "Watch, and learn the guard shifts", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+        { "id": "watch", "label": "Watch, and learn the guard shifts", "check": { "stat": "DIVINE_SENSE", "target": 0.17 },
           "success": { "text": "Two shifts, and the night one drinks.", "flags": ["ro.camp_found", "mine.shifts"], "followUp": { "event": "ro.rebellion", "minDays": 3, "maxDays": 15 } },
           "failure": { "text": "You learn little, and get out unseen.", "flags": ["ro.camp_found"], "followUp": { "event": "ro.rebellion", "minDays": 3, "maxDays": 15 } } },
         { "id": "free", "label": "Free a few now",

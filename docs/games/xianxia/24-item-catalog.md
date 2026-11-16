@@ -51,7 +51,9 @@ One base per kind. Its attack is the tier's reference value × the grade (`09-it
 
 ## Accessories
 
-Accessories have no base value, only bonuses: **2 bonuses** (Peak: 3) from their pool.
+**Removed** with the engine switch (`30-engine-switch.md`, stage 3, 17 November 2026): gear is one weapon and one armour (`09-items-and-equipment.md` v0.2). The table is kept for the history; storage rings stay, as they aren't a slot.
+
+Accessories had no base value, only bonuses: **2 bonuses** (Peak: 3) from their pool.
 
 | Base | Bonus pool | Tier 1 / Tier 2 |
 |---|---|---|

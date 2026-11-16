@@ -1,7 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
 
@@ -26,7 +24,7 @@ public final class Bestiary {
      * @param drop     the family material a beast leaves, or null
      */
     public record Template(String id, String name, Kind kind, String root, String element, int tier, List<Integer> levels,
-                           List<String> branches, String depth, Map<Stat, Integer> focus, List<String> skills,
+                           List<String> branches, String depth, Map<String, Integer> focus, List<String> skills,
                            List<Integer> group, String drop) {
         public int minLevel() {
             return levels.get(0);
@@ -43,17 +41,13 @@ public final class Bestiary {
 
     private final Map<String, Template> templates = new LinkedHashMap<>();
 
-    private Bestiary(File file, Content content) {
-        for (Template t : file.templates()) {
-            templates.put(t.id(), t);
-            t.branches().forEach(content::branch);
-            if (t.skills() != null) t.skills().forEach(content::skill);
-        }
+    private Bestiary(File file) {
+        for (Template t : file.templates()) templates.put(t.id(), t);
     }
 
-    public static Bestiary load(Content content) {
-        return new Bestiary(Content.read(Content.mapper(), "bestiary.json", new TypeReference<File>() {
-        }), content);
+    public static Bestiary load() {
+        return new Bestiary(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "bestiary.json", new TypeReference<File>() {
+        }));
     }
 
     public Template template(String id) {

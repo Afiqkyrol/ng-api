@@ -1,10 +1,9 @@
 package com.cerouno.mythrift.games.xianxia.world.event;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
+import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
@@ -209,9 +208,8 @@ public final class Events {
 
     /** 50% + 100% × (the stat's share of all six − the target), limited to 5–95% (13-events-and-narrator.md). */
     public static int chance(Stats stats, EventDef.Check check) {
-        double total = Math.max(1, stats.physique() + stats.essence() + stats.divineSense() + stats.agility()
-                + stats.comprehension() + stats.daoHeart());
-        double share = stats.get(check.stat()) / total;
+        // v0.5: the share of every attribute but Vitality, with Dao Heart (Stats.checkTotal)
+        double share = stats.get(check.stat()) / stats.checkTotal();
         int percent = (int) Math.round(50 + 100 * (share - check.target()));
         return Math.max(5, Math.min(95, percent));
     }
@@ -372,7 +370,7 @@ public final class Events {
         return n > 0 ? "+" + n : "−" + (-n);
     }
 
-    public static Stat statOf(String name) {
-        return Stat.valueOf(name.toUpperCase(Locale.ROOT));
+    public static Attribute statOf(String name) {
+        return Attribute.valueOf(name.toUpperCase(Locale.ROOT));
     }
 }

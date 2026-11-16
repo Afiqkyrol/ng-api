@@ -6,7 +6,7 @@
       "summary": "Bandits on the road ahead, spread out the way people do when they've done this before.",
       "choices": [
         { "id": "fight", "label": "Fight", "success": { "fight": { "template": "petty_bandit", "count": 3, "win": { "stones": 0.5 } } } },
-        { "id": "flee", "label": "Run for it", "check": { "stat": "AGILITY", "target": 0.20 },
+        { "id": "flee", "label": "Run for it", "check": { "stat": "AGILITY", "target": 0.17 },
           "success": { "text": "You're off the road and into the trees before they close." },
           "failure": { "text": "They catch you at the ford.", "fight": { "template": "petty_bandit", "count": 3 } } },
         { "id": "pay", "label": "Pay them", "requires": { "stones": 1 }, "success": { "stones": -1 } }
@@ -20,7 +20,7 @@
         { "id": "fight", "label": "Fight for your life",
           "success": { "fight": { "template": "demonic_guard", "count": 2, "name": "Blood River Hunter", "death": true,
             "win": { "text": "The last hunter dies cursing your name. They'll send others.", "stones": 1, "karma": 1, "flags": ["blood_river.hunted"] } } } },
-        { "id": "run", "label": "Run", "check": { "stat": "AGILITY", "target": 0.25 },
+        { "id": "run", "label": "Run", "check": { "stat": "AGILITY", "target": 0.21 },
           "success": { "text": "You lose them in the dark." },
           "failure": { "text": "They were waiting for that.", "fight": { "template": "demonic_guard", "count": 2, "name": "Blood River Hunter", "death": true, "hurt": 0.1,
             "win": { "text": "You live. They don't.", "stones": 1, "flags": ["blood_river.hunted"] } } } },
@@ -33,7 +33,7 @@
       "roles": { "rogue": { "kind": "cultivator", "gender": "male" } },
       "summary": "{rogue} sits at the same campfire. He keeps looking at your pouch.",
       "choices": [
-        { "id": "share", "label": "Share the fire", "check": { "stat": "DAO_HEART", "target": 0.20 },
+        { "id": "share", "label": "Share the fire", "check": { "stat": "DAO_HEART", "target": 0.17 },
           "success": { "text": "He talks half the night: rumours, old roads, a cave in the hills nobody uses.", "flags": ["rumour.cave"], "facts": { "rogue": "met" } },
           "failure": { "text": "You wake to a knife.", "fight": { "template": "rogue_cultivator", "count": 1, "hurt": 0.1, "win": { "facts": { "rogue": "grudge" } } } } },
         { "id": "attack", "label": "Attack first", "success": { "karma": -2, "fight": { "template": "rogue_cultivator", "count": 1, "win": { "stones": 1 } } } },
@@ -56,7 +56,7 @@
       "choices": [
         { "id": "worthy", "label": "Let him look", "requires": { "rootGradeMin": "EARTH" },
           "success": { "text": "His eyebrows rise. \"Come to Cloudrest for the trial.\"", "flags": ["azure.invited"], "facts": { "scout": "met" } } },
-        { "id": "trash", "label": "Let him look", "requires": { "rootGradeMax": "HUMAN" }, "check": { "stat": "DAO_HEART", "target": 0.15 },
+        { "id": "trash", "label": "Let him look", "requires": { "rootGradeMax": "HUMAN" }, "check": { "stat": "DAO_HEART", "target": 0.13 },
           "success": { "text": "\"Mortal trash.\" He walks off. You find you don't mind. Spite is a fine fuel.", "stats": { "DAO_HEART": 1 } },
           "failure": { "text": "\"Mortal trash.\" It stays with you for days." } },
         { "id": "pull", "label": "Pull your wrist away", "success": {} }
@@ -67,7 +67,7 @@
       "summary": "A blind storyteller at a village well tells the tale of Patriarch Shen Wuya walking into Heaven's Rift.",
       "choices": [
         { "id": "listen", "label": "Listen", "success": { "text": "Three thousand years, and nobody has followed him.", "flags": ["lore.last_ascension"] } },
-        { "id": "ask", "label": "Ask what he thinks happened", "check": { "stat": "COMPREHENSION", "target": 0.20 },
+        { "id": "ask", "label": "Ask what he thinks happened", "check": { "stat": "COMPREHENSION", "target": 0.17 },
           "success": { "text": "He turns his blind eyes toward the north. \"Maybe he's still walking.\"", "flags": ["lore.last_ascension", "lore.shen_hint"] },
           "failure": { "text": "\"He ascended, child. That's what the story says.\"", "flags": ["lore.last_ascension"] } }
       ]

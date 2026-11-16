@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.event;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
 
@@ -21,7 +20,7 @@ public final class Names {
     }
 
     public static Names load() {
-        return new Names(Content.read(Content.mapper(), "names.json", new TypeReference<File>() {
+        return new Names(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "names.json", new TypeReference<File>() {
         }));
     }
 

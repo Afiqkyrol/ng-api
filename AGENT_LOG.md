@@ -4,6 +4,95 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 23:30:00
+
+**Task:** Xianxia engine switch stage 6: reset guard, delete the old engine (keeping what the grid prototype needs), end-to-end test, docs, merge.
+
+**Changes:**
+*   Reset: worlds carry `content_ver` 1.0; older worlds show as OUTDATED in the list, are refused with HTTP 410 and can still be deleted (`XianxiaWorldServiceImpl.owned/ownedAny/outdated`). Optional SQL to clear them is in `30-engine-switch.md` (The reset); nothing deletes data automatically.
+*   Deleted: `battle/engine`, `battle/sim`, `resources/games/xianxia/sim/`, the old-engine tests (`battle/**`), Items' old gear numbers and passives, `Attribute.toOld`, every `Content` parameter in the world code.
+*   Moved: `Rng`, `Realms`, `Element` to `common/`, plus a new `common/Json`; the old `content` and `model` packages to `grid/legacy/` (only `grid/` uses them). New `world/explore/Move` and `Outcome`.
+*   Tests: a fixed world seed for the API tests (`xianxia.world-seed`); `aLifeCultivatesToRealmTwo` now plays its first fight through the API before breaking through; a test for outdated worlds. Full suite: 617 run, 0 failures, 3 opt-in skipped.
+*   Docs: engine-switch notes in `04-skills.md`, `05-combat.md`, `16-save-and-data.md`, `18-ui-screens.md`, `19-build-plan.md`; `30-engine-switch.md` stage 6 and the reset.
+
+---
+
+## 2026-11-17 03:15:00
+
+**Task:** Engine switch stage 5: the UI (ng-ui) on battle5 and the v0.5 stats, and the API fixes it needed.
+
+**Changes:**
+*   ng-api d14070a: hit log lines carry the target's bars; v0.5 gear and fight item descriptions; item and flee options carry their line and chance.
+*   ng-ui 398619c (branch `engine-switch`): fight view, Character tab, Arts tab and manual, loadout, glossary; forks, accessories and the element wheel removed.
+*   `docs/games/xianxia/30-engine-switch.md`: Stage 5 section. Not played in a browser (no browser tools, the API needs a signed-in user).
+
+---
+
+## 2026-11-17 22:00:00
+
+**Task:** Engine switch stage 4 part 2 (branch `engine-switch`): every remaining fight source on battle5, companions' stances, the Undead tune, the three fight items, and a boss and tribulation sweep.
+
+**Changes:**
+*   **Fight placement** (`Encounters`):
+    *   `openBoss`: rule (b) as a set piece, or scaled to the party; always inside the party's realm.
+    *   `openLord` and `lordPartyLevel`: the Region Lords hook.
+    *   `openTribulation`: Heavenly Lightning bolts, inside the caller's realm.
+    *   Fights without a range use part 1's placement; a beast alpha below Lv 6 stands level with the player.
+*   **Engine** (`battle5`):
+    *   `MonsterKit`: a LIGHTNING family (no Paralyze); Undead claws strike as Spell.
+    *   `FightItem`: rage, antidote and flight items. `Fight` handles Berserk, the antidote and the flee bonus.
+    *   `Planner`: stance lean. `Fighter`: stance, leader, Berserk and flee fields.
+*   **Service:**
+    *   Realm bosses go through `openBoss` with `fitCompanions`; tribulations through `openTribulation`.
+    *   A sect's outpost is an elite.
+*   **Sweep results:**
+    *   Elites 43–78% (Stonebrook 24 → 68, War Puppet 100 → 58).
+    *   Lords 27–69% (about 50).
+    *   Realm bosses 50–63% alone, 67–90% with a full party.
+    *   Tribulations 100 / 81 / 73%, Ascension 67%.
+*   **Tests:** `FightSourcesTest`, `FightItemsAndStancesTest` (new); `EnemySweepTest`, `EncountersTest`, `LiveFightsTest` updated. The xianxia suite: 291 tests, 0 failures.
+*   **Docs:** `30-engine-switch.md` (stage 4 part 2: built, and what's left).
+
+---
+
+## 2026-11-17 22:00:00
+
+**Task:** Engine switch stage 4, part 1 (branch `engine-switch`): the fight core and wild fights on battle5.
+
+**Changes:**
+*   New `world/explore/LiveFights` (fighter specs stored in the open fight, battle5 setup, enemies on v0.5 builds, fight items, auto play); `OpenFight` on specs and battle5 moves; the service's FIGHT / AUTO_FIGHT / fight view / companions / resistances on battle5; fight DTOs reshaped (both armours, AP, statuses and mechanics, grouped options). Companions up to 3. Boss HP multiplier removed. Grasping Dead outside the loadout.
+*   Enemy placement retuned for v0.5 by a sweep (`EnemySweepTest`): normal fights at most 3 enemies, at least 2 layers below the player; an elite is its alpha alone, level with the player (a beast one above). Normal 86-100%, elites 43-72% (Stonebrook 24%, War Puppet 100%).
+*   Tests: `LiveFightsTest`, `EnemySweepTest` (new); `EncountersTest` and the API tests updated; old-engine probes removed. 279 xianxia tests pass.
+*   Left for part 2 (listed in `30-engine-switch.md`): bosses with followers, secret realms, duels, sect fights, seizures, sites, events, tribulations, stances, the Undead family, three fight items.
+
+---
+
+## 2026-11-17 22:00:00
+
+**Task:** Engine switch, stage 3 part 2 (branch `engine-switch`): the character sheet on the seven v0.5 attributes, origins and event checks rewritten, gear typed for battle5 and accessories removed.
+
+**Changes:**
+*   New `world/life/Attribute` (seven fight attributes + Dao Heart, Fortune) and `world/life/Stats` (`checkTotal`: every attribute but Vitality, plus Dao Heart); the sheet, origins, events, DTOs and service use them; `Attribute.toOld()` feeds the old fight code until stage 4.
+*   `Cultivation`: free points 10 + 1.15^(L-1) per layer of both roots; root bonus 2:1:1 with the breakthrough x4 (5x in all, as the simulation); Dao Heart from breakthroughs; default focus = the simulation split; one free point per attribute; breakthrough chance on Divine Sense + Essence / Physique + Strength; `profile` via `battle5.Gear`.
+*   Data: origins on the seven; 89 event checks x6/7 (Physique checks -> Strength), focus grants on the seven; weapons/foci/armour typed (`weapon`, `armour`; needles = DAGGER, new BOW and SHIELD types); 24 accessories, their recipes, shop lines and the ACCESSORY kind removed; bonus pools on v0.5 (armour bonuses, no Qi cost/block), bonuses carry id/size/art; starting weapons = the arts' weapon types and foci; a leftover `lightning` id in secret_realms.json -> thunder.
+*   Character view: `fight` (FightNumbers from Gear.profile).
+*   Docs: 30-engine-switch.md (stage 3 part 2 built), 02-stats.md, 09-items-and-equipment.md, 24-item-catalog.md. Tests: new AttributesTest; PlacingStatsTest, EventsTest, CultivationTest, ItemsTest, ReincarnationTest and old-engine tests moved to Attribute. All xianxia tests pass except 2 in XianxiaWorldApiIntegrationTest that already failed on part 1 (forks, manual ids), for stage 4.
+
+---
+
+## 2026-11-17 22:00:00
+
+**Task:** Engine switch, stage 3 part 1 (branch `engine-switch`): the live game's arts become the 11 v0.5 arts.
+
+**Changes:**
+*   `arts.json` (generated by `docs/games/xianxia/tools/gen-arts.js` from the battle5 kits and the art docs) and `world/art/ArtCatalog` (arts, skills, every level's reward, the root rule, the nearest-new-art mapping). One id everywhere: the kits' ids (`thunder`, `iron` …).
+*   World code on the catalog: art points, caps, root rule, layer loss (`Cultivation`, no `Content` argument), kept insight, Arts tab data (skillbook and art preview with every level's reward), starting kit, generated sects, NPC arts, founding. No forks (`CHOOSE_FORK` refuses). Loadout: up to 8 battle skills as `art:skill`.
+*   battle5: `MultiKit` keys skills by the skill (arts share ids like `palm`) and takes `art:skill` loadouts; `LiveFight` moves name a multi-art fighter's skills `art:skill`; `Sim5.kit` public.
+*   Data: 11 manuals in `items.json`; shops, sects, events' manual grants mapped to the nearest new art; first-life manual choices reworded.
+*   Docs: `30-engine-switch.md` (Stage 3 part 1 built; part 2 left), `01-paths-and-branches.md`. Tests: `ArtCatalogTest`; Cultivation, Reincarnation, Jobs, Stakes and LiveFight tests updated.
+
+---
+
 ## 2026-11-17 22:00:00
 
 **Task:** Engine switch, stage 2: battle5 playable by a person (engine only); the user's answers to the switch's open questions recorded.

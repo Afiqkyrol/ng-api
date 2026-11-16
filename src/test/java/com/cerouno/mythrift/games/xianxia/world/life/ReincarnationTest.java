@@ -1,10 +1,9 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
 import com.cerouno.mythrift.games.xianxia.world.event.NpcTicks;
 import org.junit.jupiter.api.Test;
@@ -16,8 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Death and the next life (docs/games/xianxia/07-death-and-reincarnation.md), and NPCs growing off-screen (15-npcs.md). */
 class ReincarnationTest {
-
-    private static final Content CONTENT = Content.load();
     private static final OriginCatalog ORIGINS = OriginCatalog.load();
 
     private static CharacterSheet sheet(int qi) {
@@ -53,7 +50,7 @@ class ReincarnationTest {
         sheet.equipped.put("weapon", "river_jade_orb@HIGH");
         sheet.stones = 120;
         WorldState state = new WorldState();
-        Reincarnation.onDeath(sheet, state, 1, 21, CONTENT);
+        Reincarnation.onDeath(sheet, state, 1, 21);
         assertEquals(List.of(new WorldState.Insight("fire", 22)), state.insightOffer, "only branches at Lv 20+");
         assertEquals(5, state.daoHeartCarry, "25% of 21");
         WorldState.Legacy legacy = state.legacies.getFirst();
@@ -74,13 +71,13 @@ class ReincarnationTest {
         Reincarnation.begin(next, state, "fire");
         assertEquals("fire", next.insightBranch);
         assertEquals(11, next.insightCap);
-        assertEquals(5, next.bonusStats.get(Stat.DAO_HEART));
+        assertEquals(5, next.bonusStats.get(Attribute.DAO_HEART));
         assertTrue(state.insightOffer.isEmpty());
         assertEquals(new WorldState.Insight("fire", 22), state.insight, "kept for later lives");
         // 8 points give 12 levels: 1 extra per 2 points until Fire reaches 11.
-        int level = Cultivation.spendBranchPoints(next, "fire", 8, CONTENT);
+        int level = Cultivation.spendBranchPoints(next, "fire", 8);
         assertTrue(level >= 11 && level <= 12, "level " + level);
-        assertEquals(Realms.branchPoints(20) - 8, Cultivation.branchPoints(next, Realms.QI, CONTENT), "the extra levels cost no points");
+        assertEquals(Realms.branchPoints(20) - 8, Cultivation.branchPoints(next, Realms.QI), "the extra levels cost no points");
         assertThrows(IllegalStateException.class, () -> Reincarnation.begin(sheet(1), state, "sword"));
     }
 
@@ -139,14 +136,14 @@ class ReincarnationTest {
     @Test
     void deedsAddToMerit() {
         CharacterSheet sheet = new CharacterSheet();
-        sheet.levels.put(com.cerouno.mythrift.games.xianxia.battle.model.Realms.QI, 25);
+        sheet.levels.put(com.cerouno.mythrift.games.xianxia.common.Realms.QI, 25);
         assertEquals(25, Reincarnation.merit(sheet));
         sheet.sect = "green_reed_sect";
         sheet.sectRank = "INNER";
         for (int i = 0; i < 6; i++) sheet.flags.add("deed:rival:" + i);
         sheet.flags.add("deed:inheritance:sunken_palace:0");
         assertEquals(25 + 2 + 4 + 5, Reincarnation.merit(sheet), "inner +2, rivals at most +4, an inheritance +5");
-        sheet.levels.put(com.cerouno.mythrift.games.xianxia.battle.model.Realms.QI, 60);
+        sheet.levels.put(com.cerouno.mythrift.games.xianxia.common.Realms.QI, 60);
         assertEquals(Reincarnation.ASCENSION_MERIT - 1, Reincarnation.merit(sheet), "only Ascension reaches the top");
     }
 }

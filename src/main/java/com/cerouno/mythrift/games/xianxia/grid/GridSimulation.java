@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.grid;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.content.Content;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

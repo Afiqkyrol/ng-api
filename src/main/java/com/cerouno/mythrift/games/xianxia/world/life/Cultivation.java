@@ -1,13 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -294,9 +289,10 @@ public final class Cultivation {
      */
     public static Chance chance(CharacterSheet sheet, String root, String item, Stats stats, int place, int protector) {
         int realm = Realms.realm(sheet.level(root));
-        double total = Math.max(1, sum(stats));
-        double share = root.equals(Realms.QI) ? stats.comprehension() / total : stats.physique() / total;
-        int statBonus = (int) Math.round(Math.min(15, (root.equals(Realms.QI) ? 50 : 30) * share));
+        // 02-stats.md v0.5: a Qi breakthrough leans on Divine Sense + Essence, a Body one on Physique + Strength
+        double total = Math.max(1, sevenTotal(stats));
+        double share = root.equals(Realms.QI) ? (stats.divineSense() + stats.essence()) / total : (stats.physique() + stats.strength()) / total;
+        int statBonus = (int) Math.round(Math.min(15, BREAKTHROUGH_SHARE * share));
         int itemBonus = item == null ? -25 : switch (item.substring(item.indexOf('@') + 1)) {
             case "PEAK" -> 20;
             case "HIGH" -> 10;
@@ -320,22 +316,22 @@ public final class Cultivation {
      * the new realm; failure uses the item, loses 30% of the gathered cultivation and leaves a Heavy injury; missing by
      * 30 or more also drops one layer (never out of the realm).
      */
-    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, Content content) {
-        return breakthrough(sheet, root, day, rng, content, 0, 0);
+    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng) {
+        return breakthrough(sheet, root, day, rng, 0, 0);
     }
 
     /** As above, with a place's bonus (a sect cave +5%) and a protector's (+5%, 06-progression.md). */
-    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, Content content, int place, int protector) {
+    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, int place, int protector) {
         if (!breakthroughReady(sheet, root)) throw new IllegalStateException("No breakthrough is ready on this root.");
         if (sheet.injuredOn(day) && sheet.injury.blocksBreakthrough()) {
             throw new IllegalStateException("A " + sheet.injury.label() + " injury stops breakthrough attempts until it heals.");
         }
         int level = sheet.level(root);
-        Stats stats = stats(sheet, content, day);
+        Stats stats = stats(sheet, day);
         String item = bestBreakthroughItem(sheet, root);
         Chance parts = chance(sheet, root, item, stats, place, protector);
 
-        double total = Math.max(1, sum(stats));
+        double total = stats.checkTotal();
         int heartDemon = clamp((int) Math.round(50 + 100 * (stats.daoHeart() / total - parts.heartDemonTarget() / 100.0)));
         boolean passed = rng.nextInt(100) < heartDemon;
         int chance = parts.total();
@@ -355,7 +351,7 @@ public final class Cultivation {
         Injury injury = injure(sheet, Injury.HEAVY, day);
         // Doubts that win leave a scar: the heart demon costs 1 Dao Heart only when the breakthrough fails too
         // (tuned by the progression simulation, 26-pacing.md).
-        if (!passed) sheet.bonusStats.merge(Stat.DAO_HEART, -1, Integer::sum);
+        if (!passed) sheet.bonusStats.merge(Attribute.DAO_HEART, -1, Integer::sum);
         if (outcome == Outcome.BAD_FAILURE) {
             sheet.levels.put(root, level - 1);
             sheet.progress.put(root, 0.0);
@@ -374,7 +370,8 @@ public final class Cultivation {
 
     /** Dao Heart for surviving a tribulation: a breakthrough layer's free points ÷ 3, ×1.5 (02-stats.md). */
     public static int tribulationDaoHeart(int newLevel) {
-        return Math.max(2, (int) Math.round(Realms.statPoints(newLevel) / 3.0 * 1.5));
+        // v0.5: a breakthrough layer gives (1 + 4) × its layer points; Dao Heart is a tenth of that, at least 2
+        return Math.max(2, (int) Math.round(layerPoints(newLevel) * 5 / 10.0));
     }
 
     /** The tribulation survived: the root steps into the new realm, and the Dao Heart that came through it grows. */
@@ -382,7 +379,7 @@ public final class Cultivation {
         sheet.levels.put(root, newLevel);
         sheet.progress.put(root, 0.0);
         int heart = tribulationDaoHeart(newLevel);
-        sheet.bonusStats.merge(Stat.DAO_HEART, heart, Integer::sum);
+        sheet.bonusStats.merge(Attribute.DAO_HEART, heart, Integer::sum);
         return heart;
     }
 
@@ -423,11 +420,11 @@ public final class Cultivation {
     // ---- Branch points ----
 
     /** Branch points a root has given (1 per layer, +5 per major breakthrough) minus those spent on its branches. */
-    public static int branchPoints(CharacterSheet sheet, String root, Content content) {
+    public static int branchPoints(CharacterSheet sheet, String root) {
         int spent = 0;
         for (var e : sheet.levels.entrySet()) {
-            BranchDef def = content.findBranch(e.getKey());
-            if (def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root())) {
+            ArtCatalog.ArtDef def = ArtCatalog.shared().find(e.getKey());
+            if (def != null && root.equals(def.root())) {
                 spent += e.getValue();
                 // A past life's insight gave some of this branch's levels for free.
                 if (e.getKey().equals(sheet.insightBranch)) spent -= sheet.insightBonus;
@@ -440,19 +437,19 @@ public final class Cultivation {
      * The highest level a branch can reach now: its root's level, 10 per manual volume owned, and Lv 30 for an element
      * branch without the matching spirit root (08-origins-and-roots.md).
      */
-    public static int branchCap(CharacterSheet sheet, BranchDef branch) {
+    public static int branchCap(CharacterSheet sheet, ArtCatalog.ArtDef branch) {
         int cap = Math.min(sheet.level(branch.root()), 10 * sheet.manuals.getOrDefault(branch.id(), 0));
         if (branch.element() != null && !sheet.spiritRoots.contains(branch.element())) cap = Math.min(cap, 30);
         return cap;
     }
 
     /** Spends branch points on a branch; returns its new level. */
-    public static int spendBranchPoints(CharacterSheet sheet, String branchId, int points, Content content) {
-        BranchDef branch = content.findBranch(branchId);
-        if (branch == null || branch.kind() != BranchDef.Kind.BRANCH) throw new IllegalArgumentException("Unknown branch " + branchId);
+    public static int spendBranchPoints(CharacterSheet sheet, String branchId, int points) {
+        ArtCatalog.ArtDef branch = ArtCatalog.shared().find(branchId);
+        if (branch == null) throw new IllegalArgumentException("Unknown art " + branchId);
         if (points <= 0) throw new IllegalArgumentException("Spend at least 1 point.");
         if (sheet.manuals.getOrDefault(branchId, 0) == 0) throw new IllegalStateException("You need a manual to start " + branch.name() + ".");
-        int available = branchPoints(sheet, branch.root(), content);
+        int available = branchPoints(sheet, branch.root());
         if (points > available) throw new IllegalStateException("Only " + available + " branch points are free on that root.");
         int target = sheet.level(branchId) + points;
         int cap = branchCap(sheet, branch);
@@ -477,7 +474,7 @@ public final class Cultivation {
      * level, not below 1, and its progress on the layer is gone. Its arts can't stay above it, and art points spent
      * beyond what the lower root gives are taken back from the highest arts. Null when there was nothing to lose.
      */
-    public static LayerLoss loseLayer(CharacterSheet sheet, Content content) {
+    public static LayerLoss loseLayer(CharacterSheet sheet) {
         String root = sheet.body() > sheet.qi() ? Realms.BODY : Realms.QI;
         int from = sheet.level(root);
         if (from <= 1) return null;
@@ -485,11 +482,11 @@ public final class Cultivation {
         sheet.levels.put(root, to);
         sheet.progress.put(root, 0.0);
         List<String> arts = sheet.levels.keySet().stream().filter(id -> {
-            BranchDef def = content.findBranch(id);
-            return def != null && def.kind() == BranchDef.Kind.BRANCH && root.equals(def.root());
+            ArtCatalog.ArtDef def = ArtCatalog.shared().find(id);
+            return def != null && root.equals(def.root());
         }).toList();
         for (String id : arts) if (sheet.level(id) > to) sheet.levels.put(id, to);
-        while (branchPoints(sheet, root, content) < 0) {
+        while (branchPoints(sheet, root) < 0) {
             String highest = arts.stream().filter(id -> sheet.level(id) > 0)
                     .max(java.util.Comparator.comparingInt(sheet::level)).orElse(null);
             if (highest == null) break;
@@ -498,67 +495,141 @@ public final class Cultivation {
         return new LayerLoss(root, from, to);
     }
 
-    // ---- Stats ----
+    // ---- Attributes (02-stats.md v0.5, Gaining attributes) ----
 
-    private static Build sheetBuild(CharacterSheet sheet) {
-        return new Build(sheet.name, sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst(),
-                sheet.levels, Map.of(), sheet.focus, List.of());
+    /** A Qi breakthrough's bonus from the Divine Sense + Essence share (a Body one's from Physique + Strength), at most 15%. */
+    static final double BREAKTHROUGH_SHARE = 25;
+    /** Free points everyone starts with. */
+    public static final double START_POINTS = 10;
+
+    /** Free points a layer gives: 1.15^(L−1). */
+    public static double layerPoints(int layer) {
+        return layer <= 0 ? 0 : Math.pow(1.15, layer - 1);
+    }
+
+    /** The root bonus a root has given up to its level: every layer's points, and 4× more at each major breakthrough (Lv 11, 21 …). */
+    public static double rootBonus(int level) {
+        double b = 0;
+        for (int l = 1; l <= level; l++) b += layerPoints(l);
+        for (int l = 11; l <= level; l += 10) b += 4 * layerPoints(l);
+        return b;
+    }
+
+    /** Free points from both roots' layers, plus the starting 10. */
+    public static double freePoints(CharacterSheet sheet) {
+        double free = START_POINTS;
+        for (String root : List.of(Realms.QI, Realms.BODY)) for (int l = 1; l <= sheet.level(root); l++) free += layerPoints(l);
+        return free;
+    }
+
+    /**
+     * The focus a character spends free points by: its own, or (empty) the simulation's split for its stronger root:
+     * Qi Essence 40, Vitality 25, Divine Sense 15, Physique 10, Agility 5, Comprehension 5; Body Strength 40, Vitality 25,
+     * Physique 15, Divine Sense 10, Agility 5, Comprehension 5.
+     */
+    public static Map<Attribute, Integer> focusOf(CharacterSheet sheet) {
+        Map<Attribute, Integer> focus = new EnumMap<>(Attribute.class);
+        sheet.focus.forEach((a, w) -> {
+            if (a.buyable() && w != null && w > 0) focus.put(a, w);
+        });
+        if (!focus.isEmpty()) return focus;
+        boolean qi = sheet.qi() >= sheet.body();
+        focus.put(qi ? Attribute.ESSENCE : Attribute.STRENGTH, 40);
+        focus.put(Attribute.VITALITY, 25);
+        focus.put(qi ? Attribute.DIVINE_SENSE : Attribute.PHYSIQUE, 15);
+        focus.put(qi ? Attribute.PHYSIQUE : Attribute.DIVINE_SENSE, 10);
+        focus.put(Attribute.AGILITY, 5);
+        focus.put(Attribute.COMPREHENSION, 5);
+        return focus;
+    }
+
+    /** Free points split by weights. */
+    static Map<Attribute, Double> split(double points, Map<Attribute, Integer> weights) {
+        double total = weights.values().stream().mapToInt(Integer::intValue).sum();
+        Map<Attribute, Double> out = new EnumMap<>(Attribute.class);
+        if (total <= 0) return out;
+        weights.forEach((a, w) -> out.put(a, points * w / total));
+        return out;
     }
 
     /** Free stat points not placed yet, while placing by hand: the layers' free points less what's been bought. */
-    public static int unplaced(CharacterSheet sheet, Content content) {
+    public static int unplaced(CharacterSheet sheet) {
         if (sheet.placed == null) return 0;
-        double free = ProfileCalculator.freePoints(sheetBuild(sheet), content);
-        int spent = sheet.placed.entrySet().stream().mapToInt(e -> e.getValue() * e.getKey().cost()).sum();
-        return Math.max(0, (int) Math.floor(free + 1e-9) - spent);
+        int spent = sheet.placed.values().stream().mapToInt(Integer::intValue).sum();
+        return Math.max(0, (int) Math.floor(freePoints(sheet) + 1e-9) - spent);
     }
 
-    /** Starts placing free stat points by hand, from what the focus has given so far (rounded down), so no stat drops much. */
-    public static void startPlacing(CharacterSheet sheet, Content content) {
+    /** Starts placing free points by hand, from what the focus has given so far (rounded down), so nothing drops much. */
+    public static void startPlacing(CharacterSheet sheet) {
         if (sheet.placed != null) return;
-        double free = ProfileCalculator.freePoints(sheetBuild(sheet), content);
-        Map<Stat, Integer> placed = new EnumMap<>(Stat.class);
-        ProfileCalculator.focusSplit(free, sheet.focus).forEach((stat, points) -> {
+        Map<Attribute, Integer> placed = new EnumMap<>(Attribute.class);
+        split(freePoints(sheet), focusOf(sheet)).forEach((a, points) -> {
             int whole = (int) Math.floor(points + 1e-9);
-            if (whole > 0) placed.put(stat, whole);
+            if (whole > 0) placed.put(a, whole);
         });
         sheet.placed = placed;
     }
 
-    /** Places free stat points: stat → points to add. Comprehension costs 2 free points a point; Dao Heart can't be bought. */
-    public static void place(CharacterSheet sheet, Map<Stat, Integer> add, Content content) {
+    /** Places free points: attribute → points to add, one free point each. Dao Heart and Fortune can't be bought. */
+    public static void place(CharacterSheet sheet, Map<Attribute, Integer> add) {
         if (sheet.placed == null) throw new IllegalStateException("Switch to placing points by hand first.");
         int cost = 0;
         for (var e : add.entrySet()) {
             if (e.getValue() == null || e.getValue() <= 0) continue;
-            if (!e.getKey().buyable()) throw new IllegalStateException("Dao Heart can't be bought with free points.");
-            cost += e.getValue() * e.getKey().cost();
+            if (!e.getKey().buyable()) throw new IllegalStateException(com.cerouno.mythrift.games.xianxia.world.narrate.PlainText.label(e.getKey().name()) + " can't be bought with free points.");
+            cost += e.getValue();
         }
         if (cost == 0) throw new IllegalStateException("Place at least one point.");
-        int free = unplaced(sheet, content);
+        int free = unplaced(sheet);
         if (cost > free) throw new IllegalStateException("That needs " + cost + " free points; you have " + free + ".");
-        add.forEach((stat, n) -> {
-            if (n != null && n > 0) sheet.placed.merge(stat, n, Integer::sum);
+        add.forEach((a, n) -> {
+            if (n != null && n > 0) sheet.placed.merge(a, n, Integer::sum);
         });
     }
 
-    /** The six stats now: from levels and focus, plus bonus stats, lowered by an injury. */
-    public static Stats stats(CharacterSheet sheet, Content content, int day) {
-        return stats(sheet, content, sheet.injuredOn(day));
+    /**
+     * The attributes before rounding and injury: free points (by focus or as placed), each root's bonus split 2:1:1
+     * (Qi: Vitality, Divine Sense, Essence; Body: Vitality, Physique, Strength), the bonus attributes from the origin and
+     * events, and Dao Heart from major breakthroughs (a seventh of each breakthrough layer's points).
+     */
+    public static Map<Attribute, Double> attributes(CharacterSheet sheet) {
+        Map<Attribute, Double> a = new EnumMap<>(Attribute.class);
+        if (sheet.placed != null) sheet.placed.forEach((k, n) -> a.merge(k, (double) n, Double::sum));
+        else split(freePoints(sheet), focusOf(sheet)).forEach((k, n) -> a.merge(k, n, Double::sum));
+        double qi = rootBonus(sheet.qi());
+        a.merge(Attribute.VITALITY, qi / 2, Double::sum);
+        a.merge(Attribute.DIVINE_SENSE, qi / 4, Double::sum);
+        a.merge(Attribute.ESSENCE, qi / 4, Double::sum);
+        double body = rootBonus(sheet.body());
+        a.merge(Attribute.VITALITY, body / 2, Double::sum);
+        a.merge(Attribute.PHYSIQUE, body / 4, Double::sum);
+        a.merge(Attribute.STRENGTH, body / 4, Double::sum);
+        for (String root : List.of(Realms.QI, Realms.BODY)) {
+            for (int l = 11; l <= sheet.level(root); l += 10) a.merge(Attribute.DAO_HEART, layerPoints(l) / 7, Double::sum);
+        }
+        sheet.bonusStats.forEach((k, n) -> a.merge(k, (double) n, Double::sum));
+        return a;
     }
 
-    /** The six stats, with or without the injury's penalty (the Character tab shows both while injured). */
-    public static Stats stats(CharacterSheet sheet, Content content, boolean injured) {
-        Stats base = ProfileCalculator.compute(sheetBuild(sheet), content, java.util.function.UnaryOperator.identity(),
-                sheet.placed).stats();
+    /** The attributes now: rounded, lowered by an injury. */
+    public static Stats stats(CharacterSheet sheet, int day) {
+        return stats(sheet, sheet.injuredOn(day));
+    }
+
+    /** The attributes, with or without the injury's penalty (the Character tab shows both while injured). */
+    public static Stats stats(CharacterSheet sheet, boolean injured) {
         double factor = injured && sheet.injury != null ? 1 - sheet.injury.statPenalty() : 1;
-        Map<Stat, Integer> out = new EnumMap<>(Stat.class);
-        for (Stat stat : Stat.values()) {
-            int value = base.get(stat) + sheet.bonusStats.getOrDefault(stat, 0);
-            out.put(stat, (int) Math.round(Math.max(0, value) * factor));
-        }
-        return new Stats(out.get(Stat.PHYSIQUE), out.get(Stat.ESSENCE), out.get(Stat.DIVINE_SENSE), out.get(Stat.AGILITY),
-                out.get(Stat.COMPREHENSION), out.get(Stat.DAO_HEART));
+        Map<Attribute, Integer> out = new EnumMap<>(Attribute.class);
+        attributes(sheet).forEach((k, v) -> out.put(k, (int) Math.round(Math.max(0, v) * factor)));
+        return new Stats(out);
+    }
+
+    /** The fight numbers (HP, both armours, attacks, crit, initiative) from the attributes and the gear worn. */
+    public static com.cerouno.mythrift.games.xianxia.battle5.Profile profile(CharacterSheet sheet, boolean injured,
+                                                                             com.cerouno.mythrift.games.xianxia.battle5.Gear.Weapon weapon,
+                                                                             com.cerouno.mythrift.games.xianxia.battle5.Gear.Armour armour) {
+        return com.cerouno.mythrift.games.xianxia.battle5.Gear.profile(stats(sheet, injured).fight(),
+                Math.max(sheet.qi(), sheet.body()), weapon, armour);
     }
 
     // ---- Age and lifespan ----
@@ -580,8 +651,10 @@ public final class Cultivation {
         return sheet.bornDay + (lifespanYears(sheet) - START_AGE) * DAYS_PER_YEAR;
     }
 
-    private static int sum(Stats s) {
-        return s.physique() + s.essence() + s.divineSense() + s.agility() + s.comprehension() + s.daoHeart();
+    private static int sevenTotal(Stats s) {
+        int t = 0;
+        for (Attribute a : Attribute.values()) if (a.buyable()) t += s.get(a);
+        return t;
     }
 
     private static int clamp(int percent) {
