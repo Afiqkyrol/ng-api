@@ -18,6 +18,8 @@ public class Abode {
     public Abodes.Grade grade;
     public int tier;
     public int claimedDay;
+    /** The sect this abode is the seat of: its yield goes to the sect treasury instead of the bank. */
+    public String seatOf;
     /** The yield and the garden are counted up to this day (whole months). */
     public int yieldDay;
     /** Stones the vein has given and nobody has collected. */

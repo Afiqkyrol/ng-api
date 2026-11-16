@@ -82,6 +82,8 @@ public class CharacterSheet {
     public Map<String, Integer> pillUses = new LinkedHashMap<>();
     public String region;
     public String sect;
+    /** The sect this life founded (an id in WorldState.ownSects), or null. Its founder isn't a member: it's the Sect Master. */
+    public String foundedSect;
     /** The rank in the sect (11-sects-and-factions.md, Ranks); null with a sect means an outer disciple. */
     public String sectRank;
     /** Contribution to spend, and all ever earned in this sect (ranks need what was earned). */

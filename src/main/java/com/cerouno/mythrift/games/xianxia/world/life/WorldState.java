@@ -72,6 +72,9 @@ public class WorldState {
     }
     /** Continents reached by sea (21-ai-discovery.md, Continents). */
     public List<com.cerouno.mythrift.games.xianxia.world.explore.Frontier.Continent> continents = new ArrayList<>();
+    /** Sects founded by the player's lives (29-abodes-founding-and-lords.md, section 2): they outlive their founders. */
+    public List<com.cerouno.mythrift.games.xianxia.world.sect.OwnSect> ownSects = new ArrayList<>();
+    public int nextOwnSect = 1;
     /** Sects found with discovered regions. */
     public List<com.cerouno.mythrift.games.xianxia.world.sect.Sects.Sect> foundSects = new ArrayList<>();
     /** What each found sect is like, in a line (its card). */

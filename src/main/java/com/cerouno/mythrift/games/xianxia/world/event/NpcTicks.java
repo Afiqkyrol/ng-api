@@ -55,6 +55,7 @@ public final class NpcTicks {
                 case "you_owe" -> 10;
                 case "met" -> 5;
                 case "hired" -> 10;
+                case "your_disciple" -> 20;
                 case "beaten_by_you" -> npc.traits.contains("proud") || npc.traits.contains("vengeful") ? -20 : 5;
                 case "beat_you" -> 5;
                 case "grudge" -> npc.traits.contains("vengeful") ? -60 : -40;
@@ -65,6 +66,7 @@ public final class NpcTicks {
             };
         }
         if (npc.traits.contains("kind")) a += 10;
+        a += npc.mood;
         return Math.max(-100, Math.min(100, a));
     }
 

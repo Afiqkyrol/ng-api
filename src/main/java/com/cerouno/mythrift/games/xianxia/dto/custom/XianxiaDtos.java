@@ -59,7 +59,52 @@ public final class XianxiaDtos {
     public record WorldView(Long id, String name, int day, String date, String status, int lifeNumber,
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
                             RegionView region, FightView fight, EventView event, PastLifeView pastLife,
-                            SecretRealmView secretRealm, StartingKit startingKit, AbodeView abode) {
+                            SecretRealmView secretRealm, StartingKit startingKit, AbodeView abode, OwnSectView ownSect,
+                            FoundingView founding) {
+    }
+
+    /**
+     * The sect this life founded (29-abodes-founding-and-lords.md, section 2). Actions at its seat: {@code RECRUIT},
+     * {@code TAKE_DISCIPLE} / {@code PROMOTE_DISCIPLE} (choice = NPC id), {@code POST_MISSION} (choice = HUNT/GATHER/DELIVER/GUARD,
+     * item = NORMAL/ELITE/BOSS, mission = disciple id, count = tier), {@code SECT_BUILD} (item = building), {@code SECT_TREASURY}
+     * (choice = TAKE/GIVE, count = stones), {@code DECLARE_WAR} (choice = sect id); anywhere: {@code SECT_STIPEND} (HALF/FULL/GENEROUS).
+     */
+    public record OwnSectView(String id, String name, String grade, String region, String regionName, boolean here, int reputation,
+                              String alignment, long treasury, double stipendShare, LedgerView ledger, List<DiscipleView> disciples,
+                              int discipleCap, List<CandidateView> candidates, String recruitWhyNot, long recruitCost,
+                              List<PostedView> missions, int missionsAtOnce, List<SectBuildingView> buildings, int slots, int used,
+                              String nextGrade, String nextGradeNeeds, List<String> report, List<String> recent, String war,
+                              List<WarTargetView> warTargets, long warCost, List<String> arts, int levelCap) {
+    }
+
+    /** A month of the treasury: what comes in and goes out, and the net. */
+    public record LedgerView(long vein, long work, long pills, long stipends, long defenders, long net) {
+    }
+
+    public record DiscipleView(int id, String name, int level, String rank, String nextRank, String promoteWhyNot, int affinity,
+                               String status, List<String> traits, long stipend) {
+    }
+
+    public record CandidateView(int id, String name, int level, List<String> traits, String goal) {
+    }
+
+    /** A posted mission: who took it, its odds (%), its pay and the days left. */
+    public record PostedView(String id, String type, String danger, int tier, int level, String disciple, long chance, long stones,
+                             int daysLeft) {
+    }
+
+    public record SectBuildingView(String id, String name, String about, boolean built, boolean active, Long cost, Integer readyDay,
+                                   String whyNot) {
+    }
+
+    public record WarTargetView(String id, String name) {
+    }
+
+    /**
+     * Founding a sect ({@code FOUND_SECT}: choice = its name, branch = the founding art), and a past life's sect to come home
+     * to here ({@code RETURN_TO_SECT}, choice = its id).
+     */
+    public record FoundingView(long cost, String whyNot, String seat, List<String> arts, String returnId, String returnName) {
     }
 
     /**

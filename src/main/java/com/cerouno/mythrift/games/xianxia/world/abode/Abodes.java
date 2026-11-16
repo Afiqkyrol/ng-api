@@ -188,7 +188,8 @@ public final class Abodes {
     public static void accrue(Abode a, RegionCatalog.Region region, int day) {
         while (day - a.yieldDay >= MONTH) {
             a.yieldDay += MONTH;
-            a.banked = Math.min(bankCap(a, a.yieldDay), a.banked + monthlyYield(a, a.yieldDay));
+            // A sect seat feeds the sect treasury instead (29-abodes-founding-and-lords.md, Income and upkeep)
+            if (a.seatOf == null) a.banked = Math.min(bankCap(a, a.yieldDay), a.banked + monthlyYield(a, a.yieldDay));
             if (active(a, Building.HERB_GARDEN, a.yieldDay) && region != null && !region.gather().isEmpty()) {
                 Rng rng = new Rng(a.claimedDay * 31L + a.yieldDay);
                 for (int i = 0; i < 2; i++) {

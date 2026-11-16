@@ -900,6 +900,62 @@ class XianxiaWorldApiIntegrationTest {
         assertTrue(world(worldId).get("character").get("stones").asLong() > stones);
     }
 
+    @Test
+    void aSectIsFoundedOnAMiddleVeinAndRunsItsMonths() throws Exception {
+        long worldId = newWorld("Founding");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Han\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        // The Jade Spring stands empty for this test, and the character is a Nascent Soul cultivator with an art at Lv 30
+        String stateJson = jdbc.queryForObject("SELECT state_json FROM dt_xx_world WHERE id = ?", String.class, worldId);
+        tools.jackson.databind.node.ObjectNode st = (tools.jackson.databind.node.ObjectNode) json.readTree(stateJson);
+        st.putObject("veinHolders").put("region:jade_spring_valley", "empty");
+        jdbc.update("UPDATE dt_xx_world SET state_json = ? WHERE id = ?", json.writeValueAsString(st), worldId);
+        tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
+        sheet.put("region", "jade_spring_valley");
+        sheet.put("stones", 50_000_000);
+        sheet.putNull("sect");
+        sheet.putNull("sectRank");
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 35).put("water", 30);
+        saveSheet(worldId, sheet);
+
+        JsonNode before = world(worldId);
+        assertTrue(before.get("founding").get("whyNot").asString().contains("seat"), "no abode, no seat");
+        act(worldId, "\"type\":\"CLAIM_ABODE\"");
+        JsonNode founding = world(worldId).get("founding");
+        assertTrue(founding.get("whyNot").isNull(), "eligible: " + founding);
+        assertEquals("water", founding.get("arts").get(0).asString());
+
+        act(worldId, "\"type\":\"FOUND_SECT\",\"choice\":\"Clear Spring Sect\"");
+        JsonNode own = world(worldId).get("ownSect");
+        assertEquals("Clear Spring Sect", own.get("name").asString());
+        assertEquals("Minor sect", own.get("grade").asString());
+        assertTrue(own.get("ledger").get("vein").asLong() > 0, "the vein feeds the treasury");
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"FOUND_SECT\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+
+        act(worldId, "\"type\":\"RECRUIT\"");
+        JsonNode candidates = world(worldId).get("ownSect").get("candidates");
+        assertTrue(candidates.size() >= 2, "a rite brings 2-4 candidates");
+        String first = candidates.get(0).get("id").asString();
+        act(worldId, "\"type\":\"TAKE_DISCIPLE\",\"choice\":\"" + first + "\"");
+        assertEquals(1, world(worldId).get("ownSect").get("disciples").size());
+        act(worldId, "\"type\":\"POST_MISSION\",\"choice\":\"HUNT\",\"item\":\"NORMAL\",\"mission\":\"" + first + "\",\"count\":1");
+        assertEquals(1, world(worldId).get("ownSect").get("missions").size());
+
+        act(worldId, "\"type\":\"REST\",\"days\":70");
+        settle(worldId);
+        own = world(worldId).get("ownSect");
+        assertEquals(0, own.get("missions").size(), "the mission was settled at its deadline");
+        assertFalse(own.get("recent").isEmpty(), "and the year's log tells of it");
+        long treasury = own.get("treasury").asLong();
+        long stones = world(worldId).get("character").get("stones").asLong();
+        act(worldId, "\"type\":\"SECT_TREASURY\",\"choice\":\"TAKE\"");
+        assertEquals(stones + Math.max(0, treasury), world(worldId).get("character").get("stones").asLong());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"ABANDON_ABODE\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+    }
+
     tools.jackson.databind.node.ObjectNode aliveSheet(long worldId) throws Exception {
         String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
                 String.class, worldId);

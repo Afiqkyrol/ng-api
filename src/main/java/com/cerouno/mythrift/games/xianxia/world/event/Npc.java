@@ -33,6 +33,8 @@ public class Npc {
     /** Two traits and a goal (15-npcs.md, The NPC card). */
     public java.util.List<String> traits = new java.util.ArrayList<>();
     public String goal;
+    /** What has happened between you lately (unpaid stipends, a generous table …): added to its affinity. */
+    public int mood;
     public boolean alive = true;
     public int diedDay;
 

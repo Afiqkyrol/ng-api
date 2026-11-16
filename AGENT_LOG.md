@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 21:00:00
+
+**Task:** Founding a sect (29-abodes-founding-and-lords.md, section 2), built on the cave abode.
+
+**Changes:**
+*   `world/sect/OwnSect.java`, `OwnSects.java` (new): grades (Minor 6 / Middling 15 / Great 40 disciples), buildings, disciples and their level cap, posted missions with simulated outcomes (60% ±8% a layer, 10-95%), the monthly treasury (vein + errands + Pill Hall against stipends and defenders), the yearly loyalty and report, war strength, losing (damage, never taken) and winning, the founder's death.
+*   `XianxiaWorldServiceImpl`: FOUND_SECT, RECRUIT, TAKE_DISCIPLE, PROMOTE_DISCIPLE, POST_MISSION, SECT_BUILD, SECT_STIPEND, SECT_TREASURY, DECLARE_WAR, RETURN_TO_SECT; the monthly and yearly tick; wars with a founded sect resolved by strength; the founder's hunts count for its war; death keeps the sect and its seat; founded sects join the world's sects. `OwnSectView` / `FoundingView` on the world view.
+*   `Abode.seatOf` (a seat's yield goes to the treasury), `Npc.mood` (added to affinity; also for the bonds step), `your_disciple` affinity +20, `WorldState.ownSects`, `CharacterSheet.foundedSect`.
+*   Tests: `OwnSectsTest` (10), an API test founding a sect, recruiting, posting a mission and taking the treasury. Doc: the Built section notes how the build settled the draft's open points.
+
+---
+
 ## 2026-11-17 19:00:00
 
 **Task:** World features step 1: the design doc brought to the user's interview decisions, and cave abodes built into the live game.
