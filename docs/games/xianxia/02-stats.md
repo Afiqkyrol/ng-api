@@ -28,8 +28,8 @@ v0.5: **a fresh start.** Seven attributes, each with one clear job. HP and two a
 HP              = 20 + Vitality × 20
 Physical armour = Physique × 12 + gear
 Spell armour    = Divine Sense × 12 + gear
-Physical attack = Strength × 3 + weapon
-Spell attack    = Essence × 3 + focus
+Physical attack = Strength × 1 + weapon
+Spell attack    = Essence × 1 + focus
 
 "share" = the attribute ÷ the total of your seven attributes
 Crit chance     = 5% + Agility share × 50%               max 50%
@@ -42,6 +42,18 @@ Initiative      = the higher root's level (Qi Refining or Body Refining) + Agili
 ```
 
 Shares count only the seven attributes; Dao Heart and Fortune (below) aren't part of the total.
+
+### AP and skill damage
+
+- **Every cultivator has 4 AP per turn**, at every realm. Higher layers win through bigger numbers, not more actions.
+- **A skill's damage is a % of attack**, so a skill stays as useful at Lv 60 as at Lv 1:
+
+```
+Damage = attack × skill %
+1 AP ≈ 100%     2 AP ≈ 220%     3 AP ≈ 350%     (bigger skills carry cooldowns)
+```
+
+With attack at ×1 (not ×3), two equal builds take about **5 turns** to kill each other at every level, without gear or crits (a hand simulation: 3 AP + 1 AP on the first turn, 2 + 2 while the 3 AP skill cools down, armour regenerating). At ×3 it was 2 turns, and whoever acted first won. Weapons, focus and crits should bring it to about 3–4 turns.
 
 ### Breakthrough chance
 
@@ -63,7 +75,7 @@ Body Refining   + (Physique + Strength) share × 30%         max +15%
 
 ## Gaining attributes
 
-A new character starts with **10 free points** to place (origins may add more), so Lv 1 already has a shape. The base HP is low (20) so points matter from the first layer: with these values a fight between equal builds takes about 6 basic hits at every level, and Lv 1 → Lv 10 roughly doubles HP plus armour.
+A new character starts with **10 free points** to place (origins may add more), so Lv 1 already has a shape. The base HP is low (20) so points matter from the first layer: with these values a fight between equal builds lasts about the same number of turns at every level, and Lv 1 → Lv 10 roughly doubles HP plus armour.
 
 Every layer of either root gives **free points** to place on any of the seven. It starts at 1 and grows with the realm:
 
@@ -82,8 +94,8 @@ A root at Lv 60 has given 210 points. Branches no longer place points for you: e
 
 Talismans, formations, poison pills and thrown hidden weapons carry their **own damage**, set when they're made: the item's grade and the maker's level in the craft branch (Talisman, Formation, Alchemy, Artifact Refining). Using one adds the user's attack:
 
-- **Talismans, formations, pills:** spell damage, + the user's Essence × 3. They hit spell armour.
-- **Hidden weapons and thrown artifacts:** physical damage, + the user's Strength × 3. They hit physical armour.
+- **Talismans, formations, pills:** spell damage, + the user's Essence. They hit spell armour.
+- **Hidden weapons and thrown artifacts:** physical damage, + the user's Strength. They hit physical armour.
 
 So any build can use a talisman, and a crafter's edge is making better ones, not a crafting attribute. Crafting quality comes from the craft branch's level, not from an attribute.
 
@@ -135,7 +147,6 @@ Piercing is the only way past armour. It sits on **weapons and skills, not on an
 
 ## Open questions
 
-- **Skill damage:** how a skill's damage combines with attack (a flat base, a % of attack, or both), and AP per turn.
 - **Removing Qi costs:** every skill moves to AP and cooldowns (`04-skills.md`). Decided; the rework is still to do.
-- **Tuning for the small point counts:** with 1 point per layer early, the ×20 HP, ×12 armour and ×3 attack values need the simulation.
+- **Tuning for the small point counts:** with 1 point per layer early, the ×20 HP, ×12 armour and ×1 attack values need the simulation.
 - `03-realms-and-levels.md`, `05-combat.md`, `06-progression.md`, `branches/` and the code still describe v0.4 until they're reworked.
