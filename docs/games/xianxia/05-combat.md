@@ -198,6 +198,28 @@ Applying one element to a target already carrying another element's status trigg
   - **A boss is stronger by cultivation, not by multipliers.** It is a cultivator (or a beast) at a **higher level** than the party: more layers, so more points, a higher realm's gear, and more of its art's levels. **No extra HP or damage multipliers** on top of the same cultivation (the ×2 or ×4 HP of earlier drafts and the simulation's first boss are dropped).
   - **It plays by the player's rules:** the same stats, the same arts with the same mechanics, the same AI. A boss can be a Thunder cultivator, a Spear master, a Corpse refiner, or a **mixed build** of two arts like a player's.
   - **Boss fights are made for a full party:** the player and up to 3 companions. How many levels above the party a boss sits is set by the simulation.
+  - **A boss alone inside the party's realm always loses** (4 against 1: 100% for the party at +1 to +5 levels), and **a boss one realm up nearly always wins** (+6 or more from mid-realm: the party wins 0–30%). The breakthrough's bonus and a new gear tier sit between the two. So a boss is placed one of two ways (decided 17 November 2026, `sim-reports/party-v05.md`, `sim-reports/bosses-v05.md`):
+
+    **(a) Across the realm line:** the boss stands at the **next realm's first layer** (Lv 11, 21, 31, 41, 51), and the party is meant to reach its realm's peak before taking it on. The base party's win rate:
+
+    | Party (you; companions 2 below) | peak −4 | −3 | −2 | −1 | at the peak |
+    |---|---|---|---|---|---|
+    | Realm 1 → boss Lv 11 | 0% | 4% | 17% | 58% | 89% |
+    | Realm 2 → boss Lv 21 | 17% | 28% | 50% | 79% | 96% |
+    | Realms 3–5 | 19–30% | 33–41% | 71–80% | 88–92% | 98–99% |
+
+    It's the genre's wall: one realm up is out of reach until you stand at your realm's peak.
+
+    **(b) With a retinue:** the boss stands **3 to 5 levels above** the party, still **inside its realm**, with **followers** at the companions' level (2 below the party), so it isn't 4 against 1:
+
+    | Boss and retinue | Party's win rate (every band) |
+    |---|---|
+    | **Boss +3, 2 followers** (the standard set-piece boss) | **56–64%** |
+    | Boss +5, 2 followers (a hard one) | 25–40% |
+    | Boss +3, 3 followers | 3–11% |
+    | Boss +5, 3 followers | 1–3% |
+
+    A set-piece boss is +3 with 2 followers; +5 with 2 followers is the hard version; a third follower makes it a fight to avoid.
   - show their big attacks as charged skills;
   - change phase at 50% HP (new skills, sometimes a new element);
   - each build has its own answer to them: interrupt, Guard, shields, killing the summons that power the attack, or bursting the boss down first.

@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 09:00:00
+
+**Task:** Boss rules (a) placement across the realm line and (b) a retinue, measured in the party simulation.
+
+**Changes:**
+*   `battle5/PartySim5 --bosses`: (a) a party at its realm's peak -4 to the peak against a boss at the next realm's first layer; (b) a boss 3 or 5 levels up inside the realm with 2 or 3 followers at the companions' level.
+*   Results: (a) 0-30% at peak -4 up to 89-99% at the peak; (b) boss +3 with 2 followers 56-64% in every band, +5 with 2 followers 25-40%, 3 followers 1-11%.
+*   Docs: `05-combat.md` (Enemies: the two placements and their numbers), `11-sects-and-factions.md`; `sim-reports/bosses-v05.md`.
+
+---
+
 ## 2026-11-17 08:00:00
 
 **Task:** A party simulation: a party of 4 against a higher-level boss, and party against party, to measure Water where a healer matters.
