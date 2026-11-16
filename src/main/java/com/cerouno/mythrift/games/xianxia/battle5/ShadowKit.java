@@ -125,14 +125,23 @@ public final class ShadowKit implements Kit {
                     if (lv >= 49) fight.knockdown(self, t, 1);
                 }
                 boolean killed = r.killed();
-                if (amb && lv >= 28 && t.alive) killed |= fight.hit(self, t, FLURRY_PCT, P, Fight.HitOpts.single()).killed();
+                // Shadow Flurry (Lv 28): an Ambush Backstab leaves the target Exposed (was: strikes twice, a copy of Twin Thrust)
+                if (amb && lv >= 28 && t.alive) t.exposedTurns = Math.max(t.exposedTurns, 1);
                 struck(fight, self, amb, killed);
             }
             case "vanish" -> {
                 hide(fight, self, true);
                 self.patient = true;
-                // Fade (Lv 55, band Lv 46-55): Vanish restores 10% physical armour (designed: cooldown 2 -> 1)
-                if (lv >= 55) self.pa = Math.min(self.maxPa, self.pa + 0.1 * self.maxPa);
+                // Fade (Lv 55): the enemies lose your trail: Charge on you ends, and a Spear that marked you loses its mark
+                if (lv >= 55) {
+                    self.charge = 0;
+                    for (Fighter e : fight.enemiesOf(self)) {
+                        if (e.mark == self.id) {
+                            e.mark = -1;
+                            e.momentum = 0;
+                        }
+                    }
+                }
             }
             case "twin" -> {
                 boolean amb = ambushing(self);
@@ -155,14 +164,9 @@ public final class ShadowKit implements Kit {
             }
             case "smoke" -> {
                 self.smokeTurns = 1;
-                // Clearing Smoke (Lv 26, band Lv 26-35): ends a harmful status on you (was Lingering Smoke, a second round)
-                if (lv >= 26) {
-                    if (!self.dots.isEmpty()) self.dots.removeFirst();
-                    self.pendingAp = 0;
-                    self.knockPending = 0;
-                }
+                // Choking Smoke (Lv 26): every enemy is Slowed while the smoke holds
+                if (lv >= 26) for (Fighter e : fight.enemiesOf(self)) if (!e.summon) e.slowed = true;
                 if (lv >= 15) hide(fight, self, false);
-                if (lv >= 57) self.pa = Math.min(self.maxPa, self.pa + 0.2 * self.maxPa);
             }
             case "execution" -> {
                 // Too heavy to strike from hiding: never an Ambush, and it doesn't spend one (band Lv 16-25)
@@ -183,7 +187,8 @@ public final class ShadowKit implements Kit {
                 self.ambushReady = true;
                 self.dodgeBonus += STEP_DODGE;
                 if (lv >= 35) fight.hit(self, t, BLINK_PCT, P, Fight.HitOpts.single());
-                if (lv >= 58) self.actFirst = true;
+                // Behind You (Lv 58): the step leaves the enemy Exposed
+                if (lv >= 58 && t.alive) t.exposedTurns = Math.max(t.exposedTurns, 1);
             }
             case "lotus" -> {
                 boolean amb = ambushing(self);

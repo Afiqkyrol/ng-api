@@ -36,13 +36,13 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.18**, and a Thund
 | Lv | Skill | Kind | AP | Cooldown | Effect |
 |---|---|---|---|---|---|
 | **1** | **Water Bullet** | Damage | 1 | — | **92%** to one enemy, and **Wet** *(band Lv 1–5, sim 17 November 2026)* |
-| **3** | **Healing Stream** | Healing | 2 | 1 | An ally or you: heal up to **15%** of its max HP **from the Spring** *(band Lv 1–5, sim 17 November 2026)*, and end **one harmful status** |
+| **3** | **Healing Stream** | Healing | 2 | 1 | An ally or you: heal up to **15%** of its max HP **from the Spring**, and **wash off its damage over time** (Bleed, Corpse Poison): it ends, and what it had left to deal fills your Spring by 30% *(no copied effects, 17 November 2026)*: "end one harmful status" is Corpse's Devour Corpse |
 | **8** | **Tidal Wave** | Damage | 3 | 3 | **180%** to **every enemy**, **Wet**, and **30%** Slow on each |
-| **11** | **Undertow Step** | Movement | 1 | 3 | Flow to an ally: until your next turn, the **next single-target attack on it hits you instead**, at **−30%**. On yourself: **+30% dodge** until your next turn |
+| **11** | **Undertow Step** | Movement | 1 | 3 | Flow to an ally: until your next turn, the **next single-target attack on it hits you instead**, at **−30%**. On yourself: the **next single-target attack on you** this round **flows into the Spring**: you take none of it, and it fills the Spring by 30% of the attacker's attack *(no copied effects, 17 November 2026)* (was +30% dodge: Thunder Step) |
 | **21** | **Water Shield** | Defense | 2 | 3 | An ally or you: a **shield** that absorbs damage (before armour), up to **25%** of its max HP **from the Spring** *(band Lv 16–25, sim 17 November 2026)*, until its next turn |
 | **31** | **Whirlpool** | Control | 3 | 4 | **200%** to one enemy; it **loses 1 AP** on its next turn, and **Wet** |
 | **41** | **Dragon Torrent** | Damage | 4 | 4 | **480%** to one enemy. On a **Wet** enemy, **25%** of the damage **heals** your most hurt ally (or you) |
-| **51** | **Spring of Life** | Healing | 3 | 6 | For **3 rounds**, at the start of each of your turns, **every ally and you** heal **10%** of max HP (not from the Spring) and end **one harmful status** |
+| **51** | **Spring of Life** | Healing | 3 | 6 | For **3 rounds**, at the start of each of your turns, **every ally and you** heal **10%** of max HP (not from the Spring), and their damage over time is **washed off** |
 
 ## Every level
 
@@ -57,7 +57,7 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.18**, and a Thund
 | 3 | N | **Healing Stream** (healing) |
 | 4 | U | Water Bullet · **Soaking Shot**: **+25%** on a **Wet** enemy, and it **spends** the Wet (the next Bullet Wets again) *(band Lv 1–5, sim 17 November 2026)*: every Bullet Wets, so it was +25% on all of them |
 | 5 | R | Burn resistance +5% (5%) |
-| 6 | U | Healing Stream · **Cleansing Water**: ends **every** harmful status, not one |
+| 6 | U | Healing Stream · **Cleansing Water**: it also ends any **Paralyze, Knockdown or Slow** waiting on the target |
 | 7 | R | Water resistance +5% (10%) |
 | 8 | N | **Tidal Wave** (damage) |
 | 9 | U | Tidal Wave · **Undertow**: on a **Wet** enemy, the Slow is **certain** |
@@ -117,7 +117,7 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.18**, and a Thund
 | 43 | U | Dragon Torrent · **Returning Tide**: **30%** of its damage goes into your Spring at once (on top of the usual) |
 | 44 | R | Water resistance +5% (**45%**, cap) |
 | 45 | U | Whirlpool · **Drown**: a **Wet** enemy loses **2 AP**, not 1 |
-| 46 | U | Tidal Wave · **Cleansing Tide**: it also ends **one harmful status on every ally** |
+| 46 | U | Tidal Wave · **Cleansing Tide**: it also **washes the damage over time** off every ally |
 | 47 | U | Water Shield · **Twin Bubbles**: shields **two** allies (or one and you) |
 | 48 | U | Water Bullet · **Rain of Bullets**: also strikes **every other Wet enemy** for **50%** |
 | 49 | U | Dragon Torrent · **Coiling Dragon**: **Wets** and **Slows** every enemy |
@@ -131,9 +131,9 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.18**, and a Thund
 | 52 | U | Spring of Life · **Evergreen**: lasts **4** rounds |
 | 53 | U | Undertow Step · **Tidal Body**: the hit you take for an ally is **−60%**, not −30% |
 | 54 | U | Healing Stream · **Rebirth Water**: it can **raise a fallen ally** at **20%** HP, once a fight |
-| 55 | U | Tidal Wave · **Second Wave**: a second wave follows at **50%** |
+| 55 | U | Tidal Wave · **Undertow Current**: the wave's damage fills the Spring **in full**, not by 30–45% *(no copied effects, 17 November 2026)* (was a second wave at 50%: Thunder's Twin Bolts) |
 | 56 | U | Whirlpool · **Abyssal Eye**: cooldown 4 → **3** |
-| 57 | U | Dragon Torrent · **Twin Dragons**: a second torrent strikes **another enemy** for **50%** |
+| 57 | U | Dragon Torrent · **Dragon's Gift**: its healing (25% of the damage, on a Wet enemy) goes to **every ally**, not just the most hurt *(no copied effects, 17 November 2026)* (was a second torrent on another enemy: Spear's Pierce Through) |
 | 58 | U | Water Shield · **Ocean Wall**: shields up to **45%** of max HP, not 25% |
 | 59 | U | Spring of Life · **Source**: while it lasts, **healing doesn't drain the Spring** |
 | **60** | P | **Water Sovereign** (title): all your Water damage and healing **+15%**. Lightning resistance −3% (**−18%**) |

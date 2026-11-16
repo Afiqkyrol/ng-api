@@ -198,16 +198,16 @@ public final class WaterKit implements Kit {
                     break;
                 }
                 pour(fight, self, t, STREAM_HEAL * t.maxHp);
-                cleanse(t, lv >= 6);
+                wash(self, t, lv >= 6);
                 if (lv >= 25) for (Fighter a : fight.alliesOf(self)) if (a != t && !a.summon) pour(fight, self, a, 0.125 * a.maxHp);
             }
             case "wave" -> {
                 wave(fight, self, 1.8, true);
-                if (lv >= 55) wave(fight, self, 0.9, false);
-                if (lv >= 46) for (Fighter a : fight.alliesOf(self)) if (!a.summon) cleanse(a, false);
+                if (lv >= 46) for (Fighter a : fight.alliesOf(self)) if (!a.summon) wash(self, a, false);
             }
             case "undertow" -> {
-                if (t == self) self.dodgeBonus += 0.30;
+                // On yourself: the next single-target attack on you this round flows into the Spring (was +30% dodge, a copy of Thunder Step)
+                if (t == self) self.springWard = true;
                 else self.guardFor = t.id;
             }
             case "shield" -> {
@@ -230,16 +230,15 @@ public final class WaterKit implements Kit {
                 Fight.Result r = fight.hit(self, t, 4.8, W, flow(self, Fight.HitOpts.single()));
                 if (r.landed() && wasWet) {
                     Fighter a = mostHurt(fight, self);
-                    if (a != null) fight.heal(a, 0.25 * r.dealt());
+                    if (lv >= 57) {
+                        // Dragon's Gift (Lv 57): the torrent's healing goes to every ally (was Twin Dragons, a copy of Pierce Through)
+                        for (Fighter x : fight.alliesOf(self)) if (!x.summon) fight.heal(x, 0.25 * r.dealt());
+                    } else if (a != null) fight.heal(a, 0.25 * r.dealt());
                 }
                 if (lv >= 43) self.spring = Math.min(springMax(self), self.spring + 0.3 * r.dealt());
                 if (lv >= 49) for (Fighter e : fight.enemiesOf(self)) {
                     wet(e);
                     e.slowed = true;
-                }
-                if (lv >= 57) for (Fighter e : fight.enemiesOf(self)) if (e != t) {
-                    fight.hit(self, e, 2.4, W, Fight.HitOpts.single());
-                    break;
                 }
             }
             case "life" -> self.springRounds = lv >= 52 ? 4 : 3;
@@ -284,8 +283,42 @@ public final class WaterKit implements Kit {
         }
     }
 
+    /**
+     * Healing water washes damage over time off a fighter into your Spring (its remaining damage fills the Spring by
+     * 30%); with Cleansing Water it also ends Paralyze, Knockdown and Slow waiting on it. (Not "end one harmful
+     * status": that's Corpse's Devour Corpse.)
+     */
+    void wash(Fighter self, Fighter a, boolean all) {
+        double left = 0;
+        for (Fighter.Dot d : a.dots) left += d.amount * d.turns;
+        a.dots.clear();
+        self.spring = Math.min(springMax(self), self.spring + 0.3 * left);
+        if (all) {
+            a.pendingAp = 0;
+            a.knockPending = 0;
+            a.slowed = false;
+        }
+    }
+
+    @Override
+    public void beforeAttacked(Fight fight, Fighter self, Fighter attacker, Fight.HitOpts o) {
+        if (self.springWard && o.single) {
+            self.springWard = false;
+            Fighter at = fight.owner(attacker);
+            double would = at == null ? 0 : fight.attackOf(at, at.kit.mainType());
+            o.times(0);
+            self.spring = Math.min(springMax(self), self.spring + 0.3 * would);
+            fight.say(self + " turns the blow aside into the Spring");
+        }
+    }
+
     @Override
     public void dealt(Fight fight, Fighter self, Fighter target, DamageType type, double damage) {
+        // Undertow Current (Lv 55): Tidal Wave's damage fills the Spring in full (was Second Wave, a copy of Twin Bolts)
+        if (type == W && "wave".equals(fight.skillInUse) && self.learned(55) && target.side != self.side && !target.summon) {
+            self.spring = Math.min(springMax(self), self.spring + damage);
+            return;
+        }
         // Only damage to fighters fills it, not to summons (band Lv 16-25: Corpse's puppets fed it)
         if (type == W && target.side != self.side && !target.summon) {
             self.spring = Math.min(springMax(self), self.spring + (self.learned(10) ? LIVING_FILL : 0.3) * damage);
@@ -299,7 +332,7 @@ public final class WaterKit implements Kit {
             for (Fighter a : fight.alliesOf(self)) {
                 if (a.summon) continue;
                 fight.heal(a, 0.1 * a.maxHp * (self.learned(60) ? 1.15 : 1));
-                cleanse(a, false);
+                wash(self, a, false);
             }
         }
         if (self.learned(50)) {

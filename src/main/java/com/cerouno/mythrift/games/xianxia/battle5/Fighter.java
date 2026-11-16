@@ -119,6 +119,8 @@ public final class Fighter implements Cloneable {
     public boolean endlessFlow;
     public int springRounds;
     public boolean reviveUsed;
+    /** Undertow Step on yourself: the next single-target attack on you this round flows into the Spring. */
+    public boolean springWard;
 
     // ---- Corpse ----
     public int coffin;

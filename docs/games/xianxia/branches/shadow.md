@@ -90,9 +90,9 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 23 | U | Execution · **Clean Kill**: if it **kills**, its cooldown **resets** and you become **Hidden** |
 | 24 | R | Blind resistance +5% (25%) |
 | 25 | U | Twin Fangs · **Third Fang**: a third strike at **60%** if the target is **Exposed** |
-| 26 | U | Smoke Bomb · **Clearing Smoke**: Smoke Bomb also ends **one harmful status** on you, and any Paralyze or Knockdown waiting for your next turn *(band Lv 26–35, sim 17 November 2026)* (designed: Lingering Smoke, a second round of smoke) |
+| 26 | U | Smoke Bomb · **Choking Smoke**: every enemy is **Slowed** while the smoke holds *(no copied effects, 17 November 2026)* (was Clearing Smoke, ending a status: Corpse's Devour Corpse does that) |
 | 27 | R | Slow resistance +5% (25%) |
-| 28 | U | Backstab · **Shadow Flurry**: an Ambush Backstab strikes **twice**, the second at **50%** without the Ambush (band Lv 26–35 *(sim, 17 November 2026)*) |
+| 28 | U | Backstab · **Shadow Flurry**: an Ambush Backstab leaves the target **Exposed** *(no copied effects, 17 November 2026)* (was a second strike: Spear's Twin Thrust) |
 | 29 | R | Blind resistance +5% (30%) |
 | **30** | P | **Bloodletter**: your **Bleeds** tick **+25%** (band Lv 26–35 *(sim, 17 November 2026)*; designed +50%). Light resistance −5% (−15%) |
 
@@ -134,10 +134,10 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 52 | U | Moonless Night · **Long Night**: lasts **3 → 4** rounds |
 | 53 | U | Twin Fangs · **Fang Dance**: **three** strikes, not two; the third at **60%** *(band Lv 46–55, sim 17 November 2026)* |
 | 54 | U | Execution · **Executioner**: its bonus **+100% → +125%** *(band Lv 46–55, sim 17 November 2026)* (designed +150%) |
-| 55 | U | Vanish · **Fade**: Vanish also restores **10%** of your max physical armour *(band Lv 46–55, sim 17 November 2026)* (designed: cooldown 2 → 1) |
+| 55 | U | Vanish · **Fade**: the enemies **lose your trail**: any **Charge** on you ends, and a Spear cultivator who marked you **loses its mark** and Momentum *(no copied effects, 17 November 2026)* (was an armour restore, like Ash Veil) |
 | 56 | U | Death Lotus · **Withering**: each strike that crits causes **Bleed** |
-| 57 | U | Smoke Bomb · **Ash Veil**: also restores **20%** of your max physical armour |
-| 58 | U | Shadow Step · **Behind You**: you also **act first** in the next round |
+| 57 | U | Smoke Bomb · **Ash Veil**: while the smoke holds, **no hit can crit you** *(no copied effects, 17 November 2026)* (was an armour restore) |
+| 58 | U | Shadow Step · **Behind You**: the step leaves the enemy **Exposed** *(no copied effects, 17 November 2026)* (was acting first: Thunder Step and Spear Dash do that) |
 | 59 | U | Moonless Night · **Eternal Night**: your **allies** become Hidden too when it starts |
 | **60** | P | **Shadow Sovereign** (title): all your damage **+15%**. Light resistance −5% (**−30%**) |
 

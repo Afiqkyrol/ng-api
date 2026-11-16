@@ -304,6 +304,8 @@ public final class Fight {
         if (o.flat < 0) {
             double cd = sp.critDmg() + (tgt.exposedTurns > 0 ? 0.2 : 0);
             double cc = o.crit ? 1 : Math.max(0, Math.min(0.75, sp.crit() + dealer.kit.critBonus(this, dealer, tgt)));
+            // Ash Veil (Shadow Lv 57): no hit can crit a fighter in its own smoke
+            if (tgt.smokeTurns > 0 && tgt.learned(57) && tgt.kit.id().equals("shadow")) cc = 0;
             if (planning) mult *= 1 + cc * (cd - 1);
             else if (cc >= 1 || rng.nextDouble() < cc) {
                 crit = true;
@@ -531,6 +533,7 @@ public final class Fight {
         f.deathless = false;
         f.guard = false;
         f.guardFor = -1;
+        f.springWard = false;
         if (f.shieldTurns > 0 && --f.shieldTurns == 0) f.shield = 0;
         f.afterimage = false;
         for (Fighter g : enemiesOf(f)) if (!g.summon) g.kit.enemyTurnStart(this, g, f);
