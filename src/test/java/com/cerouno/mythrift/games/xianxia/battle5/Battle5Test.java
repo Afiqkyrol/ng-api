@@ -199,4 +199,20 @@ class Battle5Test {
         k.turnEnd(f, fist);
         assertEquals(0, fist.combo, 1e-9);
     }
+
+    @Test
+    void fiveChillFreezesAndAPhysicalHitShattersForDouble() {
+        Fight f = duel("ice", "brute", 5);
+        Fighter ice = f.get(0), b = f.get(1);
+        f.chill(ice, b, 5);
+        assertEquals(1, b.frozenTurns);
+        assertEquals(0, b.chill);
+        // Thawed for a turn once it ends; while Frozen it gains no Chill
+        f.chill(ice, b, 2);
+        assertEquals(0, b.chill);
+        double before = b.hp + b.pa;
+        f.hit(ice, b, 0, DamageType.PHYSICAL, flat(10));
+        assertEquals(20, before - b.hp - b.pa, 1e-9);
+        assertEquals(0, b.frozenTurns);
+    }
 }

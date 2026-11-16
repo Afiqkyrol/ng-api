@@ -28,6 +28,7 @@ public final class Fighter implements Cloneable {
     public double paralyzeRes;
     public double stunRes;
     public double slowRes;
+    public double freezeRes;
     public double dazeRes;
     public double knockdownRes;
     public double bleedRes;
@@ -161,6 +162,24 @@ public final class Fighter implements Cloneable {
     public int weaveTurns;
     public int endlessRounds;
     public boolean firstJabDone;
+
+    // ---- Ice ----
+    /** Chill: 0-5 on an enemy, −2% armour regeneration each; at the threshold it Freezes. */
+    public double chill;
+    /** Frozen: turns left (it loses AP at the start of each, can't dodge, no armour regeneration); the AP it loses. */
+    public int frozenTurns;
+    public int frozenAp;
+    /** The Ice cultivator who froze it (Brittle reads it). */
+    public int frozenBy = -1;
+    /** Thawed: just out of a Freeze, it gains no Chill until the end of its next turn. */
+    public int thawedTurns;
+    /** Whiteout: −10% hit chance until its turn ends. */
+    public boolean whiteout;
+    /** Ice Mirror: attacks it still stops; Glacial Slide's turn; Endless Snow's rounds; Eternal Winter's rounds. */
+    public int mirrorCharges;
+    public boolean sliding;
+    public int snowRounds;
+    public int winterRounds;
 
     // ---- Fire ----
     /** Heat: stoked by Fire skills, +4% Fire damage each, burns its owner past the line. */

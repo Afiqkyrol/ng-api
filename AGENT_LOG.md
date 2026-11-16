@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 19:30:00
+
+**Task:** Ice Arts (Qi), the second art of the ten-arts run: designed fresh on v0.5, built into the sim, tuned for duels band by band against the baseline.
+
+**Changes:**
+*   Engine (`battle5`): ICE damage type; Chill (0-5, −2% armour regeneration each, thaws 1 a turn), Frozen (−1 AP, no dodge, no armour regeneration), Thawed (no Chill for a turn after a Freeze), Freeze resistance; reactions Shatter (physical on Frozen ×2), Melt (Fire on Frozen ×1.5), Flash Freeze (Ice on Wet: +2 Chill); the planner counts Frozen AP, no dodge and Ice Mirror. New `IceKit`; "ice" in Sim5.
+*   Tuning (Ice only): Thawed added, Frozen −1 AP (Deep Freeze −2), Heavy Hail 75%, Lingering Frost = 3 Chill, Frostbite +3%, Frost Shatter 160%, Permafrost 0.75 thaw, Blizzard 220%, Polar Storm 340%, Glacial Body −20%, Absolute Zero usable at any Chill, Hall of Mirrors two attacks.
+*   Results: vs Thunder/Spear/Corpse 41-72% (Thunder 71-72 at Lv 25/55), power 53-59%. Fire (its weakness), Fist and Shadow beat it.
+*   Docs: `branches/ice.md` v0.3, `sim-reports/ice-bands.md`, `05-combat.md` (Melt, Flash Freeze). Tests: Freeze and Shatter.
+
+---
+
 ## 2026-11-17 19:00:00
 
 **Task:** Ten-arts run, art 1: Fist Arts (Body), designed fresh, built and tuned for duels band by band.

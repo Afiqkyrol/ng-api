@@ -247,6 +247,7 @@ public final class Fight {
         // Dazed (Fist Arts): its hits land less
         Fighter dz = src.summon && get(src.ownerId) != null ? get(src.ownerId) : src;
         if (dz.dazedTurns > 0) hidden += 0.20;
+        if (src.whiteout) hidden += 0.10;
         // Ashfall (Fire Lv 49): while a Fire cultivator's field burns, its enemies hit less
         for (Fighter g : fs) {
             if (g.alive && g.side != src.side && g.fieldRounds > 0 && g.learned(49) && g.kit.id().equals("fire")) {
@@ -296,7 +297,7 @@ public final class Fight {
         // Deep Shadow: an area attack deals half to a fighter Hidden by Vanish, and doesn't reveal it
         boolean deepShadow = o.attack && !o.single && tgt.hidden && tgt.hiddenByVanish && tgt.learned(36) && tgt.kit.id().equals("shadow");
         if (deepShadow) mult *= 0.5;
-        if (o.attack && !o.undodgeable && !tgt.knockedDown && tgt.exposedTurns <= 0) {
+        if (o.attack && !o.undodgeable && !tgt.knockedDown && tgt.exposedTurns <= 0 && tgt.frozenTurns <= 0) {
             double w = weight(hitChance(src, tgt));
             if (planning) mult *= w;
             else if (w == 0) {
@@ -328,6 +329,15 @@ public final class Fight {
             }
         }
         double base = o.flat >= 0 ? o.flat : attackOf(src, type) * pct;
+        // Shatter (a physical hit) and Melt (a Fire hit) break a Frozen fighter
+        if (!o.dot && tgt.frozenTurns > 0 && (type.physical() || type == DamageType.FIRE)) {
+            Fighter by = get(tgt.frozenBy);
+            double x = type == DamageType.FIRE ? 1.5 : by != null && by.learned(38) && by.kit.id().equals("ice") ? 2.5 : 2.0;
+            base *= x;
+            tgt.frozenTurns = 0;
+            tgt.frozenAp = 0;
+            say(type == DamageType.FIRE ? "Melt!" : "Shatter!");
+        }
         double dmg = base * mult * dealer.kit.damageMult(this, dealer, type, src.summon);
         // Ignoring or lowering resistance takes it down to 0, never below: it doesn't make a weakness (sim, 16 November 2026)
         double res = tgt.res(type);
@@ -410,6 +420,12 @@ public final class Fight {
         if (r.killed()) die(tgt, src);
         else {
             if (o.attack) tgt.kit.afterAttacked(this, tgt, src, r);
+            // Flash Freeze: an Ice hit on a Wet fighter: the Wet ends, +2 Chill
+            if (type == DamageType.ICE && !o.dot && tgt.alive && tgt.wetTurns > 0 && r.landed()) {
+                tgt.wetTurns = 0;
+                say("Flash Freeze!");
+                chill(owner(src), tgt, 2);
+            }
             // Overload: a Lightning attack on a Burning fighter: 50% Lightning to every enemy, and the Burn ends
             if (type == DamageType.LIGHTNING && o.attack && tgt.alive && tgt.has("burn")) {
                 tgt.dots.removeIf(d -> d.kind.equals("burn"));
@@ -631,6 +647,30 @@ public final class Fight {
         for (Fighter.Dot x : tgt.dots) if (x.kind.equals("burn")) x.turns = Math.max(x.turns, turns);
     }
 
+    /** Chill from an Ice cultivator; at its threshold (5, Endless Winter 4) the target Freezes, lowered by Freeze resistance. */
+    /** Turns a fighter stays Thawed after a Freeze (sim knob). */
+    static final int THAWED = (int) IceKit.d("thawed", 1);
+
+    public void chill(Fighter src, Fighter tgt, double n) {
+        if (tgt == null || !tgt.alive || n <= 0 || src == null || tgt.thawedTurns > 0 || tgt.frozenTurns > 0) return;
+        tgt.chill = Math.min(5, tgt.chill + n);
+        double at = src.learned(50) && src.kit.id().equals("ice") ? 4 : 5;
+        if (tgt.chill >= at) freeze(src, tgt, 1 - tgt.freezeRes);
+    }
+
+    /** Frozen: it loses 2 AP (Deep Freeze 3; Frozen Throne the whole turn) on its next turn and can't dodge. */
+    public void freeze(Fighter src, Fighter tgt, double chance) {
+        if (!tgt.alive) return;
+        double w = weight(chance);
+        tgt.chill = 0;
+        if (!happens(w)) return;
+        boolean ice = src.kit.id().equals("ice");
+        tgt.frozenTurns = Math.max(tgt.frozenTurns, actor == tgt ? 2 : 1);
+        tgt.frozenAp = ice && src.winterRounds > 0 && src.learned(59) ? AP : ice && src.learned(20) ? (int) IceKit.d("deep", 2) : (int) IceKit.d("frozenap", 1);
+        tgt.frozenBy = src.id;
+        say(tgt + " is Frozen");
+    }
+
     public int burnStacks(Fighter f) {
         int n = 0;
         for (Fighter.Dot d : f.dots) if (d.kind.equals("burn")) n++;
@@ -709,8 +749,9 @@ public final class Fight {
         if (f.shieldTurns > 0 && --f.shieldTurns == 0) f.shield = 0;
         f.afterimage = false;
         for (Fighter g : enemiesOf(f)) if (!g.summon) g.kit.enemyTurnStart(this, g, f);
-        f.pa = Math.min(f.maxPa, f.pa + REGEN * f.maxPa);
-        if (!f.noSpellRegen) f.sa = Math.min(f.maxSa, f.sa + REGEN * f.maxSa);
+        double regen = f.frozenTurns > 0 ? 0 : Math.max(0, REGEN - 0.02 * f.chill);
+        f.pa = Math.min(f.maxPa, f.pa + regen * f.maxPa);
+        if (!f.noSpellRegen) f.sa = Math.min(f.maxSa, f.sa + regen * f.maxSa);
         f.noSpellRegen = false;
         for (Fighter.Dot d : List.copyOf(f.dots)) {
             Fighter src = get(d.sourceId);
@@ -731,6 +772,10 @@ public final class Fight {
             ap = 0;
         }
         f.stunPending = 0;
+        if (f.frozenTurns > 0) {
+            say(f + " is Frozen");
+            ap -= f.frozenAp;
+        }
         f.pendingAp = stunned && f.aftershock ? 1 : 0;
         if (stunned) f.aftershock = false;
         f.knockPending = 0;
@@ -753,6 +798,21 @@ public final class Fight {
         for (Fighter g : enemiesOf(f)) if (g.domainRounds > 0) domain = true;
         if (f.charge > 0 && !domain) f.charge--;
         f.paralyzed = false;
+        if (f.thawedTurns > 0) f.thawedTurns--;
+        if (f.frozenTurns > 0 && --f.frozenTurns == 0) {
+            f.frozenAp = 0;
+            f.thawedTurns = THAWED;
+        }
+        f.whiteout = false;
+        if (f.chill > 0) {
+            boolean winter = false, perma = false;
+            for (Fighter g : enemiesOf(f)) {
+                if (!g.kit.id().equals("ice")) continue;
+                if (g.winterRounds > 0) winter = true;
+                if (g.learned(25)) perma = true;
+            }
+            if (!winter) f.chill = Math.max(0, f.chill - (perma ? IceKit.d("perma", 0.75) : 1));
+        }
         f.runningStart = false;
         f.hitSinceTurn = false;
         // Hidden lasts until the end of the fighter's next turn after it hid

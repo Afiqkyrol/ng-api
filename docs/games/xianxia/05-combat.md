@@ -180,7 +180,9 @@ Applying one element to a target already carrying another element's status trigg
 | Wildfire | Fire on an Entangled target (Wood) | The target's Burn spreads to every other enemy; Entangled ends | With Wood |
 | Shock | Lightning on a Wet target (Water) | **Certain** Paralyze; Wet ends | Thunder (v0.4) + Water |
 | Quench | Fire hit on a Wet target | Wet ends | With Water |
-| Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Spear (v0.2) + Ice |
+| Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Any Body art + Ice (v0.3) |
+| Melt | Fire hit on a Frozen target | ×1.5 damage, removes Frozen | Fire (v0.3) + Ice (v0.3) |
+| Flash Freeze | Ice hit on a Wet target | The Wet ends; +2 Chill | Water (v0.2) + Ice (v0.3) |
 | Toxic Smoke | Fire hit on a target with Corpse Poison | 60% of the Fire hit as Poison damage to every enemy, −15% accuracy for 1 turn; Corpse Poison ends | Corpse (v0.1) + Fire (v0.2) |
 | Steam | Fire hit on a Wet target | The Wet ends; the hit deals −50% and puts no Burn | Water (v0.2) + Fire (v0.2) |
 | Others | | | To be designed with each element art, so every art has reactions to set up and to trigger |

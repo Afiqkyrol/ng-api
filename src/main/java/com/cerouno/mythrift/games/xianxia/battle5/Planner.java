@@ -175,8 +175,8 @@ public final class Planner {
             if (!e.alive || !x.alive || x.untargetable) return 0;
             double reach = 1;
             DamageType t = e.kit.mainType();
-            double apFrac = Math.max(0, Fight.AP - Math.min(2, e.pendingAp) - e.knockPending) / Fight.AP * (1 - e.stunPending);
-            double hc = x.knockedDown ? 1 : s.hitChance(e, x);
+            double apFrac = Math.max(0, Fight.AP - Math.min(2, e.pendingAp) - e.knockPending - (e.frozenTurns > 0 ? e.frozenAp : 0)) / Fight.AP * (1 - e.stunPending);
+            double hc = x.knockedDown || x.frozenTurns > 0 ? 1 : s.hitChance(e, x);
             double crit = 1 + e.p.crit() * (e.p.critDmg() - 1);
             double d = 0;
             if (!(x.vaulted && t.physical())) {
@@ -195,6 +195,8 @@ public final class Planner {
                 Fighter skin = s.get(x.ironSkinBy);
                 d = Math.min(d, 2 * (skin != null && skin.learned(25) ? 0.10 : 0.15) * x.maxHp);
             }
+            // Ice Mirror stops whole attacks: about one of a turn's three for each charge
+            if (x.mirrorCharges > 0) d *= Math.max(0, 1 - 0.33 * x.mirrorCharges);
             // Guard lowers hits, not damage over time (counted apart, in value())
             return d * reach * s.impatience * (x.guard ? Fight.GUARD_TAKEN : 1);
         }
