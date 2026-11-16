@@ -129,7 +129,7 @@ public final class Planner {
         }
 
         double ehp(Fighter x) {
-            return Math.max(0, x.hp) + armourVs(x, false);
+            return Math.max(0, x.hp) + armourVs(x, false) + x.shield;
         }
 
         double ehpMax(Fighter x) {

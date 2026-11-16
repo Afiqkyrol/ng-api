@@ -40,6 +40,8 @@ public final class Fight {
     public final Map<String, double[]> usage;
     public String skillInUse;
     public Fighter actor;
+    /** What the last hit's shield absorbed if the hit broke it (Mirror Surface), else 0. */
+    double lastShieldBreak;
 
     public Fight(List<Fighter> fighters, long seed, boolean keepLog) {
         this.fs = new ArrayList<>(fighters);
@@ -238,6 +240,8 @@ public final class Fight {
         }
         // Smoke and Hidden both conceal: the bigger counts, they don't stack (sim, 17 November 2026)
         double hidden = Math.max(smoke, tgt.hidden ? HIDDEN_PENALTY : 0);
+        // Wet −10% dodge, Slow −15% (Water Arts)
+        hidden -= (tgt.wetTurns > 0 ? 0.10 : 0) + (tgt.slowed ? 0.15 : 0);
         return Math.max(0.25, Math.min(0.95, 0.90 + (sp.compShare() - tgt.p.agiShare()) * 0.6 - tgt.dodgeBonus - hidden));
     }
 
@@ -249,6 +253,23 @@ public final class Fight {
         if (tgt == null || !tgt.alive || src == null) return Result.miss(tgt);
         if (o.attack) {
             Fighter r = tgt.kit.redirect(this, tgt, src, o);
+            if (r == tgt && o.single) {
+                for (Fighter g : fs) {
+                    if (g.alive && g != tgt && g.guardFor == tgt.id && g.side == tgt.side) {
+                        g.guardFor = -1;
+                        o.times(g.learned(53) ? 0.4 : 0.7);
+                        if (g.learned(18)) {
+                            Fighter at = owner(src);
+                            if (at != null && at.alive) {
+                                at.slowed = true;
+                                at.wetTurns = Math.max(at.wetTurns, 2);
+                            }
+                        }
+                        r = g;
+                        break;
+                    }
+                }
+            }
             if (r != tgt) {
                 say(tgt + "'s puppet takes the hit");
                 tgt = r;
@@ -296,6 +317,14 @@ public final class Fight {
         if (res > 0) res = Math.max(0, res - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type));
         dmg *= 1 - Math.max(-0.5, Math.min(0.75, res));
         dmg *= tgt.kit.damageTakenMult(this, tgt, type);
+        if (tgt.wetTurns > 0) {
+            for (Fighter g : fs) {
+                if (g.alive && g.side != tgt.side && g.kit.id().equals("water") && g.learned(40)) {
+                    dmg *= 1.10;
+                    break;
+                }
+            }
+        }
         if (tgt.guard && !o.dot) dmg *= GUARD_TAKEN;
         dmg = tgt.kit.divert(this, tgt, dmg);
         double pierce = o.straightToHp ? 1 : o.pierce != null ? o.pierce : type.physical() && !src.summon ? src.p.pierce() : 0;
@@ -305,13 +334,37 @@ public final class Fight {
         if (usage != null && actor != null && skillInUse != null && owner(src) != null && owner(src).side == actor.side) {
             usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[2])[1] += r.dealt();
         }
+        double broke = lastShieldBreak;
+        if (dealer != null && r.dealt() > 0) dealer.kit.dealt(this, dealer, tgt, type, r.dealt());
         if (r.killed()) die(tgt, src);
-        else if (o.attack) tgt.kit.afterAttacked(this, tgt, src, r);
+        else {
+            if (o.attack) tgt.kit.afterAttacked(this, tgt, src, r);
+            // Shock: Lightning on a Wet fighter is a certain Paralyze, and the Wet ends
+            if (type == DamageType.LIGHTNING && tgt.wetTurns > 0 && tgt.alive) {
+                tgt.wetTurns = 0;
+                say("Shock!");
+                paralyze(src, tgt, 1, true);
+            }
+            // Mirror Surface: a broken shield strikes the attacker back for half of what it absorbed
+            Fighter by = get(tgt.shieldBy);
+            if (broke > 0 && o.attack && by != null && by.learned(23) && by.kit.id().equals("water") && src.alive && src.side != tgt.side) {
+                HitOpts back = HitOpts.effect();
+                back.flat = 0.5 * broke;
+                hit(by, owner(src), 0, DamageType.WATER, back);
+            }
+        }
         return r;
     }
 
     /** Damage onto a fighter's bars: the pierced part to HP, the rest to the matching armour, any excess to HP. */
     Result apply(Fighter tgt, double dmg, DamageType type, double pierce, boolean crit) {
+        double absorbed = 0;
+        if (tgt.shield > 0) {
+            absorbed = Math.min(tgt.shield, dmg);
+            tgt.shield -= absorbed;
+            dmg -= absorbed;
+            lastShieldBreak = tgt.shield <= 0 ? absorbed : 0;
+        } else lastShieldBreak = 0;
         double toHp = dmg * pierce;
         double toArm = dmg - toHp;
         if (type.physical()) {
@@ -327,7 +380,7 @@ public final class Fight {
         if (tgt.deathless && tgt.hp < 1) tgt.hp = 1;
         boolean killed = tgt.hp <= 0;
         double overflow = killed ? -tgt.hp : 0;
-        return new Result(true, crit, dmg, toHp, killed, tgt, overflow);
+        return new Result(true, crit, dmg + absorbed, toHp, killed, tgt, overflow);
     }
 
     /** Raw HP damage, no armour, no resistance (Corpse Qi Body sends part of a hit to the puppets this way). */
@@ -449,7 +502,7 @@ public final class Fight {
             List<Fighter> order = new ArrayList<>();
             for (Fighter f : fs) if (f.alive && !f.summon) order.add(f);
             Map<Fighter, Double> init = new LinkedHashMap<>();
-            for (Fighter f : order) init.put(f, (f.actFirst ? 1e9 : 0) + f.p.initiative() * (1 + 0.2 * random()));
+            for (Fighter f : order) init.put(f, (f.actFirst ? 1e9 : 0) - (f.slowed ? 1e8 : 0) + f.p.initiative() * (1 + 0.2 * random()));
             order.sort(Comparator.comparingDouble((Fighter f) -> init.get(f)).reversed());
             for (Fighter f : order) f.actFirst = false;
             for (Fighter f : order) {
@@ -471,6 +524,8 @@ public final class Fight {
         f.swap = false;
         f.deathless = false;
         f.guard = false;
+        f.guardFor = -1;
+        if (f.shieldTurns > 0 && --f.shieldTurns == 0) f.shield = 0;
         f.afterimage = false;
         for (Fighter g : enemiesOf(f)) if (!g.summon) g.kit.enemyTurnStart(this, g, f);
         f.pa = Math.min(f.maxPa, f.pa + REGEN * f.maxPa);
@@ -517,6 +572,8 @@ public final class Fight {
         }
         f.ambushReady = false;
         if (f.exposedTurns > 0) f.exposedTurns--;
+        if (f.wetTurns > 0) f.wetTurns--;
+        f.slowed = false;
         f.cd.replaceAll((k, v) -> Math.max(0, v - 1));
     }
 

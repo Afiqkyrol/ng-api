@@ -8,8 +8,8 @@ v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art 
 
 Thunder's Charge sits on enemies, Spear's Momentum on you as a count, Corpse's corpses on the field, Shadow's Hidden on you as a state. Water's mechanic is a **pool of healing on you**, filled by the damage you deal: **what the water takes, the water gives back**.
 
-- **The Spring** is a pool of HP-to-give. It starts each fight at **25% of your max HP**, and holds at most **60%** of it (Living Spring: 80%; Ocean Heart: 100%).
-- **Your Water damage fills it** by **30%** of the damage dealt (Living Spring: 40%).
+- **The Spring** is a pool of HP-to-give. It starts each fight at **15% of your max HP** *(band Lv 1–5, sim 17 November 2026)*, and holds at most **60%** of it (Living Spring: 80%; Ocean Heart: 100%).
+- **Your Water damage fills it** by **30%** of the damage dealt (Living Spring: 45%), **damage to fighters only, not to summons** *(band Lv 16–25, sim 17 November 2026)*: Corpse's puppets were filling it.
 - **Healing skills pour from it:** Healing Stream and Water Shield give what they say **up to what the Spring holds**, and take it out. An empty Spring heals nothing (Spring of Life heals from nowhere).
 - So a Water cultivator alone heals itself by fighting, and in a party it turns its damage into the party's HP: HP that nothing else gives back (`../02-stats.md`, HP and armour).
 - The Spring shows on you like a gauge.
@@ -27,19 +27,19 @@ Thunder's Charge sits on enemies, Spear's Momentum on you as a count, Corpse's c
 |---|---|---|
 | **Water resistance** +5% | 2, 7, 14, 19, 24, 29, 34, 39, 44 | **45%** (the art's cap) |
 | **Burn resistance** +5% | 5, 12, 17, 22, 27, 32, 37, 42 | **40%** (the art's cap): water puts out fire |
-| **Lightning resistance** −5% (its weakness) | 10, 20, 30, 40, 50, 60 | **−30%** |
+| **Lightning resistance** −3% (its weakness) | 10, 20, 30, 40, 50, 60 | **−18%** *(sim, 17 November 2026)*: at −5% a peak Thunder won 75–83% from Lv 25 |
 
-Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunder cultivator facing a Wet Water cultivator Shocks it.
+Water carries lightning: at Lv 60 Lightning damage lands **×1.18**, and a Thunder cultivator facing a Wet Water cultivator Shocks it.
 
 ## The battle skills (as learned)
 
 | Lv | Skill | Kind | AP | Cooldown | Effect |
 |---|---|---|---|---|---|
-| **1** | **Water Bullet** | Damage | 1 | — | **100%** to one enemy, and **Wet** |
-| **3** | **Healing Stream** | Healing | 2 | 1 | An ally or you: heal up to **25%** of its max HP **from the Spring**, and end **one harmful status** |
+| **1** | **Water Bullet** | Damage | 1 | — | **92%** to one enemy, and **Wet** *(band Lv 1–5, sim 17 November 2026)* |
+| **3** | **Healing Stream** | Healing | 2 | 1 | An ally or you: heal up to **15%** of its max HP **from the Spring** *(band Lv 1–5, sim 17 November 2026)*, and end **one harmful status** |
 | **8** | **Tidal Wave** | Damage | 3 | 3 | **180%** to **every enemy**, **Wet**, and **30%** Slow on each |
 | **11** | **Undertow Step** | Movement | 1 | 3 | Flow to an ally: until your next turn, the **next single-target attack on it hits you instead**, at **−30%**. On yourself: **+30% dodge** until your next turn |
-| **21** | **Water Shield** | Defense | 2 | 3 | An ally or you: a **shield** that absorbs damage (before armour), up to **30%** of its max HP **from the Spring**, until its next turn |
+| **21** | **Water Shield** | Defense | 2 | 3 | An ally or you: a **shield** that absorbs damage (before armour), up to **25%** of its max HP **from the Spring** *(band Lv 16–25, sim 17 November 2026)*, until its next turn |
 | **31** | **Whirlpool** | Control | 3 | 4 | **200%** to one enemy; it **loses 1 AP** on its next turn, and **Wet** |
 | **41** | **Dragon Torrent** | Damage | 4 | 4 | **480%** to one enemy. On a **Wet** enemy, **25%** of the damage **heals** your most hurt ally (or you) |
 | **51** | **Spring of Life** | Healing | 3 | 6 | For **3 rounds**, at the start of each of your turns, **every ally and you** heal **10%** of max HP (not from the Spring) and end **one harmful status** |
@@ -55,13 +55,13 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunde
 | 1 | N | **Water Bullet** (damage) |
 | 2 | R | Water resistance +5% (5%) |
 | 3 | N | **Healing Stream** (healing) |
-| 4 | U | Water Bullet · **Soaking Shot**: **+25%** on a **Wet** enemy |
+| 4 | U | Water Bullet · **Soaking Shot**: **+25%** on a **Wet** enemy, and it **spends** the Wet (the next Bullet Wets again) *(band Lv 1–5, sim 17 November 2026)*: every Bullet Wets, so it was +25% on all of them |
 | 5 | R | Burn resistance +5% (5%) |
 | 6 | U | Healing Stream · **Cleansing Water**: ends **every** harmful status, not one |
 | 7 | R | Water resistance +5% (10%) |
 | 8 | N | **Tidal Wave** (damage) |
 | 9 | U | Tidal Wave · **Undertow**: on a **Wet** enemy, the Slow is **certain** |
-| **10** | P | **Living Spring** (title: Water Cultivator): the Spring holds up to **80%** of your max HP and fills by **40%** of your Water damage. Lightning resistance −5% (−5%) |
+| **10** | P | **Living Spring** (title: Water Cultivator): the Spring holds up to **80%** of your max HP and fills by **45%** of your Water damage *(band Lv 6–15, sim 17 November 2026)*. Lightning resistance −3% (−3%) |
 
 ### Realm 2: Foundation Establishment (Lv 11–20)
 
@@ -69,14 +69,14 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunde
 |---|---|---|
 | 11 | N | **Undertow Step** (movement) |
 | 12 | R | Burn resistance +5% (10%) |
-| 13 | U | Water Bullet · **Twin Bullets**: also strikes a **second enemy** for **50%** (and Wets it) |
+| 13 | U | Water Bullet · **Twin Bullets**: also strikes a **second enemy** for **50%** (and Wets it): another **fighter**, not a summon; with none, the second bullet strikes the same enemy for **10%** *(band Lv 6–15, sim 17 November 2026)* |
 | 14 | R | Water resistance +5% (15%) |
 | 15 | U | Healing Stream · **Overflow**: healing past full HP becomes **spell armour** (up to its max) |
 | 16 | U | Tidal Wave · **Drag Under**: an enemy **already Slowed** it hits **loses 1 AP** on its next turn instead |
 | 17 | R | Burn resistance +5% (15%) |
 | 18 | U | Undertow Step · **Riptide**: the enemy whose attack you take is **Slowed** and **Wet** |
 | 19 | R | Water resistance +5% (20%) |
-| **20** | P | **Still Water**: while your Spring is **above half**, you take **−10% damage**. Lightning resistance −5% (−10%) |
+| **20** | P | **Still Water**: while your Spring is **above half**, you take **−5% damage** *(band Lv 16–25, sim 17 November 2026)*. Lightning resistance −3% (−6%) |
 
 ### Realm 3: Core Formation (Lv 21–30)
 
@@ -91,7 +91,7 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunde
 | 27 | R | Burn resistance +5% (25%) |
 | 28 | U | Tidal Wave · **Rising Tide**: cooldown 3 → **2** |
 | 29 | R | Water resistance +5% (30%) |
-| **30** | P | **Endless Flow**: each time you heal, your next Water attack deals **+20%**. Lightning resistance −5% (−15%) |
+| **30** | P | **Endless Flow**: each time you heal, your next Water attack deals **+20%**. Lightning resistance −3% (−9%) |
 
 ### Realm 4: Nascent Soul (Lv 31–40)
 
@@ -106,7 +106,7 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunde
 | 37 | R | Burn resistance +5% (35%) |
 | 38 | U | Healing Stream · **Deep Well**: it takes only **half** of what it heals from the Spring |
 | 39 | R | Water resistance +5% (40%) |
-| **40** | P | **Deep Current**: **Wet** enemies take **+10%** damage from every source, your allies' too. Lightning resistance −5% (−20%) |
+| **40** | P | **Deep Current**: **Wet** enemies take **+10%** damage from every source, your allies' too. Lightning resistance −3% (−12%) |
 
 ### Realm 5: Soul Transformation (Lv 41–50)
 
@@ -121,7 +121,7 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunde
 | 47 | U | Water Shield · **Twin Bubbles**: shields **two** allies (or one and you) |
 | 48 | U | Water Bullet · **Rain of Bullets**: also strikes **every other Wet enemy** for **50%** |
 | 49 | U | Dragon Torrent · **Coiling Dragon**: **Wets** and **Slows** every enemy |
-| **50** | P | **Ocean Heart**: the Spring holds up to **100%** of your max HP, and at the start of your turn it pours **5%** of your max HP into your most hurt ally. Lightning resistance −5% (−25%) |
+| **50** | P | **Ocean Heart**: the Spring holds up to **100%** of your max HP, and at the start of your turn it pours **5%** of your max HP into your most hurt ally. Lightning resistance −3% (−15%) |
 
 ### Realm 6: Ascension (Lv 51–60)
 
@@ -134,9 +134,9 @@ Water carries lightning: at Lv 60 Lightning damage lands **×1.3**, and a Thunde
 | 55 | U | Tidal Wave · **Second Wave**: a second wave follows at **50%** |
 | 56 | U | Whirlpool · **Abyssal Eye**: cooldown 4 → **3** |
 | 57 | U | Dragon Torrent · **Twin Dragons**: a second torrent strikes **another enemy** for **50%** |
-| 58 | U | Water Shield · **Ocean Wall**: shields up to **45%** of max HP, not 30% |
+| 58 | U | Water Shield · **Ocean Wall**: shields up to **45%** of max HP, not 25% |
 | 59 | U | Spring of Life · **Source**: while it lasts, **healing doesn't drain the Spring** |
-| **60** | P | **Water Sovereign** (title): all your Water damage and healing **+15%**. Lightning resistance −5% (**−30%**) |
+| **60** | P | **Water Sovereign** (title): all your Water damage and healing **+15%**. Lightning resistance −3% (**−18%**) |
 
 ## Against the budget (as learned)
 

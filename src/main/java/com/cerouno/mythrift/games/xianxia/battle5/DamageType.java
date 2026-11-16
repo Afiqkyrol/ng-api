@@ -5,7 +5,7 @@ package com.cerouno.mythrift.games.xianxia.battle5;
  * spell damage and meets spell armour. Each has its own resistance. SPELL is the plain spell of the baseline caster.
  */
 public enum DamageType {
-    PHYSICAL, LIGHTNING, POISON, EARTH, LIGHT, SPELL;
+    PHYSICAL, LIGHTNING, POISON, EARTH, LIGHT, WATER, SPELL;
 
     public boolean physical() {
         return this == PHYSICAL;

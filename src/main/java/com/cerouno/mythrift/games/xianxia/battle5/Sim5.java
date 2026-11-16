@@ -26,8 +26,8 @@ public final class Sim5 {
 
     /** The baseline arts (01-paths-and-branches.md, Balance baseline), then the arts being tuned against them. */
     static final List<String> BASELINE = List.of("thunder", "spear", "corpse");
-    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow");
-    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "brute", "mage");
+    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water");
+    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "brute", "mage");
 
     static Kit kit(String id) {
         return switch (id) {
@@ -35,6 +35,7 @@ public final class Sim5 {
             case "spear" -> SpearKit.INSTANCE;
             case "corpse" -> CorpseKit.INSTANCE;
             case "shadow" -> ShadowKit.INSTANCE;
+            case "water" -> WaterKit.INSTANCE;
             case "brute" -> BasicKit.BRUTE;
             case "mage" -> BasicKit.MAGE;
             default -> throw new IllegalArgumentException(id);
@@ -50,6 +51,7 @@ public final class Sim5 {
         return switch (kit) {
             case "thunder" -> new Build("Thunder", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "corpse" -> new Build("Corpse", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
+            case "water" -> new Build("Water", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "mage" -> new Build("Mage", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "spear" -> new Build("Spear", kit, level, false, body, "HEAVY", "SPEAR", hpMult);
             // The assassin leans on crits: Agility (chance) and Comprehension (damage) beside Strength

@@ -117,6 +117,10 @@ public interface Kit {
         return 1;
     }
 
+    /** This fighter's hit dealt damage (the Spring fills from Water damage). */
+    default void dealt(Fight fight, Fighter self, Fighter target, DamageType type, double damage) {
+    }
+
     /** What the art's mechanic holds for later (Charge, Momentum, corpses), in the planner's units. */
     default double resource(Fight fight, Fighter self, Planner.Valuer v) {
         return 0;

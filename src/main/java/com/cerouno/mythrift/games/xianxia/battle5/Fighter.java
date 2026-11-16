@@ -102,6 +102,24 @@ public final class Fighter implements Cloneable {
     /** Thousand Faces has hidden it since its last turn (once between turns). */
     public boolean facesUsed;
 
+    // ---- Water ----
+    /** The Spring: HP-to-give, filled by Water damage. */
+    public double spring;
+    /** Wet (a reaction status): −10% dodge; Lightning on it is Shock. Counts down at the end of its turns. */
+    public int wetTurns;
+    /** Slow: acts last next round, −15% dodge until then. */
+    public boolean slowed;
+    /** A shield that absorbs damage before armour, and its turns left (it ends at the start of its turn). */
+    public double shield;
+    public int shieldTurns;
+    /** The fighter who laid the shield (Mirror Surface strikes back for it). */
+    public int shieldBy = -1;
+    /** Undertow Step: the ally this fighter takes the next single-target attack for, until its next turn. */
+    public int guardFor = -1;
+    public boolean endlessFlow;
+    public int springRounds;
+    public boolean reviveUsed;
+
     // ---- Corpse ----
     public int coffin;
     public boolean swap;

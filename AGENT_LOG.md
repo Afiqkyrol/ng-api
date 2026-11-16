@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 06:00:00
+
+**Task:** Build Water (the healer) into battle5 and check it in duels against the baseline arts.
+
+**Changes:**
+*   `battle5/WaterKit` (new): every skill and upgrade; the Spring (fills from Water damage to fighters, poured by Healing Stream and Water Shield).
+*   Engine: `DamageType.WATER`; Wet (-10% dodge; Lightning on it is Shock, a certain Paralyze), Slow (acts last, -15% dodge), shields before armour (Mirror Surface), Undertow Step's guard, Deep Current, `Kit.dealt`; the planner counts shields in effective HP.
+*   Tuning: Water Bullet 92%, Soaking Shot spends the Wet, the Spring starts at 15%, Healing Stream 15% (band 1-5); Living Spring fills 45%, Twin Bullets skips summons (10% on the same enemy with none) (6-15); the Spring fills only from fighters, Still Water -5%, Water Shield 25% (16-25); its Lightning weakness -3% a peak (-18% at Lv 60).
+*   Result (Water vs Thunder / Spear / Corpse / Shadow): Lv 5 45/70/47/64, 15 30/53/63/54, 25 31/62/75/56, 35 42/35/30/52, 45 27/50/20/32, 55 24/47/83/12.
+*   Docs: `branches/water.md`; `sim-reports/water-duels.md`.
+
+---
+
 ## 2026-11-17 04:00:00
 
 **Task:** (A) initiative from Agility share; (B) finish tuning Shadow at Lv 35-55.
