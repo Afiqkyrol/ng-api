@@ -1,11 +1,11 @@
 package com.cerouno.mythrift.games.xianxia.grid;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
-import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Profile;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.content.Content;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.content.ProfileCalculator;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.model.Build;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.model.Profile;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.grid.GFighter.Ai;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

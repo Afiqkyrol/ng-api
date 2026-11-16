@@ -128,7 +128,19 @@ Actions: `SET_FOCUS` :445, `STAT_MODE_MANUAL` :454, `STAT_MODE_FOCUS` :460, `PLA
 
 ## The reset
 
-Existing worlds are reset when the switch ships: old saves can't be read by the new sheet. Every world and life row is cleared (or marked dead with a notice), the player starts a new world. Nothing is converted.
+Existing worlds are reset when the switch ships: old saves can't be read by the new sheet. Nothing is converted.
+
+**As built (stage 6):** a world's format is its `content_ver` (`XianxiaWorldServiceImpl.CONTENT_VER`, now **1.0**). A world below major version 1 is **outdated**: the worlds list shows it with status `OUTDATED` (its sheet isn't read), every other call on it answers **HTTP 410 Gone** with "This world was made before the new combat system … Delete it and start a new world.", and `delete` still works. No data is deleted by the code.
+
+**For the user (optional, on a database you choose):** outdated worlds are harmless and players can delete them themselves. To clear them in one go, run against that database:
+
+```sql
+DELETE s FROM dt_xx_scene s JOIN dt_xx_life l ON s.life_id = l.id JOIN dt_xx_world w ON l.world_id = w.id WHERE w.content_ver NOT LIKE '1.%';
+DELETE l FROM dt_xx_life l JOIN dt_xx_world w ON l.world_id = w.id WHERE w.content_ver NOT LIKE '1.%';
+DELETE FROM dt_xx_world WHERE content_ver NOT LIKE '1.%';
+```
+
+(check the table and column names against the migrations first; back up before running.)
 
 ## The staged build plan
 
@@ -335,3 +347,15 @@ The UI on battle5 and the v0.5 stats.
 - **Character tab:** the 7 attributes plus Dao Heart and Fortune, the "In a fight" numbers, resistances from the arts. **Arts tab and manual:** the 11 arts, the root rule, all 60 levels. **Inventory:** the 8-skill loadout across arts; no forks, no accessory slots.
 - **API fixes for it (ng-api d14070a):** the hit line's bars; weapons, foci and armour described on the v0.5 numbers; fight items described by what they do in battle5; the fight view's item and flee options carry their line and chance.
 - **Not checked in a browser:** the browser tools weren't connected and the API needs a signed-in user; type check, lint and the DTOs field by field instead. Stage 6 should play a fight end to end.
+
+## Stage 6: built (17 November 2026, branch `engine-switch`, merged to `main`)
+
+- **Reset:** the world format guard above (`CONTENT_VER` 1.0, OUTDATED in the list, HTTP 410, delete allowed); an API test covers it. A fixed world seed for tests (`xianxia.world-seed`, unset in normal use) made the API tests deterministic.
+- **Deleted:** the old engine (`battle/engine`, `battle/sim`, ~5,000 lines) and its content `sim/builds.json`, `sim/enemies.json`; the old engine's tests (`battle/**`: BattleEngineTest, ReplayTest, FightItemsTest, SimulationTest, ForkRewardsTest, StatSplitDocsTest); `Items`' old gear numbers (reference attack/defense, `gear()`, `weapon()`, `gearPassives()`, own creation) and its old-passive bonuses; `Attribute.toOld`; every `Content` parameter in the world code.
+- **Moved to `common/`** (the world and the grid both use them): `Rng`, `Realms`, `Element`, and `Json` (the content-file reader).
+- **Kept for the grid prototype, isolated:** `grid/legacy/content` and `grid/legacy/model` (the old content loader and builds) with `branches.json`, `skills.json`, `statuses.json`, `reactions.json`, `rewards.json`. Nothing outside `grid/` imports `grid.legacy`.
+- **The world's own fight types:** `world/explore/Move` (SKILL, GUARD, FLEE, ITEM, END, AUTO) and `Outcome`.
+- **Progression simulation:** `ProgressionSimulationTest` drives lives through the service, so it runs on battle5 already (opt-in, `-Dxianxia.sim=true`).
+- **End to end:** `aLifeCultivatesToRealmTwo` now explores, plays its first fight move by move, rests off what it costs, and breaks through to realm 2, all through the API.
+- **Docs:** `04-skills.md`, `05-combat.md`, `16-save-and-data.md`, `18-ui-screens.md`, `19-build-plan.md` carry an engine-switch note.
+- **Tests:** the full ng-api suite passes (617 run, 3 opt-in skipped); ng-ui type check and lint clean.

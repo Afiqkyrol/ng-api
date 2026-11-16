@@ -1,8 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.battle5.LiveFight;
 import com.cerouno.mythrift.games.xianxia.battle5.MonsterKit;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
@@ -19,9 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Each opened fight is played to its end through battle5 to show it runs.
  */
 class FightSourcesTest {
-
-    private static final Content CONTENT = Content.load();
-    private static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    private static final Bestiary BESTIARY = Bestiary.load();
     private static final RegionCatalog REGIONS = RegionCatalog.load(BESTIARY);
 
     private static LiveFights.Spec me(CharacterSheet sheet, int level) {
@@ -82,11 +79,11 @@ class FightSourcesTest {
     void fightsWithoutARangeArePlacedLikeARegions() {
         CharacterSheet sheet = EnemySweepTest.player("thunder", 20);
         Bestiary.Template bandit = BESTIARY.template("rogue_cultivator");
-        OpenFight group = Encounters.openGroup(sheet, "x", bandit, 3, null, false, CONTENT, new Rng(6), 6, 0);
+        OpenFight group = Encounters.openGroup(sheet, "x", bandit, 3, null, false, new Rng(6), 6, 0);
         for (OpenFight.Enemy e : group.enemies) {
             assertTrue(e.level() <= 20 - Encounters.NORMAL_BELOW - Encounters.GROUP_STEP * 2, "a group of 3 stands well below: " + e.level());
         }
-        OpenFight elite = Encounters.openGroup(sheet, "x", bandit, 3, null, true, CONTENT, new Rng(7), 7, 0);
+        OpenFight elite = Encounters.openGroup(sheet, "x", bandit, 3, null, true, new Rng(7), 7, 0);
         assertEquals(20, elite.enemies.getFirst().level());
         for (int i = 1; i < elite.enemies.size(); i++) assertEquals(20 - Encounters.ELITE_PACK_BELOW, elite.enemies.get(i).level());
         runs(group, me(sheet, 20));
@@ -96,7 +93,7 @@ class FightSourcesTest {
     @Test
     void duelsAreOneOnOneOnTheNpcsArt() {
         CharacterSheet sheet = EnemySweepTest.player("thunder", 12);
-        OpenFight duel = Encounters.openDuel(sheet, "x", "Rival", Encounters.npcSpec("Rival", "lightning", 12), 12, CONTENT, 8, 0);
+        OpenFight duel = Encounters.openDuel(sheet, "x", "Rival", Encounters.npcSpec("Rival", "lightning", 12), 12, 8, 0);
         assertEquals(1, duel.enemies.size());
         assertEquals("thunder", duel.enemies.getFirst().spec().art(), "a removed art maps to the nearest new one");
         runs(duel, me(sheet, 12));

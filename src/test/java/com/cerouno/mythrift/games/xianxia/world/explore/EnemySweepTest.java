@@ -1,8 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.battle5.Gear;
 import com.cerouno.mythrift.games.xianxia.battle5.LiveFight;
 import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
@@ -21,9 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * sides. Prints the win rates (normal fights and elites apart) and checks they're in a sane band.
  */
 class EnemySweepTest {
-
-    private static final Content CONTENT = Content.load();
-    private static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    private static final Bestiary BESTIARY = Bestiary.load();
     private static final RegionCatalog REGIONS = RegionCatalog.load(BESTIARY);
     /** The arts the sweep's players use: two Qi, two Body. */
     private static final List<String> ARTS = List.of("thunder", "fire", "spear", "saber");
@@ -76,7 +73,7 @@ class EnemySweepTest {
                     for (RegionCatalog.FightEntry entry : region.fights()) {
                         for (int i = 0; i < FIGHTS; i++) {
                             Rng rng = new Rng(seed * 31 + i);
-                            OpenFight fight = Encounters.open(sheet, region, entry, BESTIARY, CONTENT, rng, seed++, 0);
+                            OpenFight fight = Encounters.open(sheet, region, entry, BESTIARY, rng, seed++, 0);
                             LiveFight.State end = LiveFights.autoPlay(fight, me);
                             int k = entry.elite() ? 1 : 0;
                             played[k]++;

@@ -1,9 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import org.junit.jupiter.api.Test;
@@ -16,9 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Crafting: recipes, tools, materials, fuel, the quality roll and the Alchemy job (10-crafting.md). */
 class CraftingTest {
-
-    private static final Content CONTENT = Content.load();
-    private static final Items ITEMS = new Items(ItemCatalog.load(), CONTENT);
+    private static final Items ITEMS = new Items(ItemCatalog.load());
     private static final Crafting CRAFTING = Crafting.load(ITEMS);
 
     /** A crafter whose Alchemy job is at this level. */
@@ -37,7 +34,7 @@ class CraftingTest {
     }
 
     private static Crafting.Option option(CharacterSheet sheet, String id) {
-        return CRAFTING.options(sheet, CONTENT, 0).stream().filter(o -> o.recipe().id().equals(id)).findFirst().orElse(null);
+        return CRAFTING.options(sheet, 0).stream().filter(o -> o.recipe().id().equals(id)).findFirst().orElse(null);
     }
 
     @Test
@@ -67,7 +64,7 @@ class CraftingTest {
         Crafting.Option tier2 = option(alchemist(2), "r.foundation_building_pill");
         assertEquals("Needs Alchemy Lv 3", tier2.whyNot());
         assertNull(option(alchemist(2), "r.foundation_pill"), "a rare recipe only shows once its scroll is carried");
-        assertTrue(CRAFTING.options(alchemist(1), CONTENT, 0).stream().noneMatch(o -> o.recipe().tier() > 2), "one tier past the job shows, no more");
+        assertTrue(CRAFTING.options(alchemist(1), 0).stream().noneMatch(o -> o.recipe().tier() > 2), "one tier past the job shows, no more");
     }
 
     @Test
@@ -77,7 +74,7 @@ class CraftingTest {
         for (int seed = 0; seed < 40; seed++) {
             CharacterSheet sheet = alchemist(2);
             int xpBefore = Jobs.xp(sheet, Jobs.ALCHEMY);
-            Crafting.Result r = CRAFTING.craft(sheet, "r.qi_gathering_pill", new Rng(seed), CONTENT, 0);
+            Crafting.Result r = CRAFTING.craft(sheet, "r.qi_gathering_pill", new Rng(seed), 0);
             assertEquals(8, sheet.itemCount("spirit_grass@LOW"), "2 spirit grass used");
             assertEquals(4, sheet.itemCount("mist_herb@MID"), "1 mist herb used");
             assertEquals(500 - r.stones(), sheet.stones);
@@ -105,7 +102,7 @@ class CraftingTest {
         CharacterSheet noHerbs = alchemist(2);
         noHerbs.addItem("mist_herb@MID", -5);
         assertEquals("Not enough materials", option(noHerbs, "r.qi_gathering_pill").whyNot());
-        assertThrows(IllegalStateException.class, () -> CRAFTING.craft(noHerbs, "r.qi_gathering_pill", new Rng(1), CONTENT, 0));
+        assertThrows(IllegalStateException.class, () -> CRAFTING.craft(noHerbs, "r.qi_gathering_pill", new Rng(1), 0));
 
         CharacterSheet scroll = alchemist(2);
         scroll.addItem("recipe_foundation_pill", 1);

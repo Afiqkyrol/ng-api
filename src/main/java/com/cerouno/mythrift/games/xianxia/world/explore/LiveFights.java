@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.battle5.Attr;
 import com.cerouno.mythrift.games.xianxia.battle5.Build;
 import com.cerouno.mythrift.games.xianxia.battle5.DamageType;
@@ -119,7 +119,7 @@ public final class LiveFights {
      */
     public static Spec player(com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet sheet, int day, List<String> loadout,
                               Gear.Weapon weapon, Gear.Armour armour) {
-        Map<Attr, Double> attrs = com.cerouno.mythrift.games.xianxia.world.life.Cultivation.stats(sheet, null, day).fight();
+        Map<Attr, Double> attrs = com.cerouno.mythrift.games.xianxia.world.life.Cultivation.stats(sheet, day).fight();
         Map<String, Integer> levels = new LinkedHashMap<>();
         for (ArtCatalog.ArtDef art : ArtCatalog.shared().all()) {
             int level = Math.min(sheet.level(art.id()), com.cerouno.mythrift.games.xianxia.world.life.Cultivation.branchCap(sheet, art));

@@ -1,7 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 
 
 import java.util.ArrayList;

@@ -1,9 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.battle5.DamageType;
 import com.cerouno.mythrift.games.xianxia.battle5.FightItem;
 import com.cerouno.mythrift.games.xianxia.battle5.LiveFight;
@@ -21,9 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The live game's fights on battle5 (30-engine-switch.md, stage 4). */
 class LiveFightsTest {
-
-    private static final Content CONTENT = Content.load();
-    private static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    private static final Bestiary BESTIARY = Bestiary.load();
     private static final RegionCatalog REGIONS = RegionCatalog.load(BESTIARY);
 
     static CharacterSheet thunder(int level) {
@@ -38,7 +35,7 @@ class LiveFightsTest {
 
     static OpenFight wolves(CharacterSheet sheet, long seed) {
         OpenFight fight = Encounters.open(sheet, REGIONS.region("stonebrook_valley"),
-                new RegionCatalog.FightEntry("grey_wolf", 1, false, null), BESTIARY, CONTENT, new Rng(seed), seed, 0);
+                new RegionCatalog.FightEntry("grey_wolf", 1, false, null), BESTIARY, new Rng(seed), seed, 0);
         fight.player = LiveFights.player(sheet, 0, List.of(), null, null);
         return fight;
     }

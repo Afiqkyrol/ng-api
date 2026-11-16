@@ -1,9 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.event;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
@@ -21,9 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The event runner and the tier 1 event files (docs/games/xianxia/13-events-and-narrator.md, 23-tier1-content.md). */
 class EventsTest {
-
-    private static final Content CONTENT = Content.load();
-    private static final Bestiary BESTIARY = Bestiary.load(CONTENT);
+    private static final Bestiary BESTIARY = Bestiary.load();
     private static final EventCatalog CATALOG = EventCatalog.load(BESTIARY);
     private static final Names NAMES = Names.load();
 
@@ -63,8 +60,7 @@ class EventsTest {
                     if (applied.fight() != null) {
                         var t = BESTIARY.template(applied.fight().template());
                         int size = applied.fight().count() == null ? t.group().get(0) : applied.fight().count();
-                        var fight = Encounters.openGroup(sheet, sheet.region, t, size, applied.fight().name(), applied.fight().elite(),
-                                CONTENT, rng, 1, 10);
+                        var fight = Encounters.openGroup(sheet, sheet.region, t, size, applied.fight().name(), applied.fight().elite(), rng, 1, 10);
                         assertEquals(size, fight.enemies.size(), def.id());
                         for (EventDef.Outcome after : new EventDef.Outcome[]{applied.fight().win(), applied.fight().lose(), applied.fight().flee()}) {
                             if (after != null) Events.apply(after, def, open.roles, sheet, state, 10);

@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -65,7 +65,7 @@ class AttributesTest {
     @Test
     void hpAndArmourComeFromTheAttributes() {
         CharacterSheet sheet = sheet(15, 0);
-        Stats s = Cultivation.stats(sheet, null, false);
+        Stats s = Cultivation.stats(sheet, false);
         var p = Cultivation.profile(sheet, false, null, null);
         assertEquals(20 + s.vitality() * 20, p.maxHp(), 1e-9);
         assertEquals(s.physique() * 12, p.maxPa(), 1e-9);

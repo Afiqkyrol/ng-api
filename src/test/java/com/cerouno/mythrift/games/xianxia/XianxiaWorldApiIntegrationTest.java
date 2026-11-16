@@ -37,6 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestPropertySource(properties = {
+        // A fixed world seed: the lives these tests play are the same every run (a random seed made some flaky)
+        "xianxia.world-seed=20261117",
         "spring.datasource.url=jdbc:mysql://localhost:3306/xianxia_it?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
 })
 class XianxiaWorldApiIntegrationTest {
@@ -96,6 +98,19 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void aWorldFromBeforeTheEngineSwitchIsRefusedAndCanBeDeleted() throws Exception {
+        long worldId = newWorld("Old World");
+        jdbc.update("UPDATE dt_xx_world SET content_ver = ? WHERE id = ?", "0.8", worldId);
+        JsonNode list = data(mvc.perform(get("/xianxia/worlds/list")).andExpect(status().isOk()));
+        JsonNode old = null;
+        for (JsonNode w : list) if (w.get("id").asLong() == worldId) old = w;
+        assertEquals("OUTDATED", old.get("status").asString());
+        mvc.perform(get("/xianxia/worlds/get").param("worldId", String.valueOf(worldId))).andExpect(status().isGone());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"REST\",\"days\":1}}".formatted(worldId)).andExpect(status().isGone());
+        postJson("/xianxia/worlds/delete", "{\"body\":{\"worldId\":" + worldId + "}}").andExpect(status().isOk());
+    }
+
+    @Test
     void aLifeCultivatesToRealmTwo() throws Exception {
         long worldId = newWorld("Test World");
         JsonNode started = data(postJson("/xianxia/worlds/startLife",
@@ -111,6 +126,34 @@ class XianxiaWorldApiIntegrationTest {
         act(worldId, "\"type\":\"SET_FOCUS\",\"focus\":{\"ESSENCE\":3,\"DIVINE_SENSE\":1}");
         JsonNode layer = act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"LAYER\"");
         assertEquals(2, layer.get("world").get("character").get("qi").get("level").asInt());
+
+        // The first fight, on the new engine (30-engine-switch.md): explore until one opens, play it move by move.
+        boolean fought = false;
+        for (int i = 0; i < 40 && !fought; i++) {
+            act(worldId, "\"type\":\"EXPLORE\",\"days\":5");
+            JsonNode now = world(worldId);
+            if (now.get("fight").isNull()) {
+                settle(worldId);
+                continue;
+            }
+            fought = true;
+            playFight(worldId, now.get("fight"));
+            settle(worldId);
+        }
+        assertTrue(fought, "exploring brought a fight");
+        assertEquals("ALIVE", world(worldId).get("status").asString(), "the first fight isn't the end");
+        // A lost fight leaves an injury: rest it off before cultivating
+        for (int i = 0; i < 40; i++) {
+            JsonNode c = world(worldId).get("character");
+            if (c.path("injury").isNull() || c.path("injury").isMissingNode()) break;
+            act(worldId, "\"type\":\"REST\",\"days\":10");
+        }
+        // Back to the sect to cultivate
+        JsonNode here = world(worldId);
+        if (!"riverbend_town".equals(here.get("region").get("id").asString())) {
+            act(worldId, "\"type\":\"TRAVEL\",\"to\":\"riverbend_town\"");
+            settle(worldId);
+        }
         JsonNode peak = act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"BREAKTHROUGH\"");
         JsonNode qi = peak.get("world").get("character").get("qi");
         assertEquals(10, qi.get("level").asInt());
@@ -144,7 +187,13 @@ class XianxiaWorldApiIntegrationTest {
         assertEquals("DREAM", scenes.get(0).get("kind").asString());
         assertEquals("BREAKTHROUGH", scenes.get(1).get("kind").asString());
         boolean demon = false;
-        for (JsonNode sc : scenes) demon |= sc.get("kind").asString().equals("HEART_DEMON");
+        // Every page of the life's scenes (20 a page): the first fight and its aftermath come before
+        for (int page = 0; page < 20 && !demon; page++) {
+            JsonNode p = data(mvc.perform(get("/xianxia/worlds/scenes").param("worldId", String.valueOf(worldId)).param("page", String.valueOf(page)))
+                    .andExpect(status().isOk()));
+            if (p.isEmpty()) break;
+            for (JsonNode sc : p) demon |= sc.get("kind").asString().equals("HEART_DEMON");
+        }
         assertTrue(demon, "the first breakthrough met its heart demon");
 
         JsonNode list = data(mvc.perform(get("/xianxia/worlds/list")).andExpect(status().isOk()));

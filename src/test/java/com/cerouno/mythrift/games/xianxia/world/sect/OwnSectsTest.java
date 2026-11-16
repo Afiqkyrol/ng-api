@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.sect;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.world.abode.Abode;
 import com.cerouno.mythrift.games.xianxia.world.abode.Abodes;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;

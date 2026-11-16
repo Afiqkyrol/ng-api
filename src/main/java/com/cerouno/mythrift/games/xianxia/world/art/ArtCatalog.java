@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.art;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.common.Element;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
 
@@ -69,7 +68,7 @@ public final class ArtCatalog {
     }
 
     public static ArtCatalog load() {
-        return new ArtCatalog(Content.read(Content.mapper(), "arts.json", new TypeReference<File>() {
+        return new ArtCatalog(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "arts.json", new TypeReference<File>() {
         }).arts());
     }
 

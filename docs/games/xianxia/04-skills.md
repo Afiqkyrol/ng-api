@@ -1,5 +1,7 @@
 # Skills: Draft v0.3 (first battle set)
 
+> **Engine switch (17 November 2026):** the live game no longer uses this doc's skills. Its arts are the 11 v0.5 arts in `branches/` (Thunder, Spear, Corpse, Shadow, Water, Iron Body, Fire, Fist, Ice, Saber, Sword), played on the battle5 engine (`30-engine-switch.md`). Reactions-as-AP, reaction plans and Qi costs are gone. Kept for the history and for the grid prototype, which still reads the old skills (`grid/legacy/`).
+
 Covers the first set for the battle simulation: Sword, Fire, Lightning, Ghost, Iron Body, Blood Refining, Fist Arts. (The Element Weapon hybrid and Blood Sword were in it too; hybrids were removed on 14 November 2026.) All numbers are placeholders.
 
 **Plan:** build and balance the battle simulation with this set first, then write everything in [Not written yet](#not-written-yet) using the tuned numbers, so ~350 skills aren't written twice.

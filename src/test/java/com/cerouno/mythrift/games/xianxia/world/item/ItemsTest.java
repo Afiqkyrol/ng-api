@@ -1,12 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
-import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.event.EventCatalog;
 import com.cerouno.mythrift.games.xianxia.world.event.EventDef;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
@@ -28,10 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Items, prices, pills and gear (docs/games/xianxia/09-items-and-equipment.md, 17-economy.md, 24-item-catalog.md). */
 class ItemsTest {
-
-    private static final Content CONTENT = Content.load();
     private static final ItemCatalog CATALOG = ItemCatalog.load();
-    private static final Items ITEMS = new Items(CATALOG, CONTENT);
+    private static final Items ITEMS = new Items(CATALOG);
 
     private static CharacterSheet sheet(int qi) {
         CharacterSheet sheet = new CharacterSheet();
@@ -59,7 +53,7 @@ class ItemsTest {
     @Test
     void everyItemTheGameHandsOutIsInTheCatalog() {
         Set<String> handedOut = new HashSet<>();
-        Bestiary bestiary = Bestiary.load(CONTENT);
+        Bestiary bestiary = Bestiary.load();
         bestiary.templates().forEach(t -> {
             if (t.drop() != null) handedOut.add(t.drop());
         });
@@ -138,11 +132,11 @@ class ItemsTest {
         assertEquals("pine_bow@MID", ITEMS.equipStartingWeapon(hunter));
         assertEquals("pine_bow@MID", hunter.equipped.get(Items.WEAPON));
         assertEquals(0, hunter.itemCount("pine_bow@MID"), "out of the pack");
-        assertEquals(new Items.Weapon("Bow", AttackType.PHYSICAL), ITEMS.weapon(hunter.equipped));
+        assertEquals(com.cerouno.mythrift.games.xianxia.battle5.Gear.WeaponType.BOW, ITEMS.weaponOf(hunter).type());
         CharacterSheet orphan = sheet(1);
         orphan.addItem("escape_talisman@LOW", 1);
         assertNull(ITEMS.equipStartingWeapon(orphan), "no weapon, bare hands");
-        assertNull(ITEMS.weapon(orphan.equipped));
+        assertNull(ITEMS.weaponOf(orphan));
     }
 
     @Test
@@ -164,17 +158,7 @@ class ItemsTest {
     }
 
     @Test
-    void gearAddsAboutTwelvePercentAtHighGradeAndNeedsTheRealm() {
-        // A Qi Refiner focused on Essence at the tier's middle layer: what the reference is measured on.
-        Build typical = new Build("t", null, Map.of(Realms.QI, 5), Map.of(), Map.of(com.cerouno.mythrift.games.xianxia.battle.model.Stat.ESSENCE, 1), List.of());
-        int spell = ProfileCalculator.compute(typical, CONTENT).attack(AttackType.SPELL);
-        int orb = ITEMS.gear(Map.of(Items.WEAPON, "river_jade_orb@HIGH")).attack().get(AttackType.SPELL);
-        assertTrue(orb > spell * 0.08 && orb < spell * 0.2, "about 12%: " + orb + " on " + spell);
-        assertEquals(Math.round(orb * 0.6 / 1.0), ITEMS.gear(Map.of(Items.WEAPON, "river_jade_orb@LOW")).attack().get(AttackType.SPELL), 1);
-        Items.GearBonus plate = ITEMS.gear(Map.of(Items.ARMOUR, "green_steel_plate@HIGH"));
-        assertTrue(plate.physDef() > plate.spellDef());
-        assertTrue(plate.attack().get(AttackType.IMPACT) > 0);
-
+    void gearNeedsTheRealm() {
         CharacterSheet sheet = sheet(5);
         sheet.addItem("river_jade_orb@MID", 1);
         sheet.addItem("mist_jade_orb@MID", 1);
@@ -207,7 +191,6 @@ class ItemsTest {
         assertTrue(ITEMS.bonuses("spirit_silk_robe@HIGH").getFirst().text().contains("spell armour"));
         assertEquals("spell_armour", ITEMS.bonuses("spirit_silk_robe@HIGH").getFirst().id());
         assertTrue(ITEMS.bonuses("wolf_pelt@MID").isEmpty());
-        assertEquals(2, ITEMS.gearPassives(java.util.Map.of(Items.WEAPON, "cold_iron_sword@MID", Items.ARMOUR, "spirit_silk_robe@MID")).size());
     }
 
     @Test
@@ -221,7 +204,7 @@ class ItemsTest {
             if (d.kind() == ItemCatalog.Kind.ARMOUR) assertNotNull(d.armour(), d.id());
         }
         CharacterSheet sheet = new CharacterSheet();
-        sheet.levels.put(com.cerouno.mythrift.games.xianxia.battle.model.Realms.BODY, 15);
+        sheet.levels.put(com.cerouno.mythrift.games.xianxia.common.Realms.BODY, 15);
         sheet.addItem("cold_iron_saber@HIGH", 1);
         sheet.addItem("cold_iron_plate@MID", 1);
         ITEMS.equip(sheet, "cold_iron_saber@HIGH");
@@ -238,18 +221,6 @@ class ItemsTest {
         assertEquals(bare.maxHp(), armed.maxHp(), 1e-9);
     }
 
-    @Test
-    void ownCreationIsTheBestSelfMadeThingCarried() {
-        CharacterSheet sheet = new CharacterSheet();
-        assertEquals(0, ITEMS.ownCreation(sheet));
-        sheet.addItem("cold_iron_sword@HIGH", 1);
-        assertEquals(0, ITEMS.ownCreation(sheet), "bought, not made");
-        sheet.made.put("cold_iron_sword@HIGH", 1);
-        int sword = ITEMS.gear(java.util.Map.of(Items.WEAPON, "cold_iron_sword@HIGH")).attack().values().iterator().next();
-        assertEquals(sword, ITEMS.ownCreation(sheet));
-        sheet.addItem("cold_iron_sword@HIGH", -1);
-        assertEquals(0, ITEMS.ownCreation(sheet), "only what you carry counts");
-    }
 
     @Test
     void aSelfMadePillLeavesOneImpurityLess() {

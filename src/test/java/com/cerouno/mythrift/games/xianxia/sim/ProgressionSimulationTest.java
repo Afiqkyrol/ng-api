@@ -1,7 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.sim;
 
 import com.cerouno.mythrift.core.exception.BusinessException;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
+import com.cerouno.mythrift.games.xianxia.world.explore.Move;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.*;
 import com.cerouno.mythrift.games.xianxia.service.XianxiaWorldService;
 import org.junit.jupiter.api.AfterAll;

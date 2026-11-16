@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
@@ -11,8 +10,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Jobs (10-crafting.md): Alchemy and Craft, Lv 1–10, from crafting and books; old crafting arts become jobs. */
 class JobsTest {
-
-    private static final Content CONTENT = Content.load();
 
     @Test
     void levelsFollowTheXpTableAndGateTiers() {

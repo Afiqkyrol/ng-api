@@ -1,6 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.world.event;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
@@ -72,11 +71,11 @@ public final class EventCatalog {
     }
 
     public static EventCatalog load(Bestiary bestiary) {
-        Index index = Content.read(Content.mapper(), "events/index.json", new TypeReference<Index>() {
+        Index index = com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "events/index.json", new TypeReference<Index>() {
         });
         List<EventDef> all = new ArrayList<>();
         for (String file : index.files()) {
-            all.addAll(Content.read(Content.mapper(), "events/" + file, new TypeReference<File>() {
+            all.addAll(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "events/" + file, new TypeReference<File>() {
             }).events());
         }
         return new EventCatalog(all, bestiary);

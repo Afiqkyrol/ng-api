@@ -1,9 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
 import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -317,18 +316,18 @@ public final class Cultivation {
      * the new realm; failure uses the item, loses 30% of the gathered cultivation and leaves a Heavy injury; missing by
      * 30 or more also drops one layer (never out of the realm).
      */
-    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, Content content) {
-        return breakthrough(sheet, root, day, rng, content, 0, 0);
+    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng) {
+        return breakthrough(sheet, root, day, rng, 0, 0);
     }
 
     /** As above, with a place's bonus (a sect cave +5%) and a protector's (+5%, 06-progression.md). */
-    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, Content content, int place, int protector) {
+    public static Breakthrough breakthrough(CharacterSheet sheet, String root, int day, Rng rng, int place, int protector) {
         if (!breakthroughReady(sheet, root)) throw new IllegalStateException("No breakthrough is ready on this root.");
         if (sheet.injuredOn(day) && sheet.injury.blocksBreakthrough()) {
             throw new IllegalStateException("A " + sheet.injury.label() + " injury stops breakthrough attempts until it heals.");
         }
         int level = sheet.level(root);
-        Stats stats = stats(sheet, content, day);
+        Stats stats = stats(sheet, day);
         String item = bestBreakthroughItem(sheet, root);
         Chance parts = chance(sheet, root, item, stats, place, protector);
 
@@ -554,14 +553,14 @@ public final class Cultivation {
     }
 
     /** Free stat points not placed yet, while placing by hand: the layers' free points less what's been bought. */
-    public static int unplaced(CharacterSheet sheet, Object content) {
+    public static int unplaced(CharacterSheet sheet) {
         if (sheet.placed == null) return 0;
         int spent = sheet.placed.values().stream().mapToInt(Integer::intValue).sum();
         return Math.max(0, (int) Math.floor(freePoints(sheet) + 1e-9) - spent);
     }
 
     /** Starts placing free points by hand, from what the focus has given so far (rounded down), so nothing drops much. */
-    public static void startPlacing(CharacterSheet sheet, Object content) {
+    public static void startPlacing(CharacterSheet sheet) {
         if (sheet.placed != null) return;
         Map<Attribute, Integer> placed = new EnumMap<>(Attribute.class);
         split(freePoints(sheet), focusOf(sheet)).forEach((a, points) -> {
@@ -572,7 +571,7 @@ public final class Cultivation {
     }
 
     /** Places free points: attribute → points to add, one free point each. Dao Heart and Fortune can't be bought. */
-    public static void place(CharacterSheet sheet, Map<Attribute, Integer> add, Object content) {
+    public static void place(CharacterSheet sheet, Map<Attribute, Integer> add) {
         if (sheet.placed == null) throw new IllegalStateException("Switch to placing points by hand first.");
         int cost = 0;
         for (var e : add.entrySet()) {
@@ -581,7 +580,7 @@ public final class Cultivation {
             cost += e.getValue();
         }
         if (cost == 0) throw new IllegalStateException("Place at least one point.");
-        int free = unplaced(sheet, content);
+        int free = unplaced(sheet);
         if (cost > free) throw new IllegalStateException("That needs " + cost + " free points; you have " + free + ".");
         add.forEach((a, n) -> {
             if (n != null && n > 0) sheet.placed.merge(a, n, Integer::sum);
@@ -613,12 +612,12 @@ public final class Cultivation {
     }
 
     /** The attributes now: rounded, lowered by an injury. */
-    public static Stats stats(CharacterSheet sheet, Object content, int day) {
-        return stats(sheet, content, sheet.injuredOn(day));
+    public static Stats stats(CharacterSheet sheet, int day) {
+        return stats(sheet, sheet.injuredOn(day));
     }
 
     /** The attributes, with or without the injury's penalty (the Character tab shows both while injured). */
-    public static Stats stats(CharacterSheet sheet, Object content, boolean injured) {
+    public static Stats stats(CharacterSheet sheet, boolean injured) {
         double factor = injured && sheet.injury != null ? 1 - sheet.injury.statPenalty() : 1;
         Map<Attribute, Integer> out = new EnumMap<>(Attribute.class);
         attributes(sheet).forEach((k, v) -> out.put(k, (int) Math.round(Math.max(0, v) * factor)));
@@ -629,7 +628,7 @@ public final class Cultivation {
     public static com.cerouno.mythrift.games.xianxia.battle5.Profile profile(CharacterSheet sheet, boolean injured,
                                                                              com.cerouno.mythrift.games.xianxia.battle5.Gear.Weapon weapon,
                                                                              com.cerouno.mythrift.games.xianxia.battle5.Gear.Armour armour) {
-        return com.cerouno.mythrift.games.xianxia.battle5.Gear.profile(stats(sheet, null, injured).fight(),
+        return com.cerouno.mythrift.games.xianxia.battle5.Gear.profile(stats(sheet, injured).fight(),
                 Math.max(sheet.qi(), sheet.body()), weapon, armour);
     }
 

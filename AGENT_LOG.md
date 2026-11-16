@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 23:30:00
+
+**Task:** Xianxia engine switch stage 6: reset guard, delete the old engine (keeping what the grid prototype needs), end-to-end test, docs, merge.
+
+**Changes:**
+*   Reset: worlds carry `content_ver` 1.0; older worlds show as OUTDATED in the list, are refused with HTTP 410 and can still be deleted (`XianxiaWorldServiceImpl.owned/ownedAny/outdated`). Optional SQL to clear them is in `30-engine-switch.md` (The reset); nothing deletes data automatically.
+*   Deleted: `battle/engine`, `battle/sim`, `resources/games/xianxia/sim/`, the old-engine tests (`battle/**`), Items' old gear numbers and passives, `Attribute.toOld`, every `Content` parameter in the world code.
+*   Moved: `Rng`, `Realms`, `Element` to `common/`, plus a new `common/Json`; the old `content` and `model` packages to `grid/legacy/` (only `grid/` uses them). New `world/explore/Move` and `Outcome`.
+*   Tests: a fixed world seed for the API tests (`xianxia.world-seed`); `aLifeCultivatesToRealmTwo` now plays its first fight through the API before breaking through; a test for outdated worlds. Full suite: 617 run, 0 failures, 3 opt-in skipped.
+*   Docs: engine-switch notes in `04-skills.md`, `05-combat.md`, `16-save-and-data.md`, `18-ui-screens.md`, `19-build-plan.md`; `30-engine-switch.md` stage 6 and the reset.
+
+---
+
 ## 2026-11-17 03:15:00
 
 **Task:** Engine switch stage 5: the UI (ng-ui) on battle5 and the v0.5 stats, and the API fixes it needed.

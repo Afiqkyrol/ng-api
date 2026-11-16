@@ -1,12 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
-import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Profile;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.ItemDef;
@@ -17,7 +12,6 @@ import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 import com.cerouno.mythrift.games.xianxia.world.narrate.PlainText;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,35 +28,9 @@ public final class Items {
     public static final double SELL_SHARE = 0.4;
 
     private final ItemCatalog catalog;
-    private final double[] refAttack = new double[7];
-    private final double[] refPhysDef = new double[7];
-    private final double[] refSpellDef = new double[7];
 
-    /**
-     * Gear's reference values per tier: a High-grade weapon adds about 12% to the attack of a typical cultivator at
-     * the middle layer of its tier, High armour about 12% to their defense (09-items-and-equipment.md, What gear gives).
-     * The typical cultivator is the average of a Qi Refiner focused on Essence and a Body Refiner focused on Physique at
-     * that layer: players specialise, and an even focus made gear worth about 2% (the playtest of milestone 8).
-     */
-    public Items(ItemCatalog catalog, Content content) {
+    public Items(ItemCatalog catalog) {
         this.catalog = catalog;
-        for (int tier = 1; tier <= 6; tier++) {
-            int layer = 10 * tier - 5;
-            double attack = 0;
-            double phys = 0;
-            double spell = 0;
-            for (String root : List.of(Realms.QI, Realms.BODY)) {
-                Map<com.cerouno.mythrift.games.xianxia.battle.model.Stat, Integer> focus = Map.of(root.equals(Realms.QI)
-                        ? com.cerouno.mythrift.games.xianxia.battle.model.Stat.ESSENCE : com.cerouno.mythrift.games.xianxia.battle.model.Stat.PHYSIQUE, 1);
-                Profile p = ProfileCalculator.compute(new Build("typical", null, Map.of(root, layer), Map.of(), focus, List.of()), content);
-                attack += p.attack().values().stream().mapToInt(Integer::intValue).max().orElse(0) / 2.0;
-                phys += p.physDef() / 2.0;
-                spell += p.spellDef() / 2.0;
-            }
-            refAttack[tier] = 0.12 * attack;
-            refPhysDef[tier] = 0.12 * phys;
-            refSpellDef[tier] = 0.12 * spell;
-        }
     }
 
     public ItemCatalog catalog() {
@@ -297,82 +265,16 @@ public final class Items {
     }
 
     /** What the equipped gear adds: flat attack per attack type and defense, at its tier's reference value × grade. */
-    /** The weapon a fighter strikes with when it isn't using a technique: its kind ("Sword") and the attack it uses. */
-    public record Weapon(String name, AttackType attack) {
-    }
-
-    /**
-     * The equipped weapon as a basic attack sees it (05-combat.md, Basic attack), or null for bare hands. Its kind is
-     * the last word of its id (green_steel_sword: Sword; wolf_hide_wraps: Fist); it strikes with Sword Qi if it adds
-     * Sword Qi, Impact if it adds Impact, else Physical. A focus isn't a weapon.
-     */
-    public Weapon weapon(Map<String, String> equipped) {
-        for (String key : equipped.values()) {
-            ItemDef def = catalog.find(key);
-            if (def == null || def.kind() != Kind.WEAPON) continue;
-            String id = def.id();
-            String last = id.substring(id.lastIndexOf('_') + 1);
-            String name = switch (last) {
-                case "wraps" -> "Fist";
-                case "blade" -> id.endsWith("ring_blade") ? "Ring-blade" : "Blade";
-                default -> Character.toUpperCase(last.charAt(0)) + last.substring(1);
-            };
-            List<AttackType> adds = def.adds() == null ? List.of() : def.adds();
-            AttackType attack = adds.contains(AttackType.SWORD_QI) ? AttackType.SWORD_QI
-                    : adds.contains(AttackType.IMPACT) ? AttackType.IMPACT : AttackType.PHYSICAL;
-            return new Weapon(name, attack);
-        }
-        return null;
-    }
-
-    public record GearBonus(Map<AttackType, Integer> attack, int physDef, int spellDef) {
-        public static final GearBonus NONE = new GearBonus(Map.of(), 0, 0);
-    }
-
-    public GearBonus gear(Map<String, String> equipped) {
-        Map<AttackType, Integer> attack = new EnumMap<>(AttackType.class);
-        int phys = 0;
-        int spell = 0;
-        for (String key : equipped.values()) {
-            ItemDef def = catalog.find(key);
-            if (def == null) continue;
-            int tier = Math.min(6, def.tierOrOne());
-            double share = ItemCatalog.gradeOf(key).gearShare();
-            if (def.adds() != null) {
-                for (AttackType type : def.adds()) attack.merge(type, (int) Math.round(refAttack[tier] * share), Integer::sum);
-            }
-            if (def.kind() == Kind.ARMOUR) {
-                phys += (int) Math.round(refPhysDef[tier] * share * (def.physical() == null ? 0 : def.physical()));
-                spell += (int) Math.round(refSpellDef[tier] * share * (def.spell() == null ? 0 : def.spell()));
-                if (def.impact() != null && def.impact() > 0) {
-                    attack.merge(AttackType.IMPACT, (int) Math.round(refAttack[tier] * share * def.impact()), Integer::sum);
-                }
-            }
-        }
-        return new GearBonus(attack, phys, spell);
-    }
-
     // ---- Gear bonuses (09-items-and-equipment.md, What gear gives) ----
 
     /** A bonus's size by grade: Low +3%, Mid +4%, High +5%, Peak +6%. */
     private static final double[] BONUS = {0.03, 0.04, 0.05, 0.06};
 
     /**
-     * A gear bonus: what it is, in a line, the passive the old fight code reads, and (v0.5) its id and size for the
-     * battle5 fights (stage 4 of 30-engine-switch.md): art_damage (with {@code art}), damage, crit, initiative, dodge,
-     * max_hp, phys_armour, spell_armour, or &lt;status&gt;_resistance.
+     * A gear bonus: what it is, in a line, and its id and size for the battle5 fights: art_damage (with {@code art}),
+     * damage, crit, initiative, dodge, max_hp, phys_armour, spell_armour, or &lt;status&gt;_resistance.
      */
-    public record Bonus(String text, com.cerouno.mythrift.games.xianxia.battle.content.Passive passive, String id, double value, String art) {
-        public Bonus(String text, com.cerouno.mythrift.games.xianxia.battle.content.Passive passive) {
-            this(text, passive, null, 0, null);
-        }
-    }
-
-    private static com.cerouno.mythrift.games.xianxia.battle.content.Passive passive(
-            com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind kind, double value, String branch,
-            com.cerouno.mythrift.games.xianxia.battle.content.StatusType status) {
-        return new com.cerouno.mythrift.games.xianxia.battle.content.Passive(kind, value, branch, status, null, null, null,
-                false, false, 0, null);
+    public record Bonus(String text, String id, double value, String art) {
     }
 
     /**
@@ -396,7 +298,7 @@ public final class Items {
         List<Bonus> out = new ArrayList<>();
         for (String id : order.subList(0, Math.min(count, order.size()))) {
             Bonus b = bonus(id, v, art);
-            out.add(new Bonus(b.text(), b.passive(), id, v, "art_damage".equals(id) ? art : null));
+            out.add(new Bonus(b.text(), id, v, "art_damage".equals(id) ? art : null));
         }
         return out;
     }
@@ -435,56 +337,30 @@ public final class Items {
     }
 
     private static Bonus bonus(String id, double v, String art) {
-        var K = com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.DAMAGE;
         int pct = (int) Math.round(v * 100);
         int small = (int) Math.max(1, Math.round(v * 67));
-        return switch (id) {
-            case "art_damage" -> new Bonus("+" + pct + "% " + PlainText.label(art) + " damage", passive(K, v, art, null));
-            case "damage" -> new Bonus("+" + Math.round(v * 80) + "% damage", passive(K, v * 0.8, null, null));
-            case "crit" -> new Bonus("+" + small + "% crit", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.CRIT, v * 0.67, null, null));
-            case "initiative" -> new Bonus("+" + pct + "% initiative", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.INITIATIVE, v, null, null));
-            // Armour bonuses: the old fight code has no two armours, so it reads them as max HP until stage 4
-            case "phys_armour" -> new Bonus("+" + pct * 2 + "% physical armour", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.MAX_HP_PCT, v / 2, null, null));
-            case "spell_armour" -> new Bonus("+" + pct * 2 + "% spell armour", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.MAX_HP_PCT, v / 2, null, null));
-            case "dodge" -> new Bonus("+" + small + "% dodge", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.DODGE, v * 0.67, null, null));
-            case "max_hp" -> new Bonus("+" + pct + "% max HP", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.MAX_HP_PCT, v, null, null));
+        String text = switch (id) {
+            case "art_damage" -> "+" + pct + "% " + PlainText.label(art) + " damage";
+            case "damage" -> "+" + Math.round(v * 80) + "% damage";
+            case "crit" -> "+" + small + "% crit";
+            case "initiative" -> "+" + pct + "% initiative";
+            case "phys_armour" -> "+" + pct * 2 + "% physical armour";
+            case "spell_armour" -> "+" + pct * 2 + "% spell armour";
+            case "dodge" -> "+" + small + "% dodge";
+            case "max_hp" -> "+" + pct + "% max HP";
             default -> {
-                String status = id.substring(0, id.indexOf('_')).toUpperCase(Locale.ROOT);
-                if (status.equals("SEAL")) status = "SEALED";
-                yield new Bonus("+" + pct * 2 + "% " + PlainText.label(status.toLowerCase(Locale.ROOT)) + " resistance",
-                        passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.RESIST, v * 2, null,
-                                com.cerouno.mythrift.games.xianxia.battle.content.StatusType.valueOf(status)));
+                String status = id.substring(0, id.indexOf('_'));
+                if (status.equals("seal")) status = "sealed";
+                yield "+" + pct * 2 + "% " + PlainText.label(status) + " resistance";
             }
         };
+        return new Bonus(text, id, v, art);
     }
 
     /** A random bonus from a piece's pool, for loot. */
-    public String rollBonus(ItemDef def, com.cerouno.mythrift.games.xianxia.battle.engine.Rng rng) {
+    public String rollBonus(ItemDef def, com.cerouno.mythrift.games.xianxia.common.Rng rng) {
         List<String> pool = bonusPool(def);
         return pool.isEmpty() ? null : pool.get(rng.nextInt(pool.size()));
-    }
-
-    /**
-     * "Own creation" (10-crafting.md): the base value of the best self-made item you carry, added to Craft attack. A
-     * piece of its tier and grade, as a weapon of that tier and grade would add.
-     */
-    public int ownCreation(CharacterSheet sheet) {
-        int best = 0;
-        for (var e : sheet.made.entrySet()) {
-            if (e.getValue() <= 0 || sheet.itemCount(e.getKey()) <= 0 && !sheet.equipped.containsValue(e.getKey())) continue;
-            ItemDef def = catalog.find(e.getKey());
-            if (def == null) continue;
-            int tier = Math.max(1, Math.min(6, def.tierOrOne()));
-            best = Math.max(best, (int) Math.round(refAttack[tier] * ItemCatalog.gradeOf(e.getKey()).gearShare()));
-        }
-        return best;
-    }
-
-    /** Every bonus of the gear worn, as passives for a fight. */
-    public List<com.cerouno.mythrift.games.xianxia.battle.content.Passive> gearPassives(Map<String, String> equipped) {
-        List<com.cerouno.mythrift.games.xianxia.battle.content.Passive> out = new ArrayList<>();
-        for (String key : equipped.values()) for (Bonus b : bonuses(key)) out.add(b.passive());
-        return out;
     }
 
     private String bonusLine(ItemDef def, Grade grade) {

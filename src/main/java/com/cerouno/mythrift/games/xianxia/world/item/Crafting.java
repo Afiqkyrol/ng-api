@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.ItemDef;
@@ -65,7 +64,7 @@ public final class Crafting {
     }
 
     public static Crafting load(Items items) {
-        return new Crafting(Content.read(Content.mapper(), "recipes.json", new TypeReference<File>() {
+        return new Crafting(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "recipes.json", new TypeReference<File>() {
         }), items);
     }
 
@@ -157,14 +156,14 @@ public final class Crafting {
     }
 
     /** The crafting score for a recipe with these materials and this tool (the roll adds 1–100). */
-    int score(CharacterSheet sheet, Recipe r, Map<String, Integer> materials, String tool, Content content, int day) {
+    int score(CharacterSheet sheet, Recipe r, Map<String, Integer> materials, String tool, int day) {
         int jobLevel = Jobs.level(sheet, job(r));
         int top = maxTier(jobLevel);
         // The job level counts on the art-level scale the roll was tuned on (Jobs.skill)
         int level = Jobs.skill(jobLevel);
         int withinTier = Math.max(0, Math.min(10, level - (r.tier() - 1) * 10));
         int score = 5 * (r.tier() < top ? 10 : withinTier) + 20 * Math.max(0, top - r.tier());
-        Stats st = Cultivation.stats(sheet, content, day);
+        Stats st = Cultivation.stats(sheet, day);
         double total = st.checkTotal();
         score += (int) Math.round(100 * st.comprehension() / total);
         if (tool != null) score += TOOL_BONUS[ItemCatalog.gradeOf(tool).ordinal()];
@@ -211,7 +210,7 @@ public final class Crafting {
      * Every recipe up to one tier past what the character's job level makes (a rare one only once its scroll is carried),
      * with its state.
      */
-    public List<Option> options(CharacterSheet sheet, Content content, int day) {
+    public List<Option> options(CharacterSheet sheet, int day) {
         List<Option> out = new ArrayList<>();
         for (Recipe r : recipes.values()) {
             if (r.tier() > maxTier(Jobs.level(sheet, job(r))) + 1) continue;
@@ -226,7 +225,7 @@ public final class Crafting {
                 for (Grade g : Grade.values()) n += sheet.itemCount(m + "@" + g.name());
                 have.put(m, n);
             });
-            Map<String, Integer> chances = chances(score(sheet, r, materials == null ? Map.of() : materials, tool, content, day));
+            Map<String, Integer> chances = chances(score(sheet, r, materials == null ? Map.of() : materials, tool, day));
             out.add(new Option(r, def.name(), batch(def), days(def), stones, have, chances,
                     whyNot(sheet, r, materials, tool, stones)));
         }
@@ -234,20 +233,20 @@ public final class Crafting {
     }
 
     /** One attempt: spends the materials and fuel, rolls, and puts what was made in the pack. */
-    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day) {
-        return craft(sheet, recipeId, rng, content, day, null);
+    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, int day) {
+        return craft(sheet, recipeId, rng, day, null);
     }
 
     /** As above; {@code bonus}: the bonus a piece of gear is made with, from its pool (10-crafting.md, Crafted against loot). */
-    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day, String bonus) {
-        return craft(sheet, recipeId, rng, content, day, bonus, 0, 1);
+    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, int day, String bonus) {
+        return craft(sheet, recipeId, rng, day, bonus, 0, 1);
     }
 
     /**
      * As above, in a room that helps (an abode's Alchemy or Refining Room, 29-abodes-founding-and-lords.md):
      * {@code roomScore} added to the skill, the days × {@code timeMult}.
      */
-    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day, String bonus, int roomScore,
+    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, int day, String bonus, int roomScore,
                         double timeMult) {
         Recipe r = recipe(recipeId);
         ItemDef def = items.catalog().item(r.item());
@@ -257,7 +256,7 @@ public final class Crafting {
         long stones = fuel(r.tier());
         String problem = whyNot(sheet, r, materials, tool, stones);
         if (problem != null) throw new IllegalStateException(problem + ".");
-        int score = score(sheet, r, materials, tool, content, day) + roomScore;
+        int score = score(sheet, r, materials, tool, day) + roomScore;
         materials.forEach((key, n) -> sheet.addItem(key, -n));
         sheet.stones -= stones;
         int roll = rng.nextInt(100) + 1;

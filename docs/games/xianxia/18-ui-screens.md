@@ -1,5 +1,7 @@
 # UI Screens: Draft v0.1
 
+> **Engine switch (17 November 2026):** the Fight screen shows 4 AP, HP with physical and spell armour, statuses and each art's mechanic (StatusView), skills from the 8-skill loadout, Guard, 1-AP items, flee and auto-battle; the Character tab the 7 v0.5 attributes; the Arts tab the 11 arts. Protective Qi, Qi, the basic attack and reaction plans are gone (`30-engine-switch.md`, stage 5).
+
 What each screen shows and does. The UI talks to the API in `16-save-and-data.md`; this doc is the contract for what it needs. Layouts are suggestions.
 
 ## Screens

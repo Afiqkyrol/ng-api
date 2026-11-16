@@ -1,6 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.ItemDef;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Kind;
@@ -81,7 +80,7 @@ public final class ShopCatalog {
     }
 
     public static ShopCatalog load(ItemCatalog items) {
-        return new ShopCatalog(Content.read(Content.mapper(), "shops.json", new TypeReference<File>() {
+        return new ShopCatalog(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "shops.json", new TypeReference<File>() {
         }), items);
     }
 

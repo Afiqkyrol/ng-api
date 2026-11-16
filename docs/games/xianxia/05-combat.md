@@ -1,5 +1,7 @@
 # Combat: Draft v0.1
 
+> **Engine switch (17 November 2026):** the live game's fights run on battle5 (`src/main/java/com/cerouno/mythrift/games/xianxia/battle5/`): 4 AP, Guard, two armours (`02-stats.md` v0.5), each art's own mechanic, element reactions (Shock, Overload, Toxic Smoke, Steam, Shatter, Melt, Flash Freeze), up to 3 companions, boss rule (b). This doc's older rules (reaction AP and plans, Protective Qi, the old simulation) describe the pre-switch engine, now kept only for the grid prototype under `grid/legacy/`. See `30-engine-switch.md`.
+
 The rules the battle simulation implements. Stats and formulas are in `02-stats.md`, realms in `03-realms-and-levels.md`, skills and statuses in `04-skills.md`. All numbers are placeholders.
 
 ## Overview
@@ -291,7 +293,7 @@ The simulation's first job is to check builds land in these ranges.
 ### Running it
 
 ```bash
-./mvnw -q compile exec:java -Dexec.mainClass=com.cerouno.mythrift.games.xianxia.battle.sim.SimulationMain -Dexec.args="--runs 200"
+# removed with the old engine (30-engine-switch.md, stage 6); the v0.5 simulation is battle5.Sim5 / PartySim5
 ```
 
 - Writes `target/xianxia-sim/report.md` and sample fight logs in `target/xianxia-sim/logs/`. 200 fights per matchup takes about 2 minutes.

@@ -1,9 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.world.explore.Outcome;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
@@ -142,7 +141,7 @@ public final class Encounters {
      * the range meets a smaller group, so a group stays about one peer's worth.
      */
     public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
-                                 Bestiary bestiary, Content content, Rng rng, long seed, int day) {
+                                 Bestiary bestiary, Rng rng, long seed, int day) {
         Bestiary.Template t = bestiary.template(entry.template());
         int min = t.group().get(0);
         int max = t.group().get(1);
@@ -152,7 +151,7 @@ public final class Encounters {
         // A player below the range meets fewer of them, so the group stays about one peer's worth.
         int floor = range != null ? range.lo() : t.minLevel();
         while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size, playerLevel(sheet)) < floor) size--;
-        OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, content, rng, seed, day);
+        OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, rng, seed, day);
         Double killer = KILLERS.get(t.id());
         if (killer != null && !entry.elite() && sheet.highestRealm() >= 2 && rng.chance(killer)) fight.lethal = true;
         return fight;
@@ -160,13 +159,13 @@ public final class Encounters {
 
     /** Opens a fight with a set group: {@code size} of a template, sized to the player like any group (an event's fight). */
     public static OpenFight openGroup(CharacterSheet sheet, String regionId, Bestiary.Template t, int size, String nameOverride,
-                                      boolean elite, Content content, Rng rng, long seed, int day) {
-        return openGroup(sheet, regionId, t, size, nameOverride, elite, null, content, rng, seed, day);
+                                      boolean elite, Rng rng, long seed, int day) {
+        return openGroup(sheet, regionId, t, size, nameOverride, elite, null, rng, seed, day);
     }
 
     /** As above; with a level range, the enemies' levels come from it instead of from the player's. */
     public static OpenFight openGroup(CharacterSheet sheet, String regionId, Bestiary.Template t, int size, String nameOverride,
-                                      boolean elite, RegionCatalog.LevelRange range, Content content, Rng rng, long seed,
+                                      boolean elite, RegionCatalog.LevelRange range, Rng rng, long seed,
                                       int day) {
         int player = playerLevel(sheet);
         String name = nameOverride != null ? nameOverride : t.name();
@@ -308,7 +307,7 @@ public final class Encounters {
     }
 
     /** A one-on-one fight against a person who fights as {@code enemy} (a rival's duel, a contest round, a past-life foe). */
-    public static OpenFight openDuel(CharacterSheet sheet, String regionId, String label, LiveFights.Spec enemy, int level, Content content,
+    public static OpenFight openDuel(CharacterSheet sheet, String regionId, String label, LiveFights.Spec enemy, int level,
                                      long seed, int day) {
         OpenFight fight = new OpenFight();
         fight.seed = seed;
@@ -351,7 +350,7 @@ public final class Encounters {
      * @param layerLost what losing a layer took (a bad flight or a knockout), or null
      * @param itemsLost what the player lost when knocked out
      */
-    public record Aftermath(Battle.Outcome outcome, double cycles, Cultivation.Gain gain, Map<String, Integer> items,
+    public record Aftermath(Outcome outcome, double cycles, Cultivation.Gain gain, Map<String, Integer> items,
                             long stones, Injury injury, Cultivation.LayerLoss layerLost, Map<String, Integer> itemsLost) {
     }
 
@@ -364,8 +363,8 @@ public final class Encounters {
      * cultivators 0.5 × D(level) stones each, elites three times as much. A defeat leaves a Light injury (Heavy against an
      * elite) and costs 20% of the stones carried. Fleeing or a draw gives nothing.
      */
-    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Battle.Outcome outcome, int day, Rng rng) {
-        return resolve(sheet, fight, outcome, day, rng, 1, null);
+    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Outcome outcome, int day, Rng rng) {
+        return resolve(sheet, fight, outcome, day, rng, 1);
     }
 
     /**
@@ -374,10 +373,9 @@ public final class Encounters {
      * a fight that isn't to the death: a Heavy injury, a layer, a fifth of your stones and some of what you carry.
      *
      * @param hpShare the player's HP when the fight ended, as a share of the most
-     * @param content to lose a layer (its arts); null skips the layer loss
      */
-    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Battle.Outcome outcome, int day, Rng rng,
-                                    double hpShare, com.cerouno.mythrift.games.xianxia.battle.content.Content content) {
+    public static Aftermath resolve(CharacterSheet sheet, OpenFight fight, Outcome outcome, int day, Rng rng,
+                                    double hpShare) {
         Map<String, Integer> items = new LinkedHashMap<>();
         Map<String, Integer> itemsLost = new LinkedHashMap<>();
         Cultivation.LayerLoss layerLost = null;

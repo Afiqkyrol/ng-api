@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.abode;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
 import com.cerouno.mythrift.games.xianxia.world.explore.Sites;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;

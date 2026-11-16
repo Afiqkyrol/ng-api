@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.dto.custom;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
+import com.cerouno.mythrift.games.xianxia.world.explore.Move;
 import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.StartingOption;
 

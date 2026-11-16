@@ -1,9 +1,8 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import org.junit.jupiter.api.Test;
@@ -13,8 +12,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CultivationTest {
-
-    private static final Content CONTENT = Content.load();
     private static final OriginCatalog ORIGINS = OriginCatalog.load();
 
     private static CharacterSheet orphan() {
@@ -160,7 +157,7 @@ class CultivationTest {
             CharacterSheet sheet = disciple();
             sheet.addItem("foundation_pill@MID", 1);
             Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.BREAKTHROUGH, 0, 0, 1);
-            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed), CONTENT);
+            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed));
             assertEquals("foundation_pill@MID", b.itemUsed());
             assertEquals(0, sheet.itemCount("foundation_pill@MID"));
             if (b.outcome() == Cultivation.Outcome.SUCCESS) {
@@ -171,7 +168,7 @@ class CultivationTest {
                 failures++;
                 assertEquals(Injury.HEAVY, sheet.injury);
                 assertTrue(sheet.qi() == 10 || sheet.qi() == 9);
-                assertThrows(IllegalStateException.class, () -> Cultivation.breakthrough(sheet, Realms.QI, 1001, new Rng(1), CONTENT));
+                assertThrows(IllegalStateException.class, () -> Cultivation.breakthrough(sheet, Realms.QI, 1001, new Rng(1)));
             }
         }
         assertTrue(successes > 60 && failures > 20, "successes " + successes + ", failures " + failures);
@@ -185,7 +182,7 @@ class CultivationTest {
             sheet.levels.put(Realms.QI, 30);
             sheet.progress.put(Realms.QI, Cultivation.layerCost(31));
             sheet.addItem("soul_infant_fruit@PEAK", 1);
-            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed), CONTENT);
+            Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, Realms.QI, 1000, new Rng(seed));
             if (b.outcome() == Cultivation.Outcome.TRIBULATION) {
                 tribulations++;
                 assertEquals(30, sheet.qi(), "the realm waits on the lightning");
@@ -215,7 +212,7 @@ class CultivationTest {
     @Test
     void aBareBreakthroughIsAllowedButHarder() {
         CharacterSheet sheet = disciple();
-        Stats stats = Cultivation.stats(sheet, CONTENT, 0);
+        Stats stats = Cultivation.stats(sheet, 0);
         Cultivation.Chance bare = Cultivation.chance(sheet, Realms.QI, null, stats, 0, 0);
         Cultivation.Chance mid = Cultivation.chance(sheet, Realms.QI, "foundation_pill@MID", stats, 0, 0);
         assertEquals(30, mid.total() - bare.total());
@@ -262,10 +259,10 @@ class CultivationTest {
     @Test
     void statsComeFromLevelsAndBonusesAndInjuriesLowerThem() {
         CharacterSheet sheet = orphan();
-        Stats healthy = Cultivation.stats(sheet, CONTENT, 0);
+        Stats healthy = Cultivation.stats(sheet, 0);
         assertTrue(healthy.vitality() > 1);
         Cultivation.injure(sheet, Injury.HEAVY, 0);
-        Stats hurt = Cultivation.stats(sheet, CONTENT, 0);
+        Stats hurt = Cultivation.stats(sheet, 0);
         assertTrue(hurt.vitality() < healthy.vitality());
     }
 

@@ -1,7 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.type.TypeReference;
 
@@ -54,7 +52,7 @@ public final class ItemCatalog {
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ItemDef(String id, String name, Kind kind, Integer tier, String root, List<Double> values,
-                          List<Integer> impurities, Integer days, Double price, List<AttackType> adds, Double physical,
+                          List<Integer> impurities, Integer days, Double price, List<String> adds, Double physical,
                           Double spell, Double impact, String branch, Integer sell, String weapon, String armour) {
 
         public int tierOrOne() {
@@ -79,7 +77,7 @@ public final class ItemCatalog {
     }
 
     public static ItemCatalog load() {
-        return new ItemCatalog(Content.read(Content.mapper(), "items.json", new TypeReference<File>() {
+        return new ItemCatalog(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "items.json", new TypeReference<File>() {
         }));
     }
 

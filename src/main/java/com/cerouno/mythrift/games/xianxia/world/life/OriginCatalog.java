@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.life;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.common.Element;
 
 import tools.jackson.core.type.TypeReference;
 
@@ -46,7 +45,7 @@ public final class OriginCatalog {
     }
 
     public static OriginCatalog load() {
-        return new OriginCatalog(Content.read(Content.mapper(), "origins.json", new TypeReference<File>() {
+        return new OriginCatalog(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "origins.json", new TypeReference<File>() {
         }));
     }
 

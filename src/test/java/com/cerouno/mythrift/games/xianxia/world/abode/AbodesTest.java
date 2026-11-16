@@ -1,7 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.abode;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;
@@ -17,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AbodesTest {
 
-    static final RegionCatalog REGIONS = RegionCatalog.load(Bestiary.load(Content.load()));
+    static final RegionCatalog REGIONS = RegionCatalog.load(Bestiary.load());
     static final int YEAR = Cultivation.DAYS_PER_YEAR;
 
     static Abode misty(int day) {

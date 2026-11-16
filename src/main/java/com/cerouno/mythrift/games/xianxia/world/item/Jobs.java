@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 

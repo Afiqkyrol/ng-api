@@ -3,20 +3,11 @@ package com.cerouno.mythrift.games.xianxia.service.implementation;
 import com.cerouno.mythrift.core.entity.DtUser;
 import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.core.repository.DtUserRepository;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.content.BranchDef;
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.content.ProfileCalculator;
-import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.content.SkillDef;
-import com.cerouno.mythrift.games.xianxia.battle.content.StatusType;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Action;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
-import com.cerouno.mythrift.games.xianxia.battle.engine.FightItems;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Element;
+import com.cerouno.mythrift.games.xianxia.world.explore.Outcome;
+import com.cerouno.mythrift.games.xianxia.world.explore.Move;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 
 import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
@@ -89,7 +80,17 @@ import java.util.concurrent.ThreadLocalRandom;
 public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     public static final int MAX_WORLDS = 3;
-    public static final String CONTENT_VER = "0.8";
+    /**
+     * The world format. 1.0 is the engine switch (docs/games/xianxia/30-engine-switch.md): battle5 fights, the v0.5
+     * attributes, the 11 arts. Worlds made before it can't be read by the new sheet and are refused ({@link #outdated}).
+     */
+    public static final String CONTENT_VER = "1.0";
+    /** The first world format the game can still play. */
+    static final int PLAYABLE_MAJOR = 1;
+
+    /** A fixed seed for new worlds (tests); unset in normal use, when each world gets a random one. */
+    @org.springframework.beans.factory.annotation.Value("${xianxia.world-seed:#{null}}")
+    private Long fixedWorldSeed;
     private static final int MAX_EXPLORE_DAYS = 30;
     private static final int AUTO_MOVES = 40;
     private static final String HOME_REGION = "stonebrook_valley";
@@ -105,9 +106,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final AiService ai;
     private final AiUsageTracker usageTracker;
     private static final Logger log = LoggerFactory.getLogger(XianxiaWorldServiceImpl.class);
-    private final Content content = Content.load();
     private final OriginCatalog origins = OriginCatalog.load();
-    private final Bestiary bestiary = Bestiary.load(content);
+    private final Bestiary bestiary = Bestiary.load();
     private final RegionCatalog baseRegions = RegionCatalog.load(bestiary);
     /** The map of the world being served: the hand-made regions plus its discoveries, set when its state is read. */
     private final ThreadLocal<RegionCatalog> worldRegions = new ThreadLocal<>();
@@ -126,7 +126,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final Names names = Names.load();
     /** The v0.5 arts (30-engine-switch.md, stage 3). */
     private final ArtCatalog arts = ArtCatalog.shared();
-    private final Items items = new Items(ItemCatalog.load(), content);
+    private final Items items = new Items(ItemCatalog.load());
     private final ShopCatalog baseShops = ShopCatalog.load(items.catalog());
     /** The shops of the world being served: the hand-made ones and its settlements', set with its map. */
     private final ThreadLocal<ShopCatalog> worldShops = new ThreadLocal<>();
@@ -174,6 +174,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     public List<WorldSummary> list(Long userId) {
         List<WorldSummary> out = new ArrayList<>();
         for (DtXxWorld world : worldRepository.findAllByUserIdOrderByIdDesc(userId)) {
+            if (outdated(world)) {
+                out.add(new WorldSummary(world.getId(), world.getName(), world.getDay(), PlainText.date(world.getDay()), 0, "OUTDATED", null));
+                continue;
+            }
             DtXxLife life = lifeRepository.findFirstByWorldIdOrderByNumberDesc(world.getId()).orElse(null);
             String realm = null;
             if (life != null) {
@@ -198,7 +202,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         world.setCreatedBy(user);
         String name = request == null || request.name() == null || request.name().isBlank() ? "A world without a name" : request.name().trim();
         world.setName(name.length() > 100 ? name.substring(0, 100) : name);
-        world.setSeed(ThreadLocalRandom.current().nextLong());
+        world.setSeed(fixedWorldSeed != null ? fixedWorldSeed : ThreadLocalRandom.current().nextLong());
         world.setDay(0);
         world.setContentVer(CONTENT_VER);
         WorldState state = new WorldState();
@@ -218,7 +222,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     @Override
     @Transactional
     public void delete(Long userId, Long worldId) {
-        DtXxWorld world = owned(userId, worldId);
+        DtXxWorld world = ownedAny(userId, worldId);
         sceneRepository.deleteAll(sceneRepository.findAllByLifeWorldId(worldId));
         lifeRepository.deleteAll(lifeRepository.findAllByWorldIdOrderByNumberAsc(worldId));
         worldRepository.delete(world);
@@ -388,7 +392,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 }
                 case "BREAKTHROUGH" -> {
                     String root = root(request.root());
-                    Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, root, day, rng(world, state), content,
+                    Cultivation.Breakthrough b = Cultivation.breakthrough(sheet, root, day, rng(world, state),
                             cavePlace(sheet), protector(sheet));
                     day += 1;
                     // A life's first major breakthrough: its heart demon, written for where the life began
@@ -452,8 +456,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "FOCUS", focus, "Your stat focus is now " + (focus.isEmpty() ? "even." : focus + ".")));
                 }
                 case "STAT_MODE_MANUAL" -> {
-                    Cultivation.startPlacing(sheet, content);
-                    int free = Cultivation.unplaced(sheet, content);
+                    Cultivation.startPlacing(sheet);
+                    int free = Cultivation.unplaced(sheet);
                     scenes.add(scene(life, day, "FOCUS", Map.of("mode", "MANUAL"),
                             "You'll place your free stat points yourself. " + free + (free == 1 ? " is" : " are") + " free now."));
                 }
@@ -468,7 +472,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         if (n != null && n > 0) add.put(stat, n);
                     });
                     try {
-                        Cultivation.place(sheet, add, content);
+                        Cultivation.place(sheet, add);
                     } catch (IllegalStateException e) {
                         throw bad(e.getMessage());
                     }
@@ -481,7 +485,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     com.cerouno.mythrift.games.xianxia.world.item.Crafting.Result made;
                     try {
                         boolean room = atAbode(sheet) && Abodes.craftRoom(sheet.abode, crafting.recipe(request.item()).art(), day);
-                        made = crafting.craft(sheet, request.item(), rng(world, state), content, day, request.choice(), room ? 10 : 0, room ? 0.8 : 1);
+                        made = crafting.craft(sheet, request.item(), rng(world, state), day, request.choice(), room ? 10 : 0, room ? 0.8 : 1);
                     } catch (IllegalStateException | IllegalArgumentException e) {
                         throw bad(e.getMessage());
                     }
@@ -722,7 +726,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 // Concealment flags: what would have found you passes by
                 gathered.merge(Encounters.gather(region, rng), 1, Integer::sum);
             } else if (result == Encounters.Result.FIGHT) {
-                OpenFight fight = Encounters.open(sheet, region, Encounters.pickFight(region, rng), bestiary, content, rng,
+                OpenFight fight = Encounters.open(sheet, region, Encounters.pickFight(region, rng), bestiary, rng,
                         fightSeed(world, state), day);
                 gathered.forEach(sheet::addItem);
                 scenes.add(scene(life, day, "EXPLORE", Map.of("days", i, "gathered", gathered, "fight", fight.label),
@@ -764,7 +768,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 RegionCatalog.Region side = i <= (road.days() + 1) / 2 ? from : dest;
                 if (side.fights().isEmpty()) side = from.fights().isEmpty() ? dest : from;
                 if (side.fights().isEmpty()) continue;
-                OpenFight fight = Encounters.open(sheet, side, Encounters.pickFight(side, rng), bestiary, content, rng,
+                OpenFight fight = Encounters.open(sheet, side, Encounters.pickFight(side, rng), bestiary, rng,
                         fightSeed(world, state), day);
                 fight.travelTo = to;
                 fight.travelDaysLeft = road.days() - i;
@@ -872,12 +876,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** The outcome as the world reads it. */
-    private static Battle.Outcome outcomeOf(com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Phase phase) {
+    private static Outcome outcomeOf(com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Phase phase) {
         return switch (phase) {
-            case WON -> Battle.Outcome.PLAYER_WIN;
-            case LOST -> Battle.Outcome.ENEMY_WIN;
-            case FLED -> Battle.Outcome.PLAYER_FLED;
-            default -> Battle.Outcome.DRAW;
+            case WON -> Outcome.PLAYER_WIN;
+            case LOST -> Outcome.ENEMY_WIN;
+            case FLED -> Outcome.PLAYER_FLED;
+            default -> Outcome.DRAW;
         };
     }
 
@@ -885,7 +889,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private int finishFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day,
                             com.cerouno.mythrift.games.xianxia.battle5.LiveFight.State st, List<DtXxScene> scenes) {
         OpenFight fight = state.fight;
-        Battle.Outcome outcome = outcomeOf(st.phase());
+        Outcome outcome = outcomeOf(st.phase());
         int rounds = st.fight().round;
         com.cerouno.mythrift.games.xianxia.battle5.Fighter me = st.player();
         double hpShare = me.maxHp > 0 ? Math.max(0, me.hp) / me.maxHp : 1;
@@ -898,7 +902,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         st.fight().usage.keySet().forEach(state.codex::add);
         companionsAfter(life, state, sheet, fight, st.fight(), outcome, day, scenes);
         List<String> fightLog = st.log() == null ? List.of() : st.log();
-        if ((fight.deathFight || fight.lethal) && outcome == Battle.Outcome.ENEMY_WIN) {
+        if ((fight.deathFight || fight.lethal) && outcome == Outcome.ENEMY_WIN) {
             state.fight = null;
             Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
             if (escape == null) {
@@ -920,8 +924,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
             return day;
         }
-        boolean won = outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED;
-        if (fight.inRealm && state.realm != null && outcome == Battle.Outcome.ENEMY_WIN) {
+        boolean won = outcome == Outcome.PLAYER_WIN || outcome == Outcome.ENEMY_FLED;
+        if (fight.inRealm && state.realm != null && outcome == Outcome.ENEMY_WIN) {
             state.fight = null;
             SecretRealms.Run run = state.realm;
             state.realm = null;
@@ -940,7 +944,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             scenes.add(die(world, life, state, sheet, day, "ASCENDED", PlainText.ascended(sheet)));
             return day;
         }
-        Encounters.Aftermath aftermath = Encounters.resolve(sheet, fight, outcome, day, rng(world, state), hpShare, content);
+        Encounters.Aftermath aftermath = Encounters.resolve(sheet, fight, outcome, day, rng(world, state), hpShare);
         state.fight = null;
         if (fight.tribulationRoot != null) {
             String line = won ? PlainText.tribulationPassed(fight.tribulationRoot, fight.tribulationLevel,
@@ -965,7 +969,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         + items.bonusLine(loot) + "."));
             }
         }
-        if (outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED) {
+        if (outcome == Outcome.PLAYER_WIN || outcome == Outcome.ENEMY_FLED) {
             for (String line : sects().onFightWon(sheet, fight, day)) scenes.add(scene(life, day, "SECT", Map.of("hunt", true), line));
         }
         if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
@@ -1036,7 +1040,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         boolean success = true;
         String checkLine = "";
         if (choice.check() != null) {
-            int chance = Events.chance(Cultivation.stats(sheet, content, day), choice.check());
+            int chance = Events.chance(Cultivation.stats(sheet, day), choice.check());
             success = rng(world, state).nextInt(100) < chance;
             checkLine = " (" + PlainText.label(choice.check().stat().name()) + " check, " + chance + "%: " + (success ? "success" : "failure") + ")";
         }
@@ -1066,7 +1070,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             EventDef.Fight f = applied.fight();
             Bestiary.Template t = bestiary.template(f.template());
             int size = f.count() == null ? t.group().get(0) : f.count();
-            OpenFight fight = Encounters.openGroup(sheet, sheet.region, t, size, f.name(), f.elite(), content, rng(world, state),
+            OpenFight fight = Encounters.openGroup(sheet, sheet.region, t, size, f.name(), f.elite(), rng(world, state),
                     fightSeed(world, state), day);
             fight.eventId = def.id();
             fight.choiceId = choiceId;
@@ -1082,7 +1086,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** After a fight an event started: the win, loss or flee outcome of the choice that started it. */
     private int afterEventFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, OpenFight fight,
-                                Battle.Outcome outcome, List<DtXxScene> scenes) {
+                                Outcome outcome, List<DtXxScene> scenes) {
         EventDef def = eventCatalog.event(fight.eventId);
         EventDef.Choice choice = def.choices().stream().filter(c -> c.id().equals(fight.choiceId)).findFirst().orElse(null);
         if (choice == null) return day;
@@ -1106,7 +1110,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private EventView eventView(OpenEvent open, CharacterSheet sheet, WorldState state, int day) {
         EventDef def = eventCatalog.event(open.id);
-        Stats stats = Cultivation.stats(sheet, content, day);
+        Stats stats = Cultivation.stats(sheet, day);
         List<ChoiceView> choices = Events.offered(def, sheet, state).stream().map(c -> new ChoiceView(c.id(), c.label(),
                 c.check() == null ? null : PlainText.label(c.check().stat().name()),
                 c.check() == null ? null : Events.chance(stats, c.check()))).toList();
@@ -1234,14 +1238,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 if (region.fights().isEmpty()) return siteTreasure(world, life, state, sheet, day + 1, site.id, scenes);
                 Bestiary.Template t = bestiary.template(rng.pick(region.fights()).template());
                 OpenFight fight = Encounters.openGroup(sheet, region.id(), t, 1, "Guardian of " + site.name, true,
-                        region.levelRange(), content, rng, fightSeed(world, state), day + 1);
+                        region.levelRange(), rng, fightSeed(world, state), day + 1);
                 fight.siteId = site.id;
                 scenes.add(scene(life, day + 1, "SITE", Map.of("site", site.id), "You go into " + site.name + ". Something there wakes."));
                 return startFight(world, life, state, sheet, day + 1, fight, scenes);
             }
             case SHRINE -> {
                 if (!sheet.flags.add("shrine:" + site.id)) throw bad("You've prayed at " + site.name + " in this life already.");
-                int chance = Events.chance(Cultivation.stats(sheet, content, day), new EventDef.Check(Attribute.DAO_HEART, 0.17));
+                int chance = Events.chance(Cultivation.stats(sheet, day), new EventDef.Check(Attribute.DAO_HEART, 0.17));
                 boolean passed = rng.nextInt(100) < chance;
                 if (passed) sheet.bonusStats.merge(Attribute.DAO_HEART, 2, Integer::sum);
                 scenes.add(scene(life, day + 1, "SITE", Map.of("site", site.id, "passed", passed), passed
@@ -1572,7 +1576,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** A trial taken at once: a check of a stat share, and what it gives (14-secret-realms.md, Trials). */
     private String trial(DtXxWorld world, WorldState state, CharacterSheet sheet, int day, String kind) {
-        Stats stats = Cultivation.stats(sheet, content, day);
+        Stats stats = Cultivation.stats(sheet, day);
         Attribute stat = switch (kind) {
             case "HEART" -> Attribute.DAO_HEART;
             case "INSIGHT" -> Attribute.COMPREHENSION;
@@ -1633,7 +1637,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     rng, fightSeed(world, state), day);
         } else {
             fight = Encounters.openGroup(sheet, realm.region(), t, count, null, elite,
-                    new RegionCatalog.LevelRange(zone.lo(), zone.hi()), content, rng(world, state), fightSeed(world, state), day);
+                    new RegionCatalog.LevelRange(zone.lo(), zone.hi()), rng(world, state), fightSeed(world, state), day);
         }
         if (label != null) fight.label = label;
         fight.boss = isBoss;
@@ -1967,12 +1971,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             String sectName = sect == null ? "a sect" : "the " + sect.name();
             Bestiary.Template t = bestiary.template("sect_elite");
             fight = Encounters.openGroup(sheet, region.id(), t, 3, "Outpost disciples of " + (sect == null ? "the sect" : sect.name()), true,
-                    region.levelRange(), content, rng, fightSeed(world, state), day);
+                    region.levelRange(), rng, fightSeed(world, state), day);
             text = "You walk up to " + sectName + "'s outpost over " + vein.name() + " and tell them it's yours now. They draw.";
         } else {
             Bestiary.Template t = bestiary.template("rogue_cultivator");
             fight = Encounters.openGroup(sheet, region.id(), t, 2, "The cultivator holding " + vein.name(), true,
-                    region.levelRange(), content, rng, fightSeed(world, state), day);
+                    region.levelRange(), rng, fightSeed(world, state), day);
             text = "A cultivator has sat on " + vein.name() + " for years. You tell them to leave. They don't.";
         }
         fight.abodeVein = vein.id();
@@ -2565,7 +2569,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         boolean here = sects().atSect(sheet);
         Sects.Rank rank = sects().rank(sheet);
         // The board for your realm: the hall's missions of your tier and the one below, and the written ones not far beneath you
-        int myTier = Math.max(1, com.cerouno.mythrift.games.xianxia.battle.model.Realms.realm(Encounters.playerLevel(sheet)));
+        int myTier = Math.max(1, com.cerouno.mythrift.games.xianxia.common.Realms.realm(Encounters.playerLevel(sheet)));
         List<MissionView> board = here ? sect.missions().stream()
                 .filter(m -> {
                     int t = sects().tierOf(sect, m, regions());
@@ -2738,15 +2742,37 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             state.oldAbodes.remove(own.vein);
             state.veinHolders.put(own.vein, "sect:" + own.id);
         }
-        Reincarnation.onDeath(sheet, state, life.getNumber(), Cultivation.stats(sheet, content, day).daoHeart(), content);
+        Reincarnation.onDeath(sheet, state, life.getNumber(), Cultivation.stats(sheet, day).daoHeart());
         state.pendingOptions = Reincarnation.options(origins, rng(world, state), merit);
         return scene(life, day, "DEATH", Map.of("cause", cause, "merit", merit), text);
     }
 
+    /** The user's world, refused if it was made before the engine switch (it can only be deleted). */
     private DtXxWorld owned(Long userId, Long worldId) {
+        DtXxWorld world = ownedAny(userId, worldId);
+        if (outdated(world)) {
+            throw new BusinessException(HttpStatus.GONE, "This world was made before the new combat system (world version "
+                    + (world.getContentVer() == null ? "unknown" : world.getContentVer()) + ", now " + CONTENT_VER
+                    + ") and can't be played any more. Delete it and start a new world.");
+        }
+        return world;
+    }
+
+    private DtXxWorld ownedAny(Long userId, Long worldId) {
         if (worldId == null) throw bad("Which world?");
         return worldRepository.findByIdAndUserId(worldId, userId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "World not found."));
+    }
+
+    /** A world made before the engine switch (its format's major version is below {@link #PLAYABLE_MAJOR}). */
+    static boolean outdated(DtXxWorld world) {
+        String ver = world.getContentVer();
+        if (ver == null || ver.isBlank()) return true;
+        try {
+            return Integer.parseInt(ver.split("\\.")[0].trim()) < PLAYABLE_MAJOR;
+        } catch (NumberFormatException e) {
+            return true;
+        }
     }
 
     private static String root(String root) {
@@ -2930,7 +2956,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         CharacterSheet sheet = sheet(life);
         int died = life.getDiedDay() == null ? sheet.bornDay : life.getDiedDay();
         java.util.function.Function<WorldState.Insight, InsightView> view = i -> i == null ? null
-                : new InsightView(i.branch(), content.findBranch(i.branch()) == null ? PlainText.label(i.branch()) : content.findBranch(i.branch()).name(), i.level());
+                : new InsightView(i.branch(), arts.find(i.branch()) == null ? PlainText.label(i.branch()) : arts.find(i.branch()).name(), i.level());
         return new PastLifeView(life.getNumber(), sheet.name, life.getCause(), Cultivation.age(sheet, died), Realms.display(sheet.qi(), sheet.body()),
                 life.getMerit(), state.insightOffer.stream().map(view).toList(), view.apply(state.insight), state.daoHeartCarry);
     }
@@ -2940,7 +2966,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private CharacterView characterView(CharacterSheet sheet, int day) {
-        Stats stats = Cultivation.stats(sheet, content, day);
+        Stats stats = Cultivation.stats(sheet, day);
         Map<Attribute, Integer> statMap = new EnumMap<>(Attribute.class);
         for (Attribute stat : Attribute.values()) statMap.put(stat, stats.get(stat));
         Map<String, Integer> branches = new LinkedHashMap<>();
@@ -2957,7 +2983,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
-                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
+                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet), craftViews(sheet, day),
                 atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit(), Cultivation.usesStones(sheet),
                 jobViews(sheet), fightNumbers(sheet, day));
     }
@@ -2980,7 +3006,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** The recipes the character's jobs reach (and the next tier), with what each needs and the chances now. */
     private List<CraftView> craftViews(CharacterSheet sheet, int day) {
-        return crafting.options(sheet, content, day).stream().map(o -> new CraftView(o.recipe().id(), o.name(), o.recipe().art(),
+        return crafting.options(sheet, day).stream().map(o -> new CraftView(o.recipe().id(), o.name(), o.recipe().art(),
                 com.cerouno.mythrift.games.xianxia.world.item.Crafting.job(o.recipe()),
                 o.recipe().tier(), o.batch(), o.days(), o.stones(),
                 o.recipe().materials().entrySet().stream().map(m -> new MaterialNeed(m.getKey(),
@@ -3220,7 +3246,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Sects.Sect enemy = sects().sect(w.enemyOf(sheet.sect));
             if (enemy == null || !enemy.region().equals(region.id()) || !rng.chance(0.4)) continue;
             return Encounters.openGroup(sheet, region.id(), bestiary.template("sect_elite"), 2, enemy.name() + " Disciple", false,
-                    region.levelRange(), content, rng, fightSeed(world, state), day);
+                    region.levelRange(), rng, fightSeed(world, state), day);
         }
         return null;
     }
@@ -3260,7 +3286,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         String art = artFor(n, null, rng(world, state));
         OpenFight fight = Encounters.openDuel(sheet, sheet.region, n.name + ", who remembers you",
-                Encounters.npcSpec(n.name, art, n.level), n.level, content, fightSeed(world, state), day);
+                Encounters.npcSpec(n.name, art, n.level), n.level, fightSeed(world, state), day);
         fight.hunterId = n.id;
         fight.lethal = true;
         scenes.add(scene(life, day, "PAST_LIFE", Map.of("npc", n.id, "kind", false), n.name + "'s eyes find you across the road, and narrow. "
@@ -3336,7 +3362,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         sheet.rivalDay = day;
         String art = artFor(rival, null, rng(world, state));
         OpenFight fight = Encounters.openDuel(sheet, sheet.region, rival.name + ", your rival",
-                Encounters.npcSpec(rival.name, art, rival.level), rival.level, content, fightSeed(world, state), day);
+                Encounters.npcSpec(rival.name, art, rival.level), rival.level, fightSeed(world, state), day);
         fight.rivalId = rival.id;
         boolean ahead = rival.level > Encounters.playerLevel(sheet);
         scenes.add(scene(life, day, "RIVAL", Map.of("rival", rival.id), rival.name + " steps into the road. \""
@@ -3398,7 +3424,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         int level = Math.max(1, Encounters.playerLevel(sheet) - 2 + round);
         String name = names.name(rng.chance(0.5) ? "male" : "female", rng);
         OpenFight fight = Encounters.openDuel(sheet, sheet.region, name + " (contest, round " + round + ")",
-                Encounters.npcSpec(name, art, level), level, content, fightSeed(world, state), day);
+                Encounters.npcSpec(name, art, level), level, fightSeed(world, state), day);
         fight.contestRound = round;
         return startFight(world, life, state, sheet, day, fight, scenes);
     }
@@ -3699,9 +3725,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** After a fight: fallen companions are injured (or, in a death fight, die); a win together builds the bond. */
     private void companionsAfter(DtXxLife life, WorldState state, CharacterSheet sheet, OpenFight fight,
-                                 com.cerouno.mythrift.games.xianxia.battle5.Fight battle, Battle.Outcome outcome, int day,
+                                 com.cerouno.mythrift.games.xianxia.battle5.Fight battle, Outcome outcome, int day,
                                  List<DtXxScene> scenes) {
-        boolean won = outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED;
+        boolean won = outcome == Outcome.PLAYER_WIN || outcome == Outcome.ENEMY_FLED;
         for (int i = 0; i < fight.companions.size(); i++) {
             OpenFight.Companion fc = fight.companions.get(i);
             com.cerouno.mythrift.games.xianxia.battle5.Fighter f = battle.fs.get(1 + i);
@@ -3968,7 +3994,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** The stats before the injury's penalty, while injured; null when healthy (they'd equal the stats). */
     private Map<Attribute, Integer> baseStats(CharacterSheet sheet, int day) {
         if (!sheet.injuredOn(day)) return null;
-        Stats base = Cultivation.stats(sheet, content, false);
+        Stats base = Cultivation.stats(sheet, false);
         Map<Attribute, Integer> out = new EnumMap<>(Attribute.class);
         for (Attribute stat : Attribute.values()) out.put(stat, base.get(stat));
         return out;
@@ -4054,7 +4080,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new StartingKit(roots,
                 kitArts().stream().map(b -> new KitArt(b.id(), b.name(), b.root(), b.role(), b.mechanic())).toList(),
                 kitWeapons().stream().map(d -> new KitWeapon(d.id(), d.name(),
-                        d.adds() == null ? List.of() : d.adds().stream().map(Enum::name).toList())).toList());
+                        d.adds() == null ? List.<String>of() : d.adds())).toList());
     }
 
     /**

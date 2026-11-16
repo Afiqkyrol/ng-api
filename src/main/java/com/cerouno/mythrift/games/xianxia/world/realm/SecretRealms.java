@@ -1,8 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.realm;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Realms;
 import com.cerouno.mythrift.games.xianxia.world.event.Names;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
@@ -163,7 +162,7 @@ public final class SecretRealms {
     }
 
     public static SecretRealms load(ItemCatalog items, Bestiary bestiary) {
-        return new SecretRealms(Content.read(Content.mapper(), "secret_realms.json", new TypeReference<File>() {
+        return new SecretRealms(com.cerouno.mythrift.games.xianxia.common.Json.read(com.cerouno.mythrift.games.xianxia.common.Json.mapper(), "secret_realms.json", new TypeReference<File>() {
         }), items, bestiary);
     }
 

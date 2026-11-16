@@ -1,6 +1,5 @@
 package com.cerouno.mythrift.games.xianxia.world.sect;
 
-import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;
 import org.junit.jupiter.api.Test;
@@ -11,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class GeneratedSectTest {
 
-    static final Items ITEMS = new Items(ItemCatalog.load(), Content.load());
+    static final Items ITEMS = new Items(ItemCatalog.load());
     static final Sects SECTS = Sects.load(ITEMS);
 
     @Test

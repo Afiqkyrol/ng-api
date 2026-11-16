@@ -1,7 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.grid;
 
-import com.cerouno.mythrift.games.xianxia.battle.model.AttackType;
-import com.cerouno.mythrift.games.xianxia.battle.model.Element;
+import com.cerouno.mythrift.games.xianxia.grid.legacy.model.AttackType;
+import com.cerouno.mythrift.games.xianxia.common.Element;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;

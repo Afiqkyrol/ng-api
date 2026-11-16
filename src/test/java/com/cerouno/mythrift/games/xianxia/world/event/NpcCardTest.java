@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.event;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
+import com.cerouno.mythrift.games.xianxia.common.Rng;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

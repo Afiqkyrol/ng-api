@@ -26,31 +26,4 @@ public enum Attribute {
     public static Attribute of(Attr attr) {
         return valueOf(attr.name());
     }
-
-    /**
-     * The old engine's stat this one stands in for, while fights still run on the old engine (stage 4 of
-     * 30-engine-switch.md removes this): Vitality and Strength fold into Physique; Fortune has none.
-     */
-    public com.cerouno.mythrift.games.xianxia.battle.model.Stat old() {
-        return switch (this) {
-            case VITALITY, PHYSIQUE, STRENGTH -> com.cerouno.mythrift.games.xianxia.battle.model.Stat.PHYSIQUE;
-            case DIVINE_SENSE -> com.cerouno.mythrift.games.xianxia.battle.model.Stat.DIVINE_SENSE;
-            case ESSENCE -> com.cerouno.mythrift.games.xianxia.battle.model.Stat.ESSENCE;
-            case AGILITY -> com.cerouno.mythrift.games.xianxia.battle.model.Stat.AGILITY;
-            case COMPREHENSION -> com.cerouno.mythrift.games.xianxia.battle.model.Stat.COMPREHENSION;
-            case DAO_HEART -> com.cerouno.mythrift.games.xianxia.battle.model.Stat.DAO_HEART;
-            case FORTUNE -> null;
-        };
-    }
-
-    /** A map of these as the old engine's stats (summed where several fold into one), for the old fight code. */
-    public static java.util.Map<com.cerouno.mythrift.games.xianxia.battle.model.Stat, Integer> toOld(java.util.Map<Attribute, Integer> map) {
-        if (map == null) return null;
-        java.util.Map<com.cerouno.mythrift.games.xianxia.battle.model.Stat, Integer> out =
-                new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.Stat.class);
-        map.forEach((a, n) -> {
-            if (a.old() != null && n != null) out.merge(a.old(), n, Integer::sum);
-        });
-        return out;
-    }
 }
