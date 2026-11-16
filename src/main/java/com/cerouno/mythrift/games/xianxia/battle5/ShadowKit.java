@@ -34,6 +34,8 @@ public final class ShadowKit implements Kit {
     static final double FLURRY_PCT = 0.5;
     /** Bloodletter: Bleeds +25% (band Lv 26-35; designed +50%). */
     static final double BLOODLETTER = 0.25;
+    static final double LOW_BLOOD = 0.6;
+    static final double BLINK_PCT = 0.4;
 
     @Override
     public String id() {
@@ -63,7 +65,6 @@ public final class ShadowKit implements Kit {
     @Override
     public int cooldown(Fighter self, Skill skill) {
         if (skill == STEP) return self.learned(47) ? 3 : 4;
-        if (skill == VANISH && self.learned(55)) return 1;
         return skill.cooldown();
     }
 
@@ -130,6 +131,8 @@ public final class ShadowKit implements Kit {
             case "vanish" -> {
                 hide(fight, self, true);
                 self.patient = true;
+                // Fade (Lv 55, band Lv 46-55): Vanish restores 10% physical armour (designed: cooldown 2 -> 1)
+                if (lv >= 55) self.pa = Math.min(self.maxPa, self.pa + 0.1 * self.maxPa);
             }
             case "twin" -> {
                 boolean amb = ambushing(self);
@@ -139,7 +142,7 @@ public final class ShadowKit implements Kit {
                 for (int i = 0; i < n && t.alive; i++) {
                     Fight.HitOpts o = Fight.HitOpts.single();
                     if (amb && i == 0) ambush(self, o);
-                    Fight.Result r = fight.hit(self, t, 1.1, P, o);
+                    Fight.Result r = fight.hit(self, t, i == 2 ? 0.6 : 1.1, P, o);
                     if (r.landed()) {
                         landed++;
                         if (lv >= 16 && r.crit() && t.alive) fight.bleed(self, t, 1);
@@ -151,15 +154,21 @@ public final class ShadowKit implements Kit {
                 struck(fight, self, amb, killed);
             }
             case "smoke" -> {
-                self.smokeTurns = lv >= 26 ? 2 : 1;
+                self.smokeTurns = 1;
+                // Clearing Smoke (Lv 26, band Lv 26-35): ends a harmful status on you (was Lingering Smoke, a second round)
+                if (lv >= 26) {
+                    if (!self.dots.isEmpty()) self.dots.removeFirst();
+                    self.pendingAp = 0;
+                    self.knockPending = 0;
+                }
                 if (lv >= 15) hide(fight, self, false);
                 if (lv >= 57) self.pa = Math.min(self.maxPa, self.pa + 0.2 * self.maxPa);
             }
             case "execution" -> {
                 // Too heavy to strike from hiding: never an Ambush, and it doesn't spend one (band Lv 16-25)
                 boolean amb = false;
-                double threshold = lv >= 33 ? 0.6 : 0.5;
-                double pct = EXEC_PCT + (t.hp < threshold * t.maxHp ? (lv >= 54 ? 1.5 : 1.0) : 0);
+                double threshold = lv >= 33 ? LOW_BLOOD : 0.5;
+                double pct = EXEC_PCT + (t.hp < threshold * t.maxHp ? (lv >= 54 ? 1.25 : 1.0) : 0);
                 Fight.HitOpts o = Fight.HitOpts.single();
                 if (amb) ambush(self, o);
                 else if (lv >= 45 && t.exposedTurns > 0) o.crit = true;
@@ -173,7 +182,7 @@ public final class ShadowKit implements Kit {
             case "step" -> {
                 self.ambushReady = true;
                 self.dodgeBonus += STEP_DODGE;
-                if (lv >= 35) fight.hit(self, t, 0.8, P, Fight.HitOpts.single());
+                if (lv >= 35) fight.hit(self, t, BLINK_PCT, P, Fight.HitOpts.single());
                 if (lv >= 58) self.actFirst = true;
             }
             case "lotus" -> {
@@ -186,7 +195,9 @@ public final class ShadowKit implements Kit {
                     if (es.isEmpty()) break;
                     Fighter e = es.get(fight.pick(i, es.size()));
                     Fight.HitOpts o = Fight.HitOpts.area();
-                    if (allAmbush || (amb && i == 0)) ambush(self, o);
+                    // Lotus in the Dark (band Lv 46-55): from Hidden every strike is a certain crit; only the first is an Ambush
+                    if (amb && i == 0) ambush(self, o);
+                    else if (allAmbush) o.crit = true;
                     Fight.Result r = fight.hit(self, e, 1.0, P, o);
                     if (lv >= 56 && r.crit() && e.alive) fight.bleed(self, e, 1);
                     killed |= r.killed();
@@ -205,6 +216,7 @@ public final class ShadowKit implements Kit {
     @Override
     public void turnStart(Fight fight, Fighter self) {
         if (self.smokeTurns > 0) self.smokeTurns--;
+        self.facesUsed = false;
     }
 
     @Override
@@ -217,7 +229,10 @@ public final class ShadowKit implements Kit {
 
     @Override
     public void dodged(Fight fight, Fighter self, Fighter attacker) {
-        if (self.learned(50) && !self.hidden) hide(fight, self, false);
+        // Thousand Faces (band Lv 46-55): an enemy whose attack misses you is Exposed.
+        // Designed: a miss hid you again, which chained, since Hidden makes misses likelier
+        Fighter at = fight.owner(attacker);
+        if (self.learned(50) && at != null && at.alive) at.exposedTurns = Math.max(at.exposedTurns, 1);
     }
 
     @Override

@@ -90,7 +90,7 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 23 | U | Execution · **Clean Kill**: if it **kills**, its cooldown **resets** and you become **Hidden** |
 | 24 | R | Blind resistance +5% (25%) |
 | 25 | U | Twin Fangs · **Third Fang**: a third strike at **60%** if the target is **Exposed** |
-| 26 | U | Smoke Bomb · **Lingering Smoke**: the smoke lasts **one more enemy round** |
+| 26 | U | Smoke Bomb · **Clearing Smoke**: Smoke Bomb also ends **one harmful status** on you, and any Paralyze or Knockdown waiting for your next turn *(band Lv 26–35, sim 17 November 2026)* (designed: Lingering Smoke, a second round of smoke) |
 | 27 | R | Slow resistance +5% (25%) |
 | 28 | U | Backstab · **Shadow Flurry**: an Ambush Backstab strikes **twice**, the second at **50%** without the Ambush (band Lv 26–35 *(sim, 17 November 2026)*) |
 | 29 | R | Blind resistance +5% (30%) |
@@ -104,7 +104,7 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 32 | R | Slow resistance +5% (30%) |
 | 33 | U | Execution · **Low Blood**: its bonus works below **60% HP**, not 50% |
 | 34 | R | Blind resistance +5% (35%) |
-| 35 | U | Shadow Step · **Blink Strike**: the step itself strikes the enemy for **80%** (not an Ambush; the next attack still is) |
+| 35 | U | Shadow Step · **Blink Strike**: the step itself strikes the enemy for **40%** (not an Ambush; the next attack still is) *(band Lv 26–35, sim 17 November 2026)* |
 | 36 | U | Vanish · **Deep Shadow**: while Hidden by Vanish, area attacks deal **−50%** to you and **don't reveal** you |
 | 37 | R | Slow resistance +5% (35%) |
 | 38 | U | Twin Fangs · **Lasting Wound**: Exposed lasts **2 turns** |
@@ -122,9 +122,9 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 45 | U | Execution · **Mercy Stroke**: on an **Exposed** enemy, it's a **certain crit** |
 | 46 | U | Smoke Bomb · **Shared Shroud**: your **allies** get **+25% dodge** in the smoke too |
 | 47 | U | Shadow Step · **Twin Shadows**: cooldown 4 → **3** |
-| 48 | U | Death Lotus · **Lotus in the Dark**: used from Hidden, **every strike** is an Ambush |
+| 48 | U | Death Lotus · **Lotus in the Dark**: used from Hidden, **every strike** is a **certain crit**, and the first an Ambush *(band Lv 46–55, sim 17 November 2026)*: with 7 strikes, all of them Ambushes was about 2,000% for 4 AP |
 | 49 | U | Backstab · **Kidney Strike**: an Ambush Backstab **Knocks down** the target |
-| **50** | P | **Thousand Faces**: when an enemy's single-target attack **misses** you, you become **Hidden**. Light resistance −5% (−25%) |
+| **50** | P | **Thousand Faces**: an enemy whose attack **misses** you is **Exposed** *(band Lv 46–55, sim 17 November 2026)*: hiding again on every miss chained, since Hidden makes misses likelier. Light resistance −5% (−25%) |
 
 ### Realm 6: Immortal Body (Lv 51–60)
 
@@ -132,9 +132,9 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 |---|---|---|
 | 51 | N | **Moonless Night** (utility) |
 | 52 | U | Moonless Night · **Long Night**: lasts **3 → 4** rounds |
-| 53 | U | Twin Fangs · **Fang Dance**: **three** strikes, not two |
-| 54 | U | Execution · **Executioner**: its bonus **+100% → +150%** |
-| 55 | U | Vanish · **Fade**: cooldown 2 → **1** |
+| 53 | U | Twin Fangs · **Fang Dance**: **three** strikes, not two; the third at **60%** *(band Lv 46–55, sim 17 November 2026)* |
+| 54 | U | Execution · **Executioner**: its bonus **+100% → +125%** *(band Lv 46–55, sim 17 November 2026)* (designed +150%) |
+| 55 | U | Vanish · **Fade**: Vanish also restores **10%** of your max physical armour *(band Lv 46–55, sim 17 November 2026)* (designed: cooldown 2 → 1) |
 | 56 | U | Death Lotus · **Withering**: each strike that crits causes **Bleed** |
 | 57 | U | Smoke Bomb · **Ash Veil**: also restores **20%** of your max physical armour |
 | 58 | U | Shadow Step · **Behind You**: you also **act first** in the next round |

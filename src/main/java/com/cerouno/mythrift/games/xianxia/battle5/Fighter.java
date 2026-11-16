@@ -99,6 +99,8 @@ public final class Fighter implements Cloneable {
     public int nightRounds;
     /** Exposed: can't dodge, takes +20% crit damage. Counts down at the end of its turns. */
     public int exposedTurns;
+    /** Thousand Faces has hidden it since its last turn (once between turns). */
+    public boolean facesUsed;
 
     // ---- Corpse ----
     public int coffin;

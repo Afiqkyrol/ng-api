@@ -72,6 +72,6 @@ public record Build(String name, String kit, int level, boolean qiRoot, Map<Attr
         double agiShare = a.get(Attr.AGILITY) / sum;
         double compShare = a.get(Attr.COMPREHENSION) / sum;
         return new Profile(a, maxHp, pa, sa, physAtk, spellAtk, spear ? 0.75 : dagger ? 1.0 : 0, Math.min(0.5, 0.05 + agiShare * 0.5),
-                1.5 + compShare, agiShare, compShare, level + a.get(Attr.AGILITY));
+                1.5 + compShare, agiShare, compShare, level * (1 + agiShare));
     }
 }

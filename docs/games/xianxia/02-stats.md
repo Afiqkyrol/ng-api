@@ -36,9 +36,12 @@ Crit chance     = 5% + Agility share × 50%               max 50%
 Crit damage     = 150% + Comprehension share × 100%
 Hit chance      = 90% + (attacker's Comprehension share − defender's Agility share) × 60%, between 25% and 95%
 
-Initiative      = the higher root's level (Qi Refining or Body Refining) + Agility
+Initiative      = the higher root's level (Qi Refining or Body Refining) × (1 + Agility share)
                   only the higher root counts, so a dual cultivator doesn't act first just for having two
                   ties go to the higher Agility, then at random
+                  (decided 17 November 2026: it was the level + the Agility value, which grows with every layer,
+                  so any build that put points in Agility always went first; the first art that did, Shadow,
+                  won 70-97% from realm 4 largely on going first)
 ```
 
 Shares count only the seven attributes; Dao Heart and Fortune (below) aren't part of the total.

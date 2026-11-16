@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 04:00:00
+
+**Task:** (A) initiative from Agility share; (B) finish tuning Shadow at Lv 35-55.
+
+**Changes:**
+*   `battle5/Build`: initiative = the root's level x (1 + Agility share) (was level + the Agility value). The baseline arts share an Agility split, so their matchups didn't move.
+*   `battle5/ShadowKit`: Clearing Smoke replaces Lingering Smoke; Blink Strike 40%; Lotus in the Dark: certain crits, only the first an Ambush; Thousand Faces exposes the attacker (was: hide again); Fade restores 10% physical armour (was cooldown 1); Fang Dance's third strike 60%; Executioner +125%.
+*   Result (Shadow vs Thunder / Spear / Corpse): Lv 5 46/56/24, 15 59/32/41, 25 64/40/56, 35 70/33/67, 45 55/43/68, 55 76/51/61. Two outside 30-70: Corpse at Lv 5, Thunder at Lv 55.
+*   Docs: `02-stats.md` (initiative), `branches/shadow.md`; `sim-reports/shadow-bands.md`.
+
+---
+
 ## 2026-11-17 02:00:00
 
 **Task:** Build Shadow (the assassin) into battle5 and tune it band by band against the baseline arts, without changing them.
