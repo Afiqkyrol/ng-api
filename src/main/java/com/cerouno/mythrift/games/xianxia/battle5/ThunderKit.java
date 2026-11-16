@@ -55,6 +55,11 @@ public final class ThunderKit implements Kit {
         return 4.0;
     }
 
+    @Override
+    public double areaShare(Fighter self) {
+        return self.learned(3) ? 0.25 : 0;
+    }
+
     static int count(int level, int... at) {
         int n = 0;
         for (int l : at) if (level >= l) n++;

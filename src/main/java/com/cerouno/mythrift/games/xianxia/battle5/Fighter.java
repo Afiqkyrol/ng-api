@@ -84,6 +84,22 @@ public final class Fighter implements Cloneable {
     public boolean unstoppable;
     public double overflowBonus;
 
+    // ---- Shadow ----
+    /** Hidden: no single-target attack can choose it; area attacks still hit and reveal it. */
+    public boolean hidden;
+    /** The turn (Fight.turnNo) it became Hidden: it ends at the end of its next turn. */
+    public int hiddenSince = -1;
+    /** Hidden by Vanish (Deep Shadow reads it). */
+    public boolean hiddenByVanish;
+    /** Shadow Step: the next attack this turn is an Ambush. */
+    public boolean ambushReady;
+    /** Patient Blade: the Ambush after a Vanish deals +30%. */
+    public boolean patient;
+    public int smokeTurns;
+    public int nightRounds;
+    /** Exposed: can't dodge, takes +20% crit damage. Counts down at the end of its turns. */
+    public int exposedTurns;
+
     // ---- Corpse ----
     public int coffin;
     public boolean swap;

@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 02:00:00
+
+**Task:** Build Shadow (the assassin) into battle5 and tune it band by band against the baseline arts, without changing them.
+
+**Changes:**
+*   `battle5/ShadowKit` (new): Backstab, Vanish, Twin Fangs, Smoke Bomb, Execution, Shadow Step, Death Lotus, Moonless Night and every upgrade; the Ambush (a certain crit, +50%), Exposed.
+*   Engine: `Fighter.hidden` and the rest of Shadow's state; `HitOpts.crit`; Hidden is -50% to hit and any landed attack reveals it, Smoke and Hidden don't stack, the 25% hit floor kept; Exposed (no dodge, +20% crit damage); `Kit.ap` (Light Feet); `Kit.areaShare`; a dagger weapon (100% piercing, x0.7); Bloodletter on Bleed.
+*   `Sim5`: Shadow in the field, with an Agility and Comprehension build.
+*   Tuning so far: Backstab 110%; Execution never an Ambush; Patient Blade +10%; Shadow Step a certain crit without +50%, +15% dodge, cooldown 4; Shadow Flurry 50%; Bloodletter +25%. Lv 5 / 15 / 25 inside the band; Lv 35 / 45 / 55 not yet (Shadow beats Thunder and Corpse 70-97%).
+*   Docs: `branches/shadow.md`; `sim-reports/shadow-in-progress.md`.
+
+---
+
 ## 2026-11-17 00:00:00
 
 **Task:** Balance band Lv 46-55 (checked at Lv 55), and rerun every band together.

@@ -54,7 +54,7 @@ public final class Planner {
                     s.execute(s.get(me.id), a);
                     List<Action> acts = new ArrayList<>(plan.acts());
                     acts.add(a);
-                    next.add(new Plan(acts, s, plan.ap() - a.skill().ap(), evaluate(s, me.id)));
+                    next.add(new Plan(acts, s, plan.ap() - self.kit.ap(self, a.skill()), evaluate(s, me.id)));
                 }
             }
             if (next.isEmpty()) break;
@@ -70,7 +70,7 @@ public final class Planner {
         // Guard: every fighter has it; once a turn (a second Guard would do nothing)
         if (!self.summon && !self.guard && Fight.GUARD.ap() <= ap) out.add(new Action(Fight.GUARD, self.id));
         for (Skill s : self.kit.skills()) {
-            if (!self.learned(s.level()) || s.ap() > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
+            if (!self.learned(s.level()) || self.kit.ap(self, s) > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
             for (Fighter t : self.kit.targets(fight, self, s)) {
                 if (self.kit.usable(fight, self, s, t)) out.add(new Action(s, t.id));
             }
@@ -171,6 +171,7 @@ public final class Planner {
         /** Expected damage e deals x in e's next turn. */
         double expected(Fighter e, Fighter x) {
             if (!e.alive || !x.alive || x.untargetable) return 0;
+            double reach = 1;
             DamageType t = e.kit.mainType();
             double apFrac = Math.max(0, Fight.AP - Math.min(2, e.pendingAp) - e.knockPending) / Fight.AP;
             double hc = x.knockedDown ? 1 : s.hitChance(e, x);
@@ -188,7 +189,7 @@ public final class Planner {
                 }
             }
             // Guard lowers hits, not damage over time (counted apart, in value())
-            return d * s.impatience * (x.guard ? Fight.GUARD_TAKEN : 1);
+            return d * reach * s.impatience * (x.guard ? Fight.GUARD_TAKEN : 1);
         }
 
         double value() {

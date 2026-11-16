@@ -51,6 +51,11 @@ public final class SpearKit implements Kit {
     }
 
     @Override
+    public double areaShare(Fighter self) {
+        return self.learned(3) ? 0.2 : 0;
+    }
+
+    @Override
     public void setup(Fight fight, Fighter self) {
         self.knockdownRes = 0.05 * ThunderKit.count(self.level, 4, 7, 14, 19, 24, 29, 34, 39);
         self.bleedRes = 0.05 * ThunderKit.count(self.level, 12, 17, 22, 27, 32, 37, 42, 44);
@@ -253,7 +258,7 @@ public final class SpearKit implements Kit {
         if (self.landing) {
             self.landing = false;
             Fighter mark = fight.get(self.mark);
-            if (self.learned(35) && mark != null && mark.alive && !mark.untargetable) {
+            if (self.learned(35) && mark != null && mark.alive && !mark.untargetable && !mark.hidden) {
                 if (fight.hit(self, mark, 1.5, P, Fight.HitOpts.single()).landed()) gain(fight, self, mark, 2);
             }
             if (self.learned(46)) self.vaultStrike = true;

@@ -58,6 +58,11 @@ public final class CorpseKit implements Kit {
     }
 
     @Override
+    public double areaShare(Fighter self) {
+        return self.learned(8) ? 0.35 : 0;
+    }
+
+    @Override
     public void setup(Fight fight, Fighter self) {
         self.res.put(POISON, 0.05 * ThunderKit.count(self.level, 2, 7, 14, 19, 24, 29, 34, 39, 44));
         self.res.put(DamageType.LIGHT, -0.05 * ThunderKit.count(self.level, 10, 20, 30, 40, 50, 60));
@@ -152,7 +157,7 @@ public final class CorpseKit implements Kit {
 
     Fighter strikeTarget(Fight fight, Fighter self) {
         Fighter t = fight.get(self.lastTarget);
-        if (t != null && t.alive && t.side != self.side && !t.untargetable) return t;
+        if (t != null && t.alive && t.side != self.side && !t.untargetable && !t.hidden) return t;
         List<Fighter> es = fight.targetableEnemies(self);
         for (Fighter e : es) if (!e.summon) return e;
         return es.isEmpty() ? null : es.getFirst();

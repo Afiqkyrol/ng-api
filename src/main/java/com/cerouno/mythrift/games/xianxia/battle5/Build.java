@@ -61,16 +61,17 @@ public record Build(String name, String kit, int level, boolean qiRoot, Map<Attr
             default -> 0.5;
         };
         boolean spear = weapon.equals("SPEAR");
+        boolean dagger = weapon.equals("DAGGER");
         boolean focus = weapon.equals("FOCUS");
         double sum = a.values().stream().mapToDouble(Double::doubleValue).sum();
         double maxHp = (20 + a.get(Attr.VITALITY) * 20) * hpMult;
         double pa = a.get(Attr.PHYSIQUE) * 12 + armourTotal * physShare;
         double sa = a.get(Attr.DIVINE_SENSE) * 12 + armourTotal * (1 - physShare);
-        double physAtk = (a.get(Attr.STRENGTH) + (focus ? 0 : WEAPON[tier])) * (spear ? 0.9 : 1);
+        double physAtk = (a.get(Attr.STRENGTH) + (focus ? 0 : WEAPON[tier])) * (spear ? 0.9 : dagger ? 0.7 : 1);
         double spellAtk = a.get(Attr.ESSENCE) + (focus ? WEAPON[tier] : 0);
         double agiShare = a.get(Attr.AGILITY) / sum;
         double compShare = a.get(Attr.COMPREHENSION) / sum;
-        return new Profile(a, maxHp, pa, sa, physAtk, spellAtk, spear ? 0.75 : 0, Math.min(0.5, 0.05 + agiShare * 0.5),
+        return new Profile(a, maxHp, pa, sa, physAtk, spellAtk, spear ? 0.75 : dagger ? 1.0 : 0, Math.min(0.5, 0.05 + agiShare * 0.5),
                 1.5 + compShare, agiShare, compShare, level + a.get(Attr.AGILITY));
     }
 }

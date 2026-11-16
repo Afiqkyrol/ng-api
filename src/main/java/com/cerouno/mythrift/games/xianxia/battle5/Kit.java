@@ -29,6 +29,16 @@ public interface Kit {
         return skill.cooldown();
     }
 
+    /** A skill's AP cost now (an upgrade may lower it: Vanish's Light Feet). */
+    default int ap(Fighter self, Skill skill) {
+        return skill.ap();
+    }
+
+    /** How much of its damage can reach a Hidden fighter (area attacks), for the threat estimate. */
+    default double areaShare(Fighter self) {
+        return 0;
+    }
+
     /** Where a skill can be aimed: enemies for an attack, else yourself (an art may offer more: its puppets). */
     default List<Fighter> targets(Fight fight, Fighter self, Skill skill) {
         return skill.targetsEnemy() ? fight.targetableEnemies(self) : List.of(self);

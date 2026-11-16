@@ -105,6 +105,14 @@ public final class Fight {
         return out;
     }
 
+    /** Attacks on a Hidden fighter: −50% to hit (Shadow Arts, Hidden). */
+    public static final double HIDDEN_PENALTY = 0.5;
+
+    /** A pick among n while planning is spread evenly (i % n); in a real fight it's random. */
+    public int pick(int i, int n) {
+        return planning ? i % n : rng.nextInt(n);
+    }
+
     public List<Fighter> alliesOf(Fighter f) {
         List<Fighter> out = new ArrayList<>();
         for (Fighter g : fs) if (g.alive && g.side == f.side) out.add(g);
@@ -170,6 +178,8 @@ public final class Fight {
         /** A fixed amount instead of attack x %. */
         public double flat = -1;
         public double resIgnore;
+        /** A certain crit (an Ambush). */
+        public boolean crit;
 
         public static HitOpts single() {
             return new HitOpts();
@@ -221,7 +231,14 @@ public final class Fight {
 
     public double hitChance(Fighter src, Fighter tgt) {
         Profile sp = src.summon && get(src.ownerId) != null ? get(src.ownerId).p : src.p;
-        return Math.max(0.25, Math.min(0.95, 0.90 + (sp.compShare() - tgt.p.agiShare()) * 0.6 - tgt.dodgeBonus));
+        // Smoke Bomb: hits on the smoker (and, with Shared Shroud, its allies) are less likely
+        double smoke = 0;
+        for (Fighter g : fs) {
+            if (g.alive && g.side == tgt.side && g.smokeTurns > 0 && (g == tgt || g.learned(46))) smoke = 0.25;
+        }
+        // Smoke and Hidden both conceal: the bigger counts, they don't stack (sim, 17 November 2026)
+        double hidden = Math.max(smoke, tgt.hidden ? HIDDEN_PENALTY : 0);
+        return Math.max(0.25, Math.min(0.95, 0.90 + (sp.compShare() - tgt.p.agiShare()) * 0.6 - tgt.dodgeBonus - hidden));
     }
 
     /**
@@ -242,7 +259,10 @@ public final class Fight {
             if (!src.alive || !tgt.alive) return Result.miss(tgt);
         }
         double mult = o.mult * impatience;
-        if (o.attack && !o.undodgeable && !tgt.knockedDown) {
+        // Deep Shadow: an area attack deals half to a fighter Hidden by Vanish, and doesn't reveal it
+        boolean deepShadow = o.attack && !o.single && tgt.hidden && tgt.hiddenByVanish && tgt.learned(36) && tgt.kit.id().equals("shadow");
+        if (deepShadow) mult *= 0.5;
+        if (o.attack && !o.undodgeable && !tgt.knockedDown && tgt.exposedTurns <= 0) {
             double w = weight(hitChance(src, tgt));
             if (planning) mult *= w;
             else if (w == 0) {
@@ -251,16 +271,22 @@ public final class Fight {
                 return Result.miss(tgt);
             }
         }
+        // An attack that lands finds a Hidden fighter and reveals it
+        if (o.attack && tgt.hidden && !deepShadow) {
+            tgt.hidden = false;
+            tgt.hiddenByVanish = false;
+        }
         Fighter dealer = owner(src);
         if (dealer == null) dealer = src;
         Profile sp = dealer.p;
         boolean crit = false;
         if (o.flat < 0) {
-            double cc = Math.max(0, Math.min(0.75, sp.crit() + dealer.kit.critBonus(this, dealer, tgt)));
-            if (planning) mult *= 1 + cc * (sp.critDmg() - 1);
-            else if (rng.nextDouble() < cc) {
+            double cd = sp.critDmg() + (tgt.exposedTurns > 0 ? 0.2 : 0);
+            double cc = o.crit ? 1 : Math.max(0, Math.min(0.75, sp.crit() + dealer.kit.critBonus(this, dealer, tgt)));
+            if (planning) mult *= 1 + cc * (cd - 1);
+            else if (cc >= 1 || rng.nextDouble() < cc) {
                 crit = true;
-                mult *= sp.critDmg();
+                mult *= cd;
             }
         }
         double base = o.flat >= 0 ? o.flat : attackOf(src, type) * pct;
@@ -375,7 +401,10 @@ public final class Fight {
         d.type = DamageType.PHYSICAL;
         d.sourceId = src.id;
         d.turns = 3;
-        d.amount = 0.2 * attackOf(src, DamageType.PHYSICAL) * w;
+        Fighter by = owner(src);
+        // Bloodletter (Shadow Lv 30): its Bleeds tick harder
+        double letter = by != null && by.kit.id().equals("shadow") && by.learned(30) ? 1 + ShadowKit.BLOODLETTER : 1;
+        d.amount = 0.2 * attackOf(src, DamageType.PHYSICAL) * w * letter;
         d.straight = true;
         tgt.dots.removeIf(x -> x.kind.equals("bleed"));
         tgt.dots.add(d);
@@ -466,8 +495,9 @@ public final class Fight {
         while (ap > 0 && f.alive && !over()) {
             Planner.Action a = planner.choose(this, f, ap);
             if (a == null) break;
+            int cost = f.kit.ap(f, a.skill());
             execute(f, a);
-            ap -= a.skill().ap();
+            ap -= cost;
         }
         endTurn(f);
     }
@@ -480,6 +510,13 @@ public final class Fight {
         if (f.charge > 0 && !domain) f.charge--;
         f.paralyzed = false;
         f.runningStart = false;
+        // Hidden lasts until the end of the fighter's next turn after it hid
+        if (f.hidden && f.hiddenSince != turnNo) {
+            f.hidden = false;
+            f.hiddenByVanish = false;
+        }
+        f.ambushReady = false;
+        if (f.exposedTurns > 0) f.exposedTurns--;
         f.cd.replaceAll((k, v) -> Math.max(0, v - 1));
     }
 

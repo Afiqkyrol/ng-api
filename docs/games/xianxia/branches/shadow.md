@@ -8,7 +8,7 @@ v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art 
 
 Thunder's Charge sits on enemies, Spear's Momentum on you as a count, Corpse's corpses on the field. Shadow's mechanic is a **state on you**: you're either **Hidden** or in plain sight.
 
-- **Hidden:** enemies **can't choose you** for single-target attacks. **Area attacks still hit you**, and being hit by one **reveals** you.
+- **Hidden:** attacks on you have **−50% to hit** (never below the usual 25%), and **any attack that lands reveals you** *(sim, 17 November 2026)*: at first a Hidden fighter couldn't be chosen at all, and since most enemies have no area attacks, Shadow won 95–100% while they could only Guard. Smoke Bomb's −25% and Hidden **don't stack**: the bigger counts.
 - **Ambush:** your **first attack from Hidden** is an **Ambush**: a **certain crit** (your crit damage from Comprehension applies) and **+50%** on top. Then you're revealed (unless an upgrade says otherwise).
 - **How long:** until you attack, or until the **end of your next turn**, whichever comes first. So the rhythm is: hide on one turn, the enemy round passes without single-target attacks on you, strike from hiding on the next.
 - **Getting Hidden** costs AP and comes with cooldowns (Vanish, Smoke Bomb, Shadow Step's opening), so you can't stay unseen: each Ambush is paid for by a turn of setting it up.
@@ -38,12 +38,12 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 
 | Lv | Skill | Kind | AP | Cooldown | Effect |
 |---|---|---|---|---|---|
-| **1** | **Backstab** | Damage | 1 | — | **100%** to one enemy. From Hidden it's an **Ambush** (certain crit, +50%) |
+| **1** | **Backstab** | Damage | 1 | — | **110%** to one enemy (band Lv 1–5 *(sim, 17 November 2026)*). From Hidden it's an **Ambush** (certain crit, +50%) |
 | **3** | **Vanish** | Movement | 2 | 2 | You become **Hidden** |
 | **8** | **Twin Fangs** | Damage | 2 | 1 | **Two strikes** at one enemy, **110%** each; each can crit on its own. From Hidden, the first is an Ambush |
 | **11** | **Smoke Bomb** | Defense | 2 | 4 | Until your next turn, every enemy's hit chance is **−25%** |
-| **21** | **Execution** | Damage | 3 | 3 | **300%** to one enemy, **+100%** if it's **below 50% HP** |
-| **31** | **Shadow Step** | Movement | 1 | 3 | You slip behind an enemy: your **next attack this turn is an Ambush** (as if from Hidden), and you have **+30% dodge** until your next turn |
+| **21** | **Execution** | Damage | 3 | 3 | **300%** to one enemy, **+100%** if it's **below 50% HP**. **Never an Ambush**, and it doesn't spend one (band Lv 16–25 *(sim, 17 November 2026)*: from hiding it was about 900% for 3 AP) |
+| **31** | **Shadow Step** | Movement | 1 | 4 | You slip behind an enemy: your **next attack this turn** is a **certain crit** (an Ambush without its +50%), and you have **+15% dodge** until your next turn (band Lv 26–35 *(sim, 17 November 2026)*; designed: an Ambush, +30% dodge, cooldown 3) |
 | **41** | **Death Lotus** | Damage | 4 | 4 | **5 strikes** of **100%**, each at a random enemy (all five on a lone one) |
 | **51** | **Moonless Night** | Utility | 3 | 6 | For **3 rounds**, you become **Hidden at the end of each of your turns**: an Ambush every turn |
 
@@ -77,7 +77,7 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 15 | U | Smoke Bomb · **Into the Smoke**: you also become **Hidden** |
 | 16 | U | Twin Fangs · **Serrated**: each fang that **crits** causes **Bleed** |
 | 17 | R | Slow resistance +5% (15%) |
-| 18 | U | Vanish · **Patient Blade**: the Ambush after a Vanish deals **+30%** more |
+| 18 | U | Vanish · **Patient Blade**: the Ambush after a Vanish deals **+10%** more (band Lv 16–25 *(sim, 17 November 2026)*; designed +30%) |
 | 19 | R | Blind resistance +5% (20%) |
 | **20** | P | **Predator's Eye**: **+10% crit chance** against enemies below 50% HP. Light resistance −5% (−10%) |
 
@@ -92,9 +92,9 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 25 | U | Twin Fangs · **Third Fang**: a third strike at **60%** if the target is **Exposed** |
 | 26 | U | Smoke Bomb · **Lingering Smoke**: the smoke lasts **one more enemy round** |
 | 27 | R | Slow resistance +5% (25%) |
-| 28 | U | Backstab · **Shadow Flurry**: an Ambush Backstab strikes **twice** (the second without the Ambush) |
+| 28 | U | Backstab · **Shadow Flurry**: an Ambush Backstab strikes **twice**, the second at **50%** without the Ambush (band Lv 26–35 *(sim, 17 November 2026)*) |
 | 29 | R | Blind resistance +5% (30%) |
-| **30** | P | **Bloodletter**: your **Bleeds** tick **+50%**. Light resistance −5% (−15%) |
+| **30** | P | **Bloodletter**: your **Bleeds** tick **+25%** (band Lv 26–35 *(sim, 17 November 2026)*; designed +50%). Light resistance −5% (−15%) |
 
 ### Realm 4: Dharma Body (Lv 31–40)
 
@@ -121,7 +121,7 @@ Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse
 | 44 | R | Blind resistance +5% (**45%**, cap) |
 | 45 | U | Execution · **Mercy Stroke**: on an **Exposed** enemy, it's a **certain crit** |
 | 46 | U | Smoke Bomb · **Shared Shroud**: your **allies** get **+25% dodge** in the smoke too |
-| 47 | U | Shadow Step · **Twin Shadows**: cooldown 3 → **2** |
+| 47 | U | Shadow Step · **Twin Shadows**: cooldown 4 → **3** |
 | 48 | U | Death Lotus · **Lotus in the Dark**: used from Hidden, **every strike** is an Ambush |
 | 49 | U | Backstab · **Kidney Strike**: an Ambush Backstab **Knocks down** the target |
 | **50** | P | **Thousand Faces**: when an enemy's single-target attack **misses** you, you become **Hidden**. Light resistance −5% (−25%) |

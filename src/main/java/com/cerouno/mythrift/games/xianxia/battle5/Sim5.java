@@ -24,14 +24,17 @@ public final class Sim5 {
     static final int GROUP_BELOW = 5;
     static final double BOSS_HP = 2.0;
 
-    static final List<String> ARTS = List.of("thunder", "spear", "corpse");
-    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "brute", "mage");
+    /** The baseline arts (01-paths-and-branches.md, Balance baseline), then the arts being tuned against them. */
+    static final List<String> BASELINE = List.of("thunder", "spear", "corpse");
+    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow");
+    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "brute", "mage");
 
     static Kit kit(String id) {
         return switch (id) {
             case "thunder" -> ThunderKit.INSTANCE;
             case "spear" -> SpearKit.INSTANCE;
             case "corpse" -> CorpseKit.INSTANCE;
+            case "shadow" -> ShadowKit.INSTANCE;
             case "brute" -> BasicKit.BRUTE;
             case "mage" -> BasicKit.MAGE;
             default -> throw new IllegalArgumentException(id);
@@ -49,6 +52,9 @@ public final class Sim5 {
             case "corpse" -> new Build("Corpse", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "mage" -> new Build("Mage", kit, level, true, qi, "LIGHT", "FOCUS", hpMult);
             case "spear" -> new Build("Spear", kit, level, false, body, "HEAVY", "SPEAR", hpMult);
+            // The assassin leans on crits: Agility (chance) and Comprehension (damage) beside Strength
+            case "shadow" -> new Build("Shadow", kit, level, false, Build.split(Attr.STRENGTH, 30, Attr.AGILITY, 20, Attr.COMPREHENSION, 15,
+                    Attr.VITALITY, 20, Attr.PHYSIQUE, 10, Attr.DIVINE_SENSE, 5), "LIGHT", "DAGGER", hpMult);
             case "brute" -> new Build("Brute", kit, level, false, body, "HEAVY", "BLADE", hpMult);
             default -> throw new IllegalArgumentException(kit);
         };
@@ -216,7 +222,7 @@ public final class Sim5 {
         StringBuilder sb = new StringBuilder();
         sb.append("# Arts simulation (v0.5 stats)\n\n");
         sb.append(String.format(Locale.ROOT, "%d fights a matchup, planner beam %d, %.0f s. Win rates count a draw as half. Corpse's coffin starts %.0f%% full. Guard: hits x%.2f.%n%n", fights, beam, secs, 100 * CorpseKit.coffinFill, Fight.GUARD_TAKEN));
-        sb.append("## Power: average win rate against the other four (thunder, spear, corpse, brute, mage)\n\n");
+        sb.append("## Power: average win rate against the rest of the field (" + String.join(", ", FIELD) + ")\n\n");
         sb.append("| Level |");
         for (String k : FIELD) sb.append(" ").append(cap(k)).append(" |");
         sb.append("\n|---|");
