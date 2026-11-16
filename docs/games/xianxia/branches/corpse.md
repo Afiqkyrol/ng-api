@@ -9,10 +9,28 @@ Designed new, on the v0.5 stats (`../02-stats.md`) and the rules every art follo
 Thunder's Charge sits on enemies, Spear's Momentum on you. Corpse's mechanic sits on **the field**: the dead.
 
 - **A corpse** is left on the field each time a fighter falls: an enemy, an ally, a companion. (A destroyed **puppet** leaves nothing: it was a corpse already.)
-- **Your coffin:** you carry refined corpses into every fight. You start each fight with **1 corpse** on the field (Coffin Bearer makes it 2, Lord of Graves 3).
-- **At most 5 corpses** lie on the field at once (Lord of Graves: 8). They don't decay.
+- **Your coffin** holds the corpses you carry, filled **from kills in the world** (below), not by itself. In a fight, skills can spend a corpse **from the coffin** as if it lay on the field. A corpse spent is gone for good; the ones you don't spend stay in the coffin.
+- **At most 5 corpses** lie on the field at once (Lord of Graves: 8); the coffin's are counted apart. Neither kind decays.
 - **Corpses do nothing on their own.** Skills **spend** them: raise one as a puppet, blow one up, devour one, drown the field in all of them.
 - Corpses are shared: an enemy Corpse cultivator spends the same ones. The fight screen shows the count.
+
+### Filling the coffin
+
+- **After a fight you win**, each enemy that fell and has a body (people and beasts, not spirits, summons or puppets) leaves a corpse you may put in your coffin, if there's room. It costs nothing but the space. Corpses left on the field at the end of a fight can be taken the same way.
+- **The coffin's size is capped by your realm** (the higher of your two roots):
+
+| Realm | Coffin holds |
+|---|---|
+| 1 | 2 |
+| 2 | 3 |
+| 3 | 4 |
+| 4 | 5 |
+| 5 | 6 |
+| 6 | 8 |
+
+  Lord of Graves (Lv 50) adds 2.
+- So a Corpse cultivator who hunts goes into the next fight stocked, and one who has spent everything goes in with little until the dead come to him. A duel against a single strong enemy is where a full coffin matters most.
+- **Refined corpses** (Coffin Bearer, Lv 10): the corpse of an **elite or a boss** is kept as a refined corpse; a puppet raised from it has **+50% HP**.
 
 ### Puppets
 
@@ -63,11 +81,11 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 3 | N | **Raise Puppet** (defense) |
 | 4 | U | Corpse Poison Palm · **Grave Mark**: an enemy that falls **while carrying Corpse Poison** leaves **2 corpses** |
 | 5 | R | Fear resistance +5% (5%) |
-| 6 | U | Raise Puppet · **Fresh Corpse**: a puppet raised from a corpse **of this fight** (not from your coffin) has **+50% HP** |
+| 6 | U | Raise Puppet · **Fresh Corpse**: a puppet raised from a corpse **of this fight** (not from your coffin) has **+50% HP**, so the coffin can be saved for when the field is empty |
 | 7 | R | Poison resistance +5% (10%) |
 | 8 | N | **Corpse Explosion** (damage) |
 | 9 | U | Corpse Explosion · **Plague Burst**: every enemy it hits gets **Corpse Poison** |
-| **10** | P | **Coffin Bearer** (title: Corpse Refiner): your coffin brings **2 corpses** into each fight. Light resistance −5% (−5%) |
+| **10** | P | **Coffin Bearer** (title: Corpse Refiner): the corpses of **elites and bosses** go into your coffin as **refined corpses**: puppets raised from them have **+50% HP**. Light resistance −5% (−5%) |
 
 ### Realm 2: Foundation Establishment (Lv 11–20)
 
@@ -127,7 +145,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 47 | U | Corpse Poison Palm · **Corpse Seed**: an enemy that falls **with Corpse Poison** rises **at once** as your puppet, if you have room |
 | 48 | U | Puppet Rend · **Rending Claws**: puppet strikes cause **Bleed** |
 | 49 | U | Corpse Sea · **Undertow**: every enemy it hits **loses 1 AP** on its next turn for each 2 corpses spent (at most 2) |
-| **50** | P | **Lord of Graves**: your coffin brings **3 corpses**, and the field holds **up to 8**. Light resistance −5% (−25%) |
+| **50** | P | **Lord of Graves**: your coffin holds **2 more** than your realm allows, and the field holds **up to 8**. Light resistance −5% (−25%) |
 
 ### Realm 6: Ascension (Lv 51–60)
 
@@ -161,7 +179,7 @@ Corpses are what pays for its big numbers: Corpse Explosion and Corpse Sea are o
 
 ## How a Corpse cultivator fights
 
-- **Earn the dead, then spend them.** Your coffin starts you with a corpse or two; every enemy that falls (twice over with Grave Mark) gives you more. Each one is a choice: a puppet to guard you, a burst against the group, or HP back.
+- **Earn the dead, then spend them.** Your coffin brings what you collected from earlier kills (2 to 8 by realm); every enemy that falls in the fight (twice over with Grave Mark) gives you more. Each one is a choice: a puppet to guard you, a burst against the group, or HP back.
 - **Against a group:** the best ground. Enemies fall and leave corpses; Corpse Explosion and Corpse Sea grow with every death, and Chain of Corpses turns one kill into the next.
 - **Against one strong enemy:** the hard case: only your coffin's corpses are there. Raise them as puppets, Poison the enemy, and let Puppet Rend and the poison wear through both armours.
 - **Staying alive:** puppets take the hits meant for you (Puppet Swap, Corpse Qi Body), Devour Corpse is HP back, and Body Transfer is a second body when the first is spent.
@@ -179,11 +197,16 @@ Corpses are what pays for its big numbers: Corpse Explosion and Corpse Sea are o
 
 ## Reactions
 
-None yet. **Corpse Poison** is a status of its own; when Fire is built, burning a poisoned enemy could raise toxic smoke (a reaction for both arts). The rules are in `../05-combat.md` (Element reactions).
+Corpse **sets up** one reaction (it triggers none): **Corpse Poison** is a status other arts can react with. The rules are in `../05-combat.md` (Element reactions).
+
+| Reaction | When | Effect |
+|---|---|---|
+| **Toxic Smoke** (with Fire, planned) | A **Fire** hit on an enemy carrying **Corpse Poison** | The poison burns off into smoke: **60% of the Fire hit** as **Poison damage** to **every enemy**, and the smoke gives every enemy **−15% accuracy** for 1 turn. Corpse Poison ends on the target |
+
+So Corpse Poison on one enemy becomes poison on all of them once a Fire cultivator (an ally, or your own second art) hits it. It's set up by one art and set off by the other, like Shock (Water's Wet, then Lightning). The numbers wait for the Fire art.
 
 ## Open questions
 
-- **Corpses out of the fight:** the coffin could be filled from kills in the world (refining a corpse takes days and materials), rather than refilling itself each fight.
 - **Puppets in the AI:** enemies have to weigh hitting puppets against hitting you; the old summoner rules (`../05-combat.md`, Encounters) may need redoing for puppets.
 - **Raising allies' corpses** (a fallen companion) is grim but allowed; the narrator and NPCs who see it could react.
 - **Poison as a damage type** is added to `../02-stats.md` beside the elements.

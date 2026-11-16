@@ -181,6 +181,7 @@ Applying one element to a target already carrying another element's status trigg
 | Shock | Lightning on a Wet target (Water) | **Certain** Paralyze; Wet ends | Thunder (v0.4) + Water |
 | Quench | Fire hit on a Wet target | Wet ends | With Water |
 | Shatter | Physical hit on a Frozen target (Ice) | ×2 damage, removes Frozen | Spear (v0.2) + Ice |
+| Toxic Smoke | Fire hit on a target with Corpse Poison | 60% of the Fire hit as Poison damage to every enemy, −15% accuracy for 1 turn; Corpse Poison ends | Corpse (v0.1) + Fire, planned |
 | Others | | | To be designed with each element art, so every art has reactions to set up and to trigger |
 
 ## Targeting
