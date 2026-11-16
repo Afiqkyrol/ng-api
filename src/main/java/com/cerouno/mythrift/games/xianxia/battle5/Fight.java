@@ -332,7 +332,7 @@ public final class Fight {
         if (log != null) say(src + " hits " + tgt + " for " + Math.round(r.dealt()) + (crit ? " (crit)" : "")
                 + (r.killed() ? ", and " + tgt + " falls" : ""));
         if (usage != null && actor != null && skillInUse != null && owner(src) != null && owner(src).side == actor.side) {
-            usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[2])[1] += r.dealt();
+            usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[3])[1] += r.dealt();
         }
         double broke = lastShieldBreak;
         if (dealer != null && r.dealt() > 0) dealer.kit.dealt(this, dealer, tgt, type, r.dealt());
@@ -391,7 +391,13 @@ public final class Fight {
     }
 
     public void heal(Fighter f, double amount) {
-        if (f.alive) f.hp = Math.min(f.maxHp, f.hp + amount);
+        if (!f.alive) return;
+        double healed = Math.min(f.maxHp - f.hp, Math.max(0, amount));
+        f.hp += healed;
+        // Healing done counts for the skill in use (usage[2]), real fights only
+        if (usage != null && actor != null && skillInUse != null && healed > 0) {
+            usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[3])[2] += healed;
+        }
     }
 
     void die(Fighter f, Fighter killer) {
@@ -584,7 +590,7 @@ public final class Fight {
         skillInUse = s.id();
         int cd = f.kit.cooldown(f, s);
         if (cd > 0) f.cd.put(s.id(), cd + 1);
-        if (usage != null) usage.computeIfAbsent(f.kit.id() + ":" + s.id(), k -> new double[2])[0]++;
+        if (usage != null) usage.computeIfAbsent(f.kit.id() + ":" + s.id(), k -> new double[3])[0]++;
         say(f + " uses " + s.name() + (target != null && target != f ? " on " + target : ""));
         if (s == GUARD) f.guard = true;
         else f.kit.use(this, f, s, target);

@@ -182,17 +182,18 @@ public final class Sim5 {
             tallies.computeIfAbsent(key, k -> new Tally()).add(win, draw, o.rounds(), o.hpLeft());
             for (Fighter x : fs) {
                 if (x.summon) continue;
-                double[] c = usage.computeIfAbsent(t.level() + "|" + x.kit.id() + ":__fights", k -> new double[2]);
+                double[] c = usage.computeIfAbsent(t.level() + "|" + x.kit.id() + ":__fights", k -> new double[3]);
                 synchronized (c) {
                     c[0]++;
                 }
             }
             for (Map.Entry<String, double[]> u : o.usage().entrySet()) {
                 String uk = t.level() + "|" + u.getKey();
-                double[] acc = usage.computeIfAbsent(uk, k -> new double[2]);
+                double[] acc = usage.computeIfAbsent(uk, k -> new double[3]);
                 synchronized (acc) {
                     acc[0] += u.getValue()[0];
                     acc[1] += u.getValue()[1];
+                    acc[2] += u.getValue()[2];
                 }
             }
         });

@@ -4,6 +4,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 08:00:00
+
+**Task:** A party simulation: a party of 4 against a higher-level boss, and party against party, to measure Water where a healer matters.
+
+**Changes:**
+*   `battle5/PartySim5` (new): the player at the band's level and 3 companions 2 layers below; a single art-built boss some levels up (each of the five arts), or the base party (Thunder, Spear, Corpse, Shadow) against the same party with Water in each seat.
+*   `battle5/Fight`: healing done is counted per skill (`usage[2]`).
+*   Findings: a boss inside the party's realm loses 100%; one realm up (+6) it wins 70-100%; a party at its realm's peak against a boss one layer into the next realm wins ~95%. A party with Water beats the same party without it 65-100%.
+*   Docs: `sim-reports/party-v05.md`.
+
+---
+
 ## 2026-11-17 06:00:00
 
 **Task:** Build Water (the healer) into battle5 and check it in duels against the baseline arts.
