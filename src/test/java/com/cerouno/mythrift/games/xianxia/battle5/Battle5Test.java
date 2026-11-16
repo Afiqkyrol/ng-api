@@ -1,0 +1,127 @@
+package com.cerouno.mythrift.games.xianxia.battle5;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class Battle5Test {
+
+    private static Fight duel(String a, String b, int level) {
+        List<Fighter> fs = new ArrayList<>();
+        fs.add(Sim5.fighter(Sim5.build(a, level, 1), 0, "A"));
+        fs.add(Sim5.fighter(Sim5.build(b, level, 1), 1, "B"));
+        Fight f = new Fight(fs, 1, true);
+        f.setup();
+        return f;
+    }
+
+    private static Fight.HitOpts flat(double amount) {
+        Fight.HitOpts o = Fight.HitOpts.effect();
+        o.flat = amount;
+        return o;
+    }
+
+    @Test
+    void theProfileFollowsTheStatsFormulas() {
+        Profile p = Sim5.build("thunder", 1, 1).profile();
+        // 10 starting points + 1 for layer 1; the root bonus 1 split 2:1:1
+        double vit = 11 * 25.0 / 100 + 0.5;
+        assertEquals(20 + vit * 20, p.maxHp(), 1e-9);
+        assertEquals(11 * 0.40 + 0.25 + 8, p.spellAtk(), 1e-9);
+        assertEquals(0, p.pierce());
+        assertEquals(0.75, Sim5.build("spear", 1, 1).profile().pierce());
+    }
+
+    @Test
+    void armourSoaksItsOwnTypeAndPiercingGoesStraightToHp() {
+        Fight f = duel("brute", "brute", 15);
+        Fighter b = f.get(1);
+        double hp = b.hp, pa = b.pa, sa = b.sa;
+        Fight.HitOpts o = flat(100);
+        o.pierce = 0.75;
+        f.hit(f.get(0), b, 0, DamageType.PHYSICAL, o);
+        assertEquals(hp - 75, b.hp, 1e-9);
+        assertEquals(pa - 25, b.pa, 1e-9);
+        assertEquals(sa, b.sa, 1e-9);
+    }
+
+    @Test
+    void damagePastTheArmourSpillsIntoHp() {
+        Fight f = duel("brute", "brute", 5);
+        Fighter b = f.get(1);
+        double hp = b.hp, sa = b.sa;
+        f.hit(f.get(0), b, 0, DamageType.SPELL, flat(sa + 10));
+        assertEquals(0, b.sa, 1e-9);
+        assertEquals(hp - 10, b.hp, 1e-9);
+    }
+
+    @Test
+    void elementResistanceLowersThatElementBeforeArmour() {
+        Fight f = duel("brute", "thunder", 60);
+        Fighter t = f.get(1);
+        assertEquals(0.45, t.res(DamageType.LIGHTNING), 1e-9);
+        assertEquals(0.40, t.paralyzeRes, 1e-9);
+        assertEquals(-0.30, t.res(DamageType.EARTH), 1e-9);
+        double sa = t.sa;
+        f.hit(f.get(0), t, 0, DamageType.LIGHTNING, flat(100));
+        assertEquals(sa - 55, t.sa, 1e-9);
+    }
+
+    @Test
+    void lightningBoltSpendsTheTargetsCharge() {
+        Fight f = duel("thunder", "brute", 15).copyForPlanning();
+        Fighter me = f.get(0), b = f.get(1);
+        b.charge = 5;
+        f.execute(me, new Planner.Action(ThunderKit.BOLT, b.id));
+        assertEquals(0, b.charge);
+        assertEquals(4, me.cd.get("bolt"));
+    }
+
+    @Test
+    void spearMomentumBuildsOnTheMarkAndDropsToOneOnAnother() {
+        Fight f = duel("spear", "brute", 5);
+        Fighter me = f.get(0), b = f.get(1);
+        SpearKit k = SpearKit.INSTANCE;
+        k.gain(f, me, b, 1);
+        assertEquals(b.id, me.mark);
+        assertEquals(1, me.momentum);
+        k.gain(f, me, b, 1);
+        k.gain(f, me, b, 1);
+        assertEquals(3, me.momentum);
+        Fighter other = f.add(Sim5.fighter(Sim5.build("brute", 5, 1), 1, "C"));
+        k.gain(f, me, other, 1);
+        assertEquals(1, me.momentum);
+        assertEquals(other.id, me.mark);
+    }
+
+    @Test
+    void raisingAPuppetSpendsACorpseFromTheCoffin() {
+        Fight f = duel("corpse", "brute", 15);
+        Fighter me = f.get(0);
+        assertEquals(3, me.coffin);
+        f.execute(me, new Planner.Action(CorpseKit.RAISE, me.id));
+        assertEquals(2, me.coffin);
+        List<Fighter> pups = f.puppetsOf(me);
+        assertEquals(1, pups.size());
+        assertEquals(0.4 * me.maxHp, pups.getFirst().maxHp, 1e-9);
+        assertTrue(pups.getFirst().summon);
+    }
+
+    @Test
+    void aFightEndsWithAWinnerAndThePlannerOnlyPicksLegalActions() {
+        for (String a : Sim5.ARTS) {
+            Fight f = duel(a, "mage", 35);
+            Planner planner = new Planner(4);
+            for (Planner.Action act : planner.legal(f, f.get(0), Fight.AP)) {
+                assertTrue(f.get(0).learned(act.skill().level()));
+                assertTrue(act.skill().ap() <= Fight.AP);
+            }
+            int w = new Fight(List.of(Sim5.fighter(Sim5.build(a, 35, 1), 0, "A"),
+                    Sim5.fighter(Sim5.build("mage", 35, 1), 1, "B")), 7, false).run(planner);
+            assertTrue(w >= -1 && w <= 1);
+        }
+    }
+}

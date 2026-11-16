@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 18:00:00
+
+**Task:** A battle engine and simulation for the v0.5 stats and the first three arts (Thunder, Spear, Corpse), with a planning AI.
+
+**Changes:**
+*   `battle5/` (new, beside the old `battle/`): `Build` and `Profile` (the seven attributes, points by layer and root bonus, Mid gear by tier), `Fighter`, `Fight` (4 AP, cooldowns, HP and two armours regenerating 15%, piercing, resistances, Paralyze, Knockdown, Bleed, Corpse Poison, corpses, puppets, the impatience from round 16), `Kit` with `ThunderKit`, `SpearKit`, `CorpseKit` (every skill and upgrade by level), `BasicKit` (Brute and Mage on the damage budget) and `PuppetKit`.
+*   `battle5/Planner`: a beam search over the turn's skill and target sequences on look-ahead copies where chances count as expected values; a state is valued by both sides' health weighted by threat, the expected damage of the next enemy round (so defense and movement are worth what they save), each art's stored mechanic (Charge, Momentum, corpses and puppets) and damage over time. It replans after each action.
+*   `battle5/Sim5`: duels between the three arts and the two baselines at Lv 5, 15, 25, 35, 45, 60, groups and a boss, skill use; `--coffin` sets how full Corpse's coffin starts.
+*   Tests: `Battle5Test` (profile formulas, armour and piercing, spill into HP, resistance, Bolt spending Charge, Momentum, raising from the coffin, a fight running to an end).
+*   Docs: `sim-reports/arts-v05-full-coffin.md`, `sim-reports/arts-v05-empty-coffin.md`.
+
+---
+
 ## 2026-11-16 12:00:00
 
 **Task:** Make meditation time felt (the meditation preview and the seclusion report), and meditate on a set number of spirit stones.

@@ -1,0 +1,258 @@
+package com.cerouno.mythrift.games.xianxia.battle5;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The fight AI. It doesn't pick the biggest hit: it plans the turn.
+ *
+ * <p>A beam search over the turn's sequences of skills and targets (up to 4 AP), each tried on a look-ahead copy of
+ * the fight where chances count as their expected value. A sequence is scored by the state it leaves, after the
+ * fighter's end of turn (puppets strike, Charge fades):
+ * <ul>
+ *   <li><b>health</b> of both sides, every fighter weighted by how dangerous it is, so it focuses who matters and
+ *   finishes who it can;</li>
+ *   <li><b>the threat next round</b>: what the enemies would deal before this fighter acts again, given their AP after
+ *   Paralyze and Knockdown, its dodge, untargetability, walls, swaps and resistances, so defense and movement skills
+ *   are worth what they save, and a likely death costs the fighter;</li>
+ *   <li><b>what each mechanic holds</b> ({@link Kit#resource}): Charge on enemies, Momentum on a mark, corpses and
+ *   puppets, so building now to spend later can beat a bigger hit now;</li>
+ *   <li>damage over time still to tick, and strikes back from walls and barriers.</li>
+ * </ul>
+ * It replans after every action, since the dice may have changed things.
+ */
+public final class Planner {
+
+    public record Action(Skill skill, int targetId) {
+    }
+
+    private final int beam;
+
+    public Planner(int beam) {
+        this.beam = beam;
+    }
+
+    private record Plan(List<Action> acts, Fight state, int ap, double value) {
+    }
+
+    /** The first action of the best plan for the AP left, or null to end the turn. */
+    public Action choose(Fight fight, Fighter me, int ap) {
+        Fight base = fight.copyForPlanning();
+        double baseValue = evaluate(base, me.id);
+        List<Plan> frontier = List.of(new Plan(List.of(), base, ap, baseValue));
+        Plan best = frontier.getFirst();
+        for (int depth = 0; depth < 4; depth++) {
+            List<Plan> next = new ArrayList<>();
+            for (Plan plan : frontier) {
+                Fighter self = plan.state().get(me.id);
+                if (!self.alive || plan.state().over()) continue;
+                for (Action a : legal(plan.state(), self, plan.ap())) {
+                    Fight s = plan.state().copyForPlanning();
+                    s.execute(s.get(me.id), a);
+                    List<Action> acts = new ArrayList<>(plan.acts());
+                    acts.add(a);
+                    next.add(new Plan(acts, s, plan.ap() - a.skill().ap(), evaluate(s, me.id)));
+                }
+            }
+            if (next.isEmpty()) break;
+            next.sort(Comparator.comparingDouble(Plan::value).reversed());
+            frontier = next.subList(0, Math.min(beam, next.size()));
+            if (frontier.getFirst().value() > best.value() + 1e-9) best = frontier.getFirst();
+        }
+        return best.acts().isEmpty() ? null : best.acts().getFirst();
+    }
+
+    public List<Action> legal(Fight fight, Fighter self, int ap) {
+        List<Action> out = new ArrayList<>();
+        for (Skill s : self.kit.skills()) {
+            if (!self.learned(s.level()) || s.ap() > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
+            for (Fighter t : self.kit.targets(fight, self, s)) {
+                if (self.kit.usable(fight, self, s, t)) out.add(new Action(s, t.id));
+            }
+        }
+        return out;
+    }
+
+    /** The state's worth to this fighter's side, after its end of turn. */
+    double evaluate(Fight state, int meId) {
+        Fight s = state.copyForPlanning();
+        Fighter me = s.get(meId);
+        if (me.alive) s.endTurn(me);
+        return new Valuer(s, me.side).value();
+    }
+
+    /**
+     * Values a state for one side. Its units: a fighter at full health is worth 1 (0.3 of it just for standing,
+     * 0.7 by its effective HP), a summon 0.3 of that; an enemy's worth is weighted by its threat.
+     */
+    public static final class Valuer {
+        final Fight s;
+        final int side;
+        final Map<Fighter, Double> threat = new HashMap<>();
+        double meanOut;
+
+        Valuer(Fight s, int side) {
+            this.s = s;
+            this.side = side;
+            double sum = 0;
+            int n = 0;
+            for (Fighter f : s.fs) {
+                if (!f.alive || f.summon) continue;
+                sum += output(f);
+                n++;
+            }
+            meanOut = n == 0 ? 1 : Math.max(1e-9, sum / n);
+            for (Fighter f : s.fs) threat.put(f, f.summon ? 0.3 : 0.5 + 0.5 * output(f) / meanOut);
+        }
+
+        double output(Fighter f) {
+            DamageType t = f.kit.mainType();
+            return (t.physical() ? f.p.physAtk() : f.p.spellAtk()) * Math.max(1, f.kit.perTurnPct(f));
+        }
+
+        /** The armour that stands between this fighter and its enemies' main damage. */
+        double armourVs(Fighter x, boolean max) {
+            double sum = 0;
+            int n = 0;
+            for (Fighter e : s.fs) {
+                if (!e.alive || e.side == x.side || e.summon) continue;
+                DamageType t = e.kit.mainType();
+                sum += t.physical() ? (max ? x.maxPa : x.pa) * (1 - e.p.pierce()) : (max ? x.maxSa : x.sa);
+                n++;
+            }
+            return n == 0 ? 0 : sum / n;
+        }
+
+        double ehp(Fighter x) {
+            return Math.max(0, x.hp) + armourVs(x, false);
+        }
+
+        double ehpMax(Fighter x) {
+            return Math.max(1, x.maxHp + armourVs(x, true));
+        }
+
+        double weight(Fighter x) {
+            return x.side == side ? (x.summon ? 0.3 : 1) : threat.getOrDefault(x, 1.0);
+        }
+
+        /** What dealing this much damage to x is worth to the side x is the enemy of. */
+        public double worth(Fighter x, double damage) {
+            if (x == null || !x.alive) return 0;
+            return weight(x) * 0.7 * Math.min(damage, ehp(x) + 1) / ehpMax(x);
+        }
+
+        /** What dealing this much damage to an average enemy of f is worth. */
+        public double worthOnAverage(Fighter f, double damage) {
+            double sum = 0;
+            int n = 0;
+            for (Fighter e : s.fs) {
+                if (!e.alive || e.side == f.side || e.summon) continue;
+                sum += worth(e, damage);
+                n++;
+            }
+            return n == 0 ? 0 : sum / n;
+        }
+
+        /** What healing f by this much is worth to its side. */
+        public double heal(Fighter f, double amount) {
+            return weight(f) * 0.7 * Math.min(amount, f.maxHp - f.hp) / ehpMax(f);
+        }
+
+        double standing(Fighter x) {
+            if (!x.alive) return 0;
+            return weight(x) * (0.3 + 0.7 * ehp(x) / ehpMax(x));
+        }
+
+        /** Expected damage e deals x in e's next turn. */
+        double expected(Fighter e, Fighter x) {
+            if (!e.alive || !x.alive || x.untargetable) return 0;
+            DamageType t = e.kit.mainType();
+            double apFrac = Math.max(0, Fight.AP - Math.min(2, e.pendingAp) - e.knockPending) / Fight.AP;
+            double hc = x.knockedDown ? 1 : s.hitChance(e, x);
+            double crit = 1 + e.p.crit() * (e.p.critDmg() - 1);
+            double d = 0;
+            if (!(x.vaulted && t.physical())) {
+                double atk = t.physical() ? e.p.physAtk() : e.p.spellAtk();
+                double res = Math.max(-0.5, Math.min(0.75, x.res(t)));
+                d = atk * e.kit.perTurnPct(e) * apFrac * hc * crit * (1 - res) * x.kit.damageTakenMult(s, x, t);
+            }
+            if (!x.vaulted) {
+                for (Fighter pup : s.puppetsOf(e)) {
+                    double res = Math.max(-0.5, Math.min(0.75, x.res(DamageType.PHYSICAL)));
+                    d += e.p.spellAtk() * 0.6 * hc * crit * (1 - res) * x.kit.damageTakenMult(s, x, DamageType.PHYSICAL);
+                }
+            }
+            return d * s.impatience;
+        }
+
+        double value() {
+            if (s.sideDown(1 - side) && !s.sideDown(side)) return 100;
+            if (s.sideDown(side)) return -100;
+            double v = 0;
+            for (Fighter x : s.fs) {
+                if (!x.alive) continue;
+                double st = standing(x);
+                v += x.side == side ? st : -st;
+                // Damage over time still to tick
+                double dot = 0;
+                for (Fighter.Dot d : x.dots) dot += d.amount * d.turns * (1 - Math.max(-0.5, Math.min(0.75, x.res(d.type))));
+                if (dot > 0) v += (x.side == side ? -1 : 1) * worth(x, dot) * 0.8;
+                double r = x.kit.resource(s, x, this);
+                v += x.side == side ? r : -r;
+            }
+            // The threat next round, both ways: each fighter goes for the target it can hurt most
+            v -= incoming(side) * 0.8;
+            v += incoming(1 - side) * 0.4;
+            return v;
+        }
+
+        /** What the enemies of {@code victimSide} would take from it next round, in standing lost. */
+        double incoming(int victimSide) {
+            Map<Fighter, Double> taken = new HashMap<>();
+            double counter = 0;
+            for (Fighter e : s.fs) {
+                if (!e.alive || e.summon || e.side == victimSide) continue;
+                Fighter target = null;
+                double best = -1;
+                for (Fighter x : s.fs) {
+                    if (!x.alive || x.summon || x.side != victimSide) continue;
+                    double share = expected(e, x) / Math.max(1, ehp(x));
+                    if (share > best) {
+                        best = share;
+                        target = x;
+                    }
+                }
+                if (target == null) continue;
+                double d = expected(e, target);
+                Fighter hitWho = target;
+                if (target.swap && !s.puppetsOf(target).isEmpty()) {
+                    hitWho = s.puppetsOf(target).getFirst();
+                    if (target.learned(15) && target.kit.id().equals("corpse")) d *= 0.5;
+                }
+                taken.merge(hitWho, d, Double::sum);
+                // Walls and barriers strike back
+                if (target.wallTurns > 0) counter += worthTo(e, target.p.physAtk() * 0.8, victimSide);
+                if (target.barrier) counter += worthTo(e, target.p.spellAtk() * (0.6 + 0.5), victimSide);
+            }
+            double lost = 0;
+            for (Map.Entry<Fighter, Double> en : taken.entrySet()) {
+                Fighter x = en.getKey();
+                double d = en.getValue();
+                double w = weight(x);
+                double e = ehp(x);
+                lost += w * 0.7 * Math.min(d, e) / ehpMax(x);
+                if (d >= e) lost += w * 0.3;
+            }
+            return Math.max(0, lost - counter);
+        }
+
+        /** Damage onto an enemy of the victim side, valued for the victim side's sake. */
+        double worthTo(Fighter attacker, double damage, int victimSide) {
+            double w = attacker.side == side ? 1 : threat.getOrDefault(attacker, 1.0);
+            return w * 0.7 * Math.min(damage, ehp(attacker)) / ehpMax(attacker);
+        }
+    }
+}

@@ -1,0 +1,482 @@
+package com.cerouno.mythrift.games.xianxia.battle5;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+
+/**
+ * A fight on the v0.5 rules (02-stats.md, 05-combat.md): 4 AP a turn, cooldowns, HP and two armours that regenerate
+ * 15% a turn, piercing, element resistances, statuses. Two sides; a side loses when everyone on it who isn't a summon
+ * is down.
+ *
+ * <p>The same code runs the planner's look-ahead: {@link #copyForPlanning()} makes a copy where every chance counts as
+ * its expected value ({@link #weight}), so a plan's worth is its average outcome, with no dice.
+ */
+public final class Fight {
+
+    public static final int AP = 4;
+    public static final int MAX_ROUNDS = 30;
+    public static final double REGEN = 0.15;
+
+    public final List<Fighter> fs;
+    public int round;
+    public final boolean planning;
+    private final SplittableRandom rng;
+    public int corpses;
+    public int corpseCap = 5;
+    /** From round 16, every hit lands 10% harder a round, so no fight stalls. */
+    public double impatience = 1;
+    public final List<String> log;
+    /** kit:skill → {uses, damage}; real fights only. */
+    public final Map<String, double[]> usage;
+    public String skillInUse;
+    public Fighter actor;
+
+    public Fight(List<Fighter> fighters, long seed, boolean keepLog) {
+        this.fs = new ArrayList<>(fighters);
+        for (int i = 0; i < fs.size(); i++) fs.get(i).id = i;
+        this.planning = false;
+        this.rng = new SplittableRandom(seed);
+        this.log = keepLog ? new ArrayList<>() : null;
+        this.usage = new LinkedHashMap<>();
+    }
+
+    private Fight(Fight o) {
+        this.fs = new ArrayList<>(o.fs.size());
+        for (Fighter f : o.fs) fs.add(f.copy());
+        this.round = o.round;
+        this.planning = true;
+        this.rng = null;
+        this.corpses = o.corpses;
+        this.corpseCap = o.corpseCap;
+        this.impatience = o.impatience;
+        this.log = null;
+        this.usage = null;
+        this.skillInUse = o.skillInUse;
+        this.actor = o.actor == null ? null : fs.get(o.actor.id);
+    }
+
+    public Fight copyForPlanning() {
+        return new Fight(this);
+    }
+
+    // ---- Chance ----
+
+    /** In a real fight 1 or 0 by a roll; while planning, the chance itself. */
+    public double weight(double p) {
+        p = Math.max(0, Math.min(1, p));
+        if (planning) return p;
+        return rng.nextDouble() < p ? 1 : 0;
+    }
+
+    public boolean happens(double w) {
+        return w >= 0.5;
+    }
+
+    double random() {
+        return planning ? 0.5 : rng.nextDouble();
+    }
+
+    // ---- Who's where ----
+
+    public Fighter get(int id) {
+        return id < 0 || id >= fs.size() ? null : fs.get(id);
+    }
+
+    public List<Fighter> enemiesOf(Fighter f) {
+        List<Fighter> out = new ArrayList<>();
+        for (Fighter g : fs) if (g.alive && g.side != f.side) out.add(g);
+        return out;
+    }
+
+    public List<Fighter> targetableEnemies(Fighter f) {
+        List<Fighter> out = new ArrayList<>();
+        for (Fighter g : fs) if (g.alive && g.side != f.side && !g.untargetable) out.add(g);
+        return out;
+    }
+
+    public List<Fighter> alliesOf(Fighter f) {
+        List<Fighter> out = new ArrayList<>();
+        for (Fighter g : fs) if (g.alive && g.side == f.side) out.add(g);
+        return out;
+    }
+
+    public List<Fighter> puppetsOf(Fighter f) {
+        List<Fighter> out = new ArrayList<>();
+        for (Fighter g : fs) if (g.alive && g.summon && g.ownerId == f.id) out.add(g);
+        return out;
+    }
+
+    public Fighter owner(Fighter f) {
+        return f.summon ? get(f.ownerId) : f;
+    }
+
+    /** The enemy holding the most Charge, other than those excluded; ties go to fighters over summons, then the first. */
+    public Fighter mostCharged(Fighter of, List<Fighter> exclude) {
+        Fighter best = null;
+        for (Fighter g : enemiesOf(of)) {
+            if (g.untargetable || exclude.contains(g)) continue;
+            if (best == null || g.charge > best.charge || (g.charge == best.charge && best.summon && !g.summon)) best = g;
+        }
+        return best;
+    }
+
+    public boolean sideDown(int side) {
+        for (Fighter f : fs) if (f.alive && !f.summon && f.side == side) return false;
+        return true;
+    }
+
+    public boolean over() {
+        return sideDown(0) || sideDown(1);
+    }
+
+    /** 0 or 1, or -1 for a draw (both down, or the round limit). */
+    public int winner() {
+        boolean a = sideDown(0), b = sideDown(1);
+        if (a == b) return -1;
+        return a ? 1 : 0;
+    }
+
+    public Fighter add(Fighter f) {
+        f.id = fs.size();
+        fs.add(f);
+        return f;
+    }
+
+    public void say(String line) {
+        if (log != null) log.add("R" + round + " " + line);
+    }
+
+    // ---- Hits ----
+
+    /** How a hit is made. {@code attack}: a skill aimed at the target (dodge, walls, barriers and swaps apply). */
+    public static final class HitOpts {
+        public boolean attack = true;
+        public boolean single = true;
+        public boolean undodgeable;
+        public boolean straightToHp;
+        public Double pierce;
+        public double mult = 1;
+        /** A fixed amount instead of attack x %. */
+        public double flat = -1;
+        public double resIgnore;
+
+        public static HitOpts single() {
+            return new HitOpts();
+        }
+
+        public static HitOpts area() {
+            HitOpts o = new HitOpts();
+            o.single = false;
+            return o;
+        }
+
+        /** Retaliation, splashes, ticks: no dodge, no walls, no swaps. */
+        public static HitOpts effect() {
+            HitOpts o = new HitOpts();
+            o.attack = false;
+            o.single = false;
+            return o;
+        }
+
+        public HitOpts times(double m) {
+            mult *= m;
+            return this;
+        }
+
+        public HitOpts sure() {
+            undodgeable = true;
+            return this;
+        }
+    }
+
+    /** What a hit did. {@code dealt}: to armour and HP; {@code overflow}: what was left past 0 HP on a kill. */
+    public record Result(boolean landed, boolean crit, double dealt, double toHp, boolean killed, Fighter target, double overflow) {
+        static Result miss(Fighter t) {
+            return new Result(false, false, 0, 0, false, t, 0);
+        }
+    }
+
+    /** The attack a fighter's hit of this type starts from (a puppet strikes with its owner's spell attack). */
+    public double attackOf(Fighter src, DamageType type) {
+        if (src.summon) {
+            Fighter o = get(src.ownerId);
+            return o == null ? 0 : o.p.spellAtk() * o.kit.attackMult(this, o);
+        }
+        return (type.physical() ? src.p.physAtk() : src.p.spellAtk()) * src.kit.attackMult(this, src);
+    }
+
+    public double hitChance(Fighter src, Fighter tgt) {
+        Profile sp = src.summon && get(src.ownerId) != null ? get(src.ownerId).p : src.p;
+        return Math.max(0.25, Math.min(0.95, 0.90 + (sp.compShare() - tgt.p.agiShare()) * 0.6 - tgt.dodgeBonus));
+    }
+
+    /**
+     * One hit, in the order of 02-stats.md: swaps and walls, dodge, crit, element resistance, then piercing, armour
+     * and HP.
+     */
+    public Result hit(Fighter src, Fighter tgt, double pct, DamageType type, HitOpts o) {
+        if (tgt == null || !tgt.alive || src == null) return Result.miss(tgt);
+        if (o.attack) {
+            Fighter r = tgt.kit.redirect(this, tgt, src, o);
+            if (r != tgt) {
+                say(tgt + "'s puppet takes the hit");
+                tgt = r;
+            }
+            if (tgt.untargetable) return Result.miss(tgt);
+            if (tgt.vaulted && type.physical()) return Result.miss(tgt);
+            tgt.kit.beforeAttacked(this, tgt, src, o);
+            if (!src.alive || !tgt.alive) return Result.miss(tgt);
+        }
+        double mult = o.mult * impatience;
+        if (o.attack && !o.undodgeable && !tgt.knockedDown) {
+            double w = weight(hitChance(src, tgt));
+            if (planning) mult *= w;
+            else if (w == 0) {
+                say(src + " misses " + tgt);
+                tgt.kit.dodged(this, tgt, src);
+                return Result.miss(tgt);
+            }
+        }
+        Fighter dealer = owner(src);
+        if (dealer == null) dealer = src;
+        Profile sp = dealer.p;
+        boolean crit = false;
+        if (o.flat < 0) {
+            double cc = Math.max(0, Math.min(0.75, sp.crit() + dealer.kit.critBonus(this, dealer, tgt)));
+            if (planning) mult *= 1 + cc * (sp.critDmg() - 1);
+            else if (rng.nextDouble() < cc) {
+                crit = true;
+                mult *= sp.critDmg();
+            }
+        }
+        double base = o.flat >= 0 ? o.flat : attackOf(src, type) * pct;
+        double dmg = base * mult * dealer.kit.damageMult(this, dealer, type, src.summon);
+        double res = tgt.res(type) - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type);
+        dmg *= 1 - Math.max(-0.5, Math.min(0.75, res));
+        dmg *= tgt.kit.damageTakenMult(this, tgt, type);
+        dmg = tgt.kit.divert(this, tgt, dmg);
+        double pierce = o.straightToHp ? 1 : o.pierce != null ? o.pierce : type.physical() && !src.summon ? src.p.pierce() : 0;
+        Result r = apply(tgt, dmg, type, pierce, crit);
+        if (log != null) say(src + " hits " + tgt + " for " + Math.round(r.dealt()) + (crit ? " (crit)" : "")
+                + (r.killed() ? ", and " + tgt + " falls" : ""));
+        if (usage != null && actor != null && skillInUse != null && owner(src) != null && owner(src).side == actor.side) {
+            usage.computeIfAbsent(actor.kit.id() + ":" + skillInUse, k -> new double[2])[1] += r.dealt();
+        }
+        if (r.killed()) die(tgt, src);
+        else if (o.attack) tgt.kit.afterAttacked(this, tgt, src, r);
+        return r;
+    }
+
+    /** Damage onto a fighter's bars: the pierced part to HP, the rest to the matching armour, any excess to HP. */
+    Result apply(Fighter tgt, double dmg, DamageType type, double pierce, boolean crit) {
+        double toHp = dmg * pierce;
+        double toArm = dmg - toHp;
+        if (type.physical()) {
+            double a = Math.min(tgt.pa, toArm);
+            tgt.pa -= a;
+            toHp += toArm - a;
+        } else {
+            double a = Math.min(tgt.sa, toArm);
+            tgt.sa -= a;
+            toHp += toArm - a;
+        }
+        tgt.hp -= toHp;
+        if (tgt.deathless && tgt.hp < 1) tgt.hp = 1;
+        boolean killed = tgt.hp <= 0;
+        double overflow = killed ? -tgt.hp : 0;
+        return new Result(true, crit, dmg, toHp, killed, tgt, overflow);
+    }
+
+    /** Raw HP damage, no armour, no resistance (Corpse Qi Body sends part of a hit to the puppets this way). */
+    public void rawHp(Fighter tgt, double amount, Fighter src) {
+        if (!tgt.alive) return;
+        tgt.hp -= amount;
+        if (tgt.hp <= 0) die(tgt, src);
+    }
+
+    public void heal(Fighter f, double amount) {
+        if (f.alive) f.hp = Math.min(f.maxHp, f.hp + amount);
+    }
+
+    void die(Fighter f, Fighter killer) {
+        if (!f.alive) return;
+        f.alive = false;
+        f.hp = 0;
+        if (!f.summon) {
+            int n = 1;
+            // Grave Mark: an enemy that falls carrying Corpse Poison leaves 2 corpses
+            for (Fighter.Dot d : f.dots) {
+                Fighter src = get(d.sourceId);
+                if (d.kind.equals("corpse_poison") && src != null && src.learned(4) && src.kit.id().equals("corpse")) n = 2;
+            }
+            corpses = Math.min(corpseCap, corpses + n);
+            for (Fighter g : List.copyOf(fs)) if (g.alive && g != f) g.kit.anyDeath(this, g, f);
+            for (Fighter g : fs) if (g.alive && g.summon && g.ownerId == f.id) g.alive = false;
+        }
+        f.dots.clear();
+    }
+
+    // ---- Statuses ----
+
+    /** Paralyze: −2 AP next turn (at most 2 a turn). Certain ignores resistance. Returns its weight. */
+    public double paralyze(Fighter src, Fighter tgt, double chance, boolean certain) {
+        if (!tgt.alive || tgt.grounding) return 0;
+        double p = certain ? 1 : chance * (1 - tgt.paralyzeRes);
+        double w = weight(p);
+        if (w <= 0) return 0;
+        tgt.pendingAp = Math.min(2, tgt.pendingAp + 2 * w);
+        if (happens(w)) {
+            tgt.paralyzed = true;
+            say(tgt + " is Paralyzed");
+        }
+        Fighter dealer = owner(src);
+        if (dealer != null) dealer.kit.paralyzed(this, dealer, tgt, w);
+        return w;
+    }
+
+    /** Knockdown: −1 AP next turn and no dodge until then. */
+    public double knockdown(Fighter src, Fighter tgt, double chance) {
+        if (!tgt.alive || tgt.unstoppable || (tgt.wallTurns > 0 && tgt.learned(56) && tgt.kit.id().equals("spear"))) return 0;
+        double w = weight(chance * (1 - tgt.knockdownRes));
+        if (w <= 0) return 0;
+        tgt.knockPending = Math.min(1, tgt.knockPending + w);
+        if (happens(w)) {
+            tgt.knockedDown = true;
+            say(tgt + " is Knocked down");
+            tgt.kit.knockedDown(this, tgt);
+        }
+        return w;
+    }
+
+    /** Bleed: 3 turns of 20% of the attacker's attack, physical, straight to HP. */
+    public void bleed(Fighter src, Fighter tgt, double chance) {
+        if (!tgt.alive) return;
+        double w = weight(chance * (1 - tgt.bleedRes));
+        if (w <= 0) return;
+        Fighter.Dot d = new Fighter.Dot();
+        d.kind = "bleed";
+        d.type = DamageType.PHYSICAL;
+        d.sourceId = src.id;
+        d.turns = 3;
+        d.amount = 0.2 * attackOf(src, DamageType.PHYSICAL) * w;
+        d.straight = true;
+        tgt.dots.removeIf(x -> x.kind.equals("bleed"));
+        tgt.dots.add(d);
+    }
+
+    /** Corpse Poison: 2 turns of 20% of the caster's attack as Poison damage. */
+    public void corpsePoison(Fighter src, Fighter tgt, double weight, int maxStacks, boolean straight) {
+        if (!tgt.alive || weight <= 0) return;
+        Fighter.Dot d = new Fighter.Dot();
+        d.kind = "corpse_poison";
+        d.type = DamageType.POISON;
+        d.sourceId = owner(src).id;
+        d.turns = 2;
+        d.amount = 0.2 * attackOf(owner(src), DamageType.POISON) * weight;
+        d.straight = straight;
+        long have = tgt.dots.stream().filter(x -> x.kind.equals("corpse_poison")).count();
+        if (have >= maxStacks) {
+            for (Fighter.Dot x : tgt.dots) if (x.kind.equals("corpse_poison")) {
+                tgt.dots.remove(x);
+                break;
+            }
+        }
+        tgt.dots.add(d);
+    }
+
+    public void addCharge(Fighter tgt, int n) {
+        if (tgt != null && tgt.alive) tgt.charge = Math.max(0, Math.min(5, tgt.charge + n));
+    }
+
+    // ---- Turns ----
+
+    public void setup() {
+        for (Fighter f : List.copyOf(fs)) f.kit.setup(this, f);
+    }
+
+    /** Runs the fight; returns the winning side, or -1 for a draw. */
+    public int run(Planner planner) {
+        setup();
+        while (round < MAX_ROUNDS && !over()) {
+            round++;
+            impatience = round >= 16 ? 1 + 0.1 * (round - 15) : 1;
+            List<Fighter> order = new ArrayList<>();
+            for (Fighter f : fs) if (f.alive && !f.summon) order.add(f);
+            Map<Fighter, Double> init = new LinkedHashMap<>();
+            for (Fighter f : order) init.put(f, (f.actFirst ? 1e9 : 0) + f.p.initiative() * (1 + 0.2 * random()));
+            order.sort(Comparator.comparingDouble((Fighter f) -> init.get(f)).reversed());
+            for (Fighter f : order) f.actFirst = false;
+            for (Fighter f : order) {
+                if (over()) break;
+                if (f.alive) turn(f, planner);
+            }
+        }
+        return winner();
+    }
+
+    void turn(Fighter f, Planner planner) {
+        actor = f;
+        f.kit.turnStart(this, f);
+        if (!f.alive) return;
+        f.dodgeBonus = 0;
+        f.untargetable = false;
+        f.vaulted = false;
+        f.swap = false;
+        f.deathless = false;
+        f.afterimage = false;
+        for (Fighter g : enemiesOf(f)) if (!g.summon) g.kit.enemyTurnStart(this, g, f);
+        f.pa = Math.min(f.maxPa, f.pa + REGEN * f.maxPa);
+        if (!f.noSpellRegen) f.sa = Math.min(f.maxSa, f.sa + REGEN * f.maxSa);
+        f.noSpellRegen = false;
+        for (Fighter.Dot d : List.copyOf(f.dots)) {
+            Fighter src = get(d.sourceId);
+            HitOpts o = HitOpts.effect();
+            o.flat = d.amount;
+            o.straightToHp = d.straight;
+            hit(src == null ? f : src, f, 0, d.type, o);
+            d.turns--;
+            if (!f.alive) return;
+        }
+        f.dots.removeIf(d -> d.turns <= 0);
+        int ap = AP - (int) Math.round(Math.min(2, f.pendingAp)) - (int) Math.round(f.knockPending);
+        f.pendingAp = 0;
+        f.knockPending = 0;
+        f.knockedDown = false;
+        ap = Math.max(0, ap);
+        while (ap > 0 && f.alive && !over()) {
+            Planner.Action a = planner.choose(this, f, ap);
+            if (a == null) break;
+            execute(f, a);
+            ap -= a.skill().ap();
+        }
+        endTurn(f);
+    }
+
+    /** The end of a turn: the kit's (puppets strike, Momentum fades), Charge fades, cooldowns count down. */
+    public void endTurn(Fighter f) {
+        if (f.alive) f.kit.turnEnd(this, f);
+        boolean domain = false;
+        for (Fighter g : enemiesOf(f)) if (g.domainRounds > 0) domain = true;
+        if (f.charge > 0 && !domain) f.charge--;
+        f.paralyzed = false;
+        f.runningStart = false;
+        f.cd.replaceAll((k, v) -> Math.max(0, v - 1));
+    }
+
+    public void execute(Fighter f, Planner.Action a) {
+        Fighter target = get(a.targetId());
+        Skill s = a.skill();
+        actor = f;
+        skillInUse = s.id();
+        int cd = f.kit.cooldown(f, s);
+        if (cd > 0) f.cd.put(s.id(), cd + 1);
+        if (usage != null) usage.computeIfAbsent(f.kit.id() + ":" + s.id(), k -> new double[2])[0]++;
+        say(f + " uses " + s.name() + (target != null && target != f ? " on " + target : ""));
+        f.kit.use(this, f, s, target);
+        skillInUse = null;
+    }
+}

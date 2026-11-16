@@ -1,0 +1,134 @@
+package com.cerouno.mythrift.games.xianxia.battle5;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One fighter's state in a fight. Mutable, and copied whole for the planner's look-ahead ({@link #copy()}). The fields
+ * after the generic ones belong to one art's mechanic each (Thunder's Charge, Spear's Momentum, Corpse's coffin).
+ */
+public final class Fighter implements Cloneable {
+
+    // ---- Who ----
+    public int id;
+    public int side;
+    public String name;
+    public Kit kit;
+    public int level;
+    public Profile p;
+    /** A puppet or another summon: it doesn't count for winning, and acts only through its owner. */
+    public boolean summon;
+    public int ownerId = -1;
+
+    // ---- Resistances (fixed for the fight; shared between copies) ----
+    public Map<DamageType, Double> res = new EnumMap<>(DamageType.class);
+    public double paralyzeRes;
+    public double knockdownRes;
+    public double bleedRes;
+
+    // ---- Bars ----
+    public double hp, maxHp, pa, maxPa, sa, maxSa;
+    public boolean alive = true;
+
+    // ---- Turn state ----
+    public Map<String, Integer> cd = new HashMap<>();
+    /** AP to lose at the start of the next turn from Paralyze (at most 2; fractional while planning). */
+    public double pendingAp;
+    /** Paralyzed since its last turn (Heaven's Wrath, Thunderhead read it). */
+    public boolean paralyzed;
+    /** Knocked down: loses 1 AP next turn and can't dodge until then. */
+    public double knockPending;
+    public boolean knockedDown;
+    public double dodgeBonus;
+    public boolean actFirst;
+    public boolean untargetable;
+    /** Physical attacks miss (Pole Vault). */
+    public boolean vaulted;
+    /** Can't drop below 1 HP until its next turn (Body Transfer's Deathless Shell). */
+    public boolean deathless;
+    /** Spell armour doesn't regenerate at the start of the next turn (Thunderclap). */
+    public boolean noSpellRegen;
+    public List<Dot> dots = new ArrayList<>();
+    /** The enemy this fighter last struck with a skill (puppets strike it). */
+    public int lastTarget = -1;
+
+    // ---- Thunder ----
+    public int charge;
+    public int stored;
+    public boolean afterimage;
+    public boolean barrier;
+    public boolean grounding;
+    public boolean riding;
+    public int domainRounds;
+
+    // ---- Spear ----
+    public int mark = -1;
+    public int momentum;
+    public boolean hitMark;
+    public int wallTurns;
+    public boolean runningStart;
+    public boolean landing;
+    public boolean vaultStrike;
+    public int intentRounds;
+    public boolean unstoppable;
+    public double overflowBonus;
+
+    // ---- Corpse ----
+    public int coffin;
+    public boolean swap;
+    public int vigourTurns;
+
+    /** Damage over time: Bleed (physical, straight to HP) or Corpse Poison. */
+    public static final class Dot {
+        public String kind;
+        public DamageType type;
+        public int sourceId;
+        public int turns;
+        public double amount;
+        public boolean straight;
+
+        Dot copy() {
+            Dot d = new Dot();
+            d.kind = kind;
+            d.type = type;
+            d.sourceId = sourceId;
+            d.turns = turns;
+            d.amount = amount;
+            d.straight = straight;
+            return d;
+        }
+    }
+
+    public Fighter copy() {
+        try {
+            Fighter f = (Fighter) super.clone();
+            f.cd = new HashMap<>(cd);
+            f.dots = new ArrayList<>(dots.size());
+            for (Dot d : dots) f.dots.add(d.copy());
+            return f;
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public double res(DamageType type) {
+        return res.getOrDefault(type, 0.0);
+    }
+
+    public boolean has(String dotKind) {
+        for (Dot d : dots) if (d.kind.equals(dotKind)) return true;
+        return false;
+    }
+
+    public boolean learned(int lv) {
+        return level >= lv;
+    }
+
+    @Override
+    public String toString() {
+        return name;
+    }
+}
