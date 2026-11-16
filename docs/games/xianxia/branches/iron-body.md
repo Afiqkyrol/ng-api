@@ -1,8 +1,10 @@
-# Iron Body Arts: Draft v0.2
+# Iron Body Arts: Draft v0.3
 
 Body side, the body itself as the art. Attack: **physical** (Strength + weapon; fist wraps or any weapon, no piercing of its own). Role: **the tank**: draw the enemies' attacks onto yourself, take them, and **turn what you took into a blow of your own**. The art that completes the party (a tank, Water's healer, the damage arts). All numbers are placeholders for the simulation.
 
-v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (at least 3 damage, 1 movement, 1 defense, the rest for its role: here **3 damage, 1 movement, 2 defense, 2 tank** skills that draw attacks), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Tempering**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). v0.1 is in git history.
+v0.3: checked against every art already made under the rule of **no copied effects** (`lightning.md`, The rules every art follows); v0.2 had several (Iron Skin was Guard by another name, Rampart was Water's Undertow Step, Avalanche was Spear's Dragon Ascends, a strike back like Spear Wall's and Lightning Barrier's, status immunities like Grounding Field's and Immovable's, armour restores like Shadow's). Every effect now comes from Tempering or Taunt. v0.2 and v0.1 are in git history.
+
+Designed on the v0.5 rules (`../02-stats.md`): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**3 damage, 1 movement, 2 defense, 2 tank** skills that draw attacks), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Tempering**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline).
 
 ## Tempering
 
@@ -10,15 +12,15 @@ Water's Spring fills from the damage you **deal**; Iron Body's Tempering fills f
 
 - **Tempering** is a gauge on you. It starts each fight **empty** and holds at most **40% of your max HP** (Iron Bones: 60%).
 - **Every hit you take fills it** by **30%** of the damage (Tempered Body: 40%), to armour and HP alike. Damage over time doesn't count.
-- **Rebound spends it** as damage of your own, and some upgrades read it. It doesn't fade.
+- **Rebound spends it** as damage of your own; other skills read it or feed it. It doesn't fade.
 - So the more the enemies hit you, which **Provoke** makes them do, the harder your answer. It shows on you like a gauge.
 
 ## Statuses it uses
 
 | Status | What it does (placeholder) |
 |---|---|
-| **Taunt** | Until the taunter's next turn, the target's **single-target attacks must aim at the taunter** (`../05-combat.md`, Targeting). Area attacks are free |
-| **Stun** | The target **loses its whole next turn**. Lowered by Stun resistance. Spear's weakness, and a Stun takes all of a Spear cultivator's Momentum |
+| **Taunt** | Until the taunter's next turn, the target's **single-target attacks must aim at the taunter** (`../05-combat.md`, Targeting). Area attacks are free. First used here |
+| **Stun** | The target **loses its whole next turn**. Lowered by Stun resistance. Spear's weakness (a Stun takes all its Momentum). First inflicted here |
 | **Knockdown** | **−1 AP** next turn and no dodge until then (`spear.md`) |
 
 ## Resistances it gives
@@ -35,14 +37,14 @@ Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 
 | Lv | Skill | Kind | AP | Cooldown | Effect |
 |---|---|---|---|---|---|
-| **1** | **Iron Fist** | Damage | 1 | — | **100%** to one enemy |
+| **1** | **Iron Fist** | Damage | 1 | — | **100%** to one enemy; **+20%** if you were hit since your last turn (the counter-punch) |
 | **3** | **Provoke** | Tank | 1 | 2 | **Taunt** every enemy until your next turn |
-| **8** | **Iron Skin** | Defense | 2 | 3 | Until your next turn, you take **−30%** damage |
-| **11** | **Mountain Charge** | Movement | 1 | 3 | Rush an enemy: **80%**, **30%** Knockdown, and **you act first** in the next round |
+| **8** | **Iron Skin** | Defense | 2 | 3 | Until your next turn, **no single hit** can take more than **15% of your max HP** from you (armour and HP together); the rest of that hit is lost |
+| **11** | **Mountain Charge** | Movement | 1 | 3 | Rush an enemy: **80%**, and **that enemy** is **Taunted** until your next turn |
 | **21** | **Rebound** | Damage | 2 | 2 | **Spend all your Tempering**: **100%** to one enemy **plus the Tempering spent**, as physical damage |
 | **31** | **Quake Stomp** | Damage | 3 | 3 | **150%** to **every enemy**, **20%** Stun each |
-| **41** | **Diamond Body** | Defense | 3 | 5 | For **2 rounds**: you **can't drop below 1 HP**, take **−40%** damage, and Tempering fills **twice** as fast |
-| **51** | **Indestructible Mountain** | Tank | 4 | 6 | For **3 rounds**: at the start of each of your turns every enemy is **Taunted**, you take **−50%** damage, and **each hit on you strikes back for 60%** |
+| **41** | **Diamond Body** | Defense | 3 | 5 | For **2 rounds**: you take **−40%** damage, and a hit that **would kill you** is soaked by your **Tempering** instead (it empties as much as it takes; if it can't cover the hit, you fall) |
+| **51** | **Indestructible Mountain** | Tank | 4 | 6 | For **3 rounds**: every enemy is **Taunted** at the start of each of your turns, you take **−50%** damage, and at the end of each of your turns you **Rebound for free** at the enemy that hit you hardest (spending Tempering) |
 
 ## Every level
 
@@ -57,10 +59,10 @@ Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 | 3 | N | **Provoke** (tank) |
 | 4 | U | Iron Fist · **Heavy Knuckles**: **+25%** on an enemy you've **Taunted** |
 | 5 | R | Poison resistance +5% (5%) |
-| 6 | U | Provoke · **Unmoving**: Provoke also restores **15%** of your max physical armour |
+| 6 | U | Provoke · **Call the Blows**: each enemy Provoke Taunts adds **5% of your max HP** to your Tempering |
 | 7 | R | Stun resistance +5% (10%) |
 | 8 | N | **Iron Skin** (defense) |
-| 9 | U | Iron Skin · **Absorb**: the damage Iron Skin **prevents** fills Tempering too |
+| 9 | U | Iron Skin · **Absorb**: the part of a hit Iron Skin **cuts off** fills Tempering too |
 | **10** | P | **Tempered Body** (title: Iron Body Cultivator): Tempering fills by **40%** of the damage you take. Fire resistance −5% (−5%) |
 
 ### Realm 2: Bone Forging (Lv 11–20)
@@ -71,10 +73,10 @@ Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 | 12 | R | Poison resistance +5% (10%) |
 | 13 | U | Iron Fist · **Tempered Fist**: **+10%** for every **10% of your max HP** in Tempering (it isn't spent) |
 | 14 | R | Stun resistance +5% (15%) |
-| 15 | U | Mountain Charge · **Shoulder Bash**: Knockdown 30% → **60%** |
+| 15 | U | Mountain Charge · **Shoulder Bash**: **50%** Knockdown on the charged enemy |
 | 16 | U | Provoke · **Challenge**: a **Taunted** enemy deals **−10%** damage |
 | 17 | R | Poison resistance +5% (15%) |
-| 18 | U | Iron Skin · **Thorned Skin**: while it holds, attackers take **30%** physical |
+| 18 | U | Iron Skin · **Returned Blow**: the part of a hit Iron Skin cuts off **strikes the attacker** instead |
 | 19 | R | Stun resistance +5% (20%) |
 | **20** | P | **Unyielding**: below **30% HP**, you take **−15%** damage. Fire resistance −5% (−10%) |
 
@@ -86,10 +88,10 @@ Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 | 22 | R | Poison resistance +5% (20%) |
 | 23 | U | Rebound · **Full Return**: it also **Knocks down** the target |
 | 24 | R | Stun resistance +5% (25%) |
-| 25 | U | Iron Skin · **Lasting Skin**: it holds **one more enemy round** |
-| 26 | U | Mountain Charge · **Rampart**: after the charge, the next single-target attack on an **ally** hits you instead |
+| 25 | U | Iron Skin · **Thicker Skin**: the cap per hit 15% → **10%** of your max HP |
+| 26 | U | Mountain Charge · **Rallying Charge**: the charge **Taunts every enemy**, not just the one |
 | 27 | R | Poison resistance +5% (25%) |
-| 28 | U | Provoke · **War Cry**: Provoke also restores **10%** of your max **spell** armour |
+| 28 | U | Provoke · **Grudge**: a Taunted enemy's hits on you fill Tempering **twice** as much |
 | 29 | R | Stun resistance +5% (30%) |
 | **30** | P | **Iron Bones**: Tempering holds up to **60%** of your max HP. Fire resistance −5% (−15%) |
 
@@ -99,14 +101,14 @@ Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 |---|---|---|
 | 31 | N | **Quake Stomp** (damage) |
 | 32 | R | Poison resistance +5% (30%) |
-| 33 | U | Quake Stomp · **Aftershock**: a second quake at **50%** strikes at the start of your next turn |
+| 33 | U | Quake Stomp · **Aftershock**: an enemy it **Stuns** also loses **1 AP** on the turn after |
 | 34 | R | Stun resistance +5% (35%) |
 | 35 | U | Rebound · **Echo**: Rebound keeps **30%** of the Tempering it spends |
-| 36 | U | Iron Fist · **Crushing Fist**: strips **10%** of the target's max physical armour before it hits |
+| 36 | U | Iron Fist · **Crushing Fist**: on a **Knocked-down** enemy, Iron Fist **Stuns** it (certain) |
 | 37 | R | Poison resistance +5% (35%) |
-| 38 | U | Mountain Charge · **Avalanche**: the charge also strikes **every other enemy** for **60%** |
+| 38 | U | Mountain Charge · **Collision**: you drive the charged enemy into another: **both** take the 80% |
 | 39 | R | Stun resistance +5% (40%) |
-| **40** | P | **Bedrock**: you **can't be Knocked down**. Fire resistance −5% (−20%) |
+| **40** | P | **Bedrock**: a Knockdown on you costs no AP; it adds **10% of your max HP** to your Tempering instead. Fire resistance −5% (−20%) |
 
 ### Realm 5: Saint Body (Lv 41–50)
 
@@ -114,13 +116,13 @@ Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 |---|---|---|
 | 41 | N | **Diamond Body** (defense) |
 | 42 | R | Poison resistance +5% (**40%**, cap) |
-| 43 | U | Diamond Body · **Vajra**: while it lasts you **can't be Stunned or Paralyzed** (a short window, `../02-stats.md`) |
+| 43 | U | Diamond Body · **Vajra**: while it lasts, a **Stun or Paralyze** on you is turned into **10% of your max HP** of Tempering instead |
 | 44 | R | Stun resistance +5% (**45%**, cap) |
 | 45 | U | Quake Stomp · **Fault Line**: Stun 20% → **35%** |
 | 46 | U | Provoke · **Banner of Iron**: while it holds, your **allies** take **−10%** damage |
 | 47 | U | Rebound · **Mountain's Answer**: it strikes **every enemy** (the Tempering split between them) |
-| 48 | U | Iron Skin · **Iron Wall**: −30% → **−45%** |
-| 49 | U | Diamond Body · **Golden Body**: lasts **3** rounds |
+| 48 | U | Iron Skin · **Iron Wall**: cooldown 3 → **2** |
+| 49 | U | Diamond Body · **Golden Body**: when it ends, every enemy that **hit you** during it is **Knocked down** |
 | **50** | P | **Immovable Mountain**: Tempering also fills from damage your **allies** take, at half. Fire resistance −5% (−25%) |
 
 ### Realm 6: Immortal Body (Lv 51–60)
@@ -128,37 +130,37 @@ Fire softens iron: at Lv 60 Fire damage lands **×1.3**.
 | Lv | | Reward |
 |---|---|---|
 | 51 | N | **Indestructible Mountain** (tank) |
-| 52 | U | Indestructible Mountain · **Eternal**: lasts **4** rounds |
+| 52 | U | Indestructible Mountain · **Boundless**: while it lasts, Tempering has **no cap** |
 | 53 | U | Iron Fist · **Heaven-Shaking Fist**: **15%** Stun |
 | 54 | U | Mountain Charge · **Earth-Splitting**: cooldown 3 → **2** |
 | 55 | U | Rebound · **Thousandfold Return**: the Tempering it spends deals **×1.5** |
 | 56 | U | Quake Stomp · **World-Shaker**: 150% → **200%** |
-| 57 | U | Iron Skin · **Adamant**: cooldown 3 → **2** |
-| 58 | U | Diamond Body · **Undying**: when it ends, you heal **20%** of your max HP |
-| 59 | U | Indestructible Mountain · **Peak**: the strike back 60% → **100%** |
+| 57 | U | Iron Skin · **Adamant**: it also covers **one ally** of your choice |
+| 58 | U | Diamond Body · **Undying**: when it ends, **half your Tempering becomes HP** (spent) |
+| 59 | U | Indestructible Mountain · **Peak**: its free Rebound strikes **every enemy** |
 | **60** | P | **Indestructible Body** (title): you take **−15%** damage from everything. Fire resistance −5% (**−30%**) |
 
 ## Against the budget (as learned)
 
 | Skill | Kind | AP | One enemy | Several enemies | Notes |
 |---|---|---|---|---|---|
-| Iron Fist | Damage | 1 | 100% | — | The filler |
-| Mountain Charge | Movement | 1 | 80% | — | Under budget, for a Knockdown chance and the first move |
+| Iron Fist | Damage | 1 | 100–120% | — | The filler; +20% after being hit |
+| Mountain Charge | Movement | 1 | 80% | — | Under budget, for a Taunt on that enemy |
 | Rebound | Damage | 2 | 100% + the Tempering | — | Only as strong as what you took |
 | Quake Stomp | Damage | 3 | 150% | 150% each | Under budget alone, over it on a group; Stun chances |
 | Provoke | Tank | 1 | — | — | Pulls every single-target attack onto you for a round |
-| Iron Skin | Defense | 2 | — | — | −30% for a round |
-| Diamond Body | Defense | 3 | — | — | Can't fall for 2 rounds, −40% |
-| Indestructible Mountain | Tank | 4 | — | — | 3 rounds of taunting, −50%, striking back |
+| Iron Skin | Defense | 2 | — | — | No hit over 15% of your HP for a round: a wall against burst, nothing against many small hits |
+| Diamond Body | Defense | 3 | — | — | −40% for 2 rounds; Tempering soaks the killing blow |
+| Indestructible Mountain | Tank | 4 | — | — | 3 rounds of taunting, −50%, a free Rebound each turn |
 
-Its own damage is the lowest of the arts on paper: Rebound is where it catches up, and only after it has been hit. Alone, enemies have no one else to hit, so Tempering fills fast; in a party, Provoke makes sure of it.
+Its own damage is the lowest of the arts on paper: Rebound is where it catches up, and only after it has been hit.
 
 ## How an Iron Body cultivator fights
 
-- **Draw, take, return.** Provoke pulls the enemies' attacks onto you; Iron Skin and Diamond Body make them bounce; every hit fills Tempering; Rebound sends it back.
-- **In a party:** the wall. Provoke protects the Water healer and the damage arts; Rampart and Banner of Iron cover allies; Quake Stomp Stuns the group.
-- **Alone:** slow but hard to kill: Rebound grows with every hit the enemy lands, so a heavy hitter feeds its own defeat.
-- **Weakness:** **Fire** (−30% by Lv 60), and enemies who don't hit: damage over time (Corpse's poison, Bleeds) doesn't fill Tempering, and Iron Skin doesn't stop it.
+- **Draw, take, return.** Provoke and Mountain Charge pull the enemies' attacks onto you; Iron Skin caps the big ones and Diamond Body soaks the killing blow; every hit fills Tempering; Rebound sends it back.
+- **Against burst:** Iron Skin is the answer to a Heaven's Judgment, a Dragon Piercer or an Ambush: no single hit gets through for more than 15% of your HP.
+- **In a party:** the wall. Provoke protects the Water healer and the damage arts; Banner of Iron and Adamant cover allies; Quake Stomp Stuns the group.
+- **Weakness:** **Fire** (−30% by Lv 60), and enemies who don't hit hard: many small hits and damage over time (Corpse's poison, Bleeds) slip under Iron Skin's cap, and over-time damage doesn't fill Tempering.
 
 ## How it differs from the other arts
 
@@ -166,7 +168,7 @@ Its own damage is the lowest of the arts on paper: Rebound is where it catches u
 |---|---|---|---|---|
 | Its mechanic | Momentum, built by hitting one mark | Hidden, a state you enter | the Spring, filled by damage **dealt** | **Tempering**, filled by damage **taken** |
 | Its role | duelist | assassin | healer | **tank** |
-| It wants enemies to | stand still | not see it | get Wet | **hit it** |
+| It wants enemies to | stand still | not see it | get Wet | **hit it, hard** |
 
 ## Reactions
 
@@ -176,4 +178,4 @@ None: Iron Body sets up no element status, and its hits are physical. **Stun** a
 
 - **Taunt in the AI:** a Taunted enemy must aim its single-target attacks at the taunter; the planner must only offer it those targets.
 - **Duels can't show a tank's worth**, like Water's: the party simulation should measure it (a party with Iron Body against the same party without it).
-- **Stun at a whole turn** is strong; Quake Stomp's 20% on a group, and certain Stuns from other arts later, need watching.
+- **Stun at a whole turn** is strong; Quake Stomp's 20% on a group needs watching.
