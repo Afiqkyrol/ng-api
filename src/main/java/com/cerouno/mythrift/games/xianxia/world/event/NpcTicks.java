@@ -110,7 +110,7 @@ public final class NpcTicks {
     }
 
     /** Lifespan by realm: mortals 80, then the realm's (06-progression.md). */
-    static int lifespan(Npc npc) {
+    public static int lifespan(Npc npc) {
         if (npc.level <= 0) return 80;
         return switch (Realms.realm(npc.level)) {
             case 1 -> 100;

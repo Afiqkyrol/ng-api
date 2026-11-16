@@ -25,6 +25,7 @@ Every source gives **cultivation**, a single pool the player puts into either ro
 - **Meditation absorbs spirit stones**: 0.1 × D(L) a day, where D(L) = 2 × 1.2^(L − 1) is a day's stone income at the root's level (`17-economy.md`). Fed, it goes at the speed above.
 - **Without stones it goes at ×0.25.** A meditation that runs out of stones carries on at a quarter for the rest, and its report says how many were absorbed and how long it went slowly.
 - **The choice is the player's**: a toggle in the Cultivate panel (`SET_STONES`, on by default). Off keeps the stones for gear and pills at a quarter of the speed.
+- **A set number of stones** (built 16 November 2026): `MEDITATE` with `until: STONES` and `count` meditates until that many stones are absorbed, whatever the toggle, then stops.
 - An outer disciple's stipend (`11-sects-and-factions.md`) covers about a third of the stones; the rest comes from exploring, selling and missions. Pills, fights and treasures (above) don't use stones.
 
 ### Pills and impurities
@@ -140,6 +141,14 @@ Each realm raises the maximum age. The **higher** of your two realms counts.
 | 6 | 4,000 |
 
 A cultivator who stays in one realm too long dies of old age. The revised values and why are in `26-pacing.md`.
+
+### Making time felt (built 16 November 2026)
+
+Playing the old version, a meditation of 3 months and one of 102 years felt the same: the lifespan was a number, and nothing you cared about changed while you sat. So the cost is shown before and after:
+
+- **Before (the preview):** each meditation button says what it would cost, worked out by meditating a copy of the character: the days, the share of the years you have left, the age you'd come out at, and what the world does meanwhile (secret realm openings you could enter that close, people who hold something about you who reach the end of their years, missions that fail, sect contests you miss).
+- **After (the seclusion report):** a meditation of 180 days or more ends with one report: your age and the years left, the news of those years in one place (deaths, wars, rivals), the openings and contests that passed without you, and where your rivals stand.
+- Still to come: peers who cultivate on the same clock and can pass you (rivals are kept within 2 layers of you now), and bottlenecks that send you out into the world.
 
 ## Open questions
 

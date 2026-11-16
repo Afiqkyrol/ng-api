@@ -233,7 +233,19 @@ public final class XianxiaDtos {
     public record RootView(String id, int level, int realm, String realmName, double progress, double nextLayerCost,
                            double perCycle, int daysPerCycle, double speed, boolean breakthroughReady,
                            String breakthroughItem, Integer breakthroughChance, int branchPoints, Integer tribulationBolts,
-                           double stonesPerCycle) {
+                           double stonesPerCycle, List<MeditationPreview> previews) {
+    }
+
+    /**
+     * What a meditation button would cost, worked out by meditating a copy of the character: {@code until} is LAYER,
+     * BREAKTHROUGH (to the realm's peak) or CYCLES (about a year, {@code cycles} of them).
+     *
+     * @param lifePercent the share of the years left it spends, in percent
+     * @param warnings    what the world does meanwhile: secret realms that close, people who reach the end of their years,
+     *                    missions that fail
+     */
+    public record MeditationPreview(String until, double cycles, int days, int toLevel, int ageAfter, int lifespan,
+                                    int lifePercent, boolean outlives, long stones, int slowDays, List<String> warnings) {
     }
 
     public record CharacterView(String name, String origin, int age, int lifespan, List<String> spiritRoots,

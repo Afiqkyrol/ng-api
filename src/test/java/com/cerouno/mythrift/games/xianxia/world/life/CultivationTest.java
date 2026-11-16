@@ -279,4 +279,16 @@ class CultivationTest {
         assertEquals(100, m.days());
         assertEquals(150, Cultivation.age(sheet, death));
     }
+
+    @Test
+    void meditatingOnASetNumberOfStonesStopsWhenTheyreSpent() {
+        CharacterSheet sheet = fed(disciple());
+        sheet.useStones = false;
+        Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.STONES, 5, 0, 1);
+        assertEquals(Cultivation.Stop.STONES_SPENT, m.stop());
+        assertEquals(5, m.stonesUsed());
+        assertEquals(1_000_000 - 5, sheet.stones);
+        assertEquals(0, m.slowDays());
+        assertThrows(IllegalStateException.class, () -> Cultivation.meditate(disciple(), Realms.QI, Cultivation.Until.STONES, 0, 0, 1));
+    }
 }

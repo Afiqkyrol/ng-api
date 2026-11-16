@@ -4,6 +4,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 12:00:00
+
+**Task:** Make meditation time felt (the meditation preview and the seclusion report), and meditate on a set number of spirit stones.
+
+**Changes:**
+*   `world/event/Seclusion.java` (new): secret realm openings you could enter that close inside a window, and people who hold something about you (or companions) whose years run out in it.
+*   `Cultivation.java`: `Until.STONES` meditates until a set number of stones is absorbed (whatever the stones setting); `Stop.STONES_SPENT`.
+*   `XianxiaWorldServiceImpl`: `RootView.previews` work out each meditation button (one layer, to the peak, about a year) on a copy of the character: days, age after, share of the years left, stones, and warnings (secret realms closing, people dying of old age, missions failing, sect contests missed). `MEDITATE` with `until: STONES` and `count`. A meditation of 180 days or more ends with one seclusion report (age, years left, the news gathered, realms and contests missed, the rivals' levels) in place of scattered news lines. `meditationPlace` factored out.
+*   `NpcTicks.lifespan` is public.
+*   Tests: `SeclusionTest`, `CultivationTest.meditatingOnASetNumberOfStonesStopsWhenTheyreSpent`.
+*   Docs: `06-progression.md` (the preview, the report, set stones).
+
+---
+
 ## 2026-11-15 17:00:00
 
 **Task:** Fix what the first browser playtest of the xianxia game found.

@@ -32,6 +32,7 @@ import com.cerouno.mythrift.games.xianxia.world.event.EventDef;
 import com.cerouno.mythrift.games.xianxia.world.event.Events;
 import com.cerouno.mythrift.games.xianxia.world.event.Names;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
+import com.cerouno.mythrift.games.xianxia.world.event.Seclusion;
 import com.cerouno.mythrift.games.xianxia.world.event.NpcTicks;
 import com.cerouno.mythrift.games.xianxia.world.life.Reincarnation;
 import com.cerouno.mythrift.games.xianxia.world.event.OpenEvent;
@@ -287,6 +288,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         int day = world.getDay();
         Cultivation.heal(sheet, day);
         List<DtXxScene> scenes = new ArrayList<>();
+        // The day a long meditation began, for the seclusion report after it (-1: this action isn't one)
+        int secludedFrom = -1;
         if (!regions().has(sheet.region)) sheet.region = HOME_REGION;
         boolean fightAction = "FIGHT".equals(request.type()) || "AUTO_FIGHT".equals(request.type());
         if (state.fight != null && !fightAction) throw bad("A fight is going on. Finish it first.");
@@ -365,11 +368,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Cultivation.Until until = request.until() == null ? Cultivation.Until.LAYER : Cultivation.Until.valueOf(request.until());
                     double cycles = request.cycles() == null ? 0 : request.cycles();
                     if (until == Cultivation.Until.CYCLES && (cycles <= 0 || cycles > 10_000)) throw bad("Meditate for 1 to 10,000 cycles.");
-                    double place = sects().atSect(sheet) ? sects().sect(sheet.sect).cave() : day < sheet.gatherUntil ? 1.2 : 1;
-                    if (!sects().atSect(sheet) && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
-                        place = Math.max(place, Sites.SPIRIT_VEIN);
+                    if (until == Cultivation.Until.STONES) {
+                        // Meditate on a set number of spirit stones, sent as count
+                        if (request.count() == null || request.count() < 1) throw bad("How many spirit stones?");
+                        if (request.count() > sheet.stones) throw bad("You carry only " + sheet.stones + " spirit stones.");
+                        cycles = request.count();
                     }
-                    Cultivation.Meditation m = Cultivation.meditate(sheet, root, until, cycles, day, place);
+                    Cultivation.Meditation m = Cultivation.meditate(sheet, root, until, cycles, day, meditationPlace(sheet, state, day));
+                    secludedFrom = day;
                     day += m.days();
                     Cultivation.heal(sheet, day);
                     scenes.add(scene(life, day, "MEDITATE", m, PlainText.meditation(m, sheet)));
@@ -526,14 +532,26 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             sheet.leftBehind.clear();
         }
         if ("ALIVE".equals(life.getStatus())) {
-            for (String line : NpcTicks.tick(state, day, rng(world, state))) scenes.add(scene(life, day, "NEWS", Map.of(), line));
+            // After a long meditation the world's news is gathered into one seclusion report, not scattered lines
+            boolean report = secludedFrom >= 0 && day - secludedFrom >= SECLUSION_REPORT_DAYS;
+            List<String> news = new ArrayList<>();
+            for (String line : NpcTicks.tick(state, day, rng(world, state))) {
+                if (report) news.add(line);
+                else scenes.add(scene(life, day, "NEWS", Map.of(), line));
+            }
             java.util.Set<Integer> keep = new java.util.HashSet<>();
             sheet.companions.forEach(c -> keep.add(c.npcId));
             NpcTicks.forget(state.npcs, keep);
             // NPCs from before personalities get theirs, the same every time
             for (Npc n : state.npcs) if (n.traits.isEmpty()) NpcTicks.personality(n, new Rng(n.id * 7919L + 13));
-            for (String line : keepRivals(world, life, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("rivals", true), line));
-            for (String line : warTick(world, state, sheet, day)) scenes.add(scene(life, day, "NEWS", Map.of("war", true), line));
+            for (String line : keepRivals(world, life, state, sheet, day)) {
+                if (report) news.add(line);
+                else scenes.add(scene(life, day, "NEWS", Map.of("rivals", true), line));
+            }
+            for (String line : warTick(world, state, sheet, day)) {
+                if (report) news.add(line);
+                else scenes.add(scene(life, day, "NEWS", Map.of("war", true), line));
+            }
             for (String line : dutyTick(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("duty", true), line));
             Sects.Stipend pay = sects().stipend(sheet, day, wasAtSect);
             if (pay != null) {
@@ -545,6 +563,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.oldAgeWarned = Math.max(1, realm);
                 scenes.add(scene(life, day, "NEWS", Map.of("warning", "old_age"), PlainText.oldAgeWarning(sheet, day)));
             }
+            if (report) scenes.add(scene(life, day, "NEWS", Map.of("seclusion", true), seclusionReport(life, state, sheet, secludedFrom, day, news)));
         }
         world.setDay(day);
         world.setStateJson(write(state));
@@ -2158,7 +2177,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new CharacterView(sheet.name, origins.origin(sheet.origin).name(), Cultivation.age(sheet, day),
                 Cultivation.lifespanYears(sheet), sheet.spiritRoots.stream().map(Enum::name).toList(),
                 sheet.rootGrade().label(), sheet.constitution.name(), sheet.perk, Realms.display(sheet.qi(), sheet.body()),
-                rootView(sheet, Realms.QI, stats), rootView(sheet, Realms.BODY, stats), statMap, sheet.focus, branches,
+                rootView(sheet, Realms.QI, stats, day), rootView(sheet, Realms.BODY, stats, day), statMap, sheet.focus, branches,
                 sheet.manuals, sheet.injuredOn(day) ? sheet.injury.label() : null, sheet.injuredOn(day) ? sheet.injuryUntil : null,
                 sheet.impurities, sheet.stones, sheet.items, sheet.region, sheet.sect, sheet.karma,
                 sheet.items.entrySet().stream().map(e -> itemView(e.getKey(), e.getValue())).toList(),
@@ -3284,7 +3303,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
     }
 
-    private RootView rootView(CharacterSheet sheet, String root, Stats stats) {
+    private RootView rootView(CharacterSheet sheet, String root, Stats stats, int day) {
         int level = sheet.level(root);
         boolean ready = Cultivation.breakthroughReady(sheet, root);
         String item = ready ? Cultivation.bestBreakthroughItem(sheet, root) : null;
@@ -3295,7 +3314,98 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 Cultivation.branchPoints(sheet, root, content),
                 ready && Realms.realm(level) >= Cultivation.HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION
                         ? Cultivation.tribulationBolts(Realms.realm(level) + 1) : null,
-                Cultivation.stonesPerDay(level) * Cultivation.daysPerCycle(level));
+                Cultivation.stonesPerDay(level) * Cultivation.daysPerCycle(level), previews(sheet, root, day));
+    }
+
+    // ---- Seclusion: what meditation costs in the world (the meditation preview and the seclusion report) ----
+
+    /** A meditation this long or longer ends with a seclusion report. */
+    static final int SECLUSION_REPORT_DAYS = 180;
+
+    /** The place's speed for meditation here: a sect's cave, a gathering array, a spirit vein, or the open (x1). */
+    private double meditationPlace(CharacterSheet sheet, WorldState state, int day) {
+        double place = sects().atSect(sheet) ? sects().sect(sheet.sect).cave() : day < sheet.gatherUntil ? 1.2 : 1;
+        if (!sects().atSect(sheet) && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
+            place = Math.max(place, Sites.SPIRIT_VEIN);
+        }
+        return place;
+    }
+
+    /**
+     * The meditation buttons' costs: one layer, to the realm's peak, and about a year, each worked out by meditating a
+     * copy of the character. None while a breakthrough waits (meditation would stop at once).
+     */
+    private List<MeditationPreview> previews(CharacterSheet sheet, String root, int day) {
+        WorldState state = currentState.get();
+        if (state == null || Cultivation.breakthroughReady(sheet, root) || sheet.level(root) >= Realms.MAX_LEVEL) return List.of();
+        double place = meditationPlace(sheet, state, day);
+        int yearCycles = Math.max(1, Math.round(Cultivation.DAYS_PER_YEAR / (float) Cultivation.daysPerCycle(sheet.level(root))));
+        List<MeditationPreview> out = new ArrayList<>();
+        for (Cultivation.Until until : List.of(Cultivation.Until.LAYER, Cultivation.Until.BREAKTHROUGH, Cultivation.Until.CYCLES)) {
+            double cycles = until == Cultivation.Until.CYCLES ? yearCycles : 0;
+            CharacterSheet copy = json.readValue(write(sheet), CharacterSheet.class);
+            Cultivation.Meditation m;
+            try {
+                m = Cultivation.meditate(copy, root, until, cycles, day, place);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            int to = day + m.days();
+            int left = Math.max(1, Cultivation.deathDay(sheet) - day);
+            List<String> other = new ArrayList<>();
+            for (Sects.Active a : sheet.missions) {
+                if (a.deadline() < day || a.deadline() >= to) continue;
+                Sects.Mission mission = sects().mission(sheet.sect, a.id());
+                other.add("Your mission" + (mission == null ? "" : " \"" + mission.title() + "\"") + " fails: it's due in "
+                        + PlainText.span(Math.max(1, a.deadline() - day)) + ".");
+            }
+            int contests = sheet.sect == null ? 0 : contestsBetween(day, to);
+            if (contests > 0) other.add(contests == 1 ? "You miss your sect's contest." : "You miss " + contests + " of your sect's contests.");
+            java.util.Set<Integer> companions = new java.util.HashSet<>();
+            sheet.companions.forEach(c -> companions.add(c.npcId));
+            List<String> warnings = Seclusion.warnings(Seclusion.realmsClosing(secretRealms.all(), state.flags, sheet, day, to),
+                    Seclusion.passings(state.npcs, companions, day, to), other, day);
+            out.add(new MeditationPreview(until.name(), cycles, m.days(), m.toLevel(), Cultivation.age(sheet, to),
+                    Cultivation.lifespanYears(sheet), (int) Math.round(100.0 * m.days() / left), m.stop() == Cultivation.Stop.OLD_AGE,
+                    m.stonesUsed(), m.slowDays(), warnings));
+        }
+        return out;
+    }
+
+    /** Sect contests (the first 10 days of every third year) that end inside (from, to]. */
+    private static int contestsBetween(int from, int to) {
+        int count = 0;
+        for (int year = from / Cultivation.DAYS_PER_YEAR; year <= to / Cultivation.DAYS_PER_YEAR; year++) {
+            int end = year * Cultivation.DAYS_PER_YEAR + CONTEST_DAYS;
+            if (year % CONTEST_EVERY == 0 && end > from && end <= to) count++;
+        }
+        return count;
+    }
+
+    /** What a long seclusion cost: the age you come out at, and what the world did while you sat. */
+    private String seclusionReport(DtXxLife life, WorldState state, CharacterSheet sheet, int from, int to, List<String> news) {
+        int age = Cultivation.age(sheet, to);
+        int lifespan = Cultivation.lifespanYears(sheet);
+        int left = Math.max(0, lifespan - age);
+        StringBuilder text = new StringBuilder("After " + PlainText.span(to - from) + " in seclusion you open your eyes, "
+                + age + " years old. " + (left == 1 ? "One year" : left + " years") + " of your " + lifespan + " remain.");
+        List<String> lines = new ArrayList<>();
+        for (String line : news) lines.add(line.replaceFirst("^News reaches you: ", ""));
+        lines.addAll(Seclusion.missed(Seclusion.realmsClosing(secretRealms.all(), state.flags, sheet, from, to)));
+        int contests = sheet.sect == null ? 0 : contestsBetween(from, to);
+        if (contests > 0) lines.add(contests == 1 ? "Your sect held its contest without you." : "Your sect held " + contests + " contests without you.");
+        int level = Encounters.playerLevel(sheet);
+        for (Npc n : rivals(state, life)) {
+            lines.add("Your rival " + n.name + " is at Lv " + n.level
+                    + (n.level > level ? ", still ahead of you." : n.level < level ? ", behind you." : ", level with you."));
+        }
+        if (lines.isEmpty()) {
+            text.append("\n\nThe world went on without you, quietly.");
+        } else {
+            text.append("\n\nWhile you sat:");
+            for (String line : lines) text.append("\n· ").append(line);
+        }
+        return text.toString();
     }
 
     private CharacterSheet sheet(DtXxLife life) {

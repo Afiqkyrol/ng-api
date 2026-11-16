@@ -67,6 +67,7 @@ public final class PlainText {
             case BREAKTHROUGH_READY -> text.append(" Your ").append(root).append(" presses against the edge of its realm. A breakthrough waits.");
             case MAX_LEVEL -> text.append(" There is nowhere further for it to go.");
             case OLD_AGE -> text.append(" Your breath grows thin. You never open your eyes again.");
+            case STONES_SPENT -> text.append(" The stones you set out are spent, and you open your eyes.");
             default -> {
             }
         }

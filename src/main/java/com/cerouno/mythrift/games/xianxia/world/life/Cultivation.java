@@ -95,7 +95,8 @@ public final class Cultivation {
 
     // ---- Meditation ----
 
-    public enum Until { CYCLES, LAYER, BREAKTHROUGH }
+    /** STONES: until a set number of spirit stones is absorbed (the {@code maxCycles} argument carries the number). */
+    public enum Until { CYCLES, LAYER, BREAKTHROUGH, STONES }
 
     public enum Stop {
         /** The asked cycles are done. */
@@ -107,7 +108,9 @@ public final class Cultivation {
         /** The root is at Lv 60. */
         MAX_LEVEL,
         /** The character's lifespan ran out. */
-        OLD_AGE
+        OLD_AGE,
+        /** The spirit stones set out for this meditation are absorbed. */
+        STONES_SPENT
     }
 
     /** What a meditation did: cycles and calendar days spent, layers gained (minor breakthroughs), why it stopped. */
@@ -145,11 +148,13 @@ public final class Cultivation {
         }
         int from = sheet.level(root);
         int deathDay = deathDay(sheet);
+        if (until == Until.STONES && (maxCycles < 1 || sheet.stones < 1)) throw new IllegalStateException("Set out at least 1 spirit stone you carry.");
         double cyclesLeft = until == Until.CYCLES ? maxCycles : Double.MAX_VALUE;
         double cycles = 0;
         double days = 0;
         double slowDays = 0;
-        double stonesLeft = usesStones(sheet) ? sheet.stones : 0;
+        // Meditating on a set number of stones uses them whatever the stones setting, and stops when they're gone
+        double stonesLeft = until == Until.STONES ? Math.min(sheet.stones, Math.floor(maxCycles)) : usesStones(sheet) ? sheet.stones : 0;
         double stonesUsed = 0;
         Stop stop = Stop.DONE;
         while (true) {
@@ -161,6 +166,10 @@ public final class Cultivation {
             double cost = layerCost(level + 1);
             if (level > 0 && level % 10 == 0 && sheet.progressOf(root) >= cost) {
                 stop = Stop.BREAKTHROUGH_READY;
+                break;
+            }
+            if (until == Until.STONES && stonesLeft < 1e-6) {
+                stop = Stop.STONES_SPENT;
                 break;
             }
             if (cyclesLeft <= 1e-9) {
