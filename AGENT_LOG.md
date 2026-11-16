@@ -4,6 +4,17 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 03:15:00
+
+**Task:** Engine switch stage 5: the UI (ng-ui) on battle5 and the v0.5 stats, and the API fixes it needed.
+
+**Changes:**
+*   ng-api d14070a: hit log lines carry the target's bars; v0.5 gear and fight item descriptions; item and flee options carry their line and chance.
+*   ng-ui 398619c (branch `engine-switch`): fight view, Character tab, Arts tab and manual, loadout, glossary; forks, accessories and the element wheel removed.
+*   `docs/games/xianxia/30-engine-switch.md`: Stage 5 section. Not played in a browser (no browser tools, the API needs a signed-in user).
+
+---
+
 ## 2026-11-17 22:00:00
 
 **Task:** Engine switch stage 4 part 2 (branch `engine-switch`): every remaining fight source on battle5, companions' stances, the Undead tune, the three fight items, and a boss and tribulation sweep.

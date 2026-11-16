@@ -326,3 +326,12 @@ Every fight source already opens through the new core (`startFight` builds them 
 5. **The grid prototype is kept on its own.** Stage 6 keeps what it needs of the old engine, isolated from the game, instead of deleting it.
 6. **Element arts keep the root rule:** Thunder, Fire, Water and Ice reach Lv 60 only with the matching root, and stop at 30 otherwise.
 7. **Removed arts map to the nearest new art** (the mapping above) for NPCs, enemies and sects, until each is remade.
+
+## Stage 5: built (17 November 2026, ng-ui branch `engine-switch`, ng-ui 398619c)
+
+The UI on battle5 and the v0.5 stats.
+
+- **Fight view:** 4 AP, HP and both armour bars for every fighter, statuses and art mechanics as chips with their explanation, skills with their effect line and target, Guard, items, flee (with its chance), End turn, Auto-battle, companions with their stance, support aimed at an ally or yourself. The turn plays back hit by hit from each hit line's bracket (`[hp pa sa]`, hidden on screen).
+- **Character tab:** the 7 attributes plus Dao Heart and Fortune, the "In a fight" numbers, resistances from the arts. **Arts tab and manual:** the 11 arts, the root rule, all 60 levels. **Inventory:** the 8-skill loadout across arts; no forks, no accessory slots.
+- **API fixes for it (ng-api d14070a):** the hit line's bars; weapons, foci and armour described on the v0.5 numbers; fight items described by what they do in battle5; the fight view's item and flee options carry their line and chance.
+- **Not checked in a browser:** the browser tools weren't connected and the API needs a signed-in user; type check, lint and the DTOs field by field instead. Stage 6 should play a fight end to end.
