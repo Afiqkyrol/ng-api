@@ -81,6 +81,29 @@ Equal builds with Mid gear of their tier, no crits, 4 AP of skills a turn:
 - Gear **falls behind** as you climb a realm: a weapon is about 60% of your attack at its start and 35% by its end, so next-realm gear is what you look for when you break through.
 - A weapon at ×1.5 of these values made the start of a realm 2–3 turns: too fast.
 
+### Piercing per weapon type
+
+**Piercing only matters when it's high.** Every point of damage ends up in the same pool (armour, then HP), and armour is always stripped before HP runs out: even the stronger armour is about a third of HP. So piercing changes a fight only when the target would die with its armour still up. In the simulation, **piercing up to 50% changed nothing**; at 75% and 100% it does. A piercing weapon is therefore an **anti-armour** weapon: a little weaker in attack, better against the target's strong armour, worse against its weak one.
+
+| Weapon | Piercing | Attack | Role |
+|---|---|---|---|
+| Sword, saber, fist wraps, staff, bow, shield, blood ring-blade | 0% | ×1 | Full damage; best against weak armour |
+| **Spear** | **75%** | **×0.9** | Anti-armour: good against both, best against heavy armour |
+| **Throwing needles** | **100%** | **×0.7** | Ignores armour entirely: the same damage against any target |
+| Foci (orb, fan, bell) | 0% | ×1 | Spells pierce only through skills (Metal's arts) |
+
+Simulated turns to kill an equal build at mid-realm (Lv 15; the same at every realm):
+
+| Weapon | Hitting the weaker armour | Hitting the stronger armour |
+|---|---|---|
+| No piercing | 3.4 | 5.1 |
+| Spear | 3.8 | 4.3 |
+| Throwing needles | 4.1 | 4.1 |
+
+- Against an enemy wearing the armour you're weak against, a spear or needles saves about a turn. Against one whose armour you already hit on its weak side, a plain weapon is better.
+- **Skills can carry piercing too** (Metal's piercing arts, a spear's thrusts); the same rule holds: below about 50% it does little.
+- The weapons at 0% are alike in numbers; their identity comes from their branch's skills, and later from bonuses.
+
 ### Bonuses
 
 Gear bonuses (crit, dodge, a branch's damage, a resistance) wait for the rework of the accessories and combat: the v0.1 list used Protective Qi, Qi costs and stat shares that v0.5 removed.
@@ -148,7 +171,7 @@ Prices are in `17-economy.md`.
 
 ## Open questions
 
-- **Piercing per weapon type:** spears about 50%, daggers and assassin arts higher, blunt weapons 0% (`02-stats.md`).
+- **A weapon for Shadow:** the catalog has no dagger; if one is added, it would sit with the needles (high piercing, lower attack).
 - **Bonuses on gear**, and whether accessories, flying swords and combat artifacts come back as slots.
 - **Consumables under v0.5:** healing pills restore HP only (there is no Qi), and talismans add the user's Essence or Strength (`02-stats.md`, Crafted items); the table above still reads as v0.1.
 - Item sets or named artifacts with unique effects, and how rare they are.

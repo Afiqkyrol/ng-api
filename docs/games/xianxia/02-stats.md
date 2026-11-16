@@ -154,7 +154,7 @@ Armour comes back every turn and HP doesn't, so a point of armour must give less
 
 ### Piercing
 
-Piercing is the only way past armour. It sits on **weapons and skills, not on an attribute**, so each weapon type has a role: spears around 50%, daggers and assassin arts higher, blunt weapons 0%.
+Piercing is the only way past armour. It sits on **weapons and skills, not on an attribute**, so each weapon type has a role. Piercing below about 50% changes nothing (armour is always stripped before HP runs out), so it's either high or none: spears 75% at ×0.9 attack, throwing needles 100% at ×0.7, the rest 0% (`09-items-and-equipment.md`, Piercing per weapon type).
 
 ## Tuning knobs
 
