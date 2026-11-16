@@ -6,6 +6,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ## 2026-11-17 22:00:00
 
+**Task:** Engine switch stage 4, part 1 (branch `engine-switch`): the fight core and wild fights on battle5.
+
+**Changes:**
+*   New `world/explore/LiveFights` (fighter specs stored in the open fight, battle5 setup, enemies on v0.5 builds, fight items, auto play); `OpenFight` on specs and battle5 moves; the service's FIGHT / AUTO_FIGHT / fight view / companions / resistances on battle5; fight DTOs reshaped (both armours, AP, statuses and mechanics, grouped options). Companions up to 3. Boss HP multiplier removed. Grasping Dead outside the loadout.
+*   Enemy placement retuned for v0.5 by a sweep (`EnemySweepTest`): normal fights at most 3 enemies, at least 2 layers below the player; an elite is its alpha alone, level with the player (a beast one above). Normal 86-100%, elites 43-72% (Stonebrook 24%, War Puppet 100%).
+*   Tests: `LiveFightsTest`, `EnemySweepTest` (new); `EncountersTest` and the API tests updated; old-engine probes removed. 279 xianxia tests pass.
+*   Left for part 2 (listed in `30-engine-switch.md`): bosses with followers, secret realms, duels, sect fights, seizures, sites, events, tribulations, stances, the Undead family, three fight items.
+
+---
+
+## 2026-11-17 22:00:00
+
 **Task:** Engine switch, stage 3 part 2 (branch `engine-switch`): the character sheet on the seven v0.5 attributes, origins and event checks rewritten, gear typed for battle5 and accessories removed.
 
 **Changes:**

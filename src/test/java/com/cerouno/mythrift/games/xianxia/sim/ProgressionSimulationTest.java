@@ -173,14 +173,12 @@ class ProgressionSimulationTest {
         }
     }
 
-    /** The first skill that can hit an enemy, else a basic strike, else the end of the turn. */
+    /** The first skill the player can use now (on its first target), else the end of the turn. */
     static Move handMove(FightView fight) {
-        for (String type : List.of("SKILL", "BASIC")) {
-            for (FightOption o : fight.options()) {
-                if (!o.type().equals(type) || o.whyNot() != null) continue;
-                Integer target = o.targets().isEmpty() ? null : o.targets().getFirst();
-                return new Move(Move.Type.valueOf(type), o.skill(), target, null, false, null);
-            }
+        for (FightOption o : fight.options()) {
+            if (!o.type().equals("SKILL")) continue;
+            Integer target = o.targets().isEmpty() ? null : o.targets().getFirst();
+            return Move.skill(o.skill(), target == null ? -1 : target);
         }
         return Move.end();
     }

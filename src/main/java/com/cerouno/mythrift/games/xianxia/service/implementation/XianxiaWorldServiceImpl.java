@@ -56,6 +56,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
+import com.cerouno.mythrift.games.xianxia.world.explore.LiveFights;
 import com.cerouno.mythrift.games.xianxia.world.explore.Frontier;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
 import com.cerouno.mythrift.games.xianxia.world.explore.Sites;
@@ -365,9 +366,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 }
                 case "AUTO_FIGHT" -> {
                     if (state.fight.elite || state.fight.deathFight || state.fight.lethal) throw bad("Auto-battle is for normal fights. This one needs your hand.");
-                    List<Move> autos = new ArrayList<>();
-                    for (int i = 0; i < AUTO_MOVES; i++) autos.add(Move.auto());
-                    day = fightMove(world, life, state, sheet, day, autos, scenes);
+                    day = autoFight(world, life, state, sheet, day, scenes);
                 }
                 case "MEDITATE" -> {
                     String root = root(request.root());
@@ -784,16 +783,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private int startFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, OpenFight fight,
                            List<DtXxScene> scenes) {
         if (fight.tribulationRoot == null && !fight.ascension) addCompanions(state, sheet, fight, day);
-        Items.GearBonus gear = items.gear(sheet.equipped);
-        fight.gearAttack.putAll(gear.attack());
-        int own = items.ownCreation(sheet);
-        if (own > 0) fight.gearAttack.merge(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.CRAFT, own, Integer::sum);
-        fight.gearPhysDef = gear.physDef();
-        fight.gearSpellDef = gear.spellDef();
-        Items.Weapon weapon = items.weapon(sheet.equipped);
-        fight.weaponName = weapon == null ? null : weapon.name();
-        fight.weaponAttack = weapon == null ? null : weapon.attack();
-        fight.gearPassives = new ArrayList<>(items.gearPassives(sheet.equipped));
+        fight.player = playerSpec(sheet, day).withHp(Math.max(0.05, 1 - fight.hurt));
+        fight.pack.clear();
+        sheet.items.forEach((key, count) -> {
+            if (count != null && count > 0 && fightItem(key) != null) fight.pack.put(key, count);
+        });
         state.fight = fight;
         if (fight.lethal) {
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "lethal", true),
@@ -802,37 +796,108 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return advance(world, life, state, sheet, day, scenes);
     }
 
-    /** Checks and records the player's moves, then plays the fight on; when it ends, applies the result. */
+    // ---- Fights on battle5 (30-engine-switch.md, stage 4) ----
+
+    /** The player as they come into a fight: attributes (an injury lowers them), arts within their root caps, loadout, gear. */
+    private LiveFights.Spec playerSpec(CharacterSheet sheet, int day) {
+        return LiveFights.player(sheet, day, fightLoadout(sheet), items.weaponOf(sheet), items.armourOf(sheet));
+    }
+
+    /** What a carried item does in a fight (battle5), or null when it isn't a fight item. */
+    private com.cerouno.mythrift.games.xianxia.battle5.FightItem fightItem(String key) {
+        ItemCatalog.ItemDef def = items.catalog().find(key);
+        if (def == null) return null;
+        int grade = ItemCatalog.gradeOf(key).ordinal();
+        return LiveFights.item(key, def.id(), def.name(), def.tierOrOne(), grade);
+    }
+
+    /** The fight items an open fight knows: what the player carried in. */
+    private Map<String, com.cerouno.mythrift.games.xianxia.battle5.FightItem> fightItems(OpenFight fight) {
+        Map<String, com.cerouno.mythrift.games.xianxia.battle5.FightItem> out = new LinkedHashMap<>();
+        for (String key : fight.pack.keySet()) {
+            com.cerouno.mythrift.games.xianxia.battle5.FightItem it = fightItem(key);
+            if (it != null) out.put(key, it);
+        }
+        return out;
+    }
+
+    /** The open fight replayed from its setup and moves (auto: the planner plays the player to the end). */
+    private com.cerouno.mythrift.games.xianxia.battle5.LiveFight.State replay(OpenFight fight, boolean auto) {
+        return com.cerouno.mythrift.games.xianxia.battle5.LiveFight.play(LiveFights.setup(fight, fightItems(fight)), fight.moves, auto);
+    }
+
+    /** An old-style move from the request, as battle5 takes it. */
+    private static com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move liveMove(Move m) {
+        int target = m.target() == null ? -1 : m.target();
+        return switch (m.type()) {
+            case SKILL -> com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.skill(m.skill(), target);
+            case GUARD -> com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.guard();
+            case ITEM -> com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.item(m.skill(), target);
+            case FLEE -> com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.flee();
+            case END -> com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.end();
+            default -> throw new IllegalArgumentException("there's no " + m.type().name().toLowerCase() + " move in this fight");
+        };
+    }
+
+    /** Checks and records the player's move, then plays the fight on; when it ends, applies the result. */
     private int fightMove(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<Move> moves,
                           List<DtXxScene> scenes) {
         OpenFight fight = state.fight;
         Move move = moves.getFirst();
-        if (move.type() != Move.Type.END && move.type() != Move.Type.PLAN && move.type() != Move.Type.AUTO) {
-            Battle battle = Encounters.battle(fight, content);
-            Battle.Progress progress = battle.play();
-            if (progress.finished()) throw bad("The fight is already over.");
-            String problem = battle.whyNot(progress.waiting(), move.toAction(battle));
-            if (problem != null) throw bad("You can't: " + problem + ".");
+        if (move.type() == Move.Type.AUTO) return autoFight(world, life, state, sheet, day, scenes);
+        if (replay(fight, false).phase() != com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Phase.PLAYER_TURN) throw bad("The fight is already over.");
+        List<com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move> before = fight.moves;
+        List<com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move> next = new ArrayList<>(before);
+        try {
+            next.add(liveMove(move));
+            fight.moves = next;
+            replay(fight, false);
+        } catch (IllegalArgumentException e) {
+            fight.moves = before;
+            throw bad("You can't: " + e.getMessage() + ".");
         }
-        if (move.type() == Move.Type.PLAN && move.plan() == null) throw bad("Which reaction plan?");
-        fight.moves.addAll(moves);
         return advance(world, life, state, sheet, day, scenes);
+    }
+
+    /** AUTO_FIGHT: the planner plays the player's side to the end. */
+    private int autoFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        return finishFight(world, life, state, sheet, day, replay(state.fight, true), scenes);
     }
 
     /** Plays the fight as far as the moves go. When it's over: the aftermath, the scene, and the rest of a road. */
     private int advance(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        com.cerouno.mythrift.games.xianxia.battle5.LiveFight.State st = replay(state.fight, false);
+        if (st.phase() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Phase.PLAYER_TURN) return day;
+        return finishFight(world, life, state, sheet, day, st, scenes);
+    }
+
+    /** The outcome as the world reads it. */
+    private static Battle.Outcome outcomeOf(com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Phase phase) {
+        return switch (phase) {
+            case WON -> Battle.Outcome.PLAYER_WIN;
+            case LOST -> Battle.Outcome.ENEMY_WIN;
+            case FLED -> Battle.Outcome.PLAYER_FLED;
+            default -> Battle.Outcome.DRAW;
+        };
+    }
+
+    /** A finished fight: items used, the codex, companions, then the aftermath. */
+    private int finishFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day,
+                            com.cerouno.mythrift.games.xianxia.battle5.LiveFight.State st, List<DtXxScene> scenes) {
         OpenFight fight = state.fight;
-        Battle battle = Encounters.battle(fight, content);
-        Battle.Progress progress = battle.play();
-        if (!progress.finished()) return day;
-        Battle.Outcome outcome = progress.result().outcome();
-        int rounds = progress.result().rounds();
-        Fighter me = battle.fighters().getFirst();
-        double hpShare = me.maxHp() > 0 ? (double) me.hp() / me.maxHp() : 1;
+        Battle.Outcome outcome = outcomeOf(st.phase());
+        int rounds = st.fight().round;
+        com.cerouno.mythrift.games.xianxia.battle5.Fighter me = st.player();
+        double hpShare = me.maxHp > 0 ? Math.max(0, me.hp) / me.maxHp : 1;
         // The fight items used are gone from the pack
-        me.itemsUsed().forEach((key, n) -> sheet.addItem(key, -Math.min(n, sheet.itemCount(key))));
-        for (Fighter f : battle.fighters()) state.codex.addAll(f.skillsUsed());
-        companionsAfter(life, state, sheet, fight, battle, outcome, day, scenes);
+        fight.pack.forEach((key, n) -> {
+            int used = n - me.pack.getOrDefault(key, 0);
+            if (used > 0) sheet.addItem(key, -Math.min(used, sheet.itemCount(key)));
+        });
+        // The codex: every technique seen used (art:skill)
+        st.fight().usage.keySet().forEach(state.codex::add);
+        companionsAfter(life, state, sheet, fight, st.fight(), outcome, day, scenes);
+        List<String> fightLog = st.log() == null ? List.of() : st.log();
         if ((fight.deathFight || fight.lethal) && outcome == Battle.Outcome.ENEMY_WIN) {
             state.fight = null;
             Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
@@ -851,7 +916,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
             state.realm = null;
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "escape", escape.name(),
-                    "log", progress.result().log()), escape.text() + " A Crippling injury, and your progress on this layer is gone."));
+                    "log", fightLog), escape.text() + " A Crippling injury, and your progress on this layer is gone."));
             if (fight.eventId != null) day = afterEventFight(world, life, state, sheet, day, fight, outcome, scenes);
             return day;
         }
@@ -863,7 +928,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Cultivation.injure(sheet, Injury.HEAVY, day);
             Map<String, Integer> lost = SecretRealms.loseHalf(run, sheet, rng(world, state));
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "rounds", rounds,
-                    "log", progress.result().log(), "lost", lost), "You go down, and the realm spits you out onto "
+                    "log", fightLog, "lost", lost), "You go down, and the realm spits you out onto "
                     + secretRealms.realm(run.id).outsideOr() + ". "
                     + "A Heavy injury." + (lost.isEmpty() ? "" : " Half of what you found is gone: " + itemList(lost) + ".")));
             return day;
@@ -871,7 +936,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (fight.ascension && won) {
             state.fight = null;
             scenes.add(scene(life, day, "FIGHT", Map.of("label", fight.label, "outcome", outcome.name(), "rounds", rounds,
-                    "log", progress.result().log()), "The lightning is spent."));
+                    "log", fightLog), "The lightning is spent."));
             scenes.add(die(world, life, state, sheet, day, "ASCENDED", PlainText.ascended(sheet)));
             return day;
         }
@@ -889,7 +954,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("outcome", outcome.name());
         result.put("rounds", rounds);
         result.put("aftermath", aftermath);
-        result.put("log", progress.result().log());
+        result.put("log", fightLog);
         scenes.add(scene(life, day, "FIGHT", result, PlainText.fightEnd(fight.label, rounds, aftermath)));
         if (fight.elite && won && fight.tribulationRoot == null) {
             String loot = gearLoot(world, state, fight);
@@ -2586,94 +2651,46 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 veinViews(region, sheet, here, currentDay.get() == null ? 0 : currentDay.get()));
     }
 
-    /** The fight as the player sees it while it waits for their move. */
+    /** The fight as the player sees it while it waits for their move (battle5: both armours, AP, statuses, art mechanics). */
     private FightView fightView(OpenFight fight) {
-        Battle battle = Encounters.battle(fight, content);
-        Battle.Progress progress = battle.play();
-        List<Fighter> fighters = battle.fighters();
+        com.cerouno.mythrift.games.xianxia.battle5.LiveFight.State st = replay(fight, false);
+        com.cerouno.mythrift.games.xianxia.battle5.Fight battle = st.fight();
         List<FighterView> views = new ArrayList<>();
-        for (int i = 0; i < fighters.size(); i++) {
-            Fighter f = fighters.get(i);
-            Map<String, Integer> statuses = new LinkedHashMap<>();
-            f.statusStacks().forEach((type, stacks) -> statuses.put(type.name(), stacks));
-            f.conditionStacks().forEach(statuses::put);
-            // Art resources beside the statuses, so the build-up shows (Sword Intent, Ghost Souls, Fist Combo, Shield Guard)
-            if (f.intent() > 0) statuses.put("Intent", f.intent());
-            if (f.souls() > 0) statuses.put("Souls", f.souls());
-            if (f.combo() > 0) statuses.put("Combo", f.combo());
-            if (f.guard() > 0) statuses.put("Guard", f.guard());
-            // What each status does, for the screen to explain on a tap
-            List<StatusInfo> statusInfo = new ArrayList<>();
-            for (Fighter.StatusChip chip : f.statusChips()) {
-                statusInfo.add(new StatusInfo(chip.key(), chip.name(), chip.stacks(), chip.rounds(), chip.about()));
+        for (com.cerouno.mythrift.games.xianxia.battle5.Fighter f : battle.fs) {
+            List<StatusInfo> statuses = new ArrayList<>();
+            for (com.cerouno.mythrift.games.xianxia.battle5.StatusView s : st.statuses(f)) {
+                statuses.add(new StatusInfo(s.id(), s.name(), (int) Math.round(s.value()), s.turns(), s.about(), s.kind()));
             }
-            for (String resource : List.of("Intent", "Souls", "Combo", "Guard")) {
-                if (statuses.containsKey(resource)) {
-                    statusInfo.add(new StatusInfo(resource, resource, statuses.get(resource), 0,
-                            com.cerouno.mythrift.games.xianxia.battle.content.StatusText.aboutResource(resource)));
-                }
-            }
-            views.add(new FighterView(i, f.name(), f.side().name(), f.active(), f.hp(), f.maxHp(), f.qi(), f.maxQi(),
-                    f.barrier(), f.barrierMax(), f.ap(), f.reactionAp(), f.charging(), statuses,
-                    f.element() == null ? null : f.element().name(), levelOf(fight, i), statusInfo));
+            views.add(new FighterView(f.id, f.name, f.side == 0 ? "PLAYER" : "ENEMY", f.alive, (int) Math.round(Math.max(0, f.hp)),
+                    (int) Math.round(f.maxHp), (int) Math.round(f.pa), (int) Math.round(f.maxPa), (int) Math.round(f.sa),
+                    (int) Math.round(f.maxSa), f.summon ? null : f.level, f.summon, statuses));
         }
-        List<FightOption> options = new ArrayList<>();
-        Fighter me = progress.waiting();
-        if (me != null) {
-            for (SkillDef skill : me.skills()) {
-                options.add(option(battle, me, "SKILL", skill.id(), skill.name(), battle.apCost(me, skill), me.cooldown(skill.id()),
-                        battle.skillElement(me, skill), t -> Action.skill(skill.id(), t)));
-            }
-            options.add(option(battle, me, "BASIC", null, me.basicName(), 1, 0, null, Action::basic));
-            options.add(option(battle, me, "GUARD", null, "Guard", 0, 0, null, t -> Action.guard()));
-            me.pack().forEach((key, count) -> {
-                if (count > 0) {
-                    options.add(option(battle, me, "ITEM", key, FightItems.name(key) + (count > 1 ? " ×" + count : ""), 1, 0,
-                            null, t -> Action.item(key, t)));
-                }
-            });
-            options.add(option(battle, me, "FLEE", null, "Flee", 3, 0, null, t -> Action.flee()));
+        // The options, one per move with the targets it can be aimed at
+        Map<String, FightOption> grouped = new LinkedHashMap<>();
+        for (com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Option o : st.options()) {
+            var m = o.move();
+            String id = m.kind() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.Kind.SKILL ? m.skill()
+                    : m.kind() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.Kind.ITEM ? m.item() : null;
+            String key = m.kind() + ":" + id;
+            String name = o.label().contains(" → ") ? o.label().substring(0, o.label().indexOf(" → ")) : o.label();
+            FightOption have = grouped.get(key);
+            List<Integer> targets = have == null ? new ArrayList<>() : new ArrayList<>(have.targets());
+            if (m.target() >= 0 && !targets.contains(m.target())) targets.add(m.target());
+            String about = m.kind() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.Kind.SKILL ? skillAbout(id) : null;
+            grouped.put(key, new FightOption(m.kind().name(), id, name, o.ap(), targets, about));
         }
-        return new FightView(fight.label, fight.elite, fight.deathFight || fight.lethal, progress.round(),
-                !fight.elite && !fight.deathFight && !fight.lethal, views, options,
-                progress.log());
+        return new FightView(fight.label, fight.elite, fight.deathFight || fight.lethal, battle.round,
+                !fight.elite && !fight.deathFight && !fight.lethal, st.ap(), views, new ArrayList<>(grouped.values()),
+                st.log() == null ? List.of() : st.log());
     }
 
-    /** A fighter's level: the player's further-along root, an enemy's from its setup; null for summons. */
-    private static Integer levelOf(OpenFight fight, int index) {
-        if (index == 0) return Math.max(fight.player.levels().getOrDefault(Realms.QI, 0), fight.player.levels().getOrDefault(Realms.BODY, 0));
-        int companions = fight.companions.size();
-        if (index <= companions) return fight.companions.get(index - 1).level();
-        int e = index - 1 - companions;
-        return e < fight.enemies.size() ? fight.enemies.get(e).level() : null;
-    }
-
-    /** An option with the fighters it can be aimed at; with none needed, its targets are empty. */
-    private static FightOption option(Battle battle, Fighter me, String type, String skill, String name, int ap, int cooldown,
-                                      Element element, java.util.function.Function<Fighter, Action> action) {
-        String el = element == null ? null : element.name();
-        String untargeted = battle.whyNot(me, action.apply(null));
-        // An item says what it does; Flee, how likely it is to work (a 10% flee looked like any other)
-        String about = "ITEM".equals(type) ? FightItems.describe(skill)
-                : "FLEE".equals(type) ? String.format(java.util.Locale.ROOT, "%.0f%% to get away", battle.fleeChance(me) * 100) : null;
-        if (untargeted == null) return new FightOption(type, skill, name, ap, cooldown, List.of(), null, el, Map.of(), about);
-        List<Integer> targets = new ArrayList<>();
-        String why = untargeted;
-        for (int i = 0; i < battle.fighters().size(); i++) {
-            Fighter t = battle.fighters().get(i);
-            if (!t.active()) continue;
-            String problem = battle.whyNot(me, action.apply(t));
-            if (problem == null) targets.add(i);
-            else if (t.side() != me.side()) why = problem;
-        }
-        // What the element does against each target (05-combat.md, Elements)
-        Map<Integer, Double> versus = new LinkedHashMap<>();
-        for (int i : targets) {
-            Fighter t = battle.fighters().get(i);
-            double m = Element.multiplier(element, t.element(), t.undead());
-            if (m != 1.0) versus.put(i, m);
-        }
-        return new FightOption(type, skill, name, ap, cooldown, targets, targets.isEmpty() ? why : null, el, versus, about);
+    /** A skill's effect line from its art (arts.json), for the fight screen. */
+    private String skillAbout(String key) {
+        if (key == null) return null;
+        ArtCatalog.ArtDef art = arts.artOfSkill(key);
+        if (art == null) return null;
+        ArtCatalog.ArtSkill sk = art.skill(key.substring(key.indexOf(':') + 1));
+        return sk == null ? null : sk.effect();
     }
 
     // ---- Helpers ----
@@ -3224,7 +3241,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         String art = artFor(n, null, rng(world, state));
         OpenFight fight = Encounters.openDuel(sheet, sheet.region, n.name + ", who remembers you",
-                Encounters.npcBuild(n.name, art, n.level, content), n.level, content, fightSeed(world, state), day);
+                Encounters.npcSpec(n.name, art, n.level), n.level, content, fightSeed(world, state), day);
         fight.hunterId = n.id;
         fight.lethal = true;
         scenes.add(scene(life, day, "PAST_LIFE", Map.of("npc", n.id, "kind", false), n.name + "'s eyes find you across the road, and narrow. "
@@ -3300,7 +3317,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         sheet.rivalDay = day;
         String art = artFor(rival, null, rng(world, state));
         OpenFight fight = Encounters.openDuel(sheet, sheet.region, rival.name + ", your rival",
-                Encounters.npcBuild(rival.name, art, rival.level, content), rival.level, content, fightSeed(world, state), day);
+                Encounters.npcSpec(rival.name, art, rival.level), rival.level, content, fightSeed(world, state), day);
         fight.rivalId = rival.id;
         boolean ahead = rival.level > Encounters.playerLevel(sheet);
         scenes.add(scene(life, day, "RIVAL", Map.of("rival", rival.id), rival.name + " steps into the road. \""
@@ -3362,7 +3379,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         int level = Math.max(1, Encounters.playerLevel(sheet) - 2 + round);
         String name = names.name(rng.chance(0.5) ? "male" : "female", rng);
         OpenFight fight = Encounters.openDuel(sheet, sheet.region, name + " (contest, round " + round + ")",
-                Encounters.npcBuild(name, art, level, content), level, content, fightSeed(world, state), day);
+                Encounters.npcSpec(name, art, level), level, content, fightSeed(world, state), day);
         fight.contestRound = round;
         return startFight(world, life, state, sheet, day, fight, scenes);
     }
@@ -3507,7 +3524,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     // ---- Companions (11-sects-and-factions.md, 15-npcs.md, 25-player-choices.md) ----
 
-    public static final int MAX_COMPANIONS = 2;
+    /** Up to 3 companions (the user, 17 November 2026: lord fights were measured with a party of 4). */
+    public static final int MAX_COMPANIONS = 3;
     /** Days a hired guard stays for its fee, and the injury a fallen companion carries. */
     static final int HIRE_DAYS = 60;
     static final int COMPANION_INJURY_DAYS = 30;
@@ -3646,21 +3664,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Npc n = Events.npc(state, c.npcId);
             if (n == null || !n.alive || n.level <= 0 || day < c.injuredUntil) continue;
             String art = n.art != null ? n.art : "fist";
-            fight.companions.add(new OpenFight.Companion(n.id, n.level, Encounters.npcBuild(n.name, art, n.level, content), c.stance.name()));
+            fight.companions.add(new OpenFight.Companion(n.id, n.level, Encounters.npcSpec(n.name, art, n.level), c.stance.name()));
         }
     }
 
     /** After a fight: fallen companions are injured (or, in a death fight, die); a win together builds the bond. */
-    private void companionsAfter(DtXxLife life, WorldState state, CharacterSheet sheet, OpenFight fight, Battle battle,
-                                 Battle.Outcome outcome, int day, List<DtXxScene> scenes) {
+    private void companionsAfter(DtXxLife life, WorldState state, CharacterSheet sheet, OpenFight fight,
+                                 com.cerouno.mythrift.games.xianxia.battle5.Fight battle, Battle.Outcome outcome, int day,
+                                 List<DtXxScene> scenes) {
         boolean won = outcome == Battle.Outcome.PLAYER_WIN || outcome == Battle.Outcome.ENEMY_FLED;
         for (int i = 0; i < fight.companions.size(); i++) {
             OpenFight.Companion fc = fight.companions.get(i);
-            Fighter f = battle.fighters().get(1 + i);
+            com.cerouno.mythrift.games.xianxia.battle5.Fighter f = battle.fs.get(1 + i);
             Npc n = Events.npc(state, fc.npcId());
             CompanionState c = sheet.companions.stream().filter(x -> x.npcId == fc.npcId()).findFirst().orElse(null);
             if (n == null || c == null) continue;
-            if (!f.active()) {
+            if (!f.alive) {
                 if (fight.deathFight || fight.lethal) {
                     n.alive = false;
                     n.diedDay = day;
@@ -3957,16 +3976,20 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return regions().has(id) ? regions().region(id).name() : PlainText.label(id);
     }
 
-    /** Status resistances in percent (02-stats.md, Resistances): Divine Sense and Body Refining, plus branch passives. */
+    /** Resistances in percent (02-stats.md, Resistances): what the character's arts give, by status and element. */
     private Map<String, Integer> resistances(CharacterSheet sheet) {
-        Fighter me = Fighter.of(ProfileCalculator.compute(Encounters.playerBuild(sheet, content), content,
-                        java.util.function.UnaryOperator.identity(), Attribute.toOld(sheet.placed), items.gearPassives(sheet.equipped)), sheet.name,
-                Fighter.Side.PLAYER);
+        com.cerouno.mythrift.games.xianxia.battle5.Fighter me = LiveFights.fighter(playerSpec(sheet, currentDay.get() == null ? 0 : currentDay.get()), 0);
+        com.cerouno.mythrift.games.xianxia.battle5.Fight probe = new com.cerouno.mythrift.games.xianxia.battle5.Fight(List.of(me), 0, false);
+        me.kit.setup(probe, me);
         Map<String, Integer> out = new LinkedHashMap<>();
-        for (StatusType type : List.of(StatusType.BURN, StatusType.BLEED, StatusType.PARALYZE, StatusType.STUN,
-                StatusType.KNOCKDOWN, StatusType.SEALED, StatusType.SLOW)) {
-            out.put(type.name(), me.resistPercent(type));
-        }
+        out.put("PARALYZE", (int) Math.round(100 * me.paralyzeRes));
+        out.put("KNOCKDOWN", (int) Math.round(100 * me.knockdownRes));
+        out.put("STUN", (int) Math.round(100 * me.stunRes));
+        out.put("BLEED", (int) Math.round(100 * me.bleedRes));
+        out.put("SLOW", (int) Math.round(100 * me.slowRes));
+        me.res.forEach((type, v) -> {
+            if (v != 0) out.put(type.name(), (int) Math.round(100 * v));
+        });
         return out;
     }
 

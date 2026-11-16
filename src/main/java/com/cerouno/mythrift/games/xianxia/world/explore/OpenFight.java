@@ -1,26 +1,24 @@
 package com.cerouno.mythrift.games.xianxia.world.explore;
 
-import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
-import com.cerouno.mythrift.games.xianxia.battle.model.Build;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.battle5.LiveFight;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * A fight in progress, kept in the world's state (docs/games/xianxia/16-save-and-data.md, "Fights by replay"): its seed,
- * its setup and the player's moves so far. The battle is rebuilt from these and replayed on every request.
+ * every fighter as it came in ({@link LiveFights.Spec}) and the player's moves so far. battle5 rebuilds the fight from
+ * these and replays it on every request ({@link LiveFights#setup}; 30-engine-switch.md, stage 4).
  */
 public class OpenFight {
 
-    /** One enemy as spawned: its template, its level, the family material it leaves (or null) and its build. */
-    public record Enemy(String template, Bestiary.Kind kind, int level, String drop, Build build) {
+    /** One enemy as spawned: its template, its level, the family material it leaves (or null) and what it fights as. */
+    public record Enemy(String template, Bestiary.Kind kind, int level, String drop, LiveFights.Spec spec) {
     }
 
-    /** A companion as it came into the fight: its NPC, build and stance (fixed, so every replay is the same). */
-    public record Companion(int npcId, int level, Build build, String stance) {
+    /** A companion as it came into the fight: its NPC, what it fights as and its stance (fixed, so every replay is the same). */
+    public record Companion(int npcId, int level, LiveFights.Spec spec, String stance) {
     }
 
     /** The companions fighting beside the player, after it in the fighter list. */
@@ -32,16 +30,13 @@ public class OpenFight {
     public boolean elite;
     public String region;
     public int startedDay;
-    /** The player's build, bonus stats and injury factor when the fight began: the replay never depends on later changes. */
-    public Build player;
+    /** The player as they came in (attributes with any injury applied, arts, loadout, gear): replays never depend on later changes. */
+    public LiveFights.Spec player;
     /** The fight items the player carried in (key → count), fixed when it opened so every replay is the same. */
     public Map<String, Integer> pack = new java.util.LinkedHashMap<>();
-    /** The player's free stat points placed by hand, when they are; null when they follow the focus. */
-    public Map<Stat, Integer> placed;
-    public Map<Stat, Integer> bonusStats = new EnumMap<>(Stat.class);
-    public double statFactor = 1;
     public List<Enemy> enemies = new ArrayList<>();
-    public List<Move> moves = new ArrayList<>();
+    /** The player's moves so far, in battle5's form; targets are fighter indexes (the player 0, then companions, then enemies). */
+    public List<LiveFight.Move> moves = new ArrayList<>();
     /** When the fight broke out on a road: where the road leads and the days of it left. */
     public String travelTo;
     public int travelDaysLeft;
@@ -71,7 +66,7 @@ public class OpenFight {
     public Integer rivalId;
     /** A past-life enemy who recognised you and came to kill you. */
     public Integer hunterId;
-    /** A boss fight: the first enemy is a boss (resists stuns, BOSS_HP × its HP; 05-combat.md, Encounters). */
+    /** A boss fight: the first enemy is a boss (a higher cultivator by its level, never a stat multiplier; 05-combat.md, Enemies). */
     public boolean boss;
     /**
      * The enemies' HP share when they couldn't be set far enough below a low-level player (0 or 1: full). A group belongs
@@ -80,15 +75,6 @@ public class OpenFight {
     public double enemyHp;
     /** A sect contest's round (1-3), or 0. */
     public int contestRound;
-    /** What the player's gear added when the fight began (09-items-and-equipment.md). */
-    public Map<com.cerouno.mythrift.games.xianxia.battle.model.AttackType, Integer> gearAttack = new java.util.EnumMap<>(com.cerouno.mythrift.games.xianxia.battle.model.AttackType.class);
-    public int gearPhysDef;
-    public int gearSpellDef;
-    /** The player's equipped weapon when the fight began (its kind and attack), or null for bare hands. */
-    public String weaponName;
-    public com.cerouno.mythrift.games.xianxia.battle.model.AttackType weaponAttack;
-    /** The bonuses of the gear worn when the fight began, as passives. */
-    public List<com.cerouno.mythrift.games.xianxia.battle.content.Passive> gearPassives = new ArrayList<>();
 
     public OpenFight() {
     }

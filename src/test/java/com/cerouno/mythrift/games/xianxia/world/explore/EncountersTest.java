@@ -2,7 +2,7 @@ package com.cerouno.mythrift.games.xianxia.world.explore;
 
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Battle;
-import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
+import com.cerouno.mythrift.games.xianxia.battle5.LiveFight;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
@@ -37,10 +37,9 @@ class EncountersTest {
         return sheet;
     }
 
-    /** All moves AUTO: the fight plays as the AI would, to its end. */
-    private static Battle.Progress autoPlay(OpenFight fight) {
-        for (int i = 0; i < 40; i++) fight.moves.add(Move.auto());
-        return Encounters.battle(fight, CONTENT).play();
+    /** The planner plays both sides to the end (battle5). */
+    private static LiveFight.State autoPlay(CharacterSheet sheet, OpenFight fight) {
+        return LiveFights.autoPlay(fight, LiveFights.player(sheet, 0, List.of(), null, null));
     }
 
     @Test
@@ -53,58 +52,35 @@ class EncountersTest {
                     CharacterSheet sheet = swordsman(level, Math.min(level, 10));
                     OpenFight fight = Encounters.open(sheet, region, entry, BESTIARY, CONTENT, rng, seed++, 0);
                     assertFalse(fight.enemies.isEmpty(), entry.template());
-                    Battle.Progress progress = autoPlay(fight);
-                    assertTrue(progress.finished(), region.id() + " " + entry.template() + " at " + level);
+                    LiveFight.State end = autoPlay(sheet, fight);
+                    assertNotEquals(LiveFight.Phase.PLAYER_TURN, end.phase(), region.id() + " " + entry.template() + " at " + level);
                 }
             }
         }
     }
 
+    /**
+     * v0.5 placement (30-engine-switch.md, stage 4): a normal fight's enemies stand at least 2 layers below the player
+     * and 2 more for each other member, at most 3 of them; an elite is one alpha, level with the player (a beast one above),
+     * never above the region's top + 1.
+     */
     @Test
     void groupsAreSetBelowThePlayerByTheirSize() {
         RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
         RegionCatalog.FightEntry wolves = new RegionCatalog.FightEntry("grey_wolf", 1, false, null);
-        // Stonebrook's enemies come at 1-5, the lower likelier, a few 1-3 above.
-        int[] counts = new int[9];
-        for (int seed = 0; seed < 400; seed++) {
+        for (int seed = 0; seed < 200; seed++) {
             OpenFight fight = Encounters.open(swordsman(9, 5), valley, wolves, BESTIARY, CONTENT, new Rng(seed), 1, 0);
-            for (OpenFight.Enemy e : fight.enemies) {
-                assertTrue(e.level() >= 1 && e.level() <= 8, "level " + e.level());
-                counts[e.level()]++;
-            }
-        }
-        assertTrue(counts[1] > counts[3] && counts[3] > counts[5], java.util.Arrays.toString(counts));
-        assertTrue(counts[6] + counts[7] + counts[8] > 0, "some come from above the range");
-        // A player below the range meets a smaller group.
-        for (int seed = 0; seed < 20; seed++) {
-            OpenFight weak = Encounters.open(swordsman(2, 0), valley, wolves, BESTIARY, CONTENT, new Rng(seed), 1, 0);
-            assertEquals(1, weak.enemies.size(), "a Lv 2 player meets one wolf");
+            int size = fight.enemies.size();
+            assertTrue(size >= 1 && size <= 3, "at most 3: " + size);
+            for (OpenFight.Enemy e : fight.enemies) assertTrue(e.level() <= 9 - 2 - 2 * (size - 1) || e.level() == 1, "level " + e.level() + " in a group of " + size);
         }
         RegionCatalog.FightEntry alpha = new RegionCatalog.FightEntry("grey_wolf", 1, true, null);
-        OpenFight elite = Encounters.open(swordsman(9, 5), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
-        assertEquals(3, elite.enemies.size(), "an alpha and two of its pack");
-        assertTrue(elite.enemies.getFirst().build().name().startsWith("Alpha"));
-        assertEquals(6, elite.enemies.getFirst().level(), "the alpha stands one above the range");
-    }
-
-    /** A fresh player in a region above them: a lone enemy can't shrink, so it's weaker by the layers it stands above. */
-    @Test
-    void aLoneEnemyAboveAFreshPlayerIsWeakened() {
-        RegionCatalog.Region town = REGIONS.region("riverbend_town");
-        RegionCatalog.FightEntry rogue = new RegionCatalog.FightEntry("rogue_cultivator", 1, false, null);
-        boolean sawAbove = false;
-        for (int seed = 0; seed < 40; seed++) {
-            OpenFight fight = Encounters.open(swordsman(2, 2), town, rogue, BESTIARY, CONTENT, new Rng(seed), 1, 0);
-            int level = fight.enemies.getFirst().level();
-            if (level > 2) {
-                sawAbove = true;
-                assertTrue(fight.enemyHp > 0 && fight.enemyHp < 1, "a Lv " + level + " rogue against a Lv 2 player");
-            }
-        }
-        assertTrue(sawAbove, "the town's range (2-6) puts some above a Lv 2 player");
-        // A player at home in the region meets its enemies at full strength.
-        OpenFight peer = Encounters.open(swordsman(9, 9), town, rogue, BESTIARY, CONTENT, new Rng(1), 1, 0);
-        assertEquals(0, peer.enemyHp, 1e-9);
+        OpenFight elite = Encounters.open(swordsman(4, 4), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
+        assertEquals(1, elite.enemies.size(), "an elite is its alpha");
+        assertTrue(elite.enemies.getFirst().spec().name().startsWith("Alpha"));
+        assertEquals(5, elite.enemies.getFirst().level(), "a beast alpha one above a Lv 4 player");
+        OpenFight high = Encounters.open(swordsman(9, 9), valley, alpha, BESTIARY, CONTENT, new Rng(3), 1, 0);
+        assertEquals(6, high.enemies.getFirst().level(), "never above the region's top + 1");
     }
 
     /** Stats grow ×1.15 a layer, so the same layers below are worth less high up: a group is set lower there. */
@@ -119,30 +95,18 @@ class EncountersTest {
                 assertTrue(Encounters.groupOffset(size, level) >= Encounters.baseOffset(size), "never less far than the table");
     }
 
-    /** Fork skills reach the fight: they were checked without the forks taken, so every one was dropped. */
+    /** People fight on the nearest new art; beasts and undead on a monster family (30-engine-switch.md, stage 4). */
     @Test
-    void thePlayerFightsWithTheirForkSkills() {
-        CharacterSheet sheet = swordsman(60, 0);
-        sheet.levels.put("beast", 60);
-        sheet.manuals.put("beast", 9);
-        sheet.forks.put("beast", "A");
-        sheet.forks.put("beast:2", "A");
-        String capstone = CONTENT.skills().stream().filter(s -> s.branch().equals("beast") && s.level() == 60 && "A".equals(s.fork()))
-                .findFirst().orElseThrow().id();
-        sheet.loadout = new ArrayList<>(List.of(capstone, "merge", "call_spirit_beast"));
-        var build = Encounters.playerBuild(sheet, CONTENT);
-        assertTrue(build.skills().contains(capstone), "the Lv 60 capstone of the fork taken: " + build.skills());
-        assertTrue(build.skills().contains("merge"), "Merge, a Fork 2 skill: " + build.skills());
-        sheet.forks.put("beast:2", "B");
-        assertFalse(Encounters.playerBuild(sheet, CONTENT).skills().contains("merge"), "not on the other Fork 2 path");
-    }
-
-    @Test
-    void thePlayerFightsWithTheSkillsTheirBranchesReach() {
-        var build = Encounters.playerBuild(swordsman(10, 8), CONTENT);
-        assertTrue(build.skills().contains("sword_qi_wave"));
-        assertTrue(build.skills().size() <= Realms.skillSlots(1));
-        assertTrue(Encounters.playerBuild(swordsman(3, 0), CONTENT).skills().isEmpty());
+    void enemiesGetV05Builds() {
+        RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
+        OpenFight wolves = Encounters.open(swordsman(9, 6), valley, new RegionCatalog.FightEntry("grey_wolf", 1, false, null),
+                BESTIARY, CONTENT, new Rng(5), 1, 0);
+        assertEquals("PACK", wolves.enemies.getFirst().spec().family());
+        OpenFight bandits = Encounters.openGroup(swordsman(9, 6), "stonebrook_valley", BESTIARY.template("demonic_guard"), 2, null,
+                false, CONTENT, new Rng(5), 1, 0);
+        assertEquals("corpse", bandits.enemies.getFirst().spec().art(), "ghost → Corpse");
+        assertEquals("UNDEAD", LiveFights.family(BESTIARY.template("mine_corpse")).name());
+        assertEquals("VENOMOUS", LiveFights.family(BESTIARY.template("shadow_spider")).name());
     }
 
     @Test
@@ -214,16 +178,15 @@ class EncountersTest {
         assertEquals(10, elite.enemies.getFirst().level(), "a realm-1 region's alpha stays in realm 1");
     }
 
+    /** A boss is a higher cultivator by its level, never a stat multiplier (05-combat.md, Enemies). */
     @Test
-    void aBossHasMoreOfEverythingThatKeepsItStanding() {
+    void aBossIsNotAStatMultiplier() {
         Bestiary.Template king = BESTIARY.template("drowned_king");
         OpenFight fight = Encounters.openGroup(swordsman(30, 30), "sunken_palace_lake", king, 1, null, true,
                 new RegionCatalog.LevelRange(26, 30), CONTENT, new Rng(1), 1, 0);
-        var plain = Encounters.battle(fight, CONTENT).fighters().get(1);
+        fight.player = LiveFights.player(swordsman(30, 30), 0, List.of(), null, null);
+        double plain = LiveFights.setup(fight, Map.of()).fighters().get(1).maxHp;
         fight.boss = true;
-        var boss = Encounters.battle(fight, CONTENT).fighters().get(1);
-        assertTrue(boss.boss());
-        assertEquals(Math.round(plain.maxHp() * Encounters.BOSS_HP), boss.maxHp(), 1);
-        assertEquals(Math.round(plain.barrierMax() * Encounters.BOSS_HP), boss.barrierMax(), 1);
+        assertEquals(plain, LiveFights.setup(fight, Map.of()).fighters().get(1).maxHp, 1e-9);
     }
 }

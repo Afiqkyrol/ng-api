@@ -158,10 +158,9 @@ class XianxiaWorldApiIntegrationTest {
     /** Plays an open fight: one move by hand (the first option that can be taken), then auto-battle to the end. */
     void playFight(long worldId, JsonNode fight) throws Exception {
         for (JsonNode option : fight.get("options")) {
-            if (!option.get("whyNot").isNull()) continue;
             String type = option.get("type").asString();
-            if (type.equals("FLEE") || type.equals("GUARD")) continue;
-            String target = option.get("targets").isEmpty() ? "null" : option.get("targets").get(0).asString();
+            if (!type.equals("SKILL")) continue;
+            String target = option.get("targets").isEmpty() ? "-1" : option.get("targets").get(0).asString();
             String skill = option.get("skill").isNull() ? "null" : "\"" + option.get("skill").asString() + "\"";
             act(worldId, "\"type\":\"FIGHT\",\"move\":{\"type\":\"%s\",\"skill\":%s,\"target\":%s}".formatted(type, skill, target));
             break;
@@ -237,8 +236,9 @@ class XianxiaWorldApiIntegrationTest {
         settle(worldId);
     }
 
+    /** v0.5 arts have no forks; the loadout is up to 8 learned skills as art:skill (30-engine-switch.md). */
     @Test
-    void forksAreChosenOnceAndTheLoadoutIsTheFightersSkills() throws Exception {
+    void theLoadoutIsUpToEightLearnedSkillsAndThereAreNoForks() throws Exception {
         long worldId = newWorld("Loadout");
         data(postJson("/xianxia/worlds/startLife",
                 "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Han\"}}".formatted(worldId)).andExpect(status().isOk()));
@@ -252,26 +252,15 @@ class XianxiaWorldApiIntegrationTest {
 
         JsonNode book = world(worldId).get("character").get("skillbook");
         assertTrue(book.get("auto").asBoolean());
-        JsonNode fire = null;
-        for (JsonNode a : book.get("arts")) if (a.get("art").asString().equals("fire")) fire = a;
-        assertNotNull(fire);
-        assertTrue(fire.get("fork1").get("open").asBoolean(), "Fire Lv 22 can choose its Lv 20 path");
-        assertFalse(fire.get("fork2").get("open").asBoolean());
-        assertEquals("Inferno", fire.get("fork1").get("options").get(0).get("name").asString());
-
-        act(worldId, "\"type\":\"CHOOSE_FORK\",\"branch\":\"fire\",\"choice\":\"A\"");
-        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"CHOOSE_FORK\",\"branch\":\"fire\",\"choice\":\"B\"}}".formatted(worldId))
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"CHOOSE_FORK\",\"branch\":\"fire\",\"choice\":\"A\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
-        book = world(worldId).get("character").get("skillbook");
-        for (JsonNode a : book.get("arts")) if (a.get("art").asString().equals("fire")) fire = a;
-        assertEquals("A", fire.get("fork1").get("chosen").asString());
 
-        act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[\"fireball\",\"ember_flick\"]");
+        act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[\"fire:ball\",\"fire:palm\"]");
         book = world(worldId).get("character").get("skillbook");
         assertFalse(book.get("auto").asBoolean());
         assertEquals(2, book.get("loadout").size());
-        assertEquals("fireball", book.get("loadout").get(0).asString());
-        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SET_LOADOUT\",\"skills\":[\"meteor\"]}}".formatted(worldId))
+        assertEquals("fire:ball", book.get("loadout").get(0).asString());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SET_LOADOUT\",\"skills\":[\"fire:nova\"]}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
         act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[]");
         assertTrue(world(worldId).get("character").get("skillbook").get("auto").asBoolean());
@@ -573,21 +562,20 @@ class XianxiaWorldApiIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    /** A manual shows its art before it's learned: what it does, every technique by level, and its paths. */
+    /** A manual shows its art before it's learned: what it does, its 8 techniques by level, and every level's reward. */
     @Test
     void anArtsManualShowsWhatItTeaches() throws Exception {
         long worldId = newWorld("Library");
         data(postJson("/xianxia/worlds/startLife",
                 "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Lin\"}}".formatted(worldId)).andExpect(status().isOk()));
-        JsonNode staff = data(mvc.perform(get("/xianxia/worlds/art").param("worldId", String.valueOf(worldId)).param("id", "staff"))
+        JsonNode spear = data(mvc.perform(get("/xianxia/worlds/art").param("worldId", String.valueOf(worldId)).param("id", "spear"))
                 .andExpect(status().isOk()));
-        assertEquals("Staff Arts", staff.get("name").asString());
-        assertEquals("Body", staff.get("side").asString());
-        assertEquals("Control", staff.get("role").asString());
-        assertEquals(0, staff.get("level").asInt(), "not learned yet");
-        assertTrue(staff.get("skills").size() >= 10, "every technique, by level");
-        assertFalse(staff.get("skills").get(0).get("unlocked").asBoolean());
-        assertEquals(2, staff.get("fork1").size(), "both Lv 20 paths");
+        assertEquals("Spear Arts", spear.get("name").asString());
+        assertEquals("Body", spear.get("side").asString());
+        assertEquals(0, spear.get("level").asInt(), "not learned yet");
+        assertEquals(8, spear.get("skills").size(), "its eight battle skills");
+        assertFalse(spear.get("skills").get(0).get("unlocked").asBoolean());
+        assertEquals(60, spear.get("levels").size(), "a reward at every level");
         mvc.perform(get("/xianxia/worlds/art").param("worldId", String.valueOf(worldId)).param("id", "monster"))
                 .andExpect(status().is4xxClientError());
     }

@@ -251,36 +251,34 @@ public final class XianxiaDtos {
     }
 
     /**
-     * A fight waiting for the player's move (18-ui-screens.md, Fight). Fighters are named by {@code index}, which moves
-     * use as their target; the player is fighter 0.
+     * A fight waiting for the player's move (18-ui-screens.md, Fight; battle5, 30-engine-switch.md stage 4). Fighters are
+     * named by {@code index}, which moves use as their target; the player is fighter 0, then companions, then enemies.
+     *
+     * @param death a death fight: no fleeing, and losing ends the life unless an escape saves it
+     * @param ap    the player's AP left this turn
      */
-    /** @param death a death fight: no fleeing, and losing ends the life unless an escape saves it */
-    public record FightView(String label, boolean elite, boolean death, int round, boolean canAuto, List<FighterView> fighters,
+    public record FightView(String label, boolean elite, boolean death, int round, boolean canAuto, int ap, List<FighterView> fighters,
                             List<FightOption> options, List<String> log) {
     }
 
-    public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int qi, int maxQi,
-                              int barrier, int barrierMax, int ap, int reactionAp, boolean charging,
-                              Map<String, Integer> statuses, String element, Integer level, List<StatusInfo> statusInfo) {
+    /** A fighter: HP and both armours (physical, spell), its level (null for a summon) and its statuses and art mechanics. */
+    public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int physArmour,
+                              int maxPhysArmour, int spellArmour, int maxSpellArmour, Integer level, boolean summon,
+                              List<StatusInfo> statuses) {
     }
 
     /**
-     * A status on a fighter, explained for the fight screen: {@code key} matches its entry in {@code statuses};
-     * {@code rounds} left (0: until it's used up or the fight ends).
+     * A status or an art's mechanic on a fighter, explained for the fight screen. {@code kind}: harmful, helpful or
+     * mechanic; {@code stacks} its value (Charge, Heat …); {@code rounds} left (0: until used up or the fight ends).
      */
-    public record StatusInfo(String key, String name, int stacks, int rounds, String about) {
+    public record StatusInfo(String key, String name, int stacks, int rounds, String about, String kind) {
     }
 
     /**
-     * One thing the player could do now. {@code type}: SKILL, BASIC, GUARD or FLEE. {@code targets}: the fighters it can
-     * be aimed at (empty when it needs no target). {@code whyNot}: why it can't be done now, or null.
+     * One thing the player could do now. {@code type}: SKILL, GUARD, ITEM, FLEE or END; {@code skill} the skill's
+     * {@code art:skill} or the item's key; {@code targets} the fighters it can be aimed at (empty: no target needed).
      */
-    /**
-     * @param element the skill's element, or null when neutral
-     * @param versus  the element multiplier against each target it isn't ×1 against (fighter index → 1.3, 0.75 or 0.8)
-     */
-    public record FightOption(String type, String skill, String name, int ap, int cooldown, List<Integer> targets,
-                              String whyNot, String element, Map<Integer, Double> versus, String about) {
+    public record FightOption(String type, String skill, String name, int ap, List<Integer> targets, String about) {
     }
 
     /**

@@ -68,7 +68,8 @@ public final class MultiKit implements Kit {
     public boolean knows(Fighter self, Skill s) {
         Kit k = owner.get(s);
         if (k == null) return false;
-        if (!loadout.isEmpty() && !loadout.contains(s)) return false;
+        // An upgrade's action (Corpse's Grasping Dead) takes no loadout slot
+        if (!loadout.isEmpty() && !loadout.contains(s) && !"upgrade".equals(s.kind())) return false;
         return self.arts.getOrDefault(k.id(), 0) >= s.level();
     }
 

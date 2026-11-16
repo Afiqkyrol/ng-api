@@ -197,6 +197,53 @@ The character's attributes, gear and event checks.
 - **Tests:** `AttributesTest` (new: free points, the root bonus split and its breakthrough ×4, Dao Heart, the default focus, HP and armour from attributes); `PlacingStatsTest`, `EventsTest` (the share on `checkTotal`), `CultivationTest`, `ItemsTest` (no accessories; every gear piece typed; `weaponOf` / `armourOf` / `profile`), `ReincarnationTest` and the old-engine tests' sheets moved onto `Attribute`. Every xianxia test passes except two in `XianxiaWorldApiIntegrationTest` that **already failed on part 1's commit** (`forksAreChosenOnceAndTheLoadoutIsTheFightersSkills`: the forks are gone; `anArtsManualShowsWhatItTeaches`: 422 on the new manual ids): stage 4 rewrites them with the fight API.
 - **Stage 4 must know:** fights still run on the old engine, fed the new attributes through `Attribute.toOld()` (Vitality and Strength fold into Physique); the new numbers (`Items.profile`, bonus ids) are ready for battle5. The UI (stage 5) gets new attribute keys (VITALITY, STRENGTH, FORTUNE) and `fight` in the character view, and loses the accessory slots.
 
+## Stage 4, part 1: built (17 November 2026, branch `engine-switch`)
+
+The fight core and wild fights on battle5.
+
+- **`world/explore/LiveFights`** (new): a fighter as it came into a fight is a **`Spec`**, stored in the `OpenFight` so every replay is the same. The player: placed attributes with any injury, every art within its root cap, the 8-skill loadout, weapon and armour. A person: its art, the simulation's build at its level, its art level. A beast or undead: its `MonsterKit` family. `setup(fight, items)` builds battle5's `LiveFight.Setup`: the player (fighter 0), companions, enemies; no fleeing in death fights. Also `player(sheet, …)`, `person`, `monster`, `enemy(template, …)` (people on the nearest new art; `monster` templates on a family by what they are: wolves and monkeys Pack; snakes, spiders, scorpions and serpents Venomous; bats and cranes Flyer; undead Undead; the rest Brute), `item(…)` (fight items on v0.5: pills heal or restore armour; the Fireball and Water talismans and the Minor Killing Array hit with a status; the Berserk Pill, Antidote and Divine Wind Talisman have no v0.5 counterpart yet and aren't offered) and `autoPlay` (tests and sweeps).
+- **`OpenFight`** stores the specs and battle5's moves (`LiveFight.Move`, targets by fighter index); the old builds, stat maps and gear fields are gone.
+- **The service:** `startFight` sets the player's spec and pack (only items that do something in a fight) and companions. `FIGHT` takes the request's move (SKILL as `art:skill`, GUARD, ITEM, FLEE, END; BASIC and reaction plans are gone), checks it by replaying, stores it. `AUTO_FIGHT` hands the rest to the planner (`LiveFight.play(…, true)`). The end applies items used, the codex (battle5's skill-use keys), companions (fallen ones injured, or dead in death fights), then the existing aftermath (loot, injuries, death and killer's fights, tribulations, realms, events, rivals, contests, wars, sites, abode seizures, roads). The Character tab's resistances come from the arts (battle5's setup).
+- **The fight view** (`FightView`): round, AP left, every fighter with HP and both armours, level, and statuses and art mechanics from `StatusView` (kind: harmful, helpful or mechanic); options grouped by move with their targets and the skill's effect line. The UI (stage 5) moves to these shapes.
+- **Companions:** up to **3** (`MAX_COMPANIONS`); each on its art (the nearest new one) at its level, driven by the planner (stances are kept but not yet read).
+- **Grasping Dead** (an upgrade's action) needs no loadout slot (`MultiKit.knows`).
+- **Bosses:** the HP multiplier (`BOSS_HP`) is gone; a boss is a higher cultivator by its level.
+- **Enemy placement on v0.5** (tuned by the sweep below): in a region with a level range, a normal fight brings **at most 3** enemies, each at **the rolled level but at least 2 layers below the player**, and **2 more below for each other member**. An **elite is its alpha alone**, **level with the player** (a beast or undead **one above**), never above the region's top + 1 nor into the next realm. All are system-property knobs: `Encounters` (`xianxia.groupMax`, `normalBelow`, `groupStep`, `eliteSize`, `alphaAbove`, `beastAlphaAbove`) and `LiveFights` (`xianxia.monsterEdge`, 0). `threat()` (cultivation from a fight) counts the new placement.
+- **The enemy sweep** (`EnemySweepTest`): a player at each region's low, middle and top level on Thunder, Fire, Spear or Saber with Mid gear of the region's tier, against every fight of the region's table, the planner on both sides:
+
+| Region | Levels | Normal | Elite |
+|---|---|---|---|
+| Stonebrook Valley | 1–5 | 86% | 24% |
+| Riverbend Town | 2–6 | 97% | – |
+| Misty Pine Hills | 3–8 | 87% | – |
+| Old Iron Mine | 5–10 | 94% | 60% |
+| Cloudrest City | 8–14 | 100% | – |
+| Black Wind Forest | 11–15 | 100% | 60% |
+| Jade Spring Valley | 13–18 | 94% | – |
+| Thousand Sword Peak | 19–25 | 98% | 43% |
+| Blood River Marsh | 20–27 | 99% | 53% |
+| Red Sand Desert | 22–28 | 98% | 67% |
+| Deep Beast Mountains | 30–36 | 98% | 65% |
+| Sunken Palace Lake | 28–34 | 100% | 72% |
+| Ancient Battlefield | 40–47 | 91% | 100% |
+| Heaven's Rift | 50–58 | 99% | 69% |
+
+  Normal fights land in 86–100% (target 85–95%; several regions sit a little easy). Elites land in 43–72% (target about 60%), except Stonebrook's alpha wolf (24%: at Lv 1–3 one layer is a large share of everything) and the Ancient Battlefield's War Puppet (100%: **the Undead family is weak**, losing nearly every one-on-one at its level; a `MonsterKit` tune for part 2). Layer for layer, beasts lose to cultivators (a player wins 80–100% one-on-one against a family at its level), which is why a beast alpha stands one above.
+- **Tests:** `LiveFightsTest` (new: replay determinism through the stored setup and moves, root caps and the loadout, people and beasts, fight items, Grasping Dead), `EnemySweepTest` (new), `EncountersTest` (placement on v0.5, v0.5 enemy builds, no boss multiplier), the API test's fights (a move by hand, then AUTO_FIGHT), and the two API tests stage 3 left failing rewritten (the loadout as `art:skill` with no forks; an art's manual: 8 skills and 60 levels). `EliteProbeTest` and `OpeningFightTest` (old-engine balance probes) are gone; `FightItemsTest` keeps only the old engine's names, for the grid.
+
+### Left for stage 4, part 2
+
+Every fight source already opens through the new core (`startFight` builds them all; they compile and run), but these still use group rules made for the old engine and haven't been checked by a sweep or an API test:
+
+- **Bosses with followers and Region-Lord-style fights** (boss rule (b): the region's top level +3 with 2 followers; `fight.boss` is set but nothing builds the followers).
+- **Secret realm fights** (`realmFight`, the realm bosses) and their win rates.
+- **Contests, rivals' duels and past-life foes** (`openDuel` with an NPC spec: they run, untuned).
+- **Sect missions, war ambushes and sect duels**, **abode seizures** (the outpost's 3 disciples; the cultivator and a follower), **site guardians**, **event fights** (`openGroup` without a range still uses the old `groupOffset` placement).
+- **Tribulations and the Ascension** (Heavenly Lightning: `tribulation_lightning` fights as a Thunder person).
+- **Companions' stances** (planner-driven for now) and the **Undead family** tune.
+- **Fight items** with no v0.5 counterpart: Berserk Pill, Antidote Pill, Divine Wind Talisman.
+- The UI (stage 5) on the new `FightView`.
+
 ## Risks
 
 - **Balance outside the sim.** The 11 arts were tuned as duels on the sim's builds (fixed point weights, Mid gear, one art each). Live characters place points freely, wear any grade and mix arts; mixed builds and gear grades are untested. Plan a check after stage 4: duels with a few live-style builds per band.
