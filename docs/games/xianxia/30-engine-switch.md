@@ -1,0 +1,165 @@
+# The Engine Switch: Plan v0.1
+
+The live game moves from the old battle engine (`battle/`) and the old stats to the **battle5** engine and the **v0.5 rules** (`02-stats.md`, `05-combat.md`, `09-items-and-equipment.md` v0.2), with the **11 new arts**: Thunder, Spear, Corpse, Shadow, Water, Iron Body, Fire, Fist, Ice, Saber, Sword (`branches/`). This doc is the survey and the staged plan; nothing in it is built yet.
+
+## Decided (the user, 17 November 2026)
+
+- Move the live game to battle5 and the v0.5 stats: characters, gear, enemies, bosses, companions, secret realms, every fight.
+- **Switch now with the 11 arts.** Every other combat art is removed; the rest (Archery, Wind, Blood Refining, Earth, Staff, Wood, Shield, Metal, Hidden Weapons and later ones) come back as they're made, straight into the live game. Alchemy and Craft are already jobs (`10-crafting.md` v0.2, commit af29ff4).
+- **Existing worlds are reset**, not converted.
+- After the switch: Sect v2, companions, auctions, Region Lords (`29-abodes-founding-and-lords.md`).
+
+## What battle5 has, and what the live game needs that it lacks
+
+battle5 (`src/main/java/com/cerouno/mythrift/games/xianxia/battle5/`, ~5,600 lines) is a simulation engine: `Fight` runs a whole fight with the `Planner` choosing every action (`Fight.run`, Fight.java:715; `turn`, :734), on builds made from a level and stat weights with gear fixed by tier (`Build.profile`, Build.java:41).
+
+| # | Gap | What's needed |
+|---|---|---|
+| G1 | **No interactive turns.** `run` plays to the end | A step API: play until it's the player's turn with N AP, apply one chosen action, continue; enemies and companions keep using the `Planner` |
+| G2 | **No saving an open fight** | The live game saves a fight as a seed plus the moves so far and replays it each request (`OpenFight.moves`, OpenFight.java:37; `Encounters.battle`, Encounters.java:370). battle5 must replay deterministically: the same seed and moves give the same fight, the Planner included |
+| G3 | **One art per fighter.** `Fighter.kit` is a single `Kit` | A player (or NPC) knows several arts: a fighter carrying several kits, its skill list their union, each hook fanned out to every kit (`Kit` hooks: setup, turnStart, beforeAttacked, damageTakenMult …) |
+| G4 | **Art level = character level.** Kits test `self.learned(lv)` against `Fighter.level` | Separate the cultivation layer (stats, initiative) from each art's own level (branch points, capped by the root) |
+| G5 | **Builds from weights.** `Build.profile` spreads points by weights and gives every tier the Mid-grade weapon and armour | A profile from the sheet: placed free points, the root bonus by layer, the real weapon (type, tier, grade, piercing) and armour (type, tier, grade) |
+| G6 | **No items in fights** | Pills and talismans (`FIGHT_ITEM`, 10 in items.json) as actions with an AP cost |
+| G7 | **No escape** | Flee (the old `Move.Type.FLEE`), and death fights / killer's fights that forbid it (`OpenFight.deathFight`, `lethal`, :49–51) |
+| G8 | **Enemies are brute/mage only** (`BasicKit`) | Beasts and undead (31 of 41 bestiary templates are `monster`) need monster kits; people need one of the 11 arts |
+| G9 | **Bosses** | Boss rules (a)/(b) are measured in `PartySim5` with a party of 4 vs a boss + followers; the live game's bosses (drowned_king, sword_tomb_master, ghost_general, rift_guardian, heavenly_beast …) need builds by those rules |
+| G10 | **Fight output** | The live game reads a log, the outcome, rounds, HP left, items used and skills used (`advance`, service :821–857) and shows per-fighter views (`fightView`, :2593) |
+| G11 | **Statuses the live game shows** | The fight screen lists statuses with explanations (`FighterView`/`StatusInfo`, XianxiaDtos.java:262). battle5 keeps them as Fighter fields (charge, wetTurns, burn dots, chill, momentum, tempering, heat, swords …); a status view must be built from them |
+| G12 | **Performance** | The Planner's beam search runs per enemy action. A live request replays the whole fight; it must stay fast (target: a 10-round fight replays in well under a second) |
+
+## Where the live game touches combat (the survey)
+
+Paths are under `src/main/java/com/cerouno/mythrift/games/xianxia/`; the service is `service/implementation/XianxiaWorldServiceImpl.java` (3,700 lines).
+
+### The character sheet (`world/life/CharacterSheet.java`)
+
+| Field | Line | Old meaning | New |
+|---|---|---|---|
+| `levels` | :30 | `qi_refining`, `body_refining` and branch levels | Same keys: the two roots and the 11 arts' levels |
+| `progress` | :32 | Cultivation progress per root | Kept |
+| `focus` / `placed` | :34 / :36 | How free stat points are split (weights or by hand) over the old 6 stats | The 7 v0.5 attributes; free points placed by hand or by a focus |
+| `bonusStats` | :38 | Event and pill bonuses to old stats | v0.5 attributes, plus Dao Heart and Fortune (event-only) |
+| `manuals` | :40 | Manual volumes per art (gate art levels) | Kept per new art |
+| `forks` | :66 | Fork choices at art Lv 20/40 | **Removed**: v0.5 arts have no forks; every level gives its reward |
+| `loadout` | :82 | Skills chosen for fights | See open question 2 |
+| `equipped` | :64 | weapon, armour, accessory1/2 | weapon, armour; accessories see open question 1 |
+
+Stat logic: `battle/model/Stat.java` (PHYSIQUE, ESSENCE, DIVINE_SENSE, AGILITY, COMPREHENSION, DAO_HEART), `Stats`, `battle/content/ProfileCalculator`. Branch points and caps: `Cultivation.branchPoints` :426, `branchCap` :443, `spendBranchPoints` :450; new lives `Cultivation.newLife` :43; breakthrough chance uses stats `Cultivation.chance` :295; tribulations `tribulationBolts` :371, `tribulationDaoHeart` :376.
+
+Actions: `SET_FOCUS` :445, `STAT_MODE_MANUAL` :454, `STAT_MODE_FOCUS` :460, `PLACE_STATS` :465, `SPEND_BRANCH_POINTS` :537, `CHOOSE_FORK` :520, `SET_LOADOUT` :521.
+
+### Gear (`world/item/Items.java`, `ItemCatalog.java`, `items.json`)
+
+- items.json: 54 weapons and 18 foci with `adds` attack types (`"adds":["SWORD_QI","PHYSICAL"]`), 18 armours with `physical`/`spell`/`impact` multipliers, 24 accessories, 10 fight items, 26 manuals (one per old art).
+- `Items.weapon` :293, `gear` :316 (`GearBonus` attack per AttackType, physDef, spellDef), `bonuses` :360, `bonusPool` :379, `rollBonus` :438, `ownCreation` :447, `gearPassives` :460, `equip` :233/:253, `equipStartingWeapon` :241.
+- Binding and raising: `BIND` :517, `REFINE_BOUND` :519 (Craft job now).
+- New: a weapon is a **type** (BLADE, SABER, SPEAR, DAGGER, FIST, FOCUS …) with attack by tier × grade and the type's piercing (`09-items-and-equipment.md`, Piercing per weapon type); an armour is HEAVY / LIGHT / ROBE with its total by tier × grade. Rolled bonuses become v0.5 effects (attributes, resistances, crit, piercing).
+
+### Fights
+
+- The open fight: `world/explore/OpenFight.java` (95 lines): seed, enemies (template, kind, level, drop, old `Build`), companions, the player's frozen build, pack, placed/bonus stats, moves, travel, event link, hurt, deathFight, lethal, tribulation, realm/contest flags, gear numbers.
+- Building and replaying: `Encounters.open` :141, `openGroup` :159/:165, `openDuel` :223, `npcBuild` :295, `playerBuild` :311, `forksHeld` :328, `availableSkills` :342, `battle` :370, `statAdjust` :400, `resolve` :437/:449 (loot, cultivation from fights, items), `stonesPerDay` :525.
+- The service: `FIGHT` :361, `AUTO_FIGHT` :365, `startFight` :783, `fightMove` :805, `advance` :821, `afterEventFight` :1018, `gearLoot` :1076, `fightView` :2593, `levelOf` :2646, `addCompanions` :3638, `companionsAfter` :3648.
+- **Every fight source** (where an `OpenFight` is made): explore :725, travel/road :767, events (`then`) :1003, sites :1173, secret realm nodes (`realmFight`) :1562, tribulation lightning :1723 (and breakthrough :409, ascension :423), abode seizure :1896/:1901, war ambushes :3181, recognised by a past-life foe :3221, rival duels :3297, sect contests :3359.
+- Old moves: `battle/engine/Move.java` (SKILL, BASIC, GUARD, FLEE, ITEM, PLAN for reaction plans, AUTO, END). Reaction plans, Qi, barriers and charging are old-engine mechanics with no v0.5 counterpart.
+- Old statuses (statuses.json, 14): chill, frozen, poison, corrosion, blind, fear, charm, sleep, iron_defense, regeneration, blessing, stealth, diamond_stillness, berserk. Old reactions (reactions.json, 14). Both are replaced by battle5's (Paralyze, Knockdown, Stun, Taunt, Bleed, Corpse Poison, Burn, Wet, Slow, Chill/Frozen/Thawed, Exposed, Hidden, Dazed, Sealed, Sundered …; Shock, Overload, Toxic Smoke, Steam, Shatter, Melt, Flash Freeze).
+
+### Enemies (`world/explore/Bestiary.java`, `bestiary.json`)
+
+41 templates: 18 beasts and 13 undead on the NPC-only `monster` art, 10 people on old arts (fist, sword, fire, water, wood, lightning, ghost, blood, iron_body, spear). Fields: kind, root, element, tier, levels, branches, depth, focus (old stats), skills, group, drop. Bosses among them: water_spirit, sword_spirit, drowned_king, sword_tomb_master, ghost_general, rift_guardian, heavenly_beast, thunder_spirit, tribulation_lightning. Elites ×3 loot (Encounters :474). `BOSS_HP` ×2 (Encounters :94) is a stat multiplier, against the boss rule (bosses are higher cultivators); it goes.
+
+### People and the world
+
+- **Companions and hired guards:** `CompanionState`; `INVITE_COMPANION` :512, `HIRE_GUARD` :513, `SECT_COMPANION` :514; their builds come from their NPC's art and level.
+- **NPCs** (`world/event/Npc.java`): `level` :30, `art` :32 (one old art), `jobs` :39. Rivals and named NPCs fight with `npcBuild`.
+- **Secret realms** (`world/realm/SecretRealms.java`): zone fights by template and level; the rival parties; the guardian.
+- **Sects** (`sects.json`): teach old arts (green_reed fist/wood, jade_spring water, blood_river blood/fist, azure_cloud lightning/sword, thousand_sword sword, oasis_furnace fire, hundred_beast iron_body/fist/blood). Contests and wars fight NPC builds; `OwnSects` (founded sects) settles missions without fights.
+- **Origins** (`origins.json`, 9): start root, region, **old stats** (`"stats":{"PHYSIQUE":2,"AGILITY":1,"DAO_HEART":1}`), items, stones. `world/life/OriginCatalog.java`, `StartingOptions`.
+- **Events** (89 checks in `events/*.json`): checks on DIVINE_SENSE 24, DAO_HEART 24, AGILITY 24, COMPREHENSION 10, PHYSIQUE 4, ESSENCE 3 (`EventDef.Check(Stat, target)` :92). Dao Heart stays an event-only value; the others map to v0.5 attributes, but a check's target must be rescaled (v0.5 values grow 1.15× a layer).
+- **Shops and manuals** (`shops.json`, 26 `manual_*`), **forks** (`forks.json`, `ForkCatalog`), the **codex** (`WorldState.codex`: skill ids seen in fights).
+- **Reincarnation** (`world/life/Reincarnation.java`): the kept insight is an art and its level.
+
+### Code that only the old engine uses
+
+`battle/` (content, engine, model, sim: ~7,200 lines), `grid/` (the grid-fight prototype at `/xianxia/grid`, on the old engine), `resources/games/xianxia/skills.json` (325 skills), `statuses.json`, `reactions.json`, `forks.json`, `sim/builds.json`, `sim/enemies.json`.
+
+### Tests that depend on the old engine (35 xianxia test files in all)
+
+`battle/content/ForkRewardsTest`, `StatSplitDocsTest`, `battle/engine/BattleEngineTest`, `FightItemsTest`, `ReplayTest`, `battle/sim/SimulationTest`, `grid/GridFightTest`, `GridSimulationTest`, `sim/NarratorLiveTest`, `sim/ProgressionSimulationTest`, and in `world/`: `AbodesTest`, `EventsTest`, `FoundSectEventsTest`, `NpcCardTest`, `SeclusionTest`, `EliteProbeTest`, `EncountersTest`, `FrontierTest`, `OpeningFightTest`, `SitesTest`, `StakesTest`, `CraftingTest`, `ItemsTest`, `JobsTest`, `CultivationTest`, `PlacingStatsTest`, `ReincarnationTest`, `NarratorTest`, `SecretRealmsTest`, `GeneratedSectTest`, `OwnSectsTest`, `SectsTest`, plus `XianxiaWorldApiIntegrationTest`.
+
+### The UI (ng-ui `src/component/xianxia/`)
+
+`FightView.tsx` (498 lines: fighters, HP/Qi/barrier bars, reaction AP, plans, options), `CharacterTab.tsx` (333: old stats, focus, placing), `ArtsTab.tsx` (265: arts, branch points, forks, loadout), `GearPanel.tsx` (115), `JobsPanel.tsx`, `SecretRealmPanel.tsx`, and the model types in `XianxiaModel.ts` and `client.tsx`.
+
+## The mapping
+
+| Old | New |
+|---|---|
+| 6 stats (Physique, Essence, Divine Sense, Agility, Comprehension, Dao Heart) | 7 attributes (Vitality, Physique, Divine Sense, Strength, Essence, Agility, Comprehension) + Dao Heart and Fortune as event-only values |
+| Qi pool, Qi costs, barrier, reaction AP, reaction plans | Gone: 4 AP a turn, cooldowns, Guard (1 AP), two armour layers |
+| HP from Physique; old defences | HP = 20 + Vitality × 20; physical/spell armour = attribute × 12 + gear, 15% regeneration a turn, piercing |
+| Branch points place stats (stat splits) | Free points are always the player's; each layer gives free points 1.15^(L−1) and a root bonus 2:1:1 (Qi: Vitality/Divine Sense/Essence; Body: Vitality/Physique/Strength); ×4 at a major breakthrough |
+| 27 combat arts, 325 skills, forks, loadout | The 11 arts, 8 battle skills each, every level a reward (`branches/*.md`); no forks |
+| `monster` art for beasts and undead | Monster kits (new): a few families (pack beasts, brutes, venomous, flyers, undead) on v0.5 numbers |
+| Weapons with attack types; armour multipliers | Weapon types with attack and piercing; HEAVY/LIGHT/ROBE armour totals; values per tier and grade |
+| Old statuses and reactions | battle5's statuses and reactions |
+| `BOSS_HP` ×2 | Bosses are higher cultivators (rules (a)/(b), `05-combat.md`) |
+| Event checks on old stats | The same attributes, targets rescaled to v0.5 values |
+
+**Old arts in the data** (origins' kept insight, NPC `art`, sect teachings, enemy branches, shops' manuals): mapped to the nearest new art where one fits (lightning → Thunder, ghost → Corpse, sword → Sword, fire → Fire, water → Water, fist → Fist, iron_body → Iron Body, spear → Spear, shadow → Shadow, saber → Saber, ice → Ice), otherwise to one of the 11 by role (blood → Saber, wood → Water, earth/metal → Iron Body or Sword, wind/hidden_weapons/archery → Shadow, light/sound/illusion/dark → Thunder or Water), until those arts are remade.
+
+## The new sheet and level-up rules (`02-stats.md`)
+
+- A new character: 10 free points (origins add their own, rewritten on the 7 attributes).
+- Every layer of either root: free points 1.15^(L−1), and the root bonus of the same amount split 2:1:1; a major breakthrough into L (11, 21, 31, 41, 51) gives 4× that layer's root bonus.
+- Free points are placed by hand or by a focus (the old two modes, on the new attributes).
+- Initiative = the higher root's level × (1 + Agility share).
+- Art levels: branch points as now, capped by the root's level; the art's skills unlock at Lv 1, 3, 8, 11, 21, 31, 41, 51 and every level gives its reward.
+- Breakthrough chance and Qi deviation use the v0.5 attributes (Divine Sense + Essence for Qi, Physique + Strength for Body, as the earlier decision) and Dao Heart.
+
+## Enemies on v0.5 builds
+
+- **People:** an art from the 11 (mapping above), a level from the template's range, points by a role weight like `Sim5.build` (Qi split, Body split, the assassin split), gear of the region's tier at Low–Mid grade.
+- **Beasts and undead:** monster kits; points by family (pack beasts Strength/Agility, brutes Vitality/Physique, venomous Essence/Agility, undead Vitality/Divine Sense); attacks physical or poison.
+- **Elites:** +3 levels and better gear, not a stat multiplier.
+- **Bosses:** by rule (b): the region's top level (+3 for named bosses) with 2 followers; the edge rule (a) for realm-gate bosses. Region Lords (`29-…`, section 5) use the same.
+- **Tuning:** a sweep like `PartySim5`, the player at a region's levels with a fresh build against its fight table, aiming at the old win rates (normal fights ~85–95%, elites ~60%, bosses per the rules).
+
+## The reset
+
+Existing worlds are reset when the switch ships: old saves can't be read by the new sheet. Every world and life row is cleared (or marked dead with a notice), the player starts a new world. Nothing is converted.
+
+## The staged build plan
+
+The switch can't be half-done on `main` without breaking the game between stages, so **stages 3–6 run on a local git branch** (`engine-switch`) and merge to `main` at the end; stage 2 is self-contained and goes on `main`.
+
+| Stage | Scope | Done when |
+|---|---|---|
+| **2. battle5 for live play** (engine only, `battle5/`, on `main`) | G1 interactive step API (play until the player acts; apply one action; continue) and G2 deterministic replay from seed + moves; G3 several kits per fighter; G4 art levels apart from the layer; G5 a profile from placed points + real gear (`Build` from a sheet-like input); G6 fight items as AP actions; G7 flee and no-flee fights; G8 monster kits; G11 a status view; G12 a timing test. Sim5/PartySim5 keep working on the old `Build.profile` path | battle5 tests cover each; a replay test (same seed + moves = same fight) passes; a timing test passes; band reports unchanged |
+| **3. Stats, arts, gear, data** (branch `engine-switch`) | The sheet on v0.5 attributes and the new level-up rules; the 11 arts as the game's branches (branches.json, manuals, shops, sects' teachings, origins, NPC arts, kept insight, codex ids); forks, loadout and stat splits gone; weapons/armour/accessories rewritten (types, tiers, grades, bonuses); fight items; events' stat checks rescaled; the old content files and `battle/content` users switched | The world code compiles against the new sheet; unit tests for points, profile, gear and data pass |
+| **4. Fights through battle5** (branch) | `OpenFight` v2 (seed, moves, fighters' builds); `startFight` / `fightMove` / `advance` / `fightView` / `AUTO_FIGHT` on battle5; every fight source (explore, roads, events, sites, secret realms, tribulation and ascension, abode seizure, war ambushes, recognitions, rival duels, contests); companions (up to 3, planner-driven, stances); enemies and bosses on v0.5 builds; loot, aftermath, death and killer's fights, injuries, codex | An API test plays each fight source to the end; the enemy sweep lands near the target win rates |
+| **5. The UI** (ng-ui, branch) | `FightView` (4 AP, the two armour bars, statuses with explanations, each art's mechanic shown: Charge, Momentum, Heat, Tempering, Combo, swords, Heft, Chill, Hidden, the Spring), skill buttons with AP/cooldown, items, Guard, flee; `CharacterTab` (7 attributes, placing, derived numbers); `ArtsTab` (11 arts, the level list, no forks or loadout); `GearPanel`; model types | Type check and lint clean; a played fight in the browser |
+| **6. Reset, delete, test** (branch → merge) | World reset; delete `battle/` and the old content files (and `grid/` per open question 5); rebuild the progression simulation on battle5; fix or replace every old-engine test; docs (`04-skills.md`, `05-combat.md` "As built", `16-save-and-data.md`); merge to `main` | The full xianxia suite passes; a new world plays from the first fight to a realm-2 breakthrough |
+
+Stages 3 and 4 are the heaviest (the service is 3,700 lines); either may need to split in two at run time.
+
+## Risks
+
+- **Balance outside the sim.** The 11 arts were tuned as duels on the sim's builds (fixed point weights, Mid gear, one art each). Live characters place points freely, wear any grade and mix arts; mixed builds and gear grades are untested. Plan a check after stage 4: duels with a few live-style builds per band.
+- **Enemy tuning starts over.** The bestiary was tuned on the old engine; every region's fights need the stage-4 sweep, or the early game will be too hard or too easy.
+- **Speed.** Replaying a long fight with the Planner on every request may be slow; stage 2's timing test decides whether the fight needs a cached state instead of a pure replay.
+- **Determinism.** Replays need the Planner and every kit to use only the fight's seeded random source.
+- **Several kits on one fighter.** Kits keep their state on shared `Fighter` fields; two arts must not clash (they don't today: each art has its own fields), and hooks that return a multiplier must combine (multiply) rather than overwrite.
+- **Events and progression.** 89 event checks and the breakthrough chance change scale; a pass over their targets is needed or checks become trivial or impossible.
+- **The reset** loses every current world, as decided.
+
+## Open questions for the user
+
+1. **Accessories:** the live game has 2 accessory slots and 24 accessories; the v0.5 gear doc leaves them out. Remove them, or keep them with v0.5 bonuses (attributes, resistances, crit)?
+2. **Skills in a fight:** with several arts a character may know 16–24 battle skills. All of them usable, or a loadout of 8?
+3. **Fight items:** a pill or talisman costs 1 AP (recommended)?
+4. **Flee:** 2 AP and a chance by Agility share and level difference (recommended), never in death or killer's fights?
+5. **The grid prototype** (`/xianxia/grid`) runs on the old engine: delete it with the old engine, or keep it on its own?
+6. **Spirit roots and elements:** the old game gives an element art its full 60 levels only with the matching root (else it stops at 30). Keep that for Thunder, Fire, Water and Ice?
+7. **Old arts' stand-ins:** NPCs, enemies and sects that used a removed art get the nearest new art (the mapping above) until it's remade. Agreed?

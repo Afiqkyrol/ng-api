@@ -4,6 +4,15 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 22:00:00
+
+**Task:** Engine switch, stage 1: survey the live game's combat and old-stat touchpoints and plan the move to battle5 and the v0.5 rules with the 11 new arts.
+
+**Changes:**
+*   `docs/games/xianxia/30-engine-switch.md` (new): the gaps between battle5 and live play (interactive turns, replay, several arts per fighter, art level apart from the layer, profiles from the sheet and real gear, items, flee, monster kits, bosses, status views, speed), every touchpoint with file:line references (sheet, gear, fights and their 12 sources, enemies, companions, NPCs, sects, origins, events, shops, codex, old-engine code, tests, UI), the old-to-new mapping, the new sheet, enemy builds, the reset, a staged plan (2: battle5 for live play; 3: stats/arts/gear/data; 4: fights; 5: UI; 6: reset/delete/tests, stages 3-6 on a branch), risks and open questions. No code changes.
+
+---
+
 ## 2026-11-17 22:30:00
 
 **Task:** Crafting becomes two jobs, Alchemy and Craft (Lv 1–10, grown only by crafting and job books); the four crafting arts are removed.
