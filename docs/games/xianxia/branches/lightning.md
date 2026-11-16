@@ -1,92 +1,51 @@
-# Lightning Cultivation: Draft v0.1
+# Thunder Arts (Lightning): Draft v0.2
 
-Qi side, element branch, element **Lightning**, rare root. Attack value: **Spell** (Essence). Role: speed, chains between enemies, **Paralyze** (−2 AP next turn). The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
+Qi side, element art, element **Lightning**. Attack: **spell** (Essence + focus), so it hits **spell armour**. Role: **chains between enemies, Paralyze, and a finisher** that rewards breaking a target's spell armour first. All numbers are placeholders for the simulation.
 
-- **Stat split:** how this branch shapes Qi Refining's points (`../02-stats.md`): **2 Essence, 2 Agility**.
-- **Even levels:** the reward listed below.
-- **Forks:** Lv 20 (Chain Thunder or Heaven's Wrath) and Lv 40 (two options per Lv 20 choice).
+v0.2: rebuilt on the v0.5 stats (`../02-stats.md`): 4 AP a turn, no Qi costs, skill damage a % of attack. **Eight skills**: three in realm 1 (Lv 1, 3, 8) and one in each realm after (Lv 11, 21, 31, 41, 51), the pattern every art follows. v0.1 (Qi costs, a reward every even level, forks at Lv 20 and 40) is in git history; the grid prototype's version is in `../prototype/lightning.md`.
 
-Lightning won 73–90% of duels in the first simulation, mostly through AP tricks. This version keeps one AP source (Thunder Step: the next Lightning skill costs 1 AP less), cuts Flash ("act first with +1 AP") and gives Storm Body damage instead of cheaper skills.
+## Rules the skills use
 
-## Realm 1: Qi Condensation (Lv 1–10)
+- **Damage budget** (`../02-stats.md`, AP and skill damage): a single-target skill is about **100% per 1 AP, 220% per 2 AP, 350% per 3 AP**. A chain or a hit on several enemies spends more in total than the budget; it pays for that by being weaker on a lone target.
+- **Paralyze:** the target **loses 2 AP on its next turn** (of 4). A fighter loses at most 2 AP to Paralyze a turn, however many land. Resisted by control resistance (`../05-combat.md`, to be reworked).
+- **A jump** goes to another enemy at random, never back to one already hit by the same cast, and never to an ally.
+- **Armour broken:** a target whose **spell armour is at 0** when a hit lands. Heaven's Judgment uses it.
 
-| Lv | Type | Reward |
-|---|---|---|
-| 2 | Skill | **Spark**: 1 AP, 5% Qi. 70%, 20% chance to Paralyze |
-| 4 | Skill | **Lightning Bolt**: 2 AP, 10% Qi. 130%, chains to 1 more enemy at 50% |
-| 6 | Skill | **Lightning Barrier**: 2 AP, 12% Qi, CD 3. The next 2 hits on you deal −40%; attackers have a 20% chance to be Paralyzed |
-| 8 | Skill | **Thunder Step**: 1 AP, 6% Qi, CD 2. +25% dodge until your next turn; your next Lightning skill costs 1 AP less |
-| **10** | **Stage** | **Thunder Cultivator** (title). Perk: Paralyze chances from your skills +10% |
+## The skills
 
-## Realm 2: Foundation Establishment (Lv 11–20)
+| Lv | Skill | AP | Cooldown | Effect |
+|---|---|---|---|---|
+| **1** | **Spark** | 1 | — | **100%** to one enemy. **10%** Paralyze |
+| **3** | **Arc** | 2 | 1 | **160%** to one enemy, then **jumps** to a second for **80%** |
+| **8** | **Lightning Bolt** | 3 | 3 | **350%** to one enemy. **30%** Paralyze |
+| **11** | **Thunder Step** | 1 | 3 | Until your next turn: **+30% dodge**, and **you act first** in the next round, ahead of initiative |
+| **21** | **Chain Lightning** | 3 | 2 | **150%** to one enemy, then **jumps up to 3 times**, **−20% per jump** (150 → 120 → 96 → 77%). Each hit **10%** Paralyze |
+| **31** | **Lightning Barrier** | 2 | 4 | **Restores 40%** of your max spell armour. Until your next turn, an enemy that hits you takes **60%** and has a **25%** Paralyze chance |
+| **41** | **Heaven's Judgment** | 4 | 4 | **500%** to one enemy. If its spell armour was **already broken**, Paralyze is **certain** |
+| **51** | **Tribulation Storm** | 4 | 6 | For your **next 3 turns**, at the start of each, **3 bolts** strike random enemies for **120%** each, **20%** Paralyze each |
 
-| Lv | Type | Reward |
-|---|---|---|
-| 12 | Skill | **Chain Lightning**: 3 AP, 15% Qi, CD 1. 100%, jumps up to 4 times, −15% per jump |
-| 14 | Upgrade | Spark: Paralyze chance 20% → 30% |
-| 16 | Upgrade | Lightning Bolt: the chain hit 50% → 70% |
-| 18 | Passive | **Swift Current**: +10 initiative |
-| **20** | **Stage** | **Fork 1** (below) |
+### Against the budget
 
-### Fork 1 (Lv 20)
+| Skill | AP | One enemy | Several enemies | Notes |
+|---|---|---|---|---|
+| Spark | 1 | 100% | — | The filler; its Paralyze is the small edge |
+| Arc | 2 | 160% | 240% (two) | Under budget alone, over it with two |
+| Lightning Bolt | 3 | 350% | — | On budget, plus 30% Paralyze |
+| Thunder Step | 1 | — | — | No damage: dodge and the first move |
+| Chain Lightning | 3 | 150% | up to 443% (four) | The group answer; weak on a lone boss |
+| Lightning Barrier | 2 | 60% per hit taken | — | Defense that strikes back |
+| Heaven's Judgment | 4 | 500% | — | Under the ~460% a 4 AP skill would get, for the certain Paralyze |
+| Tribulation Storm | 4 | 360% a turn, 3 turns | spread over the group | ~1,080% over 3 turns for 4 AP; the 6-turn cooldown pays for it |
 
-| Option | Perk upgrade | Plays as |
-|---|---|---|
-| **A. Chain Thunder** | Chains jump 1 more time and lose half as much per jump | Lightning that spreads through a whole group |
-| **B. Heaven's Wrath** | Single-target lightning skills +20%; Stun chances from your skills +10% | One huge strike that ends a fight |
+## How a Thunder cultivator fights
 
-## Realm 3: Core Formation (Lv 21–30)
+- **Against a group:** Arc and Chain Lightning spread damage and Paralyze chances over everyone; Tribulation Storm keeps it going for three turns while your AP goes elsewhere.
+- **Against one strong enemy:** Lightning Bolt and Spark strip its spell armour; once it's at 0, Heaven's Judgment lands for 500% and takes half its next turn.
+- **Tempo:** Thunder Step dodges a big hit and takes the first move of the next round, so a Bolt or a Judgment can land before the enemy acts.
+- **Weakness:** everything hits **spell armour**. A heavily robed enemy soaks it all, and Thunder has no piercing.
 
-| Lv | Type | A. Chain Thunder | B. Heaven's Wrath |
-|---|---|---|---|
-| 22 | Skill | **Thunder Mark**: 1 AP, 6% Qi. Marks a target for 3 rounds: Lightning hits on it deal +30% and always chain from it | same |
-| 24 | Upgrade | Chain Lightning: +1 jump | Lightning Bolt: 130% → 160%, no chain |
-| 26 | Upgrade | Thunder Step: dodge 25% → 35% | same |
-| 28 | Passive | **Lightning Body**: Paralyze resistance 60% | same |
-| **30** | **Stage** | **Thunder Lord** (title). Perk: Paralyzed enemies take +15% from your lightning | same |
+## Open questions
 
-## Realm 4: Nascent Soul (Lv 31–40)
-
-| Lv | Type | A. Chain Thunder | B. Heaven's Wrath |
-|---|---|---|---|
-| 32 | Skill | **Thunderclap**: 3 AP, 20% Qi, CD 3. 120% to all enemies, 35% chance to Stun one random target | same |
-| 34 | Upgrade | Thunderclap: Stun chance 35% → 50% | same |
-| 36 | Upgrade | Thunder Mark: when the marked enemy dies, the mark jumps to another enemy | Thunder Mark: +30% → +40% |
-| 38 | Passive | **Overcharge**: your Overload (Lightning on a Burning target) deals 50% → 80% | same |
-| **40** | **Stage** | **Fork 2** (below) | |
-
-### Fork 2 (Lv 40)
-
-| After | Option | Perk upgrade |
-|---|---|---|
-| Chain Thunder | **A. Static Field** | Enemies hit by your chains pay 1 AP more for reactions on their next turn |
-| Chain Thunder | **B. Conductor** | Chains can jump back to an enemy already hit (not twice in a row) |
-| Heaven's Wrath | **A. Thunder Tribulation** | Every 3rd lightning skill you use strikes twice (second hit 50%) |
-| Heaven's Wrath | **B. Gathering Storm** | You can charge any single-target lightning skill: it goes off at the start of your next turn for ×2 |
-
-In the engine (Lv 40): there's no charge action for **Gathering Storm**: ending a turn with 2 or more AP unspent is the charge, and the next single-target lightning skill deals ×2. Chains don't jump back to an enemy they already hit unless you took **Conductor**.
-
-## Realm 5: Soul Transformation (Lv 41–50)
-
-| Lv | Type | A. Chain Thunder | B. Heaven's Wrath |
-|---|---|---|---|
-| 42 | Skill | **Thunder Cage**: 3 AP, 20% Qi, CD 3. 80% to all enemies; Paralyzed enemies take ×2 from it | **Heaven's Spear**: 4 AP, 25% Qi, CD 3. 300% to one target, 35% chance to Stun |
-| 44 | Upgrade | Thunder Cage: also 30% chance to Paralyze each enemy | Heaven's Spear: Stun chance 35% → 50% |
-| 46 | Upgrade | Chain Lightning: falloff 15% → 10% per jump | Lightning Bolt: 160% → 165% |
-| 48 | Passive | **Thunder Unbound**: Earth no longer counters your lightning (×0.75 → ×0.9) | same |
-| **50** | **Stage** | **Thunder Monarch** (title). Perk: your lightning ignores 10% spell defense | same |
-
-## Realm 6: Ascension (Lv 51–60)
-
-| Lv | Type | A. Chain Thunder | B. Heaven's Wrath |
-|---|---|---|---|
-| 52 | Skill | **Storm Body**: 2 AP, 20% Qi, CD 5. 3 rounds: lightning skills deal +30% and chain to 1 more enemy; attackers have a 20% chance to be Paralyzed | same |
-| 54 | Upgrade | Storm Body: lasts 4 rounds | same |
-| 56 | Upgrade | Chain Lightning: jumps up to 6 times | Lightning Bolt: crits Stun |
-| 58 | Passive | **Thunder Body**: enemies who hit you in melee have a 15% chance to be Paralyzed | same |
-| **60** | **Stage** | **Nine Heavens Thunder Lord** (title) + capstone **Nine Heavens Thunder Net**: 5 AP, 40% Qi, CD 4. 100%, jumps 10 times with no falloff | **Heavenly Judge** (title) + capstone **Judgement Bolt**: 5 AP, 40% Qi, CD 4. 500% to one target, guaranteed Stun |
-
-## Summary
-
-- **Skills:** 8 shared + 1 fork skill + capstone. 5 attack (Spark, Lightning Bolt, Chain Lightning, Thunderclap, fork skill), 1 defense (Lightning Barrier), 1 mobility (Thunder Step), 2 utility (Thunder Mark, Storm Body).
-- **Cut from the v0.2 skill list:** Flash (too much AP) and Static Field (now a Fork 2 option).
+- **The levels between skills** (2, 4–7, 9, 10, 12–20 …): what they give, if anything. Raising the art's skill damage a little per level, or nothing (the art's level only opens skills and caps what it can be).
+- **Element reactions** (Water's Wet with Lightning, in the grid prototype) aren't in the main game yet.
+- **Paralyze at −2 AP** is half a turn; the simulation should check how often a Thunder build keeps an enemy locked.
