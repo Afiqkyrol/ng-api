@@ -415,8 +415,11 @@ public final class Fight {
         // An Iron Body is hard to pierce: piercing on it counts for less (not damage over time, nor what goes straight to HP)
         if (!o.straightToHp && pierce > 0) pierce *= tgt.kit.pierceTaken(tgt);
         Result r = apply(tgt, dmg, type, pierce, crit);
+        // The target's bars after the hit ride at the end of the line, in brackets the UI hides, so a turn's playback
+        // can move them hit by hit
         if (log != null) say(src + " hits " + tgt + " for " + Math.round(r.dealt()) + (crit ? " (crit)" : "")
-                + (r.killed() ? ", and " + tgt + " falls" : ""));
+                + (r.killed() ? ", and " + tgt + " falls" : "") + " [hp " + Math.round(Math.max(0, tgt.hp)) + " pa "
+                + Math.round(tgt.pa) + " sa " + Math.round(tgt.sa) + "]");
         if (usage != null && actor != null && skillInUse != null && owner(src) != null && owner(src).side == actor.side) {
             usage.computeIfAbsent(usageKey(actor, skillInUse), k -> new double[3])[1] += r.dealt();
         }

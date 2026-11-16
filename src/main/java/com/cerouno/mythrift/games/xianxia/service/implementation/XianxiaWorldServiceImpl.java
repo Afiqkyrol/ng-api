@@ -2687,7 +2687,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             FightOption have = grouped.get(key);
             List<Integer> targets = have == null ? new ArrayList<>() : new ArrayList<>(have.targets());
             if (m.target() >= 0 && !targets.contains(m.target())) targets.add(m.target());
-            String about = m.kind() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.Kind.SKILL ? skillAbout(id) : null;
+            String about = switch (m.kind()) {
+                case SKILL -> skillAbout(id);
+                case ITEM -> items.describeKey(id);
+                // The label carries the chance: "Flee (40%)"
+                case FLEE -> o.label().contains("(") ? o.label().substring(o.label().indexOf('(') + 1, o.label().indexOf(')'))
+                        + " to get away" : null;
+                default -> null;
+            };
+            if (m.kind() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Move.Kind.FLEE) name = "Flee";
             grouped.put(key, new FightOption(m.kind().name(), id, name, o.ap(), targets, about));
         }
         return new FightView(fight.label, fight.elite, fight.deathFight || fight.lethal, battle.round,

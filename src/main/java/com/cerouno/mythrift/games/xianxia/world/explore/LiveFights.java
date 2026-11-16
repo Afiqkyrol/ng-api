@@ -233,6 +233,29 @@ public final class LiveFights {
         };
     }
 
+    /** What a fight item does, in a line for the player; null for none. */
+    public static String describe(com.cerouno.mythrift.games.xianxia.battle5.FightItem it) {
+        if (it == null) return null;
+        List<String> parts = new java.util.ArrayList<>();
+        if (it.heal() > 0) parts.add("heals " + Math.round(100 * it.heal()) + "% of max HP");
+        if (it.armour() > 0) parts.add("restores " + Math.round(100 * it.armour()) + "% of both armours");
+        if (it.damage() > 0) {
+            parts.add(Math.round(it.damage()) + " " + it.type().name().toLowerCase() + " damage" + (it.area() ? " to every enemy" : ""));
+        }
+        if (it.status() != null) {
+            parts.add((it.chance() >= 1 ? "" : Math.round(100 * it.chance()) + "% ") + it.status() + (it.area() ? " on each" : ""));
+        }
+        if (it.rounds() > 0) {
+            parts.add(it.rounds() + " rounds of +" + Math.round(100 * it.dealtUp()) + "% damage dealt and +"
+                    + Math.round(100 * it.takenUp()) + "% taken");
+        }
+        if (it.cleanse()) parts.add("washes out poison");
+        if (it.fleeUp() > 0) parts.add("+" + Math.round(100 * it.fleeUp()) + "% to your next flee");
+        if (parts.isEmpty()) return null;
+        String s = String.join(", ", parts);
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
     /** A Map of attributes from the sheet's, as battle5 reads them. */
     public static Map<Attr, Double> attrs(Map<Attr, Double> in) {
         Map<Attr, Double> out = new EnumMap<>(Attr.class);

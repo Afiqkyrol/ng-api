@@ -497,6 +497,20 @@ public final class Items {
         return b.isEmpty() ? "" : " · " + String.join(", ", b.stream().map(Bonus::text).toList());
     }
 
+    /** What a fight item does on the v0.5 rules (LiveFights.item), in a line; "For fights" when it has no v0.5 effect. */
+    private String fightItemLine(ItemDef def, Grade grade) {
+        var it = com.cerouno.mythrift.games.xianxia.world.explore.LiveFights.item(def.id() + "@" + grade.name(), def.id(),
+                def.name(), def.tierOrOne(), grade.ordinal());
+        String line = com.cerouno.mythrift.games.xianxia.world.explore.LiveFights.describe(it);
+        return line == null ? "For fights" : line + " · 1 AP in a fight";
+    }
+
+    /** One line about a carried key (an item and its grade), or null when it isn't in the catalog. */
+    public String describeKey(String key) {
+        ItemDef def = catalog.find(key);
+        return def == null ? null : describe(def, ItemCatalog.gradeOf(key));
+    }
+
     /** One line about an item for a shop or the inventory. */
     public String describe(ItemDef def, Grade grade) {
         int g = grade.ordinal();
@@ -507,19 +521,28 @@ public final class Items {
             case HEAL_PILL -> String.format(Locale.ROOT, "Heals an injury %.0f%% faster", def.values().get(g));
             case CLEANSE_PILL -> String.format(Locale.ROOT, "Purges %.0f impurities", def.values().get(g));
             case FIGHT_ITEM -> def.id().equals("escape_talisman") ? "Saves you once from a lost death fight, by itself"
-                    : java.util.Objects.requireNonNullElse(
-                            com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.describe(def.id() + "@" + grade.name()),
-                            "For fights");
+                    : fightItemLine(def, grade);
             case WEAPON, FOCUS -> {
-                GearBonus b = gear(Map.of(WEAPON, def.id() + "@" + grade.name()));
-                yield "+" + b.attack().values().stream().findFirst().orElse(0) + " to " + String.join(" and ",
-                        def.adds().stream().map(a -> PlainText.label(a.name())).toList()) + " attack · tier " + def.tierOrOne()
-                        + bonusLine(def, grade);
+                // The v0.5 weapon (battle5.Gear): its type, the attack it adds, its piercing
+                if (def.weapon() == null) yield "Tier " + def.tierOrOne() + bonusLine(def, grade);
+                var w = new com.cerouno.mythrift.games.xianxia.battle5.Gear.Weapon(
+                        com.cerouno.mythrift.games.xianxia.battle5.Gear.WeaponType.valueOf(def.weapon()), def.tierOrOne(),
+                        com.cerouno.mythrift.games.xianxia.battle5.Gear.Grade.valueOf(grade.name()));
+                long atk = Math.round(w.attack() * w.type().attackMult);
+                yield PlainText.label(w.type().name()) + ": +" + atk + (w.type().focus ? " spell" : " physical") + " attack"
+                        + (w.type().pierce > 0 ? ", pierces " + Math.round(100 * w.type().pierce) + "%" : "")
+                        + " · tier " + def.tierOrOne() + bonusLine(def, grade);
             }
             case ARMOUR -> {
-                GearBonus b = gear(Map.of(ARMOUR, def.id() + "@" + grade.name()));
-                yield "+" + b.physDef() + " physical, +" + b.spellDef() + " spell defense · tier " + def.tierOrOne()
-                        + bonusLine(def, grade);
+                // The v0.5 armour: its total split between physical and spell armour by its type
+                if (def.armour() == null) yield "Tier " + def.tierOrOne() + bonusLine(def, grade);
+                var a = new com.cerouno.mythrift.games.xianxia.battle5.Gear.Armour(
+                        com.cerouno.mythrift.games.xianxia.battle5.Gear.ArmourType.valueOf(def.armour()), def.tierOrOne(),
+                        com.cerouno.mythrift.games.xianxia.battle5.Gear.Grade.valueOf(grade.name()));
+                long phys = Math.round(a.total() * a.type().physShare);
+                long spell = Math.round(a.total() * (1 - a.type().physShare));
+                yield PlainText.label(a.type().name()) + ": +" + phys + " physical, +" + spell + " spell armour · tier "
+                        + def.tierOrOne() + bonusLine(def, grade);
             }
             case MATERIAL -> "A tier " + def.tierOrOne() + " material";
             case TOOL -> "A tool for " + PlainText.label(def.branch()) + ": +" + new int[]{0, 5, 10, 20}[g] + " to the quality of what you craft";
