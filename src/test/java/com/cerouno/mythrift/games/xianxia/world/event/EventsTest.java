@@ -4,8 +4,8 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
+import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
@@ -150,8 +150,8 @@ class EventsTest {
         WorldState state = new WorldState();
         EventDef def = CATALOG.event("sb.cliff_herb");
         Events.apply(new EventDef.Outcome(null, 5.0, 2.0, Map.of("spirit_grass@MID", 1), "light", -2, 3,
-                List.of("a.flag", "world:b.flag"), null, Map.of("n", 1), null, Map.of("green_reed_sect", 4), Map.of(Stat.DAO_HEART, 1),
-                "green_reed_sect", null, null, null, Map.of("fist", 1), Map.of(Stat.PHYSIQUE, 3), "riverbend_town", null), def, Map.of(), sheet, state, 0);
+                List.of("a.flag", "world:b.flag"), null, Map.of("n", 1), null, Map.of("green_reed_sect", 4), Map.of(Attribute.DAO_HEART, 1),
+                "green_reed_sect", null, null, null, Map.of("fist", 1), Map.of(Attribute.PHYSIQUE, 3), "riverbend_town", null), def, Map.of(), sheet, state, 0);
         assertTrue(sheet.progressOf(Realms.QI) > 0);
         assertEquals(50 + Events.stones(sheet, 2.0), sheet.stones);
         assertEquals(1, sheet.itemCount("spirit_grass@MID"));
@@ -160,19 +160,27 @@ class EventsTest {
         assertTrue(sheet.flags.contains("a.flag"));
         assertTrue(state.flags.get("b.flag"));
         assertEquals(4, sheet.standing.get("green_reed_sect"));
-        assertEquals(1, sheet.bonusStats.get(Stat.DAO_HEART));
+        assertEquals(1, sheet.bonusStats.get(Attribute.DAO_HEART));
         assertEquals("green_reed_sect", sheet.sect);
         assertEquals(1, sheet.manuals.get("fist"));
-        assertEquals(Map.of(Stat.PHYSIQUE, 3), sheet.focus);
+        assertEquals(Map.of(Attribute.PHYSIQUE, 3), sheet.focus);
         assertEquals("riverbend_town", sheet.region);
     }
 
     @Test
     void checksFollowTheShareFormula() {
-        Stats even = new Stats(10, 10, 10, 10, 10, 10);
-        assertEquals(47, Events.chance(even, new EventDef.Check(Stat.DIVINE_SENSE, 0.20)));
-        Stats sharp = new Stats(5, 5, 60, 5, 5, 5);
-        assertEquals(95, Events.chance(sharp, new EventDef.Check(Stat.DIVINE_SENSE, 0.20)));
-        assertEquals(5, Events.chance(sharp, new EventDef.Check(Stat.PHYSIQUE, 0.60)));
+        // v0.5: the share of every attribute but Vitality, with Dao Heart (Fortune and Vitality don't count)
+        java.util.Map<Attribute, Integer> evenMap = new java.util.EnumMap<>(Attribute.class);
+        for (Attribute a : Attribute.values()) evenMap.put(a, 10);
+        Stats even = new Stats(evenMap);
+        assertEquals(70, even.checkTotal(), 1e-9);
+        assertEquals(44, Events.chance(even, new EventDef.Check(Attribute.DIVINE_SENSE, 0.20)));
+        java.util.Map<Attribute, Integer> sharpMap = new java.util.EnumMap<>(Attribute.class);
+        for (Attribute a : Attribute.values()) sharpMap.put(a, 5);
+        sharpMap.put(Attribute.DIVINE_SENSE, 60);
+        sharpMap.put(Attribute.VITALITY, 500);
+        Stats sharp = new Stats(sharpMap);
+        assertEquals(95, Events.chance(sharp, new EventDef.Check(Attribute.DIVINE_SENSE, 0.20)));
+        assertEquals(5, Events.chance(sharp, new EventDef.Check(Attribute.PHYSIQUE, 0.60)));
     }
 }

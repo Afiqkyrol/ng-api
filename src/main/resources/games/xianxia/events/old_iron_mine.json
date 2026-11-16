@@ -6,7 +6,7 @@
       "roles": { "slave": { "kind": "mortal", "gender": "male" } },
       "summary": "A man in chains runs past you. Torchlight and shouts follow.",
       "choices": [
-        { "id": "hide", "label": "Hide him", "check": { "stat": "DIVINE_SENSE", "target": 0.20 },
+        { "id": "hide", "label": "Hide him", "check": { "stat": "DIVINE_SENSE", "target": 0.17 },
           "success": { "text": "You fold your Qi over his until the torches pass. {slave} tells you about the camp before he goes.", "karma": 3,
             "facts": { "slave": "owes_you" }, "flags": ["mine.slave_friend", "mine.rumour"] },
           "failure": { "text": "The guards feel the ripple in the air.", "fight": { "template": "demonic_guard", "count": 2,
@@ -22,7 +22,7 @@
       "id": "om.ore_cart", "regions": ["old_iron_mine"], "repeatable": true, "cooldown": 60,
       "summary": "An unguarded cart of spirit stone ore waits at a tunnel mouth.",
       "choices": [
-        { "id": "take", "label": "Take some", "check": { "stat": "AGILITY", "target": 0.20 },
+        { "id": "take", "label": "Take some", "check": { "stat": "AGILITY", "target": 0.17 },
           "success": { "stones": 2 },
           "failure": { "text": "The cart wasn't as unguarded as it looked.", "fight": { "template": "demonic_guard", "count": 2 } } },
         { "id": "leave", "label": "Leave it", "success": {} }
@@ -32,7 +32,7 @@
       "id": "om.trapped", "regions": ["old_iron_mine"],
       "summary": "Behind a rockfall, someone is tapping on stone.",
       "choices": [
-        { "id": "dig", "label": "Dig", "check": { "stat": "PHYSIQUE", "target": 0.20 },
+        { "id": "dig", "label": "Dig", "check": { "stat": "STRENGTH", "target": 0.17 },
           "success": { "text": "Three days of digging. Then the last stone comes away.", "days": 3, "next": "om.trapped.open" },
           "failure": { "text": "Five days of digging, and your hands are raw. Then the last stone comes away.", "days": 5, "next": "om.trapped.open" } },
         { "id": "leave", "label": "Leave it", "success": {} }
@@ -43,7 +43,7 @@
       "roles": { "miner": { "kind": "mortal", "gender": "male" } },
       "summary": "The tapping stops. In the dark behind the rockfall, something breathes.",
       "choices": [
-        { "id": "call", "label": "Call out", "check": { "stat": "DAO_HEART", "target": 0.10 },
+        { "id": "call", "label": "Call out", "check": { "stat": "DAO_HEART", "target": 0.09 },
           "success": { "text": "{miner} crawls out into the light, weeping.", "karma": 2, "facts": { "miner": "owes_you" } },
           "failure": { "text": "It wasn't a miner tapping.", "fight": { "template": "mine_corpse", "count": 2 } } }
       ]
@@ -84,7 +84,7 @@
       "id": "om.inscriptions", "regions": ["old_iron_mine"],
       "summary": "Deep in a side tunnel, older than the mine: carvings of two armies under a breaking sky.",
       "choices": [
-        { "id": "study", "label": "Study them", "check": { "stat": "COMPREHENSION", "target": 0.25 },
+        { "id": "study", "label": "Study them", "check": { "stat": "COMPREHENSION", "target": 0.21 },
           "success": { "text": "Not demons. Immortals, on both sides.", "cult": 15, "flags": ["lore.sky_war_1"] },
           "failure": { "text": "The carvings blur the longer you look." } },
         { "id": "copy", "label": "Copy them to sell", "success": { "text": "The guild will want these.", "stones": 2 } }
@@ -95,7 +95,7 @@
       "roles": { "prospector": { "kind": "cultivator", "gender": "male" } },
       "summary": "{prospector} found a seam of spirit stone chips and wants a partner to guard it.",
       "choices": [
-        { "id": "partner", "label": "Partner with him", "check": { "stat": "DIVINE_SENSE", "target": 0.10 },
+        { "id": "partner", "label": "Partner with him", "check": { "stat": "DIVINE_SENSE", "target": 0.09 },
           "success": { "text": "Ten days of work, split fairly.", "days": 10, "stones": 3, "facts": { "prospector": "friend" } },
           "failure": { "text": "On the last night you catch him reaching for your throat.", "days": 10,
             "fight": { "template": "rogue_cultivator", "count": 1, "name": "Prospector", "win": { "stones": 4, "facts": { "prospector": "grudge" } } } } },

@@ -1,7 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.dto.custom;
 
 import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.StartingOption;
 
 import java.util.List;
@@ -38,11 +38,11 @@ public final class XianxiaDtos {
      * BODY; {@code until} is CYCLES, LAYER or BREAKTHROUGH.
      */
     public record ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
-                                Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
+                                Map<Attribute, Integer> focus, String branch, Integer points, String to, Move move,
                                 String choice, String shop, String item, Integer count, String slot, String mission,
                                 List<String> skills) {
         public ActionRequest(Long worldId, String type, String root, String until, Double cycles, Integer days,
-                             Map<Stat, Integer> focus, String branch, Integer points, String to, Move move,
+                             Map<Attribute, Integer> focus, String branch, Integer points, String to, Move move,
                              String choice, String shop, String item, Integer count, String slot, String mission) {
             this(worldId, type, root, until, cycles, days, focus, branch, points, to, move, choice, shop, item, count, slot, mission, null);
         }
@@ -319,15 +319,23 @@ public final class XianxiaDtos {
 
     public record CharacterView(String name, String origin, int age, int lifespan, List<String> spiritRoots,
                                 String rootGrade, String constitution, String perk, String realm,
-                                RootView qi, RootView body, Map<Stat, Integer> stats, Map<Stat, Integer> focus,
+                                RootView qi, RootView body, Map<Attribute, Integer> stats, Map<Attribute, Integer> focus,
                                 Map<String, Integer> branches, Map<String, Integer> manuals, String injury,
                                 Integer injuryUntil, int impurities, long stones, Map<String, Integer> items,
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
-                                SectView sectView, Map<String, Integer> resist, Map<Stat, Integer> baseStats,
+                                SectView sectView, Map<String, Integer> resist, Map<Attribute, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
                                 int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
                                 Skillbook skillbook, PartyView party, int stacks, int carryLimit, boolean useStones,
-                                List<JobView> jobs) {
+                                List<JobView> jobs, FightNumbers fight) {
+    }
+
+    /**
+     * The character's fight numbers on the v0.5 stats (02-stats.md): from the attributes and the gear worn
+     * (battle5.Gear.profile), with any injury's penalty.
+     */
+    public record FightNumbers(int maxHp, int physArmour, int spellArmour, int physAttack, int spellAttack, double pierce,
+                               double crit, double critDamage, double dodgeShare, double accuracyShare, double initiative) {
     }
 
     /**

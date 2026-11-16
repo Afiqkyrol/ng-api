@@ -13,7 +13,7 @@ import java.util.Map;
 public final class ItemCatalog {
 
     /** TOOL: a crafting tool (furnace, forge, brush) for the art in {@code branch}; its grade helps the quality roll. */
-    public enum Kind { CULT_PILL, BREAKTHROUGH, HEAL_PILL, CLEANSE_PILL, FIGHT_ITEM, WEAPON, FOCUS, ARMOUR, MATERIAL, MANUAL, KEY, TOOL, FLAG, ACCESSORY, BOOK }
+    public enum Kind { CULT_PILL, BREAKTHROUGH, HEAL_PILL, CLEANSE_PILL, FIGHT_ITEM, WEAPON, FOCUS, ARMOUR, MATERIAL, MANUAL, KEY, TOOL, FLAG, BOOK }
 
     public enum Grade {
         LOW, MID, HIGH, PEAK;
@@ -55,7 +55,7 @@ public final class ItemCatalog {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ItemDef(String id, String name, Kind kind, Integer tier, String root, List<Double> values,
                           List<Integer> impurities, Integer days, Double price, List<AttackType> adds, Double physical,
-                          Double spell, Double impact, String branch, Integer sell) {
+                          Double spell, Double impact, String branch, Integer sell, String weapon, String armour) {
 
         public int tierOrOne() {
             return tier == null ? 1 : tier;

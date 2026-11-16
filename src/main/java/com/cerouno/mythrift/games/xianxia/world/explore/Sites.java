@@ -131,11 +131,9 @@ public final class Sites {
             case HIDDEN_MARKET -> {
                 lines.add(new ShopCatalog.Line(null, List.of(ItemCatalog.Kind.FIGHT_ITEM, ItemCatalog.Kind.BREAKTHROUGH,
                         ItemCatalog.Kind.FLAG), tiers, List.of(ItemCatalog.Grade.MID, ItemCatalog.Grade.HIGH, ItemCatalog.Grade.PEAK)));
-                lines.add(new ShopCatalog.Line(null, List.of(ItemCatalog.Kind.ACCESSORY), tiers,
-                        List.of(ItemCatalog.Grade.HIGH, ItemCatalog.Grade.PEAK)));
             }
             case ROGUE_CAMP -> lines.add(new ShopCatalog.Line(null, List.of(ItemCatalog.Kind.WEAPON, ItemCatalog.Kind.FOCUS,
-                    ItemCatalog.Kind.ARMOUR, ItemCatalog.Kind.ACCESSORY), tiers,
+                    ItemCatalog.Kind.ARMOUR), tiers,
                     List.of(ItemCatalog.Grade.LOW, ItemCatalog.Grade.MID, ItemCatalog.Grade.HIGH)));
             default -> {
                 return null;

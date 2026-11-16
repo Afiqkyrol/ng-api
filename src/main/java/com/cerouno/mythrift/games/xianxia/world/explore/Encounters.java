@@ -17,6 +17,7 @@ import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
 import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
 import com.cerouno.mythrift.games.xianxia.battle.sim.ScoringAi;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 
@@ -212,9 +213,9 @@ public final class Encounters {
                 fight.pack.put(key, count);
             }
         });
-        fight.placed = sheet.placed == null ? null : new EnumMap<>(sheet.placed);
+        fight.placed = sheet.placed == null ? null : Attribute.toOld(sheet.placed);
         fight.bonusStats = new EnumMap<>(Stat.class);
-        fight.bonusStats.putAll(sheet.bonusStats);
+        fight.bonusStats.putAll(Attribute.toOld(sheet.bonusStats));
         fight.statFactor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
         return fight;
     }
@@ -232,9 +233,9 @@ public final class Encounters {
         sheet.items.forEach((key, count) -> {
             if (count != null && count > 0 && com.cerouno.mythrift.games.xianxia.battle.engine.FightItems.usable(key)) fight.pack.put(key, count);
         });
-        fight.placed = sheet.placed == null ? null : new EnumMap<>(sheet.placed);
+        fight.placed = sheet.placed == null ? null : Attribute.toOld(sheet.placed);
         fight.bonusStats = new EnumMap<>(Stat.class);
-        fight.bonusStats.putAll(sheet.bonusStats);
+        fight.bonusStats.putAll(Attribute.toOld(sheet.bonusStats));
         fight.statFactor = sheet.injuredOn(day) ? 1 - sheet.injury.statPenalty() : 1;
         return fight;
     }
@@ -321,7 +322,7 @@ public final class Encounters {
                 : available;
         Element element = sheet.spiritRoots.isEmpty() ? null : sheet.spiritRoots.getFirst();
         // Checked with the forks taken: without them every fork skill (Lv 42, the capstones) failed the check and was dropped
-        return withSkills(sheet.name, element, levels, forks, sheet.focus, candidates, Integer.MAX_VALUE, content);
+        return withSkills(sheet.name, element, levels, forks, Attribute.toOld(Cultivation.focusOf(sheet)), candidates, Integer.MAX_VALUE, content);
     }
 
     /** The fork choices that still hold: an art that lost levels below its fork keeps the choice but not its effect. */

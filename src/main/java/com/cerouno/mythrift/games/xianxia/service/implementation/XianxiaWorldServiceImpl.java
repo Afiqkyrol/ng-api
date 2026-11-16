@@ -17,8 +17,9 @@ import com.cerouno.mythrift.games.xianxia.battle.engine.Fighter;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+
+import com.cerouno.mythrift.games.xianxia.world.life.Stats;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.dto.custom.XianxiaDtos.*;
 import com.cerouno.mythrift.games.xianxia.entity.DtXxLife;
 import com.cerouno.mythrift.games.xianxia.entity.DtXxScene;
@@ -443,7 +444,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                             : "You put the spirit stones away. Meditation will draw only on the thin Qi of the air, at a quarter of the speed."));
                 }
                 case "SET_FOCUS" -> {
-                    Map<Stat, Integer> focus = new EnumMap<>(Stat.class);
+                    Map<Attribute, Integer> focus = new EnumMap<>(Attribute.class);
                     if (request.focus() != null) request.focus().forEach((stat, weight) -> {
                         if (!stat.buyable()) throw bad("Dao Heart can't be bought with free points.");
                         if (weight != null && weight > 0) focus.put(stat, Math.min(weight, 10));
@@ -463,7 +464,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                             "Your free stat points follow your focus again."));
                 }
                 case "PLACE_STATS" -> {
-                    Map<Stat, Integer> add = new EnumMap<>(Stat.class);
+                    Map<Attribute, Integer> add = new EnumMap<>(Attribute.class);
                     if (request.focus() != null) request.focus().forEach((stat, n) -> {
                         if (n != null && n > 0) add.put(stat, n);
                     });
@@ -1078,8 +1079,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (!rng.chance(ELITE_GEAR_CHANCE)) return null;
         int tier = fight.region != null && regions().has(fight.region) ? regions().region(fight.region).tier() : 1;
         List<ItemCatalog.ItemDef> pool = items.catalog().items().stream().filter(d -> d.tierOrOne() == tier
-                && (d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.FOCUS || d.kind() == ItemCatalog.Kind.ARMOUR
-                || d.kind() == ItemCatalog.Kind.ACCESSORY)).toList();
+                && (d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.FOCUS || d.kind() == ItemCatalog.Kind.ARMOUR)).toList();
         if (pool.isEmpty()) return null;
         ItemCatalog.ItemDef def = rng.pick(pool);
         int r = rng.nextInt(100);
@@ -1176,9 +1176,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
             case SHRINE -> {
                 if (!sheet.flags.add("shrine:" + site.id)) throw bad("You've prayed at " + site.name + " in this life already.");
-                int chance = Events.chance(Cultivation.stats(sheet, content, day), new EventDef.Check(Stat.DAO_HEART, 0.2));
+                int chance = Events.chance(Cultivation.stats(sheet, content, day), new EventDef.Check(Attribute.DAO_HEART, 0.17));
                 boolean passed = rng.nextInt(100) < chance;
-                if (passed) sheet.bonusStats.merge(Stat.DAO_HEART, 2, Integer::sum);
+                if (passed) sheet.bonusStats.merge(Attribute.DAO_HEART, 2, Integer::sum);
                 scenes.add(scene(life, day + 1, "SITE", Map.of("site", site.id, "passed", passed), passed
                         ? "You kneel at " + site.name + " until the incense burns out, and something answers (Dao Heart check, " + chance + "%: success). Dao Heart +2."
                         : "You kneel at " + site.name + " until the incense burns out. Nothing answers (Dao Heart check, " + chance + "%: failure)."));
@@ -1215,8 +1215,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         if (rng.chance(0.5)) {
             List<ItemCatalog.ItemDef> gear = items.catalog().items().stream().filter(d -> d.tierOrOne() == site.tier
-                    && (d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.FOCUS || d.kind() == ItemCatalog.Kind.ARMOUR
-                    || d.kind() == ItemCatalog.Kind.ACCESSORY)).toList();
+                    && (d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.FOCUS || d.kind() == ItemCatalog.Kind.ARMOUR)).toList();
             if (!gear.isEmpty()) {
                 ItemCatalog.ItemDef def = rng.pick(gear);
                 String bonus = items.rollBonus(def, rng);
@@ -1509,18 +1508,18 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** A trial taken at once: a check of a stat share, and what it gives (14-secret-realms.md, Trials). */
     private String trial(DtXxWorld world, WorldState state, CharacterSheet sheet, int day, String kind) {
         Stats stats = Cultivation.stats(sheet, content, day);
-        Stat stat = switch (kind) {
-            case "HEART" -> Stat.DAO_HEART;
-            case "INSIGHT" -> Stat.COMPREHENSION;
-            default -> Stat.PHYSIQUE;
+        Attribute stat = switch (kind) {
+            case "HEART" -> Attribute.DAO_HEART;
+            case "INSIGHT" -> Attribute.COMPREHENSION;
+            default -> Attribute.STRENGTH;
         };
-        int chance = Events.chance(stats, new EventDef.Check(stat, 0.24));
+        int chance = Events.chance(stats, new EventDef.Check(stat, 0.21));
         boolean passed = rng(world, state).nextInt(100) < chance;
         String check = " (" + PlainText.label(stat.name()) + " check, " + chance + "%: " + (passed ? "success" : "failure") + ")";
         return switch (kind) {
             case "HEART" -> {
                 if (passed) {
-                    sheet.bonusStats.merge(Stat.DAO_HEART, 3, Integer::sum);
+                    sheet.bonusStats.merge(Attribute.DAO_HEART, 3, Integer::sum);
                     sheet.impurities = Math.max(0, sheet.impurities - 5);
                     yield "Your past walks out of the dark to meet you, and you don't look away" + check + ". Dao Heart +3.";
                 }
@@ -2906,8 +2905,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private CharacterView characterView(CharacterSheet sheet, int day) {
         Stats stats = Cultivation.stats(sheet, content, day);
-        Map<Stat, Integer> statMap = new EnumMap<>(Stat.class);
-        for (Stat stat : Stat.values()) statMap.put(stat, stats.get(stat));
+        Map<Attribute, Integer> statMap = new EnumMap<>(Attribute.class);
+        for (Attribute stat : Attribute.values()) statMap.put(stat, stats.get(stat));
         Map<String, Integer> branches = new LinkedHashMap<>();
         sheet.levels.forEach((id, level) -> {
             if (!id.equals(Realms.QI) && !id.equals(Realms.BODY) && level > 0) branches.put(id, level);
@@ -2924,7 +2923,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet, content), craftViews(sheet, day),
                 atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit(), Cultivation.usesStones(sheet),
-                jobViews(sheet));
+                jobViews(sheet), fightNumbers(sheet, day));
+    }
+
+    /** The fight numbers the Character tab shows (v0.5): attributes and the gear worn, injury included. */
+    private FightNumbers fightNumbers(CharacterSheet sheet, int day) {
+        com.cerouno.mythrift.games.xianxia.battle5.Profile p = items.profile(sheet, sheet.injuredOn(day));
+        return new FightNumbers((int) Math.round(p.maxHp()), (int) Math.round(p.maxPa()), (int) Math.round(p.maxSa()),
+                (int) Math.round(p.physAtk()), (int) Math.round(p.spellAtk()), p.pierce(), p.crit(), p.critDmg(), p.agiShare(),
+                p.compShare(), p.initiative());
     }
 
     /** Both jobs, with their XP toward the next level. */
@@ -2972,7 +2979,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 int t = d.tierOrOne();
                 if (d.kind() == ItemCatalog.Kind.BREAKTHROUGH && t <= tier + 1) rare.add(d.id());
                 if (d.kind() == ItemCatalog.Kind.KEY && d.price() != null && t <= tier + 2) keys.add(d.id());
-                if ((d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.ARMOUR || d.kind() == ItemCatalog.Kind.ACCESSORY) && t == tier + 1) gear.add(d.id());
+                if ((d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.ARMOUR) && t == tier + 1) gear.add(d.id());
                 // Job books the shops don't carry: one or two tiers up
                 if (d.kind() == ItemCatalog.Kind.BOOK && t > tier && t <= tier + 2) books.add(d.id());
             }
@@ -3911,11 +3918,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     /** The stats before the injury's penalty, while injured; null when healthy (they'd equal the stats). */
-    private Map<Stat, Integer> baseStats(CharacterSheet sheet, int day) {
+    private Map<Attribute, Integer> baseStats(CharacterSheet sheet, int day) {
         if (!sheet.injuredOn(day)) return null;
         Stats base = Cultivation.stats(sheet, content, false);
-        Map<Stat, Integer> out = new EnumMap<>(Stat.class);
-        for (Stat stat : Stat.values()) out.put(stat, base.get(stat));
+        Map<Attribute, Integer> out = new EnumMap<>(Attribute.class);
+        for (Attribute stat : Attribute.values()) out.put(stat, base.get(stat));
         return out;
     }
 
@@ -3953,7 +3960,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** Status resistances in percent (02-stats.md, Resistances): Divine Sense and Body Refining, plus branch passives. */
     private Map<String, Integer> resistances(CharacterSheet sheet) {
         Fighter me = Fighter.of(ProfileCalculator.compute(Encounters.playerBuild(sheet, content), content,
-                        java.util.function.UnaryOperator.identity(), sheet.placed, items.gearPassives(sheet.equipped)), sheet.name,
+                        java.util.function.UnaryOperator.identity(), Attribute.toOld(sheet.placed), items.gearPassives(sheet.equipped)), sheet.name,
                 Fighter.Side.PLAYER);
         Map<String, Integer> out = new LinkedHashMap<>();
         for (StatusType type : List.of(StatusType.BURN, StatusType.BLEED, StatusType.PARALYZE, StatusType.STUN,
@@ -3976,9 +3983,16 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return arts.all();
     }
 
-    /** The weapons a new life may start with: every tier 1 weapon. */
+    /**
+     * The weapons a new life may start with: the tier 1 weapons the 11 arts fight with (a saber, a spear, fist wraps,
+     * needles as Shadow's dagger, a ring-blade) and the foci of the Qi arts (30-engine-switch.md, stage 3). Swords, staves,
+     * bows and shields wait for their arts.
+     */
+    static final java.util.Set<String> KIT_WEAPON_TYPES = java.util.Set.of("SABER", "SPEAR", "FIST", "DAGGER", "BLADE", "FOCUS");
+
     private List<ItemCatalog.ItemDef> kitWeapons() {
-        return items.catalog().items().stream().filter(d -> d.kind() == ItemCatalog.Kind.WEAPON && d.tierOrOne() == 1).toList();
+        return items.catalog().items().stream().filter(d -> (d.kind() == ItemCatalog.Kind.WEAPON || d.kind() == ItemCatalog.Kind.FOCUS)
+                && d.tierOrOne() == 1 && d.weapon() != null && KIT_WEAPON_TYPES.contains(d.weapon())).toList();
     }
 
     private StartingKit startingKit(WorldState state) {

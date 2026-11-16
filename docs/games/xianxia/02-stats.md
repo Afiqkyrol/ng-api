@@ -93,6 +93,8 @@ Major breakthrough into L    = a root bonus of 4 × that layer's amount, same sp
 
 Values are kept with decimals; the sheet shows whole numbers. Branches no longer place points: free points are always the player's choice.
 
+**As built in the live game** (engine switch, stage 3, `30-engine-switch.md`): free points come from every layer of **both** roots plus the starting 10; a major breakthrough layer gives its own root bonus and **4 more times** (5× in all, as the simulation's `Build.profile` has it); an empty focus follows the simulation's split for the stronger root; every attribute costs one free point. **Event checks** read an attribute's share of every attribute **but Vitality**, plus Dao Heart (Vitality holds half of every root bonus, so it would drown every other share); the targets were scaled × 6/7 when Strength joined the six. Dao Heart also grows by a seventh of each major breakthrough layer's points.
+
 **Why the points grow 15% a layer.** Layer costs grow 20% a layer (`06-progression.md`), so the last 4 layers of a root cost about as much as a second root from 1 to 56. If points grew by a step per realm, a dual cultivator at Qi 56 + Body 56 would get over 10× the points of a pure Qi 60 for the same effort. At 15% a layer, the same effort gives the dual cultivator about 22% more points, mostly the second root's Vitality and Physique, while the pure cultivator keeps more attack. In a duel at that effort, each kills the other in about 12 turns: an even match. (20% a layer, matching the cost, gave the pure cultivator the win, 10 turns against 15.)
 
 ### Simulated: a spell build on a pure Qi root

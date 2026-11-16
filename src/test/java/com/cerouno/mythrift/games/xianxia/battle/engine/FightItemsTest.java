@@ -3,7 +3,7 @@ package com.cerouno.mythrift.games.xianxia.battle.engine;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
@@ -28,7 +28,7 @@ class FightItemsTest {
         sheet.name = "Su Qing";
         sheet.spiritRoots = new ArrayList<>(List.of(Element.FIRE));
         sheet.levels.put(Realms.QI, qi);
-        sheet.focus.put(Stat.ESSENCE, 3);
+        sheet.focus.put(Attribute.ESSENCE, 3);
         sheet.region = "stonebrook_valley";
         for (String item : items) sheet.addItem(item, 2);
         sheet.addItem("wolf_pelt@LOW", 3);

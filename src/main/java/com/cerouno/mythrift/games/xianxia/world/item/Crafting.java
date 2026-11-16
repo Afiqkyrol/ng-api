@@ -2,7 +2,7 @@ package com.cerouno.mythrift.games.xianxia.world.item;
 
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.ItemDef;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Kind;
@@ -165,7 +165,7 @@ public final class Crafting {
         int withinTier = Math.max(0, Math.min(10, level - (r.tier() - 1) * 10));
         int score = 5 * (r.tier() < top ? 10 : withinTier) + 20 * Math.max(0, top - r.tier());
         Stats st = Cultivation.stats(sheet, content, day);
-        double total = Math.max(1, st.physique() + st.essence() + st.divineSense() + st.agility() + st.comprehension() + st.daoHeart());
+        double total = st.checkTotal();
         score += (int) Math.round(100 * st.comprehension() / total);
         if (tool != null) score += TOOL_BONUS[ItemCatalog.gradeOf(tool).ordinal()];
         int lowest = materials.keySet().stream().mapToInt(k -> ItemCatalog.gradeOf(k).ordinal()).min().orElse(0);

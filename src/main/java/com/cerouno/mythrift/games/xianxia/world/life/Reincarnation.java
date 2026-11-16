@@ -5,7 +5,7 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -153,7 +153,7 @@ public final class Reincarnation {
             sheet.insightBranch = state.insight.branch();
             sheet.insightCap = state.insight.level() / 2;
         }
-        if (state.daoHeartCarry > 0) sheet.bonusStats.merge(Stat.DAO_HEART, state.daoHeartCarry, Integer::sum);
+        if (state.daoHeartCarry > 0) sheet.bonusStats.merge(Attribute.DAO_HEART, state.daoHeartCarry, Integer::sum);
         state.daoHeartCarry = 0;
     }
 

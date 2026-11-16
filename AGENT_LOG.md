@@ -6,6 +6,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ## 2026-11-17 22:00:00
 
+**Task:** Engine switch, stage 3 part 2 (branch `engine-switch`): the character sheet on the seven v0.5 attributes, origins and event checks rewritten, gear typed for battle5 and accessories removed.
+
+**Changes:**
+*   New `world/life/Attribute` (seven fight attributes + Dao Heart, Fortune) and `world/life/Stats` (`checkTotal`: every attribute but Vitality, plus Dao Heart); the sheet, origins, events, DTOs and service use them; `Attribute.toOld()` feeds the old fight code until stage 4.
+*   `Cultivation`: free points 10 + 1.15^(L-1) per layer of both roots; root bonus 2:1:1 with the breakthrough x4 (5x in all, as the simulation); Dao Heart from breakthroughs; default focus = the simulation split; one free point per attribute; breakthrough chance on Divine Sense + Essence / Physique + Strength; `profile` via `battle5.Gear`.
+*   Data: origins on the seven; 89 event checks x6/7 (Physique checks -> Strength), focus grants on the seven; weapons/foci/armour typed (`weapon`, `armour`; needles = DAGGER, new BOW and SHIELD types); 24 accessories, their recipes, shop lines and the ACCESSORY kind removed; bonus pools on v0.5 (armour bonuses, no Qi cost/block), bonuses carry id/size/art; starting weapons = the arts' weapon types and foci; a leftover `lightning` id in secret_realms.json -> thunder.
+*   Character view: `fight` (FightNumbers from Gear.profile).
+*   Docs: 30-engine-switch.md (stage 3 part 2 built), 02-stats.md, 09-items-and-equipment.md, 24-item-catalog.md. Tests: new AttributesTest; PlacingStatsTest, EventsTest, CultivationTest, ItemsTest, ReincarnationTest and old-engine tests moved to Attribute. All xianxia tests pass except 2 in XianxiaWorldApiIntegrationTest that already failed on part 1 (forks, manual ids), for stage 4.
+
+---
+
+## 2026-11-17 22:00:00
+
 **Task:** Engine switch, stage 3 part 1 (branch `engine-switch`): the live game's arts become the 11 v0.5 arts.
 
 **Changes:**

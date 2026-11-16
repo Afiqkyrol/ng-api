@@ -3,8 +3,8 @@ package com.cerouno.mythrift.games.xianxia.world.life;
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
+import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -23,8 +23,8 @@ class PlacingStatsTest {
         sheet.name = "Su Qing";
         sheet.spiritRoots = new ArrayList<>(List.of(Element.FIRE));
         sheet.levels.put(Realms.QI, qi);
-        sheet.focus.put(Stat.ESSENCE, 3);
-        sheet.focus.put(Stat.PHYSIQUE, 1);
+        sheet.focus.put(Attribute.ESSENCE, 3);
+        sheet.focus.put(Attribute.PHYSIQUE, 1);
         return sheet;
     }
 
@@ -34,7 +34,7 @@ class PlacingStatsTest {
         Stats byFocus = Cultivation.stats(sheet, CONTENT, false);
         Cultivation.startPlacing(sheet, CONTENT);
         Stats byHand = Cultivation.stats(sheet, CONTENT, false);
-        for (Stat stat : Stat.values()) {
+        for (Attribute stat : Attribute.values()) {
             assertTrue(Math.abs(byFocus.get(stat) - byHand.get(stat)) <= 1, stat + ": " + byFocus.get(stat) + " → " + byHand.get(stat));
         }
         // What the rounding left over is free to place.
@@ -51,22 +51,22 @@ class PlacingStatsTest {
         assertTrue(after > before, "a layer adds free points: " + before + " → " + after);
 
         int agility = Cultivation.stats(sheet, CONTENT, false).agility();
-        Cultivation.place(sheet, Map.of(Stat.AGILITY, after), CONTENT);
+        Cultivation.place(sheet, Map.of(Attribute.AGILITY, after), CONTENT);
         assertEquals(0, Cultivation.unplaced(sheet, CONTENT));
         assertEquals(agility + after, Cultivation.stats(sheet, CONTENT, false).agility());
-        assertThrows(IllegalStateException.class, () -> Cultivation.place(sheet, Map.of(Stat.AGILITY, 1), CONTENT));
+        assertThrows(IllegalStateException.class, () -> Cultivation.place(sheet, Map.of(Attribute.AGILITY, 1), CONTENT));
     }
 
     @Test
-    void comprehensionCostsTwoAndDaoHeartCantBeBought() {
+    void everyPointCostsOneAndDaoHeartCantBeBought() {
         CharacterSheet sheet = sheet(9);
         Cultivation.startPlacing(sheet, CONTENT);
         sheet.levels.put(Realms.QI, 11);
         int free = Cultivation.unplaced(sheet, CONTENT);
         assertTrue(free >= 2);
-        Cultivation.place(sheet, Map.of(Stat.COMPREHENSION, 1), CONTENT);
-        assertEquals(free - 2, Cultivation.unplaced(sheet, CONTENT));
-        assertThrows(IllegalStateException.class, () -> Cultivation.place(sheet, Map.of(Stat.DAO_HEART, 1), CONTENT));
+        Cultivation.place(sheet, Map.of(Attribute.COMPREHENSION, 1), CONTENT);
+        assertEquals(free - 1, Cultivation.unplaced(sheet, CONTENT));
+        assertThrows(IllegalStateException.class, () -> Cultivation.place(sheet, Map.of(Attribute.DAO_HEART, 1), CONTENT));
     }
 
     @Test

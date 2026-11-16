@@ -30,9 +30,6 @@ public final class Items {
 
     public static final String WEAPON = "weapon";
     public static final String ARMOUR = "armour";
-    /** The two accessory slots. */
-    public static final String ACCESSORY_1 = "accessory1";
-    public static final String ACCESSORY_2 = "accessory2";
     /** Share of a shop's price paid when selling to it. */
     public static final double SELL_SHARE = 0.4;
 
@@ -89,7 +86,6 @@ public final class Items {
             case HEAL_PILL, CLEANSE_PILL -> 2 * d * g;
             case FIGHT_ITEM, MATERIAL -> (def.price() == null ? 1 : def.price()) * d * g;
             case WEAPON, FOCUS, ARMOUR -> 30 * d * g;
-            case ACCESSORY -> 25 * d * g;
             case MANUAL -> 50 * tierD(Math.max(1, volume));
             // A job book (10-crafting.md): 20 days of income at its tier
             case BOOK -> 20 * d;
@@ -143,7 +139,7 @@ public final class Items {
             }
             case BREAKTHROUGH -> throw new IllegalStateException("It's used by a breakthrough, not on its own.");
             case FIGHT_ITEM -> throw new IllegalStateException("It's for fights: use it from the Items row during one.");
-            case WEAPON, FOCUS, ARMOUR, ACCESSORY -> throw new IllegalStateException("Equip it instead.");
+            case WEAPON, FOCUS, ARMOUR -> throw new IllegalStateException("Equip it instead.");
             case TOOL -> throw new IllegalStateException("It is used when you craft, from the Craft tab.");
             case BOOK -> {
                 String job = def.branch();
@@ -224,7 +220,6 @@ public final class Items {
         return switch (def.kind()) {
             case WEAPON, FOCUS -> WEAPON;
             case ARMOUR -> ARMOUR;
-            case ACCESSORY -> ACCESSORY_1;
             default -> null;
         };
     }
@@ -249,16 +244,12 @@ public final class Items {
         return null;
     }
 
-    /** As above; an accessory goes to the slot asked for, else the first free one, else the first. */
+    /** As above ({@code wanted} is ignored: one weapon and one armour, 09-items-and-equipment.md v0.2). */
     public String equip(CharacterSheet sheet, String key, String wanted) {
         if (sheet.itemCount(key) <= 0) throw new IllegalStateException("You don't have that.");
         ItemDef def = catalog.item(key);
         String slot = slotOf(def);
         if (slot == null) throw new IllegalStateException("That can't be equipped.");
-        if (def.kind() == Kind.ACCESSORY) {
-            if (ACCESSORY_2.equals(wanted) || ACCESSORY_1.equals(wanted)) slot = wanted;
-            else if (sheet.equipped.containsKey(ACCESSORY_1) && !sheet.equipped.containsKey(ACCESSORY_2)) slot = ACCESSORY_2;
-        }
         if (def.tierOrOne() > Math.max(1, sheet.highestRealm())) {
             throw new IllegalStateException("A tier " + def.tierOrOne() + " item needs realm " + def.tierOrOne() + " to wield.");
         }
@@ -267,6 +258,31 @@ public final class Items {
         if (old != null) sheet.addItem(old, 1);
         sheet.equipped.put(slot, key);
         return old;
+    }
+
+    /** The weapon (or focus) worn, as the fight reads it (battle5.Gear); null with bare hands. */
+    public com.cerouno.mythrift.games.xianxia.battle5.Gear.Weapon weaponOf(CharacterSheet sheet) {
+        String key = sheet.equipped.get(WEAPON);
+        ItemDef def = key == null ? null : catalog.find(key);
+        if (def == null || def.weapon() == null) return null;
+        return new com.cerouno.mythrift.games.xianxia.battle5.Gear.Weapon(
+                com.cerouno.mythrift.games.xianxia.battle5.Gear.WeaponType.valueOf(def.weapon()), def.tierOrOne(),
+                com.cerouno.mythrift.games.xianxia.battle5.Gear.Grade.valueOf(ItemCatalog.gradeOf(key).name()));
+    }
+
+    /** The armour worn, as the fight reads it: HEAVY (plate), LIGHT (vest) or ROBE; null without armour. */
+    public com.cerouno.mythrift.games.xianxia.battle5.Gear.Armour armourOf(CharacterSheet sheet) {
+        String key = sheet.equipped.get(ARMOUR);
+        ItemDef def = key == null ? null : catalog.find(key);
+        if (def == null || def.armour() == null) return null;
+        return new com.cerouno.mythrift.games.xianxia.battle5.Gear.Armour(
+                com.cerouno.mythrift.games.xianxia.battle5.Gear.ArmourType.valueOf(def.armour()), def.tierOrOne(),
+                com.cerouno.mythrift.games.xianxia.battle5.Gear.Grade.valueOf(ItemCatalog.gradeOf(key).name()));
+    }
+
+    /** The fight numbers on the v0.5 stats: attributes and the gear worn (Gear.profile). */
+    public com.cerouno.mythrift.games.xianxia.battle5.Profile profile(CharacterSheet sheet, boolean injured) {
+        return com.cerouno.mythrift.games.xianxia.world.life.Cultivation.profile(sheet, injured, weaponOf(sheet), armourOf(sheet));
     }
 
     public String unequip(CharacterSheet sheet, String slot) {
@@ -341,8 +357,15 @@ public final class Items {
     /** A bonus's size by grade: Low +3%, Mid +4%, High +5%, Peak +6%. */
     private static final double[] BONUS = {0.03, 0.04, 0.05, 0.06};
 
-    /** A gear bonus: what it is, in a line, and the passive the fight reads. */
-    public record Bonus(String text, com.cerouno.mythrift.games.xianxia.battle.content.Passive passive) {
+    /**
+     * A gear bonus: what it is, in a line, the passive the old fight code reads, and (v0.5) its id and size for the
+     * battle5 fights (stage 4 of 30-engine-switch.md): art_damage (with {@code art}), damage, crit, initiative, dodge,
+     * max_hp, phys_armour, spell_armour, or &lt;status&gt;_resistance.
+     */
+    public record Bonus(String text, com.cerouno.mythrift.games.xianxia.battle.content.Passive passive, String id, double value, String art) {
+        public Bonus(String text, com.cerouno.mythrift.games.xianxia.battle.content.Passive passive) {
+            this(text, passive, null, 0, null);
+        }
     }
 
     private static com.cerouno.mythrift.games.xianxia.battle.content.Passive passive(
@@ -362,37 +385,38 @@ public final class Items {
         List<String> pool = def == null ? List.of() : bonusPool(def);
         if (pool.isEmpty()) return List.of();
         Grade grade = ItemCatalog.gradeOf(key);
-        double v = BONUS[grade.ordinal()] * (def.kind() == Kind.ACCESSORY ? 1 + 0.15 * (def.tierOrOne() - 1) : 1);
+        double v = BONUS[grade.ordinal()];
         // The rolled bonus (key~bonus) comes first; the rest of the pool fills the other slots in order
         List<String> order = new ArrayList<>();
         String rolled = ItemCatalog.bonusOf(key);
         if (rolled != null && pool.contains(rolled)) order.add(rolled);
         for (String b : pool) if (!order.contains(b)) order.add(b);
-        int count = (def.kind() == Kind.ACCESSORY ? 2 : 1) + (grade == Grade.PEAK ? 1 : 0);
+        int count = 1 + (grade == Grade.PEAK ? 1 : 0);
         String art = artOf(def);
         List<Bonus> out = new ArrayList<>();
-        for (String id : order.subList(0, Math.min(count, order.size()))) out.add(bonus(id, v, art));
+        for (String id : order.subList(0, Math.min(count, order.size()))) {
+            Bonus b = bonus(id, v, art);
+            out.add(new Bonus(b.text(), b.passive(), id, v, "art_damage".equals(id) ? art : null));
+        }
         return out;
     }
 
     /** The three bonuses a piece can have, by its type (09-items-and-equipment.md, 24-item-catalog.md, Accessories). */
     public List<String> bonusPool(ItemDef def) {
-        if (def.kind() != Kind.WEAPON && def.kind() != Kind.FOCUS && def.kind() != Kind.ARMOUR && def.kind() != Kind.ACCESSORY) {
+        if (def.kind() != Kind.WEAPON && def.kind() != Kind.FOCUS && def.kind() != Kind.ARMOUR) {
             return List.of();
         }
         String type = def.id().substring(def.id().lastIndexOf('_') + 1);
         if (artOf(def) != null) return List.of("art_damage", "crit", "initiative");
         return switch (type) {
-            case "shield" -> List.of("block", "max_hp", "stun_resistance");
+            case "shield" -> List.of("phys_armour", "max_hp", "stun_resistance");
             case "blade" -> List.of("crit", "damage", "initiative");
-            case "orb" -> List.of("qi_cost", "damage", "max_hp");
-            case "fan" -> List.of("dodge", "qi_cost", "initiative");
-            case "bell" -> List.of("stun_resistance", "max_hp", "seal_resistance");
-            case "vest" -> List.of("block", "max_hp", "dodge");
-            case "ring" -> List.of("damage", "crit", "qi_cost");
-            case "pendant" -> List.of("max_hp", "burn_resistance", "paralyze_resistance");
-            case "bracelet" -> List.of("dodge", "block", "initiative");
-            case "hairpin" -> List.of("stun_resistance", "seal_resistance", "slow_resistance");
+            case "orb" -> List.of("damage", "spell_armour", "max_hp");
+            case "fan" -> List.of("dodge", "initiative", "damage");
+            case "bell" -> List.of("stun_resistance", "max_hp", "paralyze_resistance");
+            case "robe" -> List.of("spell_armour", "max_hp", "burn_resistance");
+            case "vest" -> List.of("dodge", "max_hp", "phys_armour");
+            case "plate" -> List.of("phys_armour", "max_hp", "knockdown_resistance");
             default -> List.of("max_hp", "bleed_resistance", "burn_resistance");
         };
     }
@@ -404,9 +428,8 @@ public final class Items {
             case "saber" -> "saber";
             case "spear" -> "spear";
             case "wraps" -> "fist";
-            case "staff" -> "staff";
-            case "bow" -> "archery";
-            case "needles" -> "hidden_weapons";
+            // Needles are the dagger of Shadow Arts; staff and bow wait for their arts (30-engine-switch.md)
+            case "needles" -> "shadow";
             default -> null;
         };
     }
@@ -420,8 +443,9 @@ public final class Items {
             case "damage" -> new Bonus("+" + Math.round(v * 80) + "% damage", passive(K, v * 0.8, null, null));
             case "crit" -> new Bonus("+" + small + "% crit", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.CRIT, v * 0.67, null, null));
             case "initiative" -> new Bonus("+" + pct + "% initiative", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.INITIATIVE, v, null, null));
-            case "qi_cost" -> new Bonus("−" + pct + "% Qi cost", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.QI_COST, -v, null, null));
-            case "block" -> new Bonus("+" + small + "% block", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.BLOCK, v * 0.67, null, null));
+            // Armour bonuses: the old fight code has no two armours, so it reads them as max HP until stage 4
+            case "phys_armour" -> new Bonus("+" + pct * 2 + "% physical armour", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.MAX_HP_PCT, v / 2, null, null));
+            case "spell_armour" -> new Bonus("+" + pct * 2 + "% spell armour", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.MAX_HP_PCT, v / 2, null, null));
             case "dodge" -> new Bonus("+" + small + "% dodge", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.DODGE, v * 0.67, null, null));
             case "max_hp" -> new Bonus("+" + pct + "% max HP", passive(com.cerouno.mythrift.games.xianxia.battle.content.Passive.Kind.MAX_HP_PCT, v, null, null));
             default -> {
@@ -492,7 +516,6 @@ public final class Items {
                         def.adds().stream().map(a -> PlainText.label(a.name())).toList()) + " attack · tier " + def.tierOrOne()
                         + bonusLine(def, grade);
             }
-            case ACCESSORY -> "Accessory · tier " + def.tierOrOne() + bonusLine(def, grade);
             case ARMOUR -> {
                 GearBonus b = gear(Map.of(ARMOUR, def.id() + "@" + grade.name()));
                 yield "+" + b.physDef() + " physical, +" + b.spellDef() + " spell defense · tier " + def.tierOrOne()

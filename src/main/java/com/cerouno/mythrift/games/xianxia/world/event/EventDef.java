@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.xianxia.world.event;
 
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.util.List;
@@ -89,7 +89,7 @@ public record EventDef(String id, List<String> regions, List<Integer> tiers, Con
      * Heart check.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Check(Stat stat, double target) {
+    public record Check(Attribute stat, double target) {
     }
 
     /**
@@ -119,9 +119,9 @@ public record EventDef(String id, List<String> regions, List<Integer> tiers, Con
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Outcome(String text, Double cult, Double stones, Map<String, Integer> items, String injury, Integer karma,
                           Integer days, List<String> flags, List<String> clearFlags, Map<String, Integer> count,
-                          Map<String, String> facts, Map<String, Integer> standing, Map<Stat, Integer> stats,
+                          Map<String, String> facts, Map<String, Integer> standing, Map<Attribute, Integer> stats,
                           String joinSect, Fight fight, String next, FollowUp followUp, Map<String, Integer> manuals,
-                          Map<Stat, Integer> focus, String region, String sectRank) {
+                          Map<Attribute, Integer> focus, String region, String sectRank) {
     }
 
     /**

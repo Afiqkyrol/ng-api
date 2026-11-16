@@ -15,7 +15,7 @@
       "id": "wd.old_cave", "regions": [], "tiers": [1, 2, 3, 4, 5, 6], "repeatable": true, "cooldown": 120, "weight": 5,
       "summary": "A cultivator's seclusion cave, its door seal broken long ago. Inside: dust, a cold furnace, and words scratched into the wall.",
       "choices": [
-        { "id": "read", "label": "Study the words", "check": { "stat": "COMPREHENSION", "target": 0.22 },
+        { "id": "read", "label": "Study the words", "check": { "stat": "COMPREHENSION", "target": 0.19 },
           "success": { "text": "A meditation method, half-finished. Half is enough.", "cult": 6, "days": 2 },
           "failure": { "text": "They read like someone going mad slowly.", "days": 1 } },
         { "id": "sit", "label": "Meditate where they meditated", "success": { "text": "The Qi here still remembers the shape of someone's breathing.", "cult": 3, "days": 3 } }
@@ -26,7 +26,7 @@
       "roles": { "dealer": { "kind": "merchant" } },
       "summary": "{dealer} has a game of shells and spirit stones going on a flat rock. The players are losing cheerfully.",
       "choices": [
-        { "id": "watch", "label": "Watch the hands, then play", "check": { "stat": "DIVINE_SENSE", "target": 0.22 },
+        { "id": "watch", "label": "Watch the hands, then play", "check": { "stat": "DIVINE_SENSE", "target": 0.19 },
           "success": { "text": "You see the switch the third time. You win twice and leave before they work it out.", "stones": 3, "facts": { "dealer": "grudge" } },
           "failure": { "text": "You lose, cheerfully, like everyone else.", "stones": -2 } },
         { "id": "expose", "label": "Call out the trick", "success": { "text": "The players turn on {dealer}. You get a share of the pot for your trouble.", "stones": 1, "karma": 1, "facts": { "dealer": "grudge" } } },
@@ -38,7 +38,7 @@
       "roles": { "stranger": { "kind": "cultivator" } },
       "summary": "A storm drives you under an overhang. {stranger} is already there, keeping a small fire. There's room for two.",
       "choices": [
-        { "id": "talk", "label": "Share the fire and talk", "check": { "stat": "DAO_HEART", "target": 0.2 },
+        { "id": "talk", "label": "Share the fire and talk", "check": { "stat": "DAO_HEART", "target": 0.17 },
           "success": { "text": "You talk through the night about the Dao, and about nothing. By morning you're friends.", "days": 1, "facts": { "stranger": "friend" } },
           "failure": { "text": "A polite silence, and a long night.", "days": 1, "facts": { "stranger": "met" } } },
         { "id": "watch", "label": "Keep your guard up", "success": { "text": "Neither of you sleeps. In the morning you part without a word.", "days": 1, "facts": { "stranger": "met" } } }
@@ -58,7 +58,7 @@
       "summary": "A demonic cultivator drops from the cliff above, already mid-strike. Someone wants your cultivation.",
       "choices": [
         { "id": "fight", "label": "Fight", "success": { "fight": { "template": "demonic_cultivator", "count": 1, "elite": true, "name": "Demonic Ambusher", "win": { "text": "They carried a pouch of stones and a grudge you'll never learn the reason for.", "stones": 4, "karma": 1 } } } },
-        { "id": "run", "label": "Run", "check": { "stat": "AGILITY", "target": 0.25 },
+        { "id": "run", "label": "Run", "check": { "stat": "AGILITY", "target": 0.21 },
           "success": { "text": "You lose them in the rocks.", "days": 1 },
           "failure": { "fight": { "template": "demonic_cultivator", "count": 1, "hurt": 0.2, "name": "Demonic Ambusher" } } }
       ]
@@ -69,7 +69,7 @@
       "summary": "Lightning without a cloud. A thunder spirit has taken an interest in you.",
       "choices": [
         { "id": "fight", "label": "Fight it", "success": { "fight": { "template": "thunder_spirit", "count": 2, "name": "Thunder Spirit", "win": { "text": "What's left of it crackles in your hand.", "items": { "thunder_essence@MID": 1 } } } } },
-        { "id": "ground", "label": "Ground yourself and wait", "check": { "stat": "ESSENCE", "target": 0.28 },
+        { "id": "ground", "label": "Ground yourself and wait", "check": { "stat": "ESSENCE", "target": 0.24 },
           "success": { "text": "It loses interest and drifts off.", "days": 1 },
           "failure": { "text": "It doesn't.", "injury": "LIGHT" } }
       ]
@@ -86,7 +86,7 @@
       "id": "wd.beast_den", "regions": [], "tiers": [1, 2, 3, 4, 5, 6], "repeatable": true, "cooldown": 60, "weight": 4,
       "summary": "A den in the hillside, bones outside it, and the smell of something that eats well. It's out hunting. Probably.",
       "choices": [
-        { "id": "search", "label": "Search the den", "check": { "stat": "AGILITY", "target": 0.22 },
+        { "id": "search", "label": "Search the den", "check": { "stat": "AGILITY", "target": 0.19 },
           "success": { "text": "In and out before it comes back, with a handful of stones it had swallowed with someone.", "stones": 3 },
           "failure": { "text": "It comes back.", "injury": "LIGHT" } },
         { "id": "leave", "label": "Leave it be", "success": {} }
@@ -127,7 +127,7 @@
       "roles": { "broker": { "kind": "merchant" } },
       "summary": "{broker} sells information at the back of the hidden market. Tonight's is \"where a sect hides its spare treasure\".",
       "choices": [
-        { "id": "buy", "label": "Buy it", "requires": { "stones": 3 }, "check": { "stat": "DIVINE_SENSE", "target": 0.2 },
+        { "id": "buy", "label": "Buy it", "requires": { "stones": 3 }, "check": { "stat": "DIVINE_SENSE", "target": 0.17 },
           "success": { "text": "It's true. You're richer by morning.", "stones": 3, "days": 2, "facts": { "broker": "met" } },
           "failure": { "text": "It was a story. A good one.", "stones": -3, "facts": { "broker": "grudge" } } },
         { "id": "leave", "label": "Keep your stones", "success": {} }
@@ -138,7 +138,7 @@
       "conditions": { "site": "HIDDEN_MARKET", "minRealm": 2 },
       "summary": "Sect enforcers raid the hidden market. Stalls overturned, merchants running. One of them shoves a bundle into your arms and flees.",
       "choices": [
-        { "id": "keep", "label": "Keep the bundle and slip away", "check": { "stat": "AGILITY", "target": 0.22 },
+        { "id": "keep", "label": "Keep the bundle and slip away", "check": { "stat": "AGILITY", "target": 0.19 },
           "success": { "text": "Inside: someone's savings.", "stones": 5, "karma": -1 },
           "failure": { "fight": { "template": "sect_elite", "count": 1, "name": "Sect Enforcer" } } },
         { "id": "fight", "label": "Stand with the merchants", "success": { "fight": { "template": "sect_elite", "count": 2, "name": "Sect Enforcer", "win": { "text": "The market remembers who stood up. Prices will be kinder.", "stones": 3, "karma": 2 } } } }
@@ -162,7 +162,7 @@
       "summary": "The rogues are planning to rob a caravan at dawn, and they're one sword short.",
       "choices": [
         { "id": "join", "label": "Join them", "success": { "text": "It goes well, for everyone but the caravan.", "stones": 5, "karma": -4, "days": 1 } },
-        { "id": "warn", "label": "Warn the caravan", "check": { "stat": "AGILITY", "target": 0.2 },
+        { "id": "warn", "label": "Warn the caravan", "check": { "stat": "AGILITY", "target": 0.17 },
           "success": { "text": "The caravan turns back in time and the master pays for the warning.", "stones": 2, "karma": 3, "days": 1 },
           "failure": { "text": "The rogues see you leave. You're not welcome back.", "karma": 1 } },
         { "id": "leave", "label": "Want no part of it", "success": {} }

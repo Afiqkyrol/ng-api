@@ -26,11 +26,13 @@ public final class Gear {
 
     /**
      * Weapon types (Piercing per weapon type): a spear pierces 75% at ×0.9 attack, a dagger 100% at ×0.7, a saber hits
-     * ×1.1 with none; a focus adds to spell attack instead. Sword, blade, fist wraps and staff are plain.
+     * ×1.1 with none; a focus adds to spell attack instead. Sword, blade, fist wraps and staff are plain. A bow and a
+     * shield are plain too until their arts (Archery, Shield) are made; a shield hits ×0.8.
      */
     public enum WeaponType {
         SWORD(1, 0, false), BLADE(1, 0, false), SABER(Build.SABER_ATK, 0, false), SPEAR(0.9, 0.75, false),
-        DAGGER(0.7, 1.0, false), FIST(1, 0, false), STAFF(1, 0, false), FOCUS(1, 0, true);
+        DAGGER(0.7, 1.0, false), FIST(1, 0, false), STAFF(1, 0, false), BOW(1, 0, false), SHIELD(0.8, 0, false),
+        FOCUS(1, 0, true);
 
         public final double attackMult;
         public final double pierce;

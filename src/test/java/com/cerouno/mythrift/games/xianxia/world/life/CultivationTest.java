@@ -4,8 +4,8 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stats;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
+import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,7 +48,8 @@ class CultivationTest {
         assertEquals(0, orphan.qi());
         assertEquals(1, orphan.itemCount("escape_talisman@LOW"));
         assertEquals("stonebrook_valley", orphan.region);
-        assertEquals(2, orphan.bonusStats.get(Stat.PHYSIQUE));
+        assertEquals(1, orphan.bonusStats.get(Attribute.STRENGTH));
+        assertEquals(1, orphan.bonusStats.get(Attribute.VITALITY));
 
         CharacterSheet disciple = disciple();
         assertEquals(1, disciple.qi());
@@ -189,11 +190,11 @@ class CultivationTest {
                 tribulations++;
                 assertEquals(30, sheet.qi(), "the realm waits on the lightning");
                 assertEquals(31, b.toLevel());
-                int heart = sheet.bonusStats.getOrDefault(Stat.DAO_HEART, 0);
+                int heart = sheet.bonusStats.getOrDefault(Attribute.DAO_HEART, 0);
                 int gained = Cultivation.passTribulation(sheet, Realms.QI, b.toLevel());
                 assertEquals(31, sheet.qi());
                 assertTrue(gained >= 2);
-                assertEquals(heart + gained, sheet.bonusStats.get(Stat.DAO_HEART));
+                assertEquals(heart + gained, sheet.bonusStats.get(Attribute.DAO_HEART));
             }
         }
         assertTrue(tribulations > 30, "tribulations " + tribulations);
@@ -262,10 +263,10 @@ class CultivationTest {
     void statsComeFromLevelsAndBonusesAndInjuriesLowerThem() {
         CharacterSheet sheet = orphan();
         Stats healthy = Cultivation.stats(sheet, CONTENT, 0);
-        assertTrue(healthy.physique() > 5 + 2);
+        assertTrue(healthy.vitality() > 1);
         Cultivation.injure(sheet, Injury.HEAVY, 0);
         Stats hurt = Cultivation.stats(sheet, CONTENT, 0);
-        assertTrue(hurt.physique() < healthy.physique());
+        assertTrue(hurt.vitality() < healthy.vitality());
     }
 
     @Test

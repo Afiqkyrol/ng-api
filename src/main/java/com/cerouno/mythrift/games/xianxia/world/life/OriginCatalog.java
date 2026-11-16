@@ -2,7 +2,7 @@ package com.cerouno.mythrift.games.xianxia.world.life;
 
 import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+
 import tools.jackson.core.type.TypeReference;
 
 import java.util.LinkedHashMap;
@@ -16,7 +16,7 @@ import java.util.Map;
 public final class OriginCatalog {
 
     /** One origin: where a life starts, its +4 stats, which root starts at Lv 1, and what it carries. */
-    public record Origin(String id, String name, String startRoot, String region, Map<Stat, Integer> stats,
+    public record Origin(String id, String name, String startRoot, String region, Map<Attribute, Integer> stats,
                          Map<String, Integer> items, long stones, String sect, Map<String, Integer> manuals) {
         public Origin {
             stats = stats == null ? Map.of() : Map.copyOf(stats);

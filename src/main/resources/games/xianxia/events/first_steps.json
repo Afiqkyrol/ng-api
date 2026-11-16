@@ -8,15 +8,15 @@
       "choices": [
         { "id": "fist_bury", "label": "Bury him, and keep the Fist Arts manual",
           "success": { "text": "You dig until dark. Spend art points on Fist Arts in the Arts tab.", "karma": 1, "manuals": { "fist": 1 },
-            "focus": { "PHYSIQUE": 3, "AGILITY": 1 }, "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
+            "focus": { "STRENGTH": 3, "VITALITY": 2, "PHYSIQUE": 2, "AGILITY": 1 }, "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "iron_bury", "label": "Bury him, and keep the Iron Body manual",
           "success": { "text": "You dig until dark. Spend art points on Iron Body Arts in the Arts tab.", "karma": 1, "manuals": { "iron": 1 },
-            "focus": { "PHYSIQUE": 4 }, "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
+            "focus": { "STRENGTH": 3, "VITALITY": 3, "PHYSIQUE": 2 }, "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "fist_take", "label": "Just take the Fist Arts manual",
-          "success": { "text": "Spend art points on Fist Arts in the Arts tab.", "manuals": { "fist": 1 }, "focus": { "PHYSIQUE": 3, "AGILITY": 1 },
+          "success": { "text": "Spend art points on Fist Arts in the Arts tab.", "manuals": { "fist": 1 }, "focus": { "STRENGTH": 3, "VITALITY": 2, "PHYSIQUE": 2, "AGILITY": 1 },
             "flags": ["seen.iron_body"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "iron_take", "label": "Just take the Iron Body manual",
-          "success": { "text": "Spend art points on Iron Body Arts in the Arts tab.", "manuals": { "iron": 1 }, "focus": { "PHYSIQUE": 4 },
+          "success": { "text": "Spend art points on Iron Body Arts in the Arts tab.", "manuals": { "iron": 1 }, "focus": { "STRENGTH": 3, "VITALITY": 3, "PHYSIQUE": 2 },
             "flags": ["seen.fist"], "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } }
       ]
     },
@@ -26,7 +26,7 @@
       "summary": "{mo} of the Green Reed Sect drops two manuals on the table in front of the new outer disciples. \"Pick one. Don't waste my time.\"",
       "choices": [
         { "id": "wood", "label": "Water Arts (Qi Refining; your Water root lets it reach Lv 60)",
-          "success": { "text": "Spend art points on Water Arts in the Arts tab.", "manuals": { "water": 1 }, "focus": { "ESSENCE": 3, "DIVINE_SENSE": 1 },
+          "success": { "text": "Spend art points on Water Arts in the Arts tab.", "manuals": { "water": 1 }, "focus": { "ESSENCE": 3, "VITALITY": 2, "DIVINE_SENSE": 2 },
             "flags": ["seen.fist"], "facts": { "mo": "met" }, "followUp": { "event": "fs.first_fight", "minDays": 1, "maxDays": 3 } } },
         { "id": "fist", "label": "Fist Arts (Body Refining: it rises once you start Body Refining)",
           "success": { "text": "A Body branch: it needs Body Refining layers before it can rise.", "manuals": { "fist": 1 }, "flags": ["seen.wood"], "facts": { "mo": "met" },
@@ -62,9 +62,12 @@
               "shadow": 1
             },
             "focus": {
-              "AGILITY": 2,
-              "PHYSIQUE": 1,
-              "DIVINE_SENSE": 1
+              "STRENGTH": 30,
+              "AGILITY": 20,
+              "VITALITY": 20,
+              "COMPREHENSION": 15,
+              "PHYSIQUE": 10,
+              "DIVINE_SENSE": 5
             },
             "flags": [
               "seen.spear"
@@ -88,8 +91,12 @@
               "spear": 1
             },
             "focus": {
-              "PHYSIQUE": 2,
-              "AGILITY": 2
+              "STRENGTH": 40,
+              "VITALITY": 25,
+              "PHYSIQUE": 15,
+              "DIVINE_SENSE": 10,
+              "AGILITY": 5,
+              "COMPREHENSION": 5
             },
             "flags": [
               "seen.archery"

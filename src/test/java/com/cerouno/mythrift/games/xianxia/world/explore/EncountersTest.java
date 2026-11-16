@@ -6,7 +6,7 @@ import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 import org.junit.jupiter.api.Test;
@@ -31,8 +31,8 @@ class EncountersTest {
         sheet.levels.put(Realms.QI, qi);
         if (sword > 0) sheet.levels.put("sword", sword);
         sheet.manuals.put("sword", 2);
-        sheet.focus.put(Stat.ESSENCE, 3);
-        sheet.focus.put(Stat.PHYSIQUE, 1);
+        sheet.focus.put(Attribute.ESSENCE, 3);
+        sheet.focus.put(Attribute.PHYSIQUE, 1);
         sheet.stones = 100;
         return sheet;
     }

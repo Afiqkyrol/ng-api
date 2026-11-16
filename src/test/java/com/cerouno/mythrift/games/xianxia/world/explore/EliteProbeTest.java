@@ -6,7 +6,7 @@ import com.cerouno.mythrift.games.xianxia.battle.engine.Move;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import org.junit.jupiter.api.Test;
 
@@ -35,22 +35,22 @@ class EliteProbeTest {
                 sheet.spiritRoots = new ArrayList<>(List.of(Element.METAL));
                 sheet.levels.put(Realms.QI, level);
                 sheet.levels.put("sword", level);
-                sheet.focus.put(Stat.ESSENCE, 2);
-                sheet.focus.put(Stat.PHYSIQUE, 2);
+                sheet.focus.put(Attribute.ESSENCE, 2);
+                sheet.focus.put(Attribute.PHYSIQUE, 2);
             }
             case "Fire" -> {
                 sheet.spiritRoots = new ArrayList<>(List.of(Element.FIRE));
                 sheet.levels.put(Realms.QI, level);
                 sheet.levels.put("fire", level);
-                sheet.focus.put(Stat.ESSENCE, 3);
-                sheet.focus.put(Stat.PHYSIQUE, 1);
+                sheet.focus.put(Attribute.ESSENCE, 3);
+                sheet.focus.put(Attribute.PHYSIQUE, 1);
             }
             default -> {
                 sheet.spiritRoots = new ArrayList<>(List.of(Element.EARTH));
                 sheet.levels.put(Realms.BODY, level);
                 sheet.levels.put("fist", level);
-                sheet.focus.put(Stat.PHYSIQUE, 2);
-                sheet.focus.put(Stat.AGILITY, 2);
+                sheet.focus.put(Attribute.PHYSIQUE, 2);
+                sheet.focus.put(Attribute.AGILITY, 2);
             }
         }
         return sheet;

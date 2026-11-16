@@ -4,7 +4,7 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +28,7 @@ class CraftingTest {
         sheet.spiritRoots = new ArrayList<>(List.of(Element.WOOD));
         sheet.levels.put(Realms.QI, 20);
         sheet.jobs.put(Jobs.ALCHEMY, Jobs.xpAt(alchemy));
-        sheet.focus.put(Stat.COMPREHENSION, 1);
+        sheet.focus.put(Attribute.COMPREHENSION, 1);
         sheet.stones = 500;
         sheet.addItem("alchemy_furnace@LOW", 1);
         sheet.addItem("spirit_grass@LOW", 10);

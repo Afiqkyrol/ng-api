@@ -7,7 +7,7 @@
       "summary": "You sleep in the temple's woodshed. This morning the tax men took the village's grain, and {son} kicks you for being in the way.",
       "choices": [
         { "id": "take", "label": "Take it", "success": { "text": "You've taken worse. You get up when he's gone.", "next": "fs.manual.hard_road" } },
-        { "id": "eye", "label": "Look him in the eye", "check": { "stat": "DAO_HEART", "target": 0.18 },
+        { "id": "eye", "label": "Look him in the eye", "check": { "stat": "DAO_HEART", "target": 0.15 },
           "success": { "text": "He looks away first. He won't remember why.", "stats": { "DAO_HEART": 1 }, "next": "fs.manual.hard_road" },
           "failure": { "text": "He laughs and kicks you again.", "next": "fs.manual.hard_road" } },
         { "id": "hit", "label": "Hit him back", "success": { "text": "His friends hold you down. He'll remember this, and so will you.", "injury": "light", "facts": { "son": "grudge" }, "next": "fs.manual.hard_road" } }
@@ -55,7 +55,7 @@
       "id": "open.demonic_slave", "followUp": true,
       "summary": "Tonight the guards at the Old Iron Mine are drunk, and the camp fence has a gap.",
       "choices": [
-        { "id": "alone", "label": "Run alone", "check": { "stat": "AGILITY", "target": 0.15 },
+        { "id": "alone", "label": "Run alone", "check": { "stat": "AGILITY", "target": 0.13 },
           "success": { "text": "Two days later you stumble into Stonebrook Valley, free.", "days": 2, "region": "stonebrook_valley", "flags": ["slave.escaped"] },
           "failure": { "text": "A guard sees you at the fence. You get back to your mat before he's sure.", "flags": ["slave.tried"] } },
         { "id": "others", "label": "Take others with you",
@@ -70,7 +70,7 @@
       "summary": "Your master dies on the road, and with his last breath asks you to carry his ashes to Stillwater Temple.",
       "choices": [
         { "id": "go", "label": "Carry them to the temple", "success": { "text": "The monks take the urn in silence, and then they take you in.", "days": 3, "region": "misty_pine_hills", "standing": { "stillwater_temple": 3 } } },
-        { "id": "scatter", "label": "Scatter them here, where he fell", "check": { "stat": "DAO_HEART", "target": 0.18 },
+        { "id": "scatter", "label": "Scatter them here, where he fell", "check": { "stat": "DAO_HEART", "target": 0.15 },
           "success": { "text": "The wind takes him. It feels right.", "stats": { "DAO_HEART": 1 } },
           "failure": { "text": "You wonder for years whether you should have carried him." } }
       ]

@@ -4,7 +4,7 @@ import com.cerouno.mythrift.games.xianxia.battle.content.Content;
 import com.cerouno.mythrift.games.xianxia.battle.engine.Rng;
 import com.cerouno.mythrift.games.xianxia.battle.model.Element;
 import com.cerouno.mythrift.games.xianxia.battle.model.Realms;
-import com.cerouno.mythrift.games.xianxia.battle.model.Stat;
+import com.cerouno.mythrift.games.xianxia.world.life.Attribute;
 import com.cerouno.mythrift.games.xianxia.world.event.Npc;
 import com.cerouno.mythrift.games.xianxia.world.event.NpcTicks;
 import org.junit.jupiter.api.Test;
@@ -74,7 +74,7 @@ class ReincarnationTest {
         Reincarnation.begin(next, state, "fire");
         assertEquals("fire", next.insightBranch);
         assertEquals(11, next.insightCap);
-        assertEquals(5, next.bonusStats.get(Stat.DAO_HEART));
+        assertEquals(5, next.bonusStats.get(Attribute.DAO_HEART));
         assertTrue(state.insightOffer.isEmpty());
         assertEquals(new WorldState.Insight("fire", 22), state.insight, "kept for later lives");
         // 8 points give 12 levels: 1 extra per 2 points until Fire reaches 11.
