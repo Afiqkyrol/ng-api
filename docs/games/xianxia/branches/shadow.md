@@ -1,92 +1,184 @@
-# Shadow: Draft v0.1
+# Shadow Arts (Assassin): Draft v0.2
 
-Body side. Attack value: **Physical** (Physique). Role: assassin: **stealth**, crits and high dodge. The level pattern is in `../01-paths-and-branches.md` (Branch levels). All numbers are placeholders.
+Body side, weapon art. Attack: **physical** (Strength + weapon); needs a **dagger** in the weapon slot, which brings **100% piercing** at ×0.7 attack (`../09-items-and-equipment.md`, Piercing per weapon type): every hit goes **straight to HP**, past any armour. Role: **the assassin**: slip out of sight, strike from it with a **certain crit**, finish the wounded, and be gone again. It's the first art built on **crits**: it wants **Agility** (crit chance, dodge) and **Comprehension** (crit damage, accuracy) as much as Strength. All numbers are placeholders for the simulation.
 
-- **Stat split:** how this branch shapes Body Refining's points (`../02-stats.md`): **2 Agility, 1 Physique, 1 Divine Sense**. (as the game has it, Nov 2026: the sweep found this doc and the data apart, and the art is balanced around the data)
-- **Forks:** Lv 20 (Shadow Blade or Phantom) and Lv 40 (two options per Lv 20 choice).
+v0.2: designed new on the v0.5 rules (`../02-stats.md`) and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**4 damage, 2 defense or utility, 2 movement or utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Hidden**. It's tuned against the baseline arts (Thunder, Spear, Corpse) and never changes them (`../01-paths-and-branches.md`, Balance baseline). v0.1 is in git history.
 
-**Stealth:** you're Untargetable (area attacks still hit) until you attack or it runs out. Your first attack from stealth **always crits** and ends stealth.
+## Hidden
 
-## Realm 1: Qi Condensation (Lv 1–10)
+Thunder's Charge sits on enemies, Spear's Momentum on you as a count, Corpse's corpses on the field. Shadow's mechanic is a **state on you**: you're either **Hidden** or in plain sight.
 
-| Lv | Type | Reward |
+- **Hidden:** enemies **can't choose you** for single-target attacks. **Area attacks still hit you**, and being hit by one **reveals** you.
+- **Ambush:** your **first attack from Hidden** is an **Ambush**: a **certain crit** (your crit damage from Comprehension applies) and **+50%** on top. Then you're revealed (unless an upgrade says otherwise).
+- **How long:** until you attack, or until the **end of your next turn**, whichever comes first. So the rhythm is: hide on one turn, the enemy round passes without single-target attacks on you, strike from hiding on the next.
+- **Getting Hidden** costs AP and comes with cooldowns (Vanish, Smoke Bomb, Shadow Step's opening), so you can't stay unseen: each Ambush is paid for by a turn of setting it up.
+- Being Hidden shows on you like a status. Different from Thunder's Storm Ride, which makes you untargetable to everything for one round and gives no Ambush.
+
+## Statuses it uses
+
+The game's status effects (`../05-combat.md`, Statuses; to be reworked for the v0.5 stats).
+
+| Status | What it does (placeholder) |
+|---|---|
+| **Exposed** (Shadow's own) | For **1 turn** the target **can't dodge** and takes **+20% crit damage** |
+| **Bleed** | For **3 turns**, at the start of its turn the target takes **20% of your attack** as physical damage straight to HP (`spear.md`) |
+| **Knockdown** | **−1 AP** on its next turn and can't dodge until then (`spear.md`) |
+
+## Resistances it gives
+
+| | Levels | Total |
 |---|---|---|
-| 2 | Skill | **Shadow Stab**: 1 AP, 3% Qi. 80% |
-| 4 | Skill | **Vanish**: 2 AP, 8% Qi, CD 3. Stealth for up to 2 rounds |
-| 6 | Skill | **Hamstring**: 2 AP, 6% Qi, CD 2. 90%, +2 Bleed; the target gets −10% dodge for 2 rounds |
-| 8 | Skill | **Smoke Bomb**: 2 AP, 8% Qi, CD 4. You and your allies: +20% dodge for 2 rounds |
-| **10** | **Stage** | **Shadow Cultivator** (title). Perk: +10% crit with shadow skills; attacks from stealth deal +30% |
+| **Blind resistance** +5% | 2, 7, 14, 19, 24, 29, 34, 39, 44 | **45%** (the art's cap): eyes made for the dark |
+| **Slow resistance** +5% | 5, 12, 17, 22, 27, 32, 37, 42 | **40%** (the art's cap): never caught flat-footed |
+| **Light resistance** −5% (its weakness) | 10, 20, 30, 40, 50, 60 | **−30%** |
 
-## Realm 2: Foundation Establishment (Lv 11–20)
+Light finds what hides in shadow: at Lv 60 Light damage lands **×1.3**. (Corpse shares the weakness.)
 
-| Lv | Type | Reward |
+## The battle skills (as learned)
+
+| Lv | Skill | Kind | AP | Cooldown | Effect |
+|---|---|---|---|---|---|
+| **1** | **Backstab** | Damage | 1 | — | **100%** to one enemy. From Hidden it's an **Ambush** (certain crit, +50%) |
+| **3** | **Vanish** | Movement | 2 | 2 | You become **Hidden** |
+| **8** | **Twin Fangs** | Damage | 2 | 1 | **Two strikes** at one enemy, **110%** each; each can crit on its own. From Hidden, the first is an Ambush |
+| **11** | **Smoke Bomb** | Defense | 2 | 4 | Until your next turn, every enemy's hit chance is **−25%** |
+| **21** | **Execution** | Damage | 3 | 3 | **300%** to one enemy, **+100%** if it's **below 50% HP** |
+| **31** | **Shadow Step** | Movement | 1 | 3 | You slip behind an enemy: your **next attack this turn is an Ambush** (as if from Hidden), and you have **+30% dodge** until your next turn |
+| **41** | **Death Lotus** | Damage | 4 | 4 | **5 strikes** of **100%**, each at a random enemy (all five on a lone one) |
+| **51** | **Moonless Night** | Utility | 3 | 6 | For **3 rounds**, you become **Hidden at the end of each of your turns**: an Ambush every turn |
+
+## Every level
+
+**N** = new battle skill · **U** = upgrade (named, changing what the skill does) · **R** = resistance · **P** = passive
+
+### Realm 1: Skin Tempering (Lv 1–10)
+
+| Lv | | Reward |
 |---|---|---|
-| 12 | Skill | **Backstab**: 3 AP, 12% Qi, CD 2. 160%; ×1.5 from stealth |
-| 14 | Upgrade | Shadow Stab: 80% → 100% |
-| 16 | Upgrade | Vanish: cooldown 3 → 2 |
-| 18 | Passive | **Light Step**: +10% dodge |
-| **20** | **Stage** | **Fork 1** (below) |
+| 1 | N | **Backstab** (damage) |
+| 2 | R | Blind resistance +5% (5%) |
+| 3 | N | **Vanish** (movement) |
+| 4 | U | Backstab · **Hamstring**: an **Ambush** Backstab causes **Bleed** |
+| 5 | R | Slow resistance +5% (5%) |
+| 6 | U | Vanish · **Light Feet**: Vanish costs **1 AP** |
+| 7 | R | Blind resistance +5% (10%) |
+| 8 | N | **Twin Fangs** (damage) |
+| 9 | U | Twin Fangs · **Open Vein**: if both fangs hit, the target is **Exposed** |
+| **10** | P | **Lingering Shadow** (title: Shadow Walker): an Ambush that **kills** doesn't reveal you. Light resistance −5% (−5%) |
 
-### Fork 1 (Lv 20)
+### Realm 2: Bone Forging (Lv 11–20)
 
-| Option | Perk upgrade | Plays as |
+| Lv | | Reward |
 |---|---|---|
-| **A. Shadow Blade** | Crit damage +30% with shadow skills | Strike from nowhere, end it in one blow |
-| **B. Phantom** | The first time each round you dodge, a **clone** appears (max 2): each clone takes one hit meant for you | Never where the blade lands |
+| 11 | N | **Smoke Bomb** (defense) |
+| 12 | R | Slow resistance +5% (10%) |
+| 13 | U | Backstab · **Finishing Blow**: **+50%** on an enemy below **30% HP** |
+| 14 | R | Blind resistance +5% (15%) |
+| 15 | U | Smoke Bomb · **Into the Smoke**: you also become **Hidden** |
+| 16 | U | Twin Fangs · **Serrated**: each fang that **crits** causes **Bleed** |
+| 17 | R | Slow resistance +5% (15%) |
+| 18 | U | Vanish · **Patient Blade**: the Ambush after a Vanish deals **+30%** more |
+| 19 | R | Blind resistance +5% (20%) |
+| **20** | P | **Predator's Eye**: **+10% crit chance** against enemies below 50% HP. Light resistance −5% (−10%) |
 
-## Realm 3: Core Formation (Lv 21–30)
+### Realm 3: Marrow Washing (Lv 21–30)
 
-| Lv | Type | A. Shadow Blade | B. Phantom |
-|---|---|---|---|
-| 22 | Skill | **Shadow Step**: 1 AP, 5% Qi, CD 2. You act first next round; +20% dodge until then | same |
-| 24 | Upgrade | Backstab: 160% → 200% | Smoke Bomb: lasts 3 rounds |
-| 26 | Upgrade | Hamstring: +3 Bleed instead of +2 | same |
-| 28 | Passive | **Assassin's Mark**: +20% against enemies below 50% HP | **Mirage**: a clone that takes a hit counters for 30% |
-| **30** | **Stage** | **Shadow Lord** (title). Perk: +10% → +20% crit with shadow skills | same |
-
-## Realm 4: Nascent Soul (Lv 31–40)
-
-| Lv | Type | A. Shadow Blade | B. Phantom |
-|---|---|---|---|
-| 32 | Skill | **Shadow Flurry**: 3 AP, 15% Qi, CD 2. 4 hits of 50% | same |
-| 34 | Upgrade | Shadow Step: +20% → +30% dodge | same |
-| 36 | Upgrade | Shadow Flurry: 4 → 5 hits | same |
-| 38 | Passive | **Silent Kill**: killing an enemy puts you in stealth until your next turn ends | same |
-| **40** | **Stage** | **Fork 2** (below) | |
-
-### Fork 2 (Lv 40)
-
-| After | Option | Perk upgrade |
+| Lv | | Reward |
 |---|---|---|
-| Shadow Blade | **A. Death Blossom** | Crits from stealth also add 3 Bleed |
-| Shadow Blade | **B. Throat Cut** | Attacks from stealth Seal meridians for 1 round |
-| Phantom | **A. Hall of Mirrors** | Clones max 2 → 3 |
-| Phantom | **B. Shadow Swap** | When a clone takes a hit, your next attack deals +25% |
+| 21 | N | **Execution** (damage) |
+| 22 | R | Slow resistance +5% (20%) |
+| 23 | U | Execution · **Clean Kill**: if it **kills**, its cooldown **resets** and you become **Hidden** |
+| 24 | R | Blind resistance +5% (25%) |
+| 25 | U | Twin Fangs · **Third Fang**: a third strike at **60%** if the target is **Exposed** |
+| 26 | U | Smoke Bomb · **Lingering Smoke**: the smoke lasts **one more enemy round** |
+| 27 | R | Slow resistance +5% (25%) |
+| 28 | U | Backstab · **Shadow Flurry**: an Ambush Backstab strikes **twice** (the second without the Ambush) |
+| 29 | R | Blind resistance +5% (30%) |
+| **30** | P | **Bloodletter**: your **Bleeds** tick **+50%**. Light resistance −5% (−15%) |
 
-## Realm 5: Soul Transformation (Lv 41–50)
+### Realm 4: Dharma Body (Lv 31–40)
 
-| Lv | Type | A. Shadow Blade | B. Phantom |
-|---|---|---|---|
-| 42 | Skill | **Assassinate**: 4 AP, 20% Qi, CD 3. 300%; ×2 on targets below 30% HP | **Phantom Dance**: 3 AP, 15% Qi, CD 3. Make 3 clones; +20% dodge for 2 rounds |
-| 44 | Upgrade | Assassinate: 300% → 360% | Phantom Dance: +20% → +30% dodge |
-| 46 | Upgrade | Shadow Stab: hits twice | same |
-| 48 | Passive | **Shadow Body**: Vanish's stealth lasts 1 more round | same |
-| **50** | **Stage** | **Shadow Monarch** (title). Perk: shadow skills ignore 15% defense | same |
+| Lv | | Reward |
+|---|---|---|
+| 31 | N | **Shadow Step** (movement) |
+| 32 | R | Slow resistance +5% (30%) |
+| 33 | U | Execution · **Low Blood**: its bonus works below **60% HP**, not 50% |
+| 34 | R | Blind resistance +5% (35%) |
+| 35 | U | Shadow Step · **Blink Strike**: the step itself strikes the enemy for **80%** (not an Ambush; the next attack still is) |
+| 36 | U | Vanish · **Deep Shadow**: while Hidden by Vanish, area attacks deal **−50%** to you and **don't reveal** you |
+| 37 | R | Slow resistance +5% (35%) |
+| 38 | U | Twin Fangs · **Lasting Wound**: Exposed lasts **2 turns** |
+| 39 | R | Blind resistance +5% (40%) |
+| **40** | P | **Unseen Hand**: Ambushes deal **+25%** more. Light resistance −5% (−20%) |
 
-## Realm 6: Ascension (Lv 51–60)
+### Realm 5: Saint Body (Lv 41–50)
 
-| Lv | Type | A. Shadow Blade | B. Phantom |
-|---|---|---|---|
-| 52 | Skill | **Shadow Realm**: 3 AP, 20% Qi, CD 5. 3 rounds: each of your turns starts in stealth | same |
-| 54 | Upgrade | Shadow Realm: lasts 4 rounds | same |
-| 56 | Upgrade | Backstab: 200% → 250% | Shadow Flurry: 50% → 60% per hit |
-| 58 | Passive | **Shadow Heart**: crit damage +20% | same |
-| **60** | **Stage** | **Shadow Sovereign** (title) + capstone **Thousand Shadows Kill**: 5 AP, 35% Qi, CD 4. 6 hits of 80% on one target; all crit | **Phantom Lord** (title) + capstone **Phantom Army**: 4 AP, 30% Qi, CD 5. Make 4 clones; for 3 rounds each clone also strikes for 40% when you attack |
+| Lv | | Reward |
+|---|---|---|
+| 41 | N | **Death Lotus** (damage) |
+| 42 | R | Slow resistance +5% (**40%**, cap) |
+| 43 | U | Death Lotus · **Petal Storm**: **7 strikes**, not 5 |
+| 44 | R | Blind resistance +5% (**45%**, cap) |
+| 45 | U | Execution · **Mercy Stroke**: on an **Exposed** enemy, it's a **certain crit** |
+| 46 | U | Smoke Bomb · **Shared Shroud**: your **allies** get **+25% dodge** in the smoke too |
+| 47 | U | Shadow Step · **Twin Shadows**: cooldown 3 → **2** |
+| 48 | U | Death Lotus · **Lotus in the Dark**: used from Hidden, **every strike** is an Ambush |
+| 49 | U | Backstab · **Kidney Strike**: an Ambush Backstab **Knocks down** the target |
+| **50** | P | **Thousand Faces**: when an enemy's single-target attack **misses** you, you become **Hidden**. Light resistance −5% (−25%) |
 
-## Summary
+### Realm 6: Immortal Body (Lv 51–60)
 
-- **Skills:** 9 + capstone; 5 attack (Shadow Stab, Hamstring, Backstab, Shadow Flurry, the fork skill), 3 mobility or stealth (Vanish, Shadow Step, Shadow Realm), 1 support (Smoke Bomb).
-- **Counter-play:** area attacks hit stealthed fighters; Divine Sense may reveal them (detection, `../02-stats.md`) once a rule for it is written.
-- **Against Wind:** both dodge; Wind turns dodges into AP, Shadow turns stealth into crits.
+| Lv | | Reward |
+|---|---|---|
+| 51 | N | **Moonless Night** (utility) |
+| 52 | U | Moonless Night · **Long Night**: lasts **3 → 4** rounds |
+| 53 | U | Twin Fangs · **Fang Dance**: **three** strikes, not two |
+| 54 | U | Execution · **Executioner**: its bonus **+100% → +150%** |
+| 55 | U | Vanish · **Fade**: cooldown 2 → **1** |
+| 56 | U | Death Lotus · **Withering**: each strike that crits causes **Bleed** |
+| 57 | U | Smoke Bomb · **Ash Veil**: also restores **20%** of your max physical armour |
+| 58 | U | Shadow Step · **Behind You**: you also **act first** in the next round |
+| 59 | U | Moonless Night · **Eternal Night**: your **allies** become Hidden too when it starts |
+| **60** | P | **Shadow Sovereign** (title): all your damage **+15%**. Light resistance −5% (**−30%**) |
 
-**Balance pass (Nov 2026):** Shadow (Lv 10) also gives +50% max HP: the precision arts had about 40% of a typical build's effective HP and fell in 3 turns. See `../05-combat.md` (Power spread).
+## Against the budget (as learned)
+
+| Skill | Kind | AP | One enemy | Several enemies | Notes |
+|---|---|---|---|---|---|
+| Backstab | Damage | 1 | 100%; Ambush 150% × crit | — | The filler, and the cheapest Ambush |
+| Twin Fangs | Damage | 2 | 220% in two strikes | — | On budget; two crit rolls |
+| Execution | Damage | 3 | 300–400% | — | Under budget on a healthy enemy, over it on a wounded one |
+| Death Lotus | Damage | 4 | 500% in five strikes | spread at random | The finisher; five crit rolls |
+| Vanish | Movement | 2 (1 from Lv 6) | — | — | A round free of single-target attacks, and the next attack an Ambush |
+| Shadow Step | Movement | 1 | — | — | An Ambush without hiding, and +30% dodge |
+| Smoke Bomb | Defense | 2 | — | — | −25% to every enemy's hits for a round |
+| Moonless Night | Utility | 3 | — | — | An Ambush every turn for 3 rounds |
+
+Its damage before crits is on budget; what lifts it is the certain crit of an Ambush, so its real power depends on **Comprehension** (crit damage) and how often it gets to strike from hiding. The dagger's ×0.7 attack is what it pays for going straight to HP.
+
+## How a Shadow cultivator fights
+
+- **Hide, strike, hide.** Vanish (or Smoke Bomb, from Lv 15), let the enemy round pass with nothing to aim at you, then open from hiding: Backstab or Twin Fangs as an Ambush, and Execution on whatever is wounded. Then hide again when the cooldowns allow.
+- **Against one enemy:** a duel of timing. Every Ambush is a certain crit straight to HP, but every hiding turn is a turn not attacking. Shadow Step (Lv 31) gives an Ambush without the hiding turn.
+- **Against a group:** dangerous, since area attacks still find you. Smoke Bomb blunts them, Deep Shadow (Lv 36) lets you ride them out, and Death Lotus spreads its strikes.
+- **Weakness:** area damage and **Light** (−30% by Lv 60); and low armour: Shadow wears a light coat and the dagger's piercing does nothing for its own defense.
+
+## How it differs from the baseline arts
+
+| | Thunder | Spear | Corpse | Shadow |
+|---|---|---|---|---|
+| Its mechanic | Charge on enemies | Momentum on you, against one mark | corpses on the field | **Hidden**: a state on you, on and off |
+| Builds by | hitting anyone | hitting one mark again | enemies dying | spending a turn to hide |
+| Its big hits | spending Charge | spending Momentum | spending corpses | **certain crits** from hiding |
+| Attributes it leans on | Essence | Strength | Essence | **Strength, Agility, Comprehension** |
+| Weakness | Earth | Stun | Light | Light, and area attacks |
+
+## Reactions
+
+None yet: Shadow sets up no element status, and its hits are physical. **Exposed** is its own status; whether another art reacts with it waits for that art.
+
+## Open questions
+
+- **Hidden in the AI:** enemies must see that a Hidden Shadow can only be reached with area attacks, and decide whether to spend them; the planner's threat estimate must count an Ambush coming.
+- **Divine Sense against Hidden:** a high Divine Sense could let an enemy spot a Hidden fighter (`../02-stats.md`, Divine Sense outside combat); left out for now.
+- **The build:** Shadow is the first art that wants Agility and Comprehension; the simulation's build for it needs its own split.
