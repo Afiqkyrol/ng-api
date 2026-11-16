@@ -77,18 +77,35 @@ Body Refining   + (Physique + Strength) share × 30%         max +15%
 
 A new character starts with **10 free points** to place (origins may add more), so Lv 1 already has a shape. The base HP is low (20) so points matter from the first layer: with these values a fight between equal builds lasts about the same number of turns at every level, and Lv 1 → Lv 10 roughly doubles HP plus armour.
 
-Every layer of either root gives **free points** to place on any of the seven. It starts at 1 and grows with the realm:
+Every layer of either root gives two kinds of points: **free points** the player places on any of the seven, and a **root bonus** placed by the root itself.
 
-| Realm | Layers | Points per layer | Points in the realm |
-|---|---|---|---|
-| 1 | 1–10 | 1 | 10 |
-| 2 | 11–20 | 2 | 20 |
-| 3 | 21–30 | 3 | 30 |
-| 4 | 31–40 | 4 | 40 |
-| 5 | 41–50 | 5 | 50 |
-| 6 | 51–60 | 6 | 60 |
+```
+Free points from layer L     = 1.15^(L − 1)                  (1 at Lv 1, 3.5 at Lv 10, 58 at Lv 30, 3,812 at Lv 60)
+Root bonus from layer L      = the same amount, split 2 : 1 : 1
+  Qi Refining                  Vitality : Divine Sense : Essence
+  Body Refining                Vitality : Physique : Strength
+Major breakthrough into L    = a root bonus of 4 × that layer's amount, same split (Lv 11, 21, 31, 41, 51)
+```
 
-A root at Lv 60 has given 210 points. Branches no longer place points for you: every point is the player's choice.
+Values are kept with decimals; the sheet shows whole numbers. Branches no longer place points: free points are always the player's choice.
+
+**Why the points grow 15% a layer.** Layer costs grow 20% a layer (`06-progression.md`), so the last 4 layers of a root cost about as much as a second root from 1 to 56. If points grew by a step per realm, a dual cultivator at Qi 56 + Body 56 would get over 10× the points of a pure Qi 60 for the same effort. At 15% a layer, the same effort gives the dual cultivator about 22% more points, mostly the second root's Vitality and Physique, while the pure cultivator keeps more attack. In a duel at that effort, each kills the other in about 12 turns: an even match. (20% a layer, matching the cost, gave the pure cultivator the win, 10 turns against 15.)
+
+### Simulated: a spell build on a pure Qi root
+
+10 starting points; free points split 40% Essence, 30% Vitality, 20% Divine Sense, 10% Physique; no gear or crits; 4 AP of skills a turn (450%, then 440% while the 3 AP skill cools down); armour regenerating.
+
+| Level | Free points so far | Root bonus so far | HP | Physical armour | Spell armour | Spell attack |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 1 | 96 | 13 | 29 | 5 |
+| 10 | 20 | 20 | 405 | 36 | 134 | 17 |
+| 11 (breakthrough) | 24 | 41 | 631 | 41 | 204 | 24 |
+| 30 | 435 | 516 | 7,852 | 534 | 2,617 | 307 |
+| 31 (breakthrough) | 501 | 847 | 11,560 | 613 | 3,769 | 416 |
+| 60 | 29,220 | 34,973 | 525,126 | 35,076 | 175,070 | 20,435 |
+
+- **A major breakthrough is a jump:** Lv 10 → 11 gives +56% HP and +41% attack; a normal layer gives about 15%.
+- **Fights between equal builds** last about **7 turns** hitting the weaker armour and **11–12** hitting the stronger, at every level. The numbers grow large (HP in the hundreds of thousands at Lv 60), but the rhythm of a fight doesn't change.
 
 ## Crafted items
 
