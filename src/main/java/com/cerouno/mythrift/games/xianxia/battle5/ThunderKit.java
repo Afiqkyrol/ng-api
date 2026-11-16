@@ -27,6 +27,12 @@ public final class ThunderKit implements Kit {
     static final double IONISED = 0.02;
     static final double STEP_DODGE = 0.30;
     static final double BOLT_PARALYZE = 0.30;
+    /** Band Lv 16-25: Full Discharge's %. */
+    static final double DISCHARGE_PCT = 2.0;
+    static final double BARRIER_RESTORE = 0.25;
+    static final double BARRIER_PARALYZE = 0.15;
+    static final int CONDUCTIVE = 1;
+    static final int FORKED_LV = 16;
     static final double BOLT_PER_CHARGE = 0.15;
 
     @Override
@@ -100,8 +106,9 @@ public final class ThunderKit implements Kit {
                 }
             }
             case "barrier" -> {
-                self.sa = Math.min(self.maxSa, self.sa + 0.4 * self.maxSa);
+                self.sa = Math.min(self.maxSa, self.sa + BARRIER_RESTORE * self.maxSa);
                 self.barrier = true;
+                self.barrierStruck = 0;
                 if (lv >= 46) self.grounding = true;
             }
             case "ride" -> {
@@ -127,8 +134,12 @@ public final class ThunderKit implements Kit {
         if (lv >= 25 && before >= 5) {
             // Full Discharge
             t.charge = 0;
-            Fight.Result r = fight.hit(self, t, 2.5, L, Fight.HitOpts.single().times(mult));
-            if (r.landed()) fight.paralyze(self, t, 1, true);
+            Fight.Result r = fight.hit(self, t, DISCHARGE_PCT, L, Fight.HitOpts.single().times(mult));
+            // Its Paralyze is certain, but it counts as the turn's Spark Paralyze on that enemy (band Lv 16-25)
+            if (r.landed() && t.sparkTurn != fight.turnNo) {
+                t.sparkTurn = fight.turnNo;
+                fight.paralyze(self, t, 1, true);
+            }
         } else {
             Fight.Result r = fight.hit(self, t, 1.0, L, Fight.HitOpts.single().times(mult));
             if (r.landed()) {
@@ -156,7 +167,7 @@ public final class ThunderKit implements Kit {
         if (r.landed()) fight.addCharge(t, 1);
         hit.add(t);
         int jumps = lv >= 33 ? 3 : 1;
-        if (lv >= 16 && before >= 2) jumps = Math.max(jumps, 2);
+        if (lv >= FORKED_LV && before >= 2) jumps = Math.max(jumps, 2);
         double pct = 0.8;
         boolean returned = false;
         for (int j = 0; j < jumps; j++) {
@@ -265,8 +276,12 @@ public final class ThunderKit implements Kit {
     @Override
     public void afterAttacked(Fight fight, Fighter self, Fighter attacker, Fight.Result r) {
         if (!self.barrier || !attacker.alive || attacker.side == self.side) return;
+        // Once per attacker while it lasts (band Lv 16-25): it struck back at every hit, so many small hits fed it
+        long bit = 1L << (attacker.id & 63);
+        if ((self.barrierStruck & bit) != 0) return;
+        self.barrierStruck |= bit;
         Fight.Result back = fight.hit(self, attacker, 0.6, L, Fight.HitOpts.effect());
-        if (back.landed() && attacker.alive) fight.paralyze(self, attacker, 0.25 + domainBonus(self), false);
+        if (back.landed() && attacker.alive) fight.paralyze(self, attacker, BARRIER_PARALYZE + domainBonus(self), false);
         if (self.learned(23)) self.stored = Math.min(5, self.stored + 1);
         if (self.learned(46)) fight.addCharge(attacker, 1);
     }
@@ -281,7 +296,7 @@ public final class ThunderKit implements Kit {
 
     @Override
     public void paralyzed(Fight fight, Fighter self, Fighter target, double w) {
-        if (self.learned(20) && fight.happens(w)) fight.addCharge(target, 2);
+        if (self.learned(20) && fight.happens(w)) fight.addCharge(target, CONDUCTIVE);
         if (self.learned(40)) self.sa = Math.min(self.maxSa, self.sa + 0.1 * self.maxSa * w);
     }
 

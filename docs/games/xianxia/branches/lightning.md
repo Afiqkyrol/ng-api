@@ -43,7 +43,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | **3** | **Arc** | Damage | 2 | 1 | **160%** to one enemy, then **jumps** to a second for **80%**. +1 Charge on each |
 | **8** | **Lightning Bolt** | Damage | 3 | 3 | **320%** to one enemy, **consuming all its Charge: +15% per Charge** (up to 395% at 5) *(band Lv 6–15, sim 16 November 2026)*: Sparks keep a duel target at 5 Charge, so it was 450% for 3 AP nearly every time. **30%** Paralyze |
 | **11** | **Thunder Step** | Movement | 1 | 3 | Until your next turn: **+30% dodge**, and **you act first** in the next round, ahead of initiative |
-| **21** | **Lightning Barrier** | Defense | 2 | 4 | **Restores 40%** of your max spell armour. Until your next turn, an enemy that hits you takes **60%** and has a **25%** Paralyze chance |
+| **21** | **Lightning Barrier** | Defense | 2 | 4 | **Restores 25%** of your max spell armour. Until your next turn, an enemy that hits you takes **60%** and has a **15%** Paralyze chance, **once per enemy** *(band Lv 16–25, sim 16 November 2026)*: it struck back at every hit, so an enemy with many small hits (a Corpse cultivator and its puppets) fed it again and again |
 | **31** | **Storm Ride** | Movement | 2 | 5 | You become lightning until your next turn: **you can't be targeted or hit**, by single or group attacks. It's no escape: fleeing works as it always does |
 | **41** | **Heaven's Judgment** | Damage | 4 | 4 | **500%** to one enemy. If its spell armour was **already broken**, Paralyze is **certain** |
 | **51** | **Tribulation Domain** | Utility | 3 | 6 | **At once, a bolt strikes every enemy for 120%** (+1 Charge) *(sim, 16 November 2026)*. Then for **3 rounds** the field is yours: each enemy **gains 1 Charge at the start of its turn**, enemies' Charge **doesn't fade**, and your Paralyze chances are **+15%** |
@@ -80,7 +80,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 17 | R | Paralyze resistance +5% (15%) |
 | 18 | U | Lightning Bolt · **Ground Strike**: each Charge it consumes **splashes 25%** onto another enemy (the most Charged first) |
 | 19 | R | Lightning resistance +5% (20%) |
-| **20** | P | **Conductive**: an enemy you **Paralyze** gains **2 Charge**. Earth resistance −5% (−10%) |
+| **20** | P | **Conductive**: an enemy you **Paralyze** gains **1 Charge** *(band Lv 16–25, sim 16 November 2026)*. Earth resistance −5% (−10%) |
 
 ### Realm 3: Core Formation (Lv 21–30)
 
@@ -88,9 +88,9 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 |---|---|---|
 | 21 | N | **Lightning Barrier** (defense) |
 | 22 | R | Paralyze resistance +5% (20%) |
-| 23 | U | Lightning Barrier · **Capacitor**: each hit the barrier takes gives you **1 stored Charge**; your next Lightning skill spends it for **+15% damage per stored Charge** (up to +75%) |
+| 23 | U | Lightning Barrier · **Capacitor**: each enemy the barrier strikes back at gives you **1 stored Charge**; your next Lightning skill spends it for **+15% damage per stored Charge** (up to +75%) |
 | 24 | R | Lightning resistance +5% (25%) |
-| 25 | U | Spark · **Full Discharge**: on an enemy at **5 Charge**, Spark **discharges**: consumes all 5 for **250%** and a **certain Paralyze** |
+| 25 | U | Spark · **Full Discharge**: on an enemy at **5 Charge**, Spark **discharges**: consumes all 5 for **200%** and a **certain Paralyze**, which counts as that turn's one Spark Paralyze on that enemy *(band Lv 16–25, sim 16 November 2026)*: at 250%, with Sparks refilling 5 Charge in about a turn, it landed a certain Paralyze every other turn |
 | 26 | U | Arc · **Return Arc**: with no other enemy, the jump **comes back** to the first target for half (no longer wasted on a lone enemy) |
 | 27 | R | Paralyze resistance +5% (25%) |
 | 28 | U | Lightning Bolt · **Storm Call**: when it **Paralyzes**, its cooldown **resets** |
@@ -152,7 +152,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | Heaven's Judgment | Damage | 4 | 500% | — | Under the ~460–500% a 4 AP skill would get, for the certain Paralyze |
 | Thunder Step | Movement | 1 | — | — | +30% dodge and the first move |
 | Storm Ride | Movement | 2 | — | — | A whole enemy round of not being hit; the 5-turn cooldown pays for it |
-| Lightning Barrier | Defense | 2 | 60% per hit taken | — | 40% spell armour back, and strikes back |
+| Lightning Barrier | Defense | 2 | 60% per attacker | — | 25% spell armour back, and strikes back once at each attacker |
 | Tribulation Domain | Utility | 3 | 120% | 120% each, then 1 Charge an enemy a turn | Pays at once, then feeds every Charge payoff for 3 rounds |
 
 The upgrades add few flat numbers. Their power is in **Charge**: how fast it builds (Seeking Arc, Static Rain, Static Trail, Conductive, the Domain), what it unlocks (Full Discharge, Verdict, Eye of the Storm), and how it lowers resistance (Ionised). The simulation has to measure the build-then-spend rhythm rather than single hits.

@@ -4,6 +4,16 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 22:00:00
+
+**Task:** Balance band Lv 16-25 (checked at Lv 25), Thunder's levels only.
+
+**Changes:**
+*   `battle5/ThunderKit`: Full Discharge 200%, and its certain Paralyze counts as the turn's Spark Paralyze; Lightning Barrier restores 25%, Paralyze 15%, strikes back once per attacker (`Fighter.barrierStruck`); Conductive +1 Charge. Lv 25 power: Thunder 83% -> 65%, Spear 60%, Corpse 64%.
+*   Docs: `branches/lightning.md`; `sim-reports/band-25.md`.
+
+---
+
 ## 2026-11-16 21:00:00
 
 **Task:** Balance the arts band by band (Lv 5 checks levels 1-5, Lv 15 checks 6-15, ...), changing only each band's levels.

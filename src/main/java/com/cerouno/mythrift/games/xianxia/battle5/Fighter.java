@@ -64,6 +64,8 @@ public final class Fighter implements Cloneable {
     public int stored;
     public boolean afterimage;
     public boolean barrier;
+    /** The attackers Lightning Barrier has struck back at (bit per fighter id): once each while it lasts. */
+    public long barrierStruck;
     public boolean grounding;
     public boolean riding;
     public int domainRounds;
