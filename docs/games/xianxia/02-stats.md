@@ -165,5 +165,5 @@ Piercing is the only way past armour. It sits on **weapons and skills, not on an
 ## Open questions
 
 - **Removing Qi costs:** every skill moves to AP and cooldowns (`04-skills.md`). Decided; the rework is still to do.
-- **Tuning for the small point counts:** with 1 point per layer early, the ×20 HP, ×12 armour and ×1 attack values need the simulation.
+- **Tuning:** the ×20 HP, ×12 armour, ×1 attack, 15% growth and 4× breakthrough values need the battle simulation. Fights at 7 turns (weak armour) may want gear and crits to bring them to 3–4.
 - `03-realms-and-levels.md`, `05-combat.md`, `06-progression.md`, `branches/` and the code still describe v0.4 until they're reworked.
