@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 22:00:00
+
+**Task:** Sect v2: a founded sect with ranks that have jobs, staffed buildings, the real-crafting chain, the vein split, the Training Hall, relocation, champion duels; and the user's sync decisions (abode buildings merge into the sect's, the tithe paid wherever you are, job XP for hall workers, a Core disciple as a companion, relocation as the exception to one abode per life).
+
+**Changes:**
+*   `world/sect/OwnSects.java` rewritten for v2 (buildings of levels 1-3 / Training Hall 1-6 with staff slots, auto-placement, the month's works and ledger, growth under the Training Hall, war strength by rank, champions, losses, relocation, the merge, migration of v1 sects); `OwnSect.java` new fields; new `SectWorks.java` (fields and mine growing the seat region's materials, real crafting in the halls by the disciples' job levels, sales); `Crafting.npcScore` and a public `gradeFor`; `OpenFight.relocate`.
+*   Service: actions SECT_POSTS, SECT_HEAD, SECT_SPLIT, SECT_TRAINING_HOLD, SECT_HALL_USE, SECT_ART, RELOCATE_SECT, SECT_COMPANION with a disciple id; the tithe paid each tick; arrival at a new seat; champion duels on battle5 swaying a founded sect's war; veins offer the move; the seat's abode building refused; crafting at the seat uses the sect's halls; a hook for Region Lords. DTOs: OwnSectView, LedgerView, DiscipleView, SectBuildingView, AbodeView.seatOf.
+*   Decision from the sim: a founded sect's own monthly stipend table (1 / 2 / 4 / 8 days a month by rank): the weekly table (an Elder 8 days a week) made Middling and Great sects lose 13k-326k a month at tier 4.
+*   Tests: `OwnSectsTest` rewritten (15 tests, the example layouts' profit: empty ~3,150, Minor ~38,800, Middling ~48,700, Great ~124,600 a month at tier 4); the founding API test extended (split, build, the seat's abode build refused, the tithe). Full suite passes.
+*   Docs: `29-abodes-founding-and-lords.md` section 2 rewritten as Sect v2 and the Built section; `11-sects-and-factions.md` note.
+
+---
+
 ## 2026-11-17 23:30:00
 
 **Task:** Xianxia engine switch stage 6: reset guard, delete the old engine (keeping what the grid prototype needs), end-to-end test, docs, merge.

@@ -2830,7 +2830,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new AbodeView(a.vein, a.name, a.region, region == null ? a.region : region.name(), a.grade.label, a.tier,
                 Abodes.meditation(a), Abodes.breakthrough(a), (long) Math.floor(a.banked), Math.round(Abodes.bankCap(a, day)),
                 Math.round(Abodes.monthlyYield(a, day)), new LinkedHashMap<>(a.stock), buildings, a.grade.slots, used, atAbode(sheet),
-                List.copyOf(a.log), PlainText.date(a.claimedDay));
+                List.copyOf(a.log), PlainText.date(a.claimedDay), a.seatOf);
     }
 
     private List<VeinView> veinViews(RegionCatalog.Region region, CharacterSheet sheet, WorldState state, int day) {

@@ -80,101 +80,123 @@ Built with `BUILD` at the abode, in its slots; each has a cost in D(tier) of the
 - The abode becomes a **legacy site** (`07-death-and-reincarnation.md`): what was in it (stored stones, the vault, the garden's stock) is left there, under the usual looting chance (20% for a hidden cave, more for a known one).
 - The vein stands empty for **10–30 years**, then an NPC claims it. A later life that reaches it first can **reclaim it for half the cutting** if the cave wasn't looted, buildings and all.
 
-## 2. Founding a sect
+## 2. Founding a sect: Sect v2
 
-A sect grows out of an abode: the cave becomes the seat, the vein feeds it, and the cultivator who sat on it becomes its founder.
+A sect grows out of an abode: the cave becomes the seat, the vein feeds it, and the cultivator who sat on it becomes its founder. **Sect v2** (17 November 2026, with the user) gives every rank a job of its own and makes buildings need people: a sect runs on **stones** (the vein and the buildings), **manpower** (disciples staffing them) and **prestige** (reputation, which raises the grade). Light management: the founder sets policy and counts; the game places people and the monthly and yearly ticks play it out.
 
 ### Founding
 
-- **Needs:** Nascent Soul (Lv 31+); an abode on a **Middle or Major vein** (the seat); **not a member of another sect** (leave first, `LEAVE_SECT`); a **branch at Lv 30+** to teach (the founding art); and no hostile sect controlling the region (founding in a sect's region makes it **Wary**, −10 standing).
-- **Cost:** **200 × D(tier)** of the seat's region (a tier 4 seat: about 197,000 Low stones), and a name. The AI writes the sect's card (`21-ai-discovery.md`: its customs and reputation line); the engine sets everything else.
-- `FOUND_SECT` makes it: a **Minor sect** with the founder as its Sect Master.
+- **Needs:** Nascent Soul (Lv 31+); an abode on a **Middle or Major vein** (the seat); **not a member of another sect**; an **art at Lv 30+** to teach (the founding art). Founding in another sect's region makes it **Wary** (−10 standing).
+- **Cost:** **200 × D(tier)** of the seat's region (a tier 4 seat: about 197,000 Low stones), and a name.
+- `FOUND_SECT` makes a **Minor sect**, the founder its Sect Master.
+- **The abode's buildings merge into the sect's** at level 1 (user, 17 November 2026): Gathering Array → **Vein Array**, Defensive Formation → **Protective Array**, Stone Vault → **Sect Vault**, Herb Garden → **Spirit Fields**, Alchemy Room → **Pill Hall**, Refining Room → **Forge**. One set, no double bonuses: from then on the seat's works are the sect's (`BUILD_ABODE` is refused at a seat; crafting there uses the Pill Hall and the Forge as its rooms). Merged buildings may go past the grade's slots; new ones wait for room.
 
 ### Grades
 
-| Grade | Disciples | Building slots | Missions at once | To rise |
-|---|---|---|---|---|
-| **Minor sect** | up to **6** | 3 (plus the abode's) | 2 | — |
-| **Middling sect** | up to **15** | 5 | 4 | Reputation **500**, 10 disciples, a Core disciple, the founder at Soul Transformation (Lv 41+) |
-| **Great sect** | up to **40** | 8 | 6 | Reputation **2,000**, 30 disciples, an Elder, a war won, the founder at Ascension (Lv 51+) |
+| Grade | Disciples | Building slots | Missions at once | The vein | To rise |
+|---|---|---|---|---|---|
+| **Minor sect** | up to **6** | **3** | 2 | ×1 | — |
+| **Middling sect** | up to **15** | **5** | 4 | ×1.5 | Reputation **500**, 10 disciples, a Core disciple, the founder at Lv 41+ |
+| **Great sect** | up to **40** | **8** | 6 | ×2 | Reputation **2,000**, 30 disciples, an Elder, a war won, the founder at Lv 51+ |
 
-### Disciples
+The **Vein Array needs no slot** (it's the seat's heart). A sect without disciples never rises past Minor, so the vein's ×1.5 and ×2 are only reached through people.
 
-- **Recruiting:** `RECRUIT` at the seat, once each 30 days: a rite costing **5 × D(tier)** brings **2–4 candidates** from the region (named NPCs with a root grade, 2 traits and a goal, `15-npcs.md`). Take any of them while you're under the cap. Reputation 200+ adds one candidate; a Middling sect draws from neighbouring regions too.
-- **Ranks** are the same as any sect's (Outer → Inner → Core → Elder, `11-sects-and-factions.md`), raised by the founder (`PROMOTE_DISCIPLE`) when a disciple meets the realm; a disciple's level is **capped at the founder's −3**.
-- **Growth:** disciples grow on the monthly tick like any NPC (`15-npcs.md`), **×1.5** in a sect on a Middle vein, **×2** on a Major one, more with a Scripture Pavilion. They learn the founding art and any art in the sect's library.
-- **They're companions too:** any disciple can be taken as a sect companion (the existing `SECT_COMPANION`), and Core disciples and Elders count toward its bond as fellow sect members.
-- **Loyalty:** each disciple has the usual affinity toward you. Below 0 a disciple may leave on the yearly tick (10%); below −25, and Ambitious or Greedy, it may **defect** to a rival sect with a manual (a betrayal event).
+### Ranks and their jobs
 
-### Missions
+| Rank | Its job | Stipend a month (days of income at its own layer) |
+|---|---|---|
+| **Outer** | **Labour:** the Vein Array, the Spirit Fields, the Mine | **1** |
+| **Inner** | **Specialists:** alchemists in the Pill Hall, smiths in the Forge, array masters on the Protective Array; normal and elite missions | **2** |
+| **Core** | **The elite:** boss missions, the Arena's contest, champions in war duels, the Martial Hall; can travel with you as a companion; the heirs | **4** |
+| **Elder** | **Masters:** heads one hall (**+50%** to its output and **+50%** to its staff's growth), guards the seat; a champion | **8** |
+| **You (Sect Leader)** | Policy: the vein split, the stipend dial, the counts at each post, buildings, the Training Hall; your tithe; your realm caps the grade | — |
 
-- The founder **posts** missions from the existing templates (`27-sect-missions.md`) on the seat's board: `POST_MISSION` (type, region, tier), and assigns a disciple (`ASSIGN_MISSION`).
-- **The outcome is simulated** at its deadline: success chance **60% + 8% per layer the disciple is above the mission's level** (−8% per layer below), clamped 10–95%; elite danger −15%, boss danger −30%.
-- **Success:** the mission's reward goes to the **sect treasury** (contribution becomes the disciple's, the stones the sect's), and the disciple gains a month of growth. **Failure:** an injury (30–90 days out). A failure at boss danger kills the disciple **20%** of the time.
-- The founder can still take missions personally.
+- **The stipend table is a founded sect's own** (sim, 17 November 2026): a joined sect pays its members by the weekly table (an Elder 8 days of income **a week**), which no seat's production can carry; a founded sect pays **a month**. It still follows each disciple's **own layer**, so letting disciples grow past the seat's tier costs more (the Training Hall's hold).
+- **The stipend dial** (`SECT_STIPEND`): **Low** (×0.5: moods −5 a year, more leave), **Normal**, **Generous** (×1.5: moods +5 a year, +1 candidate at +2 levels, growth ×1.2).
+- **Posts are placed by the game** (`SECT_POSTS`: a building and how many you want there; default every slot): Elders first at the halls they head (`SECT_HEAD`), then the Vein Array, the halls (the best alchemist to the Pill Hall, the best smith to the Forge), the Protective Array, the fields, the Mine, the Arena and the Martial Hall, by rank and fitness. The rest are **idle and still draw their stipend**: recruit for the posts you've built.
+- **A Core disciple or an Elder can travel with you** (`SECT_COMPANION` with its id): it takes **one of your 3 companion slots** and leaves its post until dismissed.
 
 ### Buildings (sect)
 
-Built in the sect's slots, priced in D(tier) of the seat:
+Levels 1–3 (the Training Hall 1–6); a level costs **base × 2^(level − 1) × D(seat tier)**; each takes a month (the old level keeps working meanwhile). A building's output scales with how many of its slots are filled.
 
-| Building | Cost | Effect |
+| Building | Base cost | Staff (Lv 1 / 2 / 3) | What it does |
+|---|---|---|---|
+| **Vein Array** | 60 D | 2 / 4 / 6 Outer | The vein's yield: **half** untended or unbuilt, **full** when staffed, **+25%** a level above 1; × the grade |
+| **Spirit Fields** | 30 D | 3 / 5 / 8 Outer | Grows the seat region's **herbs**: **1.5 × D(10 × tier)** of them a worker a month |
+| **Mine** | 30 D | 3 / 5 / 8 Outer | Only where the region has **ore**: the same in ore |
+| **Pill Hall** | 60 D | 1 / 2 / 3 Inner | **Real crafting:** each alchemist makes **2 attempts** a month (3 with an Elder) at the best Alchemy recipe its job level reaches (up to the seat's tier), with the store's herbs (missing ones bought from the treasury), on the real quality roll (its job level, the hall's furnace +10, an Elder +10, the herbs' grade). **Pills are sold** or **fed to the disciples** (growth) |
+| **Forge** | 60 D | 1 / 2 / 3 Inner | The same with Craft: **1 attempt** a month (2 with an Elder); **gear is sold** or **given out** (the armoury: war strength) |
+| **Meditation Chambers** | 50 D | — | The disciples' share of the vein turns into growth: up to **×2** at level 3 (×1.25 at most without them) |
+| **Scripture Pavilion** | 80 D | an Elder heads it | Disciples grow **+25%**; a **2nd** art at level 2, a **3rd** at level 3 (`SECT_ART`: an art you have at Lv 30+) |
+| **Training Hall** | 20 D | — | **Level n lets disciples grow to realm n** (layer 10n), still capped at your level −3; **no hall, no growth**. `SECT_TRAINING_HOLD` holds it lower (growth and stipends wait until you move to a richer seat) |
+| **Mission Hall** | 40 D | — | **+1 mission** at once and **+5%** success a level |
+| **Arena** | 100 D | 1 / 2 / 3 Core | Middling and up: a **yearly contest**, **+20 reputation** per Core disciple in it, and a talented recruit at the next rite |
+| **Protective Array** | 150 D | 1 / 2 / 2 Inner | War defence **×1.25 / ×1.4 / ×1.5** when staffed |
+| **Martial Hall** | 80 D | 2 / 3 / 4 Inner or Core | War strength **+10% a level** (staffed); champions fight a level up per level |
+| **Sect Vault** | 30 D | — | A lost war takes **15% / 10% / 5%** of the treasury, not 25% |
+
+**The chain:** Outer disciples work the vein and the fields → herbs (and ore) fill the store → Inner alchemists and smiths craft them into pills and gear by their **own job levels**, and **gain job XP** as they do (the sect's crafting improves over time) → goods are sold, or fed to disciples / given out → stronger disciples win missions and wars → reputation raises the grade → more slots and the vein's ×1.5 / ×2. Raw materials left at the month's end sell at **60%** of their price; goods the halls made at **50%** (a crafter's price).
+
+### The vein split and the month
+
+- **The split** (`SECT_SPLIT`, tithe / treasury / disciples, default **40 / 40 / 20**): the founder's **tithe is paid straight into your stones each month, wherever you are**; the treasury's share pays stipends and buildings; the disciples' share feeds their growth.
+- **Every 30 days:** missions due are settled; the game places the disciples; the vein yields and is split; the fields grow and the halls craft; what's left is sold; stipends are paid. An unpaid month sours every disciple (mood −10) and puts the treasury in debt.
+- **Each building shows last month's output, its staff's stipends and the difference** in the Sect tab.
+
+**What the code computes** (`OwnSectsTest.theExampleLayoutsPay`, a tier 4 Major seat in Deep Beast Mountains, the tithe plus the treasury's change, averaged over 12 months):
+
+| Layout | Staff | A month |
 |---|---|---|
-| **Scripture Pavilion** | 80 × D | Disciples grow **+25%**; the library can hold a **second art** to teach (the founder must know it at Lv 30+) |
-| **Gathering Hall** | 100 × D | The seat's vein yield **+50%** (stacks with the abode's Gathering Array) |
-| **Pill Hall** | 60 × D | Disciples craft: **+1 × D(tier)** income per Inner+ disciple each 30 days |
-| **Training Grounds** | 50 × D | Disciples' level cap: founder **−2** instead of −3; sect contests at your seat (`15-npcs.md`) |
-| **Mission Hall** | 40 × D | **+1** mission at once; mission success **+5%** |
-| **Grand Protective Array** | 150 × D | Raid chance **−10%**; in wars and sieges, the sect's strength **+25%** |
+| Empty (no buildings, no disciples) | — | **~3,150** (the vein untended) |
+| **Minor:** Vein Array, Spirit Fields, Pill Hall (level 1) | 4 Outer (Lv 30), 1 Inner alchemist (Lv 32, Alchemy 7) | **~38,800** |
+| **Middling:** the three at level 2, a Mission Hall, a Sect Vault | 8 Outer, 3 Inner, 1 Core (Lv 38) | **~48,700** |
+| **Great:** the three at level 3, a Forge 3, a Protective Array, a Martial Hall; Elders heading the Pill Hall and the Vein Array | 25 Outer, 8 Inner, 4 Core, 2 Elders (Lv 40) | **~124,600** |
 
-### Income and upkeep
+The Pill Hall carries most of it: a single good batch of tier 4 pills is worth tens of thousands. A progression simulation should still check the target curve below.
 
-Every 30 days, on the monthly tick, into the **sect treasury** (stones the founder can take):
+### Missions
 
-| In | Amount |
-|---|---|
-| The seat's vein | Its abode yield (section 1), +50% with a Gathering Hall |
-| **Disciples' work** (errands, guarding, selling herbs) | **0.5 × D(the disciple's layer)** each |
-| Missions | Their stone rewards, when they succeed |
-| Pill Hall | As above |
-
-| Out | Amount |
-|---|---|
-| **Stipends** | The existing table, paid by you: Outer 0.25, Inner 1, Core 3, Elder 8 days of income at the disciple's layer, every 7 days (about ×4.3 a month) |
-| **Defenders** (one per 5 disciples, hired guards at the seat's tier) | 1 × D(tier) each |
-
-- Disciples **cost more than their errands bring** (an Outer disciple works for 0.5 × D a month against a stipend of about 1.1 × D a month), and Elders cost far more: the vein, the missions and the Pill Hall carry a sect, and disciples are what make missions and wars possible. A sect grows by what its disciples do, not by their number alone.
-- An unpaid month: every disciple's affinity −10, and the treasury goes into debt (paid first next month).
+- `POST_MISSION` (type, danger, tier; the disciple may be left to the game: the strongest free Inner disciple or above, Core and above for a boss). Success **60% + 8% per layer above the mission** (−8% below), elite −15%, boss −30%, **+5% a Mission Hall level**, clamped 10–95%.
+- **Success** pays the treasury **2 / 4 / 8 × D(tier)** (normal / elite / boss) and reputation +5; the disciple may grow a layer (under the Training Hall's cap). **Failure:** reputation −10 and an injury (30–90 days); at boss danger it dies one time in five.
 
 ### Reputation and alignment
 
-- **Reputation** (0 and up): +5 a successful mission, +50 a war won, +20 a contest held, +10 a Region Lord defeated by the founder; −10 a failed mission, −100 a war lost, −30 a disciple's defection. It gates the grades and the candidates.
-- **Alignment** follows the founder's karma (`07-death-and-reincarnation.md`): a righteous sect is welcome among righteous sects and hunted by demonic ones, and the reverse; a neutral one is left alone by both until it's strong (Middling).
+- **Reputation:** +5 a successful mission, +20 a Core disciple in the Arena's contest, +50 a war won; −10 a failed mission, −100 a war lost, −30 a defection.
+- **Alignment** follows the founder's karma: righteous, neutral or demonic; it decides which sects may declare war.
 
-### Wars and raids
+### Wars
 
-- The sect is a side in the existing **War** system (`WorldState.wars`): wars are declared by a hostile sect (yearly roll: 5% per hostile sect, 15% if you hold a vein it wants) or by the founder (`DECLARE_WAR` on a hostile sect, costing 50 × D(tier)).
-- **The yearly roll** uses the sect's strength: the sum of its disciples' levels, ×1.25 with a Grand Protective Array, against the enemy's; the founder's hunts tilt it as now.
-- **Losing a war:** 25% of the treasury, one building damaged, reputation −100; the sect is **never taken** (holdings are damaged, not lost). A Great sect that loses is **besieged**: a defence fight at the seat (the founder and 2 disciples against a boss +3 with 2 followers, rule (b)). Winning: the enemy pays 25% of its treasury's worth (an engine figure by its grade), reputation +50, sometimes a vein.
-- Raids on the seat use the abode's raid rules, with the sect's defenders fighting beside you.
+- Wars as before (`WorldState.wars`: declared by a hostile sect on the yearly roll, or by you with `DECLARE_WAR` for 50 × D(tier)).
+- **Strength:** **Outer 1, Inner 3, Core 8, Elder 20** each, weighted by level (×1 at layer 30, between ×0.5 and ×2), a living founder as 30; × the staffed Protective Array; × the staffed Martial Hall; + half a point for each piece in the armoury (up to one a disciple). An NPC sect is **45** at its region's middle layer.
+- **Champion duels** when the war is decided (`SECT_POSTS` with `DUELS`: 1–3, default 3): you (if alive), then your Core disciples and Elders, strongest first, each against an enemy champion at the enemy's middle layer +3, **played out on the battle engine** (both sides by the planner). **Each duel won shifts the odds 15%** toward you, each lost 15% away.
+- **Losing:** 25% of the treasury (less with a Sect Vault), a building down for a month, reputation −100, and each Inner-or-higher disciple may be **wounded** (25%, 60 days) or **killed** (3%). The sect is never taken. **Winning:** 25 × D(the enemy's tier), reputation +50.
+
+### Relocation
+
+No outposts: a sect that outgrows its seat **moves** (user, 17 November 2026).
+
+- Go to a Middle or Major vein elsewhere: its card offers **Move the sect here** (`RELOCATE_SECT`). This is the **one exception to one abode per life**: the new vein becomes the seat.
+- An **empty** vein is taken at once; a **held** one is taken in the **seizure fight** (as for an abode). Either way the treasury (then you) pays its cutting (half for a seized one) **plus half of every building's cost** at the new tier: they're rebuilt at **their levels**.
+- The sect is **in transit for 90 days, +60 for each tier** between the old seat and the new: no yield, no work, no missions, stipends still paid. Disciples, the treasury, reputation and grade come along; the old vein empties (its cave stays for whoever comes).
+- **Region Lords** (section 5): a region holding your sect's seat counts as free (a hook, `seatRegion`, for that step).
 
 ### When the founder dies
 
-- The sect **lives on** as an NPC sect under its highest-ranked disciple, with its seat, arts and card.
-- A later life can come back through a **past-life connection** (`07-death-and-reincarnation.md`): the reincarnated founder is recognised and may join at **Core rank**, with the founder's old quarters as a free Middle-vein cave.
+- The sect **lives on** as an NPC sect under its highest-ranked disciple, with its seat, arts and card; the tithe stops.
+- A later life can come back through a **past-life connection** (`RETURN_TO_SECT`): it joins at **Core rank**, with the founder's old quarters as a free cave.
 
 ### The economy's target curve
 
-Late-game layer costs outpace a lone cultivator's income, so a sect is the efficient path without being forced. The measure is **stone coverage**: stones a month gained, against the **3 × D(L)** a month meditation absorbs (below 1, the rest of the month runs at a quarter speed, `06-progression.md`).
+Late-game layer costs outpace a lone cultivator's income, so a sect is the efficient path without being forced. The measure is **stone coverage**: stones a month gained, against the **3 × D(L)** a month meditation absorbs.
 
-| Realm | Solo (fights, missions, selling, stipend) | + an abode (Middle vein, Gathering Array) | + a Minor sect | + a Middling / Great sect |
+| Realm | Solo | + an abode (Middle vein, Gathering Array) | + a Minor sect | + a Middling / Great sect |
 |---|---|---|---|---|
 | 1–2 | 0.8–1.0 | — | — | — |
 | 3 Core Formation | 0.7 | 1.2 | — | — |
 | 4 Nascent Soul | 0.6 | 1.0 | 1.4 | — |
 | 5 Soul Transformation | **0.5** | 0.8 | 1.2 | **1.6** (Middling) |
 | 6 Ascension | 0.35 | 0.6 | 1.0 | **1.5–2.0** (Great) |
-
-- By Soul Transformation a founder has **+50% or more** cultivation stones over a lone cultivator, and a lone cultivator there meditates fed only half the time. The yield values above are tuned to hit this table; a progression simulation should check it (`17-economy.md`, Open questions).
 
 ## 3. Companion bonds
 
@@ -286,6 +308,7 @@ The first region (**Stonebrook Valley**) has no lord: no sect cares about it, an
   - **Wars:** a hostile sect declares on the yearly roll (5% each: the Blood River for a righteous sect, the righteous sects for a demonic one, both for a neutral sect once it's Middling; 15% for a sect this life took a vein from). Strength is the disciples' levels plus a living founder's (×1.25 with the Grand Protective Array) against an NPC sect's 12 × its tier's middle layer; your hunts tilt it as before. A win pays **25 × D(the enemy's tier)**.
   - **The founder's death:** the highest-ranked disciple leads, the sect keeps its seat (the vein is held by the sect), and a later life can come home (`RETURN_TO_SECT`) at Core rank with the old quarters as its abode.
   - **Not built yet:** the Great sect's siege fight and a vein won in a war (with section 5), reputation from contests and lords, a disciple as your sect companion, the Scripture Pavilion's second art (it gives growth only), the AI-written card for a founded sect, and defenders fighting beside you in a raid (the abode's raid rules apply).
+- **Sect v2 (built 17 November 2026, ng-api 9b88b61):** section 2 above is the built design. Engine: `OwnSects` (rules), `OwnSect` (state, v1 sects migrated), `SectWorks` (the chain: fields, mine, real crafting in the halls); actions `SECT_POSTS`, `SECT_HEAD`, `SECT_SPLIT`, `SECT_TRAINING_HOLD`, `SECT_HALL_USE`, `SECT_ART`, `RELOCATE_SECT`, `SECT_COMPANION` with a disciple id, and `SECT_STIPEND` LOW / NORMAL / GENEROUS. Where the build differs from the brief: a founded sect's **own monthly stipend table** (1 / 2 / 4 / 8 days a month); the Vein Array takes no slot; **no Training Hall, no growth**; defenders are gone (the Protective Array's masters replace them); champion duels are played by the planner on both sides (your own duel isn't interactive yet); a war won pays stones only (a vein won waits for section 5); raids on the seat still use the abode's raid rules (now with no buildings of its own, they take only the herb stock).
 
 ## Build order
 

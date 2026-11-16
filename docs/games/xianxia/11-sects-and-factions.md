@@ -18,6 +18,8 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 *Founding your own sect (from a cave abode on a spirit vein), companion bonds by affinity and Region Lords: `29-abodes-founding-and-lords.md`.*
 
+*A sect you found (Sect v2, built 17 November 2026) works differently from one you join: its ranks have jobs (Outer labour, Inner alchemists and smiths, Core champions, Elders heading halls), its buildings need staff, its Pill Hall and Forge craft real items by the disciples' job levels, and it pays its disciples by its own monthly stipend table (1 / 2 / 4 / 8 days of income a month by rank), not the weekly table below. A Core disciple or an Elder of your own sect can travel with you as one of your 3 companions. Details: `29-abodes-founding-and-lords.md`, section 2.*
+
 - **Entrance trial:** a root check (`08-origins-and-roots.md`: a big sect takes Earth roots and better, a middling one Human roots, a small sect anyone) and a test, a fight or an event. Some trials take anyone who passes the test, whatever their root.
 - **Other ways in:** a recommendation from an elder, a past-life connection (`07-death-and-reincarnation.md`), or the origin (Outer sect disciple, `08-origins-and-roots.md`).
 - **One sect at a time.** Clans, guilds and temples can be joined alongside a sect, unless the sect forbids it.

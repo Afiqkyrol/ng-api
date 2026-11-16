@@ -126,7 +126,7 @@ public final class XianxiaDtos {
     public record AbodeView(String vein, String name, String region, String regionName, String grade, int tier,
                             double meditation, int breakthrough, long banked, long bankCap, long monthlyYield,
                             Map<String, Integer> stock, List<BuildingView> buildings, int slots, int used, boolean here,
-                            List<String> log, String since) {
+                            List<String> log, String since, String seatOf) {
     }
 
     /** An abode building: its level, the next level's cost, and why it can't be built now ({@code BUILD_ABODE}, item = id). */
