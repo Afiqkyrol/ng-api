@@ -117,7 +117,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 ### Bosses are party fights
 
 - **Boss fights are made for you and 3 companions.** Fighting a boss alone is a hard challenge, not the normal way.
-- **A boss is a higher cultivator**, with the same arts and mechanics as a player (any art, or a mix of two), not a peer with multiplied stats. It stands either at the next realm's first layer (to take on at your realm's peak) or 3–5 levels up with followers (`05-combat.md`, Enemies).
+- **A boss is a higher cultivator**, with the same arts and mechanics as a player (any art, or any mix of arts it learned; there are no hybrid arts), not a peer with multiplied stats. It stands either at the next realm's first layer (to take on at your realm's peak) or 3–5 levels up with followers (`05-combat.md`, Enemies).
 - This settles backlog item 4 (`05-combat.md`, Balance backlog): the simulation should test bosses against a player with companions.
 
 ## As built (milestone 6)
