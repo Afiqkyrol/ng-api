@@ -196,6 +196,20 @@ public final class Fighter implements Cloneable {
     /** Disarming Hilt: its next turn's hits deal less. */
     public int disarmedTurns;
 
+    // ---- Sword ----
+    /** Flying swords: how many this Sword cultivator holds, and how many are aloft around it (the rest are embedded in enemies). */
+    public int swordsMax;
+    public int swordsAloft;
+    /** Swords embedded in this fighter, and whose they are. */
+    public int embedded;
+    public int embeddedBy = -1;
+    /** Sword Flight: area attacks can't reach it until its next turn. */
+    public boolean swordFlight;
+    public int lotusTurns;
+    public int heartRounds;
+    /** Returning Guard: swords back from a Recall guard double until its next turn. */
+    public boolean returnedGuard;
+
     // ---- Fire ----
     /** Heat: stoked by Fire skills, +4% Fire damage each, burns its owner past the line. */
     public double heat;

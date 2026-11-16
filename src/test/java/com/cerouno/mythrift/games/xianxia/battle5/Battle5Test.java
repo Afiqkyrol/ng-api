@@ -230,4 +230,23 @@ class Battle5Test {
         f.endTurn(saber);
         assertEquals(2, saber.heft, 1e-9);
     }
+
+    @Test
+    void flyingSwordsGuardAloftAndWoundEmbedded() {
+        Fight f = duel("sword", "brute", 15);
+        Fighter sw = f.get(0), b = f.get(1);
+        assertEquals(4, sw.swordsMax);
+        assertEquals(4, sw.swordsAloft);
+        // Aloft swords guard: −2.5% each
+        assertEquals(0.9, sw.kit.damageTakenMult(f, sw, DamageType.PHYSICAL), 1e-9);
+        // Planting a sword moves it from the guard into the host
+        SwordKit.INSTANCE.embed(sw, b, 1);
+        assertEquals(3, sw.swordsAloft);
+        assertEquals(1, b.embedded);
+        assertEquals(sw.id, b.embeddedBy);
+        // Recall brings it back aloft
+        SwordKit.INSTANCE.recall(f, sw, false);
+        assertEquals(4, sw.swordsAloft);
+        assertEquals(0, b.embedded);
+    }
 }

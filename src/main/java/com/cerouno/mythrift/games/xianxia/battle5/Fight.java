@@ -264,6 +264,8 @@ public final class Fight {
      */
     public Result hit(Fighter src, Fighter tgt, double pct, DamageType type, HitOpts o) {
         if (tgt == null || !tgt.alive || src == null) return Result.miss(tgt);
+        // Sword Flight: riding its sword, the fighter is above every area attack
+        if (o.attack && !o.single && tgt.swordFlight && tgt.side != src.side) return Result.miss(tgt);
         tgt.steamBlock = false;
         if (o.attack) {
             Fighter r = tgt.kit.redirect(this, tgt, src, o);

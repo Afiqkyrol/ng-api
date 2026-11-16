@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 22:00:00
+
+**Task:** Sword Arts (Qi), the ten-arts run: designed fresh on v0.5, built into the battle simulation, tuned for duels band by band against the baseline arts.
+
+**Changes:**
+*   Mechanic: a fixed set of flying swords (3, 4 from Lv 10, 5 at Lv 60), aloft (each −2.5% damage taken, −4% from Lv 30) or embedded in an enemy (each +5% to your Sword hits on it); Recall tears them out (50% each) and brings them back. Elementless (combination skills later).
+*   Engine (`battle5`): SWORD damage type; sword fields on Fighter; Sword Flight (area attacks miss). New `SwordKit`; "sword" in Sim5.
+*   Tuning (Sword only): smaller guard and embed bonus, Slash 87.5%, Recall 50%, Deep Bite +7%, Storm 75%, Split Flight 55%, Severing Qi +15%, Sword Heart x1.3 (and valued by the planner, which never cast it), Sword Net 55%. The 5th and 6th swords (Lv 20/40) and Returning Guard / Myriad Return's second strike replaced by Unbroken Edge, Tempered Edge (Poison resistance), Snaring Return and a longer Exposed. Endless Rain strikes every enemy (against summoners). Poison resistance from Lv 22 (Corpse won 86-98% at Lv 35 without it).
+*   Results: vs Thunder, Spear and Corpse 42-72% in every band; power 53-64%. Fire (its weakness) and Fist beat it from Lv 35; it beats Shadow.
+*   Docs: `branches/sword.md` v0.2, `sim-reports/sword-bands.md`. Tests: a flying-sword test.
+
+---
+
 ## 2026-11-17 21:00:00
 
 **Task:** Ten-arts run: Saber (Body), designed fresh on v0.5, built into the battle simulation, tuned for duels band by band against the baseline arts.
