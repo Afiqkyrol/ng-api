@@ -17,8 +17,9 @@ v0.2: rebuilt on the v0.5 stats: 4 AP a turn, no Qi costs, skill damage a % of a
 |---|---|---|
 | **Lightning resistance** +5% | 2, 7, 14, 19, 24, 29, 34, 39, 44 | **45%** (the art's cap) |
 | **Paralyze resistance** +5% | 5, 12, 17, 22, 27, 32, 37, 42 | **40%** (the art's cap) |
+| **Earth resistance** −5% (its weakness) | 10, 20, 30, 40, 50, 60 | **−30%** |
 
-A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but never becomes immune (no resistance passes 75% from all sources).
+A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but never becomes immune (no resistance passes 75% from all sources). The deeper the art, the more **Earth** hurts: Earth grounds lightning, and at Lv 60 its damage lands **×1.3**, the old counter's weight (`../05-combat.md`, Elements).
 
 ## The battle skills
 
@@ -50,7 +51,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 7 | R | Lightning resistance +5% (10%) |
 | 8 | N | **Lightning Bolt** |
 | 9 | U | Lightning Bolt: Paralyze 30% → **40%** |
-| **10** | P | **Static Charge** (title: Thunder Cultivator): your Lightning hits on a **Paralyzed** enemy deal **+15%** |
+| **10** | P | **Static Charge** (title: Thunder Cultivator): your Lightning hits on a **Paralyzed** enemy deal **+15%**. Earth resistance −5% (−5%) |
 
 ### Realm 2: Foundation Establishment (Lv 11–20)
 
@@ -65,7 +66,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 17 | R | Paralyze resistance +5% (15%) |
 | 18 | U | Lightning Bolt: 350% → **380%** |
 | 19 | R | Lightning resistance +5% (20%) |
-| **20** | P | **Conductive**: every Paralyze chance from your skills **+5%** |
+| **20** | P | **Conductive**: every Paralyze chance from your skills **+5%**. Earth resistance −5% (−10%) |
 
 ### Realm 3: Core Formation (Lv 21–30)
 
@@ -80,7 +81,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 27 | R | Paralyze resistance +5% (25%) |
 | 28 | U | Lightning Bolt: cooldown 3 → **2** |
 | 29 | R | Lightning resistance +5% (30%) |
-| **30** | P | **Piercing Thunder**: your Lightning damage ignores **15%** of the target's Lightning resistance |
+| **30** | P | **Piercing Thunder**: your Lightning damage ignores **15%** of the target's Lightning resistance. Earth resistance −5% (−15%) |
 
 ### Realm 4: Nascent Soul (Lv 31–40)
 
@@ -95,7 +96,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 37 | R | Paralyze resistance +5% (35%) |
 | 38 | U | Lightning Bolt: 380% → **420%** |
 | 39 | R | Lightning resistance +5% (40%) |
-| **40** | P | **Storm Heart**: each time you Paralyze an enemy, restore **10%** of your max spell armour |
+| **40** | P | **Storm Heart**: each time you Paralyze an enemy, restore **10%** of your max spell armour. Earth resistance −5% (−20%) |
 
 ### Realm 5: Soul Transformation (Lv 41–50)
 
@@ -110,7 +111,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 47 | U | Spark: 130% → **150%** |
 | 48 | U | Arc: 180% → **200%** |
 | 49 | U | Heaven's Judgment: cooldown 4 → **3** |
-| **50** | P | **Heaven's Wrath**: **+10% crit chance** against Paralyzed enemies |
+| **50** | P | **Heaven's Wrath**: **+10% crit chance** against Paralyzed enemies. Earth resistance −5% (−25%) |
 
 ### Realm 6: Ascension (Lv 51–60)
 
@@ -125,7 +126,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 57 | U | Lightning Barrier: cooldown 4 → **3** |
 | 58 | U | Heaven's Judgment: 560% → **620%** |
 | 59 | U | Tribulation Storm: cooldown 6 → **5** |
-| **60** | P | **Thunder Sovereign** (title): all your Lightning damage **+15%** |
+| **60** | P | **Thunder Sovereign** (title): all your Lightning damage **+15%**. Earth resistance −5% (**−30%**) |
 
 ## Against the budget (as learned)
 
@@ -147,7 +148,7 @@ Upgrades raise skills about 30–60% over a life, on top of the attack that grow
 - **Against a group:** Arc and Chain Lightning spread damage and Paralyze chances over everyone; Tribulation Storm keeps it going for three turns while your AP goes elsewhere.
 - **Against one strong enemy:** Spark and Lightning Bolt strip its spell armour; once it's at 0, Heaven's Judgment lands for 500% and takes half its next turn.
 - **Tempo:** Thunder Step dodges a big hit and takes the first move of the next round.
-- **Weakness:** everything hits spell armour and is cut by Lightning resistance. A robed enemy, or another Thunder cultivator, soaks a lot; Piercing Thunder (Lv 30) takes back some of it.
+- **Weakness:** Earth cultivators hit it harder at every realm (−30% Earth resistance by Lv 60). And everything it deals hits spell armour and is cut by Lightning resistance. A robed enemy, or another Thunder cultivator, soaks a lot; Piercing Thunder (Lv 30) takes back some of it.
 
 ## Open questions
 

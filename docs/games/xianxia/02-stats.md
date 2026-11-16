@@ -164,6 +164,7 @@ Every hit has a **damage type**: **physical**, or an **element** (Lightning, Fir
 - **Element resistance** lowers that element's damage by its %, **before** the damage meets armour: a 400 Lightning hit against 30% Lightning resistance is 280, which then goes to spell armour and HP as usual.
 - **Status resistance** (Paralyze, Burn, Stun …) lowers the status's chance by its %: a 30% Paralyze against 40% Paralyze resistance lands 18% of the time.
 - **Caps:** each art caps what it gives (Thunder: Lightning resistance 45%, Paralyze resistance 40%; `branches/`), and **no resistance goes above 75%** in total, so nothing is ever immune.
+- **Weaknesses are negative resistance.** An element art also lowers the resistance to the element that counters it (Thunder: Earth, −5% at each realm's peak, −30% at Lv 60). Negative resistance raises the damage: −30% Earth resistance takes Earth hits ×1.3. **It never goes below −50%.** This replaces the fixed ×1.3 / ×0.75 element cycle (`05-combat.md`, Elements): a weakness grows as the art deepens, and gear or other arts can cover it.
 - Order of a hit: dodge, then crit, then element resistance, then piercing, armour and HP.
 
 ## Tuning knobs
