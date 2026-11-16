@@ -967,7 +967,20 @@ class XianxiaWorldApiIntegrationTest {
         JsonNode own = world(worldId).get("ownSect");
         assertEquals("Clear Spring Sect", own.get("name").asString());
         assertEquals("Minor sect", own.get("grade").asString());
-        assertTrue(own.get("ledger").get("vein").asLong() > 0, "the vein feeds the treasury");
+        assertEquals(40, own.get("tithePct").asInt(), "the vein split starts 40/40/20");
+        act(worldId, "\"type\":\"SECT_SPLIT\",\"choice\":\"30/50/20\"");
+        assertEquals(50, world(worldId).get("ownSect").get("treasuryPct").asInt());
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SECT_SPLIT\",\"choice\":\"50/50/50\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        act(worldId, "\"type\":\"SECT_TREASURY\",\"choice\":\"GIVE\",\"count\":100000");
+        act(worldId, "\"type\":\"SECT_BUILD\",\"item\":\"VEIN_ARRAY\"");
+        act(worldId, "\"type\":\"SECT_BUILD\",\"item\":\"TRAINING_HALL\"");
+        JsonNode vb = null;
+        for (JsonNode b : world(worldId).get("ownSect").get("buildings")) if (b.get("id").asString().equals("VEIN_ARRAY")) vb = b;
+        assertEquals(1, vb.get("level").asInt());
+        assertEquals(2, vb.get("cost").asLong() > 0 ? 2 : 0, "the next level has a price");
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BUILD_ABODE\",\"item\":\"HERB_GARDEN\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"FOUND_SECT\"}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
 
@@ -984,6 +997,8 @@ class XianxiaWorldApiIntegrationTest {
         settle(worldId);
         own = world(worldId).get("ownSect");
         assertEquals(0, own.get("missions").size(), "the mission was settled at its deadline");
+        assertTrue(own.get("ledger").get("vein").asLong() > 0, "a month on, the vein has fed the sect");
+        assertTrue(own.get("ledger").get("tithe").asLong() > 0, "and the founder's tithe");
         assertFalse(own.get("recent").isEmpty(), "and the year's log tells of it");
         long treasury = own.get("treasury").asLong();
         long stones = world(worldId).get("character").get("stones").asLong();

@@ -31,8 +31,38 @@ public class OwnSect {
     public List<String> arts = new ArrayList<>();
     /** Stones in the treasury; below 0 is debt, paid first next month. */
     public double treasury;
-    /** Stipends paid at this share of the table: 0.5, 1 or 1.5 (light management). */
+    /** Stipends paid at this share of the table: 0.5 (low), 1 (normal) or 1.5 (generous): the stipend dial. */
     public double stipendShare = 1;
+    /** The vein split (Sect v2): % to the founder's tithe, the treasury, and the disciples' cultivation; they sum to 100. */
+    public int tithePct = 40, treasuryPct = 40, disciplesPct = 20;
+    /** How many disciples the founder wants at each post (a building's name, or WAR for the war party); placed by the game. */
+    public Map<String, Integer> posts = new LinkedHashMap<>();
+    /** The Elder heading each hall (building name → NPC id). */
+    public Map<String, Integer> heads = new LinkedHashMap<>();
+    /** The Training Hall's limit the founder holds disciples to (a realm, 1–6; 0: the hall's full level). */
+    public int trainingHold;
+    /** What the Pill Hall and the Forge do with what they make: SELL, FEED (pills) or ARM (gear). */
+    public String pillUse = "SELL", forgeUse = "SELL";
+    /** The sect's storehouse: herbs, ore and goods by item key; gear given to disciples (the armoury). */
+    public Map<String, Integer> stock = new LinkedHashMap<>();
+    public int armoury;
+    /** Relocation: the vein the sect is moving to, and the day it arrives (0: not moving). */
+    public String transitTo;
+    public int transitUntil;
+    /** Last month's works, for the view: each building's output, and what the halls made. */
+    public Map<String, Long> lastWorks = new LinkedHashMap<>();
+    public List<String> lastMade = new ArrayList<>();
+    /** The last war's champion duels, as lines. */
+    public List<String> duels = new ArrayList<>();
+    /** Sect v2 data format (v1 sects are migrated once). */
+    public int version;
+    /** The tithe waiting for the founder (paid out by the service), missions' stones this month, pills fed this month (value), the Arena's talent for the next rite. */
+    public double titheDue;
+    public double missionStones;
+    public double fedValue;
+    public boolean arenaTalent;
+    /** Last month's ledger: vein, tithe, to disciples, fields, mine, halls, bought, missions, stipends, net. */
+    public double[] lastLedger;
     /** Buildings (enum name) → 1 when built; the day each is ready (built or repaired). */
     public Map<String, Integer> buildings = new LinkedHashMap<>();
     public Map<String, Integer> readyDay = new LinkedHashMap<>();
@@ -62,6 +92,8 @@ public class OwnSect {
         public int injuredUntil;
         public String mission;
         public int joinedDay;
+        /** Where the game placed it this month: a building's name, WAR, HEAD:<building>, or null (idle). */
+        public String post;
 
         public Disciple() {
         }

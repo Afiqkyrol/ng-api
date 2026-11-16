@@ -74,15 +74,21 @@ public final class XianxiaDtos {
                               int discipleCap, List<CandidateView> candidates, String recruitWhyNot, long recruitCost,
                               List<PostedView> missions, int missionsAtOnce, List<SectBuildingView> buildings, int slots, int used,
                               String nextGrade, String nextGradeNeeds, List<String> report, List<String> recent, String war,
-                              List<WarTargetView> warTargets, long warCost, List<String> arts, int levelCap) {
+                              List<WarTargetView> warTargets, long warCost, List<String> arts, int levelCap,
+                              int tithePct, int treasuryPct, int disciplesPct, int trainingLevel, int trainingHold, String pillUse,
+                              String forgeUse, int idle, int armoury, long strength, int duels, List<String> champions,
+                              List<String> lastDuels, String transit, List<String> lastMade, List<String> teachable,
+                              int artsAllowed) {
     }
 
     /** A month of the treasury: what comes in and goes out, and the net. */
-    public record LedgerView(long vein, long work, long pills, long stipends, long defenders, long net) {
+    /** Last month's accounts (Sect v2): the vein and its split, the works, the stones bought for the halls, missions, stipends; {@code net}: the treasury's change. */
+    public record LedgerView(long vein, long tithe, long toDisciples, long fields, long mine, long halls, long bought, long missions,
+                             long stipends, long net) {
     }
 
     public record DiscipleView(int id, String name, int level, String rank, String nextRank, String promoteWhyNot, int affinity,
-                               String status, List<String> traits, long stipend) {
+                               String status, List<String> traits, long stipend, String post, int alchemy, int craft) {
     }
 
     public record CandidateView(int id, String name, int level, List<String> traits, String goal) {
@@ -93,8 +99,14 @@ public final class XianxiaDtos {
                              int daysLeft) {
     }
 
-    public record SectBuildingView(String id, String name, String about, boolean built, boolean active, Long cost, Integer readyDay,
-                                   String whyNot) {
+    /**
+     * A sect building (Sect v2): its level (and the top), the next level's cost and why not, its staff (the rank, slots,
+     * how many the founder wants and how many work it), its head, and last month's output, its staff's stipends and the
+     * difference ({@code profit}, null when it makes no stones).
+     */
+    public record SectBuildingView(String id, String name, String about, int level, int maxLevel, int activeLevel, Long cost,
+                                   Integer readyDay, String whyNot, String staffRank, int slots, int wanted, int staffed, String head,
+                                   Long output, long stipends, Long profit) {
     }
 
     public record WarTargetView(String id, String name) {

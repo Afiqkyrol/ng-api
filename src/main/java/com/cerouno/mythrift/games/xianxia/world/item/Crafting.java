@@ -171,8 +171,19 @@ public final class Crafting {
         return score + MATERIAL_BONUS[lowest];
     }
 
+    /**
+     * A crafter who isn't the character (a sect's disciple in its Pill Hall or Forge): the job part of the score as
+     * {@link #score} counts it, plus {@code bonus} (the hall's furnace or forge, an Elder heading it, the materials).
+     */
+    public static int npcScore(int jobLevel, int recipeTier, int bonus) {
+        int top = maxTier(jobLevel);
+        int level = Jobs.skill(jobLevel);
+        int withinTier = Math.max(0, Math.min(10, level - (recipeTier - 1) * 10));
+        return 5 * (recipeTier < top ? 10 : withinTier) + 20 * Math.max(0, top - recipeTier) + bonus;
+    }
+
     /** The grade a total makes, or null for a failure. */
-    static Grade gradeFor(int total) {
+    public static Grade gradeFor(int total) {
         if (total < 50) return null;
         if (total < 90) return Grade.LOW;
         if (total < 120) return Grade.MID;

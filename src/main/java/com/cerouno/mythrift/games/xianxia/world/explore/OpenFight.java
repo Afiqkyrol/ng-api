@@ -62,6 +62,8 @@ public class OpenFight {
     public String siteId;
     /** A fight to seize this spirit vein for an abode (29-abodes-founding-and-lords.md). */
     public String abodeVein;
+    /** The seizure is for a founded sect's new seat (a relocation), not an abode. */
+    public boolean relocate;
     /** A rival's duel: the rival's NPC id. */
     public Integer rivalId;
     /** A past-life enemy who recognised you and came to kill you. */

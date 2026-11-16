@@ -37,6 +37,7 @@ import com.cerouno.mythrift.games.xianxia.world.item.Items;
 import com.cerouno.mythrift.games.xianxia.world.item.ShopCatalog;
 import com.cerouno.mythrift.games.xianxia.world.sect.OwnSect;
 import com.cerouno.mythrift.games.xianxia.world.sect.OwnSects;
+import com.cerouno.mythrift.games.xianxia.world.sect.SectWorks;
 import com.cerouno.mythrift.games.xianxia.world.sect.Sects;
 import com.cerouno.mythrift.games.xianxia.world.narrate.Narrator;
 import com.cerouno.mythrift.games.xianxia.entity.DtXxAiUsage;
@@ -152,6 +153,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private final SecretRealms secretRealms = SecretRealms.load(items.catalog(), bestiary);
     private final com.cerouno.mythrift.games.xianxia.world.item.Crafting crafting =
             com.cerouno.mythrift.games.xianxia.world.item.Crafting.load(items);
+    /** A founded sect's production chain: the fields, mine and halls (Sect v2). */
+    private final SectWorks sectWorks = new SectWorks(items, crafting);
     /** Saved JSON may come from an older version, so unknown fields are ignored here. */
     private final JsonMapper json = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
@@ -484,7 +487,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     if (request.item() == null) throw bad("Craft what?");
                     com.cerouno.mythrift.games.xianxia.world.item.Crafting.Result made;
                     try {
-                        boolean room = atAbode(sheet) && Abodes.craftRoom(sheet.abode, crafting.recipe(request.item()).art(), day);
+                        boolean room = atAbode(sheet) && seatHall(state, sheet, crafting.recipe(request.item()).art(), day);
                         made = crafting.craft(sheet, request.item(), rng(world, state), day, request.choice(), room ? 10 : 0, room ? 0.8 : 1);
                     } catch (IllegalStateException | IllegalArgumentException e) {
                         throw bad(e.getMessage());
@@ -515,7 +518,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 case "SECT_HEAL" -> scenes.add(sectHeal(life, sheet, day));
                 case "INVITE_COMPANION" -> scenes.add(invite(life, state, sheet, day, request.choice()));
                 case "HIRE_GUARD" -> scenes.add(hireGuard(world, life, state, sheet, day));
-                case "SECT_COMPANION" -> scenes.add(sectCompanion(world, life, state, sheet, day));
+                case "SECT_COMPANION" -> scenes.add(request.choice() != null && sheet.foundedSect != null
+                        ? ownSectCompanion(life, state, sheet, day, request.choice()) : sectCompanion(world, life, state, sheet, day));
                 case "DISMISS_COMPANION" -> scenes.add(dismiss(life, state, sheet, day, request.choice()));
                 case "SET_STANCE" -> scenes.add(setStance(life, state, sheet, day, request.choice(), request.slot()));
                 case "BIND" -> day = bind(life, sheet, day, request.item(), scenes);
@@ -533,6 +537,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 case "TAKE_DISCIPLE" -> scenes.add(takeDisciple(life, state, sheet, day, request.choice()));
                 case "PROMOTE_DISCIPLE" -> scenes.add(promoteDisciple(life, state, sheet, day, request.choice()));
                 case "POST_MISSION" -> scenes.add(postMission(life, state, sheet, day, request.choice(), request.item(), request.mission(), request.count()));
+                case "SECT_POSTS" -> scenes.add(sectPosts(life, state, sheet, day, request.item(), request.count()));
+                case "SECT_HEAD" -> scenes.add(sectHead(life, state, sheet, day, request.item(), request.choice()));
+                case "SECT_SPLIT" -> scenes.add(sectSplit(life, state, sheet, day, request.choice()));
+                case "SECT_TRAINING_HOLD" -> scenes.add(sectTrainingHold(life, state, sheet, day, request.count()));
+                case "SECT_HALL_USE" -> scenes.add(sectHallUse(life, state, sheet, day, request.item(), request.choice()));
+                case "SECT_ART" -> scenes.add(sectArt(life, state, sheet, day, request.branch()));
+                case "RELOCATE_SECT" -> day = relocateSect(world, life, state, sheet, day, request.choice(), scenes);
                 case "SECT_BUILD" -> scenes.add(sectBuild(life, state, sheet, day, request.item()));
                 case "SECT_STIPEND" -> scenes.add(sectStipend(life, state, sheet, day, request.choice()));
                 case "SECT_TREASURY" -> scenes.add(sectTreasury(life, state, sheet, day, request.choice(), request.count()));
@@ -996,7 +1007,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
         }
         if (fight.siteId != null && won) day = siteTreasure(world, life, state, sheet, day, fight.siteId, scenes);
-        if (fight.abodeVein != null && won) abodeSeized(life, state, sheet, day, fight.abodeVein, scenes);
+        if (fight.abodeVein != null && won && fight.relocate) sectSeizedMove(life, state, sheet, day, fight.abodeVein, scenes);
+        else if (fight.abodeVein != null && won) abodeSeized(life, state, sheet, day, fight.abodeVein, scenes);
         if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
         if (fight.travelTo != null && state.fight == null) {
             day += fight.travelDaysLeft;
@@ -1866,7 +1878,28 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
      * Region Lords come later (29-abodes-founding-and-lords.md, section 5): until then every region is open.
      */
     private boolean regionOpen(CharacterSheet sheet, String regionId) {
+        // Region Lords (later step) close contested regions. Hook: a region with this life's sect seat counts as free,
+        // like Stonebrook and the life's origin region (29-abodes-founding-and-lords.md, decided with the user).
         return true;
+    }
+
+    /** A region holds the seat of the sect this life founded (Region Lords will treat it as free). */
+    private boolean seatRegion(WorldState state, CharacterSheet sheet, String regionId) {
+        OwnSect s = founded(state, sheet);
+        return s != null && s.region.equals(regionId);
+    }
+
+    /**
+     * The room a craft at the abode gets: the abode's Alchemy or Refining Room, or at a sect's seat the sect's Pill Hall
+     * or Forge (the abode's rooms merged into them).
+     */
+    private boolean seatHall(WorldState state, CharacterSheet sheet, String art, int day) {
+        OwnSect s = founded(state, sheet);
+        if (s != null && s.id.equals(sheet.abode.seatOf)) {
+            OwnSects.Building hall = "alchemy".equals(art) ? OwnSects.Building.PILL_HALL : OwnSects.Building.FORGE;
+            return OwnSects.isActive(s, hall, day);
+        }
+        return Abodes.craftRoom(sheet.abode, art, day);
     }
 
     private java.util.Set<String> sectIds() {
@@ -1962,6 +1995,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (Abodes.EMPTY.equals(holder) || Abodes.YOU.equals(holder)) throw bad(vein.name() + " has nobody to take it from. Claim it (CLAIM_ABODE).");
         long cost = Abodes.cuttingCost(vein) / 2;
         if (sheet.stones < cost) throw bad("Taking " + vein.name() + " still means " + cost + " spirit stones of cutting and sealing.");
+        OpenFight fight = seizeFight(world, life, state, sheet, day, vein, holder, scenes);
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    /** The fight for a held vein: a sect's outpost (3 elites) or the cultivator sitting on it (and a follower). */
+    private OpenFight seizeFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, Abodes.Vein vein,
+                                 String holder, List<DtXxScene> scenes) {
         RegionCatalog.Region region = regions().region(vein.region());
         Rng rng = rng(world, state);
         OpenFight fight;
@@ -1981,7 +2021,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         fight.abodeVein = vein.id();
         scenes.add(scene(life, day, "ABODE", Map.of("seize", vein.id()), text));
-        return startFight(world, life, state, sheet, day, fight, scenes);
+        return fight;
     }
 
     /** A won seizure: the vein is this life's abode for half the cutting; a sect's outpost costs standing. */
@@ -2006,6 +2046,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private DtXxScene buildAbode(DtXxLife life, CharacterSheet sheet, int day, String id) {
         Abode a = atAbode(sheet, "build");
+        if (a.seatOf != null) throw bad(a.name + " is your sect's seat: its works are the sect's buildings (the Sect tab).");
         Abodes.Building b;
         try {
             b = Abodes.Building.valueOf(id == null ? "" : id);
@@ -2168,12 +2209,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         state.ownSects.add(s);
         sheet.foundedSect = s.id;
         seat.seatOf = s.id;
+        int merged = OwnSects.mergeSeat(s, seat);
         worldSects.set(baseSects().with(extraSects(state)).withHalls(regions()));
         RegionCatalog.Region region = regions().region(s.region);
         // Founding in another sect's region makes it wary
         if (region.controller() != null && sects().sect(region.controller()) != null) sheet.standing.merge(region.controller(), -10, Integer::sum);
         return scene(life, day, "SECT", Map.of("founded", s.id, "cost", cost), "For " + cost + " spirit stones the cave over " + seat.name
-                + " becomes the seat of the " + s.name + ", a Minor sect teaching " + PlainText.label(founding) + ". You are its Sect Master. Its vein now feeds the sect's treasury.");
+                + " becomes the seat of the " + s.name + ", a Minor sect teaching " + PlainText.label(founding) + ". You are its Sect Master. Its vein now feeds the sect's treasury."
+                + (merged > 0 ? " The cave's " + merged + " works become the sect's buildings." : ""));
     }
 
     /** The sect this life founded, with the founder at its seat. */
@@ -2260,12 +2303,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             throw bad("No such mission.");
         }
         int tr = tier == null ? s.tier : tier;
-        OwnSect.Disciple d = OwnSects.disciple(s, npcId(disciple));
+        OwnSect.Disciple d = disciple == null || disciple.isBlank() ? OwnSects.pick(s, dg, npcs(state), day) : OwnSects.disciple(s, npcId(disciple));
         String why = OwnSects.whyNotPost(s, d, tr, day);
         if (why != null) throw bad(why + ".");
         OwnSect.Posted m = OwnSects.post(s, d, t, dg, tr, day);
         Npc npc = Events.npc(state, d.npc);
         int chance = (int) Math.round(100 * OwnSects.successChance(npc.level, m.level, dg, OwnSects.active(s, OwnSects.Building.MISSION_HALL, day)));
+        OwnSects.assign(s, npcs(state), day);
         return scene(life, day, "SECT", Map.of("posted", m.id), npc.name + " sets out on a " + dg.label.toLowerCase() + " "
                 + t.name().toLowerCase() + " mission (tier " + tr + ", " + chance + "% to succeed), back within " + dg.days + " days.");
     }
@@ -2278,21 +2322,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         } catch (IllegalArgumentException e) {
             throw bad("No such building.");
         }
-        String why = OwnSects.whyNotBuild(s, b, s.treasury);
+        String why = OwnSects.whyNotBuild(s, b, s.treasury, sectWorks.hasOre(regions().region(s.region)), day);
         if (why != null) throw bad(why + ".");
         long cost = OwnSects.build(s, b, day);
-        return scene(life, day, "SECT", Map.of("built", b.name(), "cost", cost), "The treasury pays " + cost + " spirit stones and work begins on the "
-                + b.label + ". It will stand in a month.");
+        int lv = OwnSects.level(s, b);
+        return scene(life, day, "SECT", Map.of("built", b.name(), "level", lv, "cost", cost), "The treasury pays " + cost + " spirit stones and work begins on the "
+                + b.label + (lv > 1 ? " (level " + lv + ")" : "") + ". It will be ready in a month.");
     }
 
     private DtXxScene sectStipend(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String choice) {
         OwnSect s = founded(state, sheet);
         if (s == null) throw bad("You haven't founded a sect.");
         s.stipendShare = switch (choice == null ? "" : choice) {
-            case "HALF" -> 0.5;
-            case "FULL" -> 1;
+            case "HALF", "LOW" -> 0.5;
+            case "FULL", "NORMAL" -> 1;
             case "GENEROUS" -> 1.5;
-            default -> throw bad("The stipend is HALF, FULL or GENEROUS.");
+            default -> throw bad("The stipend is LOW, NORMAL or GENEROUS.");
         };
         return scene(life, day, "SECT", Map.of("stipend", s.stipendShare), "The " + s.name + " now pays its disciples "
                 + (s.stipendShare < 1 ? "half the usual stipend. They'll notice." : s.stipendShare > 1 ? "half again the usual stipend. They'll notice that too." : "the usual stipend."));
@@ -2376,11 +2421,21 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private List<String> ownSectTick(DtXxWorld world, WorldState state, CharacterSheet sheet, int day) {
         OwnSect s = founded(state, sheet);
         if (s == null || !s.founderAlive) return List.of();
+        List<String> news = new ArrayList<>();
+        if (sheet.abode != null && s.id.equals(sheet.abode.seatOf)) OwnSects.mergeSeat(s, sheet.abode);
+        if (s.transitTo != null && day >= s.transitUntil) news.add(sectArrive(state, sheet, s, day));
         Abode seat = sheet.abode != null && s.id.equals(sheet.abode.seatOf) ? sheet.abode : null;
         java.util.function.IntFunction<Npc> npcs = npcs(state);
         int lvl = Encounters.playerLevel(sheet);
         Rng rng = new Rng(world.getSeed() * 6007L + s.monthDay + s.foundedDay);
-        List<String> news = new ArrayList<>(OwnSects.months(s, seat, npcs, lvl, day, rng));
+        RegionCatalog.Region seatRegion = regions().has(s.region) ? regions().region(s.region) : null;
+        news.addAll(OwnSects.months(s, seat, sectWorks, seatRegion, npcs, lvl, day, rng));
+        // The founder's tithe of the vein comes to the founder
+        long tithe = (long) Math.floor(s.titheDue);
+        if (tithe > 0) {
+            sheet.stones += tithe;
+            s.titheDue -= tithe;
+        }
         int year = day / Cultivation.DAYS_PER_YEAR;
         for (int y = s.year + 1; y <= year; y++) {
             if (state.wars.stream().anyMatch(w -> w.involves(s.id))) continue;
@@ -2401,6 +2456,226 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         news.addAll(OwnSects.years(s, npcs, NpcTicks::affinity, day, rng));
         return news;
+    }
+
+    // ---- Sect v2: posts, split, hold, halls, arts, relocation, duels ----
+
+    private DtXxScene sectPosts(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String post, Integer count) {
+        OwnSect s = founded(state, sheet);
+        if (s == null) throw bad("You haven't founded a sect.");
+        int n = count == null ? 0 : Math.max(0, count);
+        if ("DUELS".equals(post)) {
+            s.posts.put("DUELS", Math.max(1, Math.min(3, n)));
+            return scene(life, day, "SECT", Map.of("duels", s.posts.get("DUELS")), "In a war the " + s.name + " will put forward "
+                    + s.posts.get("DUELS") + " champions.");
+        }
+        OwnSects.Building b = OwnSects.building(post);
+        if (b == null || b.staff == null) throw bad("That post takes no staff.");
+        s.posts.put(b.name(), n);
+        OwnSects.assign(s, npcs(state), day);
+        return scene(life, day, "SECT", Map.of("post", b.name(), "count", n), "The " + b.label + " is to have " + n + " at work; "
+                + OwnSects.staffed(s, b) + " are there now.");
+    }
+
+    private DtXxScene sectHead(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String building, String npc) {
+        OwnSect s = founded(state, sheet);
+        if (s == null) throw bad("You haven't founded a sect.");
+        OwnSects.Building b = OwnSects.building(building);
+        if (b == null) throw bad("No such building.");
+        if (npc == null || npc.isBlank()) {
+            s.heads.remove(b.name());
+            OwnSects.assign(s, npcs(state), day);
+            return scene(life, day, "SECT", Map.of("head", b.name()), "Nobody heads the " + b.label + " now.");
+        }
+        OwnSect.Disciple d = OwnSects.disciple(s, npcId(npc));
+        if (d == null || d.rank != Sects.Rank.ELDER) throw bad("Only an Elder can head a hall.");
+        s.heads.values().removeIf(v -> v == d.npc);
+        s.heads.put(b.name(), d.npc);
+        OwnSects.assign(s, npcs(state), day);
+        Npc n = Events.npc(state, d.npc);
+        return scene(life, day, "SECT", Map.of("head", b.name(), "npc", d.npc), (n == null ? "The Elder" : n.name) + " now heads the " + b.label + ".");
+    }
+
+    private DtXxScene sectSplit(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String choice) {
+        OwnSect s = founded(state, sheet);
+        if (s == null) throw bad("You haven't founded a sect.");
+        String[] parts = choice == null ? new String[0] : choice.split("/");
+        if (parts.length != 3) throw bad("The split is tithe/treasury/disciples, e.g. 40/40/20.");
+        int a, b, c;
+        try {
+            a = Integer.parseInt(parts[0].trim());
+            b = Integer.parseInt(parts[1].trim());
+            c = Integer.parseInt(parts[2].trim());
+        } catch (NumberFormatException e) {
+            throw bad("The split is three whole numbers.");
+        }
+        if (a < 0 || b < 0 || c < 0 || a + b + c != 100) throw bad("The three shares must add up to 100.");
+        s.tithePct = a;
+        s.treasuryPct = b;
+        s.disciplesPct = c;
+        return scene(life, day, "SECT", Map.of("split", choice), "The vein's yield is split: " + a + "% to you, " + b + "% to the treasury, "
+                + c + "% to the disciples' cultivation.");
+    }
+
+    private DtXxScene sectTrainingHold(DtXxLife life, WorldState state, CharacterSheet sheet, int day, Integer count) {
+        OwnSect s = founded(state, sheet);
+        if (s == null) throw bad("You haven't founded a sect.");
+        int hold = count == null ? 0 : Math.max(0, Math.min(6, count));
+        s.trainingHold = hold;
+        int cap = OwnSects.levelCap(s, Encounters.playerLevel(sheet), day);
+        return scene(life, day, "SECT", Map.of("hold", hold), hold == 0
+                ? "The Training Hall trains as far as it can: disciples may grow to Lv " + cap + "."
+                : "The Training Hall holds the disciples to realm " + hold + ": they grow no further than Lv " + cap + ", and their stipends with them.");
+    }
+
+    private DtXxScene sectHallUse(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String hall, String use) {
+        OwnSect s = founded(state, sheet);
+        if (s == null) throw bad("You haven't founded a sect.");
+        if ("PILL_HALL".equals(hall)) {
+            if (!"SELL".equals(use) && !"FEED".equals(use)) throw bad("The Pill Hall's pills are SOLD or FED to the disciples.");
+            s.pillUse = use;
+            return scene(life, day, "SECT", Map.of("pills", use), "SELL".equals(use) ? "The Pill Hall's pills go to market." : "The Pill Hall's pills go to the disciples: they grow faster.");
+        }
+        if ("FORGE".equals(hall)) {
+            if (!"SELL".equals(use) && !"ARM".equals(use)) throw bad("The Forge's gear is SOLD or given out (ARM).");
+            s.forgeUse = use;
+            return scene(life, day, "SECT", Map.of("gear", use), "SELL".equals(use) ? "The Forge's gear goes to market." : "The Forge's gear arms the disciples: the sect is stronger in war.");
+        }
+        throw bad("Which hall: PILL_HALL or FORGE?");
+    }
+
+    private DtXxScene sectArt(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String art) {
+        OwnSect s = founded(state, sheet);
+        if (s == null) throw bad("You haven't founded a sect.");
+        if (art == null || !teachable(sheet).contains(art)) throw bad("You can teach only an art you have at Lv " + OwnSects.ART_LEVEL + "+.");
+        if (s.arts.contains(art)) throw bad("The sect teaches it already.");
+        int pav = OwnSects.active(s, OwnSects.Building.SCRIPTURE_PAVILION, day);
+        if (s.arts.size() >= 1 + Math.max(0, pav - 1)) throw bad("The Scripture Pavilion must be at level " + (s.arts.size() + 1) + " to teach another art.");
+        s.arts.add(art);
+        worldSects.set(baseSects().with(extraSects(state)).withHalls(regions()));
+        return scene(life, day, "SECT", Map.of("art", art), "The " + s.name + " now teaches " + PlainText.label(art) + " too.");
+    }
+
+    /**
+     * Moving the sect: the founder stands in the new vein's region; an empty vein is cut at once, a held one is taken in
+     * a fight (the seizure). Either way the treasury (then the founder) pays the cutting and half of every building
+     * rebuilt, and the sect is in transit 90 days + 60 per tier between the seats.
+     */
+    private int relocateSect(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id, List<DtXxScene> scenes) {
+        OwnSect s = founded(state, sheet);
+        if (s == null || !s.founderAlive) throw bad("You haven't founded a sect.");
+        Abodes.Vein vein = veinHere(state, sheet, id);
+        String why = OwnSects.whyNotRelocate(s, vein.id(), vein.grade(), day);
+        if (why == null && !regionOpen(sheet, vein.region())) why = "The region's lord hasn't accepted you";
+        if (why != null) throw bad(why + ".");
+        String holder = veinHolder(vein, state, day);
+        if (Abodes.YOU.equals(holder)) throw bad("That vein is yours already.");
+        long rebuild = OwnSects.rebuildCost(s, vein.tier());
+        boolean empty = Abodes.EMPTY.equals(holder);
+        long cost = (empty ? claimCost(state, vein) : Abodes.cuttingCost(vein) / 2) + rebuild;
+        if (Math.max(0, s.treasury) + sheet.stones < cost) throw bad("Moving the sect there costs " + cost + " spirit stones (the cutting and half of every building).");
+        if (empty) {
+            pay(s, sheet, cost);
+            beginMove(state, s, vein, day);
+            scenes.add(scene(life, day, "SECT", Map.of("relocate", vein.id(), "cost", cost), "The " + s.name + " will move to " + vein.name() + " ("
+                    + vein.grade().label + ", tier " + vein.tier() + "). It costs " + cost + " spirit stones; the sect arrives on day " + s.transitUntil
+                    + ". Until then there's no yield, no work and no missions, and the stipends are still paid."));
+            return day;
+        }
+        OpenFight fight = seizeFight(world, life, state, sheet, day, vein, holder, scenes);
+        fight.relocate = true;
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    private void beginMove(WorldState state, OwnSect s, Abodes.Vein vein, int day) {
+        OwnSects.startTransit(s, vein.id(), vein.tier(), day);
+        state.veinHolders.put(vein.id(), "sect:" + s.id);
+    }
+
+    /** A seizure for the sect's new seat is won: pay and set out. */
+    private void sectSeizedMove(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String veinId, List<DtXxScene> scenes) {
+        OwnSect s = founded(state, sheet);
+        Abodes.Vein vein = vein(state, veinId);
+        if (s == null || vein == null || s.transitTo != null) return;
+        String holder = veinHolder(vein, state, day);
+        long cost = Abodes.cuttingCost(vein) / 2 + OwnSects.rebuildCost(s, vein.tier());
+        cost = Math.min(cost, Math.max(0, (long) s.treasury) + sheet.stones);
+        pay(s, sheet, cost);
+        if (holder.startsWith("sect:")) {
+            String sectId = holder.substring(5);
+            sheet.flags.add("seized_vein_from:" + sectId);
+            sheet.standing.merge(sectId, -30, Integer::sum);
+        }
+        beginMove(state, s, vein, day);
+        scenes.add(scene(life, day, "SECT", Map.of("relocate", vein.id(), "cost", cost), vein.name() + " is taken. The " + s.name
+                + " pays " + cost + " spirit stones and moves; it arrives on day " + s.transitUntil + "."));
+    }
+
+    /** The move's end: the old seat's vein empties (its cave stays for whoever comes), the founder's abode is the new seat. */
+    private String sectArrive(WorldState state, CharacterSheet sheet, OwnSect s, int day) {
+        Abodes.Vein to = vein(state, s.transitTo);
+        if (to == null) {
+            s.transitTo = null;
+            return OwnSects.log(s, "The move fell through.");
+        }
+        Abode old = sheet.abode != null && s.id.equals(sheet.abode.seatOf) ? sheet.abode : null;
+        if (old != null) {
+            state.veinHolders.put(old.vein, Abodes.EMPTY);
+            WorldState.OldAbode oa = new WorldState.OldAbode();
+            oa.buildings = Abodes.buildingsOf(old);
+            oa.emptyUntilYear = day / Cultivation.DAYS_PER_YEAR + Abodes.EMPTY_YEARS_MIN;
+            state.oldAbodes.put(old.vein, oa);
+        }
+        sheet.abode = Abodes.open(to, day);
+        sheet.abode.seatOf = s.id;
+        state.veinHolders.put(to.id(), Abodes.YOU);
+        OwnSects.arrive(s, to.id(), to.region(), to.tier());
+        worldSects.set(baseSects().with(extraSects(state)).withHalls(regions()));
+        return "The " + s.name + " has arrived at " + to.name() + ". The buildings stand again at their levels.";
+    }
+
+    /**
+     * A founded sect's champion duels when its war is decided: its founder (if alive) and its Core disciples and Elders,
+     * strongest first, each against an enemy champion at the enemy's middle layer +3, played out on the battle engine.
+     * Each won shifts the odds 15% toward the sect; returns the shift for side a.
+     */
+    private double duelSway(DtXxWorld world, WorldState state, CharacterSheet sheet, WorldState.War w, int day, Rng rng, List<String> news) {
+        OwnSect own = ownSect(state, w.a) != null ? ownSect(state, w.a) : ownSect(state, w.b);
+        if (own == null) return 0;
+        boolean ownIsA = own.id.equals(w.a);
+        String enemyId = ownIsA ? w.b : w.a;
+        Sects.Sect enemy = sects().sect(enemyId);
+        int enemyTier = sectTier(enemyId);
+        java.util.function.IntFunction<Npc> npcs = npcs(state);
+        int martial = OwnSects.active(own, OwnSects.Building.MARTIAL_HALL, day);
+        List<LiveFights.Spec> ours = new ArrayList<>();
+        if (own.founderAlive && own.id.equals(sheet.foundedSect)) ours.add(playerSpec(sheet, day));
+        for (OwnSect.Disciple d : OwnSects.champions(own, npcs, day)) {
+            Npc n = npcs.apply(d.npc);
+            String art = n.art == null && !own.arts.isEmpty() ? own.arts.get(0) : n.art;
+            ours.add(LiveFights.person(n.name, art == null ? "spear" : art, n.level + martial, n.level + martial));
+        }
+        String enemyArt = enemy != null && enemy.teaches() != null && !enemy.teaches().isEmpty() ? enemy.teaches().get(0) : "spear";
+        int enemyLevel = Math.min(60, OwnSects.missionLevel(enemyTier) + 3);
+        int duels = Math.min(OwnSects.duels(own), ours.size());
+        double sway = 0;
+        own.duels = new ArrayList<>();
+        for (int i = 0; i < duels; i++) {
+            LiveFights.Spec mine = ours.get(i);
+            LiveFights.Spec theirs = LiveFights.person((enemy == null ? "Enemy" : enemy.name()) + " champion " + (i + 1), enemyArt, enemyLevel, enemyLevel);
+            List<com.cerouno.mythrift.games.xianxia.battle5.Fighter> fs = new ArrayList<>();
+            fs.add(LiveFights.fighter(mine, 0));
+            fs.add(LiveFights.fighter(theirs, 1));
+            var setup = new com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Setup(fs, 0, world.getSeed() * 131L + day * 17L + i, LiveFights.BEAM, false, Map.of());
+            var end = com.cerouno.mythrift.games.xianxia.battle5.LiveFight.play(setup, List.of(), true);
+            boolean won = end.phase() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Phase.WON;
+            sway += won ? OwnSects.DUEL_SWAY : -OwnSects.DUEL_SWAY;
+            String line = "Champion duel " + (i + 1) + ": " + mine.name() + " (Lv " + mine.level() + ") " + (won ? "beat" : "lost to") + " "
+                    + theirs.name() + " (Lv " + theirs.level() + ").";
+            own.duels.add(line);
+            news.add(OwnSects.log(own, line));
+        }
+        return ownIsA ? sway : -sway;
     }
 
     /** Side a's odds in a war with a founded sect in it: strength against strength, tilted by the hunts. */
@@ -2429,18 +2704,34 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private OwnSectView ownSectView(WorldState state, CharacterSheet sheet, int day) {
         OwnSect s = founded(state, sheet);
         if (s == null) return null;
+        OwnSects.migrate(s);
         java.util.function.IntFunction<Npc> npcs = npcs(state);
-        Abode seat = sheet.abode != null && s.id.equals(sheet.abode.seatOf) ? sheet.abode : null;
+        OwnSects.assign(s, npcs, day);
         int lvl = Encounters.playerLevel(sheet);
-        OwnSects.Ledger l = OwnSects.ledger(s, seat, npcs, day);
+        double[] ld = s.lastLedger == null ? new double[10] : s.lastLedger;
+        LedgerView ledger = new LedgerView(Math.round(ld[0]), Math.round(ld[1]), Math.round(ld[2]), Math.round(ld[3]), Math.round(ld[4]),
+                Math.round(ld[5]), Math.round(ld[6]), Math.round(ld[7]), Math.round(ld[8]), Math.round(ld[9]));
         List<DiscipleView> disciples = new ArrayList<>();
+        Map<String, Long> stipendBy = new LinkedHashMap<>();
         for (OwnSect.Disciple d : s.disciples) {
             Npc n = npcs.apply(d.npc);
             if (n == null || !n.alive) continue;
             String status = d.mission != null ? "On a mission" : day < d.injuredUntil ? "Injured until day " + d.injuredUntil : "At the seat";
             Sects.Rank next = d.rank.next();
+            long st = Math.round(OwnSects.stipend(s, d, n));
+            String postLabel = null;
+            if (d.post != null) {
+                boolean head = d.post.startsWith("HEAD:");
+                OwnSects.Building pb = OwnSects.building(head ? d.post.substring(5) : d.post);
+                if (pb != null) {
+                    stipendBy.merge(pb.name(), st, Long::sum);
+                    postLabel = head ? "Heads the " + pb.label : pb.label;
+                }
+            }
             disciples.add(new DiscipleView(n.id, n.name, n.level, d.rank.label(), next == null ? null : next.label(),
-                    OwnSects.whyNotPromote(d, n), NpcTicks.affinity(n), status, List.copyOf(n.traits), Math.round(OwnSects.stipend(s, d, n))));
+                    OwnSects.whyNotPromote(d, n), NpcTicks.affinity(n), status, List.copyOf(n.traits), st, postLabel,
+                    com.cerouno.mythrift.games.xianxia.world.item.Jobs.npcLevel(n, com.cerouno.mythrift.games.xianxia.world.item.Jobs.ALCHEMY),
+                    com.cerouno.mythrift.games.xianxia.world.item.Jobs.npcLevel(n, com.cerouno.mythrift.games.xianxia.world.item.Jobs.CRAFT)));
         }
         List<CandidateView> candidates = new ArrayList<>();
         for (int id : s.candidates) {
@@ -2454,34 +2745,58 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             missions.add(new PostedView(m.id, m.type.name(), m.danger.label, m.tier, m.level, n == null ? "?" : n.name,
                     Math.round(chance * 100), m.stones, Math.max(0, m.deadline - day)));
         }
+        boolean ore = sectWorks.hasOre(regions().has(s.region) ? regions().region(s.region) : null);
         List<SectBuildingView> buildings = new ArrayList<>();
         for (OwnSects.Building b : OwnSects.Building.values()) {
-            boolean built = s.buildings.getOrDefault(b.name(), 0) > 0;
+            if (b == OwnSects.Building.MINE && !ore && OwnSects.level(s, b) == 0) continue;
+            int lv = OwnSects.level(s, b);
             Integer ready = s.readyDay.get(b.name());
-            buildings.add(new SectBuildingView(b.name(), b.label, b.about, built, OwnSects.active(s, b, day), built ? null : OwnSects.buildCost(s, b),
-                    ready != null && ready > day ? ready : null, built ? null : OwnSects.whyNotBuild(s, b, s.treasury)));
+            Long output = s.lastWorks.containsKey(b.name()) ? s.lastWorks.get(b.name()) : null;
+            long stip = stipendBy.getOrDefault(b.name(), 0L);
+            String head = null;
+            Integer h = s.heads.get(b.name());
+            OwnSect.Disciple hd = h == null ? null : OwnSects.disciple(s, h);
+            if (hd != null && ("HEAD:" + b.name()).equals(hd.post) && npcs.apply(h) != null) head = npcs.apply(h).name;
+            int act = OwnSects.active(s, b, day);
+            buildings.add(new SectBuildingView(b.name(), b.label, b.about, lv, b.maxLevel(), act, OwnSects.buildCost(s, b),
+                    ready != null && ready > day ? ready : null, OwnSects.whyNotBuild(s, b, s.treasury, ore, day),
+                    b.staff == null ? null : b.staff.label(), b.slots(act), OwnSects.wanted(s, b, day), OwnSects.staffed(s, b),
+                    head, output, stip, output == null ? null : output - stip));
         }
-        long used = s.buildings.values().stream().filter(v -> v > 0).count();
         String war = null;
         for (WorldState.War w : state.wars) {
             if (!w.involves(s.id)) continue;
             Sects.Sect e = sects().sect(w.enemyOf(s.id));
             war = "At war with the " + (e == null ? w.enemyOf(s.id) : e.name()) + " until year " + w.endYear + ". You've hunted "
-                    + w.help.getOrDefault(s.id, 0) + " of their disciples; the odds now " + Math.round(100 * (w.a.equals(s.id)
+                    + w.help.getOrDefault(s.id, 0) + " of their disciples; the odds before the champion duels are " + Math.round(100 * (w.a.equals(s.id)
                     ? ownWarOdds(state, sheet, w, day) : 1 - ownWarOdds(state, sheet, w, day))) + "%.";
         }
         List<WarTargetView> targets = new ArrayList<>();
         if (war == null) {
             for (Sects.Sect x : sects().all()) if (!x.id().equals(s.id) && ownSect(state, x.id()) == null) targets.add(new WarTargetView(x.id(), x.name()));
         }
+        List<String> champions = new ArrayList<>();
+        if (s.founderAlive) champions.add(sheet.name + " (you, Lv " + lvl + ")");
+        for (OwnSect.Disciple d : OwnSects.champions(s, npcs, day)) {
+            Npc n = npcs.apply(d.npc);
+            champions.add(n.name + " (" + d.rank.label() + ", Lv " + n.level + ")");
+        }
+        String transit = null;
+        if (s.transitTo != null) {
+            Abodes.Vein to = vein(state, s.transitTo);
+            transit = "Moving to " + (to == null ? s.transitTo : to.name()) + ": arrives on day " + s.transitUntil + ".";
+        }
+        int pav = OwnSects.active(s, OwnSects.Building.SCRIPTURE_PAVILION, day);
         String needs = OwnSects.nextGradeNeeds(s, npcs, lvl);
         return new OwnSectView(s.id, s.name, s.grade.label, s.region, PlainText.label(s.region), s.region.equals(sheet.region), s.reputation,
-                s.alignment, (long) Math.floor(s.treasury), s.stipendShare,
-                new LedgerView(Math.round(l.vein()), Math.round(l.work()), Math.round(l.pills()), Math.round(l.stipends()), Math.round(l.defenders()), Math.round(l.net())),
+                s.alignment, (long) Math.floor(s.treasury), s.stipendShare, ledger,
                 disciples, s.grade.disciples, candidates, OwnSects.whyNotRecruit(s, s.treasury, sheet.stones, day), OwnSects.recruitCost(s),
-                missions, OwnSects.missionsAtOnce(s, day), buildings, s.grade.slots, (int) used, s.grade.next() == null ? null : s.grade.next().label,
+                missions, OwnSects.missionsAtOnce(s, day), buildings, s.grade.slots, OwnSects.used(s), s.grade.next() == null ? null : s.grade.next().label,
                 needs, List.copyOf(s.report), List.copyOf(s.yearLog.subList(Math.max(0, s.yearLog.size() - 10), s.yearLog.size())),
-                war, targets, Math.round(OwnSects.WAR_D * Items.tierD(s.tier)), List.copyOf(s.arts), OwnSects.levelCap(s, lvl, day));
+                war, targets, Math.round(OwnSects.WAR_D * Items.tierD(s.tier)), List.copyOf(s.arts), OwnSects.levelCap(s, lvl, day),
+                s.tithePct, s.treasuryPct, s.disciplesPct, OwnSects.trainingLevel(s, day), s.trainingHold, s.pillUse, s.forgeUse,
+                OwnSects.idle(s, day), s.armoury, Math.round(OwnSects.strength(s, npcs, s.founderAlive ? lvl : 0, day)), OwnSects.duels(s),
+                champions, List.copyOf(s.duels), transit, List.copyOf(s.lastMade), teachable(sheet), 1 + Math.max(0, pav - 1));
     }
 
     /** Founding, when this life could: the price, why not, the seat and the arts; and a past life's sect to come home to. */
@@ -2542,6 +2857,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     cost = Abodes.cuttingCost(v) / 2;
                 }
                 if (why == null && sheet.stones < cost) why = "It costs " + cost + " spirit stones";
+            }
+            // A founder moves the sect instead: the vein becomes the new seat (Sect v2, relocation)
+            OwnSect own = founded(state, sheet);
+            if (own != null && own.founderAlive && !Abodes.YOU.equals(holder) && !v.id().equals(own.vein)) {
+                action = "RELOCATE_SECT";
+                cost = (Abodes.EMPTY.equals(holder) ? claimCost(state, v) : Abodes.cuttingCost(v) / 2) + OwnSects.rebuildCost(own, v.tier());
+                why = OwnSects.whyNotRelocate(own, v.id(), v.grade(), day);
+                if (why == null && !regionOpen(sheet, v.region())) why = "The region's lord hasn't accepted you";
+                if (why == null && Math.max(0, own.treasury) + sheet.stones < cost) why = "Moving the sect here costs " + cost + " spirit stones";
             }
             out.add(new VeinView(v.id(), v.name(), v.grade().label, v.tier(), v.grade().meditation, v.grade().breakthrough,
                     Math.round(v.grade().yieldD * com.cerouno.mythrift.games.xianxia.world.item.Items.tierD(v.tier())), who, cost, action, why));
@@ -3168,7 +3492,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 if (state.warYear < w.endYear) continue;
                 double odds = 0.5 + 0.03 * (w.help.getOrDefault(w.a, 0) - w.help.getOrDefault(w.b, 0));
                 // A founded sect fights with its strength: its disciples' levels against the enemy's
-                if (ownSect(state, w.a) != null || ownSect(state, w.b) != null) odds = ownWarOdds(state, sheet, w, day);
+                if (ownSect(state, w.a) != null || ownSect(state, w.b) != null) {
+                    odds = ownWarOdds(state, sheet, w, day);
+                    double sway = duelSway(world, state, sheet, w, day, rng, news);
+                    odds += sway;
+                }
                 String winner = rng.chance(Math.max(0.1, Math.min(0.9, odds))) ? w.a : w.b;
                 String loser = winner.equals(w.a) ? w.b : w.a;
                 state.wars.remove(w);
@@ -3178,7 +3506,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         + "." + (winner.equals(sheet.sect) ? " Your sect remembers who fought for it." : loser.equals(sheet.sect) ? " Your sect licks its wounds." : ""));
                 OwnSect ownWon = ownSect(state, winner), ownLost = ownSect(state, loser);
                 if (ownWon != null) news.add(OwnSects.win(ownWon, ls == null ? loser : ls.name(), sectTier(loser)));
-                if (ownLost != null) news.add(OwnSects.lose(ownLost, ws == null ? winner : ws.name(), day, rng));
+                if (ownLost != null) news.add(OwnSects.lose(ownLost, ws == null ? winner : ws.name(), npcs(state), day, rng));
                 if (winner.equals(sheet.sect) && w.help.getOrDefault(winner, 0) > 0) {
                     sheet.contribution += 100;
                     sheet.contributionEarned += 100;
@@ -3662,9 +3990,29 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 + PlainText.realmName(Realms.QI, n.level) + " disciple of " + PlainText.label(n.art) + ". \"Senior, I'll follow your lead.\"");
     }
 
+    /** A Core disciple (or an Elder) of the sect you founded travels with you: one of your companion slots; off its posts meanwhile. */
+    private DtXxScene ownSectCompanion(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String choice) {
+        OwnSect s = founded(state, sheet);
+        if (s == null) throw bad("You haven't founded a sect.");
+        OwnSect.Disciple d = OwnSects.disciple(s, npcId(choice));
+        if (d == null) throw bad("That's not one of your disciples.");
+        if (d.rank.ordinal() < Sects.Rank.CORE.ordinal()) throw bad("Only a Core disciple or an Elder can leave the seat to travel with you.");
+        if (d.mission != null || day < d.injuredUntil) throw bad("That disciple isn't free.");
+        if (sheet.companions.size() >= MAX_COMPANIONS) throw bad("You travel with " + MAX_COMPANIONS + " already.");
+        if (!s.region.equals(sheet.region)) throw bad("Fetch them at the seat, in " + PlainText.label(s.region) + ".");
+        Npc n = Events.npc(state, d.npc);
+        d.mission = OwnSects.TRAVELLING;
+        d.post = null;
+        sheet.companions.add(new CompanionState(n.id, "OWN_SECT", 0));
+        return scene(life, day, "COMPANION", Map.of("joined", n.id), n.name + " sets down the sect's duties and falls in beside you.");
+    }
+
     private DtXxScene dismiss(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id) {
         Npc n = npcOrBad(state, id);
         if (!sheet.companions.removeIf(c -> c.npcId == n.id)) throw bad(n.name + " isn't travelling with you.");
+        OwnSect own = founded(state, sheet);
+        OwnSect.Disciple back = own == null ? null : OwnSects.disciple(own, n.id);
+        if (back != null && OwnSects.TRAVELLING.equals(back.mission)) back.mission = null;
         return scene(life, day, "COMPANION", Map.of("left", n.id), n.name + " goes their own way.");
     }
 
