@@ -228,6 +228,15 @@ public final class Crafting {
 
     /** As above; {@code bonus}: the bonus a piece of gear is made with, from its pool (10-crafting.md, Crafted against loot). */
     public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day, String bonus) {
+        return craft(sheet, recipeId, rng, content, day, bonus, 0, 1);
+    }
+
+    /**
+     * As above, in a room that helps (an abode's Alchemy or Refining Room, 29-abodes-founding-and-lords.md):
+     * {@code roomScore} added to the skill, the days × {@code timeMult}.
+     */
+    public Result craft(CharacterSheet sheet, String recipeId, Rng rng, Content content, int day, String bonus, int roomScore,
+                        double timeMult) {
         Recipe r = recipe(recipeId);
         ItemDef def = items.catalog().item(r.item());
         if (bonus != null && !items.bonusPool(def).contains(bonus)) throw new IllegalArgumentException("That piece can't have that bonus.");
@@ -236,12 +245,12 @@ public final class Crafting {
         long stones = fuel(r.tier());
         String problem = whyNot(sheet, r, materials, tool, stones);
         if (problem != null) throw new IllegalStateException(problem + ".");
-        int score = score(sheet, r, materials, tool, content, day);
+        int score = score(sheet, r, materials, tool, content, day) + roomScore;
         materials.forEach((key, n) -> sheet.addItem(key, -n));
         sheet.stones -= stones;
         int roll = rng.nextInt(100) + 1;
         Grade grade = gradeFor(roll + score);
-        int days = days(def);
+        int days = Math.max(1, (int) Math.round(days(def) * timeMult));
         if (grade == null) {
             // A failure on 1–5 is a furnace explosion, a cracked forge, a backlash
             Injury injury = roll <= 5 ? Cultivation.injure(sheet, Injury.LIGHT, day + days) : null;

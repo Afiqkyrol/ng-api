@@ -59,7 +59,30 @@ public final class XianxiaDtos {
     public record WorldView(Long id, String name, int day, String date, String status, int lifeNumber,
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
                             RegionView region, FightView fight, EventView event, PastLifeView pastLife,
-                            SecretRealmView secretRealm, StartingKit startingKit) {
+                            SecretRealmView secretRealm, StartingKit startingKit, AbodeView abode) {
+    }
+
+    /**
+     * The life's cave abode (29-abodes-founding-and-lords.md): its vein, what it has banked and grown, its buildings
+     * and the latest raid news. {@code here}: the character is at it (collect, build and meditate there).
+     */
+    public record AbodeView(String vein, String name, String region, String regionName, String grade, int tier,
+                            double meditation, int breakthrough, long banked, long bankCap, long monthlyYield,
+                            Map<String, Integer> stock, List<BuildingView> buildings, int slots, int used, boolean here,
+                            List<String> log, String since) {
+    }
+
+    /** An abode building: its level, the next level's cost, and why it can't be built now ({@code BUILD_ABODE}, item = id). */
+    public record BuildingView(String id, String name, String about, int level, int maxLevel, Long nextCost, Integer readyDay,
+                               boolean active, String whyNot) {
+    }
+
+    /**
+     * A spirit vein in the region: its grade, who holds it, and what it costs. {@code action}: {@code CLAIM_ABODE} or
+     * {@code SEIZE_ABODE} with the vein id as {@code choice}, or null; {@code whyNot} says why not.
+     */
+    public record VeinView(String id, String name, String grade, int tier, double meditation, int breakthrough,
+                           long monthlyYield, String holder, Long cost, String action, String whyNot) {
     }
 
     /** What a new life may start with: a manual of any art on its starting side, and a tier 1 weapon (by option key). */
@@ -128,7 +151,8 @@ public final class XianxiaDtos {
     /** Where the character is, and the roads out (12-world-map.md). */
     /** @param enemyLevels its enemies' levels, "Qi Condensation 1–5", or null when it sets none */
     public record RegionView(String id, String name, int tier, String controller, String line, List<RoadView> roads,
-                             List<ShopView> shops, String enemyLevels, List<SiteView> sites, List<CommissionView> commissions) {
+                             List<ShopView> shops, String enemyLevels, List<SiteView> sites, List<CommissionView> commissions,
+                             List<VeinView> veins) {
     }
 
     /** A town's order for crafted goods: {@code have} is how many you carry at that grade or better. */

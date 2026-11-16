@@ -1,6 +1,19 @@
-# Cave Abodes, Founding a Sect, Bonds, Auctions and Region Lords: Draft v0.1
+# Cave Abodes, Founding a Sect, Bonds, Auctions and Region Lords: Draft v0.2
 
 Five features the user approved on 17 November 2026: a **cave abode** on a spirit vein, **founding a sect** that grows from it, **companion bonds** that do things at set affinity, **live auctions** with **artifact spirits**, and a **Region Lord** in every region but the first. All numbers are placeholders, priced with the economy's anchor **D(L) = 2 × 1.2^(L − 1)** (`17-economy.md`); D(tier) uses the realm's middle layer (tier 1 → 4, 2 → 26, 3 → 160, 4 → 985, 5 → 6,100, 6 → 37,700).
+
+## Decided with the user (17 November 2026)
+
+v0.2 follows an interview with the user; where it differs from v0.1 (git history), these win:
+
+- **Region Lords are per life:** each new life must beat them again. Free regions: **Stonebrook Valley**, and the life's **origin region** for that life. While contested, services, veins and caves are closed, and **onward roads to higher tiers stay closed**.
+- **Companions: up to 3** for everyone (the boss rules were measured with a party of 4, so lords keep their rule (b) odds).
+- **Holdings are damaged, never lost:** raids and lost wars take stones, damage buildings or lower a vein grade, but you keep the abode and the sect.
+- **Light sect management:** recruit and promote disciples, post missions, pick buildings, set the stipend; disciples act on their own and a **yearly report** says what happened.
+- **Founding as drafted** (Nascent Soul, a Middle or Major vein, an art at Lv 30+, 200 × D(tier)).
+- **Betrayal** rare, with warnings first. **Dao companion** at 100: opposite sex and willing; otherwise a sworn sibling.
+- **Auctions** by bidding rounds against named NPC rivals with hidden budgets.
+- **The AI life chronicle** (one novel-style chapter per realm or per life, written from the event log) comes later, after these five.
 
 ## What exists already
 
@@ -9,7 +22,7 @@ These are built, and the new features hang from them:
 - **Sects** (`11-sects-and-factions.md`): joined by an entrance trial event (a root check and a test), a recommendation, a past-life connection or the Outer-disciple origin. Ranks Outer → Inner → Core → Elder by realm and contribution; a weekly stipend; the sect cave (meditation ×1.5, breakthrough +5%); leaving, betraying, donating, the healer, duty and seclusion.
 - **Missions and wars** (`27-sect-missions.md`): the mission board (3–6 missions from templates, hold 2), mission types and rewards, duty per rank, the treasury, sect wars (`WorldState.wars`, a yearly strength roll the player tilts by hunting enemy disciples).
 - **Places** (`06-progression.md`): meditation is multiplied by the place (wild ×1, sect cave ×1.5, spirit vein ×2–3; breakthrough +0% / +5% / +10%). Spirit veins can only be rented today (2 × D(L) a day, `17-economy.md`).
-- **Companions** (`11-sects-and-factions.md`, `15-npcs.md`): up to 2; invited friends, hired guards, sect companions; a **bond** from fights won together, sworn at 10 wins. Every named NPC has 2 traits, a goal and an **affinity** toward the player (−100 to +100).
+- **Companions** (`11-sects-and-factions.md`, `15-npcs.md`): up to 2 (rising to **3**, above); invited friends, hired guards, sect companions; a **bond** from fights won together, sworn at 10 wins. Every named NPC has 2 traits, a goal and an **affinity** toward the player (−100 to +100).
 - **Auctions** (`09-items-and-equipment.md`): Cloudrest City and Lake Town (Sunken Palace Lake) offer 6 fixed-price lots each 90-day season.
 - **Named items** (`24-item-catalog.md`): fixed grade and bonuses, sometimes one small special effect. **Legacy sites** (`07-death-and-reincarnation.md`): a past life's things where it died.
 - **Secret realms** (`14-secret-realms.md`): built: timed openings, tokens, zones of nodes, rival parties, the inheritance at the heart (`ENTER_REALM`, `REALM_NODE`).
@@ -53,12 +66,13 @@ Built with `BUILD` at the abode, in its slots; each has a cost in D(tier) of the
 | **Herb Garden** | 20 × D | Grows **2 materials** of the vein's tier each 30 days (rolled from the region's gather table) |
 | **Alchemy Room** | 30 × D | Pill crafting here: **+10%** success, **−20%** time (`10-crafting.md`) |
 | **Refining Room** | 30 × D | The same for artifacts and gear |
-| **Stone Vault** | 15 × D | Raids can't take the stones in it; the yield banks up to 36 months |
+| **Stone Vault** | 15 × D | Raids can't take the banked stones; the yield banks up to 36 months. Cut into the rock under the vein, it can't be damaged |
 
 ### Raids
 
 - On the **yearly tick**, each abode rolls a raid: **Minor 10%, Middle 15%, Major 25%**; −5% per Defensive Formation level; +5% if a demonic sect controls the region.
-- **You're there:** a fight against **3 raiders** at the region's top level (bandits, a rival cultivator's men, a demonic sect's squad; one may be one of your rivals, `15-npcs.md`). Win: their drops. Lose: the losses below, and an injury.
+- **You're there:** you and the cave drive them off (built 17 November 2026: no fight yet; a raid fight against **3 raiders** at the region's top level, with their drops, can come later).
+- **Never lost:** a raid only takes stones and stock and damages a building; the abode stays yours.
 - **You're away:** the formation fights alone. It holds if **its level ≥ the raid's strength roll (1–3)**; if not, the raiders take **25% of the unvaulted stones** and the Herb Garden's stock, and damage one building (30 days to repair at a third of its cost). The news reaches you.
 
 ### Death
@@ -140,7 +154,7 @@ Every 30 days, on the monthly tick, into the **sect treasury** (stones the found
 
 - The sect is a side in the existing **War** system (`WorldState.wars`): wars are declared by a hostile sect (yearly roll: 5% per hostile sect, 15% if you hold a vein it wants) or by the founder (`DECLARE_WAR` on a hostile sect, costing 50 × D(tier)).
 - **The yearly roll** uses the sect's strength: the sum of its disciples' levels, ×1.25 with a Grand Protective Array, against the enemy's; the founder's hunts tilt it as now.
-- **Losing a war:** 25% of the treasury, one building damaged, reputation −100; a Great sect that loses is **besieged**: a defence fight at the seat (the founder and 2 disciples against a boss +3 with 2 followers, rule (b)). Winning: the enemy pays 25% of its treasury's worth (an engine figure by its grade), reputation +50, sometimes a vein.
+- **Losing a war:** 25% of the treasury, one building damaged, reputation −100; the sect is **never taken** (holdings are damaged, not lost). A Great sect that loses is **besieged**: a defence fight at the seat (the founder and 2 disciples against a boss +3 with 2 followers, rule (b)). Winning: the enemy pays 25% of its treasury's worth (an engine figure by its grade), reputation +50, sometimes a vein.
 - Raids on the seat use the abode's raid rules, with the sect's defenders fighting beside you.
 
 ### When the founder dies
@@ -217,7 +231,7 @@ The NPC card's **affinity** (−100 to +100, `15-npcs.md`) starts doing things f
 
 ## 5. Region Lords
 
-Every region except the first has a **lord**: the strongest power that holds it. Until the lord falls, the region is **contested** for you. Beat the lord and the region is yours to use freely, in this life and the ones after.
+Every region except the first has a **lord**: the strongest power that holds it. Until the lord falls, the region is **contested** for you. Beat the lord and the region is yours to use freely **for the rest of this life**; each new life must beat the lords again.
 
 ### Contested and free
 
@@ -228,12 +242,11 @@ Every region except the first has a **lord**: the strongest power that holds it.
   - **onward roads** to a region of a **higher tier** are closed (the lord's men hold the passes);
   - each day there, a **10%** chance the lord's men stop you: pay a **toll** of 2 × D(tier) or fight a patrol (2 of the lord's followers).
 - **Being a member of the region's controlling sect** makes it free for you (you're one of theirs), whatever its lord.
-- **Free:** the lord defeated, by you in any life of this world: a world flag (`lord.<region>.down`) that outlives the life. The lord's signature item drops (a named treasure with a dormant spirit) and the region's people treat you as its new power: shops **−10%**, and its vein sites open to you.
-- **A successor:** **40–80 world years** after a lord falls, a successor may rise (a news item). It contests the region again only for a life that hasn't beaten it: the life that beat the old lord is known there.
+- **Free:** the lord defeated **by this life**: a flag on the life (`lord.<region>.down`), cleared at death; the next life finds the region contested again. The lord's signature item drops (a named treasure with a dormant spirit) and the region's people treat you as its new power: shops **−10%**, and its vein sites open to you.
 
 ### The fight
 
-- **Rule (b)** (`05-combat.md`, Enemies): the lord stands at the **region's top level**, with **2 followers** at **top − 5**. A party arriving at **top − 3** (the region's natural level) fights the standard set piece: **56–64%** for a full party. (The built game allows 2 companions; with 3 it's that number, with 2 it's harder, see Open questions.)
+- **Rule (b)** (`05-combat.md`, Enemies): the lord stands at the **region's top level**, with **2 followers** at **top − 5**. A party arriving at **top − 3** (the region's natural level) fights the standard set piece: **56–64%** for a full party of 4 (you and **3 companions**, the new cap).
 - The lord is a **cultivator or beast with arts**, by the boss rules: the same arts and mechanics as players, no multipliers. It has a charged attack and a phase at 50% HP (`22-bestiary.md`, Bosses).
 - **Finding it:** the lord's seat is a location in the region (`12-world-map.md`, locations); `CHALLENGE_LORD` there. Losing is a normal defeat (an injury), not a death fight, unless the lord is demonic and Ruthless.
 - **Sect-held regions:** the lord is the controlling sect's **appointed warden**, and the challenge is a **sanctioned duel** (no standing lost; +10 standing if you win). A demonic sect's warden is a real fight: winning costs **−20 standing** with that sect.
@@ -261,18 +274,20 @@ The first region (**Stonebrook Valley**) has no lord: no sect cares about it, an
 - **Discovered regions** (`21-ai-discovery.md`) get a lord from the engine's skeleton (a template at the region's top level, its arts by the region's element and controller); the AI names it and writes its line.
 - Overseer Gao, the Mother of Shadows and others are already bosses in `22-bestiary.md`; as lords they keep their drops and gain the signature treasure.
 
+## Built (17 November 2026)
+
+- **Cave abodes:** `CLAIM_ABODE` / `SEIZE_ABODE` (a fight: 3 outpost disciples for a sect's vein, a cultivator and a follower otherwise) / `BUILD_ABODE` / `COLLECT_ABODE` / `ABANDON_ABODE`; veins on regions (Misty Pine Minor, Jade Spring Middle, tier 3 Middle, tier 4–6 Major) and found spirit veins (Minor); the abode as a meditation and breakthrough place; the Alchemy and Refining Rooms in crafting; the yearly raid; the legacy site and the empty years on death. Engine: `world/abode/Abodes.java`; the UI's Journey tab shows the abode panel. A seized sect vein costs −30 standing with that sect (wars over it come with section 2). The Region Lord check is a hook (`regionOpen`) until section 5.
+
 ## Build order
 
 1. **Cave abodes:** vein sites on regions, `CLAIM_ABODE` / `SEIZE_ABODE` / `COLLECT` / `BUILD`, the abode as a meditation place, the yearly raid, the legacy on death.
 2. **Founding a sect:** `FOUND_SECT`, disciples (`RECRUIT`, `PROMOTE_DISCIPLE`), posted missions with simulated outcomes, sect buildings, the monthly treasury, reputation, the War system with the player's sect as a side.
 3. **Companion bonds:** affinity sources, the 25/50/75/100 unlocks, refusals, betrayal; personal quests as event chains.
 4. **Auctions and artifact spirits:** bidding rounds with NPC rivals, consigning, dormant spirits and their stages.
-5. **Region Lords:** the contested state and its closed services and roads, the toll and patrols, `CHALLENGE_LORD`, the lord table, the world flag and successors.
+5. **Region Lords:** the contested state and its closed services and roads, the toll and patrols, `CHALLENGE_LORD`, the lord table, the per-life flag.
+6. **Later: the AI life chronicle.**
 
 ## Open questions
 
-- **The origin-region exemption** and Stonebrook as the only lordless region: or should every origin region keep its lord?
-- **Companions:** the built game allows **2**, the boss rules were measured with **3**. A lord fight with 2 companions is harder than 56–64%; either allow a third companion for lord fights or set lords at the region's top −1.
 - **Founding cost** (200 × D(tier), about 197,000 Low stones at tier 4) and the coverage table: to be checked with a progression simulation.
-- **Onward roads closed** while contested: whether that's too strict for a player who wants to rush a higher region (it keeps lords from being skipped, but walls in the map).
 - Whether sect disciples can be **lost to a lord** or a raid when they fight beside you.

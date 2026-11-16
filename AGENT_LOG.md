@@ -6,6 +6,18 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ## 2026-11-17 19:00:00
 
+**Task:** World features step 1: the design doc brought to the user's interview decisions, and cave abodes built into the live game.
+
+**Changes:**
+*   `docs/games/xianxia/29-abodes-founding-and-lords.md` v0.2: the decisions (Region Lords per life, Stonebrook + origin free, companions up to 3, holdings damaged not lost, light sect management, rounds-based auctions, the life chronicle later); a Built section for abodes.
+*   `world/abode/Abodes.java`, `Abode.java` (new): vein sites and grades, who holds a vein, cutting costs, monthly yield and the bank, the Herb Garden, six buildings, the yearly raid (damage, never loss; the vault keeps stones and can't be damaged), meditation and breakthrough bonuses.
+*   `XianxiaWorldServiceImpl`: `CLAIM_ABODE`, `SEIZE_ABODE` (a fight; −30 standing for a sect's vein), `BUILD_ABODE`, `COLLECT_ABODE`, `ABANDON_ABODE`; the abode in the meditation place and breakthrough chance; craft rooms; the raid tick; the legacy and empty years on death; `regionOpen` hook for Region Lords. `Crafting.craft` takes a room bonus. `CharacterSheet.abode`, `WorldState.veinHolders`/`oldAbodes`, `OpenFight.abodeVein`. DTOs: `WorldView.abode`, `RegionView.veins`.
+*   Tests: `AbodesTest` (7), and an API test (claim, faster meditation, build, yield, collect).
+
+---
+
+## 2026-11-17 19:00:00
+
 **Task:** Design doc for the features the user approved: cave abodes, founding a sect, companion bonds, live auctions with artifact spirits, Region Lords.
 
 **Changes:**

@@ -78,6 +78,23 @@ public class WorldState {
     public Map<String, String> foundSectLines = new LinkedHashMap<>();
     public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Region> discovered = new ArrayList<>();
     public List<com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog.Road> discoveredRoads = new ArrayList<>();
+    /**
+     * Who holds each spirit vein (29-abodes-founding-and-lords.md): {@code empty}, {@code npc}, {@code sect:<id>} or
+     * {@code you}; a vein not listed is held as its region says ({@code Abodes.holder}).
+     */
+    public Map<String, String> veinHolders = new LinkedHashMap<>();
+    /** Abodes past lives left: their buildings, and the world year someone else takes the vein. */
+    public Map<String, OldAbode> oldAbodes = new LinkedHashMap<>();
+
+    public static class OldAbode {
+        public int life;
+        public Map<String, Integer> buildings = new LinkedHashMap<>();
+        public int emptyUntilYear;
+
+        public OldAbode() {
+        }
+    }
+
     /** Named NPCs (15-npcs.md). */
     public List<com.cerouno.mythrift.games.xianxia.world.event.Npc> npcs = new ArrayList<>();
     public int nextNpcId = 1;

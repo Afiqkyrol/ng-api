@@ -50,6 +50,8 @@ public class CharacterSheet {
     public int gatherUntil;
 
     public long stones;
+    /** This life's cave abode on a spirit vein (29-abodes-founding-and-lords.md), or null. */
+    public com.cerouno.mythrift.games.xianxia.world.abode.Abode abode;
     /** Whether meditation absorbs spirit stones (full speed) or goes without (a quarter); null means on. */
     public Boolean useStones;
     /** The sect stipend (11-sects-and-factions.md): the day the next week's stones are due; 0 before any. */

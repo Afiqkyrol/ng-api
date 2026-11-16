@@ -856,4 +856,57 @@ class XianxiaWorldApiIntegrationTest {
         postJson("/xianxia/worlds/delete", "{\"body\":{\"worldId\":%d}}".formatted(worldId)).andExpect(status().isOk());
         mvc.perform(get("/xianxia/worlds/get").param("worldId", String.valueOf(worldId))).andExpect(status().isNotFound());
     }
+
+    @Test
+    void anAbodeIsClaimedOnAVeinAndSpeedsMeditation() throws Exception {
+        long worldId = newWorld("Abode");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Mo\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
+        sheet.put("region", "misty_pine_hills");
+        sheet.put("stones", 100000);
+        sheet.putNull("sect");
+        saveSheet(worldId, sheet);
+
+        JsonNode vein = world(worldId).get("region").get("veins").get(0);
+        assertEquals("CLAIM_ABODE", vein.get("action").asString());
+        assertTrue(vein.get("whyNot").asString().contains("Foundation"), "a Qi Condensation cultivator can't claim yet");
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"CLAIM_ABODE\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+
+        sheet = aliveSheet(worldId);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 12);
+        saveSheet(worldId, sheet);
+        int slow = world(worldId).get("character").get("qi").get("previews").get(0).get("days").asInt();
+
+        act(worldId, "\"type\":\"CLAIM_ABODE\"");
+        JsonNode after = world(worldId);
+        assertEquals("Minor vein", after.get("abode").get("grade").asString());
+        assertTrue(after.get("abode").get("here").asBoolean());
+        assertEquals("You", after.get("region").get("veins").get(0).get("holder").asString());
+        int fast = after.get("character").get("qi").get("previews").get(0).get("days").asInt();
+        assertTrue(fast < slow, "meditating at the abode is faster: " + fast + " vs " + slow);
+
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"COLLECT_ABODE\"}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        act(worldId, "\"type\":\"BUILD_ABODE\",\"item\":\"GATHERING_ARRAY\"");
+        act(worldId, "\"type\":\"REST\",\"days\":40");
+        settle(worldId);
+        JsonNode later = world(worldId);
+        assertTrue(later.get("abode").get("banked").asLong() > 0, "a month on, the vein has given stones");
+        long stones = later.get("character").get("stones").asLong();
+        act(worldId, "\"type\":\"COLLECT_ABODE\"");
+        assertTrue(world(worldId).get("character").get("stones").asLong() > stones);
+    }
+
+    tools.jackson.databind.node.ObjectNode aliveSheet(long worldId) throws Exception {
+        String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
+                String.class, worldId);
+        return (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+    }
+
+    void saveSheet(long worldId, tools.jackson.databind.node.ObjectNode sheet) throws Exception {
+        jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
+    }
 }

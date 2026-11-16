@@ -36,6 +36,8 @@ import com.cerouno.mythrift.games.xianxia.world.event.Seclusion;
 import com.cerouno.mythrift.games.xianxia.world.event.NpcTicks;
 import com.cerouno.mythrift.games.xianxia.world.life.Reincarnation;
 import com.cerouno.mythrift.games.xianxia.world.event.OpenEvent;
+import com.cerouno.mythrift.games.xianxia.world.abode.Abode;
+import com.cerouno.mythrift.games.xianxia.world.abode.Abodes;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
 import com.cerouno.mythrift.games.xianxia.world.item.Items;
@@ -475,7 +477,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     if (request.item() == null) throw bad("Craft what?");
                     com.cerouno.mythrift.games.xianxia.world.item.Crafting.Result made;
                     try {
-                        made = crafting.craft(sheet, request.item(), rng(world, state), content, day, request.choice());
+                        boolean room = atAbode(sheet) && Abodes.craftRoom(sheet.abode, crafting.recipe(request.item()).art(), day);
+                        made = crafting.craft(sheet, request.item(), rng(world, state), content, day, request.choice(), room ? 10 : 0, room ? 0.8 : 1);
                     } catch (IllegalStateException | IllegalArgumentException e) {
                         throw bad(e.getMessage());
                     }
@@ -511,6 +514,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 case "REFINE_BOUND" -> day = refineBound(life, sheet, day, request.item(), scenes);
                 case "CHOOSE_FORK" -> scenes.add(chooseFork(life, sheet, day, request));
                 case "SET_LOADOUT" -> scenes.add(setLoadout(life, sheet, day, request.skills()));
+                case "CLAIM_ABODE" -> scenes.add(claimAbode(life, state, sheet, day, request.choice()));
+                case "SEIZE_ABODE" -> day = seizeAbode(world, life, state, sheet, day, request.choice(), scenes);
+                case "BUILD_ABODE" -> scenes.add(buildAbode(life, sheet, day, request.item()));
+                case "COLLECT_ABODE" -> scenes.add(collectAbode(life, sheet, day));
+                case "ABANDON_ABODE" -> scenes.add(abandonAbode(life, state, sheet, day));
                 case "SPEND_BRANCH_POINTS" -> {
                     if (request.branch() == null) throw bad("Which branch?");
                     int points = request.points() == null ? 1 : request.points();
@@ -551,6 +559,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (String line : warTick(world, state, sheet, day)) {
                 if (report) news.add(line);
                 else scenes.add(scene(life, day, "NEWS", Map.of("war", true), line));
+            }
+            for (String line : abodeTick(world, sheet, day)) {
+                if (report) news.add(line);
+                else scenes.add(scene(life, day, "ABODE", Map.of("raid", true), line));
             }
             for (String line : dutyTick(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("duty", true), line));
             Sects.Stipend pay = sects().stipend(sheet, day, wasAtSect);
@@ -895,6 +907,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
         }
         if (fight.siteId != null && won) day = siteTreasure(world, life, state, sheet, day, fight.siteId, scenes);
+        if (fight.abodeVein != null && won) abodeSeized(life, state, sheet, day, fight.abodeVein, scenes);
         if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
         if (fight.travelTo != null && state.fight == null) {
             day += fight.travelDaysLeft;
@@ -1746,11 +1759,303 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 "You sell " + PlainText.itemName(request.item()) + (count > 1 ? " ×" + count : "") + " for " + each * count + " stones.");
     }
 
+    // ---- Cave abodes (29-abodes-founding-and-lords.md, section 1) ----
+
+    /**
+     * Whether a region is open to this life: its Region Lord is down, or it's free (Stonebrook, the origin region).
+     * Region Lords come later (29-abodes-founding-and-lords.md, section 5): until then every region is open.
+     */
+    private boolean regionOpen(CharacterSheet sheet, String regionId) {
+        return true;
+    }
+
+    private java.util.Set<String> sectIds() {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        sects().all().forEach(s -> ids.add(s.id()));
+        return ids;
+    }
+
+    /** Who holds a vein now; a past life's empty vein goes to a rogue cultivator once its years are up. */
+    private String veinHolder(Abodes.Vein vein, WorldState state, int day) {
+        WorldState.OldAbode old = state.oldAbodes.get(vein.id());
+        if (old != null && Abodes.EMPTY.equals(state.veinHolders.get(vein.id())) && day / Cultivation.DAYS_PER_YEAR >= old.emptyUntilYear) {
+            state.veinHolders.put(vein.id(), Abodes.NPC);
+            state.oldAbodes.remove(vein.id());
+        }
+        RegionCatalog.Region region = regions().has(vein.region()) ? regions().region(vein.region()) : null;
+        return Abodes.holder(vein, state, region, sectIds());
+    }
+
+    private Abodes.Vein vein(WorldState state, String id) {
+        if (id == null) return null;
+        if (id.startsWith("region:")) {
+            String r = id.substring(7);
+            return regions().has(r) ? Abodes.regionVein(regions().region(r)) : null;
+        }
+        if (id.startsWith("site:")) {
+            String s = id.substring(5);
+            return state.sites.stream().filter(x -> x.id.equals(s)).findFirst().map(Abodes::siteVein).orElse(null);
+        }
+        return null;
+    }
+
+    /** The vein a claim or seizure is about: the one named, or the only one in the region. */
+    private Abodes.Vein veinHere(WorldState state, CharacterSheet sheet, String id) {
+        RegionCatalog.Region region = regions().region(sheet.region);
+        List<Abodes.Vein> here = Abodes.veins(region, state);
+        if (id == null) {
+            if (here.isEmpty()) throw bad("There's no spirit vein here.");
+            if (here.size() > 1) throw bad("Which vein?");
+            return here.get(0);
+        }
+        Abodes.Vein v = vein(state, id);
+        if (v == null || !v.region().equals(sheet.region)) throw bad("That vein isn't here.");
+        return v;
+    }
+
+    /** Why this life can't make an abode on this vein, or null (holder aside). */
+    private String whyNotAbode(CharacterSheet sheet, Abodes.Vein vein) {
+        if (sheet.highestRealm() < Abodes.MIN_REALM) return "An abode needs Foundation Establishment";
+        if (sheet.abode != null) return "You already have an abode (" + sheet.abode.name + ")";
+        if (!regionOpen(sheet, vein.region())) return "The region's lord hasn't accepted you";
+        return null;
+    }
+
+    /** What claiming an empty vein costs this life: the cutting, or half for a past life's cave. */
+    private long claimCost(WorldState state, Abodes.Vein vein) {
+        long full = Abodes.cuttingCost(vein);
+        return state.oldAbodes.containsKey(vein.id()) ? full / 2 : full;
+    }
+
+    private DtXxScene claimAbode(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id) {
+        Abodes.Vein vein = veinHere(state, sheet, id);
+        String why = whyNotAbode(sheet, vein);
+        if (why != null) throw bad(why + ".");
+        String holder = veinHolder(vein, state, day);
+        if (!Abodes.EMPTY.equals(holder)) throw bad("Someone already sits on " + vein.name() + ". It would have to be taken (SEIZE_ABODE).");
+        long cost = claimCost(state, vein);
+        if (sheet.stones < cost) throw bad("Cutting a cave over " + vein.name() + " costs " + cost + " spirit stones.");
+        sheet.stones -= cost;
+        settle(state, sheet, vein, day);
+        boolean reclaimed = !sheet.abode.buildings.isEmpty();
+        return scene(life, day, "ABODE", Map.of("claimed", vein.id(), "cost", cost),
+                reclaimed
+                        ? "The cave over " + vein.name() + " is as a past life left it. Swept out and resealed for " + cost + " spirit stones, it's yours again."
+                        : "Masons cut a cave into the rock over " + vein.name() + " (" + vein.grade().label + ") for " + cost
+                        + " spirit stones. It's your abode: meditation here runs ×" + (vein.grade().meditation % 1 == 0 ? String.valueOf((int) vein.grade().meditation) : String.valueOf(vein.grade().meditation)) + ".");
+    }
+
+    /** Makes the vein this life's abode, with a past life's buildings if they're still there. */
+    private void settle(WorldState state, CharacterSheet sheet, Abodes.Vein vein, int day) {
+        sheet.abode = Abodes.open(vein, day);
+        WorldState.OldAbode old = state.oldAbodes.remove(vein.id());
+        if (old != null) sheet.abode.buildings.putAll(old.buildings);
+        state.veinHolders.put(vein.id(), Abodes.YOU);
+    }
+
+    private int seizeAbode(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id,
+                           List<DtXxScene> scenes) {
+        Abodes.Vein vein = veinHere(state, sheet, id);
+        String why = whyNotAbode(sheet, vein);
+        if (why != null) throw bad(why + ".");
+        String holder = veinHolder(vein, state, day);
+        if (Abodes.EMPTY.equals(holder) || Abodes.YOU.equals(holder)) throw bad(vein.name() + " has nobody to take it from. Claim it (CLAIM_ABODE).");
+        long cost = Abodes.cuttingCost(vein) / 2;
+        if (sheet.stones < cost) throw bad("Taking " + vein.name() + " still means " + cost + " spirit stones of cutting and sealing.");
+        RegionCatalog.Region region = regions().region(vein.region());
+        Rng rng = rng(world, state);
+        OpenFight fight;
+        String text;
+        if (holder.startsWith("sect:")) {
+            Sects.Sect sect = sects().sect(holder.substring(5));
+            String sectName = sect == null ? "a sect" : "the " + sect.name();
+            Bestiary.Template t = bestiary.template("sect_elite");
+            fight = Encounters.openGroup(sheet, region.id(), t, 3, "Outpost disciples of " + (sect == null ? "the sect" : sect.name()), false,
+                    region.levelRange(), content, rng, fightSeed(world, state), day);
+            text = "You walk up to " + sectName + "'s outpost over " + vein.name() + " and tell them it's yours now. They draw.";
+        } else {
+            Bestiary.Template t = bestiary.template("rogue_cultivator");
+            fight = Encounters.openGroup(sheet, region.id(), t, 2, "The cultivator holding " + vein.name(), true,
+                    region.levelRange(), content, rng, fightSeed(world, state), day);
+            text = "A cultivator has sat on " + vein.name() + " for years. You tell them to leave. They don't.";
+        }
+        fight.abodeVein = vein.id();
+        scenes.add(scene(life, day, "ABODE", Map.of("seize", vein.id()), text));
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    /** A won seizure: the vein is this life's abode for half the cutting; a sect's outpost costs standing. */
+    private void abodeSeized(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String veinId, List<DtXxScene> scenes) {
+        Abodes.Vein vein = vein(state, veinId);
+        if (vein == null || sheet.abode != null) return;
+        String holder = veinHolder(vein, state, day);
+        long cost = Math.min(sheet.stones, Abodes.cuttingCost(vein) / 2);
+        sheet.stones -= cost;
+        settle(state, sheet, vein, day);
+        String extra = "";
+        if (holder.startsWith("sect:")) {
+            String sectId = holder.substring(5);
+            sheet.flags.add("seized_vein_from:" + sectId);
+            sheet.standing.merge(sectId, -30, Integer::sum);
+            Sects.Sect sect = sects().sect(sectId);
+            extra = " The " + (sect == null ? "sect" : sect.name()) + " won't forget it (standing −30).";
+        }
+        scenes.add(scene(life, day, "ABODE", Map.of("seized", vein.id(), "cost", cost), vein.name() + " is yours. Cutting and sealing the cave costs "
+                + cost + " spirit stones." + extra));
+    }
+
+    private DtXxScene buildAbode(DtXxLife life, CharacterSheet sheet, int day, String id) {
+        Abode a = atAbode(sheet, "build");
+        Abodes.Building b;
+        try {
+            b = Abodes.Building.valueOf(id == null ? "" : id);
+        } catch (IllegalArgumentException e) {
+            throw bad("Build what?");
+        }
+        Abodes.accrue(a, regions().region(a.region), day);
+        String why = Abodes.whyNotBuild(a, b, sheet.stones, day);
+        if (why != null) throw bad(why + ".");
+        long cost = Abodes.build(a, b, day);
+        sheet.stones -= cost;
+        int level = a.buildings.get(b.name());
+        return scene(life, day, "ABODE", Map.of("built", b.name(), "level", level, "cost", cost), "Work begins on the " + b.label
+                + (b.maxLevel() > 1 ? " (level " + level + ")" : "") + " for " + cost + " spirit stones. It will be ready in a month.");
+    }
+
+    private DtXxScene collectAbode(DtXxLife life, CharacterSheet sheet, int day) {
+        Abode a = atAbode(sheet, "collect from");
+        Abodes.accrue(a, regions().region(a.region), day);
+        Map<String, Integer> got = new LinkedHashMap<>();
+        long stones = Abodes.collect(a, got);
+        if (stones <= 0 && got.isEmpty()) throw bad("There's nothing to collect yet: the vein gives its stones once a month.");
+        sheet.stones += stones;
+        got.forEach(sheet::addItem);
+        return scene(life, day, "ABODE", Map.of("collected", stones, "items", got), "You collect " + stones + " spirit stones from the vein"
+                + (got.isEmpty() ? "" : ", and from the garden " + PlainText.items(got)) + ".");
+    }
+
+    private DtXxScene abandonAbode(DtXxLife life, WorldState state, CharacterSheet sheet, int day) {
+        Abode a = sheet.abode;
+        if (a == null) throw bad("You have no abode.");
+        if (!a.region.equals(sheet.region)) throw bad("Give it up where it is: at " + a.name + ".");
+        Map<String, Integer> got = new LinkedHashMap<>();
+        Abodes.accrue(a, regions().region(a.region), day);
+        sheet.stones += Abodes.collect(a, got);
+        got.forEach(sheet::addItem);
+        state.veinHolders.put(a.vein, Abodes.EMPTY);
+        WorldState.OldAbode old = new WorldState.OldAbode();
+        old.buildings = Abodes.buildingsOf(a);
+        old.emptyUntilYear = day / Cultivation.DAYS_PER_YEAR + Abodes.EMPTY_YEARS_MIN;
+        state.oldAbodes.put(a.vein, old);
+        sheet.abode = null;
+        return scene(life, day, "ABODE", Map.of("abandoned", a.vein), "You take what the cave holds and walk away from " + a.name
+                + ". The buildings stay for whoever comes next.");
+    }
+
+    private Abode atAbode(CharacterSheet sheet, String what) {
+        if (sheet.abode == null) throw bad("You have no abode.");
+        if (!sheet.abode.region.equals(sheet.region)) throw bad("You can only " + what + " your abode there, at " + sheet.abode.name + ".");
+        return sheet.abode;
+    }
+
+    /** At the character's abode now (its region). */
+    private boolean atAbode(CharacterSheet sheet) {
+        return sheet.abode != null && sheet.abode.region.equals(sheet.region);
+    }
+
+    /** The yearly tick for the abode: its yield and garden counted, and the raids rolled. */
+    private List<String> abodeTick(DtXxWorld world, CharacterSheet sheet, int day) {
+        Abode a = sheet.abode;
+        if (a == null) return List.of();
+        RegionCatalog.Region region = regions().has(a.region) ? regions().region(a.region) : null;
+        Abodes.accrue(a, region, day);
+        boolean demonic = region != null && "blood_river_sect".equals(region.controller());
+        return Abodes.raids(a, day, atAbode(sheet), demonic, new Rng(world.getSeed() * 4099L + a.claimedDay + day / Cultivation.DAYS_PER_YEAR));
+    }
+
+    /** On death the abode becomes a legacy site, and its vein stands empty for 10–30 years with the buildings in it. */
+    private void abodeOnDeath(WorldState state, CharacterSheet sheet, int lifeNumber, int day) {
+        Abode a = sheet.abode;
+        if (a == null) return;
+        Abodes.accrue(a, regions().has(a.region) ? regions().region(a.region) : null, day);
+        Map<String, Integer> left = new LinkedHashMap<>();
+        long stones = Abodes.collect(a, left);
+        if (stones > 0 || !left.isEmpty()) {
+            WorldState.Legacy legacy = new WorldState.Legacy();
+            legacy.life = lifeNumber;
+            legacy.region = a.region;
+            legacy.items = left;
+            legacy.stones = stones;
+            // A cave with a formation is harder to find and break into
+            legacy.looted = new Rng(day * 131L + lifeNumber).chance(Abodes.level(a, Abodes.Building.DEFENSIVE_FORMATION, day) > 0 ? 0.1 : 0.2);
+            state.legacies.add(legacy);
+        }
+        WorldState.OldAbode old = new WorldState.OldAbode();
+        old.life = lifeNumber;
+        old.buildings = Abodes.buildingsOf(a);
+        old.emptyUntilYear = day / Cultivation.DAYS_PER_YEAR + Abodes.EMPTY_YEARS_MIN
+                + new Rng(day * 17L + lifeNumber).nextInt(Abodes.EMPTY_YEARS_MAX - Abodes.EMPTY_YEARS_MIN + 1);
+        state.oldAbodes.put(a.vein, old);
+        state.veinHolders.put(a.vein, Abodes.EMPTY);
+    }
+
+    private AbodeView abodeView(CharacterSheet sheet, int day) {
+        Abode a = sheet.abode;
+        if (a == null) return null;
+        RegionCatalog.Region region = regions().has(a.region) ? regions().region(a.region) : null;
+        Abodes.accrue(a, region, day);
+        List<BuildingView> buildings = new ArrayList<>();
+        for (Abodes.Building b : Abodes.Building.values()) {
+            int level = a.buildings.getOrDefault(b.name(), 0);
+            Integer ready = a.readyDay.get(b.name());
+            buildings.add(new BuildingView(b.name(), b.label, b.about, level, b.maxLevel(), Abodes.buildCost(a, b),
+                    ready != null && ready > day ? ready : null, Abodes.active(a, b, day), Abodes.whyNotBuild(a, b, sheet.stones, day)));
+        }
+        int used = (int) a.buildings.values().stream().filter(v -> v > 0).count();
+        return new AbodeView(a.vein, a.name, a.region, region == null ? a.region : region.name(), a.grade.label, a.tier,
+                Abodes.meditation(a), Abodes.breakthrough(a), (long) Math.floor(a.banked), Math.round(Abodes.bankCap(a, day)),
+                Math.round(Abodes.monthlyYield(a, day)), new LinkedHashMap<>(a.stock), buildings, a.grade.slots, used, atAbode(sheet),
+                List.copyOf(a.log), PlainText.date(a.claimedDay));
+    }
+
+    private List<VeinView> veinViews(RegionCatalog.Region region, CharacterSheet sheet, WorldState state, int day) {
+        if (state == null) return List.of();
+        List<VeinView> out = new ArrayList<>();
+        for (Abodes.Vein v : Abodes.veins(region, state)) {
+            String holder = veinHolder(v, state, day);
+            String who;
+            if (Abodes.YOU.equals(holder)) who = "You";
+            else if (Abodes.EMPTY.equals(holder)) who = state.oldAbodes.containsKey(v.id()) ? "Empty (a past life's cave)" : "Empty";
+            else if (holder.startsWith("sect:")) {
+                Sects.Sect s = sects().sect(holder.substring(5));
+                who = (s == null ? "A sect" : "The " + s.name()) + "'s outpost";
+            } else who = "A rogue cultivator";
+            String action = null;
+            Long cost = null;
+            String why = Abodes.YOU.equals(holder) ? null : whyNotAbode(sheet, v);
+            if (!Abodes.YOU.equals(holder)) {
+                if (Abodes.EMPTY.equals(holder)) {
+                    action = "CLAIM_ABODE";
+                    cost = claimCost(state, v);
+                } else {
+                    action = "SEIZE_ABODE";
+                    cost = Abodes.cuttingCost(v) / 2;
+                }
+                if (why == null && sheet.stones < cost) why = "It costs " + cost + " spirit stones";
+            }
+            out.add(new VeinView(v.id(), v.name(), v.grade().label, v.tier(), v.grade().meditation, v.grade().breakthrough,
+                    Math.round(v.grade().yieldD * com.cerouno.mythrift.games.xianxia.world.item.Items.tierD(v.tier())), who, cost, action, why));
+        }
+        return out;
+    }
+
     // ---- Sects (11-sects-and-factions.md, 27-sect-missions.md) ----
 
     /** A sect cave: +5% to a breakthrough taken there. */
     private int cavePlace(CharacterSheet sheet) {
-        return sects().atSect(sheet) ? 5 : 0;
+        int place = sects().atSect(sheet) ? 5 : 0;
+        if (atAbode(sheet)) place = Math.max(place, Abodes.breakthrough(sheet.abode));
+        return place;
     }
 
     /** An elder guards the breakthroughs of inner disciples and above, at the sect: +5%. */
@@ -1857,7 +2162,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
         }
         return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
-                region.levelRange() == null ? null : region.levelRange().label(), sites, commissionViews(region, sheet));
+                region.levelRange() == null ? null : region.levelRange().label(), sites, commissionViews(region, sheet),
+                veinViews(region, sheet, here, currentDay.get() == null ? 0 : currentDay.get()));
     }
 
     /** The fight as the player sees it while it waits for their move. */
@@ -1968,6 +2274,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         state.fight = null;
         state.event = null;
         state.realm = null;
+        abodeOnDeath(state, sheet, life.getNumber(), day);
         Reincarnation.onDeath(sheet, state, life.getNumber(), Cultivation.stats(sheet, content, day).daoHeart(), content);
         state.pendingOptions = Reincarnation.options(origins, rng(world, state), merit);
         return scene(life, day, "DEATH", Map.of("cause", cause, "merit", merit), text);
@@ -2150,7 +2457,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 alive ? regionView(sheet.region, sheet) : null, alive && state.fight != null ? fightView(state.fight) : null,
                 alive && state.event != null ? eventView(state.event, sheet, state, world.getDay()) : null,
                 !alive && life != null ? pastLifeView(life, state) : null,
-                alive ? secretRealmView(state, sheet, world.getDay()) : null, alive ? null : startingKit(state));
+                alive ? secretRealmView(state, sheet, world.getDay()) : null, alive ? null : startingKit(state),
+                alive ? abodeView(sheet, world.getDay()) : null);
     }
 
     private PastLifeView pastLifeView(DtXxLife life, WorldState state) {
@@ -3328,6 +3636,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (!sects().atSect(sheet) && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
             place = Math.max(place, Sites.SPIRIT_VEIN);
         }
+        // Your own abode: its vein's speed, no rent (29-abodes-founding-and-lords.md)
+        if (atAbode(sheet)) place = Math.max(place, Abodes.meditation(sheet.abode));
         return place;
     }
 
