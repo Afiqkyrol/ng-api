@@ -44,7 +44,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | **8** | **Lightning Bolt** | Damage | 3 | 3 | **350%** to one enemy, **consuming all its Charge: +20% per Charge** (up to 450% at 5). **30%** Paralyze |
 | **11** | **Thunder Step** | Movement | 1 | 3 | Until your next turn: **+30% dodge**, and **you act first** in the next round, ahead of initiative |
 | **21** | **Lightning Barrier** | Defense | 2 | 4 | **Restores 40%** of your max spell armour. Until your next turn, an enemy that hits you takes **60%** and has a **25%** Paralyze chance |
-| **31** | **Storm Ride** | Movement | 2 | 5 | You become lightning until your next turn: **you can't be targeted or hit**, by single or group attacks. Used in a fight you may flee, it's a **certain escape** instead |
+| **31** | **Storm Ride** | Movement | 2 | 5 | You become lightning until your next turn: **you can't be targeted or hit**, by single or group attacks. It's no escape: fleeing works as it always does |
 | **41** | **Heaven's Judgment** | Damage | 4 | 4 | **500%** to one enemy. If its spell armour was **already broken**, Paralyze is **certain** |
 | **51** | **Tribulation Domain** | Utility | 3 | 6 | For **3 rounds** the field is yours: each enemy **gains 1 Charge at the start of its turn**, enemies' Charge **doesn't fade**, and your Paralyze chances are **+15%** |
 
@@ -151,7 +151,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | Lightning Bolt | Damage | 3 | 350–450% | — | 350% cold; up to 450% on 5 Charge, paid for by the turns building it |
 | Heaven's Judgment | Damage | 4 | 500% | — | Under the ~460–500% a 4 AP skill would get, for the certain Paralyze |
 | Thunder Step | Movement | 1 | — | — | +30% dodge and the first move |
-| Storm Ride | Movement | 2 | — | — | A whole enemy round of not being hit, or a sure escape; the 5-turn cooldown pays for it |
+| Storm Ride | Movement | 2 | — | — | A whole enemy round of not being hit; the 5-turn cooldown pays for it |
 | Lightning Barrier | Defense | 2 | 60% per hit taken | — | 40% spell armour back, and strikes back |
 | Tribulation Domain | Utility | 3 | — | 1 Charge an enemy a turn | Feeds every Charge payoff for 3 rounds |
 
@@ -162,7 +162,7 @@ The upgrades add few flat numbers. Their power is in **Charge**: how fast it bui
 - **Build, then spend.** Spark and Arc put Charge on enemies; Lightning Bolt, and later Overload and Verdict, spend it for big hits and certain Paralyze. Charge fades a point a turn, so the rhythm is two or three turns of building, then a spend. Tribulation Domain builds it for you.
 - **Against a group:** Arc (Forked, then Chain Arc) spreads Charge over everyone, jumps chase the most Charged, and Ground Strike and Thunderhead splash the spend.
 - **Against one strong enemy:** Return Arc keeps Arc useful alone; Arc Discharge strips spell armour, then Heaven's Judgment lands with Verdict on a target holding 5 Charge.
-- **Out of reach:** Thunder Step dodges and takes the first move (and later breaks a Paralyze); Storm Ride skips a whole enemy round, or ends a fight that's going badly.
+- **Out of reach:** Thunder Step dodges and takes the first move (and later breaks a Paralyze); Storm Ride skips a whole enemy round (time for armour to regenerate, or to wait out a big skill).
 - **Weakness:** Earth cultivators hit it harder at every realm (−30% Earth resistance by Lv 60). Everything it deals hits spell armour and is cut by Lightning resistance; Ionised and Piercing Thunder take back up to 30% of it.
 
 ## Open questions
@@ -170,4 +170,3 @@ The upgrades add few flat numbers. Their power is in **Charge**: how fast it bui
 - **Charge in the fight screen:** each enemy shows its Charge (0–5) with its statuses; the player shows stored Charge.
 - **Element reactions** (Water's Wet with Lightning, in the grid prototype) aren't in the main game yet.
 - **Paralyze at −2 AP** is half a turn, and several upgrades make it certain; the simulation should check how often a Thunder build keeps an enemy locked.
-- **Storm Ride's certain escape** may be too safe against death fights; it could be barred from them.
