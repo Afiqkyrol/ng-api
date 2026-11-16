@@ -16,7 +16,7 @@ import java.util.stream.IntStream;
  * a Mage with attacks right on the damage budget), at several levels; then each art against a group of three lesser
  * enemies and against a boss. Every fighter is played by the {@link Planner}.
  *
- * <pre>java ... battle5.Sim5 --fights 40 --beam 6 --levels 5,15,25,35,45,60 --out report.md</pre>
+ * <pre>java ... battle5.Sim5 --fights 40 --beam 6 --levels 5,15,25,35,45,55 --out report.md</pre>
  */
 public final class Sim5 {
 
@@ -107,7 +107,7 @@ public final class Sim5 {
 
     public static void main(String[] args) throws IOException {
         int fights = 40, beam = 6;
-        int[] levels = {5, 15, 25, 35, 45, 60};
+        int[] levels = {5, 15, 25, 35, 45, 55};
         String out = "battle5-report.md";
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {

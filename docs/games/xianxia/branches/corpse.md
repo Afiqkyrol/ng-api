@@ -34,7 +34,7 @@ Thunder's Charge sits on enemies, Spear's Momentum on you. Corpse's mechanic sit
 
 ### Puppets
 
-- **Raise Puppet** turns a corpse into a **puppet**: a fighter on your side with **40% of your max HP**, **no armour**, and your crit chance.
+- **Raise Puppet** turns a corpse into a **puppet**: a fighter on your side with **30% of your max HP** *(band Lv 1–5, sim 16 November 2026)*, **no armour**, and your crit chance.
 - At the **end of each of your turns**, each puppet strikes **the last enemy you hit** (or a random one) for **60% of your spell attack**, as **physical damage**.
 - Enemies can attack puppets. A side loses when everyone on it **who isn't a summon** is down, so puppets can't win a fight alone (`../05-combat.md`).
 - You hold **1 puppet** at a time (Twin Puppets: 2, Legion: 3).
@@ -59,8 +59,8 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 
 | Lv | Skill | Kind | AP | Cooldown | Effect |
 |---|---|---|---|---|---|
-| **1** | **Corpse Poison Palm** | Damage | 1 | — | **100%** Poison to one enemy, and **Corpse Poison** |
-| **3** | **Raise Puppet** | Defense | 2 | 2 | **Spends 1 corpse:** it rises as your **puppet** (40% of your max HP; strikes for 60% physical at the end of each of your turns) |
+| **1** | **Corpse Poison Palm** | Damage | 1 | — | **90%** Poison to one enemy, and **Corpse Poison** *(band Lv 1–5, sim 16 November 2026)* |
+| **3** | **Raise Puppet** | Defense | 2 | 2 | **Spends 1 corpse:** it rises as your **puppet** (30% of your max HP; strikes for 60% physical at the end of each of your turns) |
 | **8** | **Corpse Explosion** | Damage | 2 | 2 | **Spends 1 corpse:** it bursts for **180%** Poison to **every enemy** |
 | **11** | **Puppet Swap** | Movement | 1 | 3 | Needs a puppet. You and your puppet trade places: until your next turn, **every single-target attack aimed at you hits your puppet instead**, and **you act first** in the next round |
 | **21** | **Puppet Rend** | Damage | 2 | 1 | **Every puppet** strikes one enemy at once for **130%** physical (one puppet 130%, three 390%). **With no puppet, your own hand rends for 160%** Poison *(sim, 16 November 2026)*, so the art isn't empty when there are no dead |
@@ -85,7 +85,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 7 | R | Poison resistance +5% (10%) |
 | 8 | N | **Corpse Explosion** (damage) |
 | 9 | U | Corpse Explosion · **Plague Burst**: every enemy it hits gets **Corpse Poison** |
-| **10** | P | **Coffin Bearer** (title: Corpse Refiner): the corpses of **elites and bosses** go into your coffin as **refined corpses**: puppets raised from them have **+50% HP**. Light resistance −5% (−5%) |
+| **10** | P | **Coffin Bearer** (title: Corpse Refiner): your coffin holds **1 more** corpse *(band Lv 6–15, sim 16 November 2026)*: what Corpse gains at Lv 6–15 nearly all needs corpses, and with one in the coffin it won 33% at Lv 15. And the corpses of **elites and bosses** go into it as **refined corpses**: puppets raised from them have **+50% HP**. Light resistance −5% (−5%) |
 
 ### Realm 2: Foundation Establishment (Lv 11–20)
 
@@ -154,7 +154,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 51 | N | **Body Transfer** (movement) |
 | 52 | U | Body Transfer · **Many Bodies**: cooldown 6 → **4** |
 | 53 | U | Puppet Swap · **Shed Skin**: your **harmful statuses move onto the puppet** too |
-| 54 | U | Raise Puppet · **Refined Corpse**: puppets rise with **60%** of your max HP, not 40% |
+| 54 | U | Raise Puppet · **Refined Corpse**: puppets rise with **60%** of your max HP, not 30% |
 | 55 | U | Puppet Rend · **Final Command**: a puppet **under 25% HP** bursts after it strikes, as a Corpse Explosion that spends no corpse |
 | 56 | U | Devour Corpse · **Endless Hunger**: cooldown 4 → **2** |
 | 57 | U | Corpse Sea · **Abyssal Sea**: **+90% per corpse**, not +60% |

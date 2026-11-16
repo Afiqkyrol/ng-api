@@ -22,6 +22,12 @@ public final class ThunderKit implements Kit {
     static final List<Skill> SKILLS = List.of(SPARK, ARC, BOLT, STEP, BARRIER, RIDE, JUDGMENT, DOMAIN);
 
     static final DamageType L = DamageType.LIGHTNING;
+    /** Band Lv 6-15 tuning (sim, 16 November 2026): Lightning Bolt's %, Ionised's resistance per Charge. */
+    static final double BOLT_PCT = 3.2;
+    static final double IONISED = 0.02;
+    static final double STEP_DODGE = 0.30;
+    static final double BOLT_PARALYZE = 0.30;
+    static final double BOLT_PER_CHARGE = 0.15;
 
     @Override
     public String id() {
@@ -85,7 +91,7 @@ public final class ThunderKit implements Kit {
             case "arc" -> arc(fight, self, t, spendStored(self));
             case "bolt" -> bolt(fight, self, t, spendStored(self));
             case "step" -> {
-                self.dodgeBonus += 0.30;
+                self.dodgeBonus += STEP_DODGE;
                 self.actFirst = true;
                 if (lv >= 15) self.afterimage = true;
                 if (lv >= 36) {
@@ -180,8 +186,8 @@ public final class ThunderKit implements Kit {
         int lv = self.level;
         int consumed = t.charge;
         t.charge = 0;
-        Fight.Result r = fight.hit(self, t, 3.5 + 0.2 * consumed, L, Fight.HitOpts.single().times(mult));
-        double w = r.landed() ? fight.paralyze(self, t, 0.30 + domainBonus(self), false) : 0;
+        Fight.Result r = fight.hit(self, t, BOLT_PCT + BOLT_PER_CHARGE * consumed, L, Fight.HitOpts.single().times(mult));
+        double w = r.landed() ? fight.paralyze(self, t, BOLT_PARALYZE + domainBonus(self), false) : 0;
         if (lv >= 9 && consumed >= 3) t.noSpellRegen = true;
         if (lv >= 18 && consumed > 0) {
             List<Fighter> others = new ArrayList<>(fight.enemiesOf(self));
@@ -287,7 +293,7 @@ public final class ThunderKit implements Kit {
     @Override
     public double resIgnore(Fight fight, Fighter self, Fighter target, DamageType type) {
         if (type != L) return 0;
-        return (self.learned(10) ? 0.03 * target.charge : 0) + (self.learned(30) ? 0.15 : 0);
+        return (self.learned(10) ? IONISED * target.charge : 0) + (self.learned(30) ? 0.15 : 0);
     }
 
     @Override

@@ -30,7 +30,7 @@ The game's status effects (`../05-combat.md`, Statuses; to be reworked for the v
 | | Levels | Total |
 |---|---|---|
 | **Knockdown resistance** +5% | 4, 7, 14, 19, 24, 29, 34, 39 | **40%** (the art's cap): a planted stance |
-| **Bleed resistance** +5% | 5, 12, 17, 22, 27, 32, 37, 42, 44 | **45%** (the art's cap) |
+| **Bleed resistance** +5% | 12, 17, 22, 27, 32, 37, 42, 44 | **40%** (the art's cap) |
 | **Stun resistance** −5% (its weakness) | 10, 20, 30, 40, 50, 60 | **−30%** |
 
 The weakness is a status, not an element: a spearman commits his whole body to the thrust, and a blow that rings his head stops it cold. Stunning him also takes all his Momentum.
@@ -40,7 +40,7 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Lv | Skill | Kind | AP | Cooldown | Effect |
 |---|---|---|---|---|---|
 | **1** | **Thrust** | Damage | 1 | — | **100%** to one enemy. +1 Momentum on your mark |
-| **3** | **Sweeping Spear** | Damage | 2 | 1 | **120%** to one enemy and **70%** to every other; **20%** Knockdown on each |
+| **3** | **Sweeping Spear** | Damage | 2 | 1 | **160%** to one enemy *(band Lv 1–5, sim 16 November 2026)* and **70%** to every other; **20%** Knockdown on each |
 | **8** | **Spear Wall** | Defense | 2 | 3 | Until your next turn, each enemy that attacks you is **struck first for 80%**, before its attack lands; physical attacks on you deal **−25%** |
 | **11** | **Spear Dash** | Movement | 1 | 3 | Rush your mark: **+2 Momentum** at once, and **you act first** in the next round, ahead of initiative |
 | **21** | **Dragon Piercer** | Damage | 3 | 3 | **330%** to your mark, **consuming all Momentum: +25% per Momentum** (up to 455% at 5) |
@@ -60,7 +60,7 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | 2 | U | Thrust · **Driving Thrust**: at **3+ Momentum**, Thrust gives **+2** Momentum instead of 1 (moved from Lv 4 *(sim, 16 November 2026)*: Spear was the weakest art at Lv 5) |
 | 3 | N | **Sweeping Spear** (damage) |
 | 4 | R | Knockdown resistance +5% (5%) |
-| 5 | R | Bleed resistance +5% (5%) |
+| 5 | U | **Momentum's Edge**: your spear hits on **your mark** deal **+5% per Momentum** (up to +25%) *(band Lv 1–5, sim 16 November 2026)*: before it, Momentum did nothing until Lv 13 and Spear won 22% at Lv 5 |
 | 6 | U | Sweeping Spear · **Held Line**: the sweep **keeps your mark** (it strikes your mark first) and gives it +1 Momentum, so clearing the others costs you nothing |
 | 7 | R | Knockdown resistance +5% (10%) |
 | 8 | N | **Spear Wall** (defense) |
@@ -72,12 +72,12 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Lv | | Reward |
 |---|---|---|
 | 11 | N | **Spear Dash** (movement) |
-| 12 | R | Bleed resistance +5% (10%) |
-| 13 | U | Thrust · **Twin Thrust**: at **5 Momentum**, the **first Thrust each turn** strikes **twice** *(sim, 16 November 2026)*: every Thrust striking twice was 8 hits a turn |
+| 12 | R | Bleed resistance +5% (5%) |
+| 13 | U | Thrust · **Twin Thrust**: at **5 Momentum**, the **first Thrust each turn** strikes **twice**, the second strike at **60%** *(sim, 16 November 2026)*: every Thrust striking twice at full was 8 hits a turn |
 | 14 | R | Knockdown resistance +5% (15%) |
 | 15 | U | Spear Dash · **Running Start**: your first spear skill in the next round **can't be dodged** |
 | 16 | U | Sweeping Spear · **Wide Arc**: Knockdown on enemies **other than your mark** 20% → **35%** (keeps them off you while you duel) |
-| 17 | R | Bleed resistance +5% (15%) |
+| 17 | R | Bleed resistance +5% (10%) |
 | 18 | U | Spear Wall · **Interception**: an attacker the wall strikes deals **−30%** with that attack (on top of −25% for physical) |
 | 19 | R | Knockdown resistance +5% (20%) |
 | **20** | P | **Unbroken Advance**: a turn without hitting your mark costs **1** Momentum, not 2. Stun resistance −5% (−10%) |
@@ -87,12 +87,12 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Lv | | Reward |
 |---|---|---|
 | 21 | N | **Dragon Piercer** (damage) |
-| 22 | R | Bleed resistance +5% (20%) |
+| 22 | R | Bleed resistance +5% (15%) |
 | 23 | U | Dragon Piercer · **Dragon's Fang**: at **5 Momentum** it pierces **100%**: all of it goes to HP |
 | 24 | R | Knockdown resistance +5% (25%) |
 | 25 | U | Thrust · **Bleeding Point**: at **3+ Momentum**, Thrust causes **Bleed** |
 | 26 | U | Spear Dash · **Line Breaker**: the dash strikes your mark for **80%**, and it **can't dodge** until its next turn |
-| 27 | R | Bleed resistance +5% (25%) |
+| 27 | R | Bleed resistance +5% (20%) |
 | 28 | U | Spear Wall · **Spear Forest**: the wall also covers your **allies**: enemies attacking them are struck first too |
 | 29 | R | Knockdown resistance +5% (30%) |
 | **30** | P | **Weak Point**: each Momentum gives **+4% crit chance** with spear skills (up to +20%). Stun resistance −5% (−15%) |
@@ -102,12 +102,12 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Lv | | Reward |
 |---|---|---|
 | 31 | N | **Pole Vault** (movement) |
-| 32 | R | Bleed resistance +5% (30%) |
+| 32 | R | Bleed resistance +5% (25%) |
 | 33 | U | Sweeping Spear · **Whirlwind**: every enemy takes the full **120%**, not 70% |
 | 34 | R | Knockdown resistance +5% (35%) |
 | 35 | U | Pole Vault · **Falling Spear**: you come down on your mark at the start of your next turn: **150%** and **+2 Momentum** |
 | 36 | U | Dragon Piercer · **Pierce Through**: the thrust goes through: **another enemy** takes **50%** of what your mark took |
-| 37 | R | Bleed resistance +5% (35%) |
+| 37 | R | Bleed resistance +5% (30%) |
 | 38 | U | Thrust · **Keen Point**: at **5 Momentum**, Thrust **can't be dodged** |
 | 39 | R | Knockdown resistance +5% (**40%**, cap) |
 | **40** | P | **Spear Heart**: while your Momentum is **at its most**, you take **−15% physical damage**. Stun resistance −5% (−20%) |
@@ -117,9 +117,9 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Lv | | Reward |
 |---|---|---|
 | 41 | N | **Heaven-Splitting Spear** (damage) |
-| 42 | R | Bleed resistance +5% (40%) |
+| 42 | R | Bleed resistance +5% (35%) |
 | 43 | U | Heaven-Splitting Spear · **Gathered Intent**: consumes all Momentum for **+30% per Momentum** on the main strike (480% → up to 630%) |
-| 44 | R | Bleed resistance +5% (**45%**, cap) |
+| 44 | R | Bleed resistance +5% (**40%**, cap) |
 | 45 | U | Spear Wall · **Iron Thicket**: the wall stands for **2 turns** |
 | 46 | U | Pole Vault · **Vault Strike**: your first spear skill after landing deals **+40%** |
 | 47 | U | Spear Dash · **Unstoppable**: the dash **ends Knockdown and Slow** on you, and you **can't be Knocked down** until your next turn |
@@ -147,7 +147,7 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Skill | Kind | AP | One enemy | Several enemies | Notes |
 |---|---|---|---|---|---|
 | Thrust | Damage | 1 | 100% | — | The builder; the spear's 75% piercing does most of the work |
-| Sweeping Spear | Damage | 2 | 120% | 120% + 70% each other | Under budget on one, over it on a group; keeps the others down |
+| Sweeping Spear | Damage | 2 | 160% | 160% + 70% each other | Under budget on one, over it on a group; keeps the others down |
 | Dragon Piercer | Damage | 3 | 330–455% | — | 330% cold, up to 455% on 5 Momentum, paid for by the turns building it |
 | Heaven-Splitting Spear | Damage | 4 | 480% | + 50% each other | The finisher; 3+ Momentum makes it sure to land |
 | Spear Wall | Defense | 2 | 80% per attacker | — | Strikes first, and −25% physical damage |

@@ -41,7 +41,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 |---|---|---|---|---|---|
 | **1** | **Spark** | Damage | 1 | — | **100%** to one enemy. **10%** Paralyze. +1 Charge. **Only the first Spark each turn on an enemy can Paralyze it** *(sim, 16 November 2026)*: four Sparks a turn, each rolling a growing chance, Paralyzed the enemy about half its turns |
 | **3** | **Arc** | Damage | 2 | 1 | **160%** to one enemy, then **jumps** to a second for **80%**. +1 Charge on each |
-| **8** | **Lightning Bolt** | Damage | 3 | 3 | **350%** to one enemy, **consuming all its Charge: +20% per Charge** (up to 450% at 5). **30%** Paralyze |
+| **8** | **Lightning Bolt** | Damage | 3 | 3 | **320%** to one enemy, **consuming all its Charge: +15% per Charge** (up to 395% at 5) *(band Lv 6–15, sim 16 November 2026)*: Sparks keep a duel target at 5 Charge, so it was 450% for 3 AP nearly every time. **30%** Paralyze |
 | **11** | **Thunder Step** | Movement | 1 | 3 | Until your next turn: **+30% dodge**, and **you act first** in the next round, ahead of initiative |
 | **21** | **Lightning Barrier** | Defense | 2 | 4 | **Restores 40%** of your max spell armour. Until your next turn, an enemy that hits you takes **60%** and has a **25%** Paralyze chance |
 | **31** | **Storm Ride** | Movement | 2 | 5 | You become lightning until your next turn: **you can't be targeted or hit**, by single or group attacks. It's no escape: fleeing works as it always does |
@@ -65,7 +65,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 7 | R | Lightning resistance +5% (10%) |
 | 8 | N | **Lightning Bolt** (damage) |
 | 9 | U | Lightning Bolt · **Thunderclap**: if it consumes **3+ Charge**, the target's **spell armour doesn't regenerate** on its next turn |
-| **10** | P | **Ionised** (title: Thunder Cultivator): each Charge on an enemy lowers its **Lightning resistance by 3%** (up to −15% at 5). Earth resistance −5% (−5%) |
+| **10** | P | **Ionised** (title: Thunder Cultivator): each Charge on an enemy lowers its **Lightning resistance by 2%** (up to −10% at 5), **down to 0, never below** *(band Lv 6–15, sim 16 November 2026)*: it took a target with no resistance into a weakness, +10–15% damage on everyone. Earth resistance −5% (−5%) |
 
 ### Realm 2: Foundation Establishment (Lv 11–20)
 
@@ -95,7 +95,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | 27 | R | Paralyze resistance +5% (25%) |
 | 28 | U | Lightning Bolt · **Storm Call**: when it **Paralyzes**, its cooldown **resets** |
 | 29 | R | Lightning resistance +5% (30%) |
-| **30** | P | **Piercing Thunder**: your Lightning damage ignores **15%** of the target's Lightning resistance (stacks with Ionised). Earth resistance −5% (−15%) |
+| **30** | P | **Piercing Thunder**: your Lightning damage ignores **15%** of the target's Lightning resistance (stacks with Ionised; down to 0, never below). Earth resistance −5% (−15%) |
 
 ### Realm 4: Nascent Soul (Lv 31–40)
 
@@ -148,7 +148,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 |---|---|---|---|---|---|
 | Spark | Damage | 1 | 100% | — | The filler; builds Charge |
 | Arc | Damage | 2 | 160% | 240% (two); up to ~450% with Chain Arc | Under budget alone, over it on a group; builds Charge on all |
-| Lightning Bolt | Damage | 3 | 350–450% | — | 350% cold; up to 450% on 5 Charge, paid for by the turns building it |
+| Lightning Bolt | Damage | 3 | 320–395% | — | 320% cold; up to 395% on 5 Charge, paid for by the turns building it |
 | Heaven's Judgment | Damage | 4 | 500% | — | Under the ~460–500% a 4 AP skill would get, for the certain Paralyze |
 | Thunder Step | Movement | 1 | — | — | +30% dodge and the first move |
 | Storm Ride | Movement | 2 | — | — | A whole enemy round of not being hit; the 5-turn cooldown pays for it |

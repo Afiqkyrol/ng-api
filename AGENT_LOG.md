@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 21:00:00
+
+**Task:** Balance the arts band by band (Lv 5 checks levels 1-5, Lv 15 checks 6-15, ...), changing only each band's levels.
+
+**Changes:**
+*   Band 1-5: Corpse Poison Palm 90%, puppets 30% of max HP (`CorpseKit.PALM_PCT`, `PUPPET_HP`); Sweeping Spear 160% on its main target, Lv 5 Momentum's Edge (+5% per Momentum on the mark; Bleed resistance from Lv 12, cap 40%) (`SpearKit.SWEEP_MAIN`, `EDGE`). Lv 5 power: Thunder 51%, Spear 53%, Corpse 55%.
+*   Band 6-15: Lightning Bolt 320% + 15% per Charge (`BOLT_PCT`, `BOLT_PER_CHARGE`), Ionised 2% per Charge; Twin Thrust's second strike 60% (`TWIN_PCT`); Coffin Bearer +1 coffin. Lv 15 power: Thunder 63%, Spear 63%, Corpse 54%.
+*   `Fight.hit`: lowering or ignoring a resistance stops at 0.
+*   `Sim5`: levels 5, 15, 25, 35, 45, 55.
+*   Docs: `branches/lightning.md`, `spear.md`, `corpse.md`, `02-stats.md`; `sim-reports/band-05.md`, `band-15.md`.
+
+---
+
 ## 2026-11-16 20:00:00
 
 **Task:** Apply the first simulation's fixes and make Guard 1 AP, then rerun.

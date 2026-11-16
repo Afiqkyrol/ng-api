@@ -21,6 +21,17 @@ public final class SpearKit implements Kit {
     static final List<Skill> SKILLS = List.of(THRUST, SWEEP, WALL, DASH, PIERCER, VAULT, HEAVEN, INTENT);
 
     static final DamageType P = DamageType.PHYSICAL;
+    /** Band Lv 1-5 tuning (sim, 16 November 2026): Sweeping Spear on its main target, and Momentum's Edge per Momentum. */
+    static final double SWEEP_MAIN = 1.6;
+    static final double EDGE = 0.05;
+    /** Band Lv 6-15: Twin Thrust's second strike. */
+    static final double TWIN_PCT = 0.6;
+
+    /** Momentum's Edge (Lv 5): +5% damage per Momentum on hits on your mark. */
+    Fight.HitOpts edge(Fighter self, Fighter t, Fight.HitOpts o) {
+        if (self.learned(5) && t != null && t.id == self.mark) o.times(1 + EDGE * self.momentum);
+        return o;
+    }
 
     @Override
     public String id() {
@@ -40,7 +51,7 @@ public final class SpearKit implements Kit {
     @Override
     public void setup(Fight fight, Fighter self) {
         self.knockdownRes = 0.05 * ThunderKit.count(self.level, 4, 7, 14, 19, 24, 29, 34, 39);
-        self.bleedRes = 0.05 * ThunderKit.count(self.level, 5, 12, 17, 22, 27, 32, 37, 42, 44);
+        self.bleedRes = 0.05 * ThunderKit.count(self.level, 12, 17, 22, 27, 32, 37, 42, 44);
     }
 
     @Override
@@ -114,7 +125,7 @@ public final class SpearKit implements Kit {
             case "thrust" -> thrust(fight, self, t);
             case "sweep" -> {
                 Fighter main = lv >= 6 && mark != null && !mark.untargetable ? mark : t;
-                Fight.Result r = fight.hit(self, main, 1.2, P, opener(self, Fight.HitOpts.area()));
+                Fight.Result r = fight.hit(self, main, SWEEP_MAIN, P, edge(self, main, opener(self, Fight.HitOpts.area())));
                 if (r.landed()) {
                     gain(fight, self, main, 1);
                     sweepKnock(fight, self, main, 0.2);
@@ -211,7 +222,7 @@ public final class SpearKit implements Kit {
         boolean onMark = t.id == self.mark;
         int m = self.momentum;
         boolean full = onMark && m >= cap(self);
-        Fight.HitOpts o = opener(self, Fight.HitOpts.single());
+        Fight.HitOpts o = edge(self, t, opener(self, Fight.HitOpts.single()));
         if (lv >= 38 && full) o.sure();
         if (lv >= 53) {
             for (int i = 0; i < 3 && t.alive; i++) {
@@ -226,7 +237,7 @@ public final class SpearKit implements Kit {
             // Twin Thrust: only the first Thrust a turn strikes twice (sim, 16 November 2026)
             if (lv >= 13 && full && t.alive && self.twinTurn != fight.turnNo) {
                 self.twinTurn = fight.turnNo;
-                if (fight.hit(self, t, 1.0, P, Fight.HitOpts.single()).landed()) gain(fight, self, t, 1);
+                if (fight.hit(self, t, TWIN_PCT, P, Fight.HitOpts.single()).landed()) gain(fight, self, t, 1);
             }
         }
         if (lv >= 25 && onMark && m >= 3 && t.alive) fight.bleed(self, t, 1);

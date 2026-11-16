@@ -118,12 +118,12 @@ class Battle5Test {
     void raisingAPuppetSpendsACorpseFromTheCoffin() {
         Fight f = duel("corpse", "brute", 15);
         Fighter me = f.get(0);
-        assertEquals(1, me.coffin);
+        assertEquals(2, me.coffin);
         f.execute(me, new Planner.Action(CorpseKit.RAISE, me.id));
-        assertEquals(0, me.coffin);
+        assertEquals(1, me.coffin);
         List<Fighter> pups = f.puppetsOf(me);
         assertEquals(1, pups.size());
-        assertEquals(0.4 * me.maxHp, pups.getFirst().maxHp, 1e-9);
+        assertEquals(CorpseKit.PUPPET_HP * me.maxHp, pups.getFirst().maxHp, 1e-9);
         assertTrue(pups.getFirst().summon);
     }
 

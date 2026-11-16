@@ -265,7 +265,9 @@ public final class Fight {
         }
         double base = o.flat >= 0 ? o.flat : attackOf(src, type) * pct;
         double dmg = base * mult * dealer.kit.damageMult(this, dealer, type, src.summon);
-        double res = tgt.res(type) - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type);
+        // Ignoring or lowering resistance takes it down to 0, never below: it doesn't make a weakness (sim, 16 November 2026)
+        double res = tgt.res(type);
+        if (res > 0) res = Math.max(0, res - o.resIgnore - dealer.kit.resIgnore(this, dealer, tgt, type));
         dmg *= 1 - Math.max(-0.5, Math.min(0.75, res));
         dmg *= tgt.kit.damageTakenMult(this, tgt, type);
         if (tgt.guard && !o.dot) dmg *= GUARD_TAKEN;
