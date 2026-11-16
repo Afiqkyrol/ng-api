@@ -52,6 +52,12 @@ public class CharacterSheet {
     public int gatherUntil;
 
     public long stones;
+    /** "male" or "female": chosen at the start of a life (or rolled); the Dao companion rule reads it. */
+    public String gender;
+    /** The life's number in its world (set when the life starts; read by the companion bond facts). */
+    public int life;
+    /** The last world year the companions' yearly roll ran (betrayal, warnings). */
+    public int bondYear;
     /** This life's cave abode on a spirit vein (29-abodes-founding-and-lords.md), or null. */
     public com.cerouno.mythrift.games.xianxia.world.abode.Abode abode;
     /** Whether meditation absorbs spirit stones (full speed) or goes without (a quarter); null means on. */

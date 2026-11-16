@@ -255,6 +255,8 @@ public final class Fighter implements Cloneable {
      */
     public String stance;
     public int leaderId = -1;
+    /** A Bonded companion (29-abodes-founding-and-lords.md, section 3): +10% damage while its leader is below half HP. */
+    public boolean guardian;
 
     // ---- Corpse ----
     public int coffin;

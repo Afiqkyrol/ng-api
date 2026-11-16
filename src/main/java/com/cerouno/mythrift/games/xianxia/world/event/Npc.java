@@ -37,6 +37,10 @@ public class Npc {
     public int mood;
     /** Job XP (Alchemy, Craft), rolled once by {@code Jobs.npcLevel}. */
     public java.util.Map<String, Integer> jobs = new java.util.LinkedHashMap<>();
+    /** Its personal quest, offered when it grows Close to you (29-abodes-founding-and-lords.md, section 3). */
+    public com.cerouno.mythrift.games.xianxia.world.life.Bonds.Quest quest;
+    /** The warnings it has given before a betrayal: 0 none, 1 cold, 2 a confrontation. */
+    public int coldStage;
     public boolean alive = true;
     public int diedDay;
 

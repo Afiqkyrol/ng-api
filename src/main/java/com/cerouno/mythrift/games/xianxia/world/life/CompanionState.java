@@ -19,6 +19,8 @@ public class CompanionState {
     public int bond;
     /** Where it came from: FRIEND, HIRED, SECT. */
     public String source;
+    /** The day it last counted a month on the road with you (+1 affinity a month). */
+    public int monthDay;
 
     public CompanionState() {
     }

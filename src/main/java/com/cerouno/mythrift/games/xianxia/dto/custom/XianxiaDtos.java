@@ -27,7 +27,10 @@ public final class XianxiaDtos {
 
     /** Picks one of the pending starting options by its key, and names the character. */
     /** @param art the starting manual's art (volume 1); @param weapon the starting weapon's item id; both optional */
-    public record StartLifeRequest(Long worldId, String optionKey, String name, String insight, String art, String weapon) {
+    public record StartLifeRequest(Long worldId, String optionKey, String name, String insight, String art, String weapon, String gender) {
+        public StartLifeRequest(Long worldId, String optionKey, String name, String insight, String art, String weapon) {
+            this(worldId, optionKey, name, insight, art, weapon, null);
+        }
     }
 
     /**
@@ -213,8 +216,16 @@ public final class XianxiaDtos {
     }
 
     /** A companion: who, how strong, its art and stance, and whether it can fight now. */
+    /**
+     * @param affinity what it feels for you (−100 to 100); {@code title} its mark (Companion, Trusted, Close, Bonded, Sworn, Cold)
+     * @param perks    what its marks give you now
+     * @param quest    its personal quest, in a line, or null; {@code questReady} whether it can be finished here and now
+     * @param status   DAO_COMPANION, SWORN_SIBLING or null
+     * @param warning  a cold line when it's sliding toward betrayal, or null
+     */
     public record CompanionView(int npcId, String name, int level, String realm, String art, String stance, String source,
-                                Integer hiredUntil, Integer injuredUntil, int bond) {
+                                Integer hiredUntil, Integer injuredUntil, int bond, int affinity, String title, List<String> perks,
+                                String quest, boolean questReady, String status, String warning, String gender) {
     }
 
     /** The party: up to 2 companions, and where more can be found now. */

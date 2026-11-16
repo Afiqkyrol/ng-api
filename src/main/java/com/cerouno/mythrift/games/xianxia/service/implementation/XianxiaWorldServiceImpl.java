@@ -58,6 +58,7 @@ import com.cerouno.mythrift.games.xianxia.world.realm.SecretRealms;
 import com.cerouno.mythrift.games.xianxia.world.life.CharacterSheet;
 import com.cerouno.mythrift.games.xianxia.world.life.Cultivation;
 import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
+import com.cerouno.mythrift.games.xianxia.world.life.Bonds;
 import com.cerouno.mythrift.games.xianxia.world.life.CompanionState;
 import com.cerouno.mythrift.games.xianxia.world.life.Injury;
 import com.cerouno.mythrift.games.xianxia.world.life.OriginCatalog;
@@ -255,6 +256,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         String name = request.name() == null || request.name().isBlank() ? "Nameless" : request.name().trim();
         CharacterSheet sheet = Cultivation.newLife(option, origins, world.getDay(), name.length() > 40 ? name.substring(0, 40) : name);
+        // The Dao companion rule reads the character's sex: chosen at the start, else rolled from the world
+        String g = request.gender() == null ? null : request.gender().trim().toLowerCase(java.util.Locale.ROOT);
+        sheet.life = previous == null ? 1 : previous.getNumber() + 1;
+        // Rolled apart from the world's own sequence, so a fixed world seed plays the same as before
+        sheet.gender = "male".equals(g) || "female".equals(g) ? g : new Rng(world.getSeed() * 31 + sheet.life).chance(0.5) ? "male" : "female";
         try {
             startingKit(sheet, request.art(), request.weapon());
         } catch (IllegalStateException e) {
@@ -303,6 +309,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         CharacterSheet sheet = sheet(life);
         int day = world.getDay();
         Cultivation.heal(sheet, day);
+        if (sheet.life == 0) sheet.life = life.getNumber();
+        if (sheet.gender == null) sheet.gender = new Rng(world.getSeed() * 31 + life.getNumber()).chance(0.5) ? "male" : "female";
         List<DtXxScene> scenes = new ArrayList<>();
         // The day a long meditation began, for the seclusion report after it (-1: this action isn't one)
         int secludedFrom = -1;
@@ -533,6 +541,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         ? ownSectCompanion(life, state, sheet, day, request.choice()) : sectCompanion(world, life, state, sheet, day));
                 case "DISMISS_COMPANION" -> scenes.add(dismiss(life, state, sheet, day, request.choice()));
                 case "SET_STANCE" -> scenes.add(setStance(life, state, sheet, day, request.choice(), request.slot()));
+                case "GIFT" -> scenes.add(gift(life, state, sheet, day, request.choice(), request.item()));
+                case "COMPANION_QUEST" -> day = companionQuest(world, life, state, sheet, day, request.choice(), scenes);
                 case "BIND" -> day = bind(life, sheet, day, request.item(), scenes);
                 case "UNBIND" -> day = unbind(life, sheet, day, request.item(), scenes);
                 case "REFINE_BOUND" -> day = refineBound(life, sheet, day, request.item(), scenes);
@@ -558,7 +568,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 case "SECT_BUILD" -> scenes.add(sectBuild(life, state, sheet, day, request.item()));
                 case "SECT_STIPEND" -> scenes.add(sectStipend(life, state, sheet, day, request.choice()));
                 case "SECT_TREASURY" -> scenes.add(sectTreasury(life, state, sheet, day, request.choice(), request.count()));
-                case "DECLARE_WAR" -> scenes.add(declareWar(life, state, sheet, day, request.choice()));
+                case "DECLARE_WAR" -> {
+                    // A Loyal companion of that sect won't stand for it
+                    orderRefusals(life, state, sheet, day, Bonds.Order.AGAINST_ITS_SECT, request.choice(), scenes);
+                    scenes.add(declareWar(life, state, sheet, day, request.choice()));
+                }
                 case "RETURN_TO_SECT" -> scenes.add(returnToSect(life, state, sheet, day, request.choice()));
                 case "SPEND_BRANCH_POINTS" -> {
                     if (request.branch() == null) throw bad("Which branch?");
@@ -609,6 +623,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 if (report) news.add(line);
                 else scenes.add(scene(life, day, "SECT", Map.of("own", true), line));
             }
+            bondTick(world, life, state, sheet, day, scenes);
+            bondMarks(world, life, state, sheet, day, scenes);
             for (String line : dutyTick(sheet, day)) scenes.add(scene(life, day, "SECT", Map.of("duty", true), line));
             Sects.Stipend pay = sects().stipend(sheet, day, wasAtSect);
             if (pay != null) {
@@ -812,7 +828,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private int startFight(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, OpenFight fight,
                            List<DtXxScene> scenes) {
-        if (fight.tribulationRoot == null && !fight.ascension) addCompanions(state, sheet, fight, day);
+        if (fight.tribulationRoot == null && !fight.ascension) {
+            for (String line : addCompanions(state, sheet, fight, day)) scenes.add(scene(life, day, "COMPANION", Map.of("refused", true), line));
+        }
+        String warner = ambushWarner(state, sheet, fight, day);
+        if (warner != null) {
+            fight.warned = true;
+            if (!fight.inRealm) fight.hurt = 0;
+            scenes.add(scene(life, day, "COMPANION", Map.of("warned", true), warner));
+        }
         fight.player = playerSpec(sheet, day).withHp(Math.max(0.05, 1 - fight.hurt));
         fight.pack.clear();
         sheet.items.forEach((key, count) -> {
@@ -1093,6 +1117,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("startsFight", applied.fight() != null);
         String text = choice.label() + checkLine + "." + (applied.lines().isEmpty() ? "" : " " + String.join(" ", applied.lines()));
         scenes.add(scene(life, day, "CHOICE", result, text));
+        bondsOnChoice(life, state, sheet, day, outcome, scenes);
         if (day >= Cultivation.deathDay(sheet)) {
             scenes.add(die(world, life, state, sheet, day));
             return day;
@@ -1670,7 +1695,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             Rng rng = rng(world, state);
             Bestiary.Template follower = zone.fights().isEmpty() ? null : bestiary.template(rng.pick(zone.fights()));
             int partyLevel = Math.min(Encounters.playerLevel(sheet), zone.hi());
-            fight = Encounters.openBoss(sheet, realm.region(), t, label, follower, partyLevel, fitCompanions(state, sheet, day), false,
+            fight = Encounters.openBoss(sheet, realm.region(), t, label, follower, partyLevel, fitCompanions(state, sheet, day, true), false,
                     rng, fightSeed(world, state), day);
         } else {
             fight = Encounters.openGroup(sheet, realm.region(), t, count, null, elite,
@@ -2024,6 +2049,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (Abodes.EMPTY.equals(holder) || Abodes.YOU.equals(holder)) throw bad(vein.name() + " has nobody to take it from. Claim it (CLAIM_ABODE).");
         long cost = Abodes.cuttingCost(vein) / 2;
         if (sheet.stones < cost) throw bad("Taking " + vein.name() + " still means " + cost + " spirit stones of cutting and sealing.");
+        if (holder.startsWith("sect:")) orderRefusals(life, state, sheet, day, Bonds.Order.AGAINST_ITS_SECT, holder.substring(5), scenes);
         OpenFight fight = seizeFight(world, life, state, sheet, day, vein, holder, scenes);
         return startFight(world, life, state, sheet, day, fight, scenes);
     }
@@ -3099,6 +3125,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         for (Spirits.Spirit s : sheet.spirits) {
             if (sheet.itemCount(s.item) > 0 || sheet.equipped.containsValue(s.item)) state.spiritMemory.put(s.item, Spirits.remembered(s, sheet.bound.contains(s.item)));
         }
+        pastBonds(state, life.getNumber());
         Reincarnation.onDeath(sheet, state, life.getNumber(), Cultivation.stats(sheet, day).daoHeart());
         state.pendingOptions = Reincarnation.options(origins, rng(world, state), merit);
         return scene(life, day, "DEATH", Map.of("cause", cause, "merit", merit), text);
@@ -3856,6 +3883,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
      * recognised you yet in this life.
      */
     private Npc recognises(WorldState state, DtXxLife life, Rng rng) {
+        // A Dao companion or sworn sibling of a past life comes looking for you (29-abodes-founding-and-lords.md, section 3)
+        Npc bond = state.npcs.stream().filter(n -> n.alive && n.life < life.getNumber() && n.facts.contains("past_bond")
+                && !n.facts.contains("recognised:" + life.getNumber())).findFirst().orElse(null);
+        if (bond != null) return bond;
         if (!rng.chance(RECOGNITION_CHANCE)) return null;
         List<Npc> who = state.npcs.stream().filter(n -> n.alive && n.life < life.getNumber() && Realms.realm(n.level) >= 4
                 && !n.facts.contains("recognised:" + life.getNumber())
@@ -3866,6 +3897,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private int recognised(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, Npc n, List<DtXxScene> scenes) {
         n.facts.add("recognised:" + life.getNumber());
         boolean enemy = n.facts.stream().anyMatch(UNKIND::contains);
+        boolean pastBond = n.facts.remove("past_bond");
+        if (!enemy && pastBond) {
+            scenes.add(scene(life, day, "PAST_LIFE", Map.of("npc", n.id, "bond", true), n.name + " has been searching for you. \"The Wheel turned, "
+                    + "and I followed it. Whatever you're called now, I walk with you.\" (Affinity " + NpcTicks.affinity(n) + ": ask them to travel with you.)"));
+        }
         if (!enemy) {
             int tier = Math.max(1, Math.min(6, Realms.realm(n.level)));
             long stones = Math.max(2, Math.round(Items.tierD(Math.min(tier, Math.max(1, sheet.highestRealm()))) * 5));
@@ -4173,7 +4209,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private String inviteWhyNot(CharacterSheet sheet, Npc n) {
         if (!n.alive) return "they're dead";
         if (n.level <= 0) return "a mortal can't keep up";
-        if (!n.facts.contains("friend") && !n.facts.contains("owes_you") && !n.facts.contains("sworn")) return "they aren't close enough to you";
+        if (!n.facts.contains("friend") && !n.facts.contains("owes_you") && !n.facts.contains("sworn") && !n.facts.contains("past_bond")) {
+            return "they aren't close enough to you";
+        }
         if (sheet.companions.size() >= MAX_COMPANIONS) return "you travel with " + MAX_COMPANIONS + " already";
         return null;
     }
@@ -4276,6 +4314,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private DtXxScene dismiss(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id) {
         Npc n = npcOrBad(state, id);
         if (!sheet.companions.removeIf(c -> c.npcId == n.id)) throw bad(n.name + " isn't travelling with you.");
+        Bonds.move(n, Bonds.DISMISSED);
         OwnSect own = founded(state, sheet);
         OwnSect.Disciple back = own == null ? null : OwnSects.disciple(own, n.id);
         if (back != null && OwnSects.TRAVELLING.equals(back.mission)) back.mission = null;
@@ -4317,24 +4356,40 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return out;
     }
 
-    /** The companions able to fight join the fight, built from their level and art. */
-    /** How many companions would fight beside the character today (as {@link #addCompanions} picks them). */
-    private int fitCompanions(WorldState state, CharacterSheet sheet, int day) {
+    /** How many companions would fight beside the character today (as {@link #addCompanions} picks them); in a realm, only Bonded ones. */
+    private int fitCompanions(WorldState state, CharacterSheet sheet, int day, boolean realm) {
         int n = 0;
         for (CompanionState c : sheet.companions) {
             Npc npc = Events.npc(state, c.npcId);
-            if (npc != null && npc.alive && npc.level > 0 && day >= c.injuredUntil) n++;
+            if (npc == null || !npc.alive || npc.level <= 0 || day < c.injuredUntil) continue;
+            if (realm && NpcTicks.affinity(npc) < Bonds.BONDED) continue;
+            n++;
         }
-        return Math.min(n, 3);
+        return Math.min(n, MAX_COMPANIONS);
     }
 
-    private void addCompanions(WorldState state, CharacterSheet sheet, OpenFight fight, int day) {
-        for (CompanionState c : sheet.companions) {
+    /**
+     * The companions able to fight join the fight, built from their level and art: in a secret realm only the Bonded
+     * (29-abodes-founding-and-lords.md, section 3), and a Cautious one refuses a death fight it can't win. Bonded ones
+     * fight harder while you're below half HP. Returns the refusals.
+     */
+    private List<String> addCompanions(WorldState state, CharacterSheet sheet, OpenFight fight, int day) {
+        List<String> lines = new ArrayList<>();
+        int strongest = fight.enemies.stream().mapToInt(OpenFight.Enemy::level).max().orElse(0);
+        for (CompanionState c : List.copyOf(sheet.companions)) {
             Npc n = Events.npc(state, c.npcId);
             if (n == null || !n.alive || n.level <= 0 || day < c.injuredUntil) continue;
+            int aff = NpcTicks.affinity(n);
+            if (fight.inRealm && aff < Bonds.BONDED) continue;
+            if ((fight.deathFight || fight.lethal) && n.level < strongest && Bonds.refuses(n, Bonds.Order.HOPELESS_DEATH_FIGHT, null)) {
+                lines.add(refuse(state, sheet, c, n, "won't throw their life away in a fight they can't win"));
+                continue;
+            }
             String art = n.art != null ? n.art : "fist";
-            fight.companions.add(new OpenFight.Companion(n.id, n.level, Encounters.npcSpec(n.name, art, n.level), c.stance.name()));
+            fight.companions.add(new OpenFight.Companion(n.id, n.level, Encounters.npcSpec(n.name, art, n.level), c.stance.name(),
+                    aff >= Bonds.BONDED));
         }
+        return lines;
     }
 
     /** After a fight: fallen companions are injured (or, in a death fight, die); a win together builds the bond. */
@@ -4356,11 +4411,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "COMPANION", Map.of("died", n.id), n.name + " falls, and doesn't rise. You'll carry that."));
                 } else {
                     c.injuredUntil = day + COMPANION_INJURY_DAYS;
+                    Bonds.move(n, Bonds.FELL);
                     scenes.add(scene(life, day, "COMPANION", Map.of("injured", n.id), n.name + " is hurt and will sit out fights for "
                             + COMPANION_INJURY_DAYS + " days."));
                 }
             } else if (won) {
                 c.bond++;
+                Bonds.move(n, Bonds.WIN);
                 if (c.bond == CompanionState.SWORN_AT) {
                     n.facts.add("sworn");
                     c.hiredUntil = 0;
@@ -4368,6 +4425,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                             + " swears to walk with you for nothing. Brothers and sisters in the Dao."));
                 }
             }
+        }
+        if (won && fight.questNpc != null) {
+            Npc q = Events.npc(state, fight.questNpc);
+            if (q != null && q.quest != null && !q.quest.done) completeQuest(life, sheet, q, day, scenes);
         }
     }
 
@@ -4378,12 +4439,384 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             for (CompanionState c : sheet.companions) {
                 Npc n = Events.npc(state, c.npcId);
                 if (n == null) continue;
-                out.add(new CompanionView(n.id, n.name, n.level, n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level),
-                        n.art == null ? null : PlainText.label(n.art), c.stance.name(), c.source,
-                        c.hiredUntil > 0 ? c.hiredUntil : null, day < c.injuredUntil ? c.injuredUntil : null, c.bond));
+                out.add(companionView(state, sheet, c, n, day));
             }
         }
         return new PartyView(out, MAX_COMPANIONS, sheet.companions.size() < MAX_COMPANIONS ? hireCost(sheet) : null, canAskSect(sheet));
+    }
+
+    // ---- Companion bonds (29-abodes-founding-and-lords.md, section 3) ----
+
+    /** The NPCs travelling with the character. */
+    private List<Npc> party(WorldState state, CharacterSheet sheet) {
+        List<Npc> out = new ArrayList<>();
+        if (state == null) return out;
+        for (CompanionState c : sheet.companions) {
+            Npc n = Events.npc(state, c.npcId);
+            if (n != null && n.alive) out.add(n);
+        }
+        return out;
+    }
+
+    private CompanionView companionView(WorldState state, CharacterSheet sheet, CompanionState c, Npc n, int day) {
+        int aff = NpcTicks.affinity(n);
+        List<String> perks = new ArrayList<>();
+        for (int m : Bonds.MARKS) if (aff >= m) perks.add(Bonds.title(m) + ": " + Bonds.perk(m));
+        String status = n.facts.contains(Bonds.daoFact(sheet.life)) ? "DAO_COMPANION"
+                : n.facts.contains(Bonds.siblingFact(sheet.life)) ? "SWORN_SIBLING" : null;
+        String warning = n.coldStage >= 2 ? n.name + " has told you what they think of you. Mend it (gifts, its quest, fights won together) or part ways."
+                : n.coldStage == 1 ? n.name + " has gone quiet around you, and watches your purse."
+                : aff < 0 ? n.name + " isn't happy on the road with you." : null;
+        Bonds.Quest q = openQuest(sheet, n);
+        return new CompanionView(n.id, n.name, n.level, n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level),
+                n.art == null ? null : PlainText.label(n.art), c.stance.name(), c.source,
+                c.hiredUntil > 0 ? c.hiredUntil : null, day < c.injuredUntil ? c.injuredUntil : null, c.bond, aff, Bonds.title(aff),
+                perks, q == null ? null : questLine(q), q != null && questReady(sheet, q), status, warning, n.gender);
+    }
+
+    /** Its personal quest of this life, if it's still open. */
+    private static Bonds.Quest openQuest(CharacterSheet sheet, Npc n) {
+        return n.quest != null && n.quest.life == sheet.life && !n.quest.done ? n.quest : null;
+    }
+
+    /** A companion leaves the party (a Core disciple of your sect goes back to its posts). */
+    private void leaveParty(WorldState state, CharacterSheet sheet, CompanionState c) {
+        sheet.companions.remove(c);
+        OwnSect own = founded(state, sheet);
+        OwnSect.Disciple back = own == null ? null : OwnSects.disciple(own, c.npcId);
+        if (back != null && OwnSects.TRAVELLING.equals(back.mission)) back.mission = null;
+    }
+
+    /** It refuses an order: a Bonded one argues and stays (but won't do it), anyone else leaves over it. */
+    private String refuse(WorldState state, CharacterSheet sheet, CompanionState c, Npc n, String why) {
+        if (NpcTicks.affinity(n) >= Bonds.BONDED) {
+            Bonds.move(n, Bonds.ARGUED);
+            return n.name + " " + why + ". They argue it out with you, and stay, but they won't take part.";
+        }
+        Bonds.move(n, Bonds.REFUSED_LEFT);
+        leaveParty(state, sheet, c);
+        return n.name + " " + why + ", and leaves you over it.";
+    }
+
+    /** Every companion whose traits refuse this order. */
+    private void orderRefusals(DtXxLife life, WorldState state, CharacterSheet sheet, int day, Bonds.Order order, String sect,
+                               List<DtXxScene> scenes) {
+        for (CompanionState c : List.copyOf(sheet.companions)) {
+            Npc n = Events.npc(state, c.npcId);
+            if (n == null || !n.alive || !Bonds.refuses(n, order, sect)) continue;
+            String why = switch (order) {
+                case EVIL -> "won't have any part in that";
+                case AGAINST_ITS_SECT -> "won't raise a hand against their own sect";
+                case HOPELESS_DEATH_FIGHT -> "won't throw their life away";
+            };
+            scenes.add(scene(life, day, "COMPANION", Map.of("refused", n.id), refuse(state, sheet, c, n, why)));
+        }
+    }
+
+    /** What the companions think of a choice: a cruel act or one against a companion's sect may be refused; liked choices +3. */
+    private void bondsOnChoice(DtXxLife life, WorldState state, CharacterSheet sheet, int day, EventDef.Outcome outcome,
+                               List<DtXxScene> scenes) {
+        if (outcome == null || sheet.companions.isEmpty()) return;
+        int karma = outcome.karma() == null ? 0 : outcome.karma();
+        long stones = outcome.stones() == null ? 0 : Math.round(outcome.stones());
+        if (karma < 0) orderRefusals(life, state, sheet, day, Bonds.Order.EVIL, null, scenes);
+        if (outcome.standing() != null) {
+            for (var e : outcome.standing().entrySet()) {
+                if (e.getValue() < 0) orderRefusals(life, state, sheet, day, Bonds.Order.AGAINST_ITS_SECT, e.getKey(), scenes);
+            }
+        }
+        for (Npc n : party(state, sheet)) {
+            int by = Bonds.likes(n, karma, stones);
+            if (by > 0) Bonds.move(n, by);
+        }
+    }
+
+    /** A close companion or a Kindred spirit sees an ambush coming (the night attack, a robber, a hunter): you go in ready. */
+    private String ambushWarner(WorldState state, CharacterSheet sheet, OpenFight fight, int day) {
+        boolean ambush = (fight.hurt > 0 && !fight.inRealm) || fight.robberId != null || fight.hunterId != null;
+        if (!ambush) return null;
+        for (CompanionState c : sheet.companions) {
+            Npc n = Events.npc(state, c.npcId);
+            if (n != null && n.alive && day >= c.injuredUntil && NpcTicks.affinity(n) >= Bonds.CLOSE) {
+                return n.name + " stops you with a hand on your arm: \"Someone's waiting for us.\" You go in ready.";
+            }
+        }
+        String spirit = kindredSpirit(sheet);
+        return spirit == null ? null : spirit + " stirs at your side: \"They're waiting for you.\" You go in ready.";
+    }
+
+    /** The name of a Kindred artifact spirit you wear, or null: it warns you like a close companion. */
+    private static String kindredSpirit(CharacterSheet sheet) {
+        for (String slot : List.of(Items.WEAPON, Items.ARMOUR)) {
+            Spirits.Spirit s = Spirits.of(sheet.spirits, sheet.equipped.get(slot));
+            if (s != null && s.stage == Spirits.Stage.KINDRED) return s.name;
+        }
+        return null;
+    }
+
+    /** Someone (a close companion other than the would-be betrayer, or a Kindred spirit) who warns you about it. */
+    private String betrayalWarner(WorldState state, CharacterSheet sheet, Npc who, int day) {
+        for (CompanionState c : sheet.companions) {
+            Npc n = Events.npc(state, c.npcId);
+            if (n != null && n != who && n.alive && NpcTicks.affinity(n) >= Bonds.CLOSE) {
+                return n.name + " takes you aside: \"Watch " + who.name + ". I've seen that look before, just before a knife.\"";
+            }
+        }
+        String spirit = kindredSpirit(sheet);
+        return spirit == null ? null : spirit + " whispers: \"" + who.name + " counts your stones when you sleep.\"";
+    }
+
+    /** The months and years on the road: +1 a month together, the low-affinity leaving, and betrayal with its warnings. */
+    private void bondTick(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        // The world's random source only when a roll is made: an action with nothing to roll leaves the sequence alone
+        java.util.function.Supplier<Rng> roll = new java.util.function.Supplier<>() {
+            Rng r;
+
+            @Override
+            public Rng get() {
+                if (r == null) r = rng(world, state);
+                return r;
+            }
+        };
+        for (CompanionState c : List.copyOf(sheet.companions)) {
+            Npc n = Events.npc(state, c.npcId);
+            if (n == null || !n.alive) continue;
+            if (c.monthDay == 0) c.monthDay = day;
+            while (day - c.monthDay >= Bonds.MONTH) {
+                c.monthDay += Bonds.MONTH;
+                Bonds.move(n, Bonds.MONTH_TOGETHER);
+                if (NpcTicks.affinity(n) < 0 && roll.get().chance(Bonds.LEAVE_CHANCE)) {
+                    leaveParty(state, sheet, c);
+                    scenes.add(scene(life, day, "COMPANION", Map.of("left", n.id), n.name + " has had enough of the road with you, and goes their own way."));
+                    break;
+                }
+            }
+        }
+        int year = day / Cultivation.DAYS_PER_YEAR;
+        if (sheet.bondYear == 0) sheet.bondYear = year;
+        while (sheet.bondYear < year) {
+            sheet.bondYear++;
+            for (CompanionState c : List.copyOf(sheet.companions)) {
+                Npc n = Events.npc(state, c.npcId);
+                if (n == null || !n.alive || !sheet.companions.contains(c)) continue;
+                int aff = NpcTicks.affinity(n);
+                if (aff >= Bonds.COLD) {
+                    n.coldStage = 0;
+                    continue;
+                }
+                // Warnings first, always: a cold year, then a confrontation, and only then the roll
+                if (n.coldStage == 0) {
+                    n.coldStage = 1;
+                    scenes.add(scene(life, day, "COMPANION", Map.of("cold", n.id), n.name + " answers you in single words now, and watches the stones you spend."));
+                    continue;
+                }
+                if (n.coldStage == 1) {
+                    n.coldStage = 2;
+                    scenes.add(scene(life, day, "COMPANION", Map.of("confronted", n.id), n.name + " stops you on the road: \"I've followed you long enough "
+                            + "for nothing. Things change, or I go my own way, and maybe not empty-handed.\""));
+                    String w = betrayalWarner(state, sheet, n, day);
+                    if (w != null) scenes.add(scene(life, day, "COMPANION", Map.of("warned", n.id), w));
+                    continue;
+                }
+                if (roll.get().chance(Bonds.betrayalChance(n))) betray(life, state, sheet, c, n, day, scenes);
+            }
+        }
+    }
+
+    /** A betrayal: a Greedy one steals a fifth of your stones and flees, a Ruthless one turns on you (a rival from now on), the rest just go. */
+    private void betray(DtXxLife life, WorldState state, CharacterSheet sheet, CompanionState c, Npc n, int day, List<DtXxScene> scenes) {
+        leaveParty(state, sheet, c);
+        n.coldStage = 0;
+        n.facts.add("betrayed_you");
+        switch (Bonds.betrayal(n)) {
+            case STEAL -> {
+                long took = Math.round(sheet.stones * Bonds.STEAL_SHARE);
+                sheet.stones -= took;
+                scenes.add(scene(life, day, "COMPANION", Map.of("betrayed", n.id, "stones", took), "You wake to an empty bedroll beside yours. "
+                        + n.name + " is gone, and so are " + took + " of your spirit stones."));
+            }
+            case TURN -> {
+                n.facts.add("grudge");
+                n.facts.add("rival");
+                n.facts.add("rival:" + life.getNumber());
+                n.facts.add("behind");
+                scenes.add(scene(life, day, "COMPANION", Map.of("betrayed", n.id, "turned", true), n.name + " turns on the road and draws: \"I'm done "
+                        + "following you.\" They break off before it comes to blows, but they'll be back, and not as a friend. A rival now."));
+            }
+            case FLEE -> scenes.add(scene(life, day, "COMPANION", Map.of("betrayed", n.id), n.name + " slips away in the night without a word, "
+                    + "and tells anyone who'll listen which roads you take."));
+        }
+    }
+
+    /** The marks a companion reaches (25 / 50 / 75 / 100), each once a life, and what they give. */
+    private void bondMarks(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        for (CompanionState c : List.copyOf(sheet.companions)) {
+            Npc n = Events.npc(state, c.npcId);
+            if (n == null || !n.alive) continue;
+            int aff = NpcTicks.affinity(n);
+            for (int m : Bonds.MARKS) {
+                if (aff < m || n.facts.contains(Bonds.markFact(m, sheet.life))) continue;
+                n.facts.add(Bonds.markFact(m, sheet.life));
+                String text = switch (m) {
+                    case Bonds.TRUSTED -> shareArt(sheet, n);
+                    case Bonds.CLOSE -> {
+                        if (openQuest(sheet, n) == null && !n.facts.contains("quest_done:" + sheet.life)) n.quest = makeQuest(world, state, sheet, n);
+                        Bonds.Quest q = openQuest(sheet, n);
+                        yield q == null ? n.name + " trusts you with their worries now, and will warn you of trouble."
+                                : questStory(n, q) + " (Quest: " + questLine(q) + ") They'll warn you of ambushes and betrayers from now on.";
+                    }
+                    case Bonds.BONDED -> n.name + " would follow you into a secret realm now, and fights harder when you're hurt.";
+                    default -> sworn(state, sheet, n);
+                };
+                scenes.add(scene(life, day, "COMPANION", Map.of("mark", m, "npc", n.id), text));
+            }
+        }
+    }
+
+    /** Trusted: it shares its art, once: the next volume of its manual (up to what its own realm knows). */
+    private String shareArt(CharacterSheet sheet, Npc n) {
+        if (n.art == null || !arts.isArt(n.art)) return n.name + " tells you the rumours of " + PlainText.label(n.region) + ".";
+        int have = sheet.manuals.getOrDefault(n.art, 0);
+        int knows = Math.max(1, Math.min(6, Realms.realm(Math.max(1, n.level))));
+        String art = arts.get(n.art).name();
+        if (have >= knows) return n.name + " talks " + art + " with you late into the night. You knew it all already, but the trust is new.";
+        sheet.manuals.put(n.art, have + 1);
+        return n.name + " trusts you with their art: you have the " + art + " manual, volume " + (have + 1) + ".";
+    }
+
+    /** Sworn: a Dao companion if of the opposite sex and willing (one at a time), else a sworn sibling. */
+    private String sworn(WorldState state, CharacterSheet sheet, Npc n) {
+        boolean taken = state.npcs.stream().anyMatch(x -> x != n && x.alive && x.facts.contains(Bonds.daoFact(sheet.life)));
+        if (!taken && Bonds.willingDao(n, sheet.gender)) {
+            n.facts.add(Bonds.daoFact(sheet.life));
+            return "Under the open sky, " + n.name + " takes your hands. From today you walk the Dao together: Dao companions. "
+                    + "(Meditating together: +" + Math.round(100 * Bonds.DAO_BONUS) + "% cultivation.)";
+        }
+        n.facts.add(Bonds.siblingFact(sheet.life));
+        return n.name + " pours two cups of wine and offers you one. Sworn siblings, in this life and whatever comes after. "
+                + "(Meditating together: +" + Math.round(100 * Bonds.SIBLING_BONUS) + "% cultivation.)";
+    }
+
+    /** A personal quest from its goal: materials of its tier, a journey, or a foe one level above it. */
+    private Bonds.Quest makeQuest(DtXxWorld world, WorldState state, CharacterSheet sheet, Npc n) {
+        Rng rng = rng(world, state);
+        int tier = Math.max(1, Math.min(6, Realms.realm(Math.max(1, n.level))));
+        List<String> where = regions().regions().stream().filter(r -> r.tier() <= Math.max(1, tier) && !r.id().equals(sheet.region))
+                .map(RegionCatalog.Region::id).toList();
+        List<String> mats = items.catalog().items().stream().filter(d -> d.kind() == ItemCatalog.Kind.MATERIAL && d.tierOrOne() == tier
+                && !d.id().endsWith("beast_core")).map(ItemCatalog.ItemDef::id).toList();
+        String foe = names.name(rng.chance(0.5) ? "male" : "female", rng);
+        return Bonds.quest(n, sheet.life, where, mats, foe, Math.min(Realms.MAX_LEVEL, Math.max(1, n.level + 1)), rng);
+    }
+
+    private static String questLine(Bonds.Quest q) {
+        return switch (q.kind) {
+            case GATHER -> "bring " + q.count + " " + PlainText.itemName(q.item);
+            case JOURNEY -> "travel together to " + PlainText.label(q.region);
+            case HUNT -> "face " + q.foe + " in " + PlainText.label(q.region);
+        };
+    }
+
+    private static String questStory(Npc n, Bonds.Quest q) {
+        String goal = n.goal == null ? "find my own way" : n.goal;
+        String ask = switch (q.kind) {
+            case GATHER -> "For that I need " + q.count + " " + PlainText.itemName(q.item) + ". Will you help me find them?";
+            case JOURNEY -> "It starts in " + PlainText.label(q.region) + ". Come with me there.";
+            case HUNT -> q.foe + " stands in my way, in " + PlainText.label(q.region) + ". Help me face them.";
+        };
+        return n.name + " speaks of it at last: \"I've never told you why I cultivate. I mean to " + goal + ". " + ask + "\"";
+    }
+
+    private static boolean questReady(CharacterSheet sheet, Bonds.Quest q) {
+        if (q.kind == Bonds.QuestKind.GATHER) return held(sheet, q.item) >= q.count;
+        return q.region != null && q.region.equals(sheet.region);
+    }
+
+    /** How many of an item the character holds, any grade. */
+    private static int held(CharacterSheet sheet, String id) {
+        int n = 0;
+        for (var e : sheet.items.entrySet()) if (e.getKey().equals(id) || e.getKey().startsWith(id + "@")) n += e.getValue();
+        return n;
+    }
+
+    /** A gift to a companion: one item from your pack, +2 to +10 affinity by its worth to them. */
+    private DtXxScene gift(DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id, String key) {
+        Npc n = npcOrBad(state, id);
+        if (sheet.companions.stream().noneMatch(c -> c.npcId == n.id)) throw bad("Give gifts to those who travel with you.");
+        if (key == null) throw bad("Give what?");
+        String have = sheet.items.containsKey(key) && sheet.items.get(key) > 0 ? key
+                : sheet.items.keySet().stream().filter(k -> k.startsWith(key + "@") && sheet.items.get(k) > 0).findFirst().orElse(null);
+        if (have == null) throw bad("You don't have that.");
+        if (sheet.equipped.containsValue(have) && sheet.items.get(have) <= 1) throw bad("Take it off first.");
+        ItemCatalog.ItemDef def = items.catalog().find(have);
+        if (def == null) throw bad("That can't be given.");
+        long price = items.price(def, ItemCatalog.gradeOf(have), 1);
+        sheet.addItem(have, -1);
+        int gain = Bonds.giftGain(price, Encounters.stonesPerDay(Math.max(1, n.level)));
+        Bonds.move(n, gain);
+        return scene(life, day, "COMPANION", Map.of("gift", n.id, "item", have, "affinity", gain), n.name + " accepts the "
+                + PlainText.itemName(have) + ". (Affinity +" + gain + ", now " + NpcTicks.affinity(n) + ".)");
+    }
+
+    /** Doing a companion's personal quest: hand over the materials, finish the journey there, or face its foe. */
+    private int companionQuest(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String id,
+                               List<DtXxScene> scenes) {
+        Npc n = npcOrBad(state, id);
+        if (sheet.companions.stream().noneMatch(c -> c.npcId == n.id)) throw bad(n.name + " isn't travelling with you.");
+        Bonds.Quest q = openQuest(sheet, n);
+        if (q == null) throw bad(n.name + " hasn't asked anything of you.");
+        if (!questReady(sheet, q)) throw bad("Not yet: " + questLine(q) + ".");
+        switch (q.kind) {
+            case GATHER -> {
+                int left = q.count;
+                for (String k : List.copyOf(sheet.items.keySet())) {
+                    if (left <= 0) break;
+                    if (!k.equals(q.item) && !k.startsWith(q.item + "@")) continue;
+                    int take = Math.min(left, sheet.items.getOrDefault(k, 0));
+                    sheet.addItem(k, -take);
+                    left -= take;
+                }
+                completeQuest(life, sheet, n, day, scenes);
+            }
+            case JOURNEY -> {
+                day += 3;
+                completeQuest(life, sheet, n, day, scenes);
+            }
+            case HUNT -> {
+                Rng rng = rng(world, state);
+                String art = rng.pick(List.of("sword", "saber", "fist", "fire", "thunder", "spear", "shadow"));
+                OpenFight fight = Encounters.openDuel(sheet, sheet.region, q.foe, Encounters.npcSpec(q.foe, art, q.foeLevel), q.foeLevel,
+                        fightSeed(world, state), day);
+                fight.questNpc = n.id;
+                scenes.add(scene(life, day, "COMPANION", Map.of("questFight", n.id), "You find " + q.foe + ". " + n.name
+                        + " steps up beside you: \"This is the one.\""));
+                return startFight(world, life, state, sheet, day, fight, scenes);
+            }
+        }
+        return day;
+    }
+
+    private void completeQuest(DtXxLife life, CharacterSheet sheet, Npc n, int day, List<DtXxScene> scenes) {
+        n.quest.done = true;
+        n.facts.add("quest_done:" + sheet.life);
+        Bonds.move(n, Bonds.QUEST_DONE);
+        int tier = Math.max(1, Math.min(6, Realms.realm(Math.max(1, n.level))));
+        long reward = Math.round(5 * Items.tierD(tier));
+        sheet.stones += reward;
+        scenes.add(scene(life, day, "COMPANION", Map.of("questDone", n.id, "stones", reward), n.name + " is quiet for a long time, then bows "
+                + "to you, deep. \"I won't forget this.\" They press " + reward + " spirit stones on you. (Affinity +" + Bonds.QUEST_DONE
+                + ", now " + NpcTicks.affinity(n) + ".)"));
+    }
+
+    /** On death: a living Dao companion or sworn sibling becomes a past-life connection that meets the next life at affinity 50. */
+    private void pastBonds(WorldState state, int life) {
+        for (Npc n : state.npcs) {
+            if (!n.alive || !(n.facts.contains(Bonds.daoFact(life)) || n.facts.contains(Bonds.siblingFact(life)))) continue;
+            n.facts.add("past_bond");
+            n.coldStage = 0;
+            n.quest = null;
+            Bonds.setAffinity(n, 50);
+        }
     }
 
     // ---- Soul-binding (09-items-and-equipment.md) ----
@@ -4751,7 +5184,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         // Your own abode: its vein's speed, no rent (29-abodes-founding-and-lords.md)
         if (atAbode(sheet)) place = Math.max(place, Abodes.meditation(sheet.abode));
-        return place;
+        // Meditating beside your Dao companion (+20%) or a sworn sibling (+10%)
+        return place * (1 + Bonds.meditationBonus(party(state, sheet), sheet.life));
     }
 
     /**

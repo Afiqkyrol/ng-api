@@ -18,7 +18,10 @@ public class OpenFight {
     }
 
     /** A companion as it came into the fight: its NPC, what it fights as and its stance (fixed, so every replay is the same). */
-    public record Companion(int npcId, int level, LiveFights.Spec spec, String stance) {
+    public record Companion(int npcId, int level, LiveFights.Spec spec, String stance, boolean guardian) {
+        public Companion(int npcId, int level, LiveFights.Spec spec, String stance) {
+            this(npcId, level, spec, stance, false);
+        }
     }
 
     /** The companions fighting beside the player, after it in the fighter list. */
@@ -78,6 +81,10 @@ public class OpenFight {
      * a few layers below you, which can't happen at layer 1, so a new life met equals; this makes up the gap.
      */
     public double enemyHp;
+    /** A close companion or a Kindred spirit saw the ambush coming: no surprise, and your side acts first in the first round. */
+    public boolean warned;
+    /** A companion's personal quest: the companion whose foe this is (a HUNT quest). */
+    public Integer questNpc;
     /** A sect contest's round (1-3), or 0. */
     public int contestRound;
 

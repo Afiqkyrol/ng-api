@@ -361,6 +361,11 @@ public final class Fight {
             say(type == DamageType.FIRE ? "Melt!" : "Shatter!");
         }
         double dmg = base * mult * dealer.kit.damageMult(this, dealer, type, src.summon);
+        // Guardian instinct: a Bonded companion hits harder while the one it follows is below half HP
+        if (dealer.guardian && dealer.leaderId >= 0) {
+            Fighter lead = get(dealer.leaderId);
+            if (lead != null && lead.alive && lead.hp < 0.5 * lead.maxHp) dmg *= 1 + com.cerouno.mythrift.games.xianxia.world.life.Bonds.GUARDIAN;
+        }
         // A Berserk Pill: more damage dealt, and taken
         if (dealer.berserkRounds > 0) dmg *= 1 + dealer.berserkDealt;
         if (tgt.berserkRounds > 0) dmg *= 1 + tgt.berserkTaken;

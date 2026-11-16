@@ -1063,6 +1063,135 @@ class XianxiaWorldApiIntegrationTest {
         assertTrue(sale >= feePaid * 9 && sale <= feePaid * 15 + 15, "90–150% of the price (the fee is 10%): " + sale + " vs fee " + feePaid);
     }
 
+    /** Sets a world NPC's fields through the saved state (mood, traits, goal, gender, quest …). */
+    void editNpc(long worldId, int npcId, java.util.function.Consumer<tools.jackson.databind.node.ObjectNode> edit) throws Exception {
+        String stateJson = jdbc.queryForObject("SELECT state_json FROM dt_xx_world WHERE id = ?", String.class, worldId);
+        tools.jackson.databind.node.ObjectNode st = (tools.jackson.databind.node.ObjectNode) json.readTree(stateJson);
+        for (JsonNode n : st.get("npcs")) if (n.get("id").asInt() == npcId) edit.accept((tools.jackson.databind.node.ObjectNode) n);
+        jdbc.update("UPDATE dt_xx_world SET state_json = ? WHERE id = ?", json.writeValueAsString(st), worldId);
+    }
+
+    static String sceneText(JsonNode result) {
+        StringBuilder s = new StringBuilder();
+        for (JsonNode sc : result.get("scenes")) s.append(sc.get("text").asString()).append(' ');
+        return s.toString();
+    }
+
+    @Test
+    void aCompanionsBondUnlocksItsMarksItsQuestAndAVowAndColdOnesWarnBeforeTheyBetray() throws Exception {
+        long worldId = newWorld("Bonds");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Mei\",\"gender\":\"female\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
+        assertEquals("female", sheet.get("gender").asString());
+        sheet.put("region", "riverbend_town").put("stones", 500);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 6);
+        saveSheet(worldId, sheet);
+        act(worldId, "\"type\":\"HIRE_GUARD\"");
+        JsonNode comp = world(worldId).get("character").get("party").get("companions").get(0);
+        int guard = comp.get("npcId").asInt();
+
+        // Close: a Kind, Curious man who means to see the capital (a journey quest)
+        editNpc(worldId, guard, n -> {
+            n.put("gender", "male");
+            n.putArray("traits").add("kind").add("curious");
+            n.put("goal", "see the capital once");
+            n.put("mood", 0);
+        });
+        int start = world(worldId).get("character").get("party").get("companions").get(0).get("affinity").asInt();
+        editNpc(worldId, guard, n -> n.put("mood", 55 - start));
+        JsonNode r = act(worldId, "\"type\":\"SET_STANCE\",\"choice\":\"" + guard + "\",\"slot\":\"FOLLOW\"");
+        comp = world(worldId).get("character").get("party").get("companions").get(0);
+        assertEquals("Close", comp.get("title").asString(), sceneText(r));
+        assertEquals(2, comp.get("perks").size());
+        assertTrue(comp.get("quest").asString().startsWith("travel together to"), comp.get("quest").asString());
+        assertTrue(sceneText(r).contains("I mean to see the capital once"), sceneText(r));
+
+        // A gift raises it
+        sheet = aliveSheet(worldId);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("items")).put("spirit_grass", 3);
+        saveSheet(worldId, sheet);
+        int before = comp.get("affinity").asInt();
+        act(worldId, "\"type\":\"GIFT\",\"choice\":\"" + guard + "\",\"item\":\"spirit_grass\"");
+        assertTrue(world(worldId).get("character").get("party").get("companions").get(0).get("affinity").asInt() > before);
+
+        // The quest done where it leads: +20
+        JsonNode st = json.readTree(jdbc.queryForObject("SELECT state_json FROM dt_xx_world WHERE id = ?", String.class, worldId));
+        String where = null;
+        for (JsonNode n : st.get("npcs")) if (n.get("id").asInt() == guard) where = n.get("quest").get("region").asString();
+        sheet = aliveSheet(worldId);
+        sheet.put("region", where);
+        saveSheet(worldId, sheet);
+        assertTrue(world(worldId).get("character").get("party").get("companions").get(0).get("questReady").asBoolean());
+        r = act(worldId, "\"type\":\"COMPANION_QUEST\",\"choice\":\"" + guard + "\"");
+        assertTrue(sceneText(r).contains("I won't forget this"), sceneText(r));
+        comp = world(worldId).get("character").get("party").get("companions").get(0);
+        assertTrue(comp.get("quest").isNull());
+
+        // Sworn: of the opposite sex and willing, a Dao companion
+        editNpc(worldId, guard, n -> n.put("mood", n.get("mood").asInt() + 100));
+        r = act(worldId, "\"type\":\"SET_STANCE\",\"choice\":\"" + guard + "\",\"slot\":\"PROTECT\"");
+        comp = world(worldId).get("character").get("party").get("companions").get(0);
+        assertEquals("DAO_COMPANION", comp.get("status").asString(), sceneText(r));
+        assertEquals("Sworn", comp.get("title").asString());
+
+        // Cold: below −25 it warns first (a cold year, then a confrontation), it doesn't betray at once
+        editNpc(worldId, guard, n -> n.put("mood", n.get("mood").asInt() - 300));
+        for (int i = 0; i < 2; i++) {
+            sheet = aliveSheet(worldId);
+            sheet.put("bondYear", world(worldId).get("day").asInt() / 360 - 1);
+            saveSheet(worldId, sheet);
+            r = act(worldId, "\"type\":\"SET_STANCE\",\"choice\":\"" + guard + "\",\"slot\":\"FOLLOW\"");
+            assertTrue(sceneText(r).contains(i == 0 ? "single words" : "I've followed you long enough"), sceneText(r));
+            assertEquals(1, world(worldId).get("character").get("party").get("companions").size(), "still with you after a warning");
+        }
+        assertNotNull(world(worldId).get("character").get("party").get("companions").get(0).get("warning").asString());
+    }
+
+    @Test
+    void aDaoCompanionWhoOutlivesYouMeetsTheNextLifeAtFifty() throws Exception {
+        long worldId = newWorld("Vows");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Mei\",\"gender\":\"female\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
+        sheet.put("region", "riverbend_town").put("stones", 500);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 6);
+        saveSheet(worldId, sheet);
+        act(worldId, "\"type\":\"HIRE_GUARD\"");
+        int guard = world(worldId).get("character").get("party").get("companions").get(0).get("npcId").asInt();
+        int today = world0(worldId);
+        editNpc(worldId, guard, n -> {
+            n.put("gender", "male");
+            n.putArray("traits").add("kind").add("curious");
+            n.put("bornDay", today - 20 * 360);
+            n.put("mood", 200);
+        });
+        act(worldId, "\"type\":\"SET_STANCE\",\"choice\":\"" + guard + "\",\"slot\":\"FOLLOW\"");
+        assertEquals("DAO_COMPANION", world(worldId).get("character").get("party").get("companions").get(0).get("status").asString());
+
+        // Old age comes quickly
+        sheet = aliveSheet(worldId);
+        sheet.put("bornDay", world0(worldId) - 99 * 360);
+        saveSheet(worldId, sheet);
+        for (int i = 0; i < 10 && "ALIVE".equals(world(worldId).get("status").asString()); i++) act(worldId, "\"type\":\"REST\",\"days\":360");
+        assertEquals("CHOOSING", world(worldId).get("status").asString());
+        JsonNode people = data(mvc.perform(get("/xianxia/worlds/people").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
+        JsonNode him = null;
+        for (JsonNode p : people) if (p.get("id").asInt() == guard) him = p;
+        assertNotNull(him);
+        assertTrue(him.get("alive").asBoolean());
+        assertEquals(50, him.get("affinity").asInt(), "a past-life connection meets the next life at 50");
+        boolean bond = false;
+        for (JsonNode fact : him.get("facts")) bond |= fact.asString().equals("past_bond");
+        assertTrue(bond);
+    }
+
+    int world0(long worldId) throws Exception {
+        return world(worldId).get("day").asInt();
+    }
+
     tools.jackson.databind.node.ObjectNode aliveSheet(long worldId) throws Exception {
         String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
                 String.class, worldId);

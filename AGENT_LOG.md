@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 22:00:00
+
+**Task:** Companion bonds in the live game (29-abodes-founding-and-lords.md, section 3).
+
+**Changes:**
+*   New `world/life/Bonds.java`: marks 25/50/75/100, what moves affinity (through the NPC's mood), gifts, refusals by trait, the Dao-companion rule, betrayal chance and modes, the personal quest templates, the meditation bonus.
+*   Service: `GIFT` and `COMPANION_QUEST` actions; the monthly/yearly bond tick (a month together +1, low-affinity leaving, warnings then betrayal); marks with scenes (Trusted shares a manual volume, Close a quest and warnings, Bonded guardian instinct and secret realms, Sworn Dao companion or sworn sibling); refusals on evil choices, acts against its sect and hopeless death fights; ambush warnings (close companion or Kindred spirit); meditation together +20%/+10%; past bonds carried to the next life at affinity 50; the character's sex at the start (`StartLifeRequest.gender`, else rolled from the seed). Sworn-after-ten-wins is +15 on the card (was +70).
+*   battle5: `Fighter.guardian` (+10% damage while the leader is below half HP); `OpenFight.warned` (your side acts first).
+*   Tests: `BondsTest` (9), a guardian test in `Battle5Test`, two API tests (marks, gift, quest, Dao vow, cold warnings; the past bond after death). Full suite 648 run, 0 failures, 3 skipped.
+*   Docs: section 3 "Built" in 29-abodes-founding-and-lords.md.
+
+---
+
 ## 2026-11-17 23:55:00
 
 **Task:** Auctions by live bidding, consigning, and artifact spirits in the live game (29-abodes-founding-and-lords.md, section 4).

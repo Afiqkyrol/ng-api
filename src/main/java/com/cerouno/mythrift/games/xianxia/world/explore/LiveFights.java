@@ -194,11 +194,14 @@ public final class LiveFights {
             // Its stance leans the planner (FOLLOW, PROTECT, SUPPORT, FREE), standing by the player (fighter 0)
             cf.stance = c.stance() == null ? null : c.stance().toUpperCase(java.util.Locale.ROOT);
             cf.leaderId = 0;
+            cf.guardian = c.guardian();
             fs.add(cf);
         }
         // A group that couldn't be set far enough below a low-level player starts with part of its HP
         double share = fight.enemyHp > 0 && fight.enemyHp < 1 ? fight.enemyHp : 1;
         for (OpenFight.Enemy e : fight.enemies) fs.add(fighter(share < 1 ? e.spec().withHp(share) : e.spec(), 1));
+        // Warned of an ambush: your side moves first in the first round
+        if (fight.warned) for (Fighter f : fs) if (f.side == 0) f.actFirst = true;
         return new LiveFight.Setup(fs, 0, fight.seed, BEAM, !fight.deathFight, items);
     }
 

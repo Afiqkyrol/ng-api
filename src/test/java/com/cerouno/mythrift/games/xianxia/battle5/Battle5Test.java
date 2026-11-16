@@ -249,4 +249,24 @@ class Battle5Test {
         assertEquals(4, sw.swordsAloft);
         assertEquals(0, b.embedded);
     }
+
+    @Test
+    void aBondedCompanionHitsTenPercentHarderWhileItsLeaderIsBelowHalf() {
+        List<Fighter> fs = new ArrayList<>();
+        fs.add(Sim5.fighter(Sim5.build("brute", 15, 1), 0, "Leader"));
+        fs.add(Sim5.fighter(Sim5.build("brute", 15, 1), 0, "Guardian"));
+        fs.add(Sim5.fighter(Sim5.build("brute", 15, 1), 1, "Foe"));
+        Fight f = new Fight(fs, 1, true);
+        f.setup();
+        Fighter lead = f.get(0), guard = f.get(1), foe = f.get(2);
+        guard.leaderId = 0;
+        guard.guardian = true;
+        double before = foe.hp + foe.pa;
+        f.hit(guard, foe, 0, DamageType.PHYSICAL, flat(100));
+        double whole = before - foe.hp - foe.pa;
+        lead.hp = 0.4 * lead.maxHp;
+        before = foe.hp + foe.pa;
+        f.hit(guard, foe, 0, DamageType.PHYSICAL, flat(100));
+        assertEquals(whole * 1.1, before - foe.hp - foe.pa, 1e-6);
+    }
 }

@@ -50,7 +50,8 @@ public final class NpcTicks {
         for (String f : npc.facts) {
             a += switch (f) {
                 case "friend" -> 40;
-                case "sworn" -> 70;
+                // Sworn after ten fights won together (29-abodes-founding-and-lords.md, section 3: +15, not a jump to the top)
+                case "sworn" -> 15;
                 case "owes_you" -> 25;
                 case "you_owe" -> 10;
                 case "met" -> 5;
