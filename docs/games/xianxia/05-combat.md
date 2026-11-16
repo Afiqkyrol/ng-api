@@ -14,7 +14,7 @@ The rules the battle simulation implements. Stats and formulas are in `02-stats.
 
 | Side | Fighters |
 |---|---|
-| Player | The player, up to 2 companions, and summons |
+| Player | The player, **up to 3 companions** (decided 17 November 2026: it's a party game), and summons |
 | Enemy | Up to 5 fighters, plus their summons |
 
 Summons don't count towards those limits; the summon cap (`02-stats.md`) limits them.
@@ -194,7 +194,10 @@ Applying one element to a target already carrying another element's status trigg
 ## Enemies
 
 - **Normal enemies** follow a priority list from their template, for example: *heal below 30% HP; interrupt a charging player; otherwise hit the lowest-HP target.*
-- **Bosses**:
+- **Bosses** (decided 17 November 2026):
+  - **A boss is stronger by cultivation, not by multipliers.** It is a cultivator (or a beast) at a **higher level** than the party: more layers, so more points, a higher realm's gear, and more of its art's levels. **No extra HP or damage multipliers** on top of the same cultivation (the ×2 or ×4 HP of earlier drafts and the simulation's first boss are dropped).
+  - **It plays by the player's rules:** the same stats, the same arts with the same mechanics, the same AI. A boss can be a Thunder cultivator, a Spear master, a Corpse refiner, or a **mixed build** of two arts like a player's.
+  - **Boss fights are made for a full party:** the player and up to 3 companions. How many levels above the party a boss sits is set by the simulation.
   - show their big attacks as charged skills;
   - change phase at 50% HP (new skills, sometimes a new element);
   - each build has its own answer to them: interrupt, Guard, shields, killing the summons that power the attack, or bursting the boss down first.

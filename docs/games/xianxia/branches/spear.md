@@ -1,5 +1,7 @@
 # Spear Arts: Draft v0.2
 
+> **Baseline art** (decided 17 November 2026): Thunder, Spear and Corpse are the balance baseline. New arts are tuned against them; tuning a new art never changes this one (`../01-paths-and-branches.md`, Balance baseline).
+
 Body side, weapon art. Attack: **physical** (Strength + weapon); its hits deal **physical damage** and meet **physical armour**. Needs a **spear** in the weapon slot, which brings **75% piercing** at ×0.9 attack (`../09-items-and-equipment.md`, Piercing per weapon type): most of every thrust goes straight to HP. Role: **the duelist**: fix on one enemy, build **Momentum** against it, and spend it in a thrust that goes through anything; keep the others off with sweeps and a wall of spear points. All numbers are placeholders for the simulation.
 
 v0.2: rebuilt on the v0.5 stats and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**4 damage, 2 defense or utility, 2 movement or utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Momentum**. v0.1 (Qi costs, forks at Lv 20 and 40) is in git history; the grid prototype's version is in `../prototype/spear.md`.

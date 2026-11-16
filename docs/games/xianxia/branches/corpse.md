@@ -1,5 +1,7 @@
 # Corpse Arts: Draft v0.1
 
+> **Baseline art** (decided 17 November 2026): Thunder, Spear and Corpse are the balance baseline. New arts are tuned against them; tuning a new art never changes this one (`../01-paths-and-branches.md`, Balance baseline).
+
 Qi side, a demonic art (no spirit root needed). Attack: **spell** (Essence + focus) for everything it does, but in **two damage types**: your own skills deal **Poison damage** (corpse poison: it hits **spell armour** and is lowered by **Poison resistance**), and your **puppets** strike with **physical damage** (it hits **physical armour**). So a Corpse cultivator presses both armours at once. Role: **raise the dead and spend them**: corpse puppets that guard and fight for you, corpses that explode, and corpses you devour for the one thing nothing else gives back, **HP**. All numbers are placeholders for the simulation.
 
 Designed new, on the v0.5 stats (`../02-stats.md`) and the rules every art follows (`lightning.md`, The rules every art follows): eight battle skills at Lv 1, 3, 8, 11, 21, 31, 41, 51 (**4 damage, 2 defense or utility, 2 movement or utility**), every other level an upgrade, a resistance or a passive, and a mechanic of its own: **Corpses**.

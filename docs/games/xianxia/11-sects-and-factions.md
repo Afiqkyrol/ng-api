@@ -106,7 +106,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 ## Companions
 
-- **Up to 2 companions** fight beside you.
+- **Up to 3 companions** fight beside you (decided 17 November 2026: it's a party game).
 - **Who:** fellow disciples, friends, hired guards (for stones), and beasts (Beast Taming).
 - **Control:** the AI plays them. You give each one a stance: Follow my target, Protect me, Support or Free (`25-player-choices.md`, Companion orders). The stance can change on your turn for free.
 - **Strength:** usually 1–3 layers below you (`15-npcs.md`).
@@ -116,7 +116,8 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 ### Bosses are party fights
 
-- **Boss fights are made for you and 2 companions.** Fighting a boss alone is a hard challenge, not the normal way.
+- **Boss fights are made for you and 3 companions.** Fighting a boss alone is a hard challenge, not the normal way.
+- **A boss is a higher cultivator**, with the same arts and mechanics as a player (any art, or a mix of two), not a peer with multiplied stats (`05-combat.md`, Enemies).
 - This settles backlog item 4 (`05-combat.md`, Balance backlog): the simulation should test bosses against a player with companions.
 
 ## As built (milestone 6)

@@ -37,7 +37,7 @@ Built so far: **milestones 2–4 and 6–8, and most of 5**: a life that cultiva
 | `LEAVE_SECT` | — | Leaves your sect |
 | `DONATE` | `item`, `count` | At your sect: items for contribution (2 × sell price) |
 | `SECT_HEAL` | — | At your sect, injured: the healer, for contribution (`sectView.healCost`) |
-| `INVITE_COMPANION` | `choice` (an NPC id) | A friend who travels with you (`people[].canInvite`); up to 2 companions |
+| `INVITE_COMPANION` | `choice` (an NPC id) | A friend who travels with you (`people[].canInvite`); up to 3 companions (the code still allows 2) |
 | `HIRE_GUARD` | — | In a town with a market: a guard for 60 days (`character.party.hireCost`) |
 | `SECT_COMPANION` | — | At your sect, inner disciple or above: a fellow disciple (`party.canAskSect`) |
 | `SET_STANCE` | `choice` (NPC id), `slot` (FOLLOW, PROTECT, SUPPORT, FREE) | How a companion fights |

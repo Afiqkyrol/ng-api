@@ -1,5 +1,7 @@
 # Thunder Arts (Lightning): Draft v0.4
 
+> **Baseline art** (decided 17 November 2026): Thunder, Spear and Corpse are the balance baseline. New arts are tuned against them; tuning a new art never changes this one (`../01-paths-and-branches.md`, Balance baseline).
+
 Qi side, element art, element **Lightning**. Attack: **spell** (Essence + focus); every hit deals **Lightning damage**, so it hits **spell armour** and is lowered by **Lightning resistance** (`../02-stats.md`, Damage types and resistances). Role: **build Charge on enemies, then spend it**: chains, Paralyze, and finishers that grow with the Charge they consume. All numbers are placeholders for the simulation.
 
 v0.4: the eight skills follow the mix every art has (below): Chain Lightning folds into Arc's upgrades, Tribulation Storm becomes Tribulation Domain, and Storm Ride is new. v0.3 (eight skills, six of them damage) and earlier are in git history; the grid prototype's version is in `../prototype/lightning.md`.

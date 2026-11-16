@@ -2,6 +2,15 @@
 
 Working title: xianxia build game (code name not chosen yet; this folder will be renamed).
 
+## Balance baseline: Thunder, Spear and Corpse (decided 17 November 2026)
+
+**Thunder** (`branches/lightning.md`), **Spear** (`branches/spear.md`) and **Corpse** (`branches/corpse.md`) are the **baseline arts** of the v0.5 rules. They were balanced against each other band by band (Lv 5, 15, 25, 35, 45, 55, each band changing only its own levels) in the battle5 simulation (`sim-reports/band-05.md` … `band-55.md`).
+
+- **A new art is tuned against the baseline arts**, band by band the same way: in each band, its duels against Thunder, Spear and Corpse should sit inside about **30–70%**, and its power should be near theirs.
+- **Tuning a new art never changes the baseline arts.** If a new art can't be brought in line without touching Thunder, Spear or Corpse, the new art is what changes.
+- **Changing a baseline art** is its own decision, and needs every band rerun against the other two.
+- The plain Brute and Mage in the simulation are references on the damage budget, not targets: the baseline arts beat them easily from Lv 15.
+
 ## How it works
 
 ```
