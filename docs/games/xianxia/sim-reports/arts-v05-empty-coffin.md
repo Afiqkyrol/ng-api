@@ -1,100 +1,100 @@
 # Arts simulation (v0.5 stats)
 
-100 fights a matchup, planner beam 6, 3 s. Win rates count a draw as half. Corpse's coffin starts 0% full. Guard: hits x0.75.
+100 fights a matchup, planner beam 6, 4 s. Win rates count a draw as half. Corpse's coffin starts 0% full. Guard: hits x0.75.
 
 ## Power: average win rate against the other four (thunder, spear, corpse, brute, mage)
 
 | Level | Thunder | Spear | Corpse | Brute | Mage |
 |---|---|---|---|---|---|
-| 5 | 85% | 21% | 50% | 37% | 58% |
-| 15 | 90% | 73% | 35% | 21% | 32% |
-| 25 | 93% | 75% | 32% | 19% | 31% |
-| 35 | 89% | 83% | 32% | 20% | 26% |
-| 45 | 90% | 83% | 28% | 19% | 29% |
-| 60 | 99% | 72% | 51% | 14% | 15% |
+| 5 | 57% | 24% | 62% | 43% | 64% |
+| 15 | 77% | 47% | 54% | 24% | 49% |
+| 25 | 90% | 60% | 38% | 22% | 40% |
+| 35 | 90% | 74% | 33% | 20% | 34% |
+| 45 | 93% | 74% | 30% | 19% | 35% |
+| 60 | 98% | 68% | 55% | 13% | 17% |
 
 ### Duels at Lv 5 (row's win rate · average rounds)
 
 | | Thunder | Spear | Corpse | Brute | Mage |
 |---|---|---|---|---|---|
-| **Thunder** | 52% · 6.6 | 99% · 4.1 | 86% · 5.2 | 84% · 4.2 | 70% · 5.1 |
-| **Spear** | 1% · 4.1 | 56% · 5.0 | 12% · 3.9 | 57% · 4.9 | 14% · 4.1 |
-| **Corpse** | 14% · 5.2 | 88% · 3.9 | 50% · 4.9 | 54% · 3.8 | 43% · 4.7 |
-| **Brute** | 16% · 4.2 | 43% · 4.9 | 46% · 3.8 | 62% · 4.9 | 42% · 3.8 |
-| **Mage** | 30% · 5.1 | 86% · 4.1 | 57% · 4.7 | 58% · 3.8 | 51% · 4.8 |
+| **Thunder** | 38% · 6.5 | 90% · 4.6 | 50% · 5.2 | 45% · 4.4 | 45% · 5.4 |
+| **Spear** | 10% · 4.6 | 47% · 6.8 | 9% · 4.2 | 70% · 7.5 | 8% · 4.8 |
+| **Corpse** | 50% · 5.2 | 91% · 4.2 | 49% · 4.9 | 59% · 4.0 | 46% · 4.7 |
+| **Brute** | 55% · 4.4 | 30% · 7.5 | 41% · 4.0 | 50% · 5.3 | 47% · 4.1 |
+| **Mage** | 55% · 5.4 | 92% · 4.8 | 54% · 4.7 | 53% · 4.1 | 55% · 5.0 |
 
 ### Duels at Lv 15 (row's win rate · average rounds)
 
 | | Thunder | Spear | Corpse | Brute | Mage |
 |---|---|---|---|---|---|
-| **Thunder** | 54% · 7.1 | 72% · 3.9 | 98% · 5.1 | 94% · 3.9 | 96% · 5.2 |
-| **Spear** | 28% · 3.9 | 46% · 4.4 | 80% · 3.4 | 100% · 3.9 | 82% · 3.5 |
-| **Corpse** | 2% · 5.1 | 20% · 3.4 | 49% · 6.4 | 67% · 4.1 | 50% · 5.5 |
-| **Brute** | 6% · 3.9 | 0% · 3.9 | 33% · 4.1 | 47% · 5.6 | 46% · 4.2 |
-| **Mage** | 4% · 5.2 | 18% · 3.5 | 50% · 5.5 | 54% · 4.2 | 55% · 5.4 |
+| **Thunder** | 47% · 6.9 | 70% · 5.0 | 87% · 5.3 | 77% · 4.4 | 73% · 5.6 |
+| **Spear** | 30% · 5.0 | 51% · 7.5 | 22% · 4.3 | 100% · 7.2 | 35% · 5.2 |
+| **Corpse** | 13% · 5.3 | 78% · 4.3 | 52% · 6.7 | 67% · 4.4 | 56% · 5.8 |
+| **Brute** | 23% · 4.4 | 0% · 7.2 | 33% · 4.4 | 50% · 6.1 | 39% · 4.6 |
+| **Mage** | 27% · 5.6 | 65% · 5.2 | 44% · 5.8 | 61% · 4.6 | 48% · 5.9 |
 
 ### Duels at Lv 25 (row's win rate · average rounds)
 
 | | Thunder | Spear | Corpse | Brute | Mage |
 |---|---|---|---|---|---|
-| **Thunder** | 39% · 12.5 | 76% · 3.4 | 100% · 5.7 | 95% · 3.6 | 100% · 5.6 |
-| **Spear** | 24% · 3.4 | 49% · 3.2 | 88% · 3.2 | 100% · 3.4 | 87% · 3.3 |
-| **Corpse** | 0% · 5.7 | 12% · 3.2 | 42% · 8.1 | 66% · 4.3 | 51% · 5.8 |
-| **Brute** | 5% · 3.6 | 0% · 3.4 | 34% · 4.3 | 44% · 6.1 | 38% · 4.3 |
-| **Mage** | 0% · 5.6 | 13% · 3.3 | 49% · 5.8 | 62% · 4.3 | 52% · 5.7 |
+| **Thunder** | 53% · 13.6 | 81% · 4.2 | 97% · 6.3 | 89% · 4.2 | 94% · 6.4 |
+| **Spear** | 19% · 4.2 | 49% · 5.5 | 62% · 4.3 | 100% · 5.8 | 58% · 4.4 |
+| **Corpse** | 3% · 6.3 | 38% · 4.3 | 51% · 10.0 | 61% · 4.6 | 51% · 6.7 |
+| **Brute** | 11% · 4.2 | 0% · 5.8 | 39% · 4.6 | 53% · 6.6 | 36% · 4.7 |
+| **Mage** | 6% · 6.4 | 42% · 4.4 | 49% · 6.7 | 64% · 4.7 | 53% · 6.3 |
 
 ### Duels at Lv 35 (row's win rate · average rounds)
 
 | | Thunder | Spear | Corpse | Brute | Mage |
 |---|---|---|---|---|---|
-| **Thunder** | 57% · 15.4 | 63% · 4.6 | 100% · 5.3 | 94% · 4.0 | 100% · 5.6 |
-| **Spear** | 37% · 4.6 | 45% · 5.1 | 97% · 3.1 | 100% · 3.5 | 97% · 3.1 |
-| **Corpse** | 0% · 5.3 | 3% · 3.1 | 50% · 10.0 | 70% · 4.3 | 56% · 5.8 |
-| **Brute** | 6% · 4.0 | 0% · 3.5 | 30% · 4.3 | 50% · 5.9 | 44% · 4.2 |
-| **Mage** | 0% · 5.6 | 3% · 3.1 | 44% · 5.8 | 56% · 4.2 | 52% · 5.7 |
+| **Thunder** | 55% · 16.3 | 62% · 4.9 | 100% · 5.4 | 97% · 4.2 | 100% · 6.1 |
+| **Spear** | 38% · 4.9 | 54% · 6.7 | 80% · 3.8 | 100% · 5.4 | 79% · 3.9 |
+| **Corpse** | 0% · 5.4 | 20% · 3.8 | 51% · 12.6 | 60% · 4.7 | 51% · 6.6 |
+| **Brute** | 3% · 4.2 | 0% · 5.4 | 40% · 4.7 | 44% · 6.3 | 35% · 4.6 |
+| **Mage** | 0% · 6.1 | 21% · 3.9 | 49% · 6.6 | 65% · 4.6 | 48% · 6.1 |
 
 ### Duels at Lv 45 (row's win rate · average rounds)
 
 | | Thunder | Spear | Corpse | Brute | Mage |
 |---|---|---|---|---|---|
-| **Thunder** | 52% · 17.2 | 64% · 3.1 | 100% · 4.8 | 98% · 3.2 | 99% · 4.7 |
-| **Spear** | 36% · 3.1 | 52% · 6.4 | 99% · 3.0 | 100% · 3.4 | 98% · 3.0 |
-| **Corpse** | 0% · 4.8 | 1% · 3.0 | 58% · 12.6 | 62% · 4.2 | 49% · 5.7 |
-| **Brute** | 2% · 3.2 | 0% · 3.4 | 38% · 4.2 | 53% · 6.0 | 37% · 4.2 |
-| **Mage** | 1% · 4.7 | 2% · 3.0 | 51% · 5.7 | 63% · 4.2 | 50% · 5.7 |
+| **Thunder** | 49% · 17.3 | 76% · 3.6 | 99% · 5.5 | 98% · 3.8 | 100% · 5.7 |
+| **Spear** | 24% · 3.6 | 51% · 8.0 | 88% · 3.8 | 100% · 4.8 | 82% · 3.8 |
+| **Corpse** | 1% · 5.5 | 12% · 3.8 | 48% · 16.5 | 60% · 4.7 | 46% · 6.6 |
+| **Brute** | 2% · 3.8 | 0% · 4.8 | 40% · 4.7 | 53% · 6.6 | 33% · 4.6 |
+| **Mage** | 0% · 5.7 | 18% · 3.8 | 54% · 6.6 | 67% · 4.6 | 57% · 6.0 |
 
 ### Duels at Lv 60 (row's win rate · average rounds)
 
 | | Thunder | Spear | Corpse | Brute | Mage |
 |---|---|---|---|---|---|
-| **Thunder** | 52% · 9.8 | 96% · 3.0 | 100% · 3.8 | 100% · 3.1 | 100% · 4.0 |
-| **Spear** | 4% · 3.0 | 52% · 7.8 | 84% · 3.9 | 100% · 4.0 | 99% · 3.8 |
-| **Corpse** | 0% · 3.8 | 16% · 3.9 | 44% · 11.5 | 94% · 4.3 | 93% · 5.8 |
-| **Brute** | 0% · 3.1 | 0% · 4.0 | 6% · 4.3 | 61% · 7.3 | 48% · 5.2 |
-| **Mage** | 0% · 4.0 | 1% · 3.8 | 7% · 5.8 | 52% · 5.2 | 56% · 7.0 |
+| **Thunder** | 51% · 9.9 | 90% · 3.2 | 100% · 3.9 | 100% · 3.4 | 100% · 4.2 |
+| **Spear** | 10% · 3.2 | 48% · 6.9 | 65% · 4.2 | 100% · 4.9 | 97% · 4.0 |
+| **Corpse** | 0% · 3.9 | 35% · 4.2 | 48% · 14.9 | 90% · 4.5 | 96% · 6.1 |
+| **Brute** | 0% · 3.4 | 0% · 4.9 | 10% · 4.5 | 60% · 7.9 | 40% · 5.4 |
+| **Mage** | 0% · 4.2 | 3% · 4.0 | 4% · 6.1 | 60% · 5.4 | 49% · 7.5 |
 
 ## Against a group (3 enemies 5 layers lower: two Bandits, a Rogue Mage) and a boss (a peer Brute with ×2.0 HP)
 
 | Level | Art | Group: win · rounds · HP left | Boss: win · rounds · HP left |
 |---|---|---|---|
-| 5 | Thunder | 0% · 3.0 · 0% | 7% · 5.5 · 15% |
-| 5 | Spear | 0% · 2.9 · 0% | 0% · 6.6 · 0% |
-| 5 | Corpse | 0% · 2.6 · 0% | 0% · 4.2 · 0% |
-| 15 | Thunder | 100% · 5.0 · 88% | 17% · 5.6 · 24% |
-| 15 | Spear | 100% · 6.4 · 82% | 58% · 6.3 · 24% |
-| 15 | Corpse | 100% · 5.7 · 78% | 1% · 4.6 · 3% |
-| 25 | Thunder | 100% · 5.6 · 81% | 37% · 5.8 · 23% |
-| 25 | Spear | 100% · 6.2 · 89% | 68% · 6.6 · 31% |
-| 25 | Corpse | 100% · 6.0 · 89% | 1% · 4.7 · 17% |
-| 35 | Thunder | 100% · 4.6 · 87% | 67% · 6.4 · 31% |
-| 35 | Spear | 100% · 6.1 · 90% | 95% · 5.9 · 44% |
-| 35 | Corpse | 100% · 6.2 · 81% | 0% · 4.6 · 0% |
-| 45 | Thunder | 100% · 4.7 · 92% | 79% · 6.3 · 38% |
-| 45 | Spear | 100% · 5.4 · 91% | 100% · 5.5 · 48% |
-| 45 | Corpse | 100% · 5.3 · 70% | 0% · 4.6 · 0% |
-| 60 | Thunder | 100% · 4.5 · 76% | 93% · 6.0 · 43% |
-| 60 | Spear | 68% · 6.1 · 29% | 100% · 7.7 · 54% |
-| 60 | Corpse | 85% · 4.5 · 46% | 2% · 5.4 · 12% |
+| 5 | Thunder | 0% · 2.9 · 0% | 1% · 5.5 · 14% |
+| 5 | Spear | 0% · 3.1 · 0% | 0% · 7.3 · 0% |
+| 5 | Corpse | 0% · 2.6 · 0% | 1% · 5.1 · 4% |
+| 15 | Thunder | 100% · 5.1 · 84% | 4% · 5.8 · 18% |
+| 15 | Spear | 100% · 6.3 · 78% | 10% · 9.8 · 17% |
+| 15 | Corpse | 100% · 5.7 · 73% | 0% · 5.6 · 0% |
+| 25 | Thunder | 100% · 5.7 · 79% | 25% · 6.1 · 19% |
+| 25 | Spear | 100% · 6.5 · 83% | 43% · 9.4 · 25% |
+| 25 | Corpse | 100% · 6.5 · 91% | 1% · 6.2 · 24% |
+| 35 | Thunder | 100% · 4.6 · 82% | 52% · 7.0 · 25% |
+| 35 | Spear | 100% · 6.2 · 87% | 99% · 9.1 · 57% |
+| 35 | Corpse | 100% · 6.1 · 83% | 0% · 6.0 · 0% |
+| 45 | Thunder | 100% · 4.8 · 90% | 68% · 6.5 · 36% |
+| 45 | Spear | 100% · 5.6 · 88% | 99% · 8.7 · 59% |
+| 45 | Corpse | 100% · 5.2 · 80% | 0% · 6.0 · 0% |
+| 60 | Thunder | 100% · 4.8 · 72% | 91% · 5.9 · 42% |
+| 60 | Spear | 41% · 5.2 · 18% | 100% · 6.3 · 58% |
+| 60 | Corpse | 80% · 5.1 · 33% | 0% · 7.5 · 0% |
 
 ## What the planner used (uses per fight · share of the art's damage)
 
@@ -102,60 +102,60 @@
 
 | Level | Skills |
 |---|---|
-| 5 | spark 15.7 · 93%; arc 0.6 · 7%; guard 0.1 · 0%; |
-| 15 | spark 13.7 · 73%; bolt 1.0 · 21%; arc 0.6 · 6%; step 0.3 · 0%; guard 0.0 · 0%; |
-| 25 | spark 15.9 · 77%; bolt 1.3 · 18%; barrier 0.9 · 0%; step 0.7 · 0%; arc 0.6 · 5%; guard 0.2 · 0%; |
-| 35 | spark 13.4 · 66%; bolt 1.5 · 23%; arc 1.2 · 11%; ride 1.0 · 0%; barrier 1.0 · 0%; step 0.8 · 0%; guard 0.6 · 0%; |
-| 45 | spark 12.8 · 58%; step 1.9 · 7%; arc 1.0 · 8%; barrier 1.0 · 0%; judgment 0.8 · 17%; bolt 0.7 · 10%; ride 0.7 · 0%; guard 0.4 · 0%; |
-| 60 | spark 6.0 · 35%; arc 2.4 · 24%; step 1.4 · 6%; judgment 0.9 · 24%; bolt 0.6 · 10%; barrier 0.5 · 0%; ride 0.3 · 0%; domain 0.1 · 0%; guard 0.0 · 0%; |
+| 5 | spark 12.5 · 76%; arc 2.2 · 24%; guard 1.1 · 0%; |
+| 15 | spark 10.6 · 55%; arc 1.8 · 15%; bolt 1.6 · 30%; step 0.6 · 0%; guard 0.4 · 0%; |
+| 25 | spark 14.0 · 63%; bolt 1.8 · 25%; arc 1.8 · 12%; barrier 1.0 · 0%; step 1.0 · 0%; guard 0.7 · 0%; |
+| 35 | spark 12.4 · 58%; bolt 2.0 · 30%; arc 1.4 · 12%; ride 1.2 · 0%; guard 1.1 · 0%; barrier 1.1 · 0%; step 1.1 · 0%; |
+| 45 | spark 10.4 · 43%; step 2.1 · 7%; bolt 1.4 · 21%; arc 1.2 · 10%; judgment 1.1 · 20%; barrier 1.0 · 0%; ride 1.0 · 0%; guard 0.7 · 0%; |
+| 60 | spark 5.0 · 29%; arc 2.4 · 23%; step 1.4 · 6%; judgment 1.0 · 25%; bolt 0.9 · 15%; barrier 0.5 · 0%; ride 0.5 · 0%; guard 0.2 · 0%; domain 0.1 · 0%; |
 
 ### Spear
 
 | Level | Skills |
 |---|---|
-| 5 | thrust 12.6 · 90%; guard 0.9 · 0%; sweep 0.8 · 10%; |
-| 15 | thrust 11.9 · 92%; sweep 1.0 · 8%; wall 0.7 · 0%; guard 0.4 · 0%; dash 0.1 · 0%; |
-| 25 | thrust 10.6 · 83%; dash 0.9 · 0%; piercer 0.7 · 14%; sweep 0.3 · 3%; wall 0.2 · 0%; guard 0.0 · 0%; |
-| 35 | thrust 8.9 · 78%; dash 1.2 · 4%; piercer 0.7 · 14%; guard 0.6 · 0%; vault 0.5 · 0%; wall 0.5 · 0%; sweep 0.3 · 4%; |
-| 45 | thrust 8.5 · 75%; dash 1.2 · 4%; guard 0.7 · 0%; vault 0.6 · 0%; piercer 0.5 · 11%; sweep 0.4 · 3%; wall 0.3 · 0%; heaven 0.2 · 7%; |
-| 60 | thrust 7.3 · 44%; piercer 1.0 · 22%; heaven 1.0 · 29%; vault 0.8 · 0%; guard 0.8 · 0%; dash 0.6 · 1%; wall 0.6 · 0%; sweep 0.4 · 3%; |
+| 5 | thrust 13.1 · 81%; guard 2.9 · 0%; sweep 2.2 · 19%; |
+| 15 | thrust 14.5 · 89%; guard 3.6 · 0%; sweep 1.6 · 11%; wall 1.2 · 0%; dash 0.2 · 0%; |
+| 25 | thrust 10.3 · 64%; guard 1.7 · 0%; piercer 1.6 · 31%; dash 0.8 · 0%; sweep 0.7 · 6%; wall 0.7 · 0%; |
+| 35 | thrust 9.3 · 64%; guard 1.7 · 0%; dash 1.6 · 6%; piercer 1.3 · 25%; wall 0.9 · 0%; vault 0.8 · 0%; sweep 0.5 · 5%; |
+| 45 | thrust 7.7 · 51%; guard 1.8 · 0%; dash 1.5 · 5%; piercer 1.1 · 23%; vault 0.8 · 0%; wall 0.6 · 0%; heaven 0.6 · 16%; sweep 0.5 · 4%; |
+| 60 | thrust 5.9 · 37%; piercer 1.3 · 31%; heaven 0.9 · 25%; guard 0.8 · 0%; vault 0.8 · 0%; wall 0.6 · 0%; dash 0.5 · 1%; intent 0.4 · 3%; sweep 0.2 · 2%; |
 
 ### Corpse
 
 | Level | Skills |
 |---|---|
-| 5 | palm 14.1 · 100%; guard 0.2 · 0%; |
-| 15 | palm 17.2 · 97%; guard 0.2 · 0%; explode 0.1 · 3%; raise 0.1 · 0%; swap 0.1 · 0%; |
-| 25 | palm 19.1 · 97%; grasp 0.3 · 0%; guard 0.3 · 0%; rend 0.2 · 2%; explode 0.0 · 0%; swap 0.0 · 0%; raise 0.0 · 0%; |
-| 35 | palm 20.6 · 97%; guard 0.3 · 0%; grasp 0.3 · 1%; rend 0.1 · 2%; devour 0.1 · 0%; swap 0.0 · 0%; |
-| 45 | palm 22.7 · 95%; guard 0.2 · 0%; grasp 0.2 · 1%; explode 0.1 · 4%; raise 0.1 · 0%; rend 0.1 · 1%; swap 0.0 · 0%; |
-| 60 | palm 22.1 · 89%; guard 0.1 · 0%; explode 0.1 · 10%; grasp 0.1 · 0%; rend 0.1 · 1%; raise 0.0 · 0%; swap 0.0 · 0%; transfer 0.0 · 0%; sea 0.0 · 0%; |
+| 5 | palm 15.0 · 100%; guard 0.8 · 0%; |
+| 15 | palm 18.5 · 98%; guard 1.0 · 0%; explode 0.1 · 2%; raise 0.1 · 0%; swap 0.1 · 0%; |
+| 25 | palm 16.8 · 76%; rend 3.1 · 24%; guard 1.2 · 0%; grasp 0.3 · 0%; explode 0.1 · 0%; swap 0.0 · 0%; raise 0.0 · 0%; |
+| 35 | palm 17.9 · 75%; rend 3.3 · 24%; guard 1.2 · 0%; grasp 0.3 · 1%; swap 0.1 · 0%; devour 0.0 · 0%; raise 0.0 · 0%; |
+| 45 | palm 20.6 · 73%; rend 3.7 · 23%; guard 1.2 · 0%; grasp 0.2 · 1%; explode 0.1 · 4%; raise 0.1 · 0%; swap 0.0 · 0%; sea 0.0 · 0%; |
+| 60 | palm 20.3 · 73%; rend 3.3 · 19%; guard 1.1 · 0%; explode 0.1 · 8%; grasp 0.1 · 0%; raise 0.0 · 0%; swap 0.0 · 0%; transfer 0.0 · 0%; sea 0.0 · 0%; |
 
 ### Brute
 
 | Level | Skills |
 |---|---|
-| 5 | strike 6.3 · 46%; heavy 1.6 · 24%; crush 1.2 · 30%; guard 0.2 · 0%; |
-| 15 | strike 6.4 · 46%; heavy 1.6 · 25%; crush 1.2 · 29%; guard 0.4 · 0%; |
-| 25 | strike 6.9 · 46%; heavy 1.7 · 25%; crush 1.3 · 29%; guard 0.4 · 0%; |
-| 35 | strike 6.6 · 47%; heavy 1.6 · 24%; crush 1.2 · 29%; guard 0.5 · 0%; |
-| 45 | strike 6.6 · 47%; heavy 1.6 · 24%; crush 1.2 · 29%; guard 0.4 · 0%; |
-| 60 | strike 7.2 · 46%; heavy 1.7 · 25%; crush 1.3 · 29%; guard 0.6 · 0%; |
+| 5 | strike 6.7 · 44%; heavy 1.8 · 25%; crush 1.3 · 32%; guard 1.0 · 0%; |
+| 15 | strike 7.5 · 44%; heavy 1.9 · 25%; crush 1.5 · 30%; guard 1.2 · 0%; |
+| 25 | strike 7.7 · 44%; heavy 2.1 · 26%; crush 1.6 · 31%; guard 1.1 · 0%; |
+| 35 | strike 6.9 · 43%; heavy 1.9 · 26%; crush 1.5 · 31%; guard 1.4 · 0%; |
+| 45 | strike 6.8 · 45%; heavy 1.8 · 25%; crush 1.4 · 30%; guard 1.3 · 0%; |
+| 60 | strike 7.6 · 45%; heavy 1.9 · 25%; crush 1.4 · 29%; guard 1.1 · 0%; |
 
 ### Mage
 
 | Level | Skills |
 |---|---|
-| 5 | strike 6.3 · 46%; heavy 1.6 · 25%; crush 1.2 · 29%; guard 0.3 · 0%; |
-| 15 | strike 7.5 · 46%; heavy 1.9 · 25%; crush 1.4 · 29%; guard 0.4 · 0%; |
-| 25 | strike 7.4 · 46%; heavy 1.8 · 24%; crush 1.4 · 30%; guard 0.4 · 0%; |
-| 35 | strike 6.9 · 45%; heavy 1.7 · 24%; crush 1.4 · 31%; guard 0.5 · 0%; |
-| 45 | strike 6.9 · 46%; heavy 1.7 · 24%; crush 1.3 · 29%; guard 0.4 · 0%; |
-| 60 | strike 8.1 · 48%; heavy 1.9 · 25%; crush 1.4 · 28%; guard 0.4 · 0%; |
+| 5 | strike 6.4 · 44%; heavy 1.7 · 24%; crush 1.3 · 32%; guard 0.9 · 0%; |
+| 15 | strike 8.3 · 45%; heavy 2.1 · 26%; crush 1.6 · 30%; guard 1.1 · 0%; |
+| 25 | strike 8.1 · 45%; heavy 2.1 · 26%; crush 1.5 · 30%; guard 1.0 · 0%; |
+| 35 | strike 7.4 · 45%; heavy 1.8 · 25%; crush 1.4 · 30%; guard 1.0 · 0%; |
+| 45 | strike 7.2 · 45%; heavy 1.8 · 25%; crush 1.4 · 30%; guard 1.0 · 0%; |
+| 60 | strike 8.6 · 47%; heavy 2.1 · 25%; crush 1.5 · 28%; guard 0.9 · 0%; |
 
 ## Sample fights (first lines of the log)
 
-### Thunder vs Spear, Lv 35 (winner: side 1, 4 rounds)
+### Thunder vs Spear, Lv 35 (winner: side 0, 4 rounds)
 
 ```
 R1 Thunder uses Spark on Spear
@@ -169,81 +169,61 @@ R1 Spear uses Thrust on Thunder
 R1 Spear hits Thunder for 1191
 R2 Spear uses Thrust on Thunder
 R2 Spear hits Thunder for 1191
-R2 Spear uses Thrust on Thunder
-R2 Spear hits Thunder for 1812 (crit)
-R2 Spear hits Thunder for 1812 (crit)
-R2 Spear uses Thrust on Thunder
-R2 Spear hits Thunder for 1812 (crit)
-R2 Spear hits Thunder for 1191
-R2 Spear uses Thrust on Thunder
-R2 Spear hits Thunder for 1812 (crit)
-R2 Spear hits Thunder for 1191
+R2 Spear uses Dragon Piercer on Thunder
+R2 Spear hits Thunder for 5419
 R2 Spear hits Thunder for 238
 R2 Thunder uses Storm Ride
 R2 Thunder uses Spark on Spear
 R2 Thunder hits Spear for 1522
+R2 Spear is Paralyzed
 R2 Thunder uses Spark on Spear
-R2 Thunder hits Spear for 1562
+R2 Thunder hits Spear for 1641
 R3 Spear uses Guard
-R3 Spear uses Spear Wall
 R3 Spear hits Thunder for 238
-R3 Thunder uses Thunder Step
-R3 Thunder uses Lightning Barrier
+R3 Thunder uses Arc on Spear
+R3 Thunder hits Spear for 2017
+R3 Thunder hits Spear for 516
 R3 Thunder uses Spark on Spear
-R3 Spear hits Thunder for 953
-R3 Thunder hits Spear for 841
+R3 Thunder hits Spear for 2854
+R3 Spear is Paralyzed
+R3 Thunder uses Spark on Spear
+R3 Thunder hits Spear for 1201
 R4 Spear hits Thunder for 238
 R4 Thunder uses Spark on Spear
-R4 Spear hits Thunder for 953
-R4 Thunder hits Spear for 862
-R4 Spear is Paralyzed
-R4 Thunder uses Guard
+R4 Thunder hits Spear for 1231
 R4 Thunder uses Spark on Spear
-R4 Spear hits Thunder for 715
-R4 Thunder hits Spear for 1997
-R4 Spear is Paralyzed
-R4 Spear uses Thrust on Thunder
-R4 Spear hits Thunder for 1359 (crit)
-R4 Spear hits Thunder for 893
-R4 Spear uses Thrust on Thunder
-R4 Spear hits Thunder for 1359 (crit)
-R4 Spear hits Thunder for 1359 (crit), and Thunder falls
+R4 Thunder hits Spear for 1261, and Spear falls
 ```
 
 ### Corpse vs a group, Lv 25 (winner: side 0, 6 rounds)
 
 ```
+R1 Corpse uses Puppet Rend on Bandit
+R1 Corpse hits Bandit for 516
 R1 Corpse uses Corpse Poison Palm on Bandit
 R1 Corpse hits Bandit for 323
-R1 Corpse uses Corpse Poison Palm on Bandit II
-R1 Corpse hits Bandit II for 323
-R1 Corpse uses Corpse Poison Palm on Rogue Mage
-R1 Corpse hits Rogue Mage for 323
 R1 Corpse uses Corpse Poison Palm on Bandit
 R1 Corpse hits Bandit for 323
-R1 Corpse hits Bandit II for 65
 R1 Bandit II uses Crushing Blow on Corpse
 R1 Bandit II hits Corpse for 401
 R1 Bandit II uses Strike on Corpse
 R1 Bandit II hits Corpse for 115
-R1 Corpse hits Rogue Mage for 65
 R1 Rogue Mage uses Crushing Blow on Corpse
 R1 Rogue Mage hits Corpse for 401
 R1 Rogue Mage uses Strike on Corpse
 R1 Rogue Mage hits Corpse for 115
 R1 Corpse hits Bandit for 65
+R1 Bandit uses Guard
 R1 Bandit uses Crushing Blow on Corpse
-R1 Bandit misses Corpse
-R1 Bandit uses Strike on Corpse
-R1 Bandit hits Corpse for 115
+R1 Bandit hits Corpse for 401
+R2 Corpse uses Corpse Poison Palm on Bandit
+R2 Corpse hits Bandit for 242
 R2 Corpse uses Corpse Poison Palm on Bandit II
 R2 Corpse hits Bandit II for 323
-R2 Corpse uses Corpse Poison Palm on Bandit
-R2 Corpse hits Bandit for 323
-R2 Corpse uses Corpse Poison Palm on Bandit II
-R2 Corpse hits Bandit II for 323
-R2 Corpse uses Corpse Poison Palm on Bandit
-R2 Corpse hits Bandit for 323
+R2 Corpse uses Corpse Poison Palm on Rogue Mage
+R2 Corpse misses Rogue Mage
+R2 Corpse uses Corpse Poison Palm on Rogue Mage
+R2 Corpse hits Rogue Mage for 323
 R2 Corpse hits Bandit II for 65
 R2 Bandit II uses Heavy Blow on Corpse
 R2 Bandit II hits Corpse for 252
@@ -262,30 +242,35 @@ R2 Corpse hits Bandit for 65
 R2 Bandit uses Heavy Blow on Corpse
 R2 Bandit hits Corpse for 252
 R2 Bandit uses Strike on Corpse
-R2 Bandit misses Corpse
+R2 Bandit hits Corpse for 115
 R2 Bandit uses Strike on Corpse
 R2 Bandit hits Corpse for 115
-R3 Corpse uses Corpse Poison Palm on Bandit
-R3 Corpse hits Bandit for 323
-R3 Corpse uses Corpse Poison Palm on Bandit
-R3 Corpse hits Bandit for 491 (crit), and Bandit falls
+R3 Corpse uses Puppet Rend on Bandit
+R3 Corpse hits Bandit for 786 (crit), and Bandit falls
 R3 Corpse uses Grasping Dead
 R3 Corpse raises a puppet
 R3 Corpse uses Grasping Dead
 R3 Corpse raises a puppet
 R3 Corpse's puppet hits Rogue Mage for 194
-R3 Corpse's puppet hits Rogue Mage for 295 (crit)
+R3 Corpse's puppet hits Rogue Mage for 194
+R3 Corpse hits Rogue Mage for 65
+R3 Rogue Mage uses Strike on Corpse's puppet
+R3 Rogue Mage hits Corpse's puppet for 115
+R3 Rogue Mage uses Strike on Corpse's puppet
+R3 Rogue Mage misses Corpse's puppet
+R3 Rogue Mage uses Strike on Corpse's puppet
+R3 Rogue Mage hits Corpse's puppet for 175 (crit)
+R3 Rogue Mage uses Strike on Corpse's puppet
+R3 Rogue Mage hits Corpse's puppet for 115
 R3 Corpse hits Bandit II for 65
-R3 Bandit II uses Strike on Corpse's puppet
-R3 Bandit II hits Corpse's puppet for 115
+R3 Bandit II uses Guard
 R3 Bandit II uses Strike on Corpse's puppet
 R3 Bandit II misses Corpse's puppet
 R3 Bandit II uses Strike on Corpse's puppet
 R3 Bandit II hits Corpse's puppet for 115
-R3 Bandit II uses Strike on Corpse's puppet
 ```
 
-### Spear vs the boss, Lv 45 (winner: side 0, 5 rounds)
+### Spear vs the boss, Lv 45 (winner: side 0, 10 rounds)
 
 ```
 R1 Spear uses Pole Vault
@@ -298,63 +283,64 @@ R2 Spear hits Boss for 5456
 R2 Spear uses Thrust on Boss
 R2 Spear hits Boss for 3637
 R2 Spear hits Boss for 3637
-R2 Spear uses Thrust on Boss
-R2 Spear hits Boss for 3637
-R2 Spear hits Boss for 5532 (crit)
-R2 Spear uses Thrust on Boss
-R2 Spear hits Boss for 3637
-R2 Spear hits Boss for 3637
-R2 Spear uses Thrust on Boss
-R2 Spear hits Boss for 5532 (crit)
-R2 Spear hits Boss for 3637
+R2 Spear uses Spear Wall
+R2 Spear uses Guard
 R2 Spear hits Boss for 970
-R2 Boss uses Strike on Spear
-R2 Boss hits Spear for 4580
+R2 Boss uses Guard
 R2 Boss uses Crushing Blow on Spear
-R2 Boss hits Spear for 16032
+R2 Spear hits Boss for 2910
+R2 Boss hits Spear for 6312
 R3 Spear hits Boss for 970
+R3 Boss uses Guard
 R3 Boss uses Heavy Blow on Spear
-R3 Boss hits Spear for 10077
-R3 Boss uses Strike on Spear
-R3 Boss hits Spear for 4580
-R3 Boss uses Strike on Spear
-R3 Boss hits Spear for 4580
+R3 Spear hits Boss for 4426 (crit)
+R3 Boss hits Spear for 3968
 R3 Spear uses Thrust on Boss
-R3 Spear hits Boss for 4850
-R3 Spear hits Boss for 7376 (crit)
+R3 Spear hits Boss for 5532 (crit)
+R3 Spear hits Boss for 3637
+R3 Spear uses Guard
 R3 Spear uses Thrust on Boss
-R3 Spear hits Boss for 7376 (crit)
-R3 Spear hits Boss for 4850
+R3 Spear hits Boss for 3637
 R3 Spear uses Thrust on Boss
-R3 Spear hits Boss for 4850
-R3 Spear hits Boss for 7376 (crit)
-R3 Spear uses Thrust on Boss
-R3 Spear hits Boss for 4850
-R3 Spear hits Boss for 7376 (crit)
-R4 Spear uses Thrust on Boss
-R4 Spear hits Boss for 4850
-R4 Spear hits Boss for 4850
-R4 Spear uses Thrust on Boss
-R4 Spear hits Boss for 7376 (crit)
-R4 Spear hits Boss for 4850
-R4 Spear uses Thrust on Boss
-R4 Spear hits Boss for 7376 (crit)
-R4 Spear hits Boss for 4850
-R4 Spear uses Thrust on Boss
-R4 Spear hits Boss for 4850
-R4 Spear hits Boss for 4850
+R3 Spear hits Boss for 3637
 R4 Spear hits Boss for 970
-R4 Boss uses Strike on Spear
-R4 Boss hits Spear for 4580
-R4 Boss uses Strike on Spear
-R4 Boss hits Spear for 4580
-R4 Boss uses Strike on Spear
-R4 Boss hits Spear for 4580
-R4 Boss uses Strike on Spear
-R4 Boss hits Spear for 4580
+R4 Boss uses Guard
+R4 Spear uses Thrust on Boss
+R4 Spear hits Boss for 3637
+R4 Spear hits Boss for 3637
+R4 Spear uses Guard
+R4 Spear uses Thrust on Boss
+R4 Spear hits Boss for 3637
+R4 Spear uses Thrust on Boss
+R4 Spear hits Boss for 3637
+R5 Spear hits Boss for 970
+R5 Boss uses Heavy Blow on Spear
+R5 Boss hits Spear for 7558
+R5 Boss uses Strike on Spear
+R5 Boss hits Spear for 3435
+R5 Boss uses Strike on Spear
+R5 Boss hits Spear for 3435
 R5 Spear uses Thrust on Boss
-R5 Spear hits Boss for 4850
+R5 Spear hits Boss for 7376 (crit)
 R5 Spear hits Boss for 4850
 R5 Spear uses Dragon Piercer on Boss
-R5 Spear hits Boss for 22067, and Boss falls
+R5 Spear hits Boss for 22067
+R6 Spear uses Pole Vault
+R6 Spear uses Spear Dash on Boss
+R6 Spear hits Boss for 3880
+R6 Spear uses Thrust on Boss
+R6 Spear hits Boss for 4850
+R6 Spear hits Boss for 970
+R6 Boss uses Guard
+R7 Spear misses Boss
+R7 Spear uses Thrust on Boss
+R7 Spear hits Boss for 3637
+R7 Spear hits Boss for 3637
+R7 Spear uses Spear Wall
+R7 Spear uses Guard
+R7 Spear hits Boss for 970
+R7 Boss uses Guard
+R7 Boss uses Crushing Blow on Spear
+R7 Spear hits Boss for 2910
+R7 Boss hits Spear for 6312
 ```

@@ -24,7 +24,7 @@ public final class CorpseKit implements Kit {
     static final Skill TRANSFER = new Skill("transfer", "Body Transfer", "movement", 2, 6, 51, false);
     static final List<Skill> SKILLS = List.of(PALM, RAISE, EXPLODE, SWAP, REND, GRASP, DEVOUR, SEA, TRANSFER);
 
-    static final int[] COFFIN = {2, 3, 4, 5, 6, 8};
+    static final int[] COFFIN = {1, 1, 2, 2, 3, 4};
     /** How full the coffin is at the start of a simulated fight (1: full, 0: empty); set by Sim5 --coffin. */
     public static volatile double coffinFill = 1.0;
     static final DamageType POISON = DamageType.POISON;
@@ -55,7 +55,7 @@ public final class CorpseKit implements Kit {
         self.res.put(POISON, 0.05 * ThunderKit.count(self.level, 2, 7, 14, 19, 24, 29, 34, 39, 44));
         self.res.put(DamageType.LIGHT, -0.05 * ThunderKit.count(self.level, 10, 20, 30, 40, 50, 60));
         int realm = Math.max(1, Math.min(6, (self.level + 9) / 10));
-        self.coffin = (int) Math.round((COFFIN[realm - 1] + (self.learned(50) ? 2 : 0)) * coffinFill);
+        self.coffin = (int) Math.round((COFFIN[realm - 1] + (self.learned(50) ? 1 : 0)) * coffinFill);
         if (self.learned(50)) fight.corpseCap = Math.max(fight.corpseCap, 8);
     }
 
@@ -112,8 +112,8 @@ public final class CorpseKit implements Kit {
         return switch (skill.id()) {
             case "raise", "grasp" -> corpsesFor(fight, self) > 0 && pups < puppetCap(self);
             case "swap" -> pups > 0;
-            case "rend" -> pups > 0;
-            case "sea" -> corpsesFor(fight, self) > 0;
+            case "rend" -> true;
+            case "sea" -> fight.corpses > 0;
             case "transfer" -> pups > 0;
             default -> true;
         };
@@ -194,6 +194,11 @@ public final class CorpseKit implements Kit {
             case "rend" -> {
                 List<Fighter> pups = fight.puppetsOf(self);
                 int n = pups.size();
+                if (n == 0) {
+                    // No puppet: your own hand rends (sim, 16 November 2026)
+                    Fight.Result r = fight.hit(self, t, 1.6, POISON, Fight.HitOpts.single());
+                    if (r.landed() && t.alive && t.has("corpse_poison") && lv >= 23) fight.heal(self, 0.05 * self.maxHp);
+                }
                 for (Fighter pup : pups) {
                     if (!t.alive) break;
                     double pct = 1.3 * (lv >= 33 ? 1 + 0.2 * (n - 1) : 1);
@@ -221,9 +226,9 @@ public final class CorpseKit implements Kit {
                 if (lv >= 35) self.vigourTurns = 2;
             }
             case "sea" -> {
-                int n = 0;
-                int max = fight.corpseCap;
-                while (n < max && spend(fight, self) != null) n++;
+                // Only the corpses on the field: the coffin isn't emptied into it (sim, 16 November 2026)
+                int n = Math.min(fight.corpseCap, fight.corpses);
+                fight.corpses -= n;
                 double pct = 1.5 + (lv >= 57 ? 0.9 : 0.6) * n;
                 for (Fighter e : fight.enemiesOf(self)) {
                     Fight.Result r = fight.hit(self, e, pct, POISON, Fight.HitOpts.area());

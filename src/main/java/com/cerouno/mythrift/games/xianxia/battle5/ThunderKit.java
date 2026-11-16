@@ -103,7 +103,13 @@ public final class ThunderKit implements Kit {
                 self.riding = true;
             }
             case "judgment" -> judgment(fight, self, t, spendStored(self));
-            case "domain" -> self.domainRounds = lv >= 59 ? 4 : 3;
+            case "domain" -> {
+                self.domainRounds = lv >= 59 ? 4 : 3;
+                // The heavens answer at once: a bolt on every enemy
+                for (Fighter e : fight.enemiesOf(self)) {
+                    if (fight.hit(self, e, 1.2, L, Fight.HitOpts.area()).landed()) fight.addCharge(e, 1);
+                }
+            }
             default -> throw new IllegalArgumentException(skill.id());
         }
         if (t != null && t != self) self.lastTarget = t.id;
@@ -121,8 +127,12 @@ public final class ThunderKit implements Kit {
             Fight.Result r = fight.hit(self, t, 1.0, L, Fight.HitOpts.single().times(mult));
             if (r.landed()) {
                 fight.addCharge(t, 1);
-                double pc = 0.10 + (lv >= 4 ? 0.05 * before : 0) + domainBonus(self);
-                fight.paralyze(self, t, pc, false);
+                // Only the first Spark a turn on each enemy can Paralyze it (sim, 16 November 2026)
+                if (t.sparkTurn != fight.turnNo) {
+                    t.sparkTurn = fight.turnNo;
+                    double pc = 0.10 + (lv >= 4 ? 0.05 * before : 0) + domainBonus(self);
+                    fight.paralyze(self, t, pc, false);
+                }
             }
             if (lv >= 13 && before >= 3) {
                 Fighter e = fight.mostCharged(self, List.of(t));

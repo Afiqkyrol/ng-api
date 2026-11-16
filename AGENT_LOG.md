@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-16 20:00:00
+
+**Task:** Apply the first simulation's fixes and make Guard 1 AP, then rerun.
+
+**Changes:**
+*   `battle5/ThunderKit`: only the first Spark a turn on an enemy can Paralyze it (`Fighter.sparkTurn`, `Fight.turnNo`); Tribulation Domain strikes every enemy for 120% when cast.
+*   `battle5/SpearKit`: Twin Thrust only on the first Thrust a turn (`Fighter.twinTurn`); Driving Thrust at Lv 2, Knockdown resistance from Lv 4; Spear Intent strikes the mark for 200% when cast.
+*   `battle5/CorpseKit`: coffin 1/1/2/2/3/4 (+1 with Lord of Graves); Corpse Sea spends only the field's corpses; Puppet Rend with no puppet strikes for 160% Poison.
+*   `battle5/Fight`: Guard costs 1 AP.
+*   Docs: `branches/lightning.md`, `spear.md`, `corpse.md`, `02-stats.md`; `sim-reports/` rerun (the x0.5 Guard report removed).
+
+---
+
 ## 2026-11-16 19:00:00
 
 **Task:** Add Guard, a default skill for every fighter, teach the AI, and simulate it.

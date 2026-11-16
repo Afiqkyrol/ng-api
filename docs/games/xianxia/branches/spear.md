@@ -29,7 +29,7 @@ The game's status effects (`../05-combat.md`, Statuses; to be reworked for the v
 
 | | Levels | Total |
 |---|---|---|
-| **Knockdown resistance** +5% | 2, 7, 14, 19, 24, 29, 34, 39 | **40%** (the art's cap): a planted stance |
+| **Knockdown resistance** +5% | 4, 7, 14, 19, 24, 29, 34, 39 | **40%** (the art's cap): a planted stance |
 | **Bleed resistance** +5% | 5, 12, 17, 22, 27, 32, 37, 42, 44 | **45%** (the art's cap) |
 | **Stun resistance** −5% (its weakness) | 10, 20, 30, 40, 50, 60 | **−30%** |
 
@@ -46,7 +46,7 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | **21** | **Dragon Piercer** | Damage | 3 | 3 | **330%** to your mark, **consuming all Momentum: +25% per Momentum** (up to 455% at 5) |
 | **31** | **Pole Vault** | Movement | 2 | 4 | Vault out of reach until your next turn: **physical attacks on you miss**. Spells still land |
 | **41** | **Heaven-Splitting Spear** | Damage | 4 | 4 | **480%** to one enemy and **50%** to every other. At **3+ Momentum** it **can't be dodged** |
-| **51** | **Spear Intent** | Utility | 3 | 6 | For **3 rounds**: every spear hit on your mark gives **+2 Momentum**, your Momentum **doesn't fall**, and **every spear hit interrupts** a charged attack |
+| **51** | **Spear Intent** | Utility | 3 | 6 | **At once, a thrust of intent strikes your mark for 200%** (+2 Momentum) *(sim, 16 November 2026)*. Then for **3 rounds**: every spear hit on your mark gives **+2 Momentum**, your Momentum **doesn't fall**, and **every spear hit interrupts** a charged attack |
 
 ## Every level
 
@@ -57,9 +57,9 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Lv | | Reward |
 |---|---|---|
 | 1 | N | **Thrust** (damage) |
-| 2 | R | Knockdown resistance +5% (5%) |
+| 2 | U | Thrust · **Driving Thrust**: at **3+ Momentum**, Thrust gives **+2** Momentum instead of 1 (moved from Lv 4 *(sim, 16 November 2026)*: Spear was the weakest art at Lv 5) |
 | 3 | N | **Sweeping Spear** (damage) |
-| 4 | U | Thrust · **Driving Thrust**: at **3+ Momentum**, Thrust gives **+2** Momentum instead of 1 |
+| 4 | R | Knockdown resistance +5% (5%) |
 | 5 | R | Bleed resistance +5% (5%) |
 | 6 | U | Sweeping Spear · **Held Line**: the sweep **keeps your mark** (it strikes your mark first) and gives it +1 Momentum, so clearing the others costs you nothing |
 | 7 | R | Knockdown resistance +5% (10%) |
@@ -73,7 +73,7 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 |---|---|---|
 | 11 | N | **Spear Dash** (movement) |
 | 12 | R | Bleed resistance +5% (10%) |
-| 13 | U | Thrust · **Twin Thrust**: at **5 Momentum**, Thrust strikes **twice** |
+| 13 | U | Thrust · **Twin Thrust**: at **5 Momentum**, the **first Thrust each turn** strikes **twice** *(sim, 16 November 2026)*: every Thrust striking twice was 8 hits a turn |
 | 14 | R | Knockdown resistance +5% (15%) |
 | 15 | U | Spear Dash · **Running Start**: your first spear skill in the next round **can't be dodged** |
 | 16 | U | Sweeping Spear · **Wide Arc**: Knockdown on enemies **other than your mark** 20% → **35%** (keeps them off you while you duel) |
@@ -151,7 +151,7 @@ The weakness is a status, not an element: a spearman commits his whole body to t
 | Dragon Piercer | Damage | 3 | 330–455% | — | 330% cold, up to 455% on 5 Momentum, paid for by the turns building it |
 | Heaven-Splitting Spear | Damage | 4 | 480% | + 50% each other | The finisher; 3+ Momentum makes it sure to land |
 | Spear Wall | Defense | 2 | 80% per attacker | — | Strikes first, and −25% physical damage |
-| Spear Intent | Utility | 3 | — | — | Doubles Momentum for 3 rounds, and every hit interrupts |
+| Spear Intent | Utility | 3 | 200% | — | Pays at once, then doubles Momentum for 3 rounds, and every hit interrupts |
 | Spear Dash | Movement | 1 | — | — | +2 Momentum and the first move |
 | Pole Vault | Movement | 2 | — | — | A round where weapons can't touch you; spells still can |
 

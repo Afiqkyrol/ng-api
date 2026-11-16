@@ -39,14 +39,14 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 
 | Lv | Skill | Kind | AP | Cooldown | Effect |
 |---|---|---|---|---|---|
-| **1** | **Spark** | Damage | 1 | — | **100%** to one enemy. **10%** Paralyze. +1 Charge |
+| **1** | **Spark** | Damage | 1 | — | **100%** to one enemy. **10%** Paralyze. +1 Charge. **Only the first Spark each turn on an enemy can Paralyze it** *(sim, 16 November 2026)*: four Sparks a turn, each rolling a growing chance, Paralyzed the enemy about half its turns |
 | **3** | **Arc** | Damage | 2 | 1 | **160%** to one enemy, then **jumps** to a second for **80%**. +1 Charge on each |
 | **8** | **Lightning Bolt** | Damage | 3 | 3 | **350%** to one enemy, **consuming all its Charge: +20% per Charge** (up to 450% at 5). **30%** Paralyze |
 | **11** | **Thunder Step** | Movement | 1 | 3 | Until your next turn: **+30% dodge**, and **you act first** in the next round, ahead of initiative |
 | **21** | **Lightning Barrier** | Defense | 2 | 4 | **Restores 40%** of your max spell armour. Until your next turn, an enemy that hits you takes **60%** and has a **25%** Paralyze chance |
 | **31** | **Storm Ride** | Movement | 2 | 5 | You become lightning until your next turn: **you can't be targeted or hit**, by single or group attacks. It's no escape: fleeing works as it always does |
 | **41** | **Heaven's Judgment** | Damage | 4 | 4 | **500%** to one enemy. If its spell armour was **already broken**, Paralyze is **certain** |
-| **51** | **Tribulation Domain** | Utility | 3 | 6 | For **3 rounds** the field is yours: each enemy **gains 1 Charge at the start of its turn**, enemies' Charge **doesn't fade**, and your Paralyze chances are **+15%** |
+| **51** | **Tribulation Domain** | Utility | 3 | 6 | **At once, a bolt strikes every enemy for 120%** (+1 Charge) *(sim, 16 November 2026)*. Then for **3 rounds** the field is yours: each enemy **gains 1 Charge at the start of its turn**, enemies' Charge **doesn't fade**, and your Paralyze chances are **+15%** |
 
 ## Every level
 
@@ -153,7 +153,7 @@ A Thunder cultivator stands up to other Thunder cultivators and to Paralyze, but
 | Thunder Step | Movement | 1 | — | — | +30% dodge and the first move |
 | Storm Ride | Movement | 2 | — | — | A whole enemy round of not being hit; the 5-turn cooldown pays for it |
 | Lightning Barrier | Defense | 2 | 60% per hit taken | — | 40% spell armour back, and strikes back |
-| Tribulation Domain | Utility | 3 | — | 1 Charge an enemy a turn | Feeds every Charge payoff for 3 rounds |
+| Tribulation Domain | Utility | 3 | 120% | 120% each, then 1 Charge an enemy a turn | Pays at once, then feeds every Charge payoff for 3 rounds |
 
 The upgrades add few flat numbers. Their power is in **Charge**: how fast it builds (Seeking Arc, Static Rain, Static Trail, Conductive, the Domain), what it unlocks (Full Discharge, Verdict, Eye of the Storm), and how it lowers resistance (Ionised). The simulation has to measure the build-then-spend rhythm rather than single hits.
 

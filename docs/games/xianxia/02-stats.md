@@ -46,7 +46,7 @@ Shares count only the seven attributes; Dao Heart and Fortune (below) aren't par
 ### AP and skill damage
 
 - **Every cultivator has 4 AP per turn**, at every realm. Higher layers win through bigger numbers, not more actions.
-- **Guard** is a skill every fighter has, beside its art's: **2 AP**, no cooldown, once a turn. Until your next turn, **hits on you deal ×0.75**. Damage over time (Bleed, Corpse Poison, Burn) isn't lowered. Simulated (16 November 2026, `sim-reports/`): the AI guards about 0.4 times a fight, mostly when the next enemy round could kill it, since 2 AP of attack is usually worth more than a quarter of one round's damage; win rates barely move. At ×0.5 it guards 2.6 times a fight.
+- **Guard** is a skill every fighter has, beside its art's: **1 AP**, no cooldown, once a turn. Until your next turn, **hits on you deal ×0.75**. Damage over time (Bleed, Corpse Poison, Burn) isn't lowered. Simulated (16 November 2026, `sim-reports/`): at 2 AP the AI guarded about 0.4 times a fight (2 AP of attack was worth more than a quarter of one round's damage); at **1 AP it guards about once a fight**, more when the next round could kill it, and arts that deal damage over time gain a little from it.
 - **A skill's damage is a % of attack**, so a skill stays as useful at Lv 60 as at Lv 1:
 
 ```

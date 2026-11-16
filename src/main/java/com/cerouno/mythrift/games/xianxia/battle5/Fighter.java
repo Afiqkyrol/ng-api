@@ -59,6 +59,8 @@ public final class Fighter implements Cloneable {
 
     // ---- Thunder ----
     public int charge;
+    /** The turn (Fight.turnNo) a Spark last tried to Paralyze this fighter: only the first Spark a turn can. */
+    public int sparkTurn = -1;
     public int stored;
     public boolean afterimage;
     public boolean barrier;
@@ -68,6 +70,8 @@ public final class Fighter implements Cloneable {
 
     // ---- Spear ----
     public int mark = -1;
+    /** The turn Twin Thrust last struck twice: only the first Thrust a turn does. */
+    public int twinTurn = -1;
     public int momentum;
     public boolean hitMark;
     public int wallTurns;

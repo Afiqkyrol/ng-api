@@ -21,12 +21,14 @@ public final class Fight {
     public static final int MAX_ROUNDS = 30;
     public static final double REGEN = 0.15;
     /** Guard: a skill every fighter has, beside its art's. Until your next turn, hits on you deal x0.75. */
-    public static final Skill GUARD = new Skill("guard", "Guard", "defense", 2, 0, 0, false);
+    public static final Skill GUARD = new Skill("guard", "Guard", "defense", 1, 0, 0, false);
     /** What a guarded fighter takes from a hit (0.75); Sim5 --guard changes it to compare. */
     public static volatile double GUARD_TAKEN = 0.75;
 
     public final List<Fighter> fs;
     public int round;
+    /** Counts turns, so "once a turn" rules can tell one turn from the next. */
+    public int turnNo;
     public final boolean planning;
     private final SplittableRandom rng;
     public int corpses;
@@ -52,6 +54,7 @@ public final class Fight {
         this.fs = new ArrayList<>(o.fs.size());
         for (Fighter f : o.fs) fs.add(f.copy());
         this.round = o.round;
+        this.turnNo = o.turnNo;
         this.planning = true;
         this.rng = null;
         this.corpses = o.corpses;
@@ -428,6 +431,7 @@ public final class Fight {
 
     void turn(Fighter f, Planner planner) {
         actor = f;
+        turnNo++;
         f.kit.turnStart(this, f);
         if (!f.alive) return;
         f.dodgeBonus = 0;

@@ -39,7 +39,7 @@ public final class SpearKit implements Kit {
 
     @Override
     public void setup(Fight fight, Fighter self) {
-        self.knockdownRes = 0.05 * ThunderKit.count(self.level, 2, 7, 14, 19, 24, 29, 34, 39);
+        self.knockdownRes = 0.05 * ThunderKit.count(self.level, 4, 7, 14, 19, 24, 29, 34, 39);
         self.bleedRes = 0.05 * ThunderKit.count(self.level, 5, 12, 17, 22, 27, 32, 37, 42, 44);
     }
 
@@ -187,7 +187,15 @@ public final class SpearKit implements Kit {
                     if (lv >= 49 && s.landed()) fight.knockdown(self, e, 0.3);
                 }
             }
-            case "intent" -> self.intentRounds = lv >= 59 ? 4 : 3;
+            case "intent" -> {
+                self.intentRounds = lv >= 59 ? 4 : 3;
+                // A thrust of intent on the mark at once
+                Fighter target = mark != null && !mark.untargetable ? mark : fight.targetableEnemies(self).stream().findFirst().orElse(null);
+                if (target != null && fight.hit(self, target, 2.0, P, opener(self, Fight.HitOpts.single())).landed()) {
+                    gain(fight, self, target, 2);
+                }
+                t = target;
+            }
             default -> throw new IllegalArgumentException(skill.id());
         }
         if (t != null && t != self) self.lastTarget = t.id;
@@ -214,8 +222,12 @@ public final class SpearKit implements Kit {
             }
         } else {
             Fight.Result r = fight.hit(self, t, 1.0, P, o);
-            if (r.landed()) gain(fight, self, t, lv >= 4 && onMark && m >= 3 ? 2 : 1);
-            if (lv >= 13 && full && t.alive && fight.hit(self, t, 1.0, P, Fight.HitOpts.single()).landed()) gain(fight, self, t, 1);
+            if (r.landed()) gain(fight, self, t, lv >= 2 && onMark && m >= 3 ? 2 : 1);
+            // Twin Thrust: only the first Thrust a turn strikes twice (sim, 16 November 2026)
+            if (lv >= 13 && full && t.alive && self.twinTurn != fight.turnNo) {
+                self.twinTurn = fight.turnNo;
+                if (fight.hit(self, t, 1.0, P, Fight.HitOpts.single()).landed()) gain(fight, self, t, 1);
+            }
         }
         if (lv >= 25 && onMark && m >= 3 && t.alive) fight.bleed(self, t, 1);
     }

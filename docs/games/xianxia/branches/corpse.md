@@ -21,14 +21,14 @@ Thunder's Charge sits on enemies, Spear's Momentum on you. Corpse's mechanic sit
 
 | Realm | Coffin holds |
 |---|---|
-| 1 | 2 |
-| 2 | 3 |
-| 3 | 4 |
-| 4 | 5 |
-| 5 | 6 |
-| 6 | 8 |
+| 1 | 1 |
+| 2 | 1 |
+| 3 | 2 |
+| 4 | 2 |
+| 5 | 3 |
+| 6 | 4 |
 
-  Lord of Graves (Lv 50) adds 2.
+  Lord of Graves (Lv 50) adds 1. (Was 2 / 3 / 4 / 5 / 6 / 8, +2: with a full coffin Corpse won 92–97% at Lv 45–60 *(sim, 16 November 2026)*.)
 - So a Corpse cultivator who hunts goes into the next fight stocked, and one who has spent everything goes in with little until the dead come to him. A duel against a single strong enemy is where a full coffin matters most.
 - **Refined corpses** (Coffin Bearer, Lv 10): the corpse of an **elite or a boss** is kept as a refined corpse; a puppet raised from it has **+50% HP**.
 
@@ -63,9 +63,9 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | **3** | **Raise Puppet** | Defense | 2 | 2 | **Spends 1 corpse:** it rises as your **puppet** (40% of your max HP; strikes for 60% physical at the end of each of your turns) |
 | **8** | **Corpse Explosion** | Damage | 2 | 2 | **Spends 1 corpse:** it bursts for **180%** Poison to **every enemy** |
 | **11** | **Puppet Swap** | Movement | 1 | 3 | Needs a puppet. You and your puppet trade places: until your next turn, **every single-target attack aimed at you hits your puppet instead**, and **you act first** in the next round |
-| **21** | **Puppet Rend** | Damage | 2 | 1 | **Every puppet** strikes one enemy at once for **130%** physical (one puppet 130%, three 390%) |
+| **21** | **Puppet Rend** | Damage | 2 | 1 | **Every puppet** strikes one enemy at once for **130%** physical (one puppet 130%, three 390%). **With no puppet, your own hand rends for 160%** Poison *(sim, 16 November 2026)*, so the art isn't empty when there are no dead |
 | **31** | **Devour Corpse** | Defense | 2 | 4 | **Spends 1 corpse:** restore **20% of your max HP** and end **one harmful status** on you |
-| **41** | **Corpse Sea** | Damage | 4 | 5 | **Spends every corpse on the field** (up to 5): **150%** Poison to **every enemy**, **+60% per corpse** spent, and Corpse Poison on each |
+| **41** | **Corpse Sea** | Damage | 4 | 5 | **Spends every corpse on the field** (up to 5; **not the coffin's** *(sim, 16 November 2026)*: emptying a full coffin into it was ~870% in one hit): **150%** Poison to **every enemy**, **+60% per corpse** spent, and Corpse Poison on each |
 | **51** | **Body Transfer** | Movement | 2 | 6 | Needs a puppet. Your soul moves into it: your HP becomes **the higher of yours and the puppet's**, the puppet is gone, and **your old body is left as a corpse** |
 
 ## Every level
@@ -145,7 +145,7 @@ Light burns the dead and those who traffic with them: at Lv 60 Light damage land
 | 47 | U | Corpse Poison Palm · **Corpse Seed**: an enemy that falls **with Corpse Poison** rises **at once** as your puppet, if you have room |
 | 48 | U | Puppet Rend · **Rending Claws**: puppet strikes cause **Bleed** |
 | 49 | U | Corpse Sea · **Undertow**: every enemy it hits **loses 1 AP** on its next turn for each 2 corpses spent (at most 2) |
-| **50** | P | **Lord of Graves**: your coffin holds **2 more** than your realm allows, and the field holds **up to 8**. Light resistance −5% (−25%) |
+| **50** | P | **Lord of Graves**: your coffin holds **1 more** than your realm allows, and the field holds **up to 8**. Light resistance −5% (−25%) |
 
 ### Realm 6: Ascension (Lv 51–60)
 
