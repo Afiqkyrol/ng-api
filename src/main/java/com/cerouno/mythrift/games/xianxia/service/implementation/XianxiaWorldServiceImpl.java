@@ -5431,7 +5431,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new StartingKit(roots,
                 kitArts().stream().map(b -> new KitArt(b.id(), b.name(), b.root(), b.role(), b.mechanic())).toList(),
                 kitWeapons().stream().map(d -> new KitWeapon(d.id(), d.name(),
-                        d.adds() == null ? List.<String>of() : d.adds())).toList());
+                        d.adds() == null ? List.<String>of() : d.adds(), items.describe(d, ItemCatalog.Grade.LOW))).toList());
     }
 
     /**

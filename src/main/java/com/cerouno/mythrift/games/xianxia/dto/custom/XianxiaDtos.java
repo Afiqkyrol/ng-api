@@ -179,7 +179,8 @@ public final class XianxiaDtos {
     public record KitArt(String id, String name, String root, String role, String about) {
     }
 
-    public record KitWeapon(String id, String name, List<String> attacks) {
+    /** @param about what the weapon does at the Low grade a life starts with (its type, attack and effects) */
+    public record KitWeapon(String id, String name, List<String> attacks, String about) {
     }
 
     /**
