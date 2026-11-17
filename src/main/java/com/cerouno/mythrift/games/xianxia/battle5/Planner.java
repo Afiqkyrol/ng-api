@@ -74,10 +74,36 @@ public final class Planner implements Fight.Brain {
         return best.acts().isEmpty() ? null : best.acts().getFirst();
     }
 
+    /**
+     * The damage a fighter mostly deals: its art's, or for an artless fighter its Strike's (spell with the higher spell
+     * attack, else physical). The placeholder kit an artless fighter carries says nothing about its damage.
+     */
+    static DamageType mainType(Fighter f) {
+        if (f.summon || knowsDamage(f)) return f.kit.mainType();
+        return f.p.spellAtk() > f.p.physAtk() ? DamageType.SPELL : DamageType.PHYSICAL;
+    }
+
+    /** Hits of 100% a fighter lands a turn: its art's, or an artless fighter's four Strikes. */
+    static double perTurnPct(Fighter f) {
+        if (f.summon || knowsDamage(f)) return f.kit.perTurnPct(f);
+        return Fight.AP * Fight.STRIKE_PCT;
+    }
+
+    /** Whether the fighter knows a skill of its own aimed at an enemy (an art's strikes, a beast's bite). */
+    static boolean knowsDamage(Fighter self) {
+        for (Skill s : self.kit.skills()) if (self.knows(s) && s.targetsEnemy()) return true;
+        return false;
+    }
+
     public List<Action> legal(Fight fight, Fighter self, int ap) {
         List<Action> out = new ArrayList<>();
         // Guard: every fighter has it; once a turn (a second Guard would do nothing)
         if (!self.summon && !self.guard && Fight.GUARD.ap() <= ap) out.add(new Action(Fight.GUARD, self.id));
+        // Strike: every fighter's plain blow. The AI reaches for it only when it knows no damage skill (an artless
+        // fighter), so art fighters fight as they were balanced; the player always has it (LiveFight.options).
+        if (!self.summon && Fight.STRIKE_OFFERED && Fight.STRIKE.ap() <= ap && (self.strikeAlways || !knowsDamage(self))) {
+            for (Fighter t : fight.targetableEnemies(self)) out.add(new Action(Fight.STRIKE, t.id));
+        }
         for (Skill s : self.kit.skills()) {
             if (!self.knows(s) || self.kit.ap(self, s) > ap || self.cd.getOrDefault(s.id(), 0) > 0) continue;
             // Sealed (Fist Arts): only 1-AP skills
@@ -132,8 +158,8 @@ public final class Planner implements Fight.Brain {
         }
 
         double output(Fighter f) {
-            DamageType t = f.kit.mainType();
-            return (t.physical() ? f.p.physAtk() : f.p.spellAtk()) * Math.max(1, f.kit.perTurnPct(f));
+            DamageType t = mainType(f);
+            return (t.physical() ? f.p.physAtk() : f.p.spellAtk()) * Math.max(1, perTurnPct(f));
         }
 
         /** The armour that stands between this fighter and its enemies' main damage. */
@@ -142,7 +168,7 @@ public final class Planner implements Fight.Brain {
             int n = 0;
             for (Fighter e : s.fs) {
                 if (!e.alive || e.side == x.side || e.summon) continue;
-                DamageType t = e.kit.mainType();
+                DamageType t = mainType(e);
                 sum += t.physical() ? (max ? x.maxPa : x.pa) * (1 - e.p.pierce()) : (max ? x.maxSa : x.sa);
                 n++;
             }
@@ -212,7 +238,7 @@ public final class Planner implements Fight.Brain {
         double expected(Fighter e, Fighter x) {
             if (!e.alive || !x.alive || x.untargetable) return 0;
             double reach = 1;
-            DamageType t = e.kit.mainType();
+            DamageType t = mainType(e);
             double apFrac = Math.max(0, Fight.AP - Math.min(2, e.pendingAp) - e.knockPending - (e.frozenTurns > 0 ? e.frozenAp : 0)) / Fight.AP * (1 - e.stunPending);
             double hc = x.knockedDown || x.frozenTurns > 0 ? 1 : s.hitChance(e, x);
             double crit = 1 + e.p.crit() * (e.p.critDmg() - 1);
@@ -220,7 +246,7 @@ public final class Planner implements Fight.Brain {
             if (!(x.vaulted && t.physical())) {
                 double atk = t.physical() ? e.p.physAtk() : e.p.spellAtk();
                 double res = Math.max(-0.5, Math.min(0.75, x.res(t)));
-                d = atk * e.kit.perTurnPct(e) * apFrac * hc * crit * (1 - res) * x.kit.damageTakenMult(s, x, t);
+                d = atk * perTurnPct(e) * apFrac * hc * crit * (1 - res) * x.kit.damageTakenMult(s, x, t);
             }
             if (!x.vaulted) {
                 for (Fighter pup : s.puppetsOf(e)) {

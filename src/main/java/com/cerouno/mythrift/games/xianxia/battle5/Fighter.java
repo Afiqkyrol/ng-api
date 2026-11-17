@@ -40,6 +40,8 @@ public final class Fighter implements Cloneable {
     public Map<DamageType, Double> res = new EnumMap<>(DamageType.class);
     public double paralyzeRes;
     public double stunRes;
+    /** The player in live play: Strike is always among its options (the AI only reaches for it when artless). */
+    public boolean strikeAlways;
     public double slowRes;
     public double freezeRes;
     public double dazeRes;

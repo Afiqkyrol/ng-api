@@ -103,6 +103,9 @@ public final class LiveFight {
         List<Fighter> fs = new ArrayList<>();
         for (Fighter f : s.fighters()) fs.add(f.fresh());
         Fight fight = new Fight(fs, s.seed(), true);
+        // The player always has Strike among its options (set once the fight has given out the ids)
+        Fighter player = fight.get(s.playerId());
+        if (player != null) player.strikeAlways = true;
         fight.fleeAllowed = s.fleeAllowed();
         fight.items = s.items();
         Planner planner = new Planner(s.beam());
@@ -192,6 +195,7 @@ public final class LiveFight {
      * both have "palm"), its bare id otherwise.
      */
     static String key(Fighter me, Skill s) {
+        if (s == Fight.STRIKE) return s.id();
         return me.kit instanceof MultiKit m ? m.artOf(s) + ":" + s.id() : s.id();
     }
 

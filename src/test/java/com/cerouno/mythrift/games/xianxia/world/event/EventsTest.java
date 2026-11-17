@@ -61,7 +61,8 @@ class EventsTest {
                         var t = BESTIARY.template(applied.fight().template());
                         int size = applied.fight().count() == null ? t.group().get(0) : applied.fight().count();
                         var fight = Encounters.openGroup(sheet, sheet.region, t, size, applied.fight().name(), applied.fight().elite(), rng, 1, 10);
-                        assertEquals(size, fight.enemies.size(), def.id());
+                        // Capped for a low-level player as any normal group is (a Lv 6 player meets at most 3)
+                        assertEquals(applied.fight().elite() ? size : Encounters.cappedSize(6, size), fight.enemies.size(), def.id());
                         for (EventDef.Outcome after : new EventDef.Outcome[]{applied.fight().win(), applied.fight().lose(), applied.fight().flee()}) {
                             if (after != null) Events.apply(after, def, open.roles, sheet, state, 10);
                         }

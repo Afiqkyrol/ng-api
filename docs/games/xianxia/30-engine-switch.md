@@ -359,3 +359,7 @@ The UI on battle5 and the v0.5 stats.
 - **End to end:** `aLifeCultivatesToRealmTwo` now explores, plays its first fight move by move, rests off what it costs, and breaks through to realm 2, all through the API.
 - **Docs:** `04-skills.md`, `05-combat.md`, `16-save-and-data.md`, `18-ui-screens.md`, `19-build-plan.md` carry an engine-switch note.
 - **Tests:** the full ng-api suite passes (617 run, 3 opt-in skipped); ng-ui type check and lint clean.
+
+## Fix: fighting without an art (17 November 2026)
+
+The economy sim (`sim-reports/economy-v1.md`) found service bots losing about 99% of fights: 8 of 9 origins start with no art, and the old basic attack had gone. Fixed with a universal **Strike** (`05-combat.md`, Actions), an artless fighter carrying a level-0 placeholder kit (no Fist techniques), the planner reading an artless fighter's damage type and output from its Strike (it had read the placeholder's physical type and stopped attacking enemies with thick spell armour), realm 1's young enemies, small groups for low-level players (event fights too: the first-life fight's two Lv 1 wolves beat a Lv 1 player nearly every time), and **a plain starting weapon** for a life that chose none and whose origin gave none (a tier-1 Low focus for Qi, a blade for Body: a fresh life had fought unarmed, attack 6). A bug on the way: the player's "always has Strike" mark was set before the fight gave out ids, so every fighter got it; now set after. Band reports unchanged.

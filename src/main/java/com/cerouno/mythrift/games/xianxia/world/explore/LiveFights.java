@@ -160,9 +160,10 @@ public final class LiveFights {
                 });
             }
             if (kits.isEmpty()) {
-                // No art yet (a fresh life): fights with Fist's first technique, as anyone does with bare hands
+                // No art yet (a fresh life): no technique at all, only the plain Strike every fighter has (and Guard,
+                // items). The kit is a placeholder at level 0, so none of its skills or passives apply.
                 kits.add(Sim5.kit("fist"));
-                arts.put("fist", 1);
+                arts.put("fist", 0);
             }
             List<String> loadout = s.loadout() == null ? List.of() : s.loadout().stream().filter(k -> {
                 int c = k.indexOf(':');

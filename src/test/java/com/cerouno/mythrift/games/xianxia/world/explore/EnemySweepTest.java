@@ -100,6 +100,57 @@ class EnemySweepTest {
         assertTrue(avg >= 60 && avg <= 99, "normal fights average " + avg + "%");
     }
 
+    /**
+     * Realm 1 (layers 1–10), where enemies can't stand 2+ layers below the player: normal fights for a player on a
+     * starter art and for one with no art at all (Strike only), in the tier 1 regions, by layer.
+     */
+    @Test
+    void earlyFights() {
+        StringBuilder out = new StringBuilder("\nRealm 1 normal fights   Lv: ");
+        int[] levels = {1, 2, 3, 4, 5, 6, 8, 10};
+        for (int l : levels) out.append(String.format(Locale.ROOT, "%5d", l));
+        double worst = 100;
+        long seed = 7;
+        int fights = Integer.getInteger("sweep.early", 10);
+        for (String who : new String[]{"thunder", "spear", "fire", "none-qi", "none-body"}) {
+            out.append(String.format(Locale.ROOT, "%n  %-22s", who.startsWith("none") ? "no art, " + who.substring(5) + " (Strike)" : who));
+            for (int level : levels) {
+                CharacterSheet sheet;
+                Gear.Weapon w;
+                if (who.startsWith("none")) {
+                    boolean qi = who.endsWith("qi");
+                    sheet = new CharacterSheet();
+                    sheet.name = "Sweep";
+                    sheet.levels.put(qi ? com.cerouno.mythrift.games.xianxia.common.Realms.QI : com.cerouno.mythrift.games.xianxia.common.Realms.BODY, level);
+                    w = new Gear.Weapon(qi ? Gear.WeaponType.FOCUS : Gear.WeaponType.BLADE, 1, Gear.Grade.LOW);
+                } else {
+                    sheet = player(who, level);
+                    w = weapon(who, 1);
+                }
+                LiveFights.Spec me = LiveFights.player(sheet, 0, List.of(), w, new Gear.Armour(Gear.ArmourType.LIGHT, 1, Gear.Grade.LOW));
+                int won = 0, n = 0;
+                for (RegionCatalog.Region region : REGIONS.regions()) {
+                    RegionCatalog.LevelRange range = region.levelRange();
+                    if (range == null || region.tier() != 1 || region.fights().isEmpty() || level > range.hi()) continue;
+                    for (RegionCatalog.FightEntry entry : region.fights()) {
+                        if (entry.elite()) continue;
+                        for (int i = 0; i < fights; i++) {
+                            OpenFight fight = Encounters.open(sheet, region, entry, BESTIARY, new Rng(seed * 31 + i), seed++, 0);
+                            if (LiveFights.autoPlay(fight, me).phase() == LiveFight.Phase.WON) won++;
+                            n++;
+                        }
+                    }
+                }
+                double r = n == 0 ? Double.NaN : 100.0 * won / n;
+                // An art player at every layer; an artless one (a fresh life) while it's fresh, Lv 1–6
+                if (n > 0 && (!who.startsWith("none") || level <= 6)) worst = Math.min(worst, r);
+                out.append(n == 0 ? "    -" : String.format(Locale.ROOT, "%4.0f%%", r));
+            }
+        }
+        System.out.println(out);
+        assertTrue(worst >= 60, "the worst realm-1 cell is " + worst + "%");
+    }
+
     /** The companions a sweep party brings: three at the player's level − 2 on a healer, a tank and an assassin. */
     static List<OpenFight.Companion> party(int level, int n) {
         List<OpenFight.Companion> out = new ArrayList<>();

@@ -126,7 +126,8 @@ class LiveFightTest {
         Fighter wolf = monster("Wolf", MonsterKit.PACK, 15, "spear");
         LiveFight.State st = LiveFight.play(new LiveFight.Setup(List.of(me, wolf), 0, 1, 2, true, ITEMS), List.of());
         List<String> skills = st.options().stream().filter(o -> o.move().kind() == LiveFight.Move.Kind.SKILL).map(o -> o.move().skill()).distinct().toList();
-        assertEquals(List.of("thunder:spark", "fire:palm"), skills);
+        // The loadout's two, beside the Strike everyone has (not one of the 8)
+        assertEquals(List.of("strike", "thunder:spark", "fire:palm"), skills);
         List<String> nine = List.of("spark", "arc", "bolt", "step", "palm", "ball", "spark", "arc", "bolt");
         assertThrows(IllegalArgumentException.class, () -> new MultiKit(List.of(Sim5.kit("thunder"), Sim5.kit("fire")), nine));
     }
@@ -286,5 +287,47 @@ class LiveFightTest {
         double ms = (System.nanoTime() - t0) / 1e6;
         System.out.printf("Full party fight, 6 fighters at Lv 55, %d rounds, beam 6: %.1f ms%n", st.fight().round, ms);
         assertTrue(ms < 1500, "a full replay took " + ms + " ms");
+    }
+
+    /** An artless fighter (a placeholder kit at level 0): it knows no technique, only Strike, Guard and items. */
+    static Fighter artless(String name, int side, int layer, Gear.Weapon weapon) {
+        // A Qi build with a focus, a Body build with anything else
+        String like = weapon.type() == Gear.WeaponType.FOCUS ? "thunder" : "spear";
+        return live(name, side, layer, Map.of("fist", 0), List.of(), like, weapon, new Gear.Armour(Gear.ArmourType.LIGHT, 1, Gear.Grade.LOW));
+    }
+
+    @Test
+    void strikeIsAlwaysAnOptionForThePlayerAndArtlessFightersWinWithIt() {
+        // The player with arts still sees Strike beside them
+        LiveFight.State st = LiveFight.play(setup(3, true), List.of());
+        assertTrue(st.options().stream().anyMatch(o -> "strike".equals(o.move().skill())), "the player can Strike");
+        // An artless player: Strike is its attack, and it lands with the higher attack (a focus: spell)
+        Fighter me = artless("You", 0, 8, new Gear.Weapon(Gear.WeaponType.FOCUS, 1, Gear.Grade.MID));
+        Fighter wolf = monster("Wolf", MonsterKit.PACK, 3, "spear");
+        LiveFight.Setup s = new LiveFight.Setup(List.of(me, wolf), 0, 11, 3, true, ITEMS);
+        LiveFight.State first = LiveFight.play(s, List.of());
+        assertTrue(first.options().stream().anyMatch(o -> "strike".equals(o.move().skill())));
+        assertTrue(first.options().stream().noneMatch(o -> o.move().kind() == LiveFight.Move.Kind.SKILL && !"strike".equals(o.move().skill())),
+                "an artless fighter has no technique besides Strike");
+        LiveFight.State end = LiveFight.play(s, List.of(), true);
+        assertEquals(LiveFight.Phase.WON, end.phase(), "an artless Lv 8 player beats a Lv 3 wolf with Strike");
+        assertTrue(end.log().stream().anyMatch(l -> l.contains("uses Strike")));
+    }
+
+    @Test
+    void theAiStrikesOnlyWhenItKnowsNoTechnique() {
+        Fight fight = new Fight(new ArrayList<>(List.of(
+                artless("Artless", 0, 10, new Gear.Weapon(Gear.WeaponType.BLADE, 1, Gear.Grade.MID)),
+                live("Adept", 1, 10, Map.of("thunder", 10), List.of(), "thunder",
+                        new Gear.Weapon(Gear.WeaponType.FOCUS, 1, Gear.Grade.MID), new Gear.Armour(Gear.ArmourType.LIGHT, 1, Gear.Grade.MID)),
+                monster("Wolf", MonsterKit.PACK, 10, "spear"))), 1, true);
+        Planner p = new Planner(1);
+        assertTrue(p.legal(fight, fight.fs.get(0), 4).stream().anyMatch(a -> a.skill() == Fight.STRIKE), "an artless fighter strikes");
+        assertTrue(p.legal(fight, fight.fs.get(1), 4).stream().noneMatch(a -> a.skill() == Fight.STRIKE), "an art fighter's AI uses its art");
+        assertTrue(p.legal(fight, fight.fs.get(2), 4).stream().noneMatch(a -> a.skill() == Fight.STRIKE), "a beast uses its own attacks");
+        // The planner values an artless fighter's Strike by its own damage type (spell with a focus)
+        Fighter mage = artless("Mage", 0, 10, new Gear.Weapon(Gear.WeaponType.FOCUS, 1, Gear.Grade.MID));
+        assertEquals(DamageType.SPELL, Planner.mainType(mage));
+        assertEquals(DamageType.PHYSICAL, Planner.mainType(fight.fs.get(0)));
     }
 }

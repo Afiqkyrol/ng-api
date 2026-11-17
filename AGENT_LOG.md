@@ -4,6 +4,28 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 23:30:00
+
+**Task:** A maxed sect profits at any tier (only buildings that would plausibly earn money earn it), and the economy sim rerun.
+
+**Changes:**
+*   `OwnSects`: Spirit Fields and Mine produce x1 / x1.25 / x1.5 a worker by level; the Arena's yearly contest pays fees and spectators (5 x D(10 x tier) a Core entrant x the grade's weight); the Martial Hall takes tuition (0.25 x D(10 x tier) a level a month, by staffing); the ledger and the by-building lines carry them. `SectWorks`: Pill Hall and Forge +10 / +20 quality at Lv 2 / 3; hall goods sell at 18% (was 25%) to offset it.
+*   Results: a fully maxed Great sect at a seat of its own realm profits +33% / +28% / +28% over its stipends at tiers 4 / 5 / 6; Middling 1.55-1.74 coverage; Minor 0.92-1.12 (a little under target).
+*   Tests: `OwnSectsTest.aMaxedGreatSectProfitsAtItsOwnRealm`; `EconomySimulationTest` gains the maxed-sect table. Docs: `sim-reports/economy-v2.md`, `29-abodes-founding-and-lords.md`.
+
+---
+
+## 2026-11-17 23:00:00
+
+**Task:** Fix fighting without an art (the economy sim found bots losing ~99% of fights) and make realm-1 fights fair.
+
+**Changes:**
+*   `battle5`: a universal 1-AP **Strike** (`Fight.STRIKE`, 100% of the higher attack); the player always has it, the AI only when it knows no enemy-aimed skill; `Planner.mainType`/`perTurnPct` read an artless fighter's Strike; the player's Strike mark set after ids exist (it had gone to every fighter). Band report Lv 15 identical with and without Strike.
+*   `LiveFights`: an artless fighter carries Fist at level 0 (no techniques). `Encounters`: realm 1's young enemies (HP 45% at layer 1 → 100% at 16, normal fights); groups capped for low-level players (Lv 1–3 one enemy, 4–5 two), event fights included. The service gives a weaponless new life a plain tier-1 Low weapon of its side. The fight view describes Strike; the codex skips Strike, Guard and items.
+*   Tests: `LiveFightTest` (Strike for the player and artless fighters, the AI's rule, the damage type), `EnemySweepTest.earlyFights`. Docs: `05-combat.md`, `30-engine-switch.md`.
+
+---
+
 ## 2026-11-17 18:00:00
 
 **Task:** Economy progression simulation: measure stone coverage by realm through the game's own rules and tune the economy toward the target curve.

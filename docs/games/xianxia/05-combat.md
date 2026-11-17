@@ -68,6 +68,10 @@ Your **highest realm** is the higher of your Qi and Body realms (`03-realms-and-
 | Use item | 1 | Pill or talisman; 3 per fight (`09-items-and-equipment.md`) |
 | Flee | 3 | See Ending a fight |
 
+**Strike (17 November 2026).** Every fighter has a plain **Strike**: 1 AP, 100% of its higher attack (physical with a weapon, spell with a focus), no extras, not one of the loadout's 8. It's how a fresh character with no art fights. The player always has it among its options; the AI reaches for it only when a fighter knows no skill aimed at an enemy (an artless NPC or companion), so art fighters fight as they were balanced (the battle5 band reports are unchanged). An artless fighter carries a placeholder kit at level 0, and the planner reads its damage type from its Strike.
+
+**Realm 1's young enemies (17 November 2026).** Below layer 16 a normal fight's enemies start with part of their HP: 45% for a layer-1 player, rising evenly to all of it at layer 16 (`xianxia.youngBase`, `xianxia.youngTo`). Early layers can't stand enemies 2+ layers below the player, and a fresh character has few points. A group only comes where its members can stand below the player (Lv 1–3 meet one enemy, Lv 4–5 at most two; event fights too). Normal fights in the tier 1 regions now run 89–100% for a player on a starter art (Lv 8 Thunder 69%), and 72–100% at Lv 1–6 for an artless one (sweep: `EnemySweepTest.earlyFights`).
+
 ## Reactions
 
 AP kept at the end of your turn can be spent on reactions during the enemies' turns. A reaction costs its AP whether or not it works.

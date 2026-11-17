@@ -269,6 +269,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             throw bad(e.getMessage());
         }
         items.equipStartingWeapon(sheet);
+        plainStartingWeapon(sheet);
 
         DtXxLife life = new DtXxLife();
         life.setWorld(world);
@@ -983,7 +984,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (used > 0) sheet.addItem(key, -Math.min(used, sheet.itemCount(key)));
         });
         // The codex: every technique seen used (art:skill)
-        st.fight().usage.keySet().forEach(state.codex::add);
+        // Arts' skills only: Strike, Guard and items aren't entries
+        st.fight().usage.keySet().stream().filter(k -> !k.startsWith("?:") && !k.startsWith("item:") && !k.endsWith(":guard")).forEach(state.codex::add);
         companionsAfter(life, state, sheet, fight, st.fight(), outcome, day, scenes);
         List<String> fightLog = st.log() == null ? List.of() : st.log();
         if ((fight.deathFight || fight.lethal) && outcome == Outcome.ENEMY_WIN) {
@@ -3352,6 +3354,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** A skill's effect line from its art (arts.json), for the fight screen. */
     private String skillAbout(String key) {
         if (key == null) return null;
+        if (key.equals("strike")) return "A plain blow: " + Math.round(100 * com.cerouno.mythrift.games.xianxia.battle5.Fight.STRIKE_PCT) + "% of your higher attack (physical with a weapon, spell with a focus); every fighter has it";
         ArtCatalog.ArtDef art = arts.artOfSkill(key);
         if (art == null) return null;
         ArtCatalog.ArtSkill sk = art.skill(key.substring(key.indexOf(':') + 1));
@@ -5402,6 +5405,24 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
      * Gives a new life the manual (volume 1) and the weapon (Low grade, in hand) the player chose. The manual's art must be
      * on the side the life starts on, so its first art point can go into it.
      */
+    /**
+     * A life that chose no weapon and whose origin gave none starts with a plain one of its side: a tier-1 Low focus for
+     * Qi Refining, a blade for Body Refining (fix, 17 November 2026: a fresh life fought unarmed and lost nearly every
+     * fight). The player still picks their own on the start screen.
+     */
+    private void plainStartingWeapon(CharacterSheet sheet) {
+        if (sheet.equipped.containsKey(Items.WEAPON)) return;
+        boolean qi = sheet.level(Realms.QI) >= sheet.level(Realms.BODY);
+        String want = qi ? "FOCUS" : "BLADE";
+        ItemCatalog.ItemDef def = kitWeapons().stream().filter(d -> want.equals(String.valueOf(d.weapon()))).findFirst()
+                .orElse(kitWeapons().stream().filter(d -> qi == (d.kind() == ItemCatalog.Kind.FOCUS)).findFirst().orElse(null));
+        if (def == null) return;
+        String key = def.id() + "@" + ItemCatalog.Grade.LOW.name();
+        if (items.catalog().find(key) == null) key = def.id();
+        sheet.addItem(key, 1);
+        items.equip(sheet, key);
+    }
+
     private void startingKit(CharacterSheet sheet, String art, String weapon) {
         if (art != null && !art.isBlank()) {
             ArtCatalog.ArtDef def = kitArts().stream().filter(b -> b.id().equals(art)).findFirst()

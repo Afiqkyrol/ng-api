@@ -22,6 +22,14 @@ public final class Fight {
     public static final double REGEN = 0.15;
     /** Guard: a skill every fighter has, beside its art's. Until your next turn, hits on you deal x0.75. */
     public static final Skill GUARD = new Skill("guard", "Guard", "defense", 1, 0, 0, false);
+    /**
+     * Strike: a plain 1-AP blow every fighter has beside its arts (not one of the loadout 8): {@link #STRIKE_PCT} of its
+     * higher attack, physical with a weapon, spell with a focus, no extras. An artless fighter fights with it.
+     */
+    public static final Skill STRIKE = new Skill("strike", "Strike", "damage", 1, 0, 0, true);
+    /** Off only to compare simulation reports with and without it. */
+    public static volatile boolean STRIKE_OFFERED = !Boolean.getBoolean("xianxia.strike.off");
+    public static volatile double STRIKE_PCT = Double.parseDouble(System.getProperty("xianxia.strike", "1.0"));
     /** Live play: use a fight item (a pill or a talisman), 1 AP (decided 17 November 2026). */
     public static final Skill ITEM = new Skill("item", "Use an item", "utility", 1, 0, 0, false);
     /** Live play: try to flee, 2 AP, by chance; not in a death fight or a killer's fight. */
@@ -883,7 +891,7 @@ public final class Fight {
     /** What an action costs: Guard 1, an item 1, fleeing 2, a skill what its art says now. */
     public int cost(Fighter f, Planner.Action a) {
         Skill s = a.skill();
-        if (s == GUARD || s == ITEM || s == FLEE) return s.ap();
+        if (s == GUARD || s == ITEM || s == FLEE || s == STRIKE) return s.ap();
         return f.kit.ap(f, s);
     }
 
@@ -915,8 +923,18 @@ public final class Fight {
         if (usage != null) usage.computeIfAbsent(s == GUARD ? f.kit.id() + ":guard" : usageKey(f, s.id()), k -> new double[3])[0]++;
         say(f + " uses " + s.name() + (target != null && target != f ? " on " + target : ""));
         if (s == GUARD) f.guard = true;
+        else if (s == STRIKE) strike(f, target);
         else f.kit.use(this, f, s, target);
         skillInUse = null;
+    }
+
+    /** The plain Strike: the fighter's higher attack, as its type. */
+    void strike(Fighter f, Fighter target) {
+        if (target == null || !target.alive) return;
+        Fighter by = owner(f);
+        Profile p = (by == null ? f : by).p;
+        DamageType type = p.spellAtk() > p.physAtk() ? DamageType.SPELL : DamageType.PHYSICAL;
+        hit(f, target, STRIKE_PCT, type, HitOpts.single());
     }
 
     // ---- Live play: items and fleeing ----
