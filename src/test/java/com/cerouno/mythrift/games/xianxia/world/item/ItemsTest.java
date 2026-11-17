@@ -149,9 +149,10 @@ class ItemsTest {
         assertEquals(2, sheet.impurities);
 
         Cultivation.injure(sheet, Injury.HEAVY, 0);
+        int days = sheet.injuryUntil;
         sheet.addItem("blood_recovery_pill@PEAK", 1);
         ITEMS.use(sheet, "blood_recovery_pill@PEAK", 0, new Rng(1));
-        assertEquals(7, sheet.injuryUntil, "10 days, 30% off");
+        assertEquals(days - Math.round(days * 0.3), sheet.injuryUntil, "30% off what's left");
         sheet.addItem("blood_recovery_pill@LOW", 1);
         sheet.injury = null;
         assertThrows(IllegalStateException.class, () -> ITEMS.use(sheet, "blood_recovery_pill@LOW", 20, new Rng(1)));

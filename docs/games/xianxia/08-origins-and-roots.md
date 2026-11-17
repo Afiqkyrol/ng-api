@@ -83,6 +83,17 @@ Roots and constitutions are set at birth. Only rare treasures change them, the s
 | Body-tempering bath of a rare beast | Ordinary → Strong constitution |
 | A rare constitution's inheritance | Gives that Rare constitution |
 
+## Affinity: what roots favour (user, 18 November 2026)
+
+Spirit roots never limit an art (the old rule, an element art capped at Lv 30 without its root, is gone). As in the novels, a root **favours** what suits it:
+
+- **In a fight:** an art one of your roots favours deals **+15%** damage (**+20%** from a rare or heavenly root: Lightning, Ice, Wind, Light, Dark). Lightning favours Thunder; Fire, Water and Ice their own arts; **Metal** Sword, Saber and Spear; **Earth** Iron Body; **Wind** and **Dark** Shadow; **Dark** Corpse. Metal, Wood and Earth stand in on today's arts until their own arts are made.
+- **In life:** **Fire** +10 on the alchemy quality roll; **Metal** +10 on artifact refining's; **Wood** one more of each find when foraging on an expedition, and healing received +15%; **Earth** a spirit vein's yield +20%; **Water** injuries last 75% as long.
+- **NPCs and nameless cultivators** have roots by the same odds as a player at birth, rolled from their name and art (the same person always has the same roots), and half the time one of them favours their art. Beasts have none. The fight affinity applies to them as to the player; the life bonuses are the player's.
+- **Injuries** last 7 / 30 / 90 days (Light / Heavy / Crippling; were 3 / 10 / 30), so mending, and the Water root, matter.
+
+`world/life/SpiritRoots`. Not simulated (the user's call): the arts were tuned without roots, so the affinity is an advantage on top for a character whose roots suit its arts.
+
 ## Sects and NPCs
 
 - NPCs are made with the same rules, so most cultivators have Human or Mixed roots.

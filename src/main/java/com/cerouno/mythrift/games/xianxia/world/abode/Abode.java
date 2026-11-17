@@ -22,6 +22,8 @@ public class Abode {
     public String seatOf;
     /** The yield and the garden are counted up to this day (whole months). */
     public int yieldDay;
+    /** Its keeper's Earth root: the vein yields this much more (SpiritRoots.mineYield; set as it's counted). */
+    public double rootYield = 1;
     /** Stones the vein has given and nobody has collected. */
     public double banked;
     /** What the Herb Garden has grown, waiting to be collected. */

@@ -72,6 +72,9 @@ public final class Fighter implements Cloneable {
     public boolean guard;
     /** The Guard rule (Fight.GUARD_PER_AP): the share of both armours that comes back at its next turn. */
     public double guardBack;
+    /** Spirit roots (SpiritRoots): extra damage with each art they favour, and the healing it takes (Wood). */
+    public Map<String, Double> artBonus = Map.of();
+    public double healTaken = 1;
     /** It guarded on its last turn: a Guard now is a chained one (Fight.GUARD_CHAINED). */
     public boolean guardedLastTurn;
     /** Spell armour doesn't regenerate at the start of the next turn (Thunderclap). */

@@ -1,5 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.service.implementation;
 
+import com.cerouno.mythrift.games.xianxia.world.life.SpiritRoots;
+
 import com.cerouno.mythrift.core.entity.DtUser;
 import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.core.repository.DtUserRepository;
@@ -873,6 +875,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         e.region = region.id();
         e.focus = f;
         e.startDay = day;
+        e.wood = SpiritRoots.forager(sheet.spiritRoots);
         sheet.expedition = e;
         sheet.flags.add(Expeditions.FLAG);
         scenes.add(scene(life, day, "EXPEDITION", Map.of("focus", f.name(), "set_out", true),
@@ -1014,7 +1017,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 Spirits.armour(items.armourOf(sheet), as));
         if (ws == null && as == null) return s;
         return new LiveFights.Spec(s.name(), s.level(), Spirits.attrs(s.attrs(), ws, as), s.arts(), s.loadout(), s.weapon(), s.armour(),
-                s.art(), s.family(), s.hp());
+                s.art(), s.family(), s.hp(), s.roots());
     }
 
     /** What a carried item does in a fight (battle5), or null when it isn't a fight item. */
@@ -2485,6 +2488,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         } catch (IllegalArgumentException e) {
             throw bad("Build what?");
         }
+        a.rootYield = SpiritRoots.mineYield(sheet.spiritRoots);
         Abodes.accrue(a, regions().region(a.region), day);
         String why = Abodes.whyNotBuild(a, b, sheet.stones, day);
         if (why != null) throw bad(why + ".");
@@ -2497,6 +2501,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     private DtXxScene collectAbode(DtXxLife life, CharacterSheet sheet, int day) {
         Abode a = atAbode(sheet, "collect from");
+        a.rootYield = SpiritRoots.mineYield(sheet.spiritRoots);
         Abodes.accrue(a, regions().region(a.region), day);
         Map<String, Integer> got = new LinkedHashMap<>();
         long stones = Abodes.collect(a, got);
@@ -2513,6 +2518,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (!a.region.equals(sheet.region)) throw bad("Give it up where it is: at " + a.name + ".");
         if (a.seatOf != null) throw bad(a.name + " is a sect's seat. It can't be given up.");
         Map<String, Integer> got = new LinkedHashMap<>();
+        a.rootYield = SpiritRoots.mineYield(sheet.spiritRoots);
         Abodes.accrue(a, regions().region(a.region), day);
         sheet.stones += Abodes.collect(a, got);
         got.forEach(sheet::addItem);
@@ -2542,6 +2548,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         Abode a = sheet.abode;
         if (a == null) return List.of();
         RegionCatalog.Region region = regions().has(a.region) ? regions().region(a.region) : null;
+        a.rootYield = SpiritRoots.mineYield(sheet.spiritRoots);
         Abodes.accrue(a, region, day);
         boolean demonic = region != null && "blood_river_sect".equals(region.controller());
         return Abodes.raids(a, day, atAbode(sheet), demonic, new Rng(world.getSeed() * 4099L + a.claimedDay + day / Cultivation.DAYS_PER_YEAR));
@@ -2551,6 +2558,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private void abodeOnDeath(WorldState state, CharacterSheet sheet, int lifeNumber, int day) {
         Abode a = sheet.abode;
         if (a == null) return;
+        a.rootYield = SpiritRoots.mineYield(sheet.spiritRoots);
         Abodes.accrue(a, regions().has(a.region) ? regions().region(a.region) : null, day);
         Map<String, Integer> left = new LinkedHashMap<>();
         long stones = Abodes.collect(a, left);
@@ -3270,6 +3278,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         Abode a = sheet.abode;
         if (a == null) return null;
         RegionCatalog.Region region = regions().has(a.region) ? regions().region(a.region) : null;
+        a.rootYield = SpiritRoots.mineYield(sheet.spiritRoots);
         Abodes.accrue(a, region, day);
         List<BuildingView> buildings = new ArrayList<>();
         for (Abodes.Building b : Abodes.Building.values()) {

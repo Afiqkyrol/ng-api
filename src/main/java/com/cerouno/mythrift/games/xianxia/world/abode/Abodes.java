@@ -171,7 +171,7 @@ public final class Abodes {
 
     /** Stones the vein gives a month, with a working Gathering Array. */
     public static double monthlyYield(Abode a, int day) {
-        double y = a.grade.yieldD * Items.tierD(a.tier);
+        double y = a.grade.yieldD * Items.tierD(a.tier) * (a.rootYield > 0 ? a.rootYield : 1);
         if (active(a, Building.GATHERING_ARRAY, day)) y *= 1.5;
         return y;
     }

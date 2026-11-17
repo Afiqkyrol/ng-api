@@ -224,8 +224,9 @@ class CultivationTest {
         CharacterSheet sheet = orphan();
         assertEquals(Injury.LIGHT, Cultivation.injure(sheet, Injury.LIGHT, 0));
         assertEquals(Injury.HEAVY, Cultivation.injure(sheet, Injury.LIGHT, 1));
-        assertEquals(11, sheet.injuryUntil);
-        Cultivation.heal(sheet, 11);
+        // A Heavy injury lasts 30 days; the orphan's Water root mends it in 75% of that (23)
+        assertEquals(24, sheet.injuryUntil);
+        Cultivation.heal(sheet, 24);
         assertNull(sheet.injury);
     }
 
@@ -244,12 +245,13 @@ class CultivationTest {
     }
 
     @Test
-    void elementBranchesWithoutTheRootStopAt30() {
+    void noRootCapsAnArt() {
         CharacterSheet sheet = disciple(); // Wood, Water, Earth
         sheet.manuals.put("fire", 6);
         sheet.levels.put(Realms.QI, 45);
         var arts = com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog.shared();
-        assertEquals(30, Cultivation.branchCap(sheet, arts.get("fire")));
+        // Spirit roots favour arts, never cap them (18 November 2026): Fire without a Fire root reaches the root's level
+        assertEquals(45, Cultivation.branchCap(sheet, arts.get("fire")));
         // The v0.5 arts (30-engine-switch.md): Water has its root here; Sword has no element, so no root rule
         sheet.manuals.put("water", 6);
         assertEquals(45, Cultivation.branchCap(sheet, arts.get("water")));

@@ -46,6 +46,8 @@ public final class Fight {
     public static volatile double GUARD_TAKEN = 0.75;
 
     public final List<Fighter> fs;
+    /** The art of the skill being used now (spirit roots' affinity reads it); null between skills. */
+    String artInUse;
     public int round;
     /** Counts turns, so "once a turn" rules can tell one turn from the next. */
     public int turnNo;
@@ -398,6 +400,8 @@ public final class Fight {
             say(type == DamageType.FIRE ? "Melt!" : "Shatter!");
         }
         double dmg = base * mult * dealer.kit.damageMult(this, dealer, type, src.summon);
+        // Spirit roots: the art in use, if the dealer's roots favour it
+        if (artInUse != null && dealer == actor && !src.summon) dmg *= 1 + dealer.artBonus.getOrDefault(artInUse, 0.0);
         // Guardian instinct: a Bonded companion hits harder while the one it follows is below half HP
         if (dealer.guardian && dealer.leaderId >= 0) {
             Fighter lead = get(dealer.leaderId);
@@ -580,8 +584,9 @@ public final class Fight {
 
     public void heal(Fighter f, double amount) {
         if (!f.alive) return;
-        // Drained (Blood Arts): healing it receives is halved
+        // Drained (Blood Arts): healing it receives is halved; a Wood root takes it better
         if (f.drainedTurns > 0) amount *= 0.5;
+        amount *= f.healTaken;
         double healed = Math.min(f.maxHp - f.hp, Math.max(0, amount));
         f.hp += healed;
         // Healing done counts for the skill in use (usage[2]), real fights only
@@ -971,6 +976,7 @@ public final class Fight {
             return;
         }
         skillInUse = s.id();
+        artInUse = s == GUARD || s == STRIKE ? null : f.artOf(s);
         int cd = f.kit.cooldown(f, s);
         if (cd > 0) f.cd.put(s.id(), cd + 1);
         if (usage != null) usage.computeIfAbsent(s == GUARD ? f.kit.id() + ":guard" : usageKey(f, s.id()), k -> new double[3])[0]++;
@@ -982,6 +988,7 @@ public final class Fight {
         else if (s == STRIKE) strike(f, target);
         else f.kit.use(this, f, s, target);
         skillInUse = null;
+        artInUse = null;
     }
 
     /** The plain Strike: always the fighter's physical attack (a focus adds nothing to it), physical damage. */

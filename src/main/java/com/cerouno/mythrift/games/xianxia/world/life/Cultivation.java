@@ -433,7 +433,7 @@ public final class Cultivation {
         if (sheet.injuredOn(day) && sheet.injury.worse().compareTo(next) > 0) next = sheet.injury.worse();
         sheet.injury = next;
         sheet.injurySince = day;
-        sheet.injuryUntil = day + next.days();
+        sheet.injuryUntil = day + (int) Math.ceil(next.days() * SpiritRoots.injuryDays(sheet.spiritRoots));
         return next;
     }
 
@@ -464,7 +464,6 @@ public final class Cultivation {
      */
     public static int branchCap(CharacterSheet sheet, ArtCatalog.ArtDef branch) {
         int cap = Math.min(sheet.level(branch.root()), 10 * sheet.manuals.getOrDefault(branch.id(), 0));
-        if (branch.element() != null && !sheet.spiritRoots.contains(branch.element())) cap = Math.min(cap, 30);
         return cap;
     }
 

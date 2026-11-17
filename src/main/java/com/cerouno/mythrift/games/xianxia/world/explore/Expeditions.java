@@ -47,6 +47,8 @@ public final class Expeditions {
         public int startDay;
         /** What's been gathered: only the player's once home. */
         public Map<String, Integer> haul = new LinkedHashMap<>();
+        /** Its cultivator has a Wood root: foraging finds more. */
+        public boolean wood;
         /** Walking home: days of the way back still to go (-1: still out, going deeper or turning back). */
         public int homeLeft = -1;
 
@@ -131,6 +133,8 @@ public final class Expeditions {
     public static int gatherCount(Expedition e, Rng rng) {
         int n = 1 + rng.nextInt(2);
         if (e.focus == Focus.FORAGE) n++;
+        // A Wood root finds one more when foraging
+        if (e.focus == Focus.FORAGE && e.wood) n++;
         if (rng.chance(Math.min(0.6, 0.05 * e.depth))) n++;
         return n;
     }

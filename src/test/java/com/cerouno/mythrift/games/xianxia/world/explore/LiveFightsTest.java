@@ -65,7 +65,7 @@ class LiveFightsTest {
         CharacterSheet sheet = thunder(40);
         sheet.spiritRoots = new ArrayList<>(List.of(Element.FIRE));
         LiveFights.Spec me = LiveFights.player(sheet, 0, List.of("thunder:spark", "thunder:arc"), null, null);
-        assertEquals(30, me.arts().get("thunder"), "no Lightning root: Thunder stops at Lv 30");
+        assertEquals(40, me.arts().get("thunder"), "no Lightning root: Thunder still reaches its level (roots favour, never cap)");
         assertEquals(List.of("thunder:spark", "thunder:arc"), me.loadout());
         var f = LiveFights.fighter(me, 0);
         assertTrue(f.kit instanceof MultiKit);

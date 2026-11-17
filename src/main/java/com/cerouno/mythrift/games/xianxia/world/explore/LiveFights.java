@@ -51,10 +51,11 @@ public final class LiveFights {
      * @param hp the share of its HP it starts with (1: full)
      */
     public record Spec(String name, int level, Map<Attr, Double> attrs, Map<String, Integer> arts, List<String> loadout,
-                       Gear.Weapon weapon, Gear.Armour armour, String art, String family, double hp) {
+                       Gear.Weapon weapon, Gear.Armour armour, String art, String family, double hp,
+                       List<com.cerouno.mythrift.games.xianxia.common.Element> roots) {
 
         public Spec withHp(double share) {
-            return new Spec(name, level, attrs, arts, loadout, weapon, armour, art, family, share);
+            return new Spec(name, level, attrs, arts, loadout, weapon, armour, art, family, share, roots);
         }
     }
 
@@ -63,12 +64,14 @@ public final class LiveFights {
     /** A person on one art at {@code artLevel}, with the simulation's build for that art at {@code level}. */
     public static Spec person(String name, String art, int level, int artLevel) {
         String a = ArtCatalog.shared().isArt(art) ? art : ArtCatalog.nearest(art);
-        return new Spec(name, Math.max(1, level), null, Map.of(a, Math.max(1, Math.min(60, artLevel))), List.of(), null, null, a, null, 1);
+        // A cultivator's roots, rolled from who it is (SpiritRoots.rollFor): about half favour its art
+        return new Spec(name, Math.max(1, level), null, Map.of(a, Math.max(1, Math.min(60, artLevel))), List.of(), null, null, a, null, 1,
+                com.cerouno.mythrift.games.xianxia.world.life.SpiritRoots.rollFor(name, a));
     }
 
     /** A beast or undead of a family. */
     public static Spec monster(String name, MonsterKit.Family family, int level) {
-        return new Spec(name, Math.max(1, level), null, null, null, null, null, null, family.name(), 1);
+        return new Spec(name, Math.max(1, level), null, null, null, null, null, null, family.name(), 1, List.of());
     }
 
     /** An enemy from a bestiary template: a monster family for its beasts and undead, else a person on the nearest new art. */
@@ -126,7 +129,7 @@ public final class LiveFights {
             if (level > 0) levels.put(art.id(), level);
         }
         return new Spec(sheet.name, Encounters.playerLevel(sheet), attrs, levels, loadout == null ? List.of() : loadout, weapon, armour,
-                null, null, 1);
+                null, null, 1, sheet.spiritRoots);
     }
 
     /** Plays an open fight to its end with the planner on both sides (tests, sweeps); the player set from {@code player}. */
@@ -171,6 +174,9 @@ public final class LiveFights {
             }).limit(MultiKit.LOADOUT).toList();
             f.kit = new MultiKit(kits, loadout);
             f.arts = arts;
+            // Spirit roots: an art they favour hits harder, and Wood takes healing better
+            f.artBonus = com.cerouno.mythrift.games.xianxia.world.life.SpiritRoots.bonuses(s.roots(), arts.keySet());
+            f.healTaken = com.cerouno.mythrift.games.xianxia.world.life.SpiritRoots.healTaken(s.roots());
             p = s.attrs() != null ? Gear.profile(s.attrs(), s.level(), s.weapon(), s.armour()) : Sim5.build(s.art(), s.level(), 1).profile();
         }
         f.p = p;

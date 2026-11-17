@@ -2,7 +2,8 @@ package com.cerouno.mythrift.games.xianxia.world.life;
 
 /** Injury tiers (docs/games/xianxia/06-progression.md, Defeat and injuries). */
 public enum Injury {
-    LIGHT("Light", 0.10, 3), HEAVY("Heavy", 0.25, 10), CRIPPLING("Crippling", 0.40, 30);
+    // Days roughly tripled (user, 18 November 2026: was 3 / 10 / 30), so healing, and a Water root's quicker mending, matter
+    LIGHT("Light", 0.10, 7), HEAVY("Heavy", 0.25, 30), CRIPPLING("Crippling", 0.40, 90);
 
     private final String label;
     private final double statPenalty;

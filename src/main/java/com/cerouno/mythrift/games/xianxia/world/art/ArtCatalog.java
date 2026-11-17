@@ -31,7 +31,7 @@ public final class ArtCatalog {
 
     /**
      * An art: its id (the battle5 kit's), name, root ({@code qi_refining} or {@code body_refining}), element (null for
-     * none: the root rule caps an element art at Lv 30 without the matching spirit root), attack, role and mechanic.
+     * none; spirit roots never cap an art, they favour some: SpiritRoots), attack, role and mechanic.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ArtDef(String id, String name, String root, Element element, String attack, String role, String mechanic,

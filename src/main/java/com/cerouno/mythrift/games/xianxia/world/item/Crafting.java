@@ -1,5 +1,7 @@
 package com.cerouno.mythrift.games.xianxia.world.item;
 
+import com.cerouno.mythrift.games.xianxia.world.life.SpiritRoots;
+
 import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.world.life.Stats;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog.Grade;
@@ -167,6 +169,8 @@ public final class Crafting {
         double total = st.checkTotal();
         score += (int) Math.round(100 * st.comprehension() / total);
         if (tool != null) score += TOOL_BONUS[ItemCatalog.gradeOf(tool).ordinal()];
+        // Fire root for alchemy, Metal for artifact refining
+        score += SpiritRoots.craftScore(sheet.spiritRoots, job(r));
         int lowest = materials.keySet().stream().mapToInt(k -> ItemCatalog.gradeOf(k).ordinal()).min().orElse(0);
         return score + MATERIAL_BONUS[lowest];
     }
