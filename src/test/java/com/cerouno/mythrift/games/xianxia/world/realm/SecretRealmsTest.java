@@ -2,6 +2,7 @@ package com.cerouno.mythrift.games.xianxia.world.realm;
 
 import com.cerouno.mythrift.games.xianxia.common.Rng;
 import com.cerouno.mythrift.games.xianxia.common.Realms;
+import com.cerouno.mythrift.games.xianxia.world.art.ArtCatalog;
 import com.cerouno.mythrift.games.xianxia.world.event.Names;
 import com.cerouno.mythrift.games.xianxia.world.explore.Bestiary;
 import com.cerouno.mythrift.games.xianxia.world.item.ItemCatalog;
@@ -37,6 +38,16 @@ class SecretRealmsTest {
 
     static int openDay() {
         return palace().firstYear() * Cultivation.DAYS_PER_YEAR + 3;
+    }
+
+    @Test
+    void everyInheritanceManualIsARealArt() {
+        ArtCatalog arts = ArtCatalog.load();
+        for (SecretRealms.Realm r : REALMS.all()) {
+            for (String art : r.inheritance().manuals().keySet()) {
+                assertNotNull(arts.find(art), r.id() + " grants a manual for " + art + ", which is no art");
+            }
+        }
     }
 
     @Test
