@@ -25,12 +25,14 @@ public final class SectWorks {
 
     /** A raw material sells at this share of its price; goods the halls made at this share (a crafter's price). */
     public static final double SELL_RAW = 0.6;
-    public static final double SELL_GOODS = Double.parseDouble(System.getProperty("xianxia.sellGoods", "0.25"));
+    public static final double SELL_GOODS = Double.parseDouble(System.getProperty("xianxia.sellGoods", "0.18"));
     /** Attempts a month for each alchemist (pills) and each smith (gear); ×1.5 with an Elder heading the hall. */
     public static final double PILL_ATTEMPTS = Double.parseDouble(System.getProperty("xianxia.pillAttempts", "1")),
             GEAR_ATTEMPTS = Double.parseDouble(System.getProperty("xianxia.gearAttempts", "1"));
     /** The hall's own furnace or forge counts as a Mid tool; an Elder heading it adds as much again. */
     public static final int HALL_BONUS = 10, ELDER_BONUS = 10;
+    /** The quality bonus a Pill Hall or Forge level above 1 adds to the roll. */
+    public static final double HALL_Q = Double.parseDouble(System.getProperty("xianxia.hallQ", "10"));
 
     private final Items items;
     private final Crafting crafting;
@@ -145,7 +147,9 @@ public final class SectWorks {
             if (cost > Math.max(0, s.treasury)) break;
             s.treasury -= cost;
             bought += cost;
-            int bonus = HALL_BONUS + (elder ? ELDER_BONUS : 0) + new int[]{0, 5, 10, 15}[lowest];
+            // Better furnaces and forges: +10 / +20 to the roll at a hall of level 2 / 3
+            OwnSects.Building hall = Jobs.ALCHEMY.equals(job) ? OwnSects.Building.PILL_HALL : OwnSects.Building.FORGE;
+            int bonus = HALL_BONUS + (elder ? ELDER_BONUS : 0) + new int[]{0, 5, 10, 15}[lowest] + hallQuality(OwnSects.level(s, hall));
             int score = Crafting.npcScore(jobLevel, r.tier(), bonus);
             ItemCatalog.Grade grade = Crafting.gradeFor(rng.nextInt(100) + 1 + score);
             ItemCatalog.ItemDef def = items.catalog().item(r.item());
@@ -211,6 +215,11 @@ public final class SectWorks {
     /** The D(tier) the sect's works are priced at: the top layer of the seat's realm (10 × tier). */
     public static double topD(int tier) {
         return com.cerouno.mythrift.games.xianxia.world.explore.Encounters.stonesPerDay(10 * Math.max(1, tier));
+    }
+
+    /** The quality bonus of a Pill Hall or Forge of this level: 0 / +10 / +20. */
+    public static int hallQuality(int level) {
+        return (int) Math.round(HALL_Q * Math.max(0, Math.min(3, level) - 1));
     }
 
     /** Unused: kept for symmetry with {@link Items#tierD}. */

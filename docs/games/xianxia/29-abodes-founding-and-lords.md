@@ -123,20 +123,22 @@ Levels 1–3 (the Training Hall 1–6); a level costs **base × 2^(level − 1) 
 | Building | Base cost | Staff (Lv 1 / 2 / 3) | What it does |
 |---|---|---|---|
 | **Vein Array** | 60 D | 2 / 4 / 6 Outer | The vein's yield: **half** untended or unbuilt, **full** when staffed, **+25%** a level above 1; × the grade |
-| **Spirit Fields** | 30 D | 3 / 5 / 8 Outer | Grows the seat region's **herbs**: **1.5 × D(10 × tier)** of them a worker a month |
-| **Mine** | 30 D | 3 / 5 / 8 Outer | Only where the region has **ore**: the same in ore |
-| **Pill Hall** | 60 D | 1 / 2 / 3 Inner | **Real crafting:** each alchemist makes **2 attempts** a month (3 with an Elder) at the best Alchemy recipe its job level reaches (up to the seat's tier), with the store's herbs (missing ones bought from the treasury), on the real quality roll (its job level, the hall's furnace +10, an Elder +10, the herbs' grade). **Pills are sold** or **fed to the disciples** (growth) |
-| **Forge** | 60 D | 1 / 2 / 3 Inner | The same with Craft: **1 attempt** a month (2 with an Elder); **gear is sold** or **given out** (the armoury: war strength) |
+| **Spirit Fields** | 30 D | 3 / 5 / 8 Outer | Grows the seat region's **herbs**: **1.5 × D(10 × tier)** of them a worker a month, **×1 / ×1.25 / ×1.5** by level *(maxed-sect rework, 17 November 2026)* |
+| **Mine** | 30 D | 3 / 5 / 8 Outer | Only where the region has **ore**: the same in ore, **×1 / ×1.25 / ×1.5** by level *(maxed-sect rework, 17 November 2026)* |
+| **Pill Hall** | 60 D | 1 / 2 / 3 Inner | **Real crafting:** each alchemist makes **2 attempts** a month (3 with an Elder) at the best Alchemy recipe its job level reaches (up to the seat's tier), with the store's herbs (missing ones bought from the treasury), on the real quality roll (its job level, the hall's furnace +10, an Elder +10, the herbs' grade, and **+10 / +20 at a hall of level 2 / 3**: better furnaces *(maxed-sect rework, 17 November 2026)*). **Pills are sold** or **fed to the disciples** (growth) |
+| **Forge** | 60 D | 1 / 2 / 3 Inner | The same with Craft (and **+10 / +20** to the roll at level 2 / 3): **1 attempt** a month (2 with an Elder); **gear is sold** or **given out** (the armoury: war strength) |
 | **Meditation Chambers** | 50 D | — | The disciples' share of the vein turns into growth: up to **×2** at level 3 (×1.25 at most without them) |
 | **Scripture Pavilion** | 80 D | an Elder heads it | Disciples grow **+25%**; a **2nd** art at level 2, a **3rd** at level 3 (`SECT_ART`: an art you have at Lv 30+) |
 | **Training Hall** | 20 D | — | **Level n lets disciples grow to realm n** (layer 10n), still capped at your level −3; **no hall, no growth**. `SECT_TRAINING_HOLD` holds it lower (growth and stipends wait until you move to a richer seat) |
 | **Mission Hall** | 40 D | — | **+1 mission** at once and **+5%** success a level |
-| **Arena** | 100 D | 1 / 2 / 3 Core | Middling and up: a **yearly contest**, **+20 reputation** per Core disciple in it, and a talented recruit at the next rite |
+| **Arena** | 100 D | 1 / 2 / 3 Core | Middling and up: a **yearly contest**, **+20 reputation** per Core disciple in it, a talented recruit at the next rite, and **entry fees and spectators: 5 × D(10 × tier) per Core entrant × the grade's weight (Middling 1.5, Great 2)**, paid into the treasury on the contest *(maxed-sect rework, 17 November 2026)* |
 | **Protective Array** | 150 D | 1 / 2 / 2 Inner | War defence **×1.25 / ×1.4 / ×1.5** when staffed |
-| **Martial Hall** | 80 D | 2 / 3 / 4 Inner or Core | War strength **+10% a level** (staffed); champions fight a level up per level |
+| **Martial Hall** | 80 D | 2 / 3 / 4 Inner or Core | War strength **+10% a level** (staffed); champions fight a level up per level; **tuition from outside cultivators: 0.25 × D(10 × tier) a level a month**, by how well it's staffed *(maxed-sect rework, 17 November 2026)* |
 | **Sect Vault** | 30 D | — | A lost war takes **15% / 10% / 5%** of the treasury, not 25% |
 
-**The chain:** Outer disciples work the vein and the fields → herbs (and ore) fill the store → Inner alchemists and smiths craft them into pills and gear by their **own job levels**, and **gain job XP** as they do (the sect's crafting improves over time) → goods are sold, or fed to disciples / given out → stronger disciples win missions and wars → reputation raises the grade → more slots and the vein's ×1.5 / ×2. Raw materials left at the month's end sell at **60%** of their price; goods the halls made at **50%** (a crafter's price).
+**The chain:** Outer disciples work the vein and the fields → herbs (and ore) fill the store → Inner alchemists and smiths craft them into pills and gear by their **own job levels**, and **gain job XP** as they do (the sect's crafting improves over time) → goods are sold, or fed to disciples / given out → stronger disciples win missions and wars → reputation raises the grade → more slots and the vein's ×1.5 / ×2. Raw materials left at the month's end sell at **60%** of their price; goods the halls made at **18%** (was 25%, and 50% before the economy sim; lowered to offset the halls' quality bonus *(maxed-sect rework, 17 November 2026)*).
+
+**Only buildings that would plausibly earn money earn it** (the user's rule): the Vein Array, Spirit Fields, Mine, Pill Hall and Forge (production), the Arena (contest fees) and the Martial Hall (tuition), plus missions through the Mission Hall. The Protective Array, Training Hall, Scripture Pavilion, Meditation Chambers and Sect Vault earn nothing. **Target: a fully maxed Great sect at a seat of its own realm profits about 20–40% over its stipends at any tier** (measured +28–33% at tiers 4–6, `sim-reports/economy-v2.md`).
 
 ### The vein split and the month
 

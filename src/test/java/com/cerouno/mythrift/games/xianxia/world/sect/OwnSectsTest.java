@@ -361,4 +361,25 @@ class OwnSectsTest {
         assertEquals(Cultivation.DAYS_PER_YEAR, Cultivation.DAYS_PER_YEAR);
         assertTrue(Encounters.stonesPerDay(1) > 0);
     }
+
+    /**
+     * Maxed-sect rework (17 November 2026): a fully maxed Great sect at a seat of its own realm (the economy sim's
+     * layout) makes a profit over its stipends at tiers 4–6 (target about 20–40%), and the earning buildings show in the
+     * month's by-building lines.
+     */
+    @Test
+    void aMaxedGreatSectProfitsAtItsOwnRealm() {
+        Bestiary bestiary = Bestiary.load();
+        RegionCatalog regions = RegionCatalog.load(bestiary);
+        for (int tier = 4; tier <= 6; tier++) {
+            final int tt = tier;
+            RegionCatalog.Region seat = regions.regions().stream().filter(r -> r.tier() == tt && EconomySimulationTest.WORKS.hasOre(r)).findFirst()
+                    .orElse(regions.regions().stream().filter(r -> r.tier() == tt).findFirst().orElseThrow());
+            double[] mx = EconomySimulationTest.maxedMonth(seat, tier);
+            assertTrue(mx[0] > 0.15 * mx[1], "tier " + tier + ": profit " + Math.round(mx[0]) + " against stipends " + Math.round(mx[1]));
+            assertTrue(mx[0] < 0.6 * mx[1], "tier " + tier + ": profit " + Math.round(mx[0]) + " too far over stipends " + Math.round(mx[1]));
+        }
+        assertEquals(1.5, OwnSects.workLevel(3), 1e-9);
+        assertEquals(20, SectWorks.hallQuality(3));
+    }
 }

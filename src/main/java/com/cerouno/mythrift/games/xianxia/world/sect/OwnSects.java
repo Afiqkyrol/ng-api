@@ -47,6 +47,15 @@ public final class OwnSects {
     /** War strength per disciple by rank (Outer, Inner, Core, Elder), and a duel's sway on the odds. */
     public static final double[] RANK_STRENGTH = {1, 1, 3, 8, 20};
     public static final double DUEL_SWAY = 0.15;
+    /**
+     * Earning buildings beyond the vein (maxed-sect rework, 17 November 2026: only a building that would plausibly earn
+     * does): Spirit Fields and Mine produce x1 / x1.25 / x1.5 a worker by level; the Arena's yearly contest takes fees
+     * and spectators, {@link #ARENA_D} x D(top layer) a Core entrant x the grade's weight; the Martial Hall takes
+     * {@link #TUITION_D} x D(top layer) a level a month from outside cultivators, by how well it's staffed.
+     */
+    public static final double[] WORK_LEVEL = {1, 1.25, 1.5};
+    public static final double ARENA_D = Double.parseDouble(System.getProperty("xianxia.arenaD", "5"));
+    public static final double TUITION_D = Double.parseDouble(System.getProperty("xianxia.tuitionD", "0.25"));
 
     public enum Grade {
         MINOR("Minor sect", 6, 3, 2, 1.0), MIDDLING("Middling sect", 15, 5, 4, 1.5), GREAT("Great sect", 40, 8, 6, 2.0);
@@ -615,10 +624,30 @@ public final class OwnSects {
      * bought, missions, and stipends; {@code net}: the treasury's change; {@code tithe}: paid to the founder.
      */
     public record Ledger(double vein, double tithe, double toDisciples, double fields, double mine, double halls, double bought,
-                         double missions, double stipends, Map<String, Long> byBuilding) {
+                         double missions, double stipends, Map<String, Long> byBuilding, double fees) {
         public double net() {
-            return vein - tithe - toDisciples + fields + mine + halls - bought + missions - stipends;
+            return vein - tithe - toDisciples + fields + mine + halls - bought + missions - stipends + fees;
         }
+    }
+
+    /** A worker's output multiplier at a Spirit Fields or Mine of this level. */
+    public static double workLevel(int level) {
+        return level <= 0 ? 0 : WORK_LEVEL[Math.min(level, WORK_LEVEL.length) - 1];
+    }
+
+    /** The Martial Hall's month of tuition from outside cultivators, by its level and how well it's staffed. */
+    public static double tuition(OwnSect s, int day) {
+        int lv = active(s, Building.MARTIAL_HALL, day);
+        if (lv <= 0 || inTransit(s, day)) return 0;
+        int slots = Building.MARTIAL_HALL.slots(lv);
+        double fill = slots == 0 ? 0 : Math.min(1, staffed(s, Building.MARTIAL_HALL) / (double) slots);
+        return TUITION_D * lv * SectWorks.topD(s.tier) * fill;
+    }
+
+    /** The Arena's yearly contest fees and spectators (a Middling or Great sect, with Core disciples entered). */
+    public static double arenaFees(OwnSect s, int day) {
+        if (s.grade == Grade.MINOR || !isActive(s, Building.ARENA, day) || inTransit(s, day)) return 0;
+        return ARENA_D * SectWorks.topD(s.tier) * staffed(s, Building.ARENA) * s.grade.vein;
     }
 
     /** The month's growth boost from the disciples' vein share: ×1.25 at most without Meditation Chambers, up to ×2 at level 3. */
@@ -645,11 +674,12 @@ public final class OwnSects {
         if (!inTransit(s, m) && works != null) {
             double perWorker = WORK_D * SectWorks.topD(s.tier);
             if (isActive(s, Building.SPIRIT_FIELDS, m)) {
-                double v = perWorker * staffed(s, Building.SPIRIT_FIELDS) * (headed(s, Building.SPIRIT_FIELDS) ? 1.5 : 1);
+                double v = perWorker * staffed(s, Building.SPIRIT_FIELDS) * workLevel(active(s, Building.SPIRIT_FIELDS, m))
+                        * (headed(s, Building.SPIRIT_FIELDS) ? 1.5 : 1);
                 works.grow(s, works.fieldsOf(region), v, rng);
             }
             if (isActive(s, Building.MINE, m)) {
-                double v = perWorker * staffed(s, Building.MINE) * (headed(s, Building.MINE) ? 1.5 : 1);
+                double v = perWorker * staffed(s, Building.MINE) * workLevel(active(s, Building.MINE, m)) * (headed(s, Building.MINE) ? 1.5 : 1);
                 works.grow(s, works.mineOf(region), v, rng);
             }
             Map<String, Integer> pills = new LinkedHashMap<>(), gear = new LinkedHashMap<>();
@@ -705,12 +735,17 @@ public final class OwnSects {
         }
         double missions = s.missionStones;
         s.missionStones = 0;
-        Ledger l = new Ledger(vein, tithe, toDisciples, fields, mine, halls, bought, missions, stipends, by);
+        double fees = tuition(s, m);
+        if (fees > 0) by.put(Building.MARTIAL_HALL.name(), Math.round(fees));
+        // The Arena pays once a year, on the contest; shown here as a month's share of it
+        double arena = arenaFees(s, m);
+        if (arena > 0) by.put(Building.ARENA.name(), Math.round(arena / 12));
+        Ledger l = new Ledger(vein, tithe, toDisciples, fields, mine, halls, bought, missions, stipends, by, fees);
         // The missions' stones are already in the treasury (settle); the bought materials already out (craft)
         s.treasury += l.net() - missions + bought;
         s.titheDue += tithe;
         s.lastWorks = new LinkedHashMap<>(by);
-        s.lastLedger = new double[]{vein, tithe, toDisciples, fields, mine, halls, bought, missions, stipends, l.net()};
+        s.lastLedger = new double[]{vein, tithe, toDisciples, fields, mine, halls, bought, missions, stipends, l.net(), fees};
         return l;
     }
 
@@ -829,8 +864,10 @@ public final class OwnSects {
                 if (core > 0) {
                     s.reputation += 20 * core;
                     s.arenaTalent = true;
+                    long fees = Math.round(arenaFees(s, day));
+                    s.treasury += fees;
                     news.add(log(s, s.name + " held its contest: " + core + " Core disciples fought before the sects (reputation +" + 20 * core
-                            + "), and a talented hopeful asked to join."));
+                            + "; " + fees + " spirit stones in entry fees and from the crowd), and a talented hopeful asked to join."));
                 }
             }
             s.report = new ArrayList<>(s.yearLog);

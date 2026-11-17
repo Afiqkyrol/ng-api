@@ -217,6 +217,60 @@ class EconomySimulationTest {
         return new double[]{sum / 12, pill / 12, vein / 12, stip / 12};
     }
 
+    /**
+     * A fully maxed Great sect at a seat of its own realm (tier = realm): the Vein Array at 3 and eight slotted buildings
+     * at their top (Spirit Fields, Mine where there's ore, else the Mission Hall; Pill Hall, Forge, Protective Array,
+     * Martial Hall, Arena; the Training Hall at the realm), 22 Outer, 10 Inner, 5 Core and 2 Elders heading the Pill
+     * Hall and the Vein Array, at realm-typical layers (Outer top −8, Inner −5, Core −2, Elders at the top). Returns
+     * {month's profit with the Arena's year spread over it, stipends, income}.
+     */
+    static double[] maxedMonth(RegionCatalog.Region region, int tier) {
+        PEOPLE.clear();
+        IntFunction<Npc> lookup = PEOPLE::get;
+        Abode a = Abodes.open(new Abodes.Vein("region:" + region.id(), region.id(), "Seat", Abodes.Grade.MAJOR, tier), 0);
+        OwnSect s = OwnSects.found("e", "Econ", a, "water", 0, 1, 0);
+        s.region = region.id();
+        s.tier = tier;
+        s.grade = OwnSects.Grade.GREAT;
+        int top = 10 * tier;
+        int id = 1;
+        for (int i = 0; i < 22; i++) add(s, id++, top - 8, Sects.Rank.OUTER);
+        int job = Math.min(10, Math.max(1, 2 * tier - 1));
+        for (int i = 0; i < 10; i++) {
+            Npc n = npc(id, top - 5);
+            n.jobs.put(Jobs.ALCHEMY, Jobs.xpAt(job));
+            n.jobs.put(Jobs.CRAFT, Jobs.xpAt(job));
+            OwnSects.take(s, id++, 0).rank = Sects.Rank.INNER;
+        }
+        for (int i = 0; i < 5; i++) add(s, id++, top - 2, Sects.Rank.CORE);
+        int elderId = id;
+        for (int i = 0; i < 2; i++) add(s, id++, top, Sects.Rank.ELDER);
+        built(s, OwnSects.Building.VEIN_ARRAY, 3);
+        built(s, OwnSects.Building.SPIRIT_FIELDS, 3);
+        if (WORKS.hasOre(region)) built(s, OwnSects.Building.MINE, 3);
+        else built(s, OwnSects.Building.MISSION_HALL, 3);
+        built(s, OwnSects.Building.PILL_HALL, 3);
+        built(s, OwnSects.Building.FORGE, 3);
+        built(s, OwnSects.Building.PROTECTIVE_ARRAY, 3);
+        built(s, OwnSects.Building.MARTIAL_HALL, 3);
+        built(s, OwnSects.Building.ARENA, 3);
+        built(s, OwnSects.Building.TRAINING_HALL, tier);
+        s.heads.put("PILL_HALL", elderId);
+        s.heads.put("VEIN_ARRAY", elderId + 1);
+        double sum = 0, stip = 0;
+        for (int m = 1; m <= 12; m++) {
+            s.treasury = 1e12;
+            s.titheDue = 0;
+            s.stock.clear();
+            OwnSects.Ledger l = OwnSects.works(s, a, WORKS, region, lookup, top + 3, 30 * m, new Rng(13L * m + tier));
+            sum += s.titheDue + (s.treasury - 1e12);
+            stip += l.stipends();
+        }
+        double arena = OwnSects.arenaFees(s, 30 * 12) / 12;
+        double profit = sum / 12 + arena;
+        return new double[]{profit, stip / 12, profit + stip / 12};
+    }
+
     static Npc npc(int id, int level) {
         Npc n = new Npc();
         n.id = id;
@@ -309,6 +363,14 @@ class EconomySimulationTest {
                     realm, level, D, absorbed, explore / absorbed, (explore + stipend) / absorbed, rankAt(realm),
                     (explore + abode) / absorbed, minor, middling, great, share,
                     realmYears(realm, 1), realmYears(realm, realm <= 1 ? 2 : realm <= 3 ? 2.5 : 3)));
+        }
+        md.append("\n## A fully maxed Great sect at a seat of its own realm\n\n| Tier | Seat | Income a month | Stipends a month | Profit a month | Profit over stipends |\n|---|---|---|---|---|---|\n");
+        for (int tier = 4; tier <= 6; tier++) {
+            final int tt = tier;
+            RegionCatalog.Region seat = REGIONS.regions().stream().filter(r -> r.tier() == tt && WORKS.hasOre(r)).findFirst()
+                    .orElse(REGIONS.regions().stream().filter(r -> r.tier() == tt).findFirst().orElseThrow());
+            double[] mx = maxedMonth(seat, tier);
+            md.append(String.format(Locale.ROOT, "| %d | %s | %,.0f | %,.0f | %,.0f | %+.0f%% |%n", tier, seat.id(), mx[2], mx[1], mx[0], 100 * mx[0] / mx[1]));
         }
         md.append("\nTargets (29-abodes-founding-and-lords.md): solo 0.8–1.0 early, 0.7 Core Formation, 0.6 Nascent Soul, 0.5 Soul Transformation, 0.35 Ascension; with an abode about +0.4; Minor sect 1.0–1.4; Middling 1.6; Great 1.5–2.0.\n");
         Path out = Path.of("target", "xianxia-sim", "economy.md");
