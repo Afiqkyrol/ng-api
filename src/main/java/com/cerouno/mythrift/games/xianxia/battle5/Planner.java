@@ -80,7 +80,8 @@ public final class Planner implements Fight.Brain {
      */
     static DamageType mainType(Fighter f) {
         if (f.summon || knowsDamage(f)) return f.kit.mainType();
-        return f.p.spellAtk() > f.p.physAtk() ? DamageType.SPELL : DamageType.PHYSICAL;
+        // An artless fighter's Strike is always physical
+        return DamageType.PHYSICAL;
     }
 
     /** Hits of 100% a fighter lands a turn: its art's, or an artless fighter's four Strikes. */

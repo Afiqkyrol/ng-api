@@ -308,13 +308,21 @@ public final class XianxiaDtos {
      * @param death a death fight: no fleeing, and losing ends the life unless an escape saves it
      * @param ap    the player's AP left this turn
      */
+    /** @param frames beside each log line, every fighter's bars as it was said (by fighter index: hp, pa, sa, max hp, max pa, max sa) */
     public record FightView(String label, boolean elite, boolean death, int round, boolean canAuto, int ap, List<FighterView> fighters,
-                            List<FightOption> options, List<String> log) {
+                            List<FightOption> options, List<String> log, List<int[][]> frames, List<FightSlot> slots) {
+    }
+
+    /**
+     * A loadout skill in its fixed slot on the fight screen, ready or not: {@code cooldown} turns until it's back (0 when
+     * ready or blocked for another reason), {@code why} it can't be used now (null when it can).
+     */
+    public record FightSlot(String skill, String name, int ap, boolean ready, int cooldown, String why, String about) {
     }
 
     /** A fighter: HP and both armours (physical, spell), its level (null for a summon) and its statuses and art mechanics. */
     public record FighterView(int index, String name, String side, boolean active, int hp, int maxHp, int physArmour,
-                              int maxPhysArmour, int spellArmour, int maxSpellArmour, Integer level, boolean summon,
+                              int maxPhysArmour, int spellArmour, int maxSpellArmour, Integer level, String stage, boolean summon,
                               List<StatusInfo> statuses) {
     }
 
@@ -340,7 +348,7 @@ public final class XianxiaDtos {
      */
     /** @param fightLog a fight's whole log, on a FIGHT scene in an action's result (to play its last exchange); else null */
     public record SceneView(Long id, int day, String date, String kind, String text, boolean narratable, boolean narrated,
-                            String plain, List<String> fightLog) {
+                            String plain, List<String> fightLog, List<int[][]> fightFrames) {
     }
 
     /** What the narrator has cost this world: calls, tokens, dollars, and per scene and per year of play. */
@@ -374,7 +382,7 @@ public final class XianxiaDtos {
                                 String region, String sect, int karma, List<ItemView> inventory, Map<String, ItemView> equipped,
                                 SectView sectView, Map<String, Integer> resist, Map<Attribute, Integer> baseStats,
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
-                                int unplaced, List<CraftView> crafts, boolean atRift, String ascendBlocked,
+                                int unplaced, int heldBack, List<CraftView> crafts, boolean atRift, String ascendBlocked,
                                 Skillbook skillbook, PartyView party, int stacks, int carryLimit, boolean useStones,
                                 List<JobView> jobs, FightNumbers fight) {
     }

@@ -32,8 +32,21 @@ public class CharacterSheet {
     public Map<String, Double> progress = new LinkedHashMap<>();
     /** How free stat points are spent, as weights (25-player-choices.md). */
     public Map<Attribute, Integer> focus = new EnumMap<>(Attribute.class);
-    /** Free stat points placed by hand (stat → points bought); null while they follow the focus. */
+    /**
+     * Free stat points placed by hand (stat → every point ever bought this life). Points are only placed by hand; null
+     * only on a save from before that, which the first read fills from the old focus.
+     */
     public Map<Attribute, Integer> placed;
+    /**
+     * The placements in the order they were made. Only the first floor(free points) of them count: a lost layer takes
+     * the newest placements off, and winning the layer back puts the same ones back (they can't be placed anew).
+     */
+    public List<Placement> placeLog;
+    /**
+     * Art levels a lost layer took, by root, oldest first: climbing back gives them back newest first, before any branch
+     * point can be spent anew on that root.
+     */
+    public Map<String, List<String>> artsLost = new LinkedHashMap<>();
     /** Stats from the origin and from events, on top of what levels give. */
     public Map<Attribute, Integer> bonusStats = new EnumMap<>(Attribute.class);
     /** Manual volumes owned per branch: a branch can't go past 10 × volumes (11-sects-and-factions.md). */
@@ -136,6 +149,10 @@ public class CharacterSheet {
     public Set<String> escapesUsed = new LinkedHashSet<>();
     /** The realm whose old-age warning has been shown. */
     public int oldAgeWarned;
+
+    /** One hand placement of free stat points. */
+    public record Placement(Attribute stat, int points) {
+    }
 
     /** @param roles the NPCs of the event it follows, by role, carried over */
     public record FollowUp(String event, int day, Map<String, Integer> roles) {

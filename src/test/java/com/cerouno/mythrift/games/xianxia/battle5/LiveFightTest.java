@@ -301,8 +301,8 @@ class LiveFightTest {
         // The player with arts still sees Strike beside them
         LiveFight.State st = LiveFight.play(setup(3, true), List.of());
         assertTrue(st.options().stream().anyMatch(o -> "strike".equals(o.move().skill())), "the player can Strike");
-        // An artless player: Strike is its attack, and it lands with the higher attack (a focus: spell)
-        Fighter me = artless("You", 0, 8, new Gear.Weapon(Gear.WeaponType.FOCUS, 1, Gear.Grade.MID));
+        // An artless player: Strike is its attack, and it lands with its physical attack (a focus adds nothing to it)
+        Fighter me = artless("You", 0, 8, new Gear.Weapon(Gear.WeaponType.BLADE, 1, Gear.Grade.MID));
         Fighter wolf = monster("Wolf", MonsterKit.PACK, 3, "spear");
         LiveFight.Setup s = new LiveFight.Setup(List.of(me, wolf), 0, 11, 3, true, ITEMS);
         LiveFight.State first = LiveFight.play(s, List.of());
@@ -325,9 +325,9 @@ class LiveFightTest {
         assertTrue(p.legal(fight, fight.fs.get(0), 4).stream().anyMatch(a -> a.skill() == Fight.STRIKE), "an artless fighter strikes");
         assertTrue(p.legal(fight, fight.fs.get(1), 4).stream().noneMatch(a -> a.skill() == Fight.STRIKE), "an art fighter's AI uses its art");
         assertTrue(p.legal(fight, fight.fs.get(2), 4).stream().noneMatch(a -> a.skill() == Fight.STRIKE), "a beast uses its own attacks");
-        // The planner values an artless fighter's Strike by its own damage type (spell with a focus)
+        // An artless fighter's Strike is physical, even with a focus (the user's rule, 17 November 2026)
         Fighter mage = artless("Mage", 0, 10, new Gear.Weapon(Gear.WeaponType.FOCUS, 1, Gear.Grade.MID));
-        assertEquals(DamageType.SPELL, Planner.mainType(mage));
+        assertEquals(DamageType.PHYSICAL, Planner.mainType(mage));
         assertEquals(DamageType.PHYSICAL, Planner.mainType(fight.fs.get(0)));
     }
 }

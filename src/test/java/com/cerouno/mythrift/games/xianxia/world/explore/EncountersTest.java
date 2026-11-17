@@ -62,26 +62,27 @@ class EncountersTest {
      * never above the region's top + 1.
      */
     @Test
-    void groupsAreSetBelowThePlayerByTheirSize() {
+    void theRegionSetsTheEnemiesNotThePlayer() {
         RegionCatalog.Region valley = REGIONS.region("stonebrook_valley");
         RegionCatalog.FightEntry wolves = new RegionCatalog.FightEntry("grey_wolf", 1, false, null);
         for (int seed = 0; seed < 200; seed++) {
-            OpenFight fight = Encounters.open(swordsman(9, 5), valley, wolves, BESTIARY, new Rng(seed), 1, 0);
-            int size = fight.enemies.size();
+            // The same seed gives the same enemies to a Lv 1 and a Lv 9 player
+            OpenFight low = Encounters.open(swordsman(1, 1), valley, wolves, BESTIARY, new Rng(seed), 1, 0);
+            OpenFight high = Encounters.open(swordsman(9, 5), valley, wolves, BESTIARY, new Rng(seed), 1, 0);
+            assertEquals(low.enemies.stream().map(OpenFight.Enemy::level).toList(), high.enemies.stream().map(OpenFight.Enemy::level).toList(),
+                    "the player's level changes nothing");
+            int size = high.enemies.size();
             assertTrue(size >= 1 && size <= 3, "at most 3: " + size);
-            for (OpenFight.Enemy e : fight.enemies) assertTrue(e.level() <= 9 - 2 - 2 * (size - 1) || e.level() == 1, "level " + e.level() + " in a group of " + size);
+            for (OpenFight.Enemy e : high.enemies) assertTrue(e.level() >= 1 && e.level() <= 8, "level " + e.level() + " in a group of " + size);
+            if (size == 1) assertTrue(high.enemies.getFirst().level() >= 1, "a lone enemy stands in the range");
         }
         RegionCatalog.FightEntry alpha = new RegionCatalog.FightEntry("grey_wolf", 1, true, null);
         OpenFight elite = Encounters.open(swordsman(4, 4), valley, alpha, BESTIARY, new Rng(3), 1, 0);
-        assertEquals(1, elite.enemies.size(), "an elite is its alpha");
         assertTrue(elite.enemies.getFirst().spec().name().startsWith("Alpha"));
-        // Below Lv 6 a beast alpha stands level with the player (one above was 24% at Stonebrook; stage 4 part 2)
-        assertEquals(4, elite.enemies.getFirst().level(), "a beast alpha level with a Lv 4 player");
-        OpenFight later = Encounters.open(swordsman(9, 5), REGIONS.region("old_iron_mine"), new RegionCatalog.FightEntry("grey_wolf", 1, true, null),
-                BESTIARY, new Rng(3), 1, 0);
-        assertEquals(10, later.enemies.getFirst().level(), "from Lv 6 a beast alpha stands one above");
-        OpenFight high = Encounters.open(swordsman(9, 9), valley, alpha, BESTIARY, new Rng(3), 1, 0);
-        assertEquals(6, high.enemies.getFirst().level(), "never above the region's top + 1");
+        assertEquals(6, elite.enemies.getFirst().level(), "an alpha stands one above the region's top, whoever comes");
+        assertEquals(6, Encounters.open(swordsman(1, 1), valley, alpha, BESTIARY, new Rng(3), 1, 0).enemies.getFirst().level());
+        OpenFight later = Encounters.open(swordsman(9, 5), REGIONS.region("old_iron_mine"), alpha, BESTIARY, new Rng(3), 1, 0);
+        assertEquals(10, later.enemies.getFirst().level(), "one above the top, never into the next realm");
     }
 
     /** Stats grow ×1.15 a layer, so the same layers below are worth less high up: a group is set lower there. */
@@ -118,7 +119,8 @@ class EncountersTest {
         OpenFight fight = Encounters.open(sheet, valley, wolves, BESTIARY, new Rng(5), 1, 0);
 
         Encounters.Aftermath win = Encounters.resolve(sheet, fight, Outcome.PLAYER_WIN, 0, new Rng(1));
-        assertEquals(0.5, win.cycles(), 1e-9);
+        // 0.5 cycles for a normal fight, less when the region's enemies stand well below the player
+        assertTrue(win.cycles() > 0 && win.cycles() <= 0.5, "cycles " + win.cycles());
         assertTrue(sheet.progressOf(Realms.QI) > 0);
         assertTrue(win.items().keySet().stream().anyMatch(id -> id.startsWith("wolf_pelt@")));
         assertTrue(sheet.items.keySet().stream().anyMatch(id -> id.startsWith("wolf_pelt@")));

@@ -59,6 +59,11 @@ public final class MultiKit implements Kit {
         return kits;
     }
 
+    /** The skills chosen for the fight, in the player's order (empty: every learned skill). */
+    public List<Skill> loadout() {
+        return loadout;
+    }
+
     public String artOf(Skill s) {
         Kit k = owner.get(s);
         return k == null ? "?" : k.id();

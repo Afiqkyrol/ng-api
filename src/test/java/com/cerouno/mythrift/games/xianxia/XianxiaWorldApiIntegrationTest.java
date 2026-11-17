@@ -122,8 +122,8 @@ class XianxiaWorldApiIntegrationTest {
         assertEquals(1, character.get("qi").get("level").asInt());
         assertEquals("green_reed_sect", character.get("sect").asString());
 
-        // A focus, one layer, then the rest of realm 1.
-        act(worldId, "\"type\":\"SET_FOCUS\",\"focus\":{\"ESSENCE\":3,\"DIVINE_SENSE\":1}");
+        // The starting free points placed by hand (the only way now), one layer, then the rest of realm 1.
+        act(worldId, "\"type\":\"PLACE_STATS\",\"focus\":{\"ESSENCE\":6,\"VITALITY\":4}");
         JsonNode layer = act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"LAYER\"");
         assertEquals(2, layer.get("world").get("character").get("qi").get("level").asInt());
 
@@ -296,6 +296,9 @@ class XianxiaWorldApiIntegrationTest {
                 String.class, worldId);
         tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 22).put("fire", 22);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         ((tools.jackson.databind.node.ObjectNode) sheet.get("manuals")).put("fire", 3);
         jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
 
@@ -356,6 +359,9 @@ class XianxiaWorldApiIntegrationTest {
                 String.class, worldId);
         tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 8);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
         act(worldId, "\"type\":\"REST\",\"days\":1");
         JsonNode people = data(mvc.perform(get("/xianxia/worlds/people").param("worldId", String.valueOf(worldId))).andExpect(status().isOk()));
@@ -379,6 +385,9 @@ class XianxiaWorldApiIntegrationTest {
         tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
         sheet.put("region", "riverbend_town").put("stones", 500);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 6);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
 
         JsonNode party = world(worldId).get("character").get("party");
@@ -482,6 +491,9 @@ class XianxiaWorldApiIntegrationTest {
         tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
         sheet.put("region", "sunken_palace_lake");
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 25);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         ((tools.jackson.databind.node.ObjectNode) sheet.get("items")).put("palace_token", 1);
         jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
 
@@ -718,6 +730,9 @@ class XianxiaWorldApiIntegrationTest {
                 String.class, worldId);
         tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 25);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         jdbc.update("UPDATE dt_xx_life SET character_json = ? WHERE world_id = ? AND status = 'ALIVE'", json.writeValueAsString(sheet), worldId);
         JsonNode board = world(worldId).get("character").get("sectView").get("board");
         String hallHunt = null;
@@ -761,6 +776,8 @@ class XianxiaWorldApiIntegrationTest {
         data(postJson("/xianxia/worlds/startLife",
                 "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Bai\"}}".formatted(worldId)).andExpect(status().isOk()));
         settle(worldId);
+        // The starting free points, placed by hand
+        act(worldId, "\"type\":\"PLACE_STATS\",\"focus\":{\"ESSENCE\":5,\"VITALITY\":3,\"DIVINE_SENSE\":2}");
         // The contest runs the first 10 days of every third year: set the world on day 2 of year 3
         jdbc.update("UPDATE dt_xx_world SET day = ? WHERE id = ?", 3 * 360 + 1, worldId);
         assertTrue(world(worldId).get("character").get("sectView").get("contest").asString().contains("is on"),
@@ -916,6 +933,9 @@ class XianxiaWorldApiIntegrationTest {
 
         sheet = aliveSheet(worldId);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 12);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         saveSheet(worldId, sheet);
         int slow = world(worldId).get("character").get("qi").get("previews").get(0).get("days").asInt();
 
@@ -958,6 +978,9 @@ class XianxiaWorldApiIntegrationTest {
         sheet.putNull("sect");
         sheet.putNull("sectRank");
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 35).put("water", 30);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         saveSheet(worldId, sheet);
 
         JsonNode before = world(worldId);
@@ -1093,6 +1116,9 @@ class XianxiaWorldApiIntegrationTest {
         assertEquals("female", sheet.get("gender").asString());
         sheet.put("region", "riverbend_town").put("stones", 500);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 6);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         saveSheet(worldId, sheet);
         act(worldId, "\"type\":\"HIRE_GUARD\"");
         JsonNode comp = world(worldId).get("character").get("party").get("companions").get(0);
@@ -1164,6 +1190,9 @@ class XianxiaWorldApiIntegrationTest {
         tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
         sheet.put("region", "riverbend_town").put("stones", 500);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 6);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         saveSheet(worldId, sheet);
         act(worldId, "\"type\":\"HIRE_GUARD\"");
         int guard = world(worldId).get("character").get("party").get("companions").get(0).get("npcId").asInt();
@@ -1221,6 +1250,9 @@ class XianxiaWorldApiIntegrationTest {
         sheet.putNull("sect");
         sheet.putNull("sectRank");
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 30).put("thunder", 30);
+        // A save edited by hand: its free points are placed as an old save's were (the focus split)
+        sheet.putNull("placed");
+        sheet.putNull("placeLog");
         ((tools.jackson.databind.node.ObjectNode) sheet.get("manuals")).put("thunder", 3);
         saveSheet(worldId, sheet);
         JsonNode region = world(worldId).get("region");
@@ -1257,11 +1289,13 @@ class XianxiaWorldApiIntegrationTest {
         for (int i = 0; i < 200 && !world(worldId).get("fight").isNull(); i++) {
             JsonNode f = world(worldId).get("fight");
             String move = "{\"type\":\"END\"}";
+            // An art's skill first; the Basic Attack (physical, weak for a Thunder cultivator) only when nothing else is ready
             for (JsonNode option : f.get("options")) {
                 if (!"SKILL".equals(option.get("type").asString()) || option.get("targets").isEmpty()) continue;
+                if ("strike".equals(option.get("skill").asString()) && move.contains("SKILL")) continue;
                 move = "{\"type\":\"SKILL\",\"skill\":\"%s\",\"target\":%s}".formatted(option.get("skill").asString(),
                         option.get("targets").get(0).asString());
-                break;
+                if (!"strike".equals(option.get("skill").asString())) break;
             }
             act(worldId, "\"type\":\"FIGHT\",\"move\":" + move);
         }

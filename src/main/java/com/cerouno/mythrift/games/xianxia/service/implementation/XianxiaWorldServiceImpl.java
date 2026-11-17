@@ -412,6 +412,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Cultivation.Until until = request.until() == null ? Cultivation.Until.LAYER : Cultivation.Until.valueOf(request.until());
                     double cycles = request.cycles() == null ? 0 : request.cycles();
                     if (until == Cultivation.Until.CYCLES && (cycles <= 0 || cycles > 10_000)) throw bad("Meditate for 1 to 10,000 cycles.");
+                    if (until == Cultivation.Until.DAYS) {
+                        // Meditate for a set number of days, sent as days
+                        if (request.days() == null || request.days() < 1 || request.days() > MAX_REST_DAYS) throw bad("Meditate for 1 to " + MAX_REST_DAYS + " days.");
+                        cycles = request.days();
+                    }
                     if (until == Cultivation.Until.STONES) {
                         // Meditate on a set number of spirit stones, sent as count
                         if (request.count() == null || request.count() < 1) throw bad("How many spirit stones?");
@@ -485,26 +490,6 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "FOCUS", Map.of("useStones", sheet.useStones), sheet.useStones
                             ? "You set spirit stones out before you. Meditation will draw on them."
                             : "You put the spirit stones away. Meditation will draw only on the thin Qi of the air, at a quarter of the speed."));
-                }
-                case "SET_FOCUS" -> {
-                    Map<Attribute, Integer> focus = new EnumMap<>(Attribute.class);
-                    if (request.focus() != null) request.focus().forEach((stat, weight) -> {
-                        if (!stat.buyable()) throw bad("Dao Heart can't be bought with free points.");
-                        if (weight != null && weight > 0) focus.put(stat, Math.min(weight, 10));
-                    });
-                    sheet.focus = focus;
-                    scenes.add(scene(life, day, "FOCUS", focus, "Your stat focus is now " + (focus.isEmpty() ? "even." : focus + ".")));
-                }
-                case "STAT_MODE_MANUAL" -> {
-                    Cultivation.startPlacing(sheet);
-                    int free = Cultivation.unplaced(sheet);
-                    scenes.add(scene(life, day, "FOCUS", Map.of("mode", "MANUAL"),
-                            "You'll place your free stat points yourself. " + free + (free == 1 ? " is" : " are") + " free now."));
-                }
-                case "STAT_MODE_FOCUS" -> {
-                    sheet.placed = null;
-                    scenes.add(scene(life, day, "FOCUS", Map.of("mode", "FOCUS"),
-                            "Your free stat points follow your focus again."));
                 }
                 case "PLACE_STATS" -> {
                     Map<Attribute, Integer> add = new EnumMap<>(Attribute.class);
@@ -988,6 +973,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         st.fight().usage.keySet().stream().filter(k -> !k.startsWith("?:") && !k.startsWith("item:") && !k.endsWith(":guard")).forEach(state.codex::add);
         companionsAfter(life, state, sheet, fight, st.fight(), outcome, day, scenes);
         List<String> fightLog = st.log() == null ? List.of() : st.log();
+        List<int[][]> fightFrames = st.fight().frames == null ? List.of() : st.fight().frames;
         if ((fight.deathFight || fight.lethal) && outcome == Outcome.ENEMY_WIN) {
             state.fight = null;
             Reincarnation.Escape escape = Reincarnation.escape(sheet, day);
@@ -1045,6 +1031,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("rounds", rounds);
         result.put("aftermath", aftermath);
         result.put("log", fightLog);
+        result.put("frames", fightFrames);
         scenes.add(scene(life, day, "FIGHT", result, PlainText.fightEnd(fight.label, rounds, aftermath)));
         if (fight.elite && won && fight.tribulationRoot == null) {
             String loot = gearLoot(world, state, fight);
@@ -1163,8 +1150,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             EventDef.Fight f = applied.fight();
             Bestiary.Template t = bestiary.template(f.template());
             int size = f.count() == null ? t.group().get(0) : f.count();
-            OpenFight fight = Encounters.openGroup(sheet, sheet.region, t, size, f.name(), f.elite(), rng(world, state),
-                    fightSeed(world, state), day);
+            // The region sets the enemies' levels, not the player (the event's own group size is kept)
+            RegionCatalog.Region here = regions().region(sheet.region);
+            OpenFight fight = Encounters.openGroup(sheet, sheet.region, t, size, f.name(), f.elite(),
+                    here == null ? null : here.levelRange(), rng(world, state), fightSeed(world, state), day);
             fight.eventId = def.id();
             fight.choiceId = choiceId;
             fight.eventSuccess = success;
@@ -1224,7 +1213,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             final Npc npc = n;
             boolean companion = sheetNow != null && sheetNow.companions.stream().anyMatch(c -> c.npcId == npc.id);
             out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts), n.alive,
-                    Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level),
+                    Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), Realms.stage(n.level),
                     sheetNow != null && !companion && inviteWhyNot(sheetNow, n) == null, companion, List.copyOf(n.traits), n.goal,
                     NpcTicks.affinity(n)));
         }
@@ -1565,7 +1554,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     /** What can be done inside a secret realm: its nodes, fights and the pack; not travel, meditation or trade. */
     private static final java.util.Set<String> REALM_ACTIONS = java.util.Set.of("REALM_NODE", "FIGHT", "AUTO_FIGHT", "CHOOSE",
-            "USE", "EQUIP", "UNEQUIP", "SET_FOCUS", "STAT_MODE_MANUAL", "STAT_MODE_FOCUS", "PLACE_STATS", "SPEND_BRANCH_POINTS",
+            "USE", "EQUIP", "UNEQUIP", "PLACE_STATS", "SPEND_BRANCH_POINTS",
             "CHOOSE_FORK", "SET_LOADOUT", "SET_STANCE");
 
     private int enterRealm(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
@@ -1725,7 +1714,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             // its followers from the zone's fights
             Rng rng = rng(world, state);
             Bestiary.Template follower = zone.fights().isEmpty() ? null : bestiary.template(rng.pick(zone.fights()));
-            int partyLevel = Math.min(Encounters.playerLevel(sheet), zone.hi());
+            // The zone sets the boss, not the player who comes
+            int partyLevel = zone.hi();
             fight = Encounters.openBoss(sheet, realm.region(), t, label, follower, partyLevel, fitCompanions(state, sheet, day, true), false,
                     rng, fightSeed(world, state), day);
         } else {
@@ -2551,7 +2541,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             npc.facts.add("met");
             state.npcs.add(npc);
             s.candidates.add(npc.id);
-            who.add(npc.name + " (Lv " + npc.level + ")");
+            who.add(npc.name + " (" + Realms.stage(npc.level) + ")");
         }
         return scene(life, day, "SECT", Map.of("candidates", s.candidates), "The rite draws " + n + " hopefuls to the gate of the "
                 + s.name + ": " + String.join(", ", who) + ".");
@@ -2981,8 +2971,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             var end = com.cerouno.mythrift.games.xianxia.battle5.LiveFight.play(setup, List.of(), true);
             boolean won = end.phase() == com.cerouno.mythrift.games.xianxia.battle5.LiveFight.Phase.WON;
             sway += won ? OwnSects.DUEL_SWAY : -OwnSects.DUEL_SWAY;
-            String line = "Champion duel " + (i + 1) + ": " + mine.name() + " (Lv " + mine.level() + ") " + (won ? "beat" : "lost to") + " "
-                    + theirs.name() + " (Lv " + theirs.level() + ").";
+            String line = "Champion duel " + (i + 1) + ": " + mine.name() + " (" + Realms.stage(mine.level()) + ") " + (won ? "beat" : "lost to") + " "
+                    + theirs.name() + " (" + Realms.stage(theirs.level()) + ").";
             own.duels.add(line);
             news.add(OwnSects.log(own, line));
         }
@@ -3090,7 +3080,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (s.founderAlive) champions.add(sheet.name + " (you, Lv " + lvl + ")");
         for (OwnSect.Disciple d : OwnSects.champions(s, npcs, day)) {
             Npc n = npcs.apply(d.npc);
-            champions.add(n.name + " (" + d.rank.label() + ", Lv " + n.level + ")");
+            champions.add(n.name + " (" + d.rank.label() + ", " + Realms.stage(n.level) + ")");
         }
         String transit = null;
         if (s.transitTo != null) {
@@ -3322,7 +3312,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
             views.add(new FighterView(f.id, f.name, f.side == 0 ? "PLAYER" : "ENEMY", f.alive, (int) Math.round(Math.max(0, f.hp)),
                     (int) Math.round(f.maxHp), (int) Math.round(f.pa), (int) Math.round(f.maxPa), (int) Math.round(f.sa),
-                    (int) Math.round(f.maxSa), f.summon ? null : f.level, f.summon, statuses));
+                    (int) Math.round(f.maxSa), f.summon ? null : f.level, f.summon ? null : Realms.stage(f.level), f.summon, statuses));
         }
         // The options, one per move with the targets it can be aimed at
         Map<String, FightOption> grouped = new LinkedHashMap<>();
@@ -3348,13 +3338,44 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         return new FightView(fight.label, fight.elite, fight.deathFight || fight.lethal, battle.round,
                 !fight.elite && !fight.deathFight && !fight.lethal, st.ap(), views, new ArrayList<>(grouped.values()),
-                st.log() == null ? List.of() : st.log());
+                st.log() == null ? List.of() : st.log(), battle.frames == null ? List.of() : battle.frames,
+                fightSlots(st, grouped.values()));
+    }
+
+    /**
+     * The player's loadout in its fixed order, each skill ready or greyed with why, so the fight screen keeps every
+     * skill in the same place (a skill on cooldown is shown greyed, not hidden).
+     */
+    private List<FightSlot> fightSlots(com.cerouno.mythrift.games.xianxia.battle5.LiveFight.State st, java.util.Collection<FightOption> options) {
+        List<FightSlot> out = new ArrayList<>();
+        com.cerouno.mythrift.games.xianxia.battle5.Fighter me = st.player();
+        if (me == null || !(me.kit instanceof com.cerouno.mythrift.games.xianxia.battle5.MultiKit kit)) return out;
+        List<com.cerouno.mythrift.games.xianxia.battle5.Skill> chosen = kit.loadout();
+        if (chosen.isEmpty()) {
+            chosen = new ArrayList<>();
+            for (com.cerouno.mythrift.games.xianxia.battle5.Skill s : kit.skills()) {
+                if (chosen.size() >= com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT) break;
+                if (!"upgrade".equals(s.kind()) && me.knows(s)) chosen.add(s);
+            }
+        }
+        java.util.Set<String> ready = new java.util.HashSet<>();
+        for (FightOption o : options) if ("SKILL".equals(o.type()) && o.skill() != null) ready.add(o.skill());
+        for (com.cerouno.mythrift.games.xianxia.battle5.Skill s : chosen) {
+            String key = kit.artOf(s) + ":" + s.id();
+            int ap = me.kit.ap(me, s);
+            int cd = me.cd.getOrDefault(s.id(), 0);
+            boolean ok = ready.contains(key);
+            String why = ok ? null : cd > 0 ? "Cooldown: " + cd + (cd == 1 ? " turn" : " turns")
+                    : ap > st.ap() ? "Needs " + ap + " Action Points" : !me.knows(s) ? "Not learned yet" : "Can't be used now";
+            out.add(new FightSlot(key, s.name(), ap, ok, ok ? 0 : cd, why, skillAbout(key)));
+        }
+        return out;
     }
 
     /** A skill's effect line from its art (arts.json), for the fight screen. */
     private String skillAbout(String key) {
         if (key == null) return null;
-        if (key.equals("strike")) return "A plain blow: " + Math.round(100 * com.cerouno.mythrift.games.xianxia.battle5.Fight.STRIKE_PCT) + "% of your higher attack (physical with a weapon, spell with a focus); every fighter has it";
+        if (key.equals("strike")) return "A plain blow: " + Math.round(100 * com.cerouno.mythrift.games.xianxia.battle5.Fight.STRIKE_PCT) + "% of your physical attack, as physical damage; every fighter has it";
         ArtCatalog.ArtDef art = arts.artOfSkill(key);
         if (art == null) return null;
         ArtCatalog.ArtSkill sk = art.skill(key.substring(key.indexOf(':') + 1));
@@ -3447,13 +3468,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     }
 
     private SceneView sceneView(DtXxScene scene) {
-        return sceneView(scene, null);
+        return sceneView(scene, null, null);
     }
 
-    private SceneView sceneView(DtXxScene scene, List<String> fightLog) {
+    private SceneView sceneView(DtXxScene scene, List<String> fightLog, List<int[][]> fightFrames) {
         boolean narrated = scene.getNarration() != null;
         return new SceneView(scene.getId(), scene.getDay(), PlainText.date(scene.getDay()), scene.getKind(),
-                narrated ? scene.getNarration() : scene.getText(), narratable(scene), narrated, scene.getText(), fightLog);
+                narrated ? scene.getNarration() : scene.getText(), narratable(scene), narrated, scene.getText(), fightLog, fightFrames);
     }
 
     /** A scene for an action's result: a finished fight carries its log, so the UI can play the last exchange. */
@@ -3464,7 +3485,19 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (log == null || !log.isArray()) return sceneView(scene);
             List<String> lines = new ArrayList<>();
             log.forEach(n -> lines.add(n.asString()));
-            return sceneView(scene, lines);
+            List<int[][]> frames = new ArrayList<>();
+            var fr = json.readTree(scene.getResultJson()).get("frames");
+            if (fr != null && fr.isArray() && fr.size() == lines.size()) {
+                fr.forEach(frame -> {
+                    int[][] one = new int[frame.size()][];
+                    for (int i = 0; i < frame.size(); i++) {
+                        one[i] = new int[frame.get(i).size()];
+                        for (int j = 0; j < one[i].length; j++) one[i][j] = frame.get(i).get(j).asInt();
+                    }
+                    frames.add(one);
+                });
+            }
+            return sceneView(scene, lines, frames.isEmpty() ? null : frames);
         } catch (RuntimeException e) {
             return sceneView(scene);
         }
@@ -3633,7 +3666,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sheet.equipped.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> itemView(e.getValue(), 1), (a, b) -> a, LinkedHashMap::new)),
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
-                branchInfo(sheet), sheet.placed != null, Cultivation.unplaced(sheet), craftViews(sheet, day),
+                branchInfo(sheet), true, Cultivation.unplaced(sheet), Cultivation.heldBack(sheet), craftViews(sheet, day),
                 atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit(), Cultivation.usesStones(sheet),
                 jobViews(sheet), fightNumbers(sheet, day));
     }
@@ -4540,7 +4573,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         sheet.stones -= cost;
         sheet.companions.add(new CompanionState(n.id, "HIRED", day + HIRE_DAYS));
         return scene(life, day, "COMPANION", Map.of("hired", n.id, "stones", cost), "For " + cost + " stones, " + n.name
-                + " (" + PlainText.realmName(Realms.QI, n.level) + ", " + PlainText.label(n.art) + ") will guard your back for " + HIRE_DAYS + " days.");
+                + " (" + Realms.stage(n.level) + ", " + PlainText.label(n.art) + ") will guard your back for " + HIRE_DAYS + " days.");
     }
 
     /** At your sect, an inner disciple or above can ask for a fellow disciple to travel with them. */
@@ -4560,7 +4593,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         artFor(n, sheet.sect, rng);
         sheet.companions.add(new CompanionState(n.id, "SECT", 0));
         return scene(life, day, "COMPANION", Map.of("joined", n.id), "The hall assigns you " + n.name + ", a "
-                + PlainText.realmName(Realms.QI, n.level) + " disciple of " + PlainText.label(n.art) + ". \"Senior, I'll follow your lead.\"");
+                + Realms.stage(n.level) + " disciple of " + PlainText.label(n.art) + ". \"Senior, I'll follow your lead.\"");
     }
 
     /** A Core disciple (or an Elder) of the sect you founded travels with you: one of your companion slots; off its posts meanwhile. */
@@ -4737,7 +4770,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 : n.coldStage == 1 ? n.name + " has gone quiet around you, and watches your purse."
                 : aff < 0 ? n.name + " isn't happy on the road with you." : null;
         Bonds.Quest q = openQuest(sheet, n);
-        return new CompanionView(n.id, n.name, n.level, n.level <= 0 ? "Mortal" : PlainText.realmName(Realms.QI, n.level),
+        return new CompanionView(n.id, n.name, n.level, Realms.stage(n.level),
                 n.art == null ? null : PlainText.label(n.art), c.stance.name(), c.source,
                 c.hiredUntil > 0 ? c.hiredUntil : null, day < c.injuredUntil ? c.injuredUntil : null, c.bond, aff, Bonds.title(aff),
                 perks, q == null ? null : questLine(q), q != null && questReady(sheet, q), status, warning, n.gender);
@@ -5294,7 +5327,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             String rootName = qi ? "Qi Refining" : "Body Refining";
             int level = sheet.level(id);
             int cap = Cultivation.branchCap(sheet, def);
-            int free = Cultivation.branchPoints(sheet, def.root());
+            int free = Cultivation.branchPoints(sheet, def.root()) - Cultivation.heldBackArts(sheet, def.root());
             String blocked = null;
             if (free <= 0) {
                 blocked = "No " + (qi ? "Qi" : "Body") + " branch points: they come from " + rootName + " layers";
@@ -5452,7 +5485,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new RootView(root, level, Realms.realm(level), PlainText.realmName(root, level), sheet.progressOf(root),
                 level >= Realms.MAX_LEVEL ? 0 : Cultivation.layerCost(level + 1), Cultivation.perCycle(level),
                 Cultivation.daysPerCycle(level), Cultivation.speed(sheet, root), ready, item, chance,
-                Cultivation.branchPoints(sheet, root),
+                Math.max(0, Cultivation.branchPoints(sheet, root) - Cultivation.heldBackArts(sheet, root)),
                 ready && Realms.realm(level) >= Cultivation.HIGHEST_BREAKTHROUGH_WITHOUT_TRIBULATION
                         ? Cultivation.tribulationBolts(Realms.realm(level) + 1) : null,
                 Cultivation.stonesPerDay(level) * Cultivation.daysPerCycle(level), previews(sheet, root, day));
@@ -5541,7 +5574,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (contests > 0) lines.add(contests == 1 ? "Your sect held its contest without you." : "Your sect held " + contests + " contests without you.");
         int level = Encounters.playerLevel(sheet);
         for (Npc n : rivals(state, life)) {
-            lines.add("Your rival " + n.name + " is at Lv " + n.level
+            lines.add("Your rival " + n.name + " stands at " + Realms.stage(n.level)
                     + (n.level > level ? ", still ahead of you." : n.level < level ? ", behind you." : ", level with you."));
         }
         if (lines.isEmpty()) {

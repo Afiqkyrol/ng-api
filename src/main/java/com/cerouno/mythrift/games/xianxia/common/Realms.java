@@ -26,6 +26,35 @@ public final class Realms {
         return (Math.min(MAX_LEVEL, rootLevel) - 1) / 10 + 1;
     }
 
+    /** A layer's stage within its realm: layers 1–3 Early, 4–6 Mid, 7–9 Late, 10 Peak. */
+    public static String stageWord(int rootLevel) {
+        int layer = (Math.max(1, Math.min(MAX_LEVEL, rootLevel)) - 1) % 10 + 1;
+        return layer <= 3 ? "Early" : layer <= 6 ? "Mid" : layer <= 9 ? "Late" : "Peak";
+    }
+
+    /**
+     * How another's cultivation reads, without its exact layer: "Late Stage Qi Condensation" (Body: "Mid Stage Bone
+     * Forging"); "Mortal" at level 0. The player sees others only this way.
+     */
+    public static String stage(String root, int rootLevel) {
+        if (rootLevel <= 0) return BODY.equals(root) ? BODY_NAMES[0] : QI_NAMES[0];
+        int realm = realm(rootLevel);
+        if (realm >= 6) return BODY.equals(root) ? BODY_NAMES[6] : QI_NAMES[6];
+        return stageWord(rootLevel) + " Stage " + (BODY.equals(root) ? BODY_NAMES[realm] : QI_NAMES[realm]);
+    }
+
+    /** {@link #stage(String, int)} on the Qi names, which NPCs and beasts are read by. */
+    public static String stage(int rootLevel) {
+        return stage(QI, rootLevel);
+    }
+
+    /** A level range as stages: "Early–Mid Stage Qi Condensation", or "Late Stage Qi Condensation – Early Stage Foundation Establishment". */
+    public static String stageRange(int lo, int hi) {
+        if (stage(lo).equals(stage(hi))) return stage(lo);
+        if (realm(lo) == realm(hi) && realm(lo) < 6) return stageWord(lo) + "–" + stageWord(hi) + " Stage " + QI_NAMES[realm(lo)];
+        return stage(lo) + " – " + stage(hi);
+    }
+
     /** Branch points a root has given: 1 per layer, +5 per major breakthrough. */
     public static int branchPoints(int rootLevel) {
         if (rootLevel <= 0) return 0;

@@ -145,8 +145,9 @@ public final class Encounters {
 
     /**
      * Opens a fight: the enemies of an encounter table entry. In a region with a level range, each enemy's level is rolled
-     * from it (lower likelier, a small chance above), and an elite pack's alpha stands one above its top (never past its realm). A player below
-     * the range meets a smaller group, so a group stays about one peer's worth.
+     * from it (lower likelier, a small chance above), and an elite pack's alpha stands one above its top (never past its
+     * realm). The player's own level plays no part (user's rule, 17 November 2026: a region is as dangerous as it is, and
+     * cultivating is how it gets easier).
      */
     public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
                                  Bestiary bestiary, Rng rng, long seed, int day) {
@@ -156,9 +157,6 @@ public final class Encounters {
         // An elite: the alpha and at most two of its pack (the full pack was five near-peers, a wall at any level)
         int size = entry.elite() ? Math.min(max, ELITE_SIZE) : Math.min(GROUP_MAX, min + rng.nextInt(max - min + 1));
         RegionCatalog.LevelRange range = region.levelRange();
-        // A player below the range meets fewer of them, so the group stays about one peer's worth.
-        int floor = range != null ? range.lo() : t.minLevel();
-        while (!entry.elite() && size > 1 && playerLevel(sheet) - groupOffset(size, playerLevel(sheet)) < floor) size--;
         OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, rng, seed, day);
         Double killer = KILLERS.get(t.id());
         if (killer != null && !entry.elite() && sheet.highestRealm() >= 2 && rng.chance(killer)) fight.lethal = true;
@@ -187,7 +185,11 @@ public final class Encounters {
         // GROUP_STEP more per other member), all at layer 1 or above: a Lv 1-3 player meets one, Lv 4-5 at most two. Events
         // set their own sizes, so this caps them too (fix, 17 November 2026: two Lv 1 wolves in the first-life fight beat a
         // Lv 1 player nearly every time)
-        if (!elite) size = cappedSize(player, size);
+        if (!elite && range == null) size = cappedSize(player, size);
+        // In a region, a normal group's threat is rolled once from the range, and the group is only as large as can
+        // stand below it (a threat of 1-3 comes alone)
+        int threat = range != null && !elite ? range.roll(rng) : 0;
+        if (range != null && !elite) while (size > 1 && threat - groupOffset(size, threat) < 1) size--;
         RegionCatalog.FightEntry entry = new RegionCatalog.FightEntry(t.id(), 1, elite, name);
 
         OpenFight fight = new OpenFight();
@@ -199,15 +201,14 @@ public final class Encounters {
             int level;
             boolean alpha = entry.elite() && i == 0;
             if (range != null) {
-                // One above the range, never into the next realm (a realm-2 alpha in a realm-1 region was a wall)
-                boolean beast = "monster".equals(t.branches().getFirst());
-                int alphaLevel = Math.max(1, Math.min(Math.min(Realms.realm(range.hi()) * 10, range.hi() + 1),
-                        player + (beast && player >= BEAST_ALPHA_FROM ? BEAST_ALPHA_ABOVE : ALPHA_ABOVE)));
-                // v0.5 (30-engine-switch.md, stage 4): one cultivator against several near-peers loses, so a group's
-                // members stand below the rolled level by its size, and an elite's pack below its alpha
+                // The region alone sets the levels, never the player. A normal fight's threat is rolled from the range
+                // (lower likelier): a lone enemy stands at it, a group is worth about one fighter of it (its members
+                // stand below it by its size, the same table that once set them below the player). An elite's alpha
+                // stands one above the range's top (never into the next realm), its pack below it.
+                int alphaLevel = Math.max(1, Math.min(Realms.realm(range.hi()) * 10, range.hi() + 1));
                 level = alpha ? alphaLevel
                         : entry.elite() ? Math.max(1, alphaLevel - ELITE_PACK_BELOW)
-                        : Math.max(1, Math.min(range.roll(rng), player - NORMAL_BELOW) - GROUP_STEP * (size - 1));
+                        : size == 1 ? threat : Math.max(1, threat - groupOffset(size, threat) - rng.nextInt(2));
             } else if (entry.elite()) {
                 // v0.5 (stage 4 part 2): placed as a region's elite is, around the player: the alpha level with them
                 // (a beast one above from Lv 6), its pack well below
@@ -230,18 +231,12 @@ public final class Encounters {
             int missing = 1 - (player - NORMAL_BELOW - GROUP_STEP * (size - 1));
             if (missing > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * missing);
         }
-        // A region's normal fight, for a player still too low for that region: its levels come from the region, so a
-        // lone rogue could stand above a fresh player (a Lv 4 one met a Lv 2 player in the starting town and took a
-        // layer off them). A group shrinks for such a player; one that can't shrink further is weaker by the layers it
-        // stands above "a group this size, set below the player", as the same rule does without a region.
-        if (!entry.elite() && range != null && player < range.lo() + groupOffset(size, player)) {
-            int top = fight.enemies.stream().mapToInt(OpenFight.Enemy::level).max().orElse(0);
-            int above = top - (player - groupOffset(size, player));
-            if (above > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * above);
-        }
-        // Realm 1: young enemies (see YOUNG_BASE)
-        if (!entry.elite() && player < YOUNG_TO) {
-            double young = YOUNG_BASE + (1 - YOUNG_BASE) * (player - 1) / (double) (YOUNG_TO - 1);
+        // Realm 1: young enemies (see YOUNG_BASE). Read from the enemies' own level, not the player's: a low-realm
+        // beast is young whoever meets it.
+        int youngest = fight.enemies.stream().mapToInt(OpenFight.Enemy::level).max().orElse(player);
+        int by = range != null ? youngest : player;
+        if (!entry.elite() && by < YOUNG_TO) {
+            double young = YOUNG_BASE + (1 - YOUNG_BASE) * (Math.max(1, by) - 1) / (double) (YOUNG_TO - 1);
             fight.enemyHp = Math.min(fight.enemyHp > 0 ? fight.enemyHp : 1, young);
         }
         // The player, their pack and companions are set when the fight starts (the service's startFight)

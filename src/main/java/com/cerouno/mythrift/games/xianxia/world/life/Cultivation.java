@@ -54,6 +54,8 @@ public final class Cultivation {
         sheet.region = origin.region();
         sheet.sect = origin.sect();
         sheet.bornDay = bornDay;
+        sheet.placed = new EnumMap<>(Attribute.class);
+        sheet.placeLog = new ArrayList<>();
         return sheet;
     }
 
@@ -90,8 +92,11 @@ public final class Cultivation {
 
     // ---- Meditation ----
 
-    /** STONES: until a set number of spirit stones is absorbed (the {@code maxCycles} argument carries the number). */
-    public enum Until { CYCLES, LAYER, BREAKTHROUGH, STONES }
+    /**
+     * STONES: until a set number of spirit stones is absorbed (the {@code maxCycles} argument carries the number); DAYS:
+     * for a set number of calendar days (it carries the days).
+     */
+    public enum Until { CYCLES, LAYER, BREAKTHROUGH, STONES, DAYS }
 
     public enum Stop {
         /** The asked cycles are done. */
@@ -163,6 +168,7 @@ public final class Cultivation {
         int deathDay = deathDay(sheet);
         if (until == Until.STONES && (maxCycles < 1 || sheet.stones < 1)) throw new IllegalStateException("Set out at least 1 spirit stone you carry.");
         double cyclesLeft = until == Until.CYCLES ? maxCycles : Double.MAX_VALUE;
+        double daysLeft = until == Until.DAYS ? Math.floor(maxCycles) : Double.MAX_VALUE;
         double cycles = 0;
         double days = 0;
         double slowDays = 0;
@@ -185,7 +191,7 @@ public final class Cultivation {
                 stop = Stop.STONES_SPENT;
                 break;
             }
-            if (cyclesLeft <= 1e-9) {
+            if (cyclesLeft <= 1e-9 || daysLeft <= 1e-9) {
                 stop = Stop.DONE;
                 break;
             }
@@ -195,7 +201,7 @@ public final class Cultivation {
             boolean fed = stonesLeft >= 1e-6;
             double gainPerCycle = perCycle(level) * speed * place * (fed ? 1 : NO_STONES);
             double needed = (cost - sheet.progressOf(root)) / gainPerCycle;
-            double step = Math.min(needed, cyclesLeft);
+            double step = Math.min(needed, Math.min(cyclesLeft, daysLeft / perCycleDays));
             if (fed && step * stonesPerCycle > stonesLeft) step = stonesLeft / stonesPerCycle;
             double stepDays = step * perCycleDays;
             if (day + days + stepDays >= deathDay) {
@@ -211,6 +217,7 @@ public final class Cultivation {
             cycles += step;
             days += stepDays;
             cyclesLeft -= step;
+            daysLeft -= stepDays;
             if (fed) {
                 stonesUsed += step * stonesPerCycle;
                 stonesLeft -= step * stonesPerCycle;
@@ -225,7 +232,7 @@ public final class Cultivation {
                     stop = Stop.BREAKTHROUGH_READY;
                     break;
                 }
-                sheet.levels.put(root, level + 1);
+                rootUp(sheet, root, level + 1);
                 sheet.progress.put(root, 0.0);
                 if (until == Until.LAYER) {
                     stop = Stop.LAYER;
@@ -270,7 +277,7 @@ public final class Cultivation {
                 sheet.progress.put(root, cost);
                 break;
             }
-            sheet.levels.put(root, level + 1);
+            rootUp(sheet, root, level + 1);
             sheet.progress.put(root, 0.0);
         }
         return new Gain(root, cycles, from, sheet.level(root));
@@ -361,7 +368,7 @@ public final class Cultivation {
             return new Breakthrough(root, level, level + 1, item, heartDemon, passed, chance, roll, Outcome.TRIBULATION, null);
         }
         if (roll <= chance) {
-            sheet.levels.put(root, level + 1);
+            rootUp(sheet, root, level + 1);
             sheet.progress.put(root, 0.0);
             return new Breakthrough(root, level, level + 1, item, heartDemon, passed, chance, roll, Outcome.SUCCESS, null);
         }
@@ -371,7 +378,7 @@ public final class Cultivation {
         // (tuned by the progression simulation, 26-pacing.md).
         if (!passed) sheet.bonusStats.merge(Attribute.DAO_HEART, -1, Integer::sum);
         if (outcome == Outcome.BAD_FAILURE) {
-            sheet.levels.put(root, level - 1);
+            dropRoot(sheet, root, level - 1);
             sheet.progress.put(root, 0.0);
         } else {
             sheet.progress.put(root, sheet.progressOf(root) * 0.7);
@@ -394,7 +401,7 @@ public final class Cultivation {
 
     /** The tribulation survived: the root steps into the new realm, and the Dao Heart that came through it grows. */
     public static int passTribulation(CharacterSheet sheet, String root, int newLevel) {
-        sheet.levels.put(root, newLevel);
+        rootUp(sheet, root, newLevel);
         sheet.progress.put(root, 0.0);
         int heart = tribulationDaoHeart(newLevel);
         sheet.bonusStats.merge(Attribute.DAO_HEART, heart, Integer::sum);
@@ -467,8 +474,10 @@ public final class Cultivation {
         if (branch == null) throw new IllegalArgumentException("Unknown art " + branchId);
         if (points <= 0) throw new IllegalArgumentException("Spend at least 1 point.");
         if (sheet.manuals.getOrDefault(branchId, 0) == 0) throw new IllegalStateException("You need a manual to start " + branch.name() + ".");
-        int available = branchPoints(sheet, branch.root());
-        if (points > available) throw new IllegalStateException("Only " + available + " branch points are free on that root.");
+        int available = Math.max(0, branchPoints(sheet, branch.root()) - heldBackArts(sheet, branch.root()));
+        if (points > available) throw new IllegalStateException(available == 0 && heldBackArts(sheet, branch.root()) > 0
+                ? "Those points are held for the art levels your lost layer took; they come back as you climb back."
+                : "Only " + available + " branch points are free on that root.");
         int target = sheet.level(branchId) + points;
         int cap = branchCap(sheet, branch);
         if (target > cap) throw new IllegalStateException(branch.name() + " can't pass Lv " + cap + " yet (its root's level, its manual volumes or its element).");
@@ -497,20 +506,60 @@ public final class Cultivation {
         int from = sheet.level(root);
         if (from <= 1) return null;
         int to = Math.max(1, from - LAYER_LOSS_LEVELS);
-        sheet.levels.put(root, to);
+        dropRoot(sheet, root, to);
         sheet.progress.put(root, 0.0);
+        return new LayerLoss(root, from, to);
+    }
+
+    /**
+     * Sets a root lower (a lost layer, a breakthrough that collapses). Its arts can't stay above it, and art points spent
+     * beyond what the lower root gives come off the highest arts; every art level taken is remembered, to come back by
+     * itself when the root climbs back ({@link #rootUp}). Placed stat points past the lower free points stop counting
+     * the same way ({@link #placedNow}).
+     */
+    public static void dropRoot(CharacterSheet sheet, String root, int to) {
+        sheet.levels.put(root, to);
         List<String> arts = sheet.levels.keySet().stream().filter(id -> {
             ArtCatalog.ArtDef def = ArtCatalog.shared().find(id);
             return def != null && root.equals(def.root());
         }).toList();
-        for (String id : arts) if (sheet.level(id) > to) sheet.levels.put(id, to);
+        List<String> lost = sheet.artsLost.computeIfAbsent(root, k -> new ArrayList<>());
+        for (String id : arts) {
+            while (sheet.level(id) > to) {
+                sheet.levels.put(id, sheet.level(id) - 1);
+                lost.add(id);
+            }
+        }
         while (branchPoints(sheet, root) < 0) {
             String highest = arts.stream().filter(id -> sheet.level(id) > 0)
                     .max(java.util.Comparator.comparingInt(sheet::level)).orElse(null);
             if (highest == null) break;
             sheet.levels.put(highest, sheet.level(highest) - 1);
+            lost.add(highest);
         }
-        return new LayerLoss(root, from, to);
+    }
+
+    /** A root climbs to a new level: art levels a lost layer took come back first, newest lost first, as points allow. */
+    public static void rootUp(CharacterSheet sheet, String root, int level) {
+        sheet.levels.put(root, level);
+        List<String> lost = sheet.artsLost.get(root);
+        while (lost != null && !lost.isEmpty()) {
+            String id = lost.getLast();
+            ArtCatalog.ArtDef def = ArtCatalog.shared().find(id);
+            if (def == null) {
+                lost.removeLast();
+                continue;
+            }
+            if (branchPoints(sheet, root) < 1 || sheet.level(id) + 1 > branchCap(sheet, def)) break;
+            sheet.levels.put(id, sheet.level(id) + 1);
+            lost.removeLast();
+        }
+    }
+
+    /** Branch points a root holds back for art levels a lost layer took (they can't be spent elsewhere). */
+    public static int heldBackArts(CharacterSheet sheet, String root) {
+        List<String> lost = sheet.artsLost.get(root);
+        return lost == null ? 0 : lost.size();
     }
 
     // ---- Attributes (02-stats.md v0.5, Gaining attributes) ----
@@ -570,27 +619,61 @@ public final class Cultivation {
         return out;
     }
 
-    /** Free stat points not placed yet, while placing by hand: the layers' free points less what's been bought. */
+    /**
+     * Free stat points not placed yet: the layers' free points less every point ever placed. After a lost layer this is
+     * 0 until the lost points are won back (they return to the stats they were placed in).
+     */
     public static int unplaced(CharacterSheet sheet) {
-        if (sheet.placed == null) return 0;
+        startPlacing(sheet);
         int spent = sheet.placed.values().stream().mapToInt(Integer::intValue).sum();
         return Math.max(0, (int) Math.floor(freePoints(sheet) + 1e-9) - spent);
     }
 
-    /** Starts placing free points by hand, from what the focus has given so far (rounded down), so nothing drops much. */
+    /** Placed points a lost layer holds back: they come back to their stats when the layer is won back. */
+    public static int heldBack(CharacterSheet sheet) {
+        startPlacing(sheet);
+        int spent = sheet.placed.values().stream().mapToInt(Integer::intValue).sum();
+        return Math.max(0, spent - (int) Math.floor(freePoints(sheet) + 1e-9));
+    }
+
+    /**
+     * Makes sure the sheet places points by hand. A save from before (its points followed a focus) keeps what the focus
+     * had given so far, rounded down; its placement order is the stats' order.
+     */
     public static void startPlacing(CharacterSheet sheet) {
-        if (sheet.placed != null) return;
-        Map<Attribute, Integer> placed = new EnumMap<>(Attribute.class);
-        split(freePoints(sheet), focusOf(sheet)).forEach((a, points) -> {
-            int whole = (int) Math.floor(points + 1e-9);
-            if (whole > 0) placed.put(a, whole);
-        });
-        sheet.placed = placed;
+        if (sheet.placed == null) {
+            Map<Attribute, Integer> placed = new EnumMap<>(Attribute.class);
+            split(freePoints(sheet), focusOf(sheet)).forEach((a, points) -> {
+                int whole = (int) Math.floor(points + 1e-9);
+                if (whole > 0) placed.put(a, whole);
+            });
+            sheet.placed = placed;
+        }
+        if (sheet.placeLog == null) {
+            sheet.placeLog = new ArrayList<>();
+            sheet.placed.forEach((a, n) -> {
+                if (n != null && n > 0) sheet.placeLog.add(new CharacterSheet.Placement(a, n));
+            });
+        }
+    }
+
+    /** The placed points that count now: the oldest placements, up to the free points the layers give. */
+    public static Map<Attribute, Integer> placedNow(CharacterSheet sheet) {
+        startPlacing(sheet);
+        int left = (int) Math.floor(freePoints(sheet) + 1e-9);
+        Map<Attribute, Integer> out = new EnumMap<>(Attribute.class);
+        for (CharacterSheet.Placement p : sheet.placeLog) {
+            if (left <= 0) break;
+            int n = Math.min(left, p.points());
+            out.merge(p.stat(), n, Integer::sum);
+            left -= n;
+        }
+        return out;
     }
 
     /** Places free points: attribute → points to add, one free point each. Dao Heart and Fortune can't be bought. */
     public static void place(CharacterSheet sheet, Map<Attribute, Integer> add) {
-        if (sheet.placed == null) throw new IllegalStateException("Switch to placing points by hand first.");
+        startPlacing(sheet);
         int cost = 0;
         for (var e : add.entrySet()) {
             if (e.getValue() == null || e.getValue() <= 0) continue;
@@ -601,7 +684,10 @@ public final class Cultivation {
         int free = unplaced(sheet);
         if (cost > free) throw new IllegalStateException("That needs " + cost + " free points; you have " + free + ".");
         add.forEach((a, n) -> {
-            if (n != null && n > 0) sheet.placed.merge(a, n, Integer::sum);
+            if (n != null && n > 0) {
+                sheet.placed.merge(a, n, Integer::sum);
+                sheet.placeLog.add(new CharacterSheet.Placement(a, n));
+            }
         });
     }
 
@@ -612,8 +698,7 @@ public final class Cultivation {
      */
     public static Map<Attribute, Double> attributes(CharacterSheet sheet) {
         Map<Attribute, Double> a = new EnumMap<>(Attribute.class);
-        if (sheet.placed != null) sheet.placed.forEach((k, n) -> a.merge(k, (double) n, Double::sum));
-        else split(freePoints(sheet), focusOf(sheet)).forEach((k, n) -> a.merge(k, n, Double::sum));
+        placedNow(sheet).forEach((k, n) -> a.merge(k, (double) n, Double::sum));
         double qi = rootBonus(sheet.qi());
         a.merge(Attribute.VITALITY, qi / 2, Double::sum);
         a.merge(Attribute.DIVINE_SENSE, qi / 4, Double::sum);

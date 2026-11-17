@@ -294,4 +294,54 @@ class CultivationTest {
         assertEquals(0, m.slowDays());
         assertThrows(IllegalStateException.class, () -> Cultivation.meditate(disciple(), Realms.QI, Cultivation.Until.STONES, 0, 0, 1));
     }
+
+    @Test
+    void meditatingForDaysStopsWhenTheDaysAreDone() {
+        CharacterSheet sheet = fed(disciple());
+        Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.DAYS, 7, 0, 1);
+        assertEquals(7, m.days());
+        assertEquals(Cultivation.Stop.DONE, m.stop());
+    }
+
+    @Test
+    void freePointsArePlacedByHandAndALostLayerHoldsTheNewestBack() {
+        CharacterSheet sheet = disciple();
+        assertEquals(11, Cultivation.unplaced(sheet), "a new life places its points itself: the starting 10 and layer 1's");
+        int vitality = Cultivation.stats(sheet, false).get(Attribute.VITALITY);
+        Cultivation.place(sheet, java.util.Map.of(Attribute.VITALITY, 11));
+        assertEquals(vitality + 11, Cultivation.stats(sheet, false).get(Attribute.VITALITY));
+        // Up to layer 5, its new points on Essence
+        sheet.levels.put(Realms.QI, 5);
+        int more = Cultivation.unplaced(sheet);
+        assertTrue(more > 0);
+        Cultivation.place(sheet, java.util.Map.of(Attribute.ESSENCE, more));
+        int essence = Cultivation.stats(sheet, false).get(Attribute.ESSENCE);
+        // A lost layer: the newest placements stop counting, and nothing can be placed anew
+        Cultivation.loseLayer(sheet);
+        assertTrue(Cultivation.heldBack(sheet) > 0);
+        assertEquals(0, Cultivation.unplaced(sheet));
+        assertTrue(Cultivation.stats(sheet, false).get(Attribute.ESSENCE) < essence);
+        // Won back: the same points come back to Essence, still none to place
+        Cultivation.rootUp(sheet, Realms.QI, 5);
+        assertEquals(0, Cultivation.heldBack(sheet));
+        assertEquals(0, Cultivation.unplaced(sheet));
+        assertEquals(essence, Cultivation.stats(sheet, false).get(Attribute.ESSENCE));
+    }
+
+    @Test
+    void artLevelsALostLayerTookComeBackOnTheClimbBack() {
+        CharacterSheet sheet = disciple();
+        sheet.levels.put(Realms.QI, 6);
+        String art = "thunder";
+        sheet.manuals.put(art, 1);
+        if (!sheet.spiritRoots.contains(Element.LIGHTNING)) sheet.spiritRoots.add(Element.LIGHTNING);
+        Cultivation.spendBranchPoints(sheet, art, 6);
+        Cultivation.loseLayer(sheet);
+        assertEquals(5, sheet.level(art), "the art can't stay above its root");
+        // The freed point can't be spent elsewhere: it's held for the art
+        assertEquals(1, Cultivation.heldBackArts(sheet, Realms.QI));
+        Cultivation.rootUp(sheet, Realms.QI, 6);
+        assertEquals(6, sheet.level(art), "the art's level comes back by itself");
+        assertEquals(0, Cultivation.heldBackArts(sheet, Realms.QI));
+    }
 }

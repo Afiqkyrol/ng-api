@@ -316,7 +316,7 @@ public final class SecretRealms {
     private static Node node(NodeType kind, Run run, Zone zone, Rng rng) {
         Node node = new Node();
         node.type = kind;
-        String levels = "Lv " + zone.lo() + "–" + zone.hi();
+        String levels = com.cerouno.mythrift.games.xianxia.common.Realms.stageRange(zone.lo(), zone.hi());
         switch (kind) {
             case FIGHT -> {
                 node.detail = rng.pick(zone.fights());

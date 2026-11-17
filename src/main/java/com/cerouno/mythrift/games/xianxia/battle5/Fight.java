@@ -24,7 +24,7 @@ public final class Fight {
     public static final Skill GUARD = new Skill("guard", "Guard", "defense", 1, 0, 0, false);
     /**
      * Strike: a plain 1-AP blow every fighter has beside its arts (not one of the loadout 8): {@link #STRIKE_PCT} of its
-     * higher attack, physical with a weapon, spell with a focus, no extras. An artless fighter fights with it.
+     * physical attack, whatever the weapon, no extras. An artless fighter fights with it.
      */
     public static final Skill STRIKE = new Skill("strike", "Strike", "damage", 1, 0, 0, true);
     /** Off only to compare simulation reports with and without it. */
@@ -48,6 +48,11 @@ public final class Fight {
     /** From round 16, every hit lands 10% harder a round, so no fight stalls. */
     public double impatience = 1;
     public final List<String> log;
+    /**
+     * Beside each log line, every fighter's bars as that line is said (by fighter id: hp, physical armour, spell armour
+     * and their maxima), so the fight screen plays the real numbers back instead of working them out.
+     */
+    public final List<int[][]> frames;
     /** kit:skill → {uses, damage}; real fights only. */
     public final Map<String, double[]> usage;
     public String skillInUse;
@@ -73,6 +78,7 @@ public final class Fight {
         this.planning = false;
         this.rng = new SplittableRandom(seed);
         this.log = keepLog ? new ArrayList<>() : null;
+        this.frames = keepLog ? new ArrayList<>() : null;
         this.usage = new LinkedHashMap<>();
     }
 
@@ -87,6 +93,7 @@ public final class Fight {
         this.corpseCap = o.corpseCap;
         this.impatience = o.impatience;
         this.log = null;
+        this.frames = null;
         this.usage = null;
         this.skillInUse = o.skillInUse;
         this.actor = o.actor == null ? null : fs.get(o.actor.id);
@@ -194,7 +201,21 @@ public final class Fight {
     }
 
     public void say(String line) {
-        if (log != null) log.add("R" + round + " " + line);
+        if (log != null) {
+            log.add("R" + round + " " + line);
+            if (frames != null) frames.add(snapshot());
+        }
+    }
+
+    /** Every fighter's bars now, by id: hp, pa, sa, max hp, max pa, max sa (rounded). */
+    public int[][] snapshot() {
+        int[][] out = new int[fs.size()][];
+        for (int i = 0; i < fs.size(); i++) {
+            Fighter f = fs.get(i);
+            out[i] = new int[]{(int) Math.round(Math.max(0, f.hp)), (int) Math.round(Math.max(0, f.pa)), (int) Math.round(Math.max(0, f.sa)),
+                    (int) Math.round(f.maxHp), (int) Math.round(f.maxPa), (int) Math.round(f.maxSa)};
+        }
+        return out;
     }
 
     // ---- Hits ----
@@ -928,13 +949,10 @@ public final class Fight {
         skillInUse = null;
     }
 
-    /** The plain Strike: the fighter's higher attack, as its type. */
+    /** The plain Strike: always the fighter's physical attack (a focus adds nothing to it), physical damage. */
     void strike(Fighter f, Fighter target) {
         if (target == null || !target.alive) return;
-        Fighter by = owner(f);
-        Profile p = (by == null ? f : by).p;
-        DamageType type = p.spellAtk() > p.physAtk() ? DamageType.SPELL : DamageType.PHYSICAL;
-        hit(f, target, STRIKE_PCT, type, HitOpts.single());
+        hit(f, target, STRIKE_PCT, DamageType.PHYSICAL, HitOpts.single());
     }
 
     // ---- Live play: items and fleeing ----

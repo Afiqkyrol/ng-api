@@ -48,14 +48,9 @@ public final class RegionCatalog {
             return hi;
         }
 
-        /** "Qi Condensation 1–5", or "Qi Condensation 8 – Foundation Establishment 4" across a breakthrough. */
+        /** As stages, never layers: "Early–Mid Stage Qi Condensation" (the player reads others by stage only). */
         public String label() {
-            int loRealm = Realms.realm(lo);
-            int hiRealm = Realms.realm(hi);
-            int loLayer = (lo - 1) % 10 + 1;
-            int hiLayer = (hi - 1) % 10 + 1;
-            if (loRealm == hiRealm) return Realms.qiName(loRealm) + " " + loLayer + "–" + hiLayer;
-            return Realms.qiName(loRealm) + " " + loLayer + " – " + Realms.qiName(hiRealm) + " " + hiLayer;
+            return Realms.stageRange(lo, hi);
         }
     }
 
