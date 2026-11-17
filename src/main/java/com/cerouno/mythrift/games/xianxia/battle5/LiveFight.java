@@ -204,7 +204,8 @@ public final class LiveFight {
         List<Option> out = new ArrayList<>();
         for (Planner.Action a : new Planner(1).legal(fight, me, ap)) {
             Fighter t = fight.get(a.targetId());
-            if (a.skill() == Fight.GUARD) out.add(new Option(Move.guard(), "Guard", Fight.GUARD.ap()));
+            // Under the Guard rule it spends all the AP left
+            if (a.skill() == Fight.GUARD) out.add(new Option(Move.guard(), "Guard", Fight.GUARD_PER_AP > 0 ? Math.max(1, ap) : Fight.GUARD.ap()));
             else out.add(new Option(Move.skill(key(me, a.skill()), a.targetId()), a.skill().name() + (t != null && t != me ? " → " + t : ""), me.kit.ap(me, a.skill())));
         }
         if (ap >= Fight.ITEM.ap()) {

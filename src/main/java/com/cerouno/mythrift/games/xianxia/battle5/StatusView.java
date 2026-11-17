@@ -61,7 +61,8 @@ public record StatusView(String id, String name, String kind, double value, int 
         if (f.embedded > 0) out.add(st("swords_in", "Swords embedded", f.embedded, 0, "Flying swords in it: each makes their Sword hits on it +5%; Recall tears them out"));
         if (f.charge > 0) out.add(st("charge", "Charge", f.charge, 0, "Lightning builds on it; Thunder's big strikes spend it for more damage"));
         // ---- Helpful ----
-        if (f.guard) out.add(buff("guard", "Guarding", 0, 0, "Hits on it deal ×0.75 until its next turn (damage over time isn't lowered)"));
+        if (f.guard) out.add(buff("guard", "Guarding", 0, 0, "Hits on it deal ×0.75 until its next turn (damage over time isn't lowered)"
+                + (f.guardBack > 0 ? "; " + Math.round(100 * f.guardBack) + "% of both armours come back at its next turn" : "")));
         if (f.shield > 0) out.add(buff("shield", "Water Shield", Math.round(f.shield), f.shieldTurns, "Absorbs damage before armour"));
         if (f.hidden) out.add(buff("hidden", "Hidden", 0, 0, "Attacks on it −50% to hit; its next attack from hiding is an Ambush"));
         if (f.smokeTurns > 0) out.add(buff("smoke", "Smoke", 0, f.smokeTurns, "Hits on it −25%"));

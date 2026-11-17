@@ -84,12 +84,13 @@ class LiveFightTest {
         assertTrue(st.ap() > 0 && st.ap() <= Fight.AP);
         assertTrue(st.options().stream().anyMatch(o -> o.move().kind() == LiveFight.Move.Kind.GUARD));
         assertTrue(st.options().stream().anyMatch(o -> o.move().kind() == LiveFight.Move.Kind.END));
+        // Guard spends the rest of the turn (the Guard rule, 18 November 2026): the next stop is the player's next turn,
+        // with its armour brought back
+        assertEquals(st.ap(), st.options().stream().filter(o -> o.move().kind() == LiveFight.Move.Kind.GUARD).findFirst().orElseThrow().ap());
         LiveFight.State after = LiveFight.play(s, List.of(LiveFight.Move.guard()));
-        assertEquals(LiveFight.Phase.PLAYER_TURN, after.phase());
-        assertEquals(st.ap() - 1, after.ap());
-        assertTrue(after.player().guard);
-        // A second Guard, or a skill not learned, isn't allowed
-        assertThrows(IllegalArgumentException.class, () -> LiveFight.play(s, List.of(LiveFight.Move.guard(), LiveFight.Move.guard())));
+        assertTrue(after.phase() != LiveFight.Phase.PLAYER_TURN || after.fight().round > st.fight().round, "the turn passed");
+        assertTrue(after.player().guardedLastTurn || after.phase() != LiveFight.Phase.PLAYER_TURN);
+        // A skill not learned isn't allowed
         assertThrows(IllegalArgumentException.class, () -> LiveFight.play(s, List.of(LiveFight.Move.skill("shroud", 0))));
     }
 

@@ -70,6 +70,10 @@ public final class Fighter implements Cloneable {
     public boolean deathless;
     /** Guarding (the default skill): hits on it deal x0.75 until its next turn; damage over time doesn't. */
     public boolean guard;
+    /** The Guard rule (Fight.GUARD_PER_AP): the share of both armours that comes back at its next turn. */
+    public double guardBack;
+    /** It guarded on its last turn: a Guard now is a chained one (Fight.GUARD_CHAINED). */
+    public boolean guardedLastTurn;
     /** Spell armour doesn't regenerate at the start of the next turn (Thunderclap). */
     public boolean noSpellRegen;
     public List<Dot> dots = new ArrayList<>();

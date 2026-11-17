@@ -19,7 +19,15 @@ public final class Fight {
 
     public static final int AP = 4;
     public static final int MAX_ROUNDS = 30;
-    public static final double REGEN = 0.15;
+    public static final double REGEN = Double.parseDouble(System.getProperty("xianxia.regen", "0.15"));
+    /**
+     * The Guard rule (user, 18 November 2026; 0 turns it off for the old regrowth): armour doesn't regrow by itself;
+     * Guard spends all the AP left (at least 1), ends the turn, and at the start of the next turn brings both armours
+     * back by this share of their max per AP it spent. Chill shrinks it, Frozen stops it, Thunderclap stops its spell
+     * half. A Guard right after a Guard brings back {@link #GUARD_CHAINED} of that, so guarding turn after turn fades.
+     */
+    public static final double GUARD_PER_AP = Double.parseDouble(System.getProperty("xianxia.guardPerAp", "0.10"));
+    public static final double GUARD_CHAINED = Double.parseDouble(System.getProperty("xianxia.guardChained", "0.5"));
     /** Guard: a skill every fighter has, beside its art's. Until your next turn, hits on you deal x0.75. */
     public static final Skill GUARD = new Skill("guard", "Guard", "defense", 1, 0, 0, false);
     /**
@@ -828,7 +836,14 @@ public final class Fight {
         if (f.shieldTurns > 0 && --f.shieldTurns == 0) f.shield = 0;
         f.afterimage = false;
         for (Fighter g : enemiesOf(f)) if (!g.summon) g.kit.enemyTurnStart(this, g, f);
-        double regen = f.frozenTurns > 0 ? 0 : Math.max(0, REGEN - 0.02 * f.chill);
+        double regen;
+        if (GUARD_PER_AP > 0) {
+            // Nothing regrows by itself: only a Guard brings armour back (Chill shrinks it as it shrank the regrowth)
+            regen = f.frozenTurns > 0 ? 0 : f.guardBack * Math.max(0, 1 - 0.02 * f.chill / REGEN);
+        } else {
+            regen = f.frozenTurns > 0 ? 0 : Math.max(0, REGEN - 0.02 * f.chill);
+        }
+        f.guardBack = 0;
         f.pa = Math.min(f.maxPa, f.pa + regen * f.maxPa);
         if (!f.noSpellRegen) f.sa = Math.min(f.maxSa, f.sa + regen * f.maxSa);
         f.noSpellRegen = false;
@@ -865,6 +880,7 @@ public final class Fight {
         f.knockedDown = false;
         ap = Math.max(0, ap);
         f.apNow = ap;
+        boolean guarded = false;
         while (ap > 0 && f.alive && !over()) {
             f.apNow = ap;
             Planner.Action a = brain.choose(this, f, ap);
@@ -873,7 +889,11 @@ public final class Fight {
             if (cost > ap) throw new IllegalArgumentException(a.skill().name() + " costs " + cost + " AP; " + f + " has " + ap);
             execute(f, a);
             ap -= cost;
+            // Under the Guard rule, Guard spends the rest of the turn
+            if (a.skill() == GUARD && GUARD_PER_AP > 0) ap = 0;
+            if (a.skill() == GUARD) guarded = true;
         }
+        f.guardedLastTurn = guarded;
         f.apNow = 0;
         f.apLeft = f.alive ? Math.max(0, ap) : 0;
         endTurn(f);
@@ -955,7 +975,10 @@ public final class Fight {
         if (cd > 0) f.cd.put(s.id(), cd + 1);
         if (usage != null) usage.computeIfAbsent(s == GUARD ? f.kit.id() + ":guard" : usageKey(f, s.id()), k -> new double[3])[0]++;
         say(f + " uses " + s.name() + (target != null && target != f ? " on " + target : ""));
-        if (s == GUARD) f.guard = true;
+        if (s == GUARD) {
+            f.guard = true;
+            if (GUARD_PER_AP > 0) f.guardBack = GUARD_PER_AP * Math.max(1, f.apNow) * (f.guardedLastTurn ? GUARD_CHAINED : 1);
+        }
         else if (s == STRIKE) strike(f, target);
         else f.kit.use(this, f, s, target);
         skillInUse = null;

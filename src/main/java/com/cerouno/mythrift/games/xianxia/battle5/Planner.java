@@ -59,10 +59,12 @@ public final class Planner implements Fight.Brain {
                 if (!self.alive || plan.state().over()) continue;
                 for (Action a : legal(plan.state(), self, plan.ap())) {
                     Fight s = plan.state().copyForPlanning();
+                    // The AP in hand when it acts (a Guard under the Guard rule spends all of it)
+                    s.get(me.id).apNow = plan.ap();
                     s.execute(s.get(me.id), a);
                     List<Action> acts = new ArrayList<>(plan.acts());
                     acts.add(a);
-                    int left = plan.ap() - self.kit.ap(self, a.skill());
+                    int left = a.skill() == Fight.GUARD && Fight.GUARD_PER_AP > 0 ? 0 : plan.ap() - self.kit.ap(self, a.skill());
                     next.add(new Plan(acts, s, left, evaluate(s, me.id, left)));
                 }
             }
@@ -278,6 +280,11 @@ public final class Planner implements Fight.Brain {
                 double dot = 0;
                 for (Fighter.Dot d : x.dots) dot += d.amount * d.turns * (1 - Math.max(-0.5, Math.min(0.75, x.res(d.type))));
                 if (dot > 0) v += (x.side == side ? -1 : 1) * worth(x, dot) * 0.8;
+                // A Guard's armour that comes back next turn (about half of it stands against the foes' damage)
+                if (x.guardBack > 0) {
+                    double back = Math.min(x.guardBack * x.maxPa, x.maxPa - x.pa) + Math.min(x.guardBack * x.maxSa, x.maxSa - x.sa);
+                    v += (x.side == side ? 1 : -1) * weight(x) * 0.7 * 0.5 * back / ehpMax(x);
+                }
                 double r = x.kit.resource(s, x, this);
                 v += x.side == side ? r : -r;
             }
