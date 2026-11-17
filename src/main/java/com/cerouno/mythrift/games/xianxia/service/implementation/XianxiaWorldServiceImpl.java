@@ -1215,7 +1215,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             out.add(new NpcView(n.id, n.name, n.kind, n.region, n.life, n.metDay, List.copyOf(n.facts), n.alive,
                     Math.max(0, NpcTicks.age(n, Math.max(asOf, n.metDay))), Realms.stage(n.level),
                     sheetNow != null && !companion && inviteWhyNot(sheetNow, n) == null, companion, List.copyOf(n.traits), n.goal,
-                    NpcTicks.affinity(n)));
+                    NpcTicks.affinity(n), n.gender));
         }
         return out;
     }

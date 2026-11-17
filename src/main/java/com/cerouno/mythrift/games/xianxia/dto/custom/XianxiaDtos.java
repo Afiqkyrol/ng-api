@@ -224,7 +224,8 @@ public final class XianxiaDtos {
     /** A named NPC you've met, and what they hold about you (15-npcs.md, The NPC card). */
     /** @param canInvite a friend who would travel with you; @param companion travelling with you now */
     public record NpcView(int id, String name, String kind, String region, int life, int metDay, List<String> facts, boolean alive,
-                          int age, String realm, boolean canInvite, boolean companion, List<String> traits, String goal, int affinity) {
+                          int age, String realm, boolean canInvite, boolean companion, List<String> traits, String goal, int affinity,
+                          String gender) {
     }
 
     /** A companion: who, how strong, its art and stance, and whether it can fight now. */
