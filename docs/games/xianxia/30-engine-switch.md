@@ -107,7 +107,7 @@ Actions: `SET_FOCUS` :445, `STAT_MODE_MANUAL` :454, `STAT_MODE_FOCUS` :460, `PLA
 | `BOSS_HP` ×2 | Bosses are higher cultivators (rules (a)/(b), `05-combat.md`) |
 | Event checks on old stats | The same attributes, targets rescaled to v0.5 values |
 
-**Old arts in the data** (origins' kept insight, NPC `art`, sect teachings, enemy branches, shops' manuals): mapped to the nearest new art where one fits (lightning → Thunder, ghost → Corpse, sword → Sword, fire → Fire, water → Water, fist → Fist, iron_body → Iron Body, spear → Spear, shadow → Shadow, saber → Saber, ice → Ice), otherwise to one of the 11 by role (blood → Saber, wood → Water, earth/metal → Iron Body or Sword, wind/hidden_weapons/archery → Shadow, light/sound/illusion/dark → Thunder or Water), until those arts are remade.
+**Old arts in the data** (origins' kept insight, NPC `art`, sect teachings, enemy branches, shops' manuals): mapped to the nearest new art where one fits (lightning → Thunder, ghost → Corpse, sword → Sword, fire → Fire, water → Water, fist → Fist, iron_body → Iron Body, spear → Spear, shadow → Shadow, saber → Saber, ice → Ice), otherwise to one of the 11 by role (blood → Saber until Blood Arts v0.2 came back as its own art, 17 November 2026; wood → Water, earth/metal → Iron Body or Sword, wind/hidden_weapons/archery → Shadow, light/sound/illusion/dark → Thunder or Water), until those arts are remade.
 
 ## The new sheet and level-up rules (`02-stats.md`)
 

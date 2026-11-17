@@ -56,6 +56,7 @@ public record StatusView(String id, String name, String kind, double value, int 
         if (f.dazedTurns > 0) out.add(st("dazed", "Dazed", 0, f.dazedTurns, "−20% hit chance, and its hits can't crit"));
         if (f.sealedTurns > 0) out.add(st("sealed", "Sealed", 0, f.sealedTurns, "Only 1-AP skills"));
         if (f.sunderTurns > 0) out.add(st("sundered", "Sundered", round(f.sunder), f.sunderTurns, "Its armour stops less of every physical hit"));
+        if (f.drainedTurns > 0) out.add(st("drained", "Drained", 0, f.drainedTurns, "Healing it receives is halved"));
         if (f.disarmedTurns > 0) out.add(st("disarmed", "Disarmed", 0, f.disarmedTurns, "Its weapon is out of its hands"));
         if (f.embedded > 0) out.add(st("swords_in", "Swords embedded", f.embedded, 0, "Flying swords in it: each makes their Sword hits on it +5%; Recall tears them out"));
         if (f.charge > 0) out.add(st("charge", "Charge", f.charge, 0, "Lightning builds on it; Thunder's big strikes spend it for more damage"));
@@ -84,6 +85,15 @@ public record StatusView(String id, String name, String kind, double value, int 
         if (f.hasArt("water")) out.add(mech("spring", "Spring", Math.round(f.spring), "Filled by Water damage dealt; healing draws on it"));
         if (f.hasArt("fist") && f.combo > 0) out.add(mech("combo", "Combo", round(f.combo), "+10% Fist damage each; built this turn, gone at its end"));
         if (f.hasArt("saber") && f.heft > 0) out.add(mech("heft", "Heft", round(f.heft), "Unspent AP stored; the next heavy swing spends it for +25% each"));
+        if (f.hasArt("blood")) {
+            // Read in Blood's own context, so its level is the art's, not the layer's
+            String prev = f.artCtx;
+            f.artCtx = "blood";
+            int lust = (int) Math.round(100 * (BloodKit.INSTANCE.damageMult(fight, f, DamageType.PHYSICAL, false) - 1));
+            f.artCtx = prev;
+            out.add(mech("bloodlust", "Bloodlust", lust, "+" + lust + "% damage, from the HP you're missing and the HP you've paid"
+                    + (f.demonRounds > 0 ? " (Blood Demon Form: at its full for " + f.demonRounds + " more rounds)" : "")));
+        }
         if (f.hasArt("sword")) out.add(mech("swords", "Flying swords", f.swordsAloft, f.swordsAloft + " of " + f.swordsMax + " aloft, each cutting the damage you take"));
         if (f.hasArt("corpse")) {
             out.add(mech("corpses", "Corpses", fight.corpses, "On the field, to raise or burst"));

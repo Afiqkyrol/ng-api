@@ -4551,9 +4551,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (n.art != null) return n.art;
         Sects.Sect sect = sects().sect(sectId);
         List<String> pool = sect != null && !sect.teaches().isEmpty() ? sect.teaches()
-                : "demonic".equals(n.kind) ? List.of("saber", "corpse", "shadow")
+                : "demonic".equals(n.kind) ? List.of("saber", "corpse", "shadow", "blood")
                 : "monk".equals(n.kind) ? List.of("iron", "fist", "water")
-                : List.of("sword", "fist", "fire", "water", "spear", "saber", "ice", "thunder", "shadow");
+                : List.of("sword", "fist", "fire", "water", "spear", "saber", "ice", "thunder", "shadow", "blood");
         n.art = rng.pick(pool);
         return n.art;
     }
@@ -5103,7 +5103,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
             case HUNT -> {
                 Rng rng = rng(world, state);
-                String art = rng.pick(List.of("sword", "saber", "fist", "fire", "thunder", "spear", "shadow"));
+                String art = rng.pick(List.of("sword", "saber", "fist", "fire", "thunder", "spear", "shadow", "blood"));
                 OpenFight fight = Encounters.openDuel(sheet, sheet.region, q.foe, Encounters.npcSpec(q.foe, art, q.foeLevel), q.foeLevel,
                         fightSeed(world, state), day);
                 fight.questNpc = n.id;

@@ -4342,6 +4342,400 @@
      "text": "Saber God (title): your damage +15%. Ice resistance −5% (−30%)"
     }
    ]
+  },
+  {
+   "id": "blood",
+   "name": "Blood Arts",
+   "root": "body_refining",
+   "element": null,
+   "attack": "PHYSICAL",
+   "role": "Berserker",
+   "mechanic": "The Blood Price",
+   "doc": "branches/blood-refining.md",
+   "skills": [
+    {
+     "id": "strike",
+     "name": "Blood Strike",
+     "kind": "damage",
+     "ap": 1,
+     "cooldown": 0,
+     "level": 1,
+     "targetsEnemy": true,
+     "effect": "Costs 1% of your max HP. 120% to one enemy"
+    },
+    {
+     "id": "rend",
+     "name": "Crimson Rend",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 1,
+     "level": 3,
+     "targetsEnemy": true,
+     "effect": "Costs 2.5% of your max HP. 250% to one enemy, and it Bleeds"
+    },
+    {
+     "id": "coagulate",
+     "name": "Coagulate",
+     "kind": "defense",
+     "ap": 1,
+     "cooldown": 2,
+     "level": 8,
+     "targetsEnemy": false,
+     "effect": "Until your next turn, hits on you land at −60% now (spells −30%: a clot stops wounds, not lightning ); a third of what it held back comes back as a Clot over your next 2 turns"
+    },
+    {
+     "id": "rush",
+     "name": "Blood Rush",
+     "kind": "movement",
+     "ap": 1,
+     "cooldown": 3,
+     "level": 11,
+     "targetsEnemy": false,
+     "effect": "Costs 2% of your max HP. Surge forward: you act first in the next round, and your next Blood skill costs no HP"
+    },
+    {
+     "id": "harvest",
+     "name": "Sanguine Harvest",
+     "kind": "damage",
+     "ap": 2,
+     "cooldown": 2,
+     "level": 21,
+     "targetsEnemy": true,
+     "effect": "Costs 2% of your max HP. 160% to one enemy, then drink its Bleed: the rest of the Bleed lands at once, and you heal what it dealt"
+    },
+    {
+     "id": "tide",
+     "name": "Crimson Tide",
+     "kind": "damage",
+     "ap": 3,
+     "cooldown": 3,
+     "level": 31,
+     "targetsEnemy": true,
+     "effect": "Costs 4% of your max HP. 160% to every enemy, and each Bleeds"
+    },
+    {
+     "id": "rupture",
+     "name": "Heart Rupture",
+     "kind": "damage",
+     "ap": 4,
+     "cooldown": 4,
+     "level": 41,
+     "targetsEnemy": true,
+     "effect": "Costs 5% of your max HP. 550% to one enemy, +100% on a Bleeding one, and it's Drained"
+    },
+    {
+     "id": "demon",
+     "name": "Blood Demon Form",
+     "kind": "utility",
+     "ap": 2,
+     "cooldown": 6,
+     "level": 51,
+     "targetsEnemy": false,
+     "effect": "Costs 8% of your max HP. For 3 rounds: your Blood skills cost no HP, your Bloodlust is at its full however whole you are, and the Bleeds you caused heal you for what they deal"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "type": "N",
+     "text": "Blood Strike (damage)"
+    },
+    {
+     "level": 2,
+     "type": "R",
+     "text": "Bleed resistance +5% (5%)"
+    },
+    {
+     "level": 3,
+     "type": "N",
+     "text": "Crimson Rend (damage)"
+    },
+    {
+     "level": 4,
+     "type": "U",
+     "text": "Blood Strike · Opened Vein: a 30% chance to Bleed"
+    },
+    {
+     "level": 5,
+     "type": "R",
+     "text": "Knockdown resistance +5% (5%)"
+    },
+    {
+     "level": 6,
+     "type": "U",
+     "text": "Crimson Rend · Deep Rend: +15% on an enemy already Bleeding"
+    },
+    {
+     "level": 7,
+     "type": "R",
+     "text": "Bleed resistance +5% (10%)"
+    },
+    {
+     "level": 8,
+     "type": "N",
+     "text": "Coagulate (defense)"
+    },
+    {
+     "level": 9,
+     "type": "U",
+     "text": "Coagulate · Scabbed: only a quarter of what it held back comes back, not a third"
+    },
+    {
+     "level": 10,
+     "type": "P",
+     "text": "Bloodlust (title: Blood Cultivator): +1% damage per 4% of max HP missing, up to +20% . Poison resistance −5% (−5%)"
+    },
+    {
+     "level": 11,
+     "type": "N",
+     "text": "Blood Rush (movement)"
+    },
+    {
+     "level": 12,
+     "type": "R",
+     "text": "Knockdown resistance +5% (10%)"
+    },
+    {
+     "level": 13,
+     "type": "U",
+     "text": "Crimson Rend · Thinning Cut: the target is Drained"
+    },
+    {
+     "level": 14,
+     "type": "R",
+     "text": "Bleed resistance +5% (15%)"
+    },
+    {
+     "level": 15,
+     "type": "U",
+     "text": "Blood Strike · Second Cut: its Bleed chance 30% → 40%"
+    },
+    {
+     "level": 16,
+     "type": "U",
+     "text": "Blood Rush · Frenzied Rush: also +20% dodge until your next turn"
+    },
+    {
+     "level": 17,
+     "type": "R",
+     "text": "Knockdown resistance +5% (15%)"
+    },
+    {
+     "level": 18,
+     "type": "U",
+     "text": "Coagulate · Hardened Blood: it also ends any Bleed or Corpse Poison on you"
+    },
+    {
+     "level": 19,
+     "type": "R",
+     "text": "Bleed resistance +5% (20%)"
+    },
+    {
+     "level": 20,
+     "type": "P",
+     "text": "Blood Debt: +3% damage per 10% of max HP paid this fight, up to +10% . Poison resistance −5% (−10%)"
+    },
+    {
+     "level": 21,
+     "type": "N",
+     "text": "Sanguine Harvest (damage)"
+    },
+    {
+     "level": 22,
+     "type": "R",
+     "text": "Knockdown resistance +5% (20%)"
+    },
+    {
+     "level": 23,
+     "type": "U",
+     "text": "Sanguine Harvest · Gorge: it heals ×1.2 what the Bleed dealt"
+    },
+    {
+     "level": 24,
+     "type": "R",
+     "text": "Bleed resistance +5% (25%)"
+    },
+    {
+     "level": 25,
+     "type": "U",
+     "text": "Blood Strike · Blood for Blood: below half HP it costs no HP"
+    },
+    {
+     "level": 26,
+     "type": "U",
+     "text": "Blood Rush · Red Wake: until your next turn, an enemy that attacks you Bleeds"
+    },
+    {
+     "level": 27,
+     "type": "R",
+     "text": "Knockdown resistance +5% (25%)"
+    },
+    {
+     "level": 28,
+     "type": "U",
+     "text": "Crimson Rend · Arterial: its Bleed ticks ×1.5"
+    },
+    {
+     "level": 29,
+     "type": "R",
+     "text": "Bleed resistance +5% (30%)"
+    },
+    {
+     "level": 30,
+     "type": "P",
+     "text": "Crimson Frenzy: Bloodlust +1% per 3% missing, up to +25% . Poison resistance −5% (−15%)"
+    },
+    {
+     "level": 31,
+     "type": "N",
+     "text": "Crimson Tide (damage)"
+    },
+    {
+     "level": 32,
+     "type": "R",
+     "text": "Knockdown resistance +5% (30%)"
+    },
+    {
+     "level": 33,
+     "type": "U",
+     "text": "Crimson Tide · Rising Tide: 160% → 180%"
+    },
+    {
+     "level": 34,
+     "type": "R",
+     "text": "Bleed resistance +5% (35%)"
+    },
+    {
+     "level": 35,
+     "type": "U",
+     "text": "Sanguine Harvest · Long Draught: cooldown 2 → 1"
+    },
+    {
+     "level": 36,
+     "type": "U",
+     "text": "Coagulate · Iron Clot: −60% → −80% now (spells −40%)"
+    },
+    {
+     "level": 37,
+     "type": "R",
+     "text": "Knockdown resistance +5% (35%)"
+    },
+    {
+     "level": 38,
+     "type": "U",
+     "text": "Crimson Tide · Drowning Red: every enemy it hits is Drained"
+    },
+    {
+     "level": 39,
+     "type": "R",
+     "text": "Bleed resistance +5% (40%)"
+    },
+    {
+     "level": 40,
+     "type": "P",
+     "text": "Thick Blood: a Bleed on you ticks at half . Poison resistance −5% (−20%)"
+    },
+    {
+     "level": 41,
+     "type": "N",
+     "text": "Heart Rupture (damage)"
+    },
+    {
+     "level": 42,
+     "type": "R",
+     "text": "Knockdown resistance +5% (40%, cap)"
+    },
+    {
+     "level": 43,
+     "type": "U",
+     "text": "Heart Rupture · Burst Heart: if it kills, you heal 20% of max HP"
+    },
+    {
+     "level": 44,
+     "type": "R",
+     "text": "Bleed resistance +5% (45%, cap)"
+    },
+    {
+     "level": 45,
+     "type": "U",
+     "text": "Sanguine Harvest · Feast: it drinks every Bleeding enemy's Bleed, not only its target's"
+    },
+    {
+     "level": 46,
+     "type": "U",
+     "text": "Blood Strike · Thirsting Edge: +50% on a Drained enemy"
+    },
+    {
+     "level": 47,
+     "type": "U",
+     "text": "Heart Rupture · Ruptured: on a Bleeding enemy +200% , not +100%"
+    },
+    {
+     "level": 48,
+     "type": "U",
+     "text": "Crimson Tide · Red Sea: cooldown 3 → 2"
+    },
+    {
+     "level": 49,
+     "type": "U",
+     "text": "Blood Rush · Blood Shadow: cooldown 3 → 2"
+    },
+    {
+     "level": 50,
+     "type": "P",
+     "text": "Blood Monarch: Bloodlust can rise +15% higher (was every price −30%: worth little once the prices were small). Poison resistance −5% (−25%)"
+    },
+    {
+     "level": 51,
+     "type": "N",
+     "text": "Blood Demon Form (utility)"
+    },
+    {
+     "level": 52,
+     "type": "U",
+     "text": "Blood Demon Form · Long Hunger: lasts 4 rounds"
+    },
+    {
+     "level": 53,
+     "type": "U",
+     "text": "Coagulate · Undying Clot: while Coagulated you can't drop below 1 HP"
+    },
+    {
+     "level": 54,
+     "type": "U",
+     "text": "Crimson Rend · Ceaseless Rending: cooldown 1 → 0"
+    },
+    {
+     "level": 55,
+     "type": "U",
+     "text": "Heart Rupture · Heart Burst: 550% → 650%"
+    },
+    {
+     "level": 56,
+     "type": "U",
+     "text": "Crimson Tide · Red Flood: 180% → 260%"
+    },
+    {
+     "level": 57,
+     "type": "U",
+     "text": "Sanguine Harvest · Blood Banquet: it heals ×2 what the Bleed dealt"
+    },
+    {
+     "level": 58,
+     "type": "U",
+     "text": "Blood Strike · Blood Rain: it always Bleeds"
+    },
+    {
+     "level": 59,
+     "type": "U",
+     "text": "Blood Demon Form · Sea of Blood: while it lasts, Bloodlust can rise +20% higher"
+    },
+    {
+     "level": 60,
+     "type": "P",
+     "text": "Blood Ancestor (title): your damage +15%. Poison resistance −5% (−30%)"
+    }
+   ]
   }
  ]
 }

@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * The combat arts of the live game on the v0.5 rules (docs/games/xianxia/30-engine-switch.md, stage 3), read from
- * {@code arts.json}: the 11 arts the battle5 engine has kits for, their 8 battle skills (ids shared with the kits) and
+ * {@code arts.json}: the arts the battle5 engine has kits for (12 with Blood), their 8 battle skills (ids shared with the kits) and
  * the reward of every level (from each art's doc). The old engine's {@code branches.json} and {@code skills.json} stay
  * for the grid prototype only.
  */
@@ -76,7 +76,7 @@ public final class ArtCatalog {
         return List.copyOf(arts.values());
     }
 
-    /** The art, or null when the id isn't one of the 11. */
+    /** The art, or null when the id isn't one of the arts. */
     public ArtDef find(String id) {
         return id == null ? null : arts.get(id);
     }
@@ -98,7 +98,7 @@ public final class ArtCatalog {
     }
 
     /**
-     * The nearest of the 11 arts for an old art id (30-engine-switch.md, The mapping), used for NPCs, enemies, sects and
+     * The nearest of the arts for an old art id (30-engine-switch.md, The mapping), used for NPCs, enemies, sects and
      * kept insights that named a removed art, until it's remade. A new art's own id maps to itself.
      */
     public static String nearest(String old) {
@@ -113,7 +113,8 @@ public final class ArtCatalog {
             case "iron_body", "iron", "earth", "shield", "bloodline" -> "iron";
             case "spear", "staff" -> "spear";
             case "shadow", "wind", "hidden_weapons", "archery" -> "shadow";
-            case "saber", "blood" -> "saber";
+            case "saber" -> "saber";
+            case "blood" -> "blood";
             case "ice" -> "ice";
             case "metal" -> "sword";
             case "light", "sound", "illusion" -> "water";

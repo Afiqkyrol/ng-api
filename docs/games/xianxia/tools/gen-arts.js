@@ -16,6 +16,7 @@ const arts = [
   { id: "iron", kit: "IronKit", doc: "iron-body", name: "Iron Body Arts", side: "body_refining", element: null, attack: "PHYSICAL", role: "Tank", mechanic: "Tempering" },
   { id: "fist", kit: "FistKit", doc: "fist-arts", name: "Fist Arts", side: "body_refining", element: null, attack: "PHYSICAL", role: "Combo fighter", mechanic: "Combo" },
   { id: "saber", kit: "SaberKit", doc: "saber", name: "Saber Arts", side: "body_refining", element: null, attack: "PHYSICAL", role: "Heavy hitter", mechanic: "Heft" },
+  { id: "blood", kit: "BloodKit", doc: "blood-refining", name: "Blood Arts", side: "body_refining", element: null, attack: "PHYSICAL", role: "Berserker", mechanic: "The Blood Price" },
 ];
 const clean = s => s.replace(/\*\(sim[^)]*\)\*/g, "").replace(/\*\(no copied[^)]*\)\*/g, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
 const out = [];
@@ -34,7 +35,9 @@ for (const a of arts) {
     const s = skills.find(x => x.level === +r[1] && x.kind !== "upgrade");
     if (!s) continue;
     const cells = r[3].split("|").map(c => c.trim());
-    if (!s.effect) s.effect = clean(cells[cells.length - 1] || "");
+    // An art whose skills cost HP (Blood) has a Price column after AP: it leads the effect text
+    const price = cells.length >= 5 && /^\d+(\.\d+)?%$/.test(cells[2]) ? "Costs " + cells[2] + " of your max HP. " : "";
+    if (!s.effect) s.effect = price + clean(cells[cells.length - 1] || "");
   }
   // Every level: | Lv | N/U/R/P | Reward |
   const levels = [];

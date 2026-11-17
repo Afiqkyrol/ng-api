@@ -94,6 +94,7 @@
     { "id": "manual_iron", "name": "Iron Body Arts manual", "kind": "MANUAL", "tier": 1, "branch": "iron" },
     { "id": "manual_fist", "name": "Fist Arts manual", "kind": "MANUAL", "tier": 1, "branch": "fist" },
     { "id": "manual_saber", "name": "Saber Arts manual", "kind": "MANUAL", "tier": 1, "branch": "saber" },
+    { "id": "manual_blood", "name": "Blood Arts manual", "kind": "MANUAL", "tier": 1, "branch": "blood" },
     { "id": "alchemy_furnace", "name": "Alchemy Furnace", "kind": "TOOL", "tier": 1, "branch": "alchemy", "price": 10 },
     { "id": "artifact_forge", "name": "Artifact Forge", "kind": "TOOL", "tier": 1, "branch": "craft", "price": 10 },
     { "id": "talisman_brush", "name": "Talisman Brush", "kind": "TOOL", "tier": 1, "branch": "craft", "price": 6 },

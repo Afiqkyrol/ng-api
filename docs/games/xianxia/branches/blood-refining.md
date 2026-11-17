@@ -40,7 +40,7 @@ So a Blood turn is a wager: pay now and hit harder, and the lower you sink the h
 |---|---|---|---|---|---|---|
 | **1** | **Blood Strike** | Damage | 1 | 1% | — | **120%** to one enemy |
 | **3** | **Crimson Rend** | Damage | 2 | 2.5% | 1 | **250%** to one enemy, and it **Bleeds** |
-| **8** | **Coagulate** | Defense | 1 | — | 2 | Until your next turn, hits on you land at **−60%** now (spells −30% *(sim, 17 November 2026)*: a clot stops wounds, not lightning); **a third** of what it held back comes back as a **Clot** over your next 2 turns |
+| **8** | **Coagulate** | Defense | 1 | — | 2 | Until your next turn, hits on you land at **−60%** now (spells −30%: a clot stops wounds, not lightning); **a third** of what it held back comes back as a **Clot** over your next 2 turns |
 | **11** | **Blood Rush** | Movement | 1 | 2% | 3 | Surge forward: you **act first** in the next round, and your **next Blood skill costs no HP** |
 | **21** | **Sanguine Harvest** | Damage | 2 | 2% | 2 | **160%** to one enemy, then **drink its Bleed**: the rest of the Bleed lands at once, and you **heal what it dealt** |
 | **31** | **Crimson Tide** | Damage | 3 | 4% | 3 | **160%** to **every enemy**, and each **Bleeds** |

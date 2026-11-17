@@ -18,7 +18,7 @@ class ArtCatalogTest {
 
     @Test
     void theElevenArtsMatchTheirKits() {
-        assertEquals(List.of("thunder", "corpse", "water", "fire", "ice", "sword", "spear", "shadow", "iron", "fist", "saber"),
+        assertEquals(List.of("thunder", "corpse", "water", "fire", "ice", "sword", "spear", "shadow", "iron", "fist", "saber", "blood"),
                 ARTS.all().stream().map(ArtCatalog.ArtDef::id).toList());
         for (ArtCatalog.ArtDef art : ARTS.all()) {
             Kit kit = Sim5.kit(art.id());
