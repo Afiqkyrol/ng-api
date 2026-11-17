@@ -103,15 +103,15 @@ class EnemySweepTest {
     /**
      * Realm 1 (layers 1–10): normal fights for a player on a starter art and for one with no art at all (Strike only),
      * in the tier 1 regions, by layer. The regions set the enemies, not the player (17 November 2026), so a fresh
-     * player wins some and loses most, and cultivating turns that round: an art player wins at least 10% at Lv 1 and
-     * at least 75% at Lv 10.
+     * player loses nearly every fight (enemies start whole, user's rule of 17 November 2026: a new cultivator
+     * cultivates first), and cultivating turns that round: an art player wins at least 35% at Lv 5 and 65% at Lv 10.
      */
     @Test
     void earlyFights() {
         StringBuilder out = new StringBuilder("\nRealm 1 normal fights   Lv: ");
         int[] levels = {1, 2, 3, 4, 5, 6, 8, 10};
         for (int l : levels) out.append(String.format(Locale.ROOT, "%5d", l));
-        double worst = 100;
+        double mid = 100;
         double top = 100;
         long seed = 7;
         int fights = Integer.getInteger("sweep.early", 10);
@@ -145,14 +145,14 @@ class EnemySweepTest {
                     }
                 }
                 double r = n == 0 ? Double.NaN : 100.0 * won / n;
-                if (n > 0 && !who.startsWith("none") && level == 1) worst = Math.min(worst, r);
+                if (n > 0 && !who.startsWith("none") && level == 5) mid = Math.min(mid, r);
                 if (n > 0 && !who.startsWith("none") && level == 10) top = Math.min(top, r);
                 out.append(n == 0 ? "    -" : String.format(Locale.ROOT, "%4.0f%%", r));
             }
         }
         System.out.println(out);
-        assertTrue(worst >= 10, "an art player at Lv 1 wins " + worst + "%");
-        assertTrue(top >= 75, "an art player at Lv 10 wins " + top + "%");
+        assertTrue(mid >= 35, "an art player at Lv 5 wins " + mid + "%");
+        assertTrue(top >= 65, "an art player at Lv 10 wins " + top + "%");
     }
 
     /** The companions a sweep party brings: three at the player's level − 2 on a healer, a tank and an assassin. */

@@ -90,14 +90,6 @@ public final class Encounters {
     static final int ELITE_SIZE = Integer.getInteger("xianxia.eliteSize", 1);
     /** The most enemies a normal fight brings (v0.5: one cultivator against many near-peers loses; stage 4 tuning). */
     static final int GROUP_MAX = Integer.getInteger("xianxia.groupMax", 3);
-    /**
-     * Realm 1's young enemies: a normal fight against a player below layer {@link #YOUNG_TO} starts with this share of
-     * its HP at layer 1, rising evenly to all of it at {@link #YOUNG_TO} (layers 1–9 can't stand enemies 2+ below the
-     * player, and a fresh character has few points; fix, 17 November 2026).
-     */
-    static final double YOUNG_BASE = Double.parseDouble(System.getProperty("xianxia.youngBase", "0.45"));
-    static final int YOUNG_TO = Integer.getInteger("xianxia.youngTo", 16);
-
     /** A normal fight's enemies stand at least this many layers below the player (v0.5: equals are a coin toss). */
     static final int NORMAL_BELOW = Integer.getInteger("xianxia.normalBelow", 2);
     /** Layers a group member stands below the rolled level for each other member (v0.5 tuning, stage 4). */
@@ -116,9 +108,6 @@ public final class Encounters {
     /** A tribulation: its bolts stand this far below the level the breakthrough reaches, and step down per bolt. */
     static final int BOLT_BELOW = Integer.getInteger("xianxia.boltBelow", 3);
     static final int BOLT_STEP = Integer.getInteger("xianxia.boltStep", 3);
-    /** Enemy HP lost per layer a normal group couldn't be set below a low-level player, and the least it keeps. */
-    static final double LOW_LEVEL_HP_PER_LAYER = 0.22;
-    static final double LOW_LEVEL_HP_FLOOR = 0.3;
 
     /**
      * How far below a player of this level a group of this size is set. The layers in {@link #baseOffset} are what
@@ -248,19 +237,8 @@ public final class Encounters {
             fight.enemies.add(new OpenFight.Enemy(t.id(), t.kind(), level, t.drop(), LiveFights.enemy(t, level, alpha, label, rng)));
         }
         fight.label = groupLabel(name, size, entry.elite());
-        // A normal group set below a player too low to be below: weaker by the layers it couldn't drop
-        if (!entry.elite() && range == null) {
-            int missing = 1 - (player - NORMAL_BELOW - GROUP_STEP * (size - 1));
-            if (missing > 0) fight.enemyHp = Math.max(LOW_LEVEL_HP_FLOOR, 1 - LOW_LEVEL_HP_PER_LAYER * missing);
-        }
-        // Realm 1: young enemies (see YOUNG_BASE). Read from the enemies' own level, not the player's: a low-realm
-        // beast is young whoever meets it.
-        int youngest = fight.enemies.stream().mapToInt(OpenFight.Enemy::level).max().orElse(player);
-        int by = range != null ? youngest : player;
-        if (!entry.elite() && by < YOUNG_TO) {
-            double young = YOUNG_BASE + (1 - YOUNG_BASE) * (Math.max(1, by) - 1) / (double) (YOUNG_TO - 1);
-            fight.enemyHp = Math.min(fight.enemyHp > 0 ? fight.enemyHp : 1, young);
-        }
+        // Every enemy starts whole (user's rule, 17 November 2026): no young or low-level handicap, so a fresh character
+        // cultivates first, as a new cultivator would
         // The player, their pack and companions are set when the fight starts (the service's startFight)
         return fight;
     }

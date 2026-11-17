@@ -91,7 +91,8 @@ public record StatusView(String id, String name, String kind, double value, int 
             f.artCtx = "blood";
             int lust = (int) Math.round(100 * (BloodKit.INSTANCE.damageMult(fight, f, DamageType.PHYSICAL, false) - 1));
             f.artCtx = prev;
-            out.add(mech("bloodlust", "Bloodlust", lust, "+" + lust + "% damage, from the HP you're missing and the HP you've paid"
+            // Shown only while it gives something (before Lv 10, or whole and nothing paid, it's 0)
+            if (lust > 0) out.add(mech("bloodlust", "Bloodlust", lust, "+" + lust + "% damage, from the HP you're missing and the HP you've paid"
                     + (f.demonRounds > 0 ? " (Blood Demon Form: at its full for " + f.demonRounds + " more rounds)" : "")));
         }
         if (f.hasArt("sword")) out.add(mech("swords", "Flying swords", f.swordsAloft, f.swordsAloft + " of " + f.swordsMax + " aloft, each cutting the damage you take"));

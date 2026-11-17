@@ -412,7 +412,8 @@ class XianxiaWorldApiIntegrationTest {
         String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
                 String.class, worldId);
         tools.jackson.databind.node.ObjectNode sheet = (tools.jackson.databind.node.ObjectNode) json.readTree(character);
-        sheet.put("region", "riverbend_town").put("stones", 500);
+        // Enough for the guards it re-hires when one is hurt (enemies start whole since 17 November 2026: hurt more often)
+        sheet.put("region", "riverbend_town").put("stones", 5000);
         ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 6);
         // A save edited by hand: its free points are placed as an old save's were (the focus split)
         sheet.putNull("placed");
