@@ -46,6 +46,23 @@ public final class Encounters {
         return Result.MEETING;
     }
 
+    /** A roll with each result's weight tilted (an expedition's focus and depth, Expeditions.weight). */
+    public static Result roll(RegionCatalog.Region region, Rng rng, java.util.function.ToDoubleFunction<Result> tilt) {
+        double total = 0;
+        for (Result r : Result.values()) total += region.encounters().getOrDefault(r.name(), 0) * tilt.applyAsDouble(r);
+        if (total <= 0) return Result.MEETING;
+        double pick = rng.nextInt(1_000_000) / 1_000_000.0 * total;
+        for (Result r : Result.values()) {
+            pick -= region.encounters().getOrDefault(r.name(), 0) * tilt.applyAsDouble(r);
+            if (pick < 0) {
+                if (r == Result.FIGHT && region.fights().isEmpty()) return Result.MEETING;
+                if (r == Result.GATHER && region.gather().isEmpty()) return Result.MEETING;
+                return r;
+            }
+        }
+        return Result.MEETING;
+    }
+
     public static RegionCatalog.FightEntry pickFight(RegionCatalog.Region region, Rng rng) {
         return weighted(region.fights(), RegionCatalog.FightEntry::weight, rng);
     }
@@ -151,12 +168,17 @@ public final class Encounters {
      */
     public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
                                  Bestiary bestiary, Rng rng, long seed, int day) {
+        return open(sheet, region, entry, bestiary, rng, seed, day, region.levelRange());
+    }
+
+    /** As above, with the levels rolled from a given range (an expedition's, deeper than the region's own). */
+    public static OpenFight open(CharacterSheet sheet, RegionCatalog.Region region, RegionCatalog.FightEntry entry,
+                                 Bestiary bestiary, Rng rng, long seed, int day, RegionCatalog.LevelRange range) {
         Bestiary.Template t = bestiary.template(entry.template());
         int min = t.group().get(0);
         int max = t.group().get(1);
         // An elite: the alpha and at most two of its pack (the full pack was five near-peers, a wall at any level)
         int size = entry.elite() ? Math.min(max, ELITE_SIZE) : Math.min(GROUP_MAX, min + rng.nextInt(max - min + 1));
-        RegionCatalog.LevelRange range = region.levelRange();
         OpenFight fight = openGroup(sheet, region.id(), t, size, entry.name(), entry.elite(), range, rng, seed, day);
         Double killer = KILLERS.get(t.id());
         if (killer != null && !entry.elite() && sheet.highestRealm() >= 2 && rng.chance(killer)) fight.lethal = true;

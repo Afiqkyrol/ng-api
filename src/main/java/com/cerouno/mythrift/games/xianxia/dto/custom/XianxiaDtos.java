@@ -312,7 +312,7 @@ public final class XianxiaDtos {
      */
     /** @param frames beside each log line, every fighter's bars as it was said (by fighter index: hp, pa, sa, max hp, max pa, max sa) */
     public record FightView(String label, boolean elite, boolean death, int round, boolean canAuto, int ap, List<FighterView> fighters,
-                            List<FightOption> options, List<String> log, List<int[][]> frames, List<FightSlot> slots) {
+                            List<FightOption> options, List<String> log, List<int[][]> frames, List<FightSlot> slots, String id) {
     }
 
     /**
@@ -386,7 +386,15 @@ public final class XianxiaDtos {
                                 List<String> manualSources, Map<String, BranchInfo> branchInfo, boolean placing,
                                 int unplaced, int heldBack, List<CraftView> crafts, boolean atRift, String ascendBlocked,
                                 Skillbook skillbook, PartyView party, int stacks, int carryLimit, boolean useStones,
-                                List<JobView> jobs, FightNumbers fight) {
+                                List<JobView> jobs, FightNumbers fight, ExpeditionView expedition) {
+    }
+
+    /**
+     * An expedition under way (31-expeditions.md): its focus, how many days out, the danger that depth reads as, the
+     * days back home, whether it's on the way home already, and what's been gathered (only the player's once home).
+     */
+    public record ExpeditionView(String focus, String focusLabel, int depth, String danger, int daysHome, boolean returning,
+                                 int homeLeft, List<ItemView> haul) {
     }
 
     /**

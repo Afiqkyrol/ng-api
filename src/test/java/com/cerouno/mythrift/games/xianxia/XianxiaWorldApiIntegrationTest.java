@@ -247,6 +247,35 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void anExpeditionGoesDeeperAndComesHome() throws Exception {
+        long worldId = newWorld("Expedition");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Mo\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        act(worldId, "\"type\":\"EXPEDITION_START\",\"choice\":\"FORAGE\"");
+        settle(worldId);
+        JsonNode exp = world(worldId).get("character").get("expedition");
+        // A lost fight on the first leg ends it at once (carried home); otherwise it's out, deeper, and the wilds' rules hold
+        if (!exp.isNull()) {
+            assertEquals("FORAGE", exp.get("focus").asString());
+            assertTrue(exp.get("depth").asInt() >= 1);
+            postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"LAYER\"}}".formatted(worldId))
+                    .andExpect(status().isBadRequest());
+            for (int i = 0; i < 2 && !world(worldId).get("character").get("expedition").isNull(); i++) {
+                act(worldId, "\"type\":\"EXPEDITION_PRESS\"");
+                settle(worldId);
+            }
+            for (int i = 0; i < 5 && !world(worldId).get("character").get("expedition").isNull(); i++) {
+                act(worldId, "\"type\":\"EXPEDITION_RETURN\"");
+                settle(worldId);
+            }
+        }
+        assertTrue(world(worldId).get("character").get("expedition").isNull(), "home again");
+        // Home: meditation works again
+        act(worldId, "\"type\":\"MEDITATE\",\"root\":\"QI\",\"until\":\"DAYS\",\"days\":1");
+    }
+
+    @Test
     void travellingIntoTheUnchartedFindsANewRegion() throws Exception {
         long worldId = newWorld("Frontier");
         data(postJson("/xianxia/worlds/startLife",

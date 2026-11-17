@@ -125,6 +125,8 @@ public class CharacterSheet {
 
     /** This life's flags; world flags live in the world's state. */
     public Set<String> flags = new LinkedHashSet<>();
+    /** Out on an expedition (31-expeditions.md): where, how deep, what's been gathered; null at home. */
+    public com.cerouno.mythrift.games.xianxia.world.explore.Expeditions.Expedition expedition;
     /** Counters events raise ("bandits beaten"). */
     public Map<String, Integer> counters = new LinkedHashMap<>();
     /** Standing per faction, −100 to +100 (11-sects-and-factions.md). */

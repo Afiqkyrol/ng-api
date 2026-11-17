@@ -1,0 +1,104 @@
+{
+  "_doc": "Wayside moments on an expedition (31-expeditions.md, Small choices on the way): one choice each, any region and tier, only while out (the on.expedition flag). Their fights are sized to the player like any event's, and losing one out there costs half the haul like any other. Flags ex.*.",
+  "events": [
+    {
+      "id": "ex.storm", "repeatable": true, "cooldown": 30, "weight": 12, "conditions": { "flags": ["on.expedition"] },
+      "summary": "The sky goes the colour of a bruise. A storm is coming over the ridge, and fast.",
+      "choices": [
+        { "id": "shelter", "label": "Find shelter and wait it out", "success": { "text": "You sit it out under an overhang, listening to the trees crack. A day lost, nothing else.", "days": 1 } },
+        { "id": "push", "label": "Push through", "check": { "stat": "VITALITY", "target": 0.2 },
+          "success": { "text": "Soaked to the bone, you walk through it, and the storm wears out before you do.", "cult": 1 },
+          "failure": { "text": "A branch the wind tore loose finds you. You limp on.", "injury": "LIGHT" } }
+      ]
+    },
+    {
+      "id": "ex.blood_trail", "repeatable": true, "cooldown": 30, "weight": 12, "conditions": { "flags": ["on.expedition"] },
+      "summary": "Fresh blood on the leaves, and drag marks. Something wounded, and big, went this way.",
+      "choices": [
+        { "id": "follow", "label": "Follow the trail", "success": { "text": "The trail ends at a hollow, and the thing in it is wounded, not dying.", "days": 1,
+          "fight": { "template": "grey_wolf", "count": 1, "name": "Wounded Beast",
+            "win": { "text": "Its core is worth the day.", "stones": 2, "cult": 1 } } } },
+        { "id": "leave", "label": "Leave it be", "success": { "text": "Whatever bled out there can finish it alone." } }
+      ]
+    },
+    {
+      "id": "ex.campfire", "repeatable": true, "cooldown": 30, "weight": 10, "conditions": { "flags": ["on.expedition"] },
+      "summary": "Smoke from a campfire ahead, and low voices. Nobody camps this far out for nothing.",
+      "choices": [
+        { "id": "approach", "label": "Walk up openly", "check": { "stat": "DIVINE_SENSE", "target": 0.19 },
+          "success": { "text": "Traders, lost and glad of company. They pay for what you know of the way out.", "stones": 1 },
+          "failure": { "text": "Not traders. They draw before you finish your greeting.",
+            "fight": { "template": "bandit_swordsman", "count": 2, "name": "Camp Bandit", "win": { "text": "Their camp had more in it than yours.", "stones": 2 } } } },
+        { "id": "around", "label": "Go around", "success": { "text": "A long way around through thorns. Whoever they were, they never knew.", "days": 1 } }
+      ]
+    },
+    {
+      "id": "ex.spirit_spring", "repeatable": true, "cooldown": 60, "weight": 8, "conditions": { "flags": ["on.expedition"] },
+      "summary": "A spring bubbles up between black stones, and the Qi over it is thick enough to taste.",
+      "choices": [
+        { "id": "sit", "label": "Sit by it and cultivate", "success": { "text": "Two days by the water, breathing it in.", "days": 2, "cult": 4 } },
+        { "id": "drink", "label": "Drink and go on", "success": { "text": "Cold, and sharp with Qi.", "cult": 1 } }
+      ]
+    },
+    {
+      "id": "ex.old_bones", "repeatable": true, "cooldown": 60, "weight": 8, "conditions": { "flags": ["on.expedition"] },
+      "summary": "Under a fallen pine, the bones of a cultivator, the robes long rotted, a pouch still at the belt.",
+      "choices": [
+        { "id": "search", "label": "Take the pouch", "success": { "text": "Spirit stones, a little tarnished. They won't miss them.", "stones": 2, "karma": -1 } },
+        { "id": "bury", "label": "Bury them, pouch and all", "success": { "text": "It takes the afternoon. Something in you settles.", "karma": 2, "stats": { "DAO_HEART": 1 } } }
+      ]
+    },
+    {
+      "id": "ex.lost_trail", "repeatable": true, "cooldown": 30, "weight": 10, "conditions": { "flags": ["on.expedition"] },
+      "summary": "The trail is gone. Every tree looks like the last one, and the sun is hiding.",
+      "choices": [
+        { "id": "read", "label": "Read the land", "check": { "stat": "DIVINE_SENSE", "target": 0.18 },
+          "success": { "text": "Moss on the north side, water running east. You find the way." },
+          "failure": { "text": "Two days of circles before a stream you recognise.", "days": 2 } },
+        { "id": "wait", "label": "Mark a tree and wait for the sun", "success": { "text": "A day lost, and then the sun, and the way.", "days": 1 } }
+      ]
+    },
+    {
+      "id": "ex.cliff_herb", "repeatable": true, "cooldown": 30, "weight": 10, "conditions": { "flags": ["on.expedition"] },
+      "summary": "Halfway down a cliff, a herb glints on a ledge, the kind alchemists pay well for.",
+      "choices": [
+        { "id": "climb", "label": "Climb down for it", "check": { "stat": "AGILITY", "target": 0.2 },
+          "success": { "text": "Fingers in the cracks, then the ledge, then the herb. Worth it.", "stones": 3 },
+          "failure": { "text": "The rock gives. You land hard, without the herb.", "injury": "LIGHT" } },
+        { "id": "leave", "label": "Leave it to the birds", "success": { "text": "Some things are where they are for a reason." } }
+      ]
+    },
+    {
+      "id": "ex.trap", "repeatable": true, "cooldown": 30, "weight": 10, "conditions": { "flags": ["on.expedition"] },
+      "summary": "A snapped twig, a cut cord, a branch bent back too neatly. A trap, and someone waiting to see it spring.",
+      "choices": [
+        { "id": "turn", "label": "Spring it on them", "success": { "text": "You trip it from the side and go for the ones who set it.",
+          "fight": { "template": "petty_bandit", "count": 2, "name": "Trapper", "win": { "text": "Trappers who'll set no more traps. Their take is yours.", "stones": 2 } } } },
+        { "id": "back", "label": "Back away quietly", "check": { "stat": "AGILITY", "target": 0.18 },
+          "success": { "text": "Step by step, until the trees close behind you." },
+          "failure": { "text": "A twig cracks under your heel. They come out of the brush.",
+            "fight": { "template": "petty_bandit", "count": 2, "name": "Trapper" } } }
+      ]
+    },
+    {
+      "id": "ex.den", "repeatable": true, "cooldown": 60, "weight": 8, "conditions": { "flags": ["on.expedition"] },
+      "summary": "A den under the roots, warm and empty, and the smell of cubs. Whatever the mother hoards is in there too.",
+      "choices": [
+        { "id": "take", "label": "Take what she hoards", "success": { "text": "Bones, and among them spirit stones some fool dropped. You're gone before she's back.", "stones": 2, "karma": -1 } },
+        { "id": "leave", "label": "Leave the den alone", "success": { "text": "Not every fight is worth having.", "karma": 1 } }
+      ]
+    },
+    {
+      "id": "ex.howl", "repeatable": true, "cooldown": 30, "weight": 8, "conditions": { "flags": ["on.expedition"] },
+      "summary": "A howl, then another, closer. The pack has your scent.",
+      "choices": [
+        { "id": "stand", "label": "Stand and meet them", "success": { "text": "They come out of the dusk together.",
+          "fight": { "template": "grey_wolf", "count": 2, "name": "Hunting Wolf", "win": { "text": "The pack that hunted you won't hunt again.", "stones": 1, "cult": 1 } } } },
+        { "id": "climb", "label": "Climb a tree and wait", "check": { "stat": "AGILITY", "target": 0.17 },
+          "success": { "text": "They circle until dawn, then give up.", "days": 1 },
+          "failure": { "text": "Too slow. They're on you before you're off the ground.",
+            "fight": { "template": "grey_wolf", "count": 2, "name": "Hunting Wolf" } } }
+      ]
+    }
+  ]
+}

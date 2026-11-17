@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 23:00:00
+
+**Task:** Expeditions: exploring as a trip out and back, with a focus, push-your-luck depth and wayside choices (user: exploring is too boring). Also a fight id, so a repeated opening is not taken for a fight already watched.
+
+**Changes:**
+*   world/explore/Expeditions: focus (Hunt, Forage, Delve, Seek people) tilts the encounter weights; depth raises fight odds, leans enemy levels to the top of the region range (deep wilds +1 from day 14), brings the region elites from day 8, improves finds; the way home is half the way out; a lost fight costs half the haul. Encounters.roll with a tilt and open with a given range.
+*   Service: EXPEDITION_START / PRESS / RETURN; the explore loop in expedition mode; only the wilds actions while out; a fight on the way home goes on home; ExpeditionView on the character; FightView.id.
+*   events/wayside.json: ten one-choice wayside events, only while out (life flag on.expedition).
+*   Tuning (ExpeditionSweepTest): Hunt x1.5 fights (was x2), +3% fights a day (was 6%), range step 4 (was 3), elites from day 8 (was 6) at +3% a day (was 4%), deep wilds day 14 (was 12). A mid-range Hunt reaches day 4/8/12/16 without a loss 63/36/16/6%.
+*   Docs: 31-expeditions.md. Tests: ExpeditionsTest, ExpeditionSweepTest, an API expedition test.
+
+---
+
 ## 2026-11-18 01:00:00
 
 **Task:** Blood Arts (Body), the ten-arts run: designed fresh on v0.5, built into the battle simulation, tuned for duels band by band against the baseline arts.

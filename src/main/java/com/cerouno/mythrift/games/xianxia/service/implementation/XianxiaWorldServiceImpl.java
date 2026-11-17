@@ -49,6 +49,7 @@ import com.cerouno.mythrift.games.ng.service.AiService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
+import com.cerouno.mythrift.games.xianxia.world.explore.Expeditions;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
 import com.cerouno.mythrift.games.xianxia.world.explore.Lords;
 import com.cerouno.mythrift.games.xianxia.world.explore.LiveFights;
@@ -337,8 +338,15 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         for (String line : companionsLeave(state, sheet, day)) scenes.add(scene(life, day, "COMPANION", Map.of("left", true), line));
         for (String line : consignments(world, state, sheet, day)) scenes.add(scene(life, day, "AUCTION", Map.of("consigned", true), line));
 
+        if (sheet.expedition != null && !OUT_THERE.contains(request.type())) {
+            throw bad("You're out in the wilds. Press on, or turn back for home first.");
+        }
+
         try {
             switch (request.type()) {
+                case "EXPEDITION_START" -> day = expeditionStart(world, life, state, sheet, day, request.choice(), scenes);
+                case "EXPEDITION_PRESS" -> day = expeditionPress(world, life, state, sheet, day, scenes);
+                case "EXPEDITION_RETURN" -> day = expeditionHome(world, life, state, sheet, day, scenes);
                 case "TAKE_MISSION" -> scenes.add(scene(life, day, "SECT", Map.of("took", String.valueOf(request.mission())),
                         sects().take(sheet, request.mission(), day)));
                 case "HAND_IN" -> scenes.add(scene(life, day, "SECT", Map.of("handedIn", String.valueOf(request.mission())),
@@ -700,63 +708,74 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private int explore(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, int days,
                         List<DtXxScene> scenes) {
         if (days < 1 || days > MAX_EXPLORE_DAYS) throw bad("Explore for 1 to " + MAX_EXPLORE_DAYS + " days.");
+        return exploreDays(world, life, state, sheet, day, days, scenes, null);
+    }
+
+    /**
+     * Days in the wilds. Without an expedition, the plain explore: what's gathered goes straight into the pack. On one
+     * (31-expeditions.md), each day goes a day deeper: the focus tilts what the days bring, fights come oftener and from
+     * higher in the region's range, finds are more and better, and what's gathered goes into the haul.
+     */
+    private int exploreDays(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, int days,
+                            List<DtXxScene> scenes, Expeditions.Expedition exp) {
         RegionCatalog.Region region = regions().region(sheet.region);
         Rng rng = rng(world, state);
         int death = Cultivation.deathDay(sheet);
         Map<String, Integer> gathered = new LinkedHashMap<>();
         for (int i = 1; i <= days; i++) {
             day++;
+            if (exp != null) exp.depth++;
             if (day >= death) {
-                gathered.forEach(sheet::addItem);
-                scenes.add(scene(life, day, "EXPLORE", Map.of("days", i, "gathered", gathered),
-                        PlainText.explore(region.name(), i, gathered, 0, "")));
+                stopOut(life, region, sheet, exp, day, i, gathered, scenes, true);
                 scenes.add(die(world, life, state, sheet, day));
                 return day;
             }
             CharacterSheet.FollowUp due = Events.dueFollowUp(sheet, day);
             if (due != null) {
-                stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                stopOut(life, region, sheet, exp, day, i, gathered, scenes, false);
                 openEvent(world, life, state, sheet, day, eventCatalog.event(due.event()), due.roles(), scenes);
                 return day;
             }
-            Encounters.Result result = Encounters.roll(region, rng);
-            if (result == Encounters.Result.DISCOVERY && rng.chance(Sites.NEW_PLACE_CHANCE)
+            Encounters.Result result = exp == null ? Encounters.roll(region, rng)
+                    : Encounters.roll(region, rng, r -> Expeditions.weight(exp, r));
+            double siteChance = exp == null ? Sites.NEW_PLACE_CHANCE : Expeditions.discoveryChance(exp, Sites.NEW_PLACE_CHANCE);
+            if (result == Encounters.Result.DISCOVERY && rng.chance(siteChance)
                     && state.sites.stream().filter(x -> x.region.equals(region.id())).count() < Sites.PER_REGION) {
-                stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                stopOut(life, region, sheet, exp, day, i, gathered, scenes, false);
                 findSite(world, life, state, region, day, rng, scenes);
                 return day;
             }
             if (result == Encounters.Result.MEETING && state.fight == null) {
                 OpenFight warParty = warAmbush(world, state, sheet, region, day, rng);
                 if (warParty != null) {
-                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    stopOut(life, region, sheet, exp, day, i, gathered, scenes, false);
                     scenes.add(scene(life, day, "WAR", Map.of("region", region.id()), "Disciples of the enemy sect spot your token, and draw. In wartime, nobody asks questions first."));
                     return startFight(world, life, state, sheet, day, warParty, scenes);
                 }
                 Npc old = recognises(state, life, rng);
                 if (old != null) {
-                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    stopOut(life, region, sheet, exp, day, i, gathered, scenes, false);
                     return recognised(world, life, state, sheet, day, old, scenes);
                 }
             }
             if (result == Encounters.Result.MEETING && state.fight == null) {
                 Npc rival = rivalChallenge(state, sheet, life, day, rng);
                 if (rival != null) {
-                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    stopOut(life, region, sheet, exp, day, i, gathered, scenes, false);
                     return rivalDuel(world, life, state, sheet, day, rival, scenes);
                 }
             }
             if (result == Encounters.Result.DISCOVERY || result == Encounters.Result.MEETING || result == Encounters.Result.STORY) {
                 List<EventDef> fit = Events.eligible(eventCatalog, sheet, state, region.id(), region.tier(), day);
                 if (!fit.isEmpty()) {
-                    stopForEvent(life, region, sheet, day, i, gathered, scenes);
+                    stopOut(life, region, sheet, exp, day, i, gathered, scenes, false);
                     openEvent(world, life, state, sheet, day, Events.pick(fit, rng), Map.of(), scenes);
                     return day;
                 }
             }
             WorldState.Legacy legacy = state.legacies.stream()
                     .filter(l -> !l.found && l.region.equals(region.id()) && l.life < life.getNumber()).findFirst().orElse(null);
-            if (legacy != null && rng.chance(0.1)) {
+            if (legacy != null && rng.chance(exp == null ? 0.1 : Expeditions.discoveryChance(exp, 0.1))) {
                 legacy.found = true;
                 String found;
                 if (legacy.looted) {
@@ -775,11 +794,21 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 scenes.add(scene(life, day, "LEGACY", Map.of("life", legacy.life, "looted", legacy.looted), found));
                 continue;
             }
-            if (result == Encounters.Result.GATHER) {
+            if (result == Encounters.Result.GATHER && exp != null) {
+                gathered.merge(Expeditions.gather(region, exp, rng), Expeditions.gatherCount(exp, rng), Integer::sum);
+            } else if (result == Encounters.Result.GATHER) {
                 gathered.merge(Encounters.gather(region, rng), 1 + rng.nextInt(2), Integer::sum);
             } else if (result == Encounters.Result.FIGHT && day + i <= sheet.concealUntil) {
                 // Concealment flags: what would have found you passes by
                 gathered.merge(Encounters.gather(region, rng), 1, Integer::sum);
+            } else if (result == Encounters.Result.FIGHT && exp != null) {
+                OpenFight fight = Encounters.open(sheet, region, Expeditions.pickFight(region, exp.depth, rng), bestiary, rng,
+                        fightSeed(world, state), day, Expeditions.deeper(region.levelRange(), exp.depth));
+                stopOut(life, region, sheet, exp, day, i, gathered, scenes, false);
+                scenes.add(scene(life, day, "EXPEDITION", Map.of("fight", fight.label, "depth", exp.depth),
+                        fight.label + (fight.elite ? " block the way: the wilds' own masters, this deep." : " find you, " + exp.depth
+                                + (exp.depth == 1 ? " day" : " days") + " out.")));
+                return startFight(world, life, state, sheet, day, fight, scenes);
             } else if (result == Encounters.Result.FIGHT) {
                 OpenFight fight = Encounters.open(sheet, region, Encounters.pickFight(region, rng), bestiary, rng,
                         fightSeed(world, state), day);
@@ -789,10 +818,121 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 return startFight(world, life, state, sheet, day, fight, scenes);
             }
         }
+        if (exp != null) {
+            stopOut(life, region, sheet, exp, day, days, gathered, scenes, true);
+            return day;
+        }
         gathered.forEach(sheet::addItem);
         scenes.add(scene(life, day, "EXPLORE", Map.of("days", days, "gathered", gathered),
                 PlainText.explore(region.name(), days, gathered, 0, "")));
         return day;
+    }
+
+    /**
+     * Where the explore loop stops (an event, a fight, the leg's end): what was gathered goes into the pack, or on an
+     * expedition into the haul, with a line about the days. {@code always}: the line even when nothing was gathered.
+     */
+    private void stopOut(DtXxLife life, RegionCatalog.Region region, CharacterSheet sheet, Expeditions.Expedition exp, int day,
+                         int daysOut, Map<String, Integer> gathered, List<DtXxScene> scenes, boolean always) {
+        if (exp == null) {
+            if (always) {
+                gathered.forEach(sheet::addItem);
+                scenes.add(scene(life, day, "EXPLORE", Map.of("days", daysOut, "gathered", gathered),
+                        PlainText.explore(region.name(), daysOut, gathered, 0, "")));
+            } else {
+                stopForEvent(life, region, sheet, day, daysOut, gathered, scenes);
+            }
+            return;
+        }
+        gathered.forEach((k, n) -> exp.haul.merge(k, n, Integer::sum));
+        if (!always && gathered.isEmpty()) return;
+        String found = gathered.isEmpty() ? "Nothing worth carrying." : "Into the pack: " + itemList(gathered) + ".";
+        scenes.add(scene(life, day, "EXPEDITION", Map.of("depth", exp.depth, "gathered", gathered, "danger", Expeditions.danger(exp.depth)),
+                exp.depth + (exp.depth == 1 ? " day" : " days") + " into " + region.name() + ". " + found + " The danger here: "
+                        + Expeditions.danger(exp.depth).toLowerCase(java.util.Locale.ROOT) + "."));
+    }
+
+    /** The actions the wilds allow while on an expedition: fighting, choosing, the pack, the build, going on or home. */
+    private static final java.util.Set<String> OUT_THERE = java.util.Set.of("EXPEDITION_PRESS", "EXPEDITION_RETURN", "CHOOSE", "FIGHT", "AUTO_FIGHT",
+            "VISIT_SITE", "USE", "EQUIP", "UNEQUIP", "BIND", "UNBIND", "SET_STONES", "PLACE_STATS", "SET_LOADOUT",
+            "SPEND_BRANCH_POINTS", "CHOOSE_FORK", "SET_STANCE", "GIFT", "DISMISS_COMPANION");
+
+    /** Sets out with a focus, and goes the first leg. */
+    private int expeditionStart(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String focus,
+                                List<DtXxScene> scenes) {
+        if (sheet.expedition != null) throw bad("You're already out.");
+        Expeditions.Focus f;
+        try {
+            f = Expeditions.Focus.valueOf(focus == null ? "" : focus.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw bad("Set out to hunt, forage, delve or seek people.");
+        }
+        RegionCatalog.Region region = regions().region(sheet.region);
+        if (region.fights().isEmpty() && region.gather().isEmpty()) throw bad("There are no wilds around " + region.name() + " to go into.");
+        Expeditions.Expedition e = new Expeditions.Expedition();
+        e.region = region.id();
+        e.focus = f;
+        e.startDay = day;
+        sheet.expedition = e;
+        sheet.flags.add(Expeditions.FLAG);
+        scenes.add(scene(life, day, "EXPEDITION", Map.of("focus", f.name(), "set_out", true),
+                "You set out into " + region.name() + " to " + f.line.toLowerCase(java.util.Locale.ROOT) + "."));
+        return exploreDays(world, life, state, sheet, day, Expeditions.LEG_DAYS, scenes, e);
+    }
+
+    /** Goes a leg deeper. */
+    private int expeditionPress(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        Expeditions.Expedition e = sheet.expedition;
+        if (e == null) throw bad("You're not out on an expedition.");
+        if (e.returning()) throw bad("You've turned for home.");
+        return exploreDays(world, life, state, sheet, day, Expeditions.LEG_DAYS, scenes, e);
+    }
+
+    /**
+     * Turns for home, or goes on with the way home after a fight on it: half the days it took to come out, a fight now
+     * and then (shallower the nearer home), and the haul banked at the end.
+     */
+    private int expeditionHome(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        Expeditions.Expedition e = sheet.expedition;
+        if (e == null) throw bad("You're not out on an expedition.");
+        RegionCatalog.Region region = regions().region(e.region);
+        if (!e.returning()) {
+            e.homeLeft = Expeditions.daysHome(e.depth);
+            scenes.add(scene(life, day, "EXPEDITION", Map.of("home", e.homeLeft), "You turn for home: "
+                    + e.homeLeft + (e.homeLeft == 1 ? " day" : " days") + " back the way you came."));
+        }
+        Rng rng = rng(world, state);
+        int death = Cultivation.deathDay(sheet);
+        while (e.homeLeft > 0) {
+            day++;
+            e.homeLeft--;
+            if (day >= death) {
+                scenes.add(die(world, life, state, sheet, day));
+                return day;
+            }
+            if (!region.fights().isEmpty() && rng.chance(Expeditions.HOME_FIGHT_CHANCE)) {
+                int depth = 2 * e.homeLeft;
+                OpenFight fight = Encounters.open(sheet, region, Expeditions.pickFight(region, depth, rng), bestiary, rng,
+                        fightSeed(world, state), day, Expeditions.deeper(region.levelRange(), depth));
+                scenes.add(scene(life, day, "EXPEDITION", Map.of("fight", fight.label, "home", e.homeLeft),
+                        "On the way home, " + fight.label + " cut across your path."));
+                return startFight(world, life, state, sheet, day, fight, scenes);
+            }
+        }
+        comeHome(life, sheet, day, scenes, "You come out of the wilds of " + region.name() + " after "
+                + (day - e.startDay) + " days.");
+        return day;
+    }
+
+    /** The expedition ends: the haul goes into the pack. */
+    private void comeHome(DtXxLife life, CharacterSheet sheet, int day, List<DtXxScene> scenes, String line) {
+        Expeditions.Expedition e = sheet.expedition;
+        if (e == null) return;
+        e.haul.forEach(sheet::addItem);
+        scenes.add(scene(life, day, "EXPEDITION", Map.of("home", 0, "haul", e.haul),
+                line + (e.haul.isEmpty() ? " Empty-handed." : " You bring back " + itemList(e.haul) + ".")));
+        sheet.expedition = null;
+        sheet.flags.remove(Expeditions.FLAG);
     }
 
     /** Takes a road to a neighbouring region. Each day on it may bring a fight; after the fight the road goes on. */
@@ -1033,6 +1173,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         result.put("log", fightLog);
         result.put("frames", fightFrames);
         scenes.add(scene(life, day, "FIGHT", result, PlainText.fightEnd(fight.label, rounds, aftermath)));
+        // Beaten out in the wilds: someone finds you and carries you home, and half the haul is gone
+        boolean expeditionLost = sheet.expedition != null && outcome == Outcome.ENEMY_WIN;
+        if (expeditionLost) {
+            Map<String, Integer> lost = Expeditions.loseHalf(sheet.expedition);
+            comeHome(life, sheet, day, scenes, "A woodcutter finds you where you fell and gets you out of the wilds."
+                    + (lost.isEmpty() ? "" : " Half of what you gathered is gone: " + itemList(lost) + "."));
+        }
         if (fight.elite && won && fight.tribulationRoot == null) {
             String loot = gearLoot(world, state, fight);
             if (loot != null) {
@@ -1077,6 +1224,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (fight.abodeVein != null && won && fight.relocate) sectSeizedMove(life, state, sheet, day, fight.abodeVein, scenes);
         else if (fight.abodeVein != null && won) abodeSeized(life, state, sheet, day, fight.abodeVein, scenes);
         if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
+        // A fight on the way home won or fled: the way home goes on
+        if (sheet.expedition != null && sheet.expedition.returning() && state.fight == null && !expeditionLost) {
+            day = expeditionHome(world, life, state, sheet, day, scenes);
+        }
         if (fight.travelTo != null && state.fight == null) {
             day += fight.travelDaysLeft;
             sheet.region = fight.travelTo;
@@ -3339,7 +3490,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return new FightView(fight.label, fight.elite, fight.deathFight || fight.lethal, battle.round,
                 !fight.elite && !fight.deathFight && !fight.lethal, st.ap(), views, new ArrayList<>(grouped.values()),
                 st.log() == null ? List.of() : st.log(), battle.frames == null ? List.of() : battle.frames,
-                fightSlots(st, grouped.values()));
+                fightSlots(st, grouped.values()), fight.startedDay + "-" + Long.toHexString(fight.seed));
     }
 
     /**
@@ -3668,7 +3819,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 sectView(sheet, day), resistances(sheet), baseStats(sheet, day), manualSources(sheet),
                 branchInfo(sheet), true, Cultivation.unplaced(sheet), Cultivation.heldBack(sheet), craftViews(sheet, day),
                 atGate(sheet), Cultivation.whyNotAscend(sheet, day, atGate(sheet)), skillbook(sheet), partyView(sheet, day), sheet.stacksCarried(), sheet.carryLimit(), Cultivation.usesStones(sheet),
-                jobViews(sheet), fightNumbers(sheet, day));
+                jobViews(sheet), fightNumbers(sheet, day), expeditionView(sheet));
+    }
+
+    private ExpeditionView expeditionView(CharacterSheet sheet) {
+        Expeditions.Expedition e = sheet.expedition;
+        if (e == null) return null;
+        return new ExpeditionView(e.focus.name(), e.focus.label, e.depth, Expeditions.danger(e.depth), Expeditions.daysHome(e.depth),
+                e.returning(), e.homeLeft, e.haul.entrySet().stream().map(x -> itemView(x.getKey(), x.getValue())).toList());
     }
 
     /** The fight numbers the Character tab shows (v0.5): attributes and the gear worn, injury included. */
