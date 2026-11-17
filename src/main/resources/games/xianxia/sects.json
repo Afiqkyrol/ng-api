@@ -21,9 +21,9 @@
     },
     {
       "id": "jade_spring_sect", "name": "Jade Spring Sect", "region": "jade_spring_valley", "rootGradeMin": "HUMAN", "cave": 1.5,
-      "teaches": ["water"],
+      "teaches": ["water", "ice"],
       "treasury": [
-        { "manual": "water", "volumes": [1, 2, 3] }, { "item": "book_alchemy_1" }, { "item": "book_alchemy_2" }, { "item": "book_alchemy_3" }, { "item": "book_craft_1" }, { "item": "book_craft_2" }, { "item": "book_craft_3" },
+        { "manual": "water", "volumes": [1, 2, 3] }, { "manual": "ice", "volumes": [1, 2, 3] }, { "item": "book_alchemy_1" }, { "item": "book_alchemy_2" }, { "item": "book_alchemy_3" }, { "item": "book_craft_1" }, { "item": "book_craft_2" }, { "item": "book_craft_3" },
         { "item": "recipe_golden_core_pill" }, { "item": "recipe_marrow_washing_bath" }, { "item": "alchemy_furnace@HIGH" },
         { "item": "golden_core_pill@MID" }, { "item": "foundation_pill@MID" },
         { "item": "mist_jade_orb@HIGH" }, { "item": "spirit_silk_robe@HIGH" },
@@ -39,9 +39,9 @@
     },
     {
       "id": "blood_river_sect", "name": "Blood River Sect", "region": "old_iron_mine", "rootGradeMin": null, "cave": 1.6,
-      "teaches": ["saber", "fist"],
+      "teaches": ["saber", "fist", "corpse", "shadow"],
       "treasury": [
-        { "manual": "saber", "volumes": [1, 2] }, { "manual": "fist", "volumes": [1, 2] },
+        { "manual": "saber", "volumes": [1, 2] }, { "manual": "fist", "volumes": [1, 2] }, { "manual": "corpse", "volumes": [1, 2] }, { "manual": "shadow", "volumes": [1, 2] },
         { "item": "blood_essence_pill@MID" }, { "item": "bone_forging_elixir@MID" }, { "item": "blood_recovery_pill@MID" },
         { "item": "escape_talisman@LOW" }
       ],
