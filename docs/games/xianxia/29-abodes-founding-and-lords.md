@@ -36,9 +36,9 @@ A cultivator who reaches Foundation Establishment can make a spirit vein their o
 
 | Grade | Meditation | Breakthrough | Stone yield (every 30 days) | Building slots | Where |
 |---|---|---|---|---|---|
-| **Minor vein** | ×2 | +10% | 2 × D(tier) | 2 | Misty Pine Hills (the weak vein), small veins found while exploring (`21-ai-discovery.md`, Hidden site) |
-| **Middle vein** | ×2.5 | +10% | 4 × D(tier) | 3 | Jade Spring Valley's spring, one in each tier 3 region |
-| **Major vein** | ×3 | +15% | 8 × D(tier) | 4 | One in each tier 4–6 region; rare discovered veins |
+| **Minor vein** | ×2 | +10% | 0.9 × D(tier) (was 2) | 2 | Misty Pine Hills (the weak vein), small veins found while exploring (`21-ai-discovery.md`, Hidden site) |
+| **Middle vein** | ×2.5 | +10% | 1.6 × D(tier) (was 4) | 3 | Jade Spring Valley's spring, one in each tier 3 region |
+| **Major vein** | ×3 | +15% | 5 × D(tier) (was 8) | 4 | One in each tier 4–6 region; rare discovered veins |
 
 - **Tier** is the region's tier. A region's vein sites are listed on its card (`regions.json` gets a `veins` list: grade and whether a sect or an NPC holds it).
 - A discovered region gets 0–2 vein sites by its tier (the engine rolls them; the AI names them).
@@ -53,7 +53,7 @@ A cultivator who reaches Foundation Establishment can make a spirit vein their o
 ### Living there
 
 - **Meditating at your abode** uses its vein's multiplier and breakthrough bonus, with no rent. The stone yield **accrues while you're away**, up to **12 months** of it (36 with a Stone Vault); `COLLECT` at the abode takes it.
-- **The yield and the stone sink:** meditation absorbs 0.1 × D(L) a day, about **3 × D(L) a month** (`06-progression.md`). A Minor vein at a player of its tier's middle layer covers about two thirds of that; a Middle vein all of it and more.
+- **The yield and the stone sink** (the yields above were cut *(economy sim, 17 November 2026: `sim-reports/economy-v1.md`)*; meditation's absorption now rises by realm, `06-progression.md`): meditation absorbs 0.1 × D(L) a day, about **3 × D(L) a month** (`06-progression.md`). A Minor vein at a player of its tier's middle layer covers about two thirds of that; a Middle vein all of it and more.
 
 ### Buildings
 
@@ -153,7 +153,7 @@ Levels 1–3 (the Training Hall 1–6); a level costs **base × 2^(level − 1) 
 | **Middling:** the three at level 2, a Mission Hall, a Sect Vault | 8 Outer, 3 Inner, 1 Core (Lv 38) | **~48,700** |
 | **Great:** the three at level 3, a Forge 3, a Protective Array, a Martial Hall; Elders heading the Pill Hall and the Vein Array | 25 Outer, 8 Inner, 4 Core, 2 Elders (Lv 40) | **~124,600** |
 
-The Pill Hall carries most of it: a single good batch of tier 4 pills is worth tens of thousands. A progression simulation should still check the target curve below.
+The Pill Hall carried most of it: a single good batch of tier 4 pills was worth tens of thousands. **After the economy sim** *(economy sim, 17 November 2026: `sim-reports/economy-v1.md`)*: the halls make 1 attempt a month per alchemist (was 2) and sell their goods for 25% of the price (was 50%), and veins yield less. The same layouts now make about **~2,000** (empty), **~13,500** (Minor), **~15,600** (Middling) and **~1,500** (Great: its two Lv 40 Elders cost ~19,600 a month each, so a Great sect pays off at its own realm, not on a tier 4 seat).
 
 ### Missions
 
@@ -187,6 +187,8 @@ No outposts: a sect that outgrows its seat **moves** (user, 17 November 2026).
 - A later life can come back through a **past-life connection** (`RETURN_TO_SECT`): it joins at **Core rank**, with the founder's old quarters as a free cave.
 
 ### The economy's target curve
+
+**Measured** (economy sim, 17 November 2026, `sim-reports/economy-v1.md`; coverage against what meditation absorbs at the new rates): solo 0.85 / 0.89 / 0.74 / 0.61 / 0.48 / 0.35 by realm; + abode 1.26 / 1.51 / 1.12 / 1.04 / 0.88 / 0.59; Minor sect 1.02 / 1.26 / 0.84 (realms 4–6); Middling 1.55 / 1.63 / 1.25; Great 1.12 / 2.92 / 2.06. On target except Minor a little low at realms 4 and 6.
 
 Late-game layer costs outpace a lone cultivator's income, so a sect is the efficient path without being forced. The measure is **stone coverage**: stones a month gained, against the **3 × D(L)** a month meditation absorbs.
 

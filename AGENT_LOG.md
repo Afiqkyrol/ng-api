@@ -6,6 +6,20 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ## 2026-11-17 18:00:00
 
+**Task:** Economy progression simulation: measure stone coverage by realm through the game's own rules and tune the economy toward the target curve.
+
+**Changes:**
+*   New opt-in `EconomySimulationTest` (`-Dxianxia.econ=true`): real encounter rolls, battle5 fights, loot at sell prices, events, the joined sect's stipend, the abode's yield, and a founded sect's month through Sect v2's `works` with real crafting. Report to `target/xianxia-sim/economy.md`.
+*   Constants tuned (each overridable by system property): meditation's absorption by realm 0.11 / 0.13 / 0.21 / 0.58 / 0.62 / 1.05 × D(L) a day (was 0.1 flat); vein yields 0.9 / 1.6 / 5 × D(tier) (was 2 / 4 / 8); the joined sect's weekly stipend Inner 0.3, Core 0.5, Elder 1.5 (was 1 / 3 / 8); sect halls 1 attempt a month (was 2), goods sold at 25% (was 50%). A material sell share knob added, left at 40%.
+*   Result: solo coverage 0.85 → 0.35 across the realms (was 1.0 → 3.7); abode, joined-sect and Middling/Great sect steps on target; Minor a little low.
+*   Tests pointed at the constants (CultivationTest, OwnSectsTest, SectsTest); `theExampleLayoutsPay` no longer requires a Great sect to beat Middling on a tier 4 seat.
+*   Docs: `sim-reports/economy-v1.md`, `17-economy.md`, `06-progression.md`, `29-abodes-founding-and-lords.md`, `11-sects-and-factions.md`.
+*   Found: the service progression bots lose ~99% of fights after the engine switch (likely characters with no art or too few art levels); realm-1 fights lost ~50% by a competent player; early buying power low.
+
+---
+
+## 2026-11-17 18:00:00
+
 **Task:** Region Lords in the live game (29-abodes-founding-and-lords.md, section 5).
 
 **Changes:**

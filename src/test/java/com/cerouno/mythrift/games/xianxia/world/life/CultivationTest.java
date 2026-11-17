@@ -133,19 +133,20 @@ class CultivationTest {
         CharacterSheet sheet = disciple();
         sheet.stones = 1000;
         Cultivation.Meditation m = Cultivation.meditate(sheet, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
-        // Layer 2 at Lv 1: 4.8 cycles of 20 days, 0.2 stones a day
+        // Layer 2 at Lv 1: 4.8 cycles of 20 days, the realm-1 share of D(1) = 2 a day
         assertEquals(4.8, m.cycles(), 1e-6);
-        assertEquals(Math.ceil(96 * 0.2 - 1e-6), m.stonesUsed(), 1e-9);
+        assertEquals(Math.ceil(96 * Cultivation.STONES_PER_DAY[0] * 2 - 1e-6), m.stonesUsed(), 1e-9);
         assertEquals(1000 - m.stonesUsed(), sheet.stones);
 
-        // 10 stones feed 50 days (2.5 cycles, half the layer); the other half takes four times as long
+        // 10 stones feed the first part of the layer; the rest takes four times as long
         CharacterSheet short_ = disciple();
         short_.stones = 10;
         Cultivation.Meditation h = Cultivation.meditate(short_, Realms.QI, Cultivation.Until.LAYER, 0, 0, 1);
+        double fedDays = 10 / (Cultivation.STONES_PER_DAY[0] * 2), fedCycles = fedDays / 20;
         assertEquals(10, h.stonesUsed());
         assertEquals(0, short_.stones);
-        assertEquals(2.5 + (4.8 - 2.5) * 4, h.cycles(), 1e-6);
-        assertEquals(50 + (4.8 - 2.5) * 4 * 20, h.days(), 1);
+        assertEquals(fedCycles + (4.8 - fedCycles) * 4, h.cycles(), 1e-6);
+        assertEquals(fedDays + (4.8 - fedCycles) * 4 * 20, h.days(), 1);
         assertEquals(2, short_.qi());
     }
 

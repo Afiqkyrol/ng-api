@@ -22,7 +22,7 @@ Every source gives **cultivation**, a single pool the player puts into either ro
 
 ### Spirit stones (decided 15 November 2026)
 
-- **Meditation absorbs spirit stones**: 0.1 × D(L) a day, where D(L) = 2 × 1.2^(L − 1) is a day's stone income at the root's level (`17-economy.md`). Fed, it goes at the speed above.
+- **Meditation absorbs spirit stones**: a share of D(L) a day that rises by the root's realm: **0.11, 0.13, 0.21, 0.58, 0.62, 1.05** *(economy sim, 17 November 2026: `sim-reports/economy-v1.md`)* (it was a flat 0.1, which left late realms with 3–4× the stones meditation needs). Below, "0.1 × D(L) a day" is the old figure: where D(L) = 2 × 1.2^(L − 1) is a day's stone income at the root's level (`17-economy.md`). Fed, it goes at the speed above.
 - **Without stones it goes at ×0.25.** A meditation that runs out of stones carries on at a quarter for the rest, and its report says how many were absorbed and how long it went slowly.
 - **The choice is the player's**: a toggle in the Cultivate panel (`SET_STONES`, on by default). Off keeps the stones for gear and pills at a quarter of the speed.
 - **A set number of stones** (built 16 November 2026): `MEDITATE` with `until: STONES` and `count` meditates until that many stones are absorbed, whatever the toggle, then stops.

@@ -26,6 +26,11 @@ public final class Items {
     public static final String ARMOUR = "armour";
     /** Share of a shop's price paid when selling to it. */
     public static final double SELL_SHARE = 0.4;
+    /**
+     * What a shop pays for raw materials and beast parts: more than for second-hand goods (economy sim, 17 November 2026:
+     * the first realm paid a stone or two an explore day). {@code xianxia.materialSell} overrides it.
+     */
+    public static final double MATERIAL_SELL_SHARE = Double.parseDouble(System.getProperty("xianxia.materialSell", "0.4"));
 
     private final ItemCatalog catalog;
 
@@ -64,14 +69,15 @@ public final class Items {
         return Math.max(def.kind() == Kind.KEY ? 0 : 1, Math.round(price));
     }
 
-    /** What a shop pays for one: 40% of its price; a key item its own flat price, or 0 when it can't be sold. */
+    /** What a shop pays for one: 40% of its price (raw materials and beast parts {@link #MATERIAL_SELL_SHARE}); a key item its own flat price, or 0 when it can't be sold. */
     public long sellPrice(String key) {
         ItemDef def = catalog.find(key);
         if (def == null) return 0;
         if (def.kind() == Kind.KEY) return def.sell() == null ? 0 : def.sell();
         if (def.kind() == Kind.MANUAL) return 0;
         if (def.kind() == Kind.BOOK) return Math.max(1, Math.round(price(def, Grade.LOW, 1) * SELL_SHARE));
-        return Math.max(1, Math.round(price(def, ItemCatalog.gradeOf(key), 1) * SELL_SHARE));
+        double share = def.kind() == Kind.MATERIAL ? MATERIAL_SELL_SHARE : SELL_SHARE;
+        return Math.max(1, Math.round(price(def, ItemCatalog.gradeOf(key), 1) * share));
     }
 
     // ---- Using items outside fights ----

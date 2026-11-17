@@ -54,15 +54,13 @@ public final class Sects {
 
         /** The weekly stipend, in days of stone income at the disciple's level (17-economy.md, The sect stipend). */
         public double stipendDays() {
-            return switch (this) {
-                case SERVANT -> 0.1;
-                case OUTER -> 0.25;
-                case INNER -> 1;
-                case CORE -> 3;
-                case ELDER -> 8;
-            };
+            double[] table = STIPEND_TABLE;
+            return table[ordinal()];
         }
     }
+
+    /** The weekly stipend by rank (Servant … Elder), in days of income; {@code xianxia.stipend} overrides it. */
+    static final double[] STIPEND_TABLE = com.cerouno.mythrift.games.xianxia.world.life.Cultivation.doublesOf("xianxia.stipend", "0.1,0.25,0.3,0.5,1.5");
 
     /** Days between stipends, and the weeks a disciple away from the sect can still collect. */
     public static final int STIPEND_DAYS = 7;

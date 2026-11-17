@@ -65,8 +65,8 @@ Sect members get their sect's caves, healing and teleports free or for contribut
 | **Missions** | Paid in contribution; some (escort, commissions) also in stones: 5–20 × D(tier) |
 | **Selling** | Loot, crafted goods (`10-crafting.md`), gathered materials |
 | **Treasure and ruins** | Stone caches: 10–50 × D(tier) |
-| **The sect stipend** | Every 7 days, by rank, in days of income at the disciple's level: Servant 0.1 × D(L), Outer 0.25×, Inner 1×, Core 3×, Elder 8×. Paid at the sect; up to 4 weeks bank while away, and a stretch in the sect's cave is paid in full (`11-sects-and-factions.md`) |
-| **Meditation (a sink)** | Absorbs 0.1 × D(L) a day; without stones meditation goes at a quarter (`06-progression.md`). An outer disciple's stipend is about a third of it |
+| **The sect stipend** | Every 7 days, by rank, in days of income at the disciple's level: Servant 0.1 × D(L), Outer 0.25×, Inner 0.3×, Core 0.5×, Elder 1.5× *(economy sim, 17 November 2026: `sim-reports/economy-v1.md`)* (was Inner 1×, Core 3×, Elder 8×: an Elder was paid 11× what meditation absorbs). A sect you found pays its own monthly table (`29-abodes-founding-and-lords.md`). Paid at the sect; up to 4 weeks bank while away, and a stretch in the sect's cave is paid in full (`11-sects-and-factions.md`) |
+| **Meditation (a sink)** | Absorbs a share of D(L) a day by realm: 0.11, 0.13, 0.21, 0.58, 0.62, 1.05 *(economy sim, 17 November 2026: `sim-reports/economy-v1.md`)* (was 0.1 flat); without stones meditation goes at a quarter (`06-progression.md`). An outer disciple's stipend is about a third of it |
 
 ## The trade-off
 
@@ -78,6 +78,10 @@ Sect members get their sect's caves, healing and teleports free or for contribut
 
 - Prices are computed, not stored: the table above with D(tier) = D(10 × tier − 5) and the grade multipliers (a cultivation pill's price uses its cycles instead of a grade multiplier). Selling pays 40% (crafting comes later); a few story items have their own price (the Iron Collar, 40) and the rest can't be sold.
 - **Shops** sell what `24-item-catalog.md` lists, without running out (each visit's rolled stock, auctions and services come later). Shops sell first-volume manuals of Fist Arts, Sword, Fire and Water (Riverbend) and every engine branch (Cloudrest), at 50 × D(1).
+
+## Economy sim v1 (17 November 2026)
+
+`sim-reports/economy-v1.md`: stone coverage measured by realm through the game's own rules, then tuned toward the target curve (`29-abodes-founding-and-lords.md`) by constants only: meditation's absorption by realm, vein yields, the joined sect's stipend, and the sect halls' output and sale share. Solo coverage now runs 0.85 → 0.35 from realm 1 to 6. Still open: early-game buying power (a tier-1 weapon is about 90 explore days of realm-1 income) and realm-1 fight losses.
 
 ## Open questions
 

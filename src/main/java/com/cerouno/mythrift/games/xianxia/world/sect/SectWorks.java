@@ -25,9 +25,10 @@ public final class SectWorks {
 
     /** A raw material sells at this share of its price; goods the halls made at this share (a crafter's price). */
     public static final double SELL_RAW = 0.6;
-    public static final double SELL_GOODS = 0.5;
+    public static final double SELL_GOODS = Double.parseDouble(System.getProperty("xianxia.sellGoods", "0.25"));
     /** Attempts a month for each alchemist (pills) and each smith (gear); ×1.5 with an Elder heading the hall. */
-    public static final double PILL_ATTEMPTS = 2, GEAR_ATTEMPTS = 1;
+    public static final double PILL_ATTEMPTS = Double.parseDouble(System.getProperty("xianxia.pillAttempts", "1")),
+            GEAR_ATTEMPTS = Double.parseDouble(System.getProperty("xianxia.gearAttempts", "1"));
     /** The hall's own furnace or forge counts as a Mid tool; an Elder heading it adds as much again. */
     public static final int HALL_BONUS = 10, ELDER_BONUS = 10;
 

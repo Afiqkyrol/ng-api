@@ -114,12 +114,30 @@ public final class Cultivation {
 
     /** Meditation without spirit stones, or once they run out: a quarter of the speed (06-progression.md, Spirit stones). */
     public static final double NO_STONES = 0.25;
-    /** Stones absorbed per day of meditation, as a share of a day's stone income at the layer (17-economy.md). */
-    public static final double STONES_PER_DAY = 0.1;
+    /**
+     * Stones absorbed per day of meditation, as a share of a day's stone income at the layer, by the root's realm
+     * (17-economy.md; economy sim, 17 November 2026: a flat 0.1 left late realms with 3–4× the stones meditation needs,
+     * so the share rises by realm toward the original "a day's income a day"). {@code xianxia.absorb} overrides it.
+     */
+    public static final double[] STONES_PER_DAY = doubles("xianxia.absorb", "0.11,0.13,0.21,0.58,0.62,1.05");
+    /** The realm-1 value, kept for callers that show one number. */
+    public static final double STONES_PER_DAY_BASE = STONES_PER_DAY[0];
 
     /** Spirit stones a day of meditation absorbs at a root level. */
     public static double stonesPerDay(int level) {
-        return STONES_PER_DAY * com.cerouno.mythrift.games.xianxia.world.explore.Encounters.stonesPerDay(Math.max(1, level));
+        int realm = Math.min(STONES_PER_DAY.length, Math.max(1, com.cerouno.mythrift.games.xianxia.common.Realms.realm(Math.max(1, level))));
+        return STONES_PER_DAY[realm - 1] * com.cerouno.mythrift.games.xianxia.world.explore.Encounters.stonesPerDay(Math.max(1, level));
+    }
+
+    public static double[] doublesOf(String property, String fallback) {
+        return doubles(property, fallback);
+    }
+
+    static double[] doubles(String property, String fallback) {
+        String[] parts = System.getProperty(property, fallback).split(",");
+        double[] out = new double[parts.length];
+        for (int i = 0; i < parts.length; i++) out[i] = Double.parseDouble(parts[i].trim());
+        return out;
     }
 
     /** Whether this character absorbs stones while meditating (on unless turned off). */

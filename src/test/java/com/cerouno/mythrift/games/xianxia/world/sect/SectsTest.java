@@ -165,9 +165,9 @@ class SectsTest {
         sheet.region = home;
         assertEquals(4, SECTS.stipend(sheet, from + 70, false).weeks());
 
-        // A core disciple is paid twelve times an outer one
+        // A core disciple is paid by the Core row of the table
         sheet.sectRank = Sects.Rank.CORE.name();
         Sects.Stipend core = SECTS.stipend(sheet, sheet.stipendDay, true);
-        assertEquals(Math.round(3 * Encounters.stonesPerDay(Encounters.playerLevel(sheet))), core.stones());
+        assertEquals(Math.max(1, Math.round(Sects.Rank.CORE.stipendDays() * Encounters.stonesPerDay(Encounters.playerLevel(sheet)))), core.stones());
     }
 }

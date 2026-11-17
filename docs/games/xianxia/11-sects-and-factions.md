@@ -60,7 +60,7 @@ Who the player belongs to, what they owe, how branches are learned, and who figh
 
 | Gives | Rule |
 |---|---|
-| **Stipend** | Spirit stones every 7 days, more for a higher rank: Servant 0.1, Outer 0.25, Inner 1, Core 3, Elder 8 days of income at your level (`17-economy.md`). Collected at the sect: up to 4 weeks bank while you're away, and every week spent in the sect is paid. It starts counting the day you join |
+| **Stipend** | Spirit stones every 7 days, more for a higher rank: Servant 0.1, Outer 0.25, Inner 0.3, Core 0.5, Elder 1.5 days of income at your level (economy sim, 17 November 2026; was Inner 1, Core 3, Elder 8) (`17-economy.md`). Collected at the sect: up to 4 weeks bank while you're away, and every week spent in the sect is paid. It starts counting the day you join |
 | **Cave** | Meditation ×1.5 and breakthrough +5% (`06-progression.md`); better caves for higher ranks |
 | **Protector** | An elder guards your breakthrough: +5% (`06-progression.md`) |
 | **Healers** | Injuries heal faster |

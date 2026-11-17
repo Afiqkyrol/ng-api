@@ -38,9 +38,9 @@ public final class Abodes {
 
     /** A vein's grade: meditation, breakthrough bonus, yield a month (× D(tier)), building slots, cutting cost, raid chance. */
     public enum Grade {
-        MINOR("Minor vein", 2.0, 10, 2, 2, 30, 0.10),
-        MIDDLE("Middle vein", 2.5, 10, 4, 3, 60, 0.15),
-        MAJOR("Major vein", 3.0, 15, 8, 4, 120, 0.25);
+        MINOR("Minor vein", 2.0, 10, 0.9, 2, 30, 0.10),
+        MIDDLE("Middle vein", 2.5, 10, 1.6, 3, 60, 0.15),
+        MAJOR("Major vein", 3.0, 15, 5, 4, 120, 0.25);
 
         public final String label;
         public final double meditation;
@@ -54,7 +54,7 @@ public final class Abodes {
             this.label = label;
             this.meditation = meditation;
             this.breakthrough = breakthrough;
-            this.yieldD = yieldD;
+            this.yieldD = Double.parseDouble(System.getProperty("xianxia.yield." + name(), String.valueOf(yieldD)));
             this.slots = slots;
             this.cuttingD = cuttingD;
             this.raid = raid;
