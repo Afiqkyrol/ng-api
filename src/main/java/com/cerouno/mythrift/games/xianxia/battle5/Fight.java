@@ -572,6 +572,8 @@ public final class Fight {
 
     public void heal(Fighter f, double amount) {
         if (!f.alive) return;
+        // Drained (Blood Arts): healing it receives is halved
+        if (f.drainedTurns > 0) amount *= 0.5;
         double healed = Math.min(f.maxHp - f.hp, Math.max(0, amount));
         f.hp += healed;
         // Healing done counts for the skill in use (usage[2]), real fights only
@@ -667,6 +669,11 @@ public final class Fight {
 
     /** Bleed: 3 turns of 20% of the attacker's attack, physical, straight to HP. */
     public void bleed(Fighter src, Fighter tgt, double chance) {
+        bleed(src, tgt, chance, 1);
+    }
+
+    /** Bleed with its ticks scaled (Arterial: Blood Arts' Crimson Rend bleeds twice as hard). */
+    public void bleed(Fighter src, Fighter tgt, double chance, double strength) {
         if (!tgt.alive) return;
         double w = weight(chance * (1 - tgt.bleedRes));
         if (w <= 0) return;
@@ -678,7 +685,7 @@ public final class Fight {
         Fighter by = owner(src);
         // Bloodletter (Shadow Lv 30): its Bleeds tick harder
         double letter = by != null && by.learned("shadow", 30) ? 1 + ShadowKit.BLOODLETTER : 1;
-        d.amount = 0.2 * attackOf(src, DamageType.PHYSICAL) * w * letter;
+        d.amount = 0.2 * attackOf(src, DamageType.PHYSICAL) * w * letter * strength;
         d.straight = true;
         tgt.dots.removeIf(x -> x.kind.equals("bleed"));
         tgt.dots.add(d);
@@ -832,7 +839,11 @@ public final class Fight {
             o.straightToHp = d.straight;
             o.dot = true;
             if (d.ignoreRes) o.resIgnore = 1;
-            hit(src == null ? f : src, f, 0, d.type, o);
+            // Thick Blood (Blood Lv 40): Bleed on a Blood cultivator ticks at half
+            if (d.kind.equals("bleed") && f.learned("blood", 40)) o.flat *= 0.5;
+            Result tick = hit(src == null ? f : src, f, 0, d.type, o);
+            // Blood Demon Form: the Bleeds a Blood cultivator caused heal it for what they deal
+            if (d.kind.equals("bleed") && src != null && src != f && src.alive && src.demonRounds > 0) heal(src, tick.dealt());
             d.turns--;
             if (!f.alive) return;
         }
@@ -879,6 +890,7 @@ public final class Fight {
         if (f.thawedTurns > 0) f.thawedTurns--;
         if (f.sunderTurns > 0 && --f.sunderTurns == 0) f.sunder = 0;
         if (f.disarmedTurns > 0) f.disarmedTurns--;
+        if (f.drainedTurns > 0) f.drainedTurns--;
         if (f.frozenTurns > 0 && --f.frozenTurns == 0) {
             f.frozenAp = 0;
             f.thawedTurns = THAWED;

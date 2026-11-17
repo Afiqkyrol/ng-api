@@ -269,4 +269,49 @@ class Battle5Test {
         f.hit(guard, foe, 0, DamageType.PHYSICAL, flat(100));
         assertEquals(whole * 1.1, before - foe.hp - foe.pa, 1e-6);
     }
+
+    @Test
+    void bloodPaysInHpDrinksBleedsAndClots() {
+        Fight f = duel("blood", "brute", 25);
+        Fighter bl = f.get(0), b = f.get(1);
+        BloodKit k = BloodKit.INSTANCE;
+        // The Blood Price: Crimson Rend costs 2.5% of max HP, paid before it strikes; it can't take you below 1 HP
+        double hp = bl.hp;
+        k.pay(f, bl, BloodKit.REND);
+        assertEquals(hp - 0.025 * bl.maxHp, bl.hp, 1e-6);
+        assertEquals(0.025, bl.bloodPaid, 1e-9);
+        bl.hp = 1;
+        assertFalse(k.usable(f, bl, BloodKit.REND, b));
+        assertTrue(k.usable(f, bl, BloodKit.COAG, bl));
+        // Drinking a Bleed: the rest of it lands at once, and heals what it dealt (x1.2 from Gorge, Lv 23)
+        Fighter.Dot bleed = new Fighter.Dot();
+        bleed.kind = "bleed";
+        bleed.type = DamageType.PHYSICAL;
+        bleed.sourceId = bl.id;
+        bleed.turns = 3;
+        bleed.amount = 10;
+        bleed.straight = true;
+        b.dots.add(bleed);
+        double foe = b.hp;
+        // Bloodlust and Blood Debt count on it, as on all of Blood's damage (at 1 HP, Bloodlust is at its cap)
+        double m = k.damageMult(f, bl, DamageType.PHYSICAL, false);
+        k.drink(f, bl, b, 1.2);
+        assertEquals(foe - 30 * m, b.hp, 1e-6);
+        assertEquals(1 + 30 * m * 1.2, bl.hp, 1e-6);
+        assertFalse(b.has("bleed"));
+        // Drained: healing received is halved
+        b.drainedTurns = 2;
+        b.hp = 100;
+        f.heal(b, 40);
+        assertEquals(120, b.hp, 1e-9);
+        // Coagulate: a hit lands at −60% now; a quarter of what it held back (Scabbed, Lv 9) comes back as a Clot over 2 turns
+        bl.hp = bl.maxHp;
+        bl.coagTurns = 1;
+        double before = bl.hp + bl.pa;
+        f.hit(b, bl, 0, DamageType.PHYSICAL, flat(100));
+        assertEquals(40, before - bl.hp - bl.pa, 1e-6);
+        Fighter.Dot clot = bl.dots.stream().filter(d -> d.kind.equals("clot")).findFirst().orElseThrow();
+        assertEquals(2, clot.turns);
+        assertEquals(7.5, clot.amount, 1e-6);
+    }
 }

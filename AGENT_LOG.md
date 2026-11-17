@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-18 01:00:00
+
+**Task:** Blood Arts (Body), the ten-arts run: designed fresh on v0.5, built into the battle simulation, tuned for duels band by band against the baseline arts.
+
+**Changes:**
+*   Mechanic: the Blood Price. Blood skills cost a share of max HP (1-8%) beside AP and hit above the budget for it; Bloodlust (Lv 10) adds damage for HP missing, Blood Debt (Lv 20) for HP paid. Healing comes from drinking Bleeds (Sanguine Harvest), not from damage dealt. New status Drained (healing received halved). Coagulate delays damage: −60% now, part of it back as a Clot over 2 turns (half against spells).
+*   Engine (`battle5`): Blood and Drained fields on Fighter; Drained in `Fight.heal`; Bleed with a strength multiplier; Blood Demon Form's healing Bleed ticks and Thick Blood in the tick loop. New `BloodKit` (with a `resource` valuation for Demon Form and Blood Rush); "blood" in Sim5, and `--only <art>` to run one art's duels.
+*   Tuning (Blood only): prices from 3-15% down to 1-8%; Bloodlust per 4% missing up to +20% (Frenzy per 3% to +25%); Second Cut a Bleed chance, not damage; Deep Rend +15%; Gorge x1.2; Blood Debt up to +10%; Arterial x1.5; Iron Clot −80%; Heart Rupture 550% and +100% on Bleeding (+200% at Lv 47); Blood Monarch raises Bloodlust instead of cheaper prices; Demon Form puts Bloodlust at its full. Resistances: Knockdown resistance instead of Poison, and Poison the weakness instead of Fire (Corpse won 1-2% at Lv 25-35).
+*   Results: vs Thunder 41-71% and Corpse 48-70% in every band; power 51-61%. Spear beats it in every band (0-23%; Spear Wall against many small cuts), outside the accepted counter below Lv 35: left for the user. Saber beats it (15-34%).
+*   Docs: `branches/blood-refining.md` v0.2, `sim-reports/blood-bands.md`. Tests: a Blood test (price, drinking, Drained, Clot).
+
+---
+
 ## 2026-11-17 23:30:00
 
 **Task:** A maxed sect profits at any tier (only buildings that would plausibly earn money earn it), and the economy sim rerun.

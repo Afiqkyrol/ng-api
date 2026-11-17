@@ -26,8 +26,8 @@ public final class Sim5 {
 
     /** The baseline arts (01-paths-and-branches.md, Balance baseline), then the arts being tuned against them. */
     static final List<String> BASELINE = List.of("thunder", "spear", "corpse");
-    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber", "sword");
-    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber", "sword", "brute", "mage");
+    static final List<String> ARTS = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber", "sword", "blood");
+    static final List<String> FIELD = List.of("thunder", "spear", "corpse", "shadow", "water", "iron", "fire", "fist", "ice", "saber", "sword", "blood", "brute", "mage");
 
     public static Kit kit(String id) {
         return switch (id) {
@@ -42,6 +42,7 @@ public final class Sim5 {
             case "ice" -> IceKit.INSTANCE;
             case "saber" -> SaberKit.INSTANCE;
             case "sword" -> SwordKit.INSTANCE;
+            case "blood" -> BloodKit.INSTANCE;
             case "brute" -> BasicKit.BRUTE;
             case "mage" -> BasicKit.MAGE;
             default -> throw new IllegalArgumentException(id);
@@ -76,6 +77,10 @@ public final class Sim5 {
             // A heavy blade: the Body split, heavy armour, a saber (no piercing, more attack)
             case "saber" -> new Build("Saber", kit, level, false, Build.split(Attr.STRENGTH, SaberKit.d("str", 40), Attr.VITALITY, SaberKit.d("vit", 25),
                     Attr.PHYSIQUE, SaberKit.d("phys", 15), Attr.DIVINE_SENSE, 10, Attr.AGILITY, SaberKit.d("agi", 5), Attr.COMPREHENSION, 5), "HEAVY", "SABER", hpMult);
+            // The berserker: HP is what it pays with, so Vitality beside Strength; light armour, a blade
+            case "blood" -> new Build("Blood", kit, level, false, Build.split(Attr.STRENGTH, BloodKit.d("str", 35), Attr.VITALITY, BloodKit.d("vit", 35),
+                    Attr.PHYSIQUE, BloodKit.d("phys", 10), Attr.DIVINE_SENSE, 10, Attr.AGILITY, BloodKit.d("agi", 5), Attr.COMPREHENSION, 5),
+                    System.getProperty("blood.armour", "HEAVY"), "BLADE", hpMult);
             case "brute" -> new Build("Brute", kit, level, false, body, "HEAVY", "BLADE", hpMult);
             default -> throw new IllegalArgumentException(kit);
         };
@@ -136,12 +141,15 @@ public final class Sim5 {
         int fights = 40, beam = 6;
         int[] levels = {5, 15, 25, 35, 45, 55};
         String out = "battle5-report.md";
+        String only = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--fights" -> fights = Integer.parseInt(args[++i]);
                 case "--beam" -> beam = Integer.parseInt(args[++i]);
                 case "--levels" -> levels = java.util.Arrays.stream(args[++i].split(",")).mapToInt(Integer::parseInt).toArray();
                 case "--out" -> out = args[++i];
+                // Only the duels of one art (tuning it): its row, no group or boss fights
+                case "--only" -> only = args[++i];
                 case "--coffin" -> CorpseKit.coffinFill = Double.parseDouble(args[++i]);
                 case "--guard" -> Fight.GUARD_TAKEN = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException(args[i]);
@@ -156,10 +164,12 @@ public final class Sim5 {
         for (int level : levels) {
             for (int x = 0; x < FIELD.size(); x++) {
                 for (int y = x; y < FIELD.size(); y++) {
+                    if (only != null && !FIELD.get(x).equals(only) && !FIELD.get(y).equals(only)) continue;
                     for (int i = 0; i < fights; i++) tasks.add(new Task("duel", FIELD.get(x), FIELD.get(y), level, i));
                 }
             }
             for (String a : ARTS) {
+                if (only != null) break;
                 for (int i = 0; i < fights; i++) {
                     tasks.add(new Task("group", a, "group", level, i));
                     tasks.add(new Task("boss", a, "boss", level, i));

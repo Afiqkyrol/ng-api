@@ -260,6 +260,22 @@ public final class Fighter implements Cloneable {
     /** A Bonded companion (29-abodes-founding-and-lords.md, section 3): +10% damage while its leader is below half HP. */
     public boolean guardian;
 
+    // ---- Blood, and the Drained status ----
+    /** HP paid for Blood skills this fight, as a share of max HP (Blood Debt reads it). */
+    public double bloodPaid;
+    /** Drained: healing it receives is halved. Counts down at the end of its turns. */
+    public int drainedTurns;
+    /** Coagulate: until its next turn, hits on it land at less now and part of what they lost comes back as a Clot. */
+    public int coagTurns;
+    /** The share of the hit landing now that Coagulate held back (the Clot is made from it). */
+    public double coagCutNow;
+    /** Blood Rush: the next Blood skill costs no HP. */
+    public boolean rushFree;
+    /** Blood Rush's Red Wake: until its next turn, an enemy that attacks it Bleeds. */
+    public int wakeTurns;
+    /** Blood Demon Form's rounds left. */
+    public int demonRounds;
+
     // ---- Corpse ----
     public int coffin;
     public boolean swap;
