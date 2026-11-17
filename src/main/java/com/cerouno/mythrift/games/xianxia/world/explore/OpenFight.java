@@ -65,6 +65,10 @@ public class OpenFight {
     public String siteId;
     /** A fight to seize this spirit vein for an abode (29-abodes-founding-and-lords.md). */
     public String abodeVein;
+    /** A Region Lord challenged (29-abodes-founding-and-lords.md, section 5): the region whose lord it is. */
+    public String lordRegion;
+    /** A patrol of a lord's men in a contested region. */
+    public boolean patrol;
     /** The seizure is for a founded sect's new seat (a relocation), not an abode. */
     public boolean relocate;
     /** A rival's duel: the rival's NPC id. */

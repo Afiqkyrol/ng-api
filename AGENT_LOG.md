@@ -4,6 +4,19 @@ This log is a chronological record of all tasks and modifications performed by t
 
 ---
 
+## 2026-11-17 18:00:00
+
+**Task:** Region Lords in the live game (29-abodes-founding-and-lords.md, section 5).
+
+**Changes:**
+*   New `world/explore/Lords.java` and `lords.json` (13 lords; discovered regions get a warden or a beast); `CharacterSheet.lordsDown` (per life) and `payTolls`; `OpenFight.lordRegion` / `patrol`.
+*   Service: `regionOpen` real (free: no lord, beaten this life, origin region, a seat of this soul's sect, membership of the controlling sect); contested regions close shops, auctions, consigning, commissions, hired guards, abode claims/seizures/relocation, a found vein's meditation bonus and roads to higher tiers; the lord's men (10%/day, toll 2 × D(tier) or a patrol); `CHALLENGE_LORD` (rule (b), up to 3 companions; Elder Xue a death fight) and `SET_TOLLS`; rewards (−10% shops, a treasure with a dormant spirit, standing, sect reputation); a war won can cede a vein (relocation without seizure).
+*   DTOs: `LordView`, `RegionView.lord`, `RoadView.closed`, `ShopView.closed`, `WorldView.lords`.
+*   Tuning: per-lord `edge` / `followerEdge`; lords average ~61% for a party of 4 (rule (b) 56–64%).
+*   Tests: `LordsTest` (6), an API test (lock, closed shops and roads, toll, challenge won, rewards, sect-seat region free); three API tests not about lords now mark their region's lord beaten; the sweep uses the real lords.
+
+---
+
 ## 2026-11-17 22:00:00
 
 **Task:** Companion bonds in the live game (29-abodes-founding-and-lords.md, section 3).

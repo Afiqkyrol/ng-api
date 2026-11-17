@@ -63,7 +63,18 @@ public final class XianxiaDtos {
                             List<StartingOption> options, CharacterView character, List<SceneView> recentScenes,
                             RegionView region, FightView fight, EventView event, PastLifeView pastLife,
                             SecretRealmView secretRealm, StartingKit startingKit, AbodeView abode, OwnSectView ownSect,
-                            FoundingView founding, AuctionView auction, List<SpiritView> spirits) {
+                            FoundingView founding, AuctionView auction, List<SpiritView> spirits,
+                            List<LordView> lords) {
+    }
+
+    /**
+     * A Region Lord (29-abodes-founding-and-lords.md, section 5) and how it stands with this life: {@code status} FREE
+     * (with {@code reason}), BEATEN, or CONTESTED (services, veins and roads to higher tiers closed; {@code toll} asked by
+     * its men). {@code here}: the character is in its region (CHALLENGE_LORD).
+     */
+    public record LordView(String region, String regionName, String name, String kind, int level, int followers, int followerLevel,
+                           String follower, String status, String reason, boolean sanctioned, boolean deathFight, String line,
+                           boolean here, long toll) {
     }
 
     /**
@@ -236,7 +247,7 @@ public final class XianxiaDtos {
     /** @param enemyLevels its enemies' levels, "Qi Condensation 1–5", or null when it sets none */
     public record RegionView(String id, String name, int tier, String controller, String line, List<RoadView> roads,
                              List<ShopView> shops, String enemyLevels, List<SiteView> sites, List<CommissionView> commissions,
-                             List<VeinView> veins) {
+                             List<VeinView> veins, LordView lord) {
     }
 
     /** A town's order for crafted goods: {@code have} is how many you carry at that grade or better. */
@@ -248,7 +259,8 @@ public final class XianxiaDtos {
     }
 
     /** A shop here and its shelf (24-item-catalog.md, Shop stock). */
-    public record ShopView(String id, String name, List<OfferView> offers) {
+    /** @param closed why the shop won't deal with this life (a contested region), or null */
+    public record ShopView(String id, String name, List<OfferView> offers, String closed) {
     }
 
     /** @param key what to send as {@code item} to BUY */
@@ -267,7 +279,7 @@ public final class XianxiaDtos {
     /** @param enemyLo the lowest level of the enemies there (null when it sets none); @param enemyLevels "Qi Condensation 1–5" */
     /** @param uncharted an exit into the unknown: travelling it finds a new region (or a dead end) */
     public record RoadView(String to, String name, int tier, int days, Integer enemyLo, Integer enemyHi, String enemyLevels,
-                           boolean uncharted) {
+                           boolean uncharted, String closed) {
     }
 
     /** The whole known map, for the Map screen. */

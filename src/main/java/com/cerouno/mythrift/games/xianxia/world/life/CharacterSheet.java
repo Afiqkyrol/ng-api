@@ -116,6 +116,10 @@ public class CharacterSheet {
     public Map<String, Integer> counters = new LinkedHashMap<>();
     /** Standing per faction, −100 to +100 (11-sects-and-factions.md). */
     public Map<String, Integer> standing = new LinkedHashMap<>();
+    /** Region Lords this life has beaten (29-abodes-founding-and-lords.md, section 5): per life, so a new sheet starts empty. */
+    public Set<String> lordsDown = new LinkedHashSet<>();
+    /** Pay the lord's men's toll when they stop you (else fight the patrol). */
+    public boolean payTolls = true;
     /** The day each event was last seen in this life. */
     public Map<String, Integer> eventSeen = new LinkedHashMap<>();
     /** Events coming back later: the event id and the first day it can come. */

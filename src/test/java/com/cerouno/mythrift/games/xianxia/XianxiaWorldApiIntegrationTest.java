@@ -902,6 +902,8 @@ class XianxiaWorldApiIntegrationTest {
         settle(worldId);
         tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
         sheet.put("region", "misty_pine_hills");
+        // Not a Region Lords test: this life has beaten the region's lord (29-abodes-founding-and-lords.md, section 5)
+        sheet.putArray("lordsDown").add("misty_pine_hills");
         sheet.put("stones", 100000);
         sheet.putNull("sect");
         saveSheet(worldId, sheet);
@@ -950,6 +952,8 @@ class XianxiaWorldApiIntegrationTest {
         jdbc.update("UPDATE dt_xx_world SET state_json = ? WHERE id = ?", json.writeValueAsString(st), worldId);
         tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
         sheet.put("region", "jade_spring_valley");
+        // Not a Region Lords test: this life has beaten the region's lord (29-abodes-founding-and-lords.md, section 5)
+        sheet.putArray("lordsDown").add("jade_spring_valley");
         sheet.put("stones", 50_000_000);
         sheet.putNull("sect");
         sheet.putNull("sectRank");
@@ -1016,6 +1020,8 @@ class XianxiaWorldApiIntegrationTest {
         settle(worldId);
         tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
         sheet.put("region", "cloudrest_city");
+        // Not a Region Lords test: this life has beaten the region's lord (29-abodes-founding-and-lords.md, section 5)
+        sheet.putArray("lordsDown").add("cloudrest_city");
         sheet.put("stones", 50_000_000);
         sheet.putNull("sect");
         saveSheet(worldId, sheet);
@@ -1196,6 +1202,93 @@ class XianxiaWorldApiIntegrationTest {
         String character = jdbc.queryForObject("SELECT character_json FROM dt_xx_life WHERE world_id = ? AND status = 'ALIVE'",
                 String.class, worldId);
         return (tools.jackson.databind.node.ObjectNode) json.readTree(character);
+    }
+
+    @Test
+    void aRegionLordKeepsItsRegionContestedUntilThisLifeBeatsIt() throws Exception {
+        long worldId = newWorld("Lords");
+        data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"sect_way\",\"name\":\"Lu\"}}".formatted(worldId)).andExpect(status().isOk()));
+        settle(worldId);
+        JsonNode lords = world(worldId).get("lords");
+        assertEquals(13, lords.size(), "every region but Stonebrook has a lord");
+        assertEquals("FREE", byRegion(lords, "riverbend_town").get("status").asString(), "the life's origin region is free");
+
+        // A Core Formation cultivator in Cloudrest, which its lord hasn't accepted
+        tools.jackson.databind.node.ObjectNode sheet = aliveSheet(worldId);
+        sheet.put("region", "cloudrest_city");
+        sheet.put("stones", 1_000_000);
+        sheet.putNull("sect");
+        sheet.putNull("sectRank");
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("levels")).put("qi_refining", 30).put("thunder", 30);
+        ((tools.jackson.databind.node.ObjectNode) sheet.get("manuals")).put("thunder", 3);
+        saveSheet(worldId, sheet);
+        JsonNode region = world(worldId).get("region");
+        assertEquals("CONTESTED", region.get("lord").get("status").asString());
+        for (JsonNode shop : region.get("shops")) assertFalse(shop.get("closed").isNull(), "its shops won't deal with you");
+        JsonNode offer = region.get("shops").get(0).get("offers").get(0);
+        postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"BUY\",\"shop\":\"%s\",\"item\":\"%s\"}}"
+                .formatted(worldId, region.get("shops").get(0).get("id").asString(), offer.get("key").asString())).andExpect(status().isBadRequest());
+        boolean higher = false;
+        for (JsonNode road : region.get("roads")) {
+            if (road.get("tier").asInt() > 2) {
+                higher = true;
+                assertFalse(road.get("closed").isNull(), "the passes to a higher tier are held");
+                postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"TRAVEL\",\"to\":\"%s\"}}"
+                        .formatted(worldId, road.get("to").asString())).andExpect(status().isBadRequest());
+            } else {
+                assertTrue(road.get("closed").isNull(), "roads to the same tier stay open");
+            }
+        }
+        assertTrue(higher, "Cloudrest has a road to Thousand Sword Peak");
+
+        // Two months there: the lord's men stop you (the toll is paid)
+        long before = world(worldId).get("character").get("stones").asLong();
+        JsonNode rest = act(worldId, "\"type\":\"REST\",\"days\":60");
+        boolean stopped = false;
+        for (JsonNode s : rest.get("scenes")) stopped |= "LORD".equals(s.get("kind").asString());
+        settle(worldId);
+        if (stopped) assertTrue(world(worldId).get("character").get("stones").asLong() < before, "the toll was paid");
+
+        // The challenge: the lord and 2 followers; won, the region is this life's
+        act(worldId, "\"type\":\"CHALLENGE_LORD\"");
+        JsonNode fight = world(worldId).get("fight");
+        assertFalse(fight.isNull());
+        for (int i = 0; i < 200 && !world(worldId).get("fight").isNull(); i++) {
+            JsonNode f = world(worldId).get("fight");
+            String move = "{\"type\":\"END\"}";
+            for (JsonNode option : f.get("options")) {
+                if (!"SKILL".equals(option.get("type").asString()) || option.get("targets").isEmpty()) continue;
+                move = "{\"type\":\"SKILL\",\"skill\":\"%s\",\"target\":%s}".formatted(option.get("skill").asString(),
+                        option.get("targets").get(0).asString());
+                break;
+            }
+            act(worldId, "\"type\":\"FIGHT\",\"move\":" + move);
+        }
+        JsonNode after = world(worldId);
+        assertEquals("BEATEN", after.get("region").get("lord").get("status").asString(), "a Core Formation cultivator beats a Lv 16 warden");
+        for (JsonNode shop : after.get("region").get("shops")) assertTrue(shop.get("closed").isNull(), "the town deals with you now");
+        for (JsonNode road : after.get("region").get("roads")) assertTrue(road.get("closed").isNull());
+        assertFalse(after.get("spirits").isEmpty(), "the lord's treasure carries a dormant spirit");
+        JsonNode cheaper = after.get("region").get("shops").get(0).get("offers").get(0);
+        assertTrue(cheaper.get("price").asLong() < offer.get("price").asLong(), "10% off where the lord fell");
+        assertEquals(10, aliveSheet(worldId).get("standing").get("azure_cloud_sect").asInt(), "a sanctioned duel: the sect honours it");
+
+        // A region where a sect of this soul has its seat is free
+        String stateJson = jdbc.queryForObject("SELECT state_json FROM dt_xx_world WHERE id = ?", String.class, worldId);
+        tools.jackson.databind.node.ObjectNode st = (tools.jackson.databind.node.ObjectNode) json.readTree(stateJson);
+        tools.jackson.databind.node.ObjectNode own = st.putArray("ownSects").addObject();
+        own.put("id", "own_test").put("name", "Test Sect").put("region", "thousand_sword_peak").put("founderLife", 1);
+        jdbc.update("UPDATE dt_xx_world SET state_json = ? WHERE id = ?", json.writeValueAsString(st), worldId);
+        JsonNode peak = byRegion(world(worldId).get("lords"), "thousand_sword_peak");
+        assertEquals("FREE", peak.get("status").asString());
+        assertTrue(peak.get("reason").asString().contains("seat"), peak.get("reason").asString());
+    }
+
+    JsonNode byRegion(JsonNode lords, String region) {
+        for (JsonNode l : lords) if (region.equals(l.get("region").asString())) return l;
+        fail("no lord for " + region);
+        return null;
     }
 
     void saveSheet(long worldId, tools.jackson.databind.node.ObjectNode sheet) throws Exception {

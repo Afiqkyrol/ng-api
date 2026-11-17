@@ -50,6 +50,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.cerouno.mythrift.games.xianxia.world.explore.Encounters;
 import com.cerouno.mythrift.games.xianxia.world.explore.OpenFight;
+import com.cerouno.mythrift.games.xianxia.world.explore.Lords;
 import com.cerouno.mythrift.games.xianxia.world.explore.LiveFights;
 import com.cerouno.mythrift.games.xianxia.world.explore.Frontier;
 import com.cerouno.mythrift.games.xianxia.world.explore.RegionCatalog;
@@ -112,6 +113,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private static final Logger log = LoggerFactory.getLogger(XianxiaWorldServiceImpl.class);
     private final OriginCatalog origins = OriginCatalog.load();
     private final Bestiary bestiary = Bestiary.load();
+    private final Lords lords = Lords.load();
     private final RegionCatalog baseRegions = RegionCatalog.load(bestiary);
     /** The map of the world being served: the hand-made regions plus its discoveries, set when its state is read. */
     private final ThreadLocal<RegionCatalog> worldRegions = new ThreadLocal<>();
@@ -308,6 +310,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         WorldState state = state(world);
         CharacterSheet sheet = sheet(life);
         int day = world.getDay();
+        final int dayStart = day;
         Cultivation.heal(sheet, day);
         if (sheet.life == 0) sheet.life = life.getNumber();
         if (sheet.gender == null) sheet.gender = new Rng(world.getSeed() * 31 + life.getNumber()).chance(0.5) ? "male" : "female";
@@ -356,10 +359,24 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     Sects.Rank rank = sects().promote(sheet);
                     scenes.add(scene(life, day, "SECT", Map.of("rank", rank.name()), "The sect raises you to " + rank.label() + "."));
                 }
-                case "BUY" -> scenes.add(buy(life, sheet, day, request));
-                case "SELL" -> scenes.add(sell(life, sheet, day, request));
-                case "BID" -> day = bid(world, life, state, sheet, day, request, scenes);
-                case "CONSIGN" -> scenes.add(consign(life, sheet, day, request));
+                case "BUY" -> {
+                    servicesOpen(state, sheet);
+                    scenes.add(buy(life, sheet, day, request));
+                }
+                case "SELL" -> {
+                    servicesOpen(state, sheet);
+                    scenes.add(sell(life, sheet, day, request));
+                }
+                case "BID" -> {
+                    if (state.auction == null) servicesOpen(state, sheet);
+                    day = bid(world, life, state, sheet, day, request, scenes);
+                }
+                case "CONSIGN" -> {
+                    servicesOpen(state, sheet);
+                    scenes.add(consign(life, sheet, day, request));
+                }
+                case "CHALLENGE_LORD" -> day = challengeLord(world, life, state, sheet, day, scenes);
+                case "SET_TOLLS" -> scenes.add(setTolls(life, sheet, day, request.choice()));
                 case "USE" -> {
                     if (request.item() == null) throw bad("Use what?");
                     Items.Used used = items.use(sheet, request.item(), day, rng(world, state));
@@ -529,14 +546,20 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     scenes.add(scene(life, day, "CRAFT", made, text));
                     if (dies) scenes.add(die(world, life, state, sheet, day));
                 }
-                case "FULFIL_COMMISSION" -> scenes.add(fulfil(life, state, sheet, day, request.choice()));
+                case "FULFIL_COMMISSION" -> {
+                    servicesOpen(state, sheet);
+                    scenes.add(fulfil(life, state, sheet, day, request.choice()));
+                }
                 case "LEAVE_SECT" -> scenes.add(leaveSect(life, sheet, day));
                 case "SECLUSION" -> scenes.add(seclusion(life, sheet, day, request.points()));
                 case "ENTER_CONTEST" -> day = enterContest(world, life, state, sheet, day, scenes);
                 case "DONATE" -> scenes.add(donate(life, sheet, day, request));
                 case "SECT_HEAL" -> scenes.add(sectHeal(life, sheet, day));
                 case "INVITE_COMPANION" -> scenes.add(invite(life, state, sheet, day, request.choice()));
-                case "HIRE_GUARD" -> scenes.add(hireGuard(world, life, state, sheet, day));
+                case "HIRE_GUARD" -> {
+                    servicesOpen(state, sheet);
+                    scenes.add(hireGuard(world, life, state, sheet, day));
+                }
                 case "SECT_COMPANION" -> scenes.add(request.choice() != null && sheet.foundedSect != null
                         ? ownSectCompanion(life, state, sheet, day, request.choice()) : sectCompanion(world, life, state, sheet, day));
                 case "DISMISS_COMPANION" -> scenes.add(dismiss(life, state, sheet, day, request.choice()));
@@ -588,6 +611,10 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             throw bad(e.getMessage());
         }
 
+        if ("ALIVE".equals(life.getStatus()) && state.fight == null && state.event == null && state.auction == null && state.realm == null
+                && LORD_STOP_ACTIONS.contains(request.type()) && day > dayStart) {
+            day = lordMen(world, life, state, sheet, day, "TRAVEL".equals(request.type()) ? 1 : day - dayStart, scenes);
+        }
         if (!sheet.leftBehind.isEmpty()) {
             scenes.add(scene(life, day, "ITEM", Map.of("leftBehind", new LinkedHashMap<>(sheet.leftBehind)), "Your pack is full ("
                     + sheet.carryLimit() + " stacks). You leave behind " + PlainText.items(sheet.leftBehind)
@@ -787,6 +814,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                        List<DtXxScene> scenes) {
         if (to == null) throw bad("Where to?");
         final String target = to;
+        roadsOpen(state, sheet, to);
         if (!regions().has(to) && frontier(state).stream().anyMatch(x -> x.id.equals(target))) {
             String found = discover(world, life, state, sheet, day, to, scenes);
             if (found == null) return day + Math.max(1, frontierSlot(state, to).days / 2);
@@ -1056,6 +1084,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
         }
         if (fight.siteId != null && won) day = siteTreasure(world, life, state, sheet, day, fight.siteId, scenes);
+        if (fight.lordRegion != null) lordAfter(world, life, state, sheet, day, fight.lordRegion, won, scenes);
         if (fight.abodeVein != null && won && fight.relocate) sectSeizedMove(life, state, sheet, day, fight.abodeVein, scenes);
         else if (fight.abodeVein != null && won) abodeSeized(life, state, sheet, day, fight.abodeVein, scenes);
         if (fight.inRealm && state.realm != null) day = afterRealmFight(world, life, state, sheet, day, won, hpShare, aftermath, scenes);
@@ -1895,7 +1924,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             if (volume > shop.volumeCap()) {
                 throw bad(shop.name() + "'s copies only go to volume " + shop.volumeCap() + ", and you have it.");
             }
-            long price = items.price(offer.item(), offer.grade(), volume);
+            long price = shopPrice(sheet, shop.id(), items.price(offer.item(), offer.grade(), volume));
             if (sheet.stones < price) throw bad("That costs " + price + " stones; you have " + sheet.stones + ".");
             sheet.stones -= price;
             sheet.manuals.put(branch, volume);
@@ -1903,7 +1932,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     "You buy the " + offer.item().name() + ", volume " + volume + ", for " + price + " stones. "
                             + PlainText.label(branch) + " can go to Lv " + (10 * volume) + " now.");
         }
-        long price = items.price(offer.item(), offer.grade(), 1) * count;
+        long price = shopPrice(sheet, shop.id(), items.price(offer.item(), offer.grade(), 1)) * count;
         if (sheet.stones < price) throw bad("That costs " + price + " stones; you have " + sheet.stones + ".");
         sheet.stones -= price;
         sheet.addItem(offer.key(), count);
@@ -1931,10 +1960,215 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
      * Whether a region is open to this life: its Region Lord is down, or it's free (Stonebrook, the origin region).
      * Region Lords come later (29-abodes-founding-and-lords.md, section 5): until then every region is open.
      */
-    private boolean regionOpen(CharacterSheet sheet, String regionId) {
-        // Region Lords (later step) close contested regions. Hook: a region with this life's sect seat counts as free,
-        // like Stonebrook and the life's origin region (29-abodes-founding-and-lords.md, decided with the user).
-        return true;
+    private boolean regionOpen(WorldState state, CharacterSheet sheet, String regionId) {
+        return freeBecause(state, sheet, regionId) != null;
+    }
+
+    // ---- Region Lords (29-abodes-founding-and-lords.md, section 5) ----
+
+    /** The actions after which the lord's men may stop you in a contested region (days spent there). */
+    static final java.util.Set<String> LORD_STOP_ACTIONS = java.util.Set.of("EXPLORE", "MEDITATE", "REST", "CRAFT", "TRAVEL");
+
+    /** A region's lord: the written one, or one from the skeleton for a discovered region; null for none (Stonebrook). */
+    private Lords.Lord lordOf(String regionId) {
+        if (regionId == null || !regions().has(regionId)) return null;
+        RegionCatalog.Region r = regions().region(regionId);
+        Sects.Sect s = r.controller() == null ? null : sects().sect(r.controller());
+        String art = s == null || s.teaches().isEmpty() ? null : s.teaches().getFirst();
+        return lords.of(r, s == null ? null : s.name(), art, "blood_river_sect".equals(r.controller()));
+    }
+
+    /**
+     * Why a region is free for this life, or null while it's contested: no lord holds it (Stonebrook), this life beat its
+     * lord, the life was born there, a sect of this soul (this life's or a past life's) has its seat there, or the
+     * character belongs to the sect that holds it.
+     */
+    private String freeBecause(WorldState state, CharacterSheet sheet, String regionId) {
+        Lords.Lord lord = lordOf(regionId);
+        if (lord == null) return "No lord holds it.";
+        if (sheet.lordsDown.contains(regionId)) return "You beat " + lord.name() + " in this life.";
+        if (sheet.origin != null) {
+            try {
+                if (regionId.equals(origins.origin(sheet.origin).region())) return "You were born here.";
+            } catch (IllegalArgumentException ignored) {
+                // an origin from an older catalog: no home region
+            }
+        }
+        if (state != null) {
+            for (OwnSect s : state.ownSects) {
+                if (regionId.equals(s.region)) return "The " + s.name + "'s seat is here" + (s.founderLife == sheet.life ? ": you're its lord." : ", your past life's sect.");
+            }
+        }
+        RegionCatalog.Region r = regions().region(regionId);
+        if (sheet.sect != null && sheet.sect.equals(r.controller())) {
+            Sects.Sect s = sects().sect(sheet.sect);
+            return "You're one of the " + (s == null ? "sect" : s.name()) + ", which holds it.";
+        }
+        return null;
+    }
+
+    /** Town services (shops, auctions, commissions, guards for hire) are closed in a contested region. */
+    private void servicesOpen(WorldState state, CharacterSheet sheet) {
+        if (regionOpen(state, sheet, sheet.region)) return;
+        Lords.Lord lord = lordOf(sheet.region);
+        throw bad("Nobody here will deal with someone " + lord.name() + " hasn't accepted. Beat the lord first (CHALLENGE_LORD).");
+    }
+
+    /** From a contested region the roads to a higher tier are held by the lord's men. */
+    private void roadsOpen(WorldState state, CharacterSheet sheet, String to) {
+        if (!regions().has(sheet.region) || regionOpen(state, sheet, sheet.region)) return;
+        RegionCatalog.Region here = regions().region(sheet.region);
+        String why = roadClosed(state, sheet, here, to);
+        if (why != null) throw bad(why);
+    }
+
+    /** Why the road from {@code here} to {@code to} is closed to this life, or null. */
+    private String roadClosed(WorldState state, CharacterSheet sheet, RegionCatalog.Region here, String to) {
+        if (state == null || regionOpen(state, sheet, here.id())) return null;
+        int tier = here.tier();
+        if (regions().has(to)) tier = regions().region(to).tier();
+        else if (state.frontier != null) {
+            for (Frontier.Slot s : state.frontier) if (s.id.equals(to)) tier = s.lo;
+        }
+        if (tier <= here.tier()) return null;
+        Lords.Lord lord = lordOf(here.id());
+        return lord.name() + "'s men hold the passes to tier " + tier + ". Beat the lord first (CHALLENGE_LORD).";
+    }
+
+    /**
+     * The lord's men in a contested region: once in {@code days} days spent there they stop you. You pay the toll (2 ×
+     * D(tier)) when you choose to and can, else you fight the patrol. Returns the day (a fight may be open after).
+     */
+    private int lordMen(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, int days, List<DtXxScene> scenes) {
+        Lords.Lord lord = lordOf(sheet.region);
+        if (lord == null || regionOpen(state, sheet, sheet.region)) return day;
+        Rng rng = rng(world, state);
+        if (!Lords.stoppedIn(days, rng)) return day;
+        RegionCatalog.Region r = regions().region(sheet.region);
+        long toll = Lords.toll(r.tier());
+        String men = PlainText.plural(lord.follower());
+        if (sheet.payTolls && sheet.stones >= toll) {
+            sheet.stones -= toll;
+            scenes.add(scene(life, day, "LORD", Map.of("toll", toll, "region", r.id()), "Two " + men + " of " + lord.name()
+                    + " stop you and ask the lord's toll from anyone it hasn't accepted. You pay " + toll + " spirit stones."));
+            return day;
+        }
+        OpenFight fight = Lords.patrol(lord, r, fightSeed(world, state), day);
+        scenes.add(scene(life, day, "LORD", Map.of("patrol", true, "region", r.id()), "Two " + men + " of " + lord.name()
+                + " bar your way" + (sheet.payTolls ? " and ask a toll of " + toll + " spirit stones you don't have." : ". You won't pay their toll.")));
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    private DtXxScene setTolls(DtXxLife life, CharacterSheet sheet, int day, String choice) {
+        if (!"PAY".equals(choice) && !"FIGHT".equals(choice)) throw bad("Pay the lord's men's toll (PAY), or fight them (FIGHT)?");
+        sheet.payTolls = "PAY".equals(choice);
+        return scene(life, day, "LORD", Map.of("payTolls", sheet.payTolls), sheet.payTolls
+                ? "When a lord's men stop you, you'll pay their toll if you can."
+                : "When a lord's men stop you, you won't pay: you'll fight.");
+    }
+
+    /** CHALLENGE_LORD: the region's lord, by rule (b), with up to 3 companions. */
+    private int challengeLord(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, List<DtXxScene> scenes) {
+        RegionCatalog.Region r = regions().region(sheet.region);
+        Lords.Lord lord = lordOf(r.id());
+        if (lord == null) throw bad("No lord holds " + r.name() + ".");
+        if (sheet.lordsDown.contains(r.id())) throw bad("You've beaten " + lord.name() + " in this life already.");
+        OpenFight fight = Lords.challenge(lord, r, fightSeed(world, state), day);
+        Sects.Sect sect = lord.sect() == null ? null : sects().sect(lord.sect());
+        String text;
+        if (lord.sanctioned()) {
+            text = "You present yourself at the " + (sect == null ? "sect" : sect.name()) + "'s hall and ask for the warden's duel. "
+                    + lord.name() + " accepts, by the sect's leave: no grudge whoever wins.";
+        } else if (lord.deathFight()) {
+            text = lord.name() + " hears your challenge and smiles. Nobody who challenges it walks away: this is a fight to the death.";
+        } else if (lord.kind() == Lords.Kind.WARDEN) {
+            text = "You walk into " + lord.name() + "'s hall and tell it the region is yours now. It draws.";
+        } else {
+            text = "You go looking for " + lord.name() + ". It finds you first.";
+        }
+        scenes.add(scene(life, day, "LORD", Map.of("challenge", r.id(), "lord", lord.name()), text + " " + lord.line()));
+        return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    /** A lord's fight is over: beaten, the region is this life's to use; its treasure (a dormant spirit) and standing. */
+    private void lordAfter(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int day, String regionId, boolean won,
+                           List<DtXxScene> scenes) {
+        Lords.Lord lord = lordOf(regionId);
+        if (lord == null) return;
+        RegionCatalog.Region r = regions().region(regionId);
+        if (!won) {
+            scenes.add(scene(life, day, "LORD", Map.of("lost", regionId), lord.name() + " lets you limp away. " + r.name()
+                    + " stays closed to you until you come back stronger."));
+            return;
+        }
+        sheet.lordsDown.add(regionId);
+        Rng rng = rng(world, state);
+        StringBuilder s = new StringBuilder(lord.name() + " is beaten. " + r.name() + " is yours to use for the rest of this life: its shops ("
+                + Math.round(Lords.DISCOUNT * 100) + "% off for you), its veins and its roads.");
+        String treasure = lordTreasure(lord, r, rng);
+        if (treasure != null) {
+            sheet.addItem(treasure, 1);
+            s.append(" Its treasure is yours: ").append(PlainText.itemName(treasure)).append(items.bonusLine(treasure)).append(".");
+            if (Spirits.of(sheet.spirits, treasure) == null) {
+                Spirits.Spirit sp = Spirits.create(treasure, rng);
+                sheet.spirits.add(sp);
+                s.append(" Something in it sleeps: a dormant spirit, ").append(sp.name).append(".");
+            }
+        }
+        Sects.Sect sect = lord.sect() == null ? null : sects().sect(lord.sect());
+        if (lord.kind() == Lords.Kind.WARDEN && sect != null) {
+            int d = lord.sanctioned() ? Lords.SANCTIONED_STANDING : Lords.DEMONIC_STANDING;
+            sheet.standing.merge(sect.id(), d, Integer::sum);
+            s.append(lord.sanctioned() ? " The " + sect.name() + " honours the duel (+" + d + " standing)."
+                    : " The " + sect.name() + " won't forget it (" + d + " standing).");
+        }
+        OwnSect own = founded(state, sheet);
+        if (own != null) {
+            own.reputation += Lords.REPUTATION;
+            s.append(" The ").append(own.name).append("'s name grows (+").append(Lords.REPUTATION).append(" reputation).");
+        }
+        scenes.add(scene(life, day, "LORD", Map.of("down", regionId, "item", treasure == null ? "" : treasure), s.toString()));
+    }
+
+    /** A lord's signature treasure: a High (or Peak) piece of its region's tier, of the slot the lord gives. */
+    private String lordTreasure(Lords.Lord lord, RegionCatalog.Region r, Rng rng) {
+        ItemCatalog.Kind kind = "ARMOUR".equals(lord.drop()) ? ItemCatalog.Kind.ARMOUR : "FOCUS".equals(lord.drop()) ? ItemCatalog.Kind.FOCUS
+                : ItemCatalog.Kind.WEAPON;
+        List<ItemCatalog.ItemDef> pool = items.catalog().items().stream().filter(d -> d.tierOrOne() == Math.max(1, r.tier()) && d.kind() == kind).toList();
+        if (pool.isEmpty()) return null;
+        ItemCatalog.ItemDef def = rng.pick(pool);
+        String grade = rng.chance(0.2) ? "PEAK" : "HIGH";
+        String bonus = items.rollBonus(def, rng);
+        return def.id() + "@" + grade + (bonus == null ? "" : "~" + bonus);
+    }
+
+    /** A shop price for this life here: −10% in a region whose lord this life beat. */
+    private long shopPrice(CharacterSheet sheet, String shopId, long price) {
+        if (shopId != null && shopId.startsWith(AUCTION_PREFIX)) return price;
+        return sheet != null && sheet.lordsDown.contains(sheet.region) ? Math.round(price * (1 - Lords.DISCOUNT)) : price;
+    }
+
+    /** Every lord of the known map and how it stands with this life (the Map screen). */
+    private List<LordView> lordViews(WorldState state, CharacterSheet sheet) {
+        List<LordView> out = new ArrayList<>();
+        for (RegionCatalog.Region r : regions().regions()) {
+            LordView v = lordView(state, sheet, r.id());
+            if (v != null) out.add(v);
+        }
+        return out;
+    }
+
+    private LordView lordView(WorldState state, CharacterSheet sheet, String regionId) {
+        Lords.Lord lord = lordOf(regionId);
+        if (lord == null || !regions().has(regionId)) return null;
+        RegionCatalog.Region r = regions().region(regionId);
+        int top = Lords.top(r);
+        String free = freeBecause(state, sheet, regionId);
+        String status = sheet.lordsDown.contains(regionId) ? "BEATEN" : free != null ? "FREE" : "CONTESTED";
+        String reason = free != null ? free : "Its services, its veins and its roads to higher tiers are closed to you, and its men may stop you for a toll.";
+        return new LordView(r.id(), r.name(), lord.name(), lord.kind().name(), Lords.lordLevel(lord, top), 2, Lords.followerLevel(lord, top),
+                lord.follower(), status, reason, lord.sanctioned(), lord.deathFight(), lord.line(), r.id().equals(sheet.region),
+                Lords.toll(r.tier()));
     }
 
     /** A region holds the seat of the sect this life founded (Region Lords will treat it as free). */
@@ -2004,7 +2238,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     private String whyNotAbode(CharacterSheet sheet, Abodes.Vein vein) {
         if (sheet.highestRealm() < Abodes.MIN_REALM) return "An abode needs Foundation Establishment";
         if (sheet.abode != null) return "You already have an abode (" + sheet.abode.name + ")";
-        if (!regionOpen(sheet, vein.region())) return "The region's lord hasn't accepted you";
+        if (!regionOpen(currentState.get(), sheet, vein.region())) return "The region's lord hasn't accepted you";
         return null;
     }
 
@@ -2621,12 +2855,13 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         if (s == null || !s.founderAlive) throw bad("You haven't founded a sect.");
         Abodes.Vein vein = veinHere(state, sheet, id);
         String why = OwnSects.whyNotRelocate(s, vein.id(), vein.grade(), day);
-        if (why == null && !regionOpen(sheet, vein.region())) why = "The region's lord hasn't accepted you";
+        if (why == null && !regionOpen(state, sheet, vein.region())) why = "The region's lord hasn't accepted you";
         if (why != null) throw bad(why + ".");
         String holder = veinHolder(vein, state, day);
         if (Abodes.YOU.equals(holder)) throw bad("That vein is yours already.");
         long rebuild = OwnSects.rebuildCost(s, vein.tier());
-        boolean empty = Abodes.EMPTY.equals(holder);
+        // A vein the sect won in a war is its own to move to: no seizure
+        boolean empty = Abodes.EMPTY.equals(holder) || ("sect:" + s.id).equals(holder);
         long cost = (empty ? claimCost(state, vein) : Abodes.cuttingCost(vein) / 2) + rebuild;
         if (Math.max(0, s.treasury) + sheet.stones < cost) throw bad("Moving the sect there costs " + cost + " spirit stones (the cutting and half of every building).");
         if (empty) {
@@ -2640,6 +2875,25 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         OpenFight fight = seizeFight(world, life, state, sheet, day, vein, holder, scenes);
         fight.relocate = true;
         return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    /**
+     * A war won (29-abodes-founding-and-lords.md, section 2): 40% of the time the beaten sect cedes one of the veins it
+     * holds; it's the winner's to move its seat to (RELOCATE_SECT, no seizure). No outposts: a ceded vein yields nothing
+     * until the sect moves there.
+     */
+    private String cededVein(WorldState state, OwnSect won, String loser, int day, Rng rng) {
+        if (ownSect(state, loser) != null || !rng.chance(0.4)) return null;
+        for (RegionCatalog.Region r : regions().regions()) {
+            Abodes.Vein v = Abodes.regionVein(r);
+            if (v == null || v.grade() == Abodes.Grade.MINOR) continue;
+            if (!("sect:" + loser).equals(veinHolder(v, state, day))) continue;
+            state.veinHolders.put(v.id(), "sect:" + won.id);
+            Sects.Sect ls = sects().sect(loser);
+            return OwnSects.log(won, "The " + (ls == null ? loser : ls.name()) + " cedes " + v.name() + " in " + r.name()
+                    + " to the " + won.name + ". The sect can move its seat there without a fight (RELOCATE_SECT).");
+        }
+        return null;
     }
 
     private void beginMove(WorldState state, OwnSect s, Abodes.Vein vein, int day) {
@@ -2919,7 +3173,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 action = "RELOCATE_SECT";
                 cost = (Abodes.EMPTY.equals(holder) ? claimCost(state, v) : Abodes.cuttingCost(v) / 2) + OwnSects.rebuildCost(own, v.tier());
                 why = OwnSects.whyNotRelocate(own, v.id(), v.grade(), day);
-                if (why == null && !regionOpen(sheet, v.region())) why = "The region's lord hasn't accepted you";
+                if (why == null && !regionOpen(state, sheet, v.region())) why = "The region's lord hasn't accepted you";
                 if (why == null && Math.max(0, own.treasury) + sheet.stones < cost) why = "Moving the sect here costs " + cost + " spirit stones";
             }
             out.add(new VeinView(v.id(), v.name(), v.grade().label, v.tier(), v.grade().meditation, v.grade().breakthrough,
@@ -2996,6 +3250,14 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 bound, Items.slotOf(def) != null && !bound);
     }
 
+    /** Why the town's services are closed to this life here (a contested region), or null. */
+    private String closedHere(CharacterSheet sheet) {
+        WorldState state = currentState.get();
+        if (state == null || regionOpen(state, sheet, sheet.region)) return null;
+        Lords.Lord lord = lordOf(sheet.region);
+        return "Closed to you: " + lord.name() + " hasn't accepted you. Beat the lord first.";
+    }
+
     /** The region's shops. Shops sell only a manual's first volume, so one the character already has isn't offered. */
     private List<ShopView> shopViews(String region, CharacterSheet sheet) {
         List<ShopView> out = new ArrayList<>();
@@ -3007,9 +3269,9 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                         int volume = o.item().kind() == ItemCatalog.Kind.MANUAL ? sheet.manuals.getOrDefault(o.item().branch(), 0) + 1 : 1;
                         return new OfferView(o.key(),
                                 o.item().graded() ? o.item().name() + " (" + PlainText.label(o.grade().name()) + ")" : o.item().name() + ", volume " + volume,
-                                o.item().kind().name(), items.price(o.item(), o.grade(), volume), items.describe(o.item(), o.grade()));
+                                o.item().kind().name(), shopPrice(sheet, shop.id(), items.price(o.item(), o.grade(), volume)), items.describe(o.item(), o.grade()));
                     }).toList();
-            out.add(new ShopView(shop.id(), shop.name(), offers));
+            out.add(new ShopView(shop.id(), shop.name(), offers, closedHere(sheet)));
         }
         return out;
     }
@@ -3021,12 +3283,12 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             RegionCatalog.Region to = regions().region(road.to());
             RegionCatalog.LevelRange range = to.levelRange();
             return new RoadView(to.id(), to.name(), to.tier(), road.days(), range == null ? null : range.lo(),
-                    range == null ? null : range.hi(), range == null ? null : range.label(), false);
+                    range == null ? null : range.hi(), range == null ? null : range.label(), false, roadClosed(currentState.get(), sheet, region, to.id()));
         }).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         for (Frontier.Slot slot : frontierFrom(region.id())) {
             roads.add(new RoadView(slot.id, slot.id.startsWith("array_") ? "The ancient teleport array" : slot.coast ? "Across the sea" : "Uncharted lands", slot.lo,
                     slot.id.startsWith("array_") ? 1 : slot.coast ? Frontier.VOYAGE_DAYS : slot.days, null, null,
-                    "unknown, tier " + slot.lo + (slot.hi > slot.lo ? "–" + slot.hi : ""), true));
+                    "unknown, tier " + slot.lo + (slot.hi > slot.lo ? "–" + slot.hi : ""), true, roadClosed(currentState.get(), sheet, region, slot.id)));
         }
         WorldState here = currentState.get();
         List<SiteView> sites = here == null ? new ArrayList<>() : here.sites.stream().filter(x -> x.region.equals(region.id()))
@@ -3043,7 +3305,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         return new RegionView(region.id(), region.name(), region.tier(), region.controller(), region.line(), roads, shopViews(region.id(), sheet),
                 region.levelRange() == null ? null : region.levelRange().label(), sites, commissionViews(region, sheet),
-                veinViews(region, sheet, here, currentDay.get() == null ? 0 : currentDay.get()));
+                veinViews(region, sheet, here, currentDay.get() == null ? 0 : currentDay.get()), lordView(here, sheet, region.id()));
     }
 
     /** The fight as the player sees it while it waits for their move (battle5: both armours, AP, statuses, art mechanics). */
@@ -3334,7 +3596,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 alive ? abodeView(sheet, world.getDay()) : null,
                 alive ? ownSectView(state, sheet, world.getDay()) : null,
                 alive ? foundingView(state, sheet, life.getNumber()) : null,
-                alive ? auctionView(state) : null, alive ? spiritViews(sheet) : List.of());
+                alive ? auctionView(state) : null, alive ? spiritViews(sheet) : List.of(), alive ? lordViews(state, sheet) : List.of());
     }
 
     private PastLifeView pastLifeView(DtXxLife life, WorldState state) {
@@ -3798,7 +4060,11 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                 news.add("The war is over: the " + (ws == null ? winner : ws.name()) + " has beaten the " + (ls == null ? loser : ls.name())
                         + "." + (winner.equals(sheet.sect) ? " Your sect remembers who fought for it." : loser.equals(sheet.sect) ? " Your sect licks its wounds." : ""));
                 OwnSect ownWon = ownSect(state, winner), ownLost = ownSect(state, loser);
-                if (ownWon != null) news.add(OwnSects.win(ownWon, ls == null ? loser : ls.name(), sectTier(loser)));
+                if (ownWon != null) {
+                    news.add(OwnSects.win(ownWon, ls == null ? loser : ls.name(), sectTier(loser)));
+                    String vein = cededVein(state, ownWon, loser, day, rng);
+                    if (vein != null) news.add(vein);
+                }
                 if (ownLost != null) news.add(OwnSects.lose(ownLost, ws == null ? winner : ws.name(), npcs(state), day, rng));
                 if (winner.equals(sheet.sect) && w.help.getOrDefault(winner, 0) > 0) {
                     sheet.contribution += 100;
@@ -5179,7 +5445,8 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
     /** The place's speed for meditation here: a sect's cave, a gathering array, a spirit vein, or the open (x1). */
     private double meditationPlace(CharacterSheet sheet, WorldState state, int day) {
         double place = sects().atSect(sheet) ? sects().sect(sheet.sect).cave() : day < sheet.gatherUntil ? 1.2 : 1;
-        if (!sects().atSect(sheet) && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
+        if (!sects().atSect(sheet) && regionOpen(state, sheet, sheet.region)
+                && state.sites.stream().anyMatch(x -> x.kind == Sites.Kind.SPIRIT_VEIN && x.region.equals(sheet.region))) {
             place = Math.max(place, Sites.SPIRIT_VEIN);
         }
         // Your own abode: its vein's speed, no rent (29-abodes-founding-and-lords.md)

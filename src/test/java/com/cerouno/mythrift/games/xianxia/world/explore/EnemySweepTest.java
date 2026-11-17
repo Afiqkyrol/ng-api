@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EnemySweepTest {
     private static final Bestiary BESTIARY = Bestiary.load();
     private static final RegionCatalog REGIONS = RegionCatalog.load(BESTIARY);
+    private static final Lords LORDS = Lords.load();
     /** The arts the sweep's players use: two Qi, two Body. */
     private static final List<String> ARTS = List.of("thunder", "fire", "spear", "saber");
     static final List<String> ARTS_FOR_PROBE = ARTS;
@@ -133,9 +134,10 @@ class EnemySweepTest {
         for (RegionCatalog.Region region : REGIONS.regions()) {
             RegionCatalog.LevelRange range = region.levelRange();
             if (range == null) continue;
-            int level = Encounters.lordPartyLevel(range.hi());
+            Lords.Lord lord = LORDS.all().get(region.id());
+            if (lord == null) continue;
+            int level = Lords.partyLevel(lord, range.hi());
             int tier = Math.max(1, Realms.realm(level));
-            Bestiary.Template lord = BESTIARY.template("sect_elite");
             int won = 0;
             int played = 0;
             for (String art : ARTS) {
@@ -143,7 +145,7 @@ class EnemySweepTest {
                 LiveFights.Spec me = LiveFights.player(sheet, 0, List.of(), weapon(art, tier), armour(art, tier));
                 List<OpenFight> fights = new ArrayList<>();
                 for (int i = 0; i < n; i++) {
-                    fights.add(Encounters.openLord(sheet, region, lord, "Lord", BESTIARY.template("sect_elite"), new Rng(seed * 13 + i), seed++, 0));
+                    fights.add(Lords.challenge(lord, region, seed++, 0));
                 }
                 double r = play(fights, sheet, me, 3, level);
                 won += Math.round(r * fights.size() / 100);
@@ -152,7 +154,7 @@ class EnemySweepTest {
             double rate = 100.0 * won / played;
             lordSum += rate;
             lordN++;
-            out.append(String.format(Locale.ROOT, "  %-20s party Lv %2d  %3.0f%%%n", region.id(), level, rate));
+            out.append(String.format(Locale.ROOT, "  %-20s party Lv %2d  lord Lv %2d  %3.0f%%%n", region.id(), level, Lords.lordLevel(lord, range.hi()), rate));
         }
         out.append("Realm bosses (scaled to the party)\n");
         for (String id : List.of("drowned_king", "sword_tomb_master", "ghost_general", "rift_guardian")) {
