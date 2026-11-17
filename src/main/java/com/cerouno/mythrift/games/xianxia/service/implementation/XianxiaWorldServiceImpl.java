@@ -4353,12 +4353,29 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         Rng rng = rng(world, state);
         Sects.Sect sect = sects().sect(sheet.sect);
         String art = sect != null && !sect.teaches().isEmpty() ? rng.pick(sect.teaches()) : "fist";
-        int level = Math.max(1, Encounters.playerLevel(sheet) - 2 + round);
+        int level = contestLevel(sects().rank(sheet), round);
         String name = names.name(rng.chance(0.5) ? "male" : "female", rng);
         OpenFight fight = Encounters.openDuel(sheet, sheet.region, name + " (contest, round " + round + ")",
                 Encounters.npcSpec(name, art, level), level, fightSeed(world, state), day);
         fight.contestRound = round;
         return startFight(world, life, state, sheet, day, fight, scenes);
+    }
+
+    /**
+     * A contest opponent's level, fixed by your rank, never by your own level (user's rule, 17 November 2026): you duel
+     * the disciples of your rank, so entering early is a risk and a promotion brings stronger rivals. A rank fights in its
+     * realm at layers 4, 6 and 8 (Mid, Mid, Late Stage); a servant disciple at layers 2, 3 and 4 (Early, Early, Mid).
+     */
+    static int contestLevel(Sects.Rank rank, int round) {
+        int r = Math.max(1, Math.min(3, round));
+        if (rank == Sects.Rank.SERVANT) return 1 + r;
+        int realm = switch (rank) {
+            case INNER -> 2;
+            case CORE -> 3;
+            case ELDER -> 4;
+            default -> 1;
+        };
+        return (realm - 1) * 10 + 2 + 2 * r;
     }
 
     private int contestAfter(DtXxWorld world, DtXxLife life, WorldState state, CharacterSheet sheet, int round, boolean won, int day,
