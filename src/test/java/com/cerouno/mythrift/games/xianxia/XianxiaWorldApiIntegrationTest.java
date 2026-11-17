@@ -247,6 +247,21 @@ class XianxiaWorldApiIntegrationTest {
     }
 
     @Test
+    void aFirstLifeStartLetsThePlayerChooseItsRootElements() throws Exception {
+        long worldId = newWorld("Roots");
+        // A rare root can't be chosen, nor more roots than the start has
+        postJson("/xianxia/worlds/startLife", "{\"body\":{\"worldId\":%d,\"optionKey\":\"hunters_eye\",\"roots\":[\"LIGHTNING\",\"FIRE\",\"WATER\"]}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        postJson("/xianxia/worlds/startLife", "{\"body\":{\"worldId\":%d,\"optionKey\":\"hunters_eye\",\"roots\":[\"FIRE\",\"WATER\",\"EARTH\",\"WOOD\"]}}".formatted(worldId))
+                .andExpect(status().isBadRequest());
+        JsonNode started = data(postJson("/xianxia/worlds/startLife",
+                "{\"body\":{\"worldId\":%d,\"optionKey\":\"hunters_eye\",\"roots\":[\"FIRE\",\"WATER\",\"EARTH\"]}}".formatted(worldId)).andExpect(status().isOk()));
+        JsonNode roots = started.get("character").get("spiritRoots");
+        assertEquals(3, roots.size());
+        assertEquals("FIRE", roots.get(0).asString());
+    }
+
+    @Test
     void anExpeditionGoesDeeperAndComesHome() throws Exception {
         long worldId = newWorld("Expedition");
         data(postJson("/xianxia/worlds/startLife",

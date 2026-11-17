@@ -178,7 +178,7 @@ public final class Reincarnation {
                 roots = List.of(a, rng.pick(pool));
                 line = "A good root. Your last life's merit shows.";
             }
-            options.set(i, new StartingOption(o.key(), o.title(), line, o.origin(), roots, o.constitution(), o.perk()));
+            options.set(i, new StartingOption(o.key(), o.title(), line, o.origin(), roots, o.constitution(), o.perk(), o.chooseRoots()));
         }
         return options;
     }

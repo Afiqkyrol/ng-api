@@ -241,6 +241,25 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
 
     // ---- Lives ----
 
+    /** Roots the player chose for a start that allows it: as many as it has, each a different common element. */
+    static List<com.cerouno.mythrift.games.xianxia.common.Element> chosenRoots(StartingOption option, List<String> roots) {
+        if (!option.chooseRoots()) throw bad("This life's roots are the Wheel's to give.");
+        List<com.cerouno.mythrift.games.xianxia.common.Element> out = new ArrayList<>();
+        for (String r : roots) {
+            com.cerouno.mythrift.games.xianxia.common.Element e;
+            try {
+                e = com.cerouno.mythrift.games.xianxia.common.Element.valueOf(r.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException | NullPointerException ex) {
+                throw bad("There's no " + r + " root.");
+            }
+            if (!StartingOption.CHOOSABLE.contains(e)) throw bad("A " + e.name().toLowerCase(java.util.Locale.ROOT) + " root can't be chosen: rare roots come by birth or by treasure.");
+            if (out.contains(e)) throw bad("Each root is a different element.");
+            out.add(e);
+        }
+        if (out.size() != option.spiritRoots().size()) throw bad("This start has " + option.spiritRoots().size() + " roots: choose that many.");
+        return out;
+    }
+
     @Override
     @Transactional
     public WorldView startLife(Long userId, StartLifeRequest request) {
@@ -261,6 +280,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         }
         String name = request.name() == null || request.name().isBlank() ? "Nameless" : request.name().trim();
         CharacterSheet sheet = Cultivation.newLife(option, origins, world.getDay(), name.length() > 40 ? name.substring(0, 40) : name);
+        if (request.roots() != null && !request.roots().isEmpty()) sheet.spiritRoots = chosenRoots(option, request.roots());
         // The Dao companion rule reads the character's sex: chosen at the start, else rolled from the world
         String g = request.gender() == null ? null : request.gender().trim().toLowerCase(java.util.Locale.ROOT);
         sheet.life = previous == null ? 1 : previous.getNumber() + 1;

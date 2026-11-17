@@ -24,7 +24,7 @@ public final class StartingOptions {
         List<StartingOption> options = new ArrayList<>();
         for (OriginCatalog.FirstLifeStart start : catalog.firstLife()) {
             options.add(new StartingOption(start.key(), start.title(), start.line(), start.origin(), start.elements(),
-                    start.constitution(), null));
+                    start.constitution(), null, true));
         }
         options.add(random("random", catalog, rng));
         return options;

@@ -26,10 +26,15 @@ public final class XianxiaDtos {
     }
 
     /** Picks one of the pending starting options by its key, and names the character. */
-    /** @param art the starting manual's art (volume 1); @param weapon the starting weapon's item id; both optional */
-    public record StartLifeRequest(Long worldId, String optionKey, String name, String insight, String art, String weapon, String gender) {
+    /**
+     * @param art the starting manual's art (volume 1); @param weapon the starting weapon's item id; both optional
+     * @param roots the root elements chosen, for a start that lets the player choose (StartingOption.chooseRoots): as
+     *              many as it has, common elements; null keeps its own
+     */
+    public record StartLifeRequest(Long worldId, String optionKey, String name, String insight, String art, String weapon, String gender,
+                                   List<String> roots) {
         public StartLifeRequest(Long worldId, String optionKey, String name, String insight, String art, String weapon) {
-            this(worldId, optionKey, name, insight, art, weapon, null);
+            this(worldId, optionKey, name, insight, art, weapon, null, null);
         }
     }
 
