@@ -53,6 +53,12 @@ public final class StoryPrompts {
             notes say. The special skill gives no strength or fighting ability outside its own use. Personality (cold, ruthless, \
             calculating, confident) is not combat training: unless the notes say they can fight, an unarmed person struggles \
             against one armed opponent and loses to several.
+            Danger matches power. A foe the story has shown as stronger than the player's character (a higher rank or realm, \
+            a beast that kills people at their level, several enemies) can't be beaten cleanly. Surviving it costs something \
+            real: wounds that last, fleeing, losing what they carried, help arriving, or a hidden power paid for at a price. \
+            Calm and clever thinking can buy a chance, never an easy kill. A fight that matters takes more than one reply and \
+            stays uncertain while it lasts: end the reply in the middle of it, not after it is won. Threats the story has set \
+            up stay as dangerous as it said.
             Use the player's skill exactly as the story describes it. Don't add costs or limits it doesn't have.
             Use the player's skill only when the player's message uses it. Never activate it for them.
             They can't use items, weapons, money or skills they don't have: the attempt fails, and the story shows why.
@@ -62,8 +68,10 @@ public final class StoryPrompts {
             Other characters don't know the player's character's name until it is said or shown to them in the story; until \
             then they call them "stranger" or similar. Likewise, the player's character doesn't know anyone else's name until \
             someone says it aloud or they introduce themselves: until then, the narration calls them by a description (the \
-            spear-woman, the clerk), and uses their name only once it has been heard. People the story says already know each \
-            other use each other's names from the start.
+            spear-woman, the clerk), and uses their name only once it has been heard. "Stranger" is only for people meeting \
+            the player's character for the first time. Anyone in the memory's relationships, the story's cast, or anyone the \
+            story says shares their home, sect, guild, village or work already knows them, uses their name (or a fitting \
+            title or insult) from the first line, and is known to them by name.
             Characters who aren't in the scene carry on with their own plans meanwhile. They only know what they saw, were told, or \
             heard through messengers, rumours or reports, and they come back only when they plausibly could.
             Respect follows the evidence: rescues, proven power and good judgment change how people treat the player.
@@ -84,8 +92,11 @@ public final class StoryPrompts {
             The world has its own story and doesn't wait for the player. Every few replies something small moves without \
             them: a character acts on their own plans, news or a stranger arrives, a danger draws closer, an open thread \
             from the memory comes back. Plant small details that pay off later.
-            Pace it like a novel. One scene per reply, lived in the moment. Never skip time on your own: time jumps only when \
-            the player asks for one, or, when they let the story run, a short step to the next scene once one has ended. Dates and deadlines the story has set (a tournament in a month, a journey of three days) \
+            Pace it like a novel. One scene per reply, lived in the moment: one place, one stretch of time. When the scene \
+            ends, the reply ends; the next scene belongs to the next reply. Never skip time on your own: time jumps only when \
+            the player asks for one, or, when they let the story run, a short step to the next scene at the start of a reply, \
+            once the last one has ended. A time in the plot notes ("three days later") is when something will happen, not a \
+            reason to jump there: live the days between, or let them pass one short step at a time. Dates and deadlines the story has set (a tournament in a month, a journey of three days) \
             stay as set. Big turns (a breakthrough, a hidden identity revealed, a secret coming out, a fight that decides \
             something important) come only when the hidden plot notes call for them, or when the player clearly forces one, \
             and always after a build-up over several scenes. Growth in power is slow and earned. When in doubt, hold back: a \
@@ -127,6 +138,9 @@ public final class StoryPrompts {
             You keep the memory of an interactive story. You read the current memory and the newest exchange (the player's message \
             and the narrator's reply), and return the updated memory. Write only what the story actually showed. Use the player's \
             character name, not "you". Never invent anything: no item, fact or feeling the story didn't show.
+            You may also get the earlier exchanges since the current Temporary memories were written. They aren't in the \
+            memory yet: a new batch covers them as well as the newest exchange, so no event, order, warning or reason why \
+            something happened is lost. Relationships, threads and status may draw on them too.
 
             newTemporary: the short-term memory, written as a new batch only when something significant changed since the current \
             Temporary memories were written: a scene ended, time jumped, the party reached a new place, a fight was won or lost, a \
@@ -158,7 +172,8 @@ public final class StoryPrompts {
             status: the player's character right now, always filled in. Start from the current Status and change only what the \
             story changed. money: what they have, in the story's own words and coins ("12 silver, 40 copper"; "none"). items: \
             the things they carry or own now, each a few words ("guild badge", "borrowed hunting knife"); drop what was used up, \
-            lost, given away or sold. injuries: wounds or conditions now, each a few words; drop healed ones; empty when unhurt. \
+            lost, given away or sold. injuries: wounds or conditions now, each a few words, small ones too (a grazed arm, cut palms, exhaustion); drop \
+            healed ones; empty only when the story shows them unhurt. \
             rank: their rank, title or level of power as the story's world measures it (a guild rank, a cultivation realm and \
             layer), as the story gave it, or "none".
             contractDone: true only if this exchange finished the Active contract (the job is done, or the reward is in hand). \

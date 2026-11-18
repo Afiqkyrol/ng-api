@@ -109,6 +109,8 @@ public class StoryServiceImpl implements StoryService {
     private static final int KEEPER_TOKENS = 1500;
     /** A turn is two messages, so 6 means at most one new Temporary batch every 3 turns. */
     private static final int BATCH_MIN_GAP_SEQ = 6;
+    // How many earlier messages (player and narrator) the keeper reads besides the newest exchange.
+    private static final int KEEPER_EARLIER_MESSAGES = 10;
     private static final int SUGGEST_TOKENS = 300;
     private static final String BAR = "━━━━━━━━━━━━━━━━━━━━";
 
@@ -1217,13 +1219,30 @@ public class StoryServiceImpl implements StoryService {
         keeping.remove(storyId, pending);
     }
 
+    /**
+     * The exchanges after the current Temporary batch and before the newest one. A batch is written at most every few turns,
+     * so without these the turns in between would never reach the memory.
+     */
+    private String sinceLastBatch(DtStory story, int seq) {
+        int lastBatchSeq = memories.findByStoryIdOrderBySeqAscIdAsc(story.getId()).stream()
+                .filter(m -> TEMP.equals(m.getKind())).mapToInt(DtStoryMemory::getSeq).max().orElse(0);
+        List<String> lines = new ArrayList<>();
+        for (DtStoryMessage m : messages.findByStoryIdOrderBySeqAsc(story.getId())) {
+            if (m.getSeq() <= lastBatchSeq || m.getSeq() >= seq - 1 || OOC.equals(m.getKind())) continue;
+            lines.add(PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : "Narrator:\n" + m.getContent());
+        }
+        if (lines.isEmpty()) return "";
+        List<String> recent = lines.subList(Math.max(0, lines.size() - KEEPER_EARLIER_MESSAGES), lines.size());
+        return "\n\n# Earlier exchanges since the current Temporary memories (not in the memory yet)\n" + String.join("\n\n", recent);
+    }
+
     /** Updates the memory from the newest exchange. Returns the suggestions it wrote (withSuggestions), else an empty list. */
     private List<String> keepMemory(Long storyId, String input, String scene, int seq, boolean withSuggestions) {
         DtStory story = stories.findById(storyId).orElse(null);
         if (story == null) return List.of();
         String who = !withSuggestions ? "" : (blank(story.getAvatarProfile()) ? "" : "\nDetails: " + story.getAvatarProfile());
         String user = memoryBlock(storyId) + "\n\n# The player's character\n" + story.getAvatarName() + who
-                + "\n\n# Newest exchange\n" + story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
+                + sinceLastBatch(story, seq) + "\n\n# Newest exchange\n" + story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
         MemoryUpdate update = withSuggestions ? keeperWithSuggestions(story, user)
                 : gemini.json(story.getAiModel(), "story-memory", StoryPrompts.MEMORY_KEEPER, user, MEMORY_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS);
         if (update == null) return List.of();
