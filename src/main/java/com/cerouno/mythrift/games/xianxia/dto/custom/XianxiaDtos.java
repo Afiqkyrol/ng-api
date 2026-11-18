@@ -422,7 +422,7 @@ public final class XianxiaDtos {
 
     /**
      * Every art's skills, its forks, and the loadout (25-player-choices.md): {@code slots} skills go into a fight;
-     * {@code loadout} is what goes in now; {@code auto} when the game picks them (the highest-level ones that fit).
+     * {@code loadout} is what goes in now, by slot ("" = a slot left empty); {@code auto} when the game picks them (the highest-level ones that fit).
      */
     public record Skillbook(int slots, boolean auto, List<String> loadout, List<ArtSkills> arts, List<CodexEntry> codex) {
     }

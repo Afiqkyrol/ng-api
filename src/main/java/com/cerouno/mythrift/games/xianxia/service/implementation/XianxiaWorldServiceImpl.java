@@ -3549,7 +3549,30 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
                     : ap > st.ap() ? "Needs " + ap + " Action Points" : !me.knows(s) ? "Not learned yet" : "Can't be used now";
             out.add(new FightSlot(key, s.name(), ap, ok, ok ? 0 : cd, why, skillAbout(key)));
         }
-        return out;
+        return bySlot(out);
+    }
+
+    /** The fight slots laid out where the player put them in the loadout: an empty slot there is null here. */
+    private List<FightSlot> bySlot(List<FightSlot> packed) {
+        CharacterSheet sheet = currentSheet.get();
+        if (sheet == null || sheet.loadout == null || !sheet.loadout.contains("")) return packed;
+        List<String> keys = loadoutSlots(sheet);
+        List<FightSlot> placed = new ArrayList<>(java.util.Collections.nCopies(
+                Math.max(keys.size(), com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT), (FightSlot) null));
+        List<FightSlot> left = new ArrayList<>();
+        for (FightSlot s : packed) {
+            int at = keys.indexOf(s.skill());
+            if (at >= 0) placed.set(at, s);
+            else left.add(s);
+        }
+        // A skill the fight has but the saved loadout doesn't (it changed mid-fight): the first empty slots
+        for (FightSlot s : left) {
+            int free = placed.indexOf(null);
+            if (free < 0) placed.add(s);
+            else placed.set(free, s);
+        }
+        while (!placed.isEmpty() && placed.getLast() == null) placed.removeLast();
+        return placed;
     }
 
     /** A skill's effect line from its art (arts.json), for the fight screen. */
@@ -5434,12 +5457,22 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return found.stream().map(x -> x[0]).toList();
     }
 
-    /** The skills taken into fights: the chosen loadout, or the 8 highest-level learned ones. */
+    /** The skills taken into fights, packed (no gaps): the chosen loadout, or the 8 highest-level learned ones. */
     private List<String> fightLoadout(CharacterSheet sheet) {
+        return loadoutSlots(sheet).stream().filter(k -> !k.isEmpty()).toList();
+    }
+
+    /**
+     * The loadout by slot: slot i holds a skill key, or "" when the player left it empty (a skill no longer learned
+     * leaves its slot empty too). Without a choice, the 8 highest-level learned skills fill slots 1 on.
+     */
+    private List<String> loadoutSlots(CharacterSheet sheet) {
         List<String> learned = learnedSkills(sheet);
         if (sheet.loadout != null) {
-            List<String> kept = sheet.loadout.stream().filter(learned::contains).toList();
-            if (!kept.isEmpty()) return kept;
+            List<String> kept = sheet.loadout.stream().map(k -> k != null && learned.contains(k) ? k : "").toList();
+            int last = kept.size() - 1;
+            while (last >= 0 && kept.get(last).isEmpty()) last--;
+            if (last >= 0) return kept.subList(0, last + 1);
         }
         return learned.stream().limit(com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT).toList();
     }
@@ -5450,23 +5483,34 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
         return sk == null ? key : sk.name();
     }
 
-    /** SET_LOADOUT: up to 8 learned battle skills ({@code art:skill}), in order; none (or null) lets the game choose. */
+    /**
+     * SET_LOADOUT: the 8 slots in order, each a learned battle skill ({@code art:skill}) or empty (null or ""), so a
+     * skill can sit in slot 6 with 4 and 5 left open; none (or every slot empty) lets the game choose.
+     */
     private DtXxScene setLoadout(DtXxLife life, CharacterSheet sheet, int day, List<String> skills) {
-        if (skills == null || skills.isEmpty()) {
+        int slots = com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT;
+        List<String> wanted = new ArrayList<>();
+        if (skills != null) {
+            List<String> learned = learnedSkills(sheet);
+            for (String key : skills) {
+                if (key == null || key.isBlank() || wanted.contains(key)) {
+                    wanted.add("");
+                    continue;
+                }
+                if (!learned.contains(key)) throw bad(skillName(key) + " isn't yours to use yet.");
+                wanted.add(key);
+            }
+        }
+        while (!wanted.isEmpty() && wanted.getLast().isEmpty()) wanted.removeLast();
+        if (wanted.isEmpty()) {
             sheet.loadout = null;
             return scene(life, day, "LOADOUT", Map.of("auto", true), "You'll let your instincts choose your techniques.");
         }
-        List<String> learned = learnedSkills(sheet);
-        List<String> wanted = new ArrayList<>();
-        for (String key : skills) {
-            if (!learned.contains(key)) throw bad(skillName(key) + " isn't yours to use yet.");
-            if (!wanted.contains(key)) wanted.add(key);
-        }
-        int slots = com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT;
-        if (wanted.size() > slots) throw bad("At most " + slots + " techniques go into a fight.");
+        if (wanted.size() > slots) throw bad("There are only " + slots + " slots for techniques.");
         sheet.loadout = wanted;
-        return scene(life, day, "LOADOUT", Map.of("skills", wanted), "You settle on " + wanted.size() + " techniques: "
-                + String.join(", ", wanted.stream().map(this::skillName).toList()) + ".");
+        List<String> chosen = wanted.stream().filter(k -> !k.isEmpty()).toList();
+        return scene(life, day, "LOADOUT", Map.of("skills", wanted), "You settle on " + chosen.size() + " techniques: "
+                + String.join(", ", chosen.stream().map(this::skillName).toList()) + ".");
     }
 
     private SkillView skillView(ArtCatalog.ArtDef art, ArtCatalog.ArtSkill sk, int level, java.util.Set<String> equipped) {
@@ -5500,7 +5544,7 @@ public class XianxiaWorldServiceImpl implements XianxiaWorldService {
             }
         }
         return new Skillbook(com.cerouno.mythrift.games.xianxia.battle5.MultiKit.LOADOUT, sheet.loadout == null,
-                List.copyOf(equipped), list, codex);
+                loadoutSlots(sheet), list, codex);
     }
 
     @Override

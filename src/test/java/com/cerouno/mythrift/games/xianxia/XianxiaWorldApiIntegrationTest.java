@@ -358,8 +358,28 @@ class XianxiaWorldApiIntegrationTest {
         assertEquals("fire:ball", book.get("loadout").get(0).asString());
         postJson("/xianxia/worlds/act", "{\"body\":{\"worldId\":%d,\"type\":\"SET_LOADOUT\",\"skills\":[\"fire:nova\"]}}".formatted(worldId))
                 .andExpect(status().isBadRequest());
+        // A skill can sit in slot 6 with slots 3 to 5 left empty; trailing empty slots are dropped
+        act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[\"fire:ball\",\"fire:palm\",\"\",\"\",null,\"fire:nova\",\"\",\"\"]".replace("fire:nova", firstOther(book)));
+        book = world(worldId).get("character").get("skillbook");
+        assertEquals(6, book.get("loadout").size());
+        assertEquals("", book.get("loadout").get(2).asString());
+        assertEquals(firstOther(book), book.get("loadout").get(5).asString());
+        act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[\"\",\"\"]");
+        assertTrue(world(worldId).get("character").get("skillbook").get("auto").asBoolean());
         act(worldId, "\"type\":\"SET_LOADOUT\",\"skills\":[]");
         assertTrue(world(worldId).get("character").get("skillbook").get("auto").asBoolean());
+    }
+
+    /** A learned Fire skill other than ball and palm. */
+    private static String firstOther(JsonNode book) {
+        for (JsonNode art : book.get("arts")) {
+            if (!"fire".equals(art.get("art").asString())) continue;
+            for (JsonNode s : art.get("skills")) {
+                String id = s.get("id").asString();
+                if (s.get("unlocked").asBoolean() && !id.equals("fire:ball") && !id.equals("fire:palm")) return id;
+            }
+        }
+        throw new AssertionError("Fire 22 should know a third skill");
     }
 
     @Test
