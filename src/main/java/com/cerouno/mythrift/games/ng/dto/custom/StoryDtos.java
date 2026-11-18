@@ -55,6 +55,14 @@ public final class StoryDtos {
     public record StoryIdRequest(Long storyId) {
     }
 
+    /** A question for the avatar's inner mind. */
+    public record InnerMindRequest(Long storyId, String question) {
+    }
+
+    /** One line of the inner-mind chat. role is player (the question) or avatar (the character's answer). */
+    public record InnerMindLine(Long thoughtId, String role, String content, LocalDateTime createdAt) {
+    }
+
     public record SendStoryRequest(Long storyId, String input) {
     }
 

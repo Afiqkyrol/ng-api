@@ -4,6 +4,8 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryStatus;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CreateStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.InnerMindLine;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.InnerMindRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.NewPlayRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryAvatar;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPresetDetail;
@@ -91,4 +93,13 @@ public interface StoryService {
 
     /** "Branch from here": a new story copied up to and including that reply, with the memory as it was then. */
     StoryView branch(BranchRequest request);
+
+    /** The avatar's inner-mind chat so far, oldest first. */
+    List<InnerMindLine> innerMind(Long storyId);
+
+    /**
+     * Asks the player's own character what they know; the answer comes from their knowledge only. Returns the whole chat. The
+     * story and its memory don't change.
+     */
+    List<InnerMindLine> askInnerMind(InnerMindRequest request);
 }

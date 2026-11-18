@@ -6,6 +6,7 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarIdRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CreateStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.InnerMindRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.NewPlayRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.UseAvatarRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.RecordEditRequest;
@@ -210,6 +211,18 @@ public class StoryController {
     @PostMapping("/records/edit")
     public ResponseEntity<?> editRecord(@RequestBody RequestDto<RecordEditRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.editRecord(GameController.bodyOf(request)));
+    }
+
+    /** The avatar's inner-mind chat so far. */
+    @GetMapping("/inner-mind")
+    public ResponseEntity<?> innerMind(@RequestParam Long storyId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.innerMind(storyId));
+    }
+
+    /** Asks the player's character what they know; returns the whole inner-mind chat. */
+    @PostMapping("/inner-mind/ask")
+    public ResponseEntity<?> askInnerMind(@RequestBody RequestDto<InnerMindRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.askInnerMind(GameController.bodyOf(request)));
     }
 
     @PostMapping("/delete")

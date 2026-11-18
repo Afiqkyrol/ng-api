@@ -11,6 +11,10 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryStatus;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CastCard;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CreateStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.InnerMindLine;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.InnerMindRequest;
+import com.cerouno.mythrift.games.ng.entity.DtStoryThought;
+import com.cerouno.mythrift.games.ng.repository.DtStoryThoughtRepository;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ModelOption;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.NewPlayRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryAvatar;
@@ -145,6 +149,7 @@ public class StoryServiceImpl implements StoryService {
     private final DtStoryMemoryRepository memories;
     private final DtStoryEntryRepository entries;
     private final DtStoryAvatarRepository avatars;
+    private final DtStoryThoughtRepository thoughts;
     private final GeminiClient gemini;
     private final AiUsageTracker usageTracker;
     private final TransactionTemplate tx;
@@ -163,7 +168,7 @@ public class StoryServiceImpl implements StoryService {
 
     public StoryServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryCharacterRepository characters,
                             DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
-                            GeminiClient gemini,
+                            DtStoryThoughtRepository thoughts, GeminiClient gemini,
                             AiUsageTracker usageTracker, PlatformTransactionManager transactionManager,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
@@ -174,6 +179,7 @@ public class StoryServiceImpl implements StoryService {
         this.memories = memories;
         this.entries = entries;
         this.avatars = avatars;
+        this.thoughts = thoughts;
         this.gemini = gemini;
         this.usageTracker = usageTracker;
         this.tx = new TransactionTemplate(transactionManager);
@@ -731,6 +737,111 @@ public class StoryServiceImpl implements StoryService {
         tx.executeWithoutResult(status -> deleteAll(storyId));
     }
 
+    // ----- The avatar's inner mind -----
+
+    private static final int MAX_QUESTION = 1000;
+    private static final int INNER_TOKENS = 600;
+    /** The last few questions and answers, so a follow-up ("and her brother?") makes sense. */
+    private static final int INNER_HISTORY = 8;
+    /** The latest scenes the character lived through, word for word; older ones live on in the memory. */
+    private static final int INNER_SCENES = 12;
+    private static final String AVATAR = "avatar";
+
+    @Override
+    public List<InnerMindLine> innerMind(Long storyId) {
+        load(storyId);
+        return thoughts.findByStoryIdOrderByIdAsc(storyId).stream()
+                .map(t -> new InnerMindLine(t.getId(), t.getRole(), t.getContent(), DateTimeHelper.toCurrentTimeZone(t.getCreatedAt())))
+                .toList();
+    }
+
+    @Override
+    public List<InnerMindLine> askInnerMind(InnerMindRequest request) {
+        if (request == null) throw bad("The request was empty.");
+        String question = request.question() == null ? "" : request.question().trim();
+        if (question.isEmpty()) throw bad("Ask your character something first.");
+        if (question.length() > MAX_QUESTION) throw bad("That question is too long. Keep it under " + MAX_QUESTION + " characters.");
+        DtStory story = load(request.storyId());
+        // What the character remembers includes the latest turn.
+        awaitMemory(story.getId());
+        List<DtStoryThought> before = thoughts.findByStoryIdOrderByIdAsc(story.getId());
+        List<Turn> chat = new ArrayList<>();
+        for (DtStoryThought t : before.subList(Math.max(0, before.size() - INNER_HISTORY), before.size())) {
+            chat.add(new Turn(PLAYER.equals(t.getRole()) ? "user" : "model", t.getContent()));
+        }
+        chat.add(new Turn("user", question));
+        String answer;
+        usageTracker.start();
+        try {
+            answer = gemini.text(story.getAiModel(), "story-inner", innerMindSystem(story), merge(chat), INNER_TOKENS);
+        } finally {
+            usageTracker.finish(null, null);
+        }
+        if (blank(answer)) {
+            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "Your character's thoughts drifted off. Ask again.");
+        }
+        tx.executeWithoutResult(status -> {
+            thoughts.save(newThought(story, PLAYER, question));
+            thoughts.save(newThought(story, AVATAR, answer.trim()));
+        });
+        return innerMind(story.getId());
+    }
+
+    private static DtStoryThought newThought(DtStory story, String role, String content) {
+        DtStoryThought t = new DtStoryThought();
+        t.setStory(story);
+        t.setRole(role);
+        t.setContent(content);
+        return t;
+    }
+
+    /**
+     * What the player's character knows: the world as its creator describes it, their own details, the memory without what
+     * they didn't witness, and the latest scenes without any MEANWHILE section. Never the motives, the secrets or the plot.
+     */
+    private String innerMindSystem(DtStory story) {
+        StringBuilder out = new StringBuilder(StoryPrompts.INNER_MIND);
+        out.append("\n\n# The world, as the story's creator describes it\n").append(premiseOf(story));
+        out.append("\n\n# You, the player's character\nName: ").append(story.getAvatarName());
+        if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
+        if (!blank(story.getAvatarProfile())) out.append("\nDetails: ").append(story.getAvatarProfile());
+        if (!blank(story.getAvatarPower())) out.append("\nSkill: ").append(story.getAvatarPower());
+        out.append("\n\n").append(memoryBlock(story.getId(), true));
+        out.append("\n\n# What you lived through most recently (\"you\" in the story is you)\n").append(knownScenes(story));
+        return out.toString();
+    }
+
+    /** The latest story messages the character lived through: no cut-aways, no MEANWHILE sections, no out-of-character answers. */
+    private String knownScenes(DtStory story) {
+        List<String> lived = new ArrayList<>();
+        boolean skipReply = false;
+        for (DtStoryMessage m : messages.findByStoryIdOrderBySeqAsc(story.getId())) {
+            if (OOC.equals(m.getKind())) continue;
+            if (PLAYER.equals(m.getRole())) {
+                // /meanwhile, /daydream and /reputation show what the character can't see or know.
+                skipReply = isCutaway(m.getContent());
+                if (!skipReply && !m.getContent().startsWith("/")) lived.add(story.getAvatarName() + ": " + m.getContent());
+                continue;
+            }
+            if (skipReply) {
+                skipReply = false;
+                continue;
+            }
+            String text = withoutMeanwhile(m.getContent());
+            if (!text.isBlank()) lived.add(text);
+        }
+        return lived.isEmpty() ? "(Nothing yet.)"
+                : String.join("\n\n", lived.subList(Math.max(0, lived.size() - INNER_SCENES), lived.size()));
+    }
+
+    /** A reply up to its MEANWHILE section, which the character never saw. */
+    static String withoutMeanwhile(String text) {
+        int at = text.indexOf("MEANWHILE");
+        if (at < 0) return text;
+        int bar = text.lastIndexOf(BAR, at);
+        return text.substring(0, bar >= 0 ? bar : at).trim();
+    }
+
     // ----- Turns -----
 
     /** Writes the reply to the player's message and saves both. existingPlayer is set when rewriting a reply. */
@@ -957,6 +1068,11 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private String memoryBlock(Long storyId) {
+        return memoryBlock(storyId, false);
+    }
+
+    /** forCharacter: only what the player's character knows, so threads they didn't witness ("(unseen)") are left out. */
+    private String memoryBlock(Long storyId, boolean forCharacter) {
         List<DtStoryMemory> all = memories.findByStoryIdOrderBySeqAscIdAsc(storyId);
         StringBuilder out = new StringBuilder("# Memories\n## Long-term");
         List<DtStoryMemory> longTerm = all.stream().filter(m -> LONG.equals(m.getKind())).toList();
@@ -969,7 +1085,8 @@ public class StoryServiceImpl implements StoryService {
         if (rels.isEmpty()) out.append("\n(None yet.)");
         for (DtStoryEntry e : rels) out.append("\n- ").append(e.getName()).append(": ").append(e.getBody());
         out.append("\n\n## Open threads");
-        List<DtStoryEntry> threads = entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD);
+        List<DtStoryEntry> threads = entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD).stream()
+                .filter(e -> !forCharacter || !e.getBody().toLowerCase(Locale.ROOT).contains("(unseen)")).toList();
         if (threads.isEmpty()) out.append("\n(None yet.)");
         // The newest ones, so a long story's list stays short.
         for (DtStoryEntry e : threads.subList(Math.max(0, threads.size() - MAX_THREADS_SHOWN), threads.size())) {
@@ -1742,6 +1859,7 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private void deleteAll(Long storyId) {
+        thoughts.deleteByStoryId(storyId);
         entries.deleteByStoryId(storyId);
         memories.deleteByStoryId(storyId);
         characters.deleteByStoryId(storyId);
