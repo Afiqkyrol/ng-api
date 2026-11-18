@@ -46,8 +46,8 @@ public final class StoryDtos {
     }
 
     /**
-     * One change from the Memories panel. type is memory (long-term), relationship or goal; action is save or delete. A save with
-     * no id adds one. For a memory, title and text; for a relationship, name and text; for the goal, text.
+     * One change from the Memories panel. type is memory (long-term), relationship, thread or goal; action is save or delete. A
+     * save with no id adds one. For a memory, title and text; for a relationship or thread, name and text; for the goal, text.
      */
     public record RecordEditRequest(Long storyId, String type, Long id, String action, String name, String title, String text) {
     }
@@ -91,9 +91,12 @@ public final class StoryDtos {
 
     // ----- Extras: status card, guild board, hidden arc -----
 
-    /** The player's character right now, kept by the memory keeper. money and rank are as the story words them. */
+    /**
+     * The player's character right now, kept by the memory keeper. money and rank are as the story words them. guildBoard: the
+     * story has the guild board, /take and contracts; rankLabel names the rank row as the story's world measures power.
+     */
     public record StoryStatus(String money, List<String> items, List<String> injuries, String rank, Contract contract,
-                              int contractsDone) {
+                              int contractsDone, boolean guildBoard, String rankLabel) {
     }
 
     /** A guild contract. number is its place on the board the player saw. */
@@ -110,19 +113,23 @@ public final class StoryDtos {
     /**
      * The hidden director's plan. The player never sees it. currentBeat is the beat the narrator works towards now (1-based);
      * notYetMet lists people whose names the narration must not use yet; offscreen is what moved while the player was elsewhere.
+     * cutaway is a short scene the reader sees and the player's character doesn't; it is shown once, then cleared.
      */
     public record ArcPlan(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
-                          List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen) {
+                          List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway) {
+        public ArcPlan withoutCutaway() {
+            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, null);
+        }
     }
 
     /**
      * Everything stored in dt_story.extras. contractsDone counts finished contracts. arcSeq is the message seq the arc was last
-     * planned at; boardSeq the seq of the board the player last saw.
+     * planned at; boardSeq the seq of the board the player last saw. The hidden director is on unless the player turns it off.
      */
     public record StoryExtras(StatusFields status, Contract contract, int contractsDone, Board board, Integer boardSeq,
                               boolean hiddenArc, ArcPlan arc, Integer arcSeq) {
         public static StoryExtras empty() {
-            return new StoryExtras(null, null, 0, null, null, false, null, null);
+            return new StoryExtras(null, null, 0, null, null, true, null, null);
         }
     }
 
@@ -159,7 +166,12 @@ public final class StoryDtos {
     public record RelationshipItem(Long relationshipId, String name, String line) {
     }
 
-    public record StoryRecords(List<MemoryItem> longTerm, List<MemoryItem> temporary, List<RelationshipItem> relationships, String goal) {
+    /** An open thread: a mystery, danger, promise or setup that hasn't paid off yet. */
+    public record ThreadItem(Long threadId, String name, String line) {
+    }
+
+    public record StoryRecords(List<MemoryItem> longTerm, List<MemoryItem> temporary, List<RelationshipItem> relationships, String goal,
+                               List<ThreadItem> threads) {
     }
 
     // ----- The memory keeper's and suggester's JSON replies -----
@@ -171,12 +183,16 @@ public final class StoryDtos {
     public record TitledMemory(String title, String summary) {
     }
 
+    /** resolved: the thread was answered or ended, so it leaves the list. */
+    public record ThreadUpdate(String name, String line, Boolean resolved) {
+    }
+
     /**
      * newTemporary is empty unless something significant changed; a new batch moves the old one into Long-term. suggestions is
      * filled only when the same request also writes the reply's suggestions (StoryPrompts.KEEPER_WITH_SUGGESTIONS).
      */
-    public record MemoryUpdate(List<TitledMemory> newTemporary, List<RelationshipUpdate> relationships, String goal,
-                               List<String> suggestions, StatusFields status, Boolean contractDone) {
+    public record MemoryUpdate(List<TitledMemory> newTemporary, List<RelationshipUpdate> relationships, List<ThreadUpdate> threads,
+                               String goal, List<String> suggestions, StatusFields status, Boolean contractDone) {
     }
 
     public record MergedMemory(String title, String summary) {

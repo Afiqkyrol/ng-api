@@ -33,6 +33,8 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StorySummary;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryTurn;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryView;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Suggestions;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ThreadItem;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ThreadUpdate;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.TitledMemory;
 import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
 import com.cerouno.mythrift.games.ng.engine.GameDefs;
@@ -115,6 +117,9 @@ public class StoryServiceImpl implements StoryService {
     /** A Temporary entry superseded by a newer batch: hidden everywhere, kept only so a rewrite can restore it. */
     private static final String REPLACED = "replaced";
     private static final String RELATIONSHIP = "relationship";
+    /** An open thread: a mystery, danger, promise or setup the story hasn't paid off yet. */
+    private static final String THREAD = "thread";
+    private static final int MAX_THREADS_SHOWN = 15;
     private static final String GOAL = "goal";
     private static final List<String> STYLES = List.of("default", "romance", "hardboiled", "comic", "literary");
 
@@ -125,8 +130,9 @@ public class StoryServiceImpl implements StoryService {
     record RelationshipSnap(String name, String line) {
     }
 
-    /** extras: dt_story.extras as it was (status card, board, contract, arc). Older snapshots have none. */
-    record MemorySnapshot(List<Long> temporaryIds, List<RelationshipSnap> relationships, String goal, String extras) {
+    /** extras: dt_story.extras as it was (status card, board, contract, arc). Older snapshots have no extras or threads. */
+    record MemorySnapshot(List<Long> temporaryIds, List<RelationshipSnap> relationships, String goal, String extras,
+                          List<RelationshipSnap> threads) {
     }
 
     /** What a message turns into: a story turn (with an optional instruction to the narrator) or an out-of-character question. */
@@ -331,7 +337,7 @@ public class StoryServiceImpl implements StoryService {
         String scenario = StoryPresets.find(story.getPreset()).map(Preset::scenario).orElse(null);
         return new StoryView(story.getId(), story.getTitle(), story.getAvatarName(), story.getAvatarProfile(), scenario,
                 all.stream().map(StoryServiceImpl::toMessage).toList(), latestSuggestions(all), settingsOf(story),
-                statusView(extrasOf(story)), imagesOf(story));
+                statusView(story), imagesOf(story));
     }
 
     /** The status card, once the memory keeper has finished with the latest turn. */
@@ -339,7 +345,25 @@ public class StoryServiceImpl implements StoryService {
     public StoryStatus status(Long storyId) {
         load(storyId);
         awaitMemory(storyId);
-        return statusView(extrasOf(load(storyId)));
+        return statusView(load(storyId));
+    }
+
+    private static java.util.Optional<Preset> presetOf(DtStory story) {
+        return StoryPresets.find(story.getPreset());
+    }
+
+    /** A ready-made story reads its creator prompt as it is now, so improvements reach stories already being played. */
+    private static String premiseOf(DtStory story) {
+        return presetOf(story).map(Preset::creatorPrompt).orElse(story.getPremise());
+    }
+
+    /** The guild board, /take and contracts. A custom story keeps them; a ready-made one has them only if it says so. */
+    private static boolean hasGuildBoard(DtStory story) {
+        return presetOf(story).map(Preset::guildBoard).orElse(true);
+    }
+
+    private static BusinessException noGuildBoard() {
+        return bad("This story has no guild board. Just write what you do, and the story goes on from there.");
     }
 
     @Override
@@ -424,6 +448,12 @@ public class StoryServiceImpl implements StoryService {
                 String goal = goalOf(source.getId());
                 if (goal != null) saveGoal(saved, goal);
             }
+            // Open threads as they were then, or as they are now when the snapshot is older than threads.
+            if (snap != null && snap.threads() != null) {
+                for (RelationshipSnap t : snap.threads()) saveThread(saved, t.name(), t.line());
+            } else {
+                for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(source.getId(), THREAD)) saveThread(saved, e.getName(), e.getBody());
+            }
             // The messages, with each snapshot pointing at the copied memories, so rewind works in the branch too.
             for (DtStoryMessage m : all) {
                 if (m.getSeq() > cutoff) continue;
@@ -433,7 +463,7 @@ public class StoryServiceImpl implements StoryService {
                 if (m.getStateBefore() != null) {
                     MemorySnapshot s = GameDefs.read(m.getStateBefore(), MemorySnapshot.class);
                     List<Long> ids = s.temporaryIds() == null ? List.of() : s.temporaryIds().stream().map(idMap::get).filter(java.util.Objects::nonNull).toList();
-                    c.setStateBefore(GameDefs.write(new MemorySnapshot(ids, s.relationships(), s.goal(), s.extras())));
+                    c.setStateBefore(GameDefs.write(new MemorySnapshot(ids, s.relationships(), s.goal(), s.extras(), s.threads())));
                 }
                 messages.save(c);
             }
@@ -498,6 +528,25 @@ public class StoryServiceImpl implements StoryService {
                         entries.save(e);
                     } else {
                         saveRelationship(story, name, text);
+                    }
+                }
+                case "thread" -> {
+                    if (delete) {
+                        DtStoryEntry e = entries.findById(idOf(request)).orElse(null);
+                        if (e == null || !e.getStory().getId().equals(storyId) || !THREAD.equals(e.getKind())) throw notFound();
+                        entries.delete(e);
+                        return;
+                    }
+                    String name = required(request.name(), "The thread needs a name.", 150, "The name");
+                    if (text.isEmpty()) throw bad("Write where the thread stands first.");
+                    if (request.id() != null) {
+                        DtStoryEntry e = entries.findById(request.id()).orElse(null);
+                        if (e == null || !e.getStory().getId().equals(storyId) || !THREAD.equals(e.getKind())) throw notFound();
+                        e.setName(name);
+                        e.setBody(text);
+                        entries.save(e);
+                    } else {
+                        saveThread(story, name, text);
                     }
                 }
                 case "goal" -> {
@@ -690,7 +739,10 @@ public class StoryServiceImpl implements StoryService {
         int playerSeq = existingPlayer != null ? existingPlayer.getSeq() : nextSeq(all);
         // Taken before any command changes the extras, so rewinding this turn undoes it.
         String snapshot = GameDefs.write(snapshot(story.getId()));
-        if ("board".equals(commandOf(input))) return boardTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
+        if ("board".equals(commandOf(input))) {
+            if (!hasGuildBoard(story)) throw noGuildBoard();
+            return boardTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
+        }
         Plan plan = plan(story, input);
 
         List<Turn> conversation = history(story, all);
@@ -761,6 +813,7 @@ public class StoryServiceImpl implements StoryService {
         String arg = parts.length > 1 ? parts[1].trim() : "";
         return switch (command) {
             case "take" -> {
+                if (!hasGuildBoard(story)) throw noGuildBoard();
                 Contract chosen = takeContract(story, arg);
                 yield new Plan(STORY, "The player's character takes the guild contract \"" + chosen.title() + "\" (" + chosen.rank()
                         + " rank, reward " + chosen.reward() + ", client " + chosen.client() + "): " + chosen.details()
@@ -771,8 +824,14 @@ public class StoryServiceImpl implements StoryService {
                 if (arg.isEmpty()) throw bad("Add your question after /askai.");
                 yield new Plan(OOC, null, arg);
             }
-            case "continue" -> new Plan(STORY, "Continue the scene on its own momentum: let the other characters act and speak, without "
-                    + "deciding anything important for the player's character." + (arg.isEmpty() ? "" : " " + arg), null);
+            // The Continue button: the player lets the story run, so for this reply the narrator plays their character too.
+            case "continue" -> new Plan(STORY, "The player gave no direction this time and lets the story go on by itself. For this "
+                    + "reply only, play the player's character as well as everyone else: they speak, act and make everyday decisions "
+                    + "the way their details, personality and current goal say they would, carrying on with what they were doing. "
+                    + "Move the story to its next meaningful moment. Stop and hand back before any choice that can't be undone or "
+                    + "that defines who they are (killing, a vow or promise, a confession, betraying or leaving someone, accepting "
+                    + "or refusing a life-changing offer): end on that moment so the player decides it."
+                    + (arg.isEmpty() ? "" : " Also: " + arg), null);
             case "timeskip", "skip" -> new Plan(STORY, "Skip ahead " + (arg.isEmpty() ? "to the next meaningful moment" : arg)
                     + ". If danger is active or someone is waiting on the player's character, don't skip: say so in a panel and replay the "
                     + "moment. Only if the latest scene already shows them there, or that time has already come, say so in one short line "
@@ -814,7 +873,7 @@ public class StoryServiceImpl implements StoryService {
     private String system(DtStory story, String extra) {
         StringBuilder out = new StringBuilder(StoryPrompts.NARRATOR);
         out.append("\n\nWriting style: ").append(StoryPrompts.styleGuide(story.getWritingStyle()));
-        out.append("\n\n# The story, as its creator wrote it\n").append(story.getPremise());
+        out.append("\n\n# The story, as its creator wrote it\n").append(premiseOf(story));
         // As ooc.ai sends the avatar: the name and the player's own details, word for word.
         out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
         if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
@@ -828,8 +887,10 @@ public class StoryServiceImpl implements StoryService {
         }
         if (!blank(story.getWorldNotes())) out.append("\n\n# User note\n").append(story.getWorldNotes());
         out.append("\n\n").append(memoryBlock(story.getId()));
-        // Story turns only: an out-of-character answer must never see the secret arc.
+        // Story turns only: an out-of-character answer must never see the secrets or the hidden plot.
         if (extra == null) {
+            String secrets = presetOf(story).map(Preset::secrets).orElse(null);
+            if (!blank(secrets)) out.append("\n\n").append(StoryPrompts.storySecrets(secrets));
             String images = imageNotes(story);
             if (images != null) out.append("\n\n").append(images);
             String arc = arcNotes(story);
@@ -860,7 +921,8 @@ public class StoryServiceImpl implements StoryService {
         // Names of people not met yet never reach the narrator or the board, so they can't turn up early or on someone else.
         java.util.function.UnaryOperator<String> hide = text -> redactNames(text, arc.notYetMet());
         return StoryPrompts.arcNotes(hide.apply(arc.secretTruth()), hide.apply(arc.antagonist()), List.of(), hide.apply(beat.when()),
-                hide.apply(beat.clueFirst()), hide.apply(beat.whatHappens()), hide.apply(beat.ifPlayer()), hide.apply(arc.offscreen()));
+                hide.apply(beat.clueFirst()), hide.apply(beat.whatHappens()), hide.apply(beat.ifPlayer()), hide.apply(arc.offscreen()),
+                hide.apply(arc.cutaway()));
     }
 
     /** Replaces each name (and each part of it, such as "Vane" in "Baron Vane") with "someone not met yet". */
@@ -905,6 +967,13 @@ public class StoryServiceImpl implements StoryService {
         List<DtStoryEntry> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP);
         if (rels.isEmpty()) out.append("\n(None yet.)");
         for (DtStoryEntry e : rels) out.append("\n- ").append(e.getName()).append(": ").append(e.getBody());
+        out.append("\n\n## Open threads");
+        List<DtStoryEntry> threads = entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD);
+        if (threads.isEmpty()) out.append("\n(None yet.)");
+        // The newest ones, so a long story's list stays short.
+        for (DtStoryEntry e : threads.subList(Math.max(0, threads.size() - MAX_THREADS_SHOWN), threads.size())) {
+            out.append("\n- ").append(e.getName()).append(": ").append(e.getBody());
+        }
         String goal = goalOf(storyId);
         out.append("\n\n## Goal\n").append(goal == null ? "(None yet.)" : goal);
         StoryExtras x = stories.findById(storyId).map(this::extrasOf).orElse(StoryExtras.empty());
@@ -1094,14 +1163,27 @@ public class StoryServiceImpl implements StoryService {
                     saveRelationship(current, cut(r.name().trim(), 150), r.line().trim());
                 }
             }
+            if (update.threads() != null) {
+                for (ThreadUpdate t : update.threads()) {
+                    if (t == null || blank(t.name())) continue;
+                    if (Boolean.TRUE.equals(t.resolved())) {
+                        resolveThread(current, t.name().trim());
+                    } else if (!blank(t.line())) {
+                        saveThread(current, cut(t.name().trim(), 150), t.line().trim());
+                    }
+                }
+            }
             if (!blank(update.goal())) saveGoal(current, update.goal().trim());
             // The status card, and a finished contract leaves the active slot and counts towards the total.
             StoryExtras x = extrasOf(current);
             StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
             boolean finished = Boolean.TRUE.equals(update.contractDone()) && x.contract() != null;
             if (finished) log.info("Story {}: contract \"{}\" finished", storyId, x.contract().title());
+            // The director's scene for the reader is shown once: when a reply has carried a MEANWHILE section, it is done.
+            ArcPlan arc = x.arc() != null && !blank(x.arc().cutaway()) && scene != null && scene.contains("MEANWHILE")
+                    ? x.arc().withoutCutaway() : x.arc();
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
-                    x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq())));
+                    x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq())));
             stories.save(current);
         });
         return suggested;
@@ -1132,9 +1214,12 @@ public class StoryServiceImpl implements StoryService {
 
     // ----- The hidden director -----
 
-    /** The first arc is planned once the story has had a few turns; after that it is reviewed about every 15 turns. */
-    private static final int ARC_FIRST_SEQ = 7;
-    private static final int ARC_EVERY_SEQ = 30;
+    /**
+     * The plot is planned after the player's first turn, so it shapes the story from the start; after that it is reviewed
+     * about every 10 turns (a turn is two messages).
+     */
+    private static final int ARC_FIRST_SEQ = 3;
+    private static final int ARC_EVERY_SEQ = 20;
     private static final int DIRECTOR_TOKENS = 3000;
 
     /** Plans the first arc, or reviews the current one, when the hidden arc is on and one is due. A failure never matters. */
@@ -1146,7 +1231,9 @@ public class StoryServiceImpl implements StoryService {
         boolean due = x.arc() == null ? seq >= ARC_FIRST_SEQ : seq - (x.arcSeq() == null ? 0 : x.arcSeq()) >= ARC_EVERY_SEQ;
         if (!due) return;
         try {
-            StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(story.getPremise())
+            String secrets = presetOf(story).map(Preset::secrets).orElse(null);
+            StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(premiseOf(story))
+                    .append(blank(secrets) ? "" : "\n\n# Secrets behind the story (the creator's plan)\n" + secrets)
                     .append("\n\n# The player's character\n").append(story.getAvatarName())
                     .append(blank(story.getAvatarProfile()) ? "" : ": " + story.getAvatarProfile())
                     .append("\n\n").append(memoryBlock(storyId))
@@ -1192,7 +1279,7 @@ public class StoryServiceImpl implements StoryService {
     private StoryTurn boardTurn(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta,
                                 List<DtStoryMessage> all, int playerSeq, String snapshot) {
         StoryExtras x = extrasOf(story);
-        StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(story.getPremise())
+        StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(premiseOf(story))
                 .append("\n\n# The player's character\n").append(story.getAvatarName())
                 .append("\n\n").append(memoryBlock(story.getId()))
                 .append("\n\n# Latest scenes\n").append(recentText(story, 6));
@@ -1287,10 +1374,13 @@ public class StoryServiceImpl implements StoryService {
         }
     }
 
-    private static StoryStatus statusView(StoryExtras x) {
+    private StoryStatus statusView(DtStory story) {
+        StoryExtras x = extrasOf(story);
         StatusFields s = x.status();
+        String rankLabel = presetOf(story).map(Preset::rankLabel).filter(l -> !blank(l)).orElse("Rank");
         return new StoryStatus(s == null ? null : s.money(), s == null || s.items() == null ? List.of() : s.items(),
-                s == null || s.injuries() == null ? List.of() : s.injuries(), s == null ? null : s.rank(), x.contract(), x.contractsDone());
+                s == null || s.injuries() == null ? List.of() : s.injuries(), s == null ? null : s.rank(), x.contract(), x.contractsDone(),
+                hasGuildBoard(story), rankLabel);
     }
 
     /** The scene pictures a story can show: tag key → picture URL. */
@@ -1402,6 +1492,31 @@ public class StoryServiceImpl implements StoryService {
         return x.size() <= y.size() ? y.containsAll(x) : x.containsAll(y);
     }
 
+    /** Adds an open thread, or updates the one with the same name. */
+    private void saveThread(DtStory story, String name, String line) {
+        DtStoryEntry e = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), THREAD).stream()
+                .filter(x -> x.getName().equalsIgnoreCase(name)).findFirst().orElseGet(() -> {
+                    DtStoryEntry n = new DtStoryEntry();
+                    n.setStory(story);
+                    n.setKind(THREAD);
+                    n.setStatus("open");
+                    return n;
+                });
+        e.setName(name);
+        e.setBody(line);
+        e.setKnown(line);
+        entries.save(e);
+    }
+
+    /** A thread the story answered or ended leaves the list. */
+    private void resolveThread(DtStory story, String name) {
+        entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), THREAD).stream()
+                .filter(x -> x.getName().equalsIgnoreCase(name)).forEach(e -> {
+                    log.info("Story {}: thread \"{}\" resolved", story.getId(), e.getName());
+                    entries.delete(e);
+                });
+    }
+
     private void saveGoal(DtStory story, String goal) {
         DtStoryEntry e = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), GOAL).stream().findFirst().orElseGet(() -> {
             DtStoryEntry n = new DtStoryEntry();
@@ -1425,7 +1540,10 @@ public class StoryServiceImpl implements StoryService {
                 .filter(m -> TEMP.equals(m.getKind())).map(DtStoryMemory::getId).toList();
         List<RelationshipSnap> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP).stream()
                 .map(e -> new RelationshipSnap(e.getName(), e.getBody())).toList();
-        return new MemorySnapshot(temporaryIds, rels, goalOf(storyId), stories.findById(storyId).map(DtStory::getExtras).orElse(null));
+        List<RelationshipSnap> threads = entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD).stream()
+                .map(e -> new RelationshipSnap(e.getName(), e.getBody())).toList();
+        return new MemorySnapshot(temporaryIds, rels, goalOf(storyId), stories.findById(storyId).map(DtStory::getExtras).orElse(null),
+                threads);
     }
 
     /** Puts the Temporary batch, relationships and goal back the way they were before a turn. */
@@ -1448,6 +1566,12 @@ public class StoryServiceImpl implements StoryService {
         entries.findByStoryIdAndKindOrderByIdAsc(storyId, GOAL).forEach(entries::delete);
         entries.flush();
         if (snap.goal() != null) saveGoal(story, snap.goal());
+        // Snapshots from before threads existed have none; the threads then stay as they are.
+        if (snap.threads() != null) {
+            entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD).forEach(entries::delete);
+            entries.flush();
+            for (RelationshipSnap t : snap.threads()) saveThread(story, t.name(), t.line());
+        }
         if (snap.extras() != null) {
             // Everything goes back except the player's own switch for the hidden arc.
             DtStory current = stories.findById(storyId).orElse(story);
@@ -1472,7 +1596,9 @@ public class StoryServiceImpl implements StoryService {
                 .map(m -> new MemoryItem(m.getId(), m.getSeq(), m.getTitle(), m.getEntry())).toList();
         List<RelationshipItem> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP).stream()
                 .map(e -> new RelationshipItem(e.getId(), e.getName(), e.getBody())).toList();
-        return new StoryRecords(longTerm, temporary, rels, goalOf(storyId));
+        List<ThreadItem> threads = entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD).stream()
+                .map(e -> new ThreadItem(e.getId(), e.getName(), e.getBody())).toList();
+        return new StoryRecords(longTerm, temporary, rels, goalOf(storyId), threads);
     }
 
     // ----- JSON schemas for Gemini -----
@@ -1488,6 +1614,10 @@ public class StoryServiceImpl implements StoryService {
                     "name", Map.of("type", "string"),
                     "line", Map.of("type", "string"),
                     "formerly", Map.of("type", "string")), List.of("name", "line"))),
+            "threads", Map.of("type", "array", "items", obj(ordered(
+                    "name", Map.of("type", "string"),
+                    "line", Map.of("type", "string"),
+                    "resolved", Map.of("type", "boolean")), List.of("name", "line", "resolved"))),
             "goal", Map.of("type", "string"),
             "status", obj(ordered(
                     "money", Map.of("type", "string"),
@@ -1497,17 +1627,18 @@ public class StoryServiceImpl implements StoryService {
             "contractDone", Map.of("type", "boolean"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
-            List.of("newTemporary", "relationships", "goal", "status", "contractDone"));
+            List.of("newTemporary", "relationships", "threads", "goal", "status", "contractDone"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */
     private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA = obj(ordered(
             "newTemporary", MEMORY_SCHEMA_PROPERTIES.get("newTemporary"),
             "relationships", MEMORY_SCHEMA_PROPERTIES.get("relationships"),
+            "threads", MEMORY_SCHEMA_PROPERTIES.get("threads"),
             "goal", MEMORY_SCHEMA_PROPERTIES.get("goal"),
             "status", MEMORY_SCHEMA_PROPERTIES.get("status"),
             "contractDone", MEMORY_SCHEMA_PROPERTIES.get("contractDone"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
-            List.of("newTemporary", "relationships", "goal", "status", "contractDone", "suggestions"));
+            List.of("newTemporary", "relationships", "threads", "goal", "status", "contractDone", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
@@ -1522,8 +1653,9 @@ public class StoryServiceImpl implements StoryService {
                     List.of("when", "clueFirst", "whatHappens", "ifPlayer"))),
             "currentBeat", Map.of("type", "integer"),
             "twist", STRING,
-            "offscreen", STRING),
-            List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen"));
+            "offscreen", STRING,
+            "cutaway", STRING),
+            List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway"));
 
     private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
             "available", Map.of("type", "boolean"),

@@ -13,10 +13,14 @@ public final class StoryPresets {
     /**
      * scenario is the starting scenario's name; characters are shown on the story page, as ooc.ai's "Characters in this story".
      * images are pre-made scene pictures the narrator places when the moment fits, as ooc.ai's creator keywords.
+     * secrets are what the reader discovers over time (hidden pasts, hidden truths, the plot's plan): the narrator and the
+     * director read them, the player never sees them. guildBoard gives the story /board, /take and contracts; a pure novel has
+     * none, and everything lives in the memory. rankLabel names the status card's rank row ("Rank", "Realm").
+     * A new story of any genre is one more Preset: the platform prompts carry no world of their own.
      */
     public record Preset(String key, String title, String description, String scenario, List<CastMember> characters,
                          String creatorPrompt, String prologue, String goal, List<Relationship> relationships,
-                         List<SceneImage> images) {
+                         List<SceneImage> images, String secrets, boolean guildBoard, String rankLabel) {
     }
 
     /** A scene picture: the tag key, its file under ng-ui/public/story-images/{preset}/, and when it may be shown. */
@@ -57,11 +61,8 @@ public final class StoryPresets {
             own goals, fears, friendships, grudges and daily lives. They do not exist for the player. The world keeps moving when the \
             player is not looking.
 
-            Actions have consequences.
-            Success is possible.
-            Failure is possible.
-            Clever plans are rewarded.
-            The player may do anything. Never force a single path.
+            Actions have consequences, success and failure are both possible, and clever plans are rewarded. The player's \
+            choices steer the story, but the world has its own plot that moves whether or not they are looking.
 
             ━━━━━━━━━━━━━━━━━━━━
 
@@ -173,10 +174,11 @@ public final class StoryPresets {
 
             Mix action, exploration, mystery, comedy, friendship and quiet everyday moments.
             Let the player grow stronger over time. Reward creativity and experiments.
-            Avoid repeating the same kind of encounter. Avoid railroading.
+            Avoid repeating the same kind of encounter.
             The player earns their reputation through what they do.
             Big achievements change the world for good.
-            Always put the player's freedom first.""",
+            Build up like a novel: each companion has a past that comes out slowly, the Reach has secrets of its own, and \
+            small things noticed early matter later.""",
             String.join("\n",
                     "You died.",
                     "",
@@ -221,9 +223,52 @@ public final class StoryPresets {
                     new SceneImage("guildhall", "guildhall.svg",
                             "The player first walks into the Adventurers' Guild hall in Brackwater."),
                     new SceneImage("camp", "camp.svg",
-                            "The company makes camp for the night on the road for the first time.")));
+                            "The company makes camp for the night on the road for the first time.")),
+            """
+            THE COMPANY'S HIDDEN PASTS
 
-    private static final List<Preset> ALL = List.of(SYSTEM_SKILL_PRESET);
+            Kaede Shirogane is not a merchant's daughter, as she tells people. She is the disowned heir of House Shirogane, \
+            the spear clan that guards Asahiro's emperor. She ran from a marriage that would have paid off her father's debts \
+            and took the clan's spear, Moonwake, with her. That is why she hates owing anyone. Her uncle has quietly posted \
+            a bounty for the spear and "the runaway"; two Asahiro men in grey travelling cloaks are asking after a red-haired \
+            spearwoman in the river towns. Clues: she never lets anyone else carry the spear, goes still at the sound of \
+            Asahiro accents, and once signs a guild form with a name she crosses out.
+
+            Hina Kosaka was a street thief and informant for the Lantern Ring, the smugglers who run the Reach's rivers, \
+            before the company took her in. She still owes them. Once the player's skill becomes known, a Lantern Ring \
+            contact will lean on her to report on the player, and she will be torn between the debt and her friends. Clues: \
+            she knows every back alley, pays some dockhands no one else knows, and steals food out of an old habit from \
+            starving years.
+
+            Chiyo Otsuka was a guard at the Shrine of the Sleeping Bear in Asahiro, whose order watched over a sealed ruin. \
+            The bear painted on her shield is a ward-seal, not decoration. Since the dungeons began reopening she has had \
+            dreams that match them, and she can feel them open. She is slow to anger because, once, in a rage, the shrine's \
+            blessing made her kill a man with her bare hands, and she is afraid of it happening again.
+
+            Yuki Minase's healing is not ordinary light magic. She heals by giving away her own life, a little each time. Her \
+            hair was black when she left Asahiro; it turned silver from the healing. The others think she is only tired. She \
+            hides it because she would rather be useful than safe. The mage-kings' ruins hold the same kind of life-binding \
+            magic, which ties her secret to the main mystery.
+
+            Why the four left Asahiro together: Kaede's flight. The other three chose to go with her, and none of them will \
+            say so to a stranger.
+
+            THE REACH'S HIDDEN TRUTHS
+
+            The mage-kings' towers were not only fortresses. They were prisons that bound captured monsters and their power. \
+            The dungeons are reopening because someone is breaking the seals on purpose, to harvest the cores and rebuild a \
+            mage-king's crown. That someone sits in Halverd, high in Corvane's own court.
+
+            The System that brought the player is not what it says. It speaks like a kindly clerk, but it is what is left of a \
+            mage-king, and the player's death was not an accident: it chose them. One day it will ask for something in \
+            return. This is the story's long twist: plant it with small oddities (the System knowing things it shouldn't, \
+            ruins reacting to the player) long before it is revealed.
+
+            The Duchy of Erst's spring raids are cover: Erst's agents are hunting the same tower seals.""",
+            true,
+            "Rank");
+
+    private static final List<Preset> ALL = List.of(SYSTEM_SKILL_PRESET, XianxiaPreset.PRESET);
 
     public static List<Preset> all() {
         return ALL;
