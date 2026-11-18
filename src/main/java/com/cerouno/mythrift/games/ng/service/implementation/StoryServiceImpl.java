@@ -936,13 +936,14 @@ public class StoryServiceImpl implements StoryService {
                 yield new Plan(OOC, null, arg);
             }
             // The Continue button: the player lets the story run, so for this reply the narrator plays their character too.
-            case "continue" -> new Plan(STORY, "The player gave no direction this time and lets the scene go on. Carry on the current "
-                    + "scene, at the same time and place, with no time skip: the other characters act and talk, and the player's "
-                    + "character joins in only in small ways true to their details and personality (answering, reacting, a remark, "
-                    + "routine work, walking along). They make no decisions. As soon as the scene asks them to choose or act on "
-                    + "anything that matters, stop there and hand it back: going somewhere they shouldn't or breaking a rule, taking, "
-                    + "stealing or using something, attacking or defending, accepting or refusing an offer, a demand or a deal, a "
-                    + "promise, a confession, practising a forbidden art, or anything that can't be undone."
+            // The Continue button: the player reads along like a novel and steps in only now and then, so the narrator plays
+            // their character too, decisions included. The pacing rules still hold.
+            case "continue" -> new Plan(STORY, "The player is reading along and lets the story go on by itself. For this reply, play the "
+                    + "player's character as well as everyone else: they speak, act and make their own decisions, big ones included, "
+                    + "the way their details, personality, goal and history say they would. Don't stop to wait for the player; never "
+                    + "end on a question to them. Keep the story's pace: one scene's worth of story, lived in the moment. When the "
+                    + "current scene is truly over, you may move on to the next one a short while later (that evening, the next "
+                    + "morning), but never jump past days the story would live through, and never past a date the story has set."
                     + (arg.isEmpty() ? "" : " Also: " + arg), null);
             case "timeskip", "skip" -> new Plan(STORY, "Skip ahead " + (arg.isEmpty() ? "to the next meaningful moment" : arg)
                     + ". If danger is active or someone is waiting on the player's character, don't skip: say so in a panel and replay the "

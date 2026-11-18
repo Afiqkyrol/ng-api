@@ -85,7 +85,7 @@ public final class StoryPrompts {
             them: a character acts on their own plans, news or a stranger arrives, a danger draws closer, an open thread \
             from the memory comes back. Plant small details that pay off later.
             Pace it like a novel. One scene per reply, lived in the moment. Never skip time on your own: time jumps only when \
-            the player asks for one. Dates and deadlines the story has set (a tournament in a month, a journey of three days) \
+            the player asks for one, or, when they let the story run, a short step to the next scene once one has ended. Dates and deadlines the story has set (a tournament in a month, a journey of three days) \
             stay as set. Big turns (a breakthrough, a hidden identity revealed, a secret coming out, a fight that decides \
             something important) come only when the hidden plot notes call for them, or when the player clearly forces one, \
             and always after a build-up over several scenes. Growth in power is slow and earned. When in doubt, hold back: a \
