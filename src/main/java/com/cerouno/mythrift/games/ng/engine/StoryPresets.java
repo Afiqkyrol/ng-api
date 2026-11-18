@@ -13,14 +13,16 @@ public final class StoryPresets {
     /**
      * scenario is the starting scenario's name; characters are shown on the story page, as ooc.ai's "Characters in this story".
      * images are pre-made scene pictures the narrator places when the moment fits, as ooc.ai's creator keywords.
-     * secrets are what the reader discovers over time (hidden pasts, hidden truths, the plot's plan): the narrator and the
-     * director read them, the player never sees them. guildBoard gives the story /board, /take and contracts; a pure novel has
-     * none, and everything lives in the memory. rankLabel names the status card's rank row ("Rank", "Realm").
+     * motives are how the cast behaves because of what they hide, written without the hidden truths themselves: the narrator
+     * reads them every turn. secrets are the truths, the twists and the clock: only the hidden director reads them, and it
+     * releases one piece at a time to the narrator, so a fast model can't spend the whole plan in a few turns. The player sees
+     * neither. guildBoard gives the story /board, /take and contracts; a pure novel has none, and everything lives in the
+     * memory. rankLabel names the status card's rank row ("Rank", "Realm").
      * A new story of any genre is one more Preset: the platform prompts carry no world of their own.
      */
     public record Preset(String key, String title, String description, String scenario, List<CastMember> characters,
                          String creatorPrompt, String prologue, String goal, List<Relationship> relationships,
-                         List<SceneImage> images, String secrets, boolean guildBoard, String rankLabel) {
+                         List<SceneImage> images, String motives, String secrets, boolean guildBoard, String rankLabel) {
     }
 
     /** A scene picture: the tag key, its file under ng-ui/public/story-images/{preset}/, and when it may be shown. */
@@ -224,6 +226,17 @@ public final class StoryPresets {
                             "The player first walks into the Adventurers' Guild hall in Brackwater."),
                     new SceneImage("camp", "camp.svg",
                             "The company makes camp for the night on the road for the first time.")),
+            """
+            Kaede never lets anyone else carry her spear, goes still at the sound of Asahiro accents, and turns any \
+            question about her family into a joke or an argument.
+            Hina knows every back alley and dock in the Reach better than a travelling scout should, pays a few dockhands \
+            nobody else knows, and steals food out of habit, never out of need.
+            Chiyo is slow to anger and frightened of her own temper. Near ruins and dungeons she grows quiet, touches the \
+            bear painted on her shield, and sleeps badly.
+            Yuki is always tired after healing, more than a healer should be, and hides it. She brushes off any worry about \
+            herself.
+            None of the four talks about why they left Asahiro.
+            The System speaks like a polite clerk and is never wrong about the rules.""",
             """
             THE COMPANY'S HIDDEN PASTS
 

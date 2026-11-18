@@ -825,12 +825,13 @@ public class StoryServiceImpl implements StoryService {
                 yield new Plan(OOC, null, arg);
             }
             // The Continue button: the player lets the story run, so for this reply the narrator plays their character too.
-            case "continue" -> new Plan(STORY, "The player gave no direction this time and lets the story go on by itself. For this "
-                    + "reply only, play the player's character as well as everyone else: they speak, act and make everyday decisions "
-                    + "the way their details, personality and current goal say they would, carrying on with what they were doing. "
-                    + "Move the story to its next meaningful moment. Stop and hand back before any choice that can't be undone or "
-                    + "that defines who they are (killing, a vow or promise, a confession, betraying or leaving someone, accepting "
-                    + "or refusing a life-changing offer): end on that moment so the player decides it."
+            case "continue" -> new Plan(STORY, "The player gave no direction this time and lets the scene go on. Carry on the current "
+                    + "scene, at the same time and place, with no time skip: the other characters act and talk, and the player's "
+                    + "character joins in only in small ways true to their details and personality (answering, reacting, a remark, "
+                    + "routine work, walking along). They make no decisions. As soon as the scene asks them to choose or act on "
+                    + "anything that matters, stop there and hand it back: going somewhere they shouldn't or breaking a rule, taking, "
+                    + "stealing or using something, attacking or defending, accepting or refusing an offer, a demand or a deal, a "
+                    + "promise, a confession, practising a forbidden art, or anything that can't be undone."
                     + (arg.isEmpty() ? "" : " Also: " + arg), null);
             case "timeskip", "skip" -> new Plan(STORY, "Skip ahead " + (arg.isEmpty() ? "to the next meaningful moment" : arg)
                     + ". If danger is active or someone is waiting on the player's character, don't skip: say so in a panel and replay the "
@@ -887,10 +888,11 @@ public class StoryServiceImpl implements StoryService {
         }
         if (!blank(story.getWorldNotes())) out.append("\n\n# User note\n").append(story.getWorldNotes());
         out.append("\n\n").append(memoryBlock(story.getId()));
-        // Story turns only: an out-of-character answer must never see the secrets or the hidden plot.
+        // Story turns only: an out-of-character answer must never see the motives or the hidden plot. The secrets themselves
+        // never reach the narrator; the director passes on one piece at a time in the plot notes.
         if (extra == null) {
-            String secrets = presetOf(story).map(Preset::secrets).orElse(null);
-            if (!blank(secrets)) out.append("\n\n").append(StoryPrompts.storySecrets(secrets));
+            String motives = presetOf(story).map(Preset::motives).orElse(null);
+            if (!blank(motives)) out.append("\n\n").append(StoryPrompts.storyMotives(motives));
             String images = imageNotes(story);
             if (images != null) out.append("\n\n").append(images);
             String arc = arcNotes(story);
@@ -920,9 +922,8 @@ public class StoryServiceImpl implements StoryService {
         ArcBeat beat = arc.beats().get(at - 1);
         // Names of people not met yet never reach the narrator or the board, so they can't turn up early or on someone else.
         java.util.function.UnaryOperator<String> hide = text -> redactNames(text, arc.notYetMet());
-        return StoryPrompts.arcNotes(hide.apply(arc.secretTruth()), hide.apply(arc.antagonist()), List.of(), hide.apply(beat.when()),
-                hide.apply(beat.clueFirst()), hide.apply(beat.whatHappens()), hide.apply(beat.ifPlayer()), hide.apply(arc.offscreen()),
-                hide.apply(arc.cutaway()));
+        return StoryPrompts.arcNotes(List.of(), hide.apply(beat.when()), hide.apply(beat.clueFirst()), hide.apply(beat.whatHappens()),
+                hide.apply(beat.ifPlayer()), hide.apply(arc.mayReveal()), hide.apply(arc.offscreen()), hide.apply(arc.cutaway()));
     }
 
     /** Replaces each name (and each part of it, such as "Vane" in "Baron Vane") with "someone not met yet". */
@@ -1216,10 +1217,10 @@ public class StoryServiceImpl implements StoryService {
 
     /**
      * The plot is planned after the player's first turn, so it shapes the story from the start; after that it is reviewed
-     * about every 10 turns (a turn is two messages).
+     * about every 6 turns (a turn is two messages), so it keeps up when the story moves faster than planned.
      */
     private static final int ARC_FIRST_SEQ = 3;
-    private static final int ARC_EVERY_SEQ = 20;
+    private static final int ARC_EVERY_SEQ = 12;
     private static final int DIRECTOR_TOKENS = 3000;
 
     /** Plans the first arc, or reviews the current one, when the hidden arc is on and one is due. A failure never matters. */
@@ -1231,9 +1232,11 @@ public class StoryServiceImpl implements StoryService {
         boolean due = x.arc() == null ? seq >= ARC_FIRST_SEQ : seq - (x.arcSeq() == null ? 0 : x.arcSeq()) >= ARC_EVERY_SEQ;
         if (!due) return;
         try {
+            String motives = presetOf(story).map(Preset::motives).orElse(null);
             String secrets = presetOf(story).map(Preset::secrets).orElse(null);
             StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(premiseOf(story))
-                    .append(blank(secrets) ? "" : "\n\n# Secrets behind the story (the creator's plan)\n" + secrets)
+                    .append(blank(motives) ? "" : "\n\n# What the characters show of their secrets (the narrator knows only this)\n" + motives)
+                    .append(blank(secrets) ? "" : "\n\n# Secrets behind the story (the creator's plan; only you know them)\n" + secrets)
                     .append("\n\n# The player's character\n").append(story.getAvatarName())
                     .append(blank(story.getAvatarProfile()) ? "" : ": " + story.getAvatarProfile())
                     .append("\n\n").append(memoryBlock(storyId))
@@ -1245,9 +1248,10 @@ public class StoryServiceImpl implements StoryService {
             } else {
                 user.append("\n\nThere is no arc yet. Plan one (action \"new\").");
             }
-            ArcPlan plan = gemini.json(story.getAiModel(), "story-director", StoryPrompts.DIRECTOR, user.toString(), ARC_SCHEMA,
+            ArcPlan planned = gemini.json(story.getAiModel(), "story-director", StoryPrompts.DIRECTOR, user.toString(), ARC_SCHEMA,
                     ArcPlan.class, DIRECTOR_TOKENS);
-            if (plan == null || plan.beats() == null || plan.beats().isEmpty()) return;
+            if (planned == null || planned.beats() == null || planned.beats().isEmpty()) return;
+            ArcPlan plan = planned.withBeatFromOne();
             tx.executeWithoutResult(status -> stories.findById(storyId).ifPresent(s -> {
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
@@ -1654,8 +1658,10 @@ public class StoryServiceImpl implements StoryService {
             "currentBeat", Map.of("type", "integer"),
             "twist", STRING,
             "offscreen", STRING,
-            "cutaway", STRING),
-            List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway"));
+            "cutaway", STRING,
+            "mayReveal", STRING),
+            List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway",
+                    "mayReveal"));
 
     private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
             "available", Map.of("type", "boolean"),

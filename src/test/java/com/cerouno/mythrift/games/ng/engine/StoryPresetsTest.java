@@ -22,6 +22,7 @@ class StoryPresetsTest {
             assertFalse(p.creatorPrompt().isBlank());
             assertFalse(p.prologue().isBlank());
             assertFalse(p.secrets() == null || p.secrets().isBlank(), p.key() + " needs secrets for the plot to build on");
+            assertFalse(p.motives() == null || p.motives().isBlank(), p.key() + " needs motives for the narrator");
             assertFalse(p.rankLabel() == null || p.rankLabel().isBlank());
             assertTrue(StoryPresets.find(p.key().toUpperCase()).isPresent());
         }
@@ -34,10 +35,13 @@ class StoryPresetsTest {
         assertEquals("Realm", p.rankLabel());
         // The prologue introduces the world before the hook, and never names the player's character.
         assertTrue(p.prologue().indexOf("Qi Condensation") < p.prologue().indexOf("can you hear me"));
-        // The secrets stay out of what the player can see on the story page.
-        assertFalse(p.description().contains("granddaughter"));
-        assertFalse(p.creatorPrompt().contains("granddaughter"));
-        assertTrue(p.secrets().contains("granddaughter"));
+        // The truths stay out of everything the narrator reads every turn; only the director has them.
+        for (String truth : List.of("granddaughter", "Gu Hanshan", "Golden Core cultivator", "Yin body", "framed", "pact")) {
+            assertFalse(p.description().contains(truth), truth);
+            assertFalse(p.creatorPrompt().contains(truth), truth);
+            assertFalse(p.motives().contains(truth), truth);
+            assertTrue(p.secrets().contains(truth), truth);
+        }
     }
 
     @Test
@@ -47,11 +51,29 @@ class StoryPresetsTest {
 
     @Test
     void arcNotesCarryTheCutawayOnlyWhenThereIsOne() {
-        String with = StoryPrompts.arcNotes("truth", "villain", List.of(), "day 3", "a clue", "an event", "they act",
-                null, "A man in a grey hood burns a letter.");
+        String with = StoryPrompts.arcNotes(List.of(), "day 3", "a clue", "an event", "they act", null, null,
+                "A man in a grey hood burns a letter.");
         assertTrue(with.contains("MEANWHILE"));
         assertTrue(with.contains("grey hood"));
-        String without = StoryPrompts.arcNotes("truth", "villain", List.of(), "day 3", "a clue", "an event", "they act", null, "");
+        String without = StoryPrompts.arcNotes(List.of(), "day 3", "a clue", "an event", "they act", null, null, "");
         assertFalse(without.contains("MEANWHILE"));
+    }
+
+    @Test
+    void arcNotesRevealOnlyWhatTheDirectorReleases() {
+        String hidden = StoryPrompts.arcNotes(List.of(), "day 3", "a clue", "an event", "they act", "", null, null);
+        assertTrue(hidden.contains("keep every secret hidden"));
+        String hint = StoryPrompts.arcNotes(List.of(), "day 3", "a clue", "an event", "they act",
+                "a hint that Old Gu notices more than he lets on", null, null);
+        assertTrue(hint.contains("Old Gu notices more"));
+    }
+
+    @Test
+    void aDirectorCountingFromZeroStillMeansTheFirstBeat() {
+        var plan = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan("new", "t", "s", "a", List.of(), List.of(), 0,
+                "tw", "", null, null);
+        assertEquals(1, plan.withBeatFromOne().currentBeat());
+        assertEquals(3, new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan("keep", "t", "s", "a", List.of(), List.of(),
+                3, "tw", "", null, null).withBeatFromOne().currentBeat());
     }
 }

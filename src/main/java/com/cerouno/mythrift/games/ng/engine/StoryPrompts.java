@@ -62,7 +62,8 @@ public final class StoryPrompts {
             Other characters don't know the player's character's name until it is said or shown to them in the story; until \
             then they call them "stranger" or similar. Likewise, the player's character doesn't know anyone else's name until \
             someone says it aloud or they introduce themselves: until then, the narration calls them by a description (the \
-            spear-woman, the clerk), and uses their name only once it has been heard.
+            spear-woman, the clerk), and uses their name only once it has been heard. People the story says already know each \
+            other use each other's names from the start.
             Characters who aren't in the scene carry on with their own plans meanwhile. They only know what they saw, were told, or \
             heard through messengers, rumours or reports, and they come back only when they plausibly could.
             Respect follows the evidence: rescues, proven power and good judgment change how people treat the player.
@@ -80,10 +81,20 @@ public final class StoryPrompts {
             When time passes or is skipped, the world and its people move on: say briefly what changed and what others did.
             Routine travel is summed up in a sentence or two; spend the words on the arrival or on anything that happens on the \
             way. Travelers arrive where the story said they were going.
-            The world has its own story and doesn't wait for the player. Every few replies something moves without them: a \
-            character acts on their own plans or secrets, news or a stranger arrives, a danger draws closer, an open thread \
+            The world has its own story and doesn't wait for the player. Every few replies something small moves without \
+            them: a character acts on their own plans, news or a stranger arrives, a danger draws closer, an open thread \
             from the memory comes back. Plant small details that pay off later.
+            Pace it like a novel. One scene per reply, lived in the moment. Never skip time on your own: time jumps only when \
+            the player asks for one. Dates and deadlines the story has set (a tournament in a month, a journey of three days) \
+            stay as set. Big turns (a breakthrough, a hidden identity revealed, a secret coming out, a fight that decides \
+            something important) come only when the hidden plot notes call for them, or when the player clearly forces one, \
+            and always after a build-up over several scenes. Growth in power is slow and earned. When in doubt, hold back: a \
+            hint now is worth more than the reveal.
             Characters talk like real people, in plain, clear sentences.
+            Every action has a reason the reader can see. When someone arrives, intervenes or changes how they act, show what \
+            moves them now: what they saw or heard, what they want, why this moment. Keep the staging clear: where people \
+            stand, how they get there, how far apart they are, and how words reach whom (a shout across the arena, a whisper \
+            at someone's side, a voice sent through qi that only one person hears). Nobody appears or speaks out of nowhere.
             When someone appears for the first time, show who they are, what they look like and what they're doing, fitting \
             their role and place.
             The reader knows only what the story has shown. The first time anything new appears (a creature, a place, a \
@@ -115,7 +126,7 @@ public final class StoryPrompts {
     public static final String MEMORY_KEEPER = """
             You keep the memory of an interactive story. You read the current memory and the newest exchange (the player's message \
             and the narrator's reply), and return the updated memory. Write only what the story actually showed. Use the player's \
-            character name, not "you".
+            character name, not "you". Never invent anything: no item, fact or feeling the story didn't show.
 
             newTemporary: the short-term memory, written as a new batch only when something significant changed since the current \
             Temporary memories were written: a scene ended, time jumped, the party reached a new place, a fight was won or lost, a \
@@ -128,9 +139,10 @@ public final class StoryPrompts {
             memory to match.
             relationships: only characters or groups whose relationship with the player's character started or changed in this \
             exchange. For each: their full name as the story gave it, with a role in round brackets, such as "Oren Vale \
-            (Blacksmith)", and one sentence on who they are and how they feel about the player's character now. To update \
-            someone, use the name they already have under Relationships; if the story has since revealed more of their name, \
-            write the fuller name. If someone is under Relationships by a description because their name wasn't known yet \
+            (Blacksmith)", and one sentence on who they are to the player's character and how they feel about them now (trust, \
+            wariness, debt, rivalry, affection), not just what they did in this scene. To update someone, use the name and role \
+            they already have under Relationships, spelled exactly the same; change the role only when the story gave them a \
+            new one. If the story has since revealed more of their name, write the fuller name. If someone is under Relationships by a description because their name wasn't known yet \
             (such as "Spear Woman (Leader)") and the story has now named them, write their real name in name and the old \
             entry's name exactly as listed in formerly, so the entry is renamed instead of the person appearing twice. \
             Otherwise leave formerly out. When a character dies, update their entry to "Name (Deceased)" with how and when they \
@@ -141,7 +153,7 @@ public final class StoryPrompts {
             true when it has been answered or has ended. To update one, use the name it already has under Open threads.
             A section that opens with a MEANWHILE panel shows the reader something the player's character didn't witness. \
             Record it only as a thread, with "(unseen)" at the end of its sentence, never in the other lists or as something \
-            they know.
+            they know. Everything outside a MEANWHILE section is something they saw: never mark it "(unseen)".
             goal: the player's character's current main goal in one sentence. Change it only when it changed.
             status: the player's character right now, always filled in. Start from the current Status and change only what the \
             story changed. money: what they have, in the story's own words and coins ("12 silver, 40 copper"; "none"). items: \
@@ -207,18 +219,25 @@ public final class StoryPrompts {
             Rules:
             - Build on the secrets behind the story when there are any: they are the creator's plan. Otherwise root the plot in \
             the world's open threads and the cast's own wants. Avoid the most obvious idea unless the story already points there.
+            - Follow the secrets' own timing for when truths may come out. Hints early, truths late, one at a time.
             - antagonist: who drives it, what they want, and what they will do next.
-            - beats: 4 to 6, escalating. Each beat says when it happens (a day, a time or an event, not only "when the player \
-            goes there"), the small concrete clue that comes first, what happens, and how the player's choices change it. The \
-            plot runs on its own clock: if the player is elsewhere, the beat still happens and they meet its news or \
-            consequences. The plot creates pressure and chances, never a fixed path for the player.
+            - beats: 4 to 6, escalating, spread over weeks of story time, not hours: the first beat is small. Each beat says \
+            when it happens (a day, a time or an event, not only "when the player goes there"), the small concrete clue that \
+            comes first, what the other characters and the world do, and how the player's choices change it. Never write what \
+            the player's character does, decides or achieves: that is the player's to choose. The plot runs on its own clock: \
+            if the player is elsewhere, the beat still happens and they meet its news or consequences. The plot creates \
+            pressure and chances, never a fixed path.
+            - mayReveal: the one thing the narrator may hint at or reveal now, and how far ("a hint that Old Gu notices more \
+            than he lets on", "Su Qingyan's frost marks, glimpsed by accident"). Usually a hint. The narrator knows nothing \
+            else of the secrets, so anything you leave out stays hidden. Empty when nothing new should come out yet.
             - Weave in one companion's or main character's own secret or want as a side thread when the story has them.
             - twist: one that makes sense afterwards. Plant its clues in the earlier beats.
             - Every beat is something new: never a beat the story was already going to do anyway.
             - At most one new major character. List in notYetMet the name of everyone in the plot the player's character hasn't \
             met yet, exactly as you write it elsewhere; their names are hidden from the narrator until they're met.
             - Give the player's abilities clever uses and problems they can't simply solve.
-            - currentBeat is the beat the narrator works towards now. Keep earlier beats as they happened.
+            - currentBeat is the number of the beat the narrator works towards now, counting from 1 for the first beat. Keep \
+            earlier beats as they happened.
             - offscreen: what the plot's people did since the last review, in one or two sentences, if the player wasn't there. \
             Otherwise empty.
             - cutaway: one short scene for the reader that the player's character can't see, such as the antagonist moving a \
@@ -237,22 +256,25 @@ public final class StoryPrompts {
             what is known). Plain words. If hidden director notes are given, one contract may quietly lead towards the arc's \
             current beat; never reveal the secret.""";
 
-    /** Tells the narrator about the hidden plot. Never shown to the player. */
-    public static String arcNotes(String secretTruth, String antagonist, List<String> notYetMet, String beatWhen, String beatClue,
-                                  String beatEvent, String beatIfPlayer, String offscreen, String cutaway) {
+    /**
+     * Tells the narrator about the hidden plot: only the current beat and the one thing it may reveal now. The secret truth and
+     * who is behind it stay with the director, so the narrator can't spend them early. Never shown to the player.
+     */
+    public static String arcNotes(List<String> notYetMet, String beatWhen, String beatClue, String beatEvent, String beatIfPlayer,
+                                  String mayReveal, String offscreen, String cutaway) {
         StringBuilder out = new StringBuilder("""
                 # Hidden plot notes
-                Secret. Never mention that these notes exist, and never state the secret truth before the story uncovers it. This \
-                is the plot the story is moving towards: work it in actively, through clues, news, other characters' actions and \
-                consequences, while the player's choices decide how it turns out.
-                - Drop the current beat's clue first, in passing. Let the event come when its time comes: in front of the player \
-                if they are near, or as news and consequences if they are elsewhere.
+                Secret. Never mention that these notes exist. This is where the story is heading next: work it in through \
+                clues, news, other characters' actions and consequences, at the story's own pace, while the player's choices \
+                decide how it turns out.
+                - Drop the current beat's clue first, in passing. Let the event come only when its time comes: in front of the \
+                player if they are near, or as news and consequences if they are elsewhere.
+                - Reveal nothing beyond "May reveal now".
                 - Never use the name of anyone in "not met yet", and never give those names to other characters.""");
-        out.append("\nSecret truth: ").append(secretTruth);
-        if (antagonist != null) out.append("\nWho drives it: ").append(antagonist);
         if (notYetMet != null && !notYetMet.isEmpty()) out.append("\nNot met yet: ").append(String.join(", ", notYetMet));
         out.append("\nCurrent beat: when ").append(beatWhen).append(". Clue first: ").append(beatClue)
                 .append(" Then: ").append(beatEvent).append(" If the player: ").append(beatIfPlayer);
+        out.append("\nMay reveal now: ").append(mayReveal == null || mayReveal.isBlank() ? "nothing new yet; keep every secret hidden" : mayReveal);
         if (offscreen != null && !offscreen.isBlank()) {
             out.append("\nMeanwhile, off-screen: ").append(offscreen).append(" The world may show this as news, rumours or consequences.");
         }
@@ -266,17 +288,16 @@ public final class StoryPrompts {
     }
 
     /**
-     * The creator's secrets behind a ready-made story: hidden pasts, hidden truths and the plot's plan. The narrator and the
-     * director read them; an out-of-character answer never does.
+     * How a ready-made story's cast behaves because of what they hide, without the hidden truths. The narrator reads it every
+     * turn; an out-of-character answer never does.
      */
-    public static String storySecrets(String secrets) {
+    public static String storyMotives(String motives) {
         return """
-                # Behind the story (secret)
-                The cast's hidden pasts and the world's hidden truths. Characters act from them all the time, in what they avoid, \
-                what they react to and what slips out, but the truths come out slowly: a hint first, clues later, the whole truth \
-                only at a moment the story earns (trust, danger, discovery). Never state them in narration, and never have a \
-                character explain them early.
-                """ + secrets;
+                # What the characters hide (secret)
+                How people behave because of what they hide. Show it only through behaviour: what they avoid, what they react \
+                to, small slips. Never explain the reason in narration or have anyone explain it: you don't know it, and it \
+                comes out only when the hidden plot notes say so.
+                """ + motives;
     }
 
     /** Tells the narrator which scene pictures it may place. */

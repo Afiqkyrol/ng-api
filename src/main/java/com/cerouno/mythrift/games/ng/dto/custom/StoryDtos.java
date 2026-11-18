@@ -113,12 +113,20 @@ public final class StoryDtos {
     /**
      * The hidden director's plan. The player never sees it. currentBeat is the beat the narrator works towards now (1-based);
      * notYetMet lists people whose names the narration must not use yet; offscreen is what moved while the player was elsewhere.
-     * cutaway is a short scene the reader sees and the player's character doesn't; it is shown once, then cleared.
+     * cutaway is a short scene the reader sees and the player's character doesn't; it is shown once, then cleared. mayReveal is
+     * the one piece of the secrets the narrator may hint at or reveal now; secretTruth, antagonist and twist never reach it.
      */
     public record ArcPlan(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
-                          List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway) {
+                          List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway,
+                          String mayReveal) {
         public ArcPlan withoutCutaway() {
-            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, null);
+            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, null, mayReveal);
+        }
+
+        /** Beats count from 1; a director that counted from 0 still means the first one. */
+        public ArcPlan withBeatFromOne() {
+            if (currentBeat != null && currentBeat >= 1) return this;
+            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, 1, twist, offscreen, cutaway, mayReveal);
         }
     }
 

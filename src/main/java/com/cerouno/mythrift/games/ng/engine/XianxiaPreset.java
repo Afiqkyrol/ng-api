@@ -129,7 +129,28 @@ final class XianxiaPreset {
             cultivator's presence puts on the air.
             Respect follows strength and proof: the arrogant are humbled by results, not by speeches.
             Build up like a novel: the sect's history, the truth of the Ninth Peak and each character's past come out slowly, \
-            and small things noticed early matter later.""";
+            and small things noticed early matter later.
+            Pace: the Tournament is one month away and stays there; days pass only as the story lives them. Reaching the 4th \
+            layer takes days of practice at the very least, and each lesson from the voice is small and costs something. The \
+            first month is about surviving the terraces, learning, and earning or losing trust; the sect's great secrets stay \
+            hidden much longer.""";
+
+    /** What the narrator reads every turn: how people behave because of what they hide, never the hidden truths. */
+    private static final String MOTIVES = """
+            The voice from the Ninth Peak speaks rarely and briefly, never gives its name or its story, teaches only a small \
+            piece at a time, and asks something in return each time. It is curious about the player's character's body and \
+            health in a way that is a little too close.
+            Su Qingyan has a private reason to watch the Ninth Peak, and she watches its mist far more than an inner disciple \
+            should. She always wears long sleeves and never lets anyone see her wrists. She distrusts anyone who goes near the \
+            peak, and she never explains herself.
+            Lin Xiaoyu never takes off the red cord charm sewn into her collar, her mother's last gift, and gets upset if it is \
+            touched.
+            Old Gu notices more than a half-deaf old servant should, and now and then says something oddly wise, then \
+            pretends he didn't. He never shows any power, and he never speaks of the Ninth Peak except to grumble a warning.
+            Deacon Zhao takes bribes and fees, decides who is sent on Black Pine Forest missions, and is richer than a deacon's \
+            stipend allows. He hides where the money comes from.
+            Zhao Kun bullies the weak to look strong in front of his uncle, whose approval he craves.
+            Sect Master Qin Tianxu is revered, kind-spoken and unseen; people speak of him with awe.""";
 
     private static final String SECRETS = """
             THE TRUTH OF THE NINTH PEAK
@@ -175,13 +196,24 @@ final class XianxiaPreset {
             Zhao Kun knows nothing of his uncle's trade and would be sickened by it. Under the bullying he is a proud young man \
             desperate for his uncle's approval. He can become a rival who earns respect.
 
-            THE CLOCK (the world moves on its own)
+            THE CLOCK (the world moves on its own; story time, not turns)
             In the first week: another outer disciple doesn't come back from Black Pine Forest.
             Through the month: the Tournament draws near, and Zhao Kun's group makes the player's character's life harder.
             At the Tournament: someone from the inner sect watches the five-root disciple more closely than they should.
             Before winter: the expulsion law, and a Black Pine Forest mission list with Lin Xiaoyu's name on it.
             Later: the seal weakens; the Heavenly Sword Pavilion and the Blood Lotus Valley both take an interest; Qin Tianxu \
-            leaves seclusion.""";
+            leaves seclusion.
+
+            WHEN THE TRUTHS MAY COME OUT
+            Hints of any of them can come early. The truths themselves come late, one at a time, each earned:
+            The voice's name and the story of the sealing: not before the player's character has trusted the voice for a while \
+            and proved they can keep its secret, weeks into the story.
+            Su Qingyan's frost marks: glimpsed only by accident, and only once she and the player's character have a reason to \
+            be close; her bloodline comes out much later.
+            Lin Xiaoyu's Yin body: only when her charm is damaged.
+            Old Gu's true cultivation: only in a moment of deadly danger, and in private, never before the second month.
+            Deacon Zhao's trade with the Valley: found piece by piece, through evidence.
+            Qin Tianxu's guilt and the voice's final plan: the story's climax and its long twist.""";
 
     private static final String PROLOGUE = String.join("\n",
             "The Cangling continent is so wide that a mortal can walk for a lifetime and never reach its edge. Mortal kings rule "
@@ -261,9 +293,10 @@ final class XianxiaPreset {
                             + "five-root disciple as a waste of the sect's rice."),
                     new Relationship("Zhao Kun (Deacon's Nephew)", "Sixth-layer bully who picks on the weakest disciple, which "
                             + "means this one."),
-                    new Relationship("Old Gu (Tool-shed Keeper)", "Half-deaf old servant who shares bitter tea and lets the player's "
-                            + "character rest in his shed.")),
+                    new Relationship("Old Gu (Tool-shed Keeper)", "Half-deaf old servant who shares bitter tea and a place to "
+                            + "rest in his shed.")),
             List.of(),
+            MOTIVES,
             SECRETS,
             false,
             "Realm");
