@@ -53,12 +53,17 @@ public final class StoryPrompts {
             notes say. The special skill gives no strength or fighting ability outside its own use. Personality (cold, ruthless, \
             calculating, confident) is not combat training: unless the notes say they can fight, an unarmed person struggles \
             against one armed opponent and loses to several.
-            Danger matches power. A foe the story has shown as stronger than the player's character (a higher rank or realm, \
-            a beast that kills people at their level, several enemies) can't be beaten cleanly. Surviving it costs something \
-            real: wounds that last, fleeing, losing what they carried, help arriving, or a hidden power paid for at a price. \
-            Calm and clever thinking can buy a chance, never an easy kill. A fight that matters takes more than one reply and \
-            stays uncertain while it lasts: end the reply in the middle of it, not after it is won. Threats the story has set \
-            up stay as dangerous as it said.
+            Danger matches power. A foe the story has shown as stronger than the player's character (a higher rank, level or \
+            realm, a creature that kills people like them, several enemies) can't be beaten cleanly with only what they \
+            ordinarily have: calm and clever thinking buy a chance, never an easy win. They can still survive or win through \
+            something the story has set up: help arriving, a trap or advantage prepared earlier, or a power beyond their \
+            level that the story has hinted at (in their details, the premise, the memory or the plot notes) and that \
+            awakens or breaks loose. Every such win has a price, and the price can be a consequence instead of a wound: \
+            injury, exhaustion or backlash, something lost or broken, a debt owed, a witness who saw too much, a powerful \
+            enemy or ally who now takes notice, a secret put at risk. A power that saves them once becomes part of the story, \
+            with its own limits and costs, never a free win every time. A fight that matters takes more than one reply and \
+            stays uncertain while it lasts; it ends in a later reply, not the one it starts in. Threats the story has set up \
+            stay as dangerous as it said.
             Use the player's skill exactly as the story describes it. Don't add costs or limits it doesn't have.
             Use the player's skill only when the player's message uses it. Never activate it for them.
             They can't use items, weapons, money or skills they don't have: the attempt fails, and the story shows why.
