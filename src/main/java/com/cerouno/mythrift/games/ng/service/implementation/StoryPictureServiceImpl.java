@@ -140,15 +140,16 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (!NARRATOR.equals(reply.getRole()) || !STORY.equals(reply.getKind())) throw bad("Only a scene of the story can be pictured.");
 
         Map<String, String> looks = looksOf(story.getId());
-        ScenePlan plan;
+        ScenePlan written;
         usageTracker.start();
         try {
-            plan = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.SCENE_PICTURE,
+            written = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.SCENE_PICTURE,
                     brief(story, looks, earlier(story.getId(), reply), reply.getContent()), SCHEMA, ScenePlan.class, PICTURE_TOKENS);
         } finally {
             usageTracker.finish(null, null);
         }
-        if (plan == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
+        if (written == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
+        ScenePlan plan = withoutPlayer(written, story.getAvatarName());
 
         Prompts prompts = compose(plan, looks);
         log.info("Picturing story {} reply {} ({}): {} | negative: {}", story.getId(), reply.getId(),
@@ -273,6 +274,20 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         String negative = NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT) + (adultsOnly ? ", " + NOT_CHILDLIKE : "")
                 + (explicit && men > 0 ? ", " + NOT_BOYISH : "");
         return new Prompts(tags(String.join(", ", positive)), tags(negative), explicit);
+    }
+
+    /**
+     * The picture is what the player's character sees, so they are never drawn (the player asked on 2026-11-20); the tag
+     * writer is told so, and anyone it still lists under the player's name, or as "you" or "the player", is dropped here.
+     */
+    static ScenePlan withoutPlayer(ScenePlan plan, String avatarName) {
+        if (plan.people() == null) return plan;
+        String player = avatarName == null ? "" : avatarName.trim().toLowerCase(Locale.ROOT);
+        List<Person> others = plan.people().stream().filter(Objects::nonNull).filter(p -> {
+            String name = p.name() == null ? "" : p.name().trim().toLowerCase(Locale.ROOT);
+            return !(name.equals(player) || name.equals("you") || name.equals("player") || name.startsWith("the player"));
+        }).toList();
+        return new ScenePlan(others, plan.scene(), plan.explicit());
     }
 
     /** Clothes belong to one picture, not to someone's look; older saved looks still carry them. */

@@ -30,6 +30,19 @@ class StoryPictureTest {
     }
 
     @Test
+    void thePlayersCharacterIsNeverDrawn() {
+        ScenePlan plan = new ScenePlan(List.of(
+                new Person("Afiq", "male", true, "young man", "rags", "huddled"),
+                new Person("you", "male", true, "young man", "rags", "standing"),
+                lian(true)), "courtyard, pov", false);
+        ScenePlan seen = StoryPictureServiceImpl.withoutPlayer(plan, " afiq ");
+        assertEquals(List.of("Lian"), seen.people().stream().map(Person::name).toList());
+        Prompts p = StoryPictureServiceImpl.compose(seen, Map.of());
+        assertTrue(p.positive().contains("1girl"));
+        assertFalse(p.positive().contains("1boy"));
+    }
+
+    @Test
     void anOldSavedLookLosesItsClothesAndNumbers() {
         // The look saved from the first live explicit picture, which kept drawing her clothed
         String saved = "young man, 25 years old, handsome, razor-sharp athletic frame, short dark hair, simple travel clothes, "

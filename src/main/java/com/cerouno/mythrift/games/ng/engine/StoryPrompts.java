@@ -456,8 +456,15 @@ public final class StoryPrompts {
             same place.
 
             Picture the single moment of the scene most worth seeing, usually its last strong moment. Show at most three \
-            people: the ones who matter most in that moment. The player's character is shown only when the picture would show \
-            them (a view from behind or the side is fine); otherwise leave them out and show what they see.
+            people: the ones who matter most in that moment.
+
+            The picture is what the player's character sees, and the player's character is never drawn: never list them \
+            in people. Frame it first-person by default: scene gets "pov" and "looking at viewer" when someone faces them, \
+            and "pov hands" only when their hands do something that matters. When the moment is too close for a first-person \
+            view to show anything (an embrace, a kiss, sex), step the camera back to a third-person view of the others \
+            instead (from side, from above, cowboy shot) and still leave the player's character out: show the others' \
+            bodies, poses and reactions, and for sex with the player's character add "invisible man" if the player's \
+            character is male, or "invisible woman" if female, so the pose still reads.
 
             Everything is tags: lower-case English, separated by commas, no sentences, no names, no story words the model \
             can't draw ("tribunal", "framed"). Use real Danbooru tags of one to three words. No numbers, heights or ages in \
