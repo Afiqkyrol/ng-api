@@ -85,7 +85,7 @@ class StoryPictureTest {
         };
         Map<String, Object> safe = civitai.bodyOf(false);
         assertEquals(false, safe.get("allowMatureContent"));
-        assertEquals(List.of("green", "yellow"), safe.get("currencies"));
+        assertEquals(List.of("blue", "green"), safe.get("currencies"));
         assertEquals("manual", safe.get("upgradeMode"));
         Map<String, Object> input = (Map<String, Object>) ((Map<String, Object>) ((List<?>) safe.get("steps")).get(0)).get("input");
         assertEquals("urn:air:sdxl:checkpoint:civitai:1@2", input.get("model"));
@@ -94,6 +94,17 @@ class StoryPictureTest {
         Map<String, Object> explicit = civitai.bodyOf(true);
         assertEquals(true, explicit.get("allowMatureContent"));
         assertEquals(List.of("yellow"), explicit.get("currencies"));
+    }
+
+    @Test
+    void aBlurredCivitaiPictureIsSpotted() {
+        // The real redirect from a PG picture, and the same claims with ShouldBlur set
+        String clear = "/v2/consumer/blobs/content/eyJCbG9iSWQiOiI3OWU0NGEyYy00NWFkLTRjMWUtYWQ4NC05NzZkODdhYjJiYmItMC5qcGciLCJTaG91bGRCbHVyIjpmYWxzZSwiUHJldmlld1dpZHRoIjpudWxsLCJGaWxlTmFtZSI6bnVsbCwiRG93bmxvYWQiOmZhbHNlLCJUaWVyIjoiTWFuYWdlZCJ9.WQZEUIPufu674cblClkY%2FLwrsUjAmxkcZud1C3GGRh8%3D";
+        String blurred = "/v2/consumer/blobs/content/" + java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"BlobId\":\"x.jpg\",\"ShouldBlur\":true}".getBytes(StandardCharsets.UTF_8)) + ".sig?exp=1";
+        assertFalse(com.cerouno.mythrift.games.ng.engine.CivitaiSceneImages.isBlurred(clear));
+        assertTrue(com.cerouno.mythrift.games.ng.engine.CivitaiSceneImages.isBlurred(blurred));
+        assertFalse(com.cerouno.mythrift.games.ng.engine.CivitaiSceneImages.isBlurred(""));
     }
 
     @Test

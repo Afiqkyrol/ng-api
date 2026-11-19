@@ -15,17 +15,19 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Scene pictures from Civitai's Orchestration API, with the checkpoint and LoRA the player picked on Civitai. A safe
- * picture may be paid in green or yellow Buzz and has any mature output withheld; an explicit one (adults only, decided
- * by StoryPictureServiceImpl) allows mature content, which only yellow Buzz can pay for.
+ * Scene pictures from Civitai's Orchestration API, with the checkpoint the player picked on Civitai. A safe picture is
+ * paid in blue or green Buzz and has any mature output withheld; an explicit one (adults only, decided by
+ * StoryPictureServiceImpl) allows mature content, which only yellow Buzz can pay for.
  */
 @Component
 @ConditionalOnProperty(name = "app.story.images.provider", havingValue = "civitai")
@@ -40,6 +42,8 @@ public class CivitaiSceneImages implements SceneImages {
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
+    private final HttpClient noRedirects = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
+            .followRedirects(HttpClient.Redirect.NEVER).build();
     private final String token;
     private final String engine;
     private final String ecosystem;
@@ -128,7 +132,8 @@ public class CivitaiSceneImages implements SceneImages {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("steps", List.of(Map.of("$type", "imageGen", "input", input)));
         body.put("allowMatureContent", mature);
-        body.put("currencies", mature ? List.of("yellow") : List.of("green", "yellow"));
+        // Safe pictures spend the free Blue Buzz (or Green), so the player's crypto-bought Yellow is kept for explicit ones
+        body.put("currencies", mature ? List.of("yellow") : List.of("blue", "green"));
         // A safe picture that comes out mature is withheld instead of charged in yellow
         body.put("upgradeMode", mature ? "automatic" : "manual");
         body.put("tags", List.of("mythrift-story"));
@@ -155,9 +160,19 @@ public class CivitaiSceneImages implements SceneImages {
         }
     }
 
-    /** The picture's bytes. Its url is signed; the token is sent again only if the url turns it away. */
+    /**
+     * The picture's bytes. Its url is signed and redirects to the file; a picture rated above what the request allowed
+     * redirects to a blurred copy instead, which is refused here rather than saved.
+     */
     private Picture download(String url) {
         try {
+            HttpResponse<Void> hop = noRedirects.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build(),
+                    HttpResponse.BodyHandlers.discarding());
+            String location = hop.headers().firstValue("location").orElse("");
+            if (isBlurred(location)) {
+                log.info("Civitai blurred a picture rated {}", hop.headers().firstValue("x-nsfw-level").orElse("?"));
+                throw unavailable("That picture came out too revealing for this scene. Try again.");
+            }
             HttpResponse<byte[]> response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build(),
                     HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() == 401 || response.statusCode() == 403) {
@@ -174,6 +189,24 @@ public class CivitaiSceneImages implements SceneImages {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw unavailable("The picture was interrupted.");
+        }
+    }
+
+    /**
+     * Whether a blob redirect points at a blurred copy. Its path ends in a signed token whose first part is base64 JSON,
+     * e.g. {"BlobId":"…","ShouldBlur":true,…}.
+     */
+    public static boolean isBlurred(String location) {
+        String path = location.split("[?]")[0];
+        String last = java.net.URLDecoder.decode(path.substring(path.lastIndexOf('/') + 1), StandardCharsets.UTF_8);
+        int dot = last.indexOf('.');
+        if (dot <= 0) return false;
+        try {
+            String claims = new String(Base64.getUrlDecoder().decode(last.substring(0, dot).replace('+', '-').replace('/', '_')),
+                    StandardCharsets.UTF_8);
+            return JSON.readTree(claims).path("ShouldBlur").asBoolean(false);
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 
