@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class StoryPictureTest {
 
     private static Person lian(boolean adult) {
-        return new Person("Lian", "female", adult, "young woman, black hair, brown eyes, petite, brown apron", "kneeling, worried");
+        return new Person("Lian", "female", adult, "young woman, black hair, brown eyes, petite", "brown apron", "kneeling, worried");
     }
 
     @Test
@@ -27,6 +27,25 @@ class StoryPictureTest {
         assertFalse(p.positive().contains("black hair"));
         assertTrue(p.positive().contains("kneeling"));
         assertTrue(p.positive().startsWith(StoryPictureServiceImpl.QUALITY + ", 1girl"));
+    }
+
+    @Test
+    void anOldSavedLookLosesItsClothesAndNumbers() {
+        // The look saved from the first live explicit picture, which kept drawing her clothed
+        String saved = "young man, 25 years old, handsome, razor-sharp athletic frame, short dark hair, simple travel clothes, "
+                + "tall woman, 6 foot 0, gazing up with absolute devotion, large breasts, white hanfu";
+        String body = StoryPictureServiceImpl.bodyOnly(saved);
+        assertEquals("young man, handsome, razor-sharp athletic frame, short dark hair, tall woman, large breasts", body);
+    }
+
+    @Test
+    void anExplicitPictureLeadsWithWhatIsBare() {
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
+                new Person("Mei", "female", true, "tall woman, long brown hair", "topless, breasts out", "sitting, lactation")),
+                "wagon", true), Map.of("mei", "tall woman, long brown hair, simple travel clothes"));
+        assertTrue(p.positive().indexOf("topless") < p.positive().indexOf("long brown hair"));
+        assertFalse(p.positive().contains("travel clothes"));
+        assertTrue(p.mature());
     }
 
     @Test
@@ -42,8 +61,8 @@ class StoryPictureTest {
     void adultsLookAdultInSafeScenesToo() {
         // The player, a hurt man under a blanket, came out small and girlish without these
         Prompts men = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
-                new Person("Chen", "male", true, "young man, tall", "arms crossed"),
-                new Person("Afiq", "male", true, "young man, rags", "huddled, blanket")), "courtyard", false), Map.of());
+                new Person("Chen", "male", true, "young man, tall", "outer disciple robes", "arms crossed"),
+                new Person("Afiq", "male", true, "young man", "grey rags", "huddled, blanket")), "courtyard", false), Map.of());
         assertTrue(men.positive().contains("2boys, male focus, adult"));
         assertTrue(men.negative().contains("loli"));
         assertTrue(men.negative().contains("nude"));
@@ -65,7 +84,7 @@ class StoryPictureTest {
     @Test
     void anExplicitSceneIsAdultOnly() {
         Prompts adults = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true),
-                new Person("Chen", "male", true, "young man, tall", "embrace")), "bedroom", true), Map.of());
+                new Person("Chen", "male", true, "young man, tall", "nude", "embrace")), "bedroom", true), Map.of());
         assertTrue(adults.positive().contains("adult, nsfw, mature"));
         assertTrue(adults.negative().contains("mosaic censoring"));
         assertTrue(adults.positive().contains("1girl, 1boy"));

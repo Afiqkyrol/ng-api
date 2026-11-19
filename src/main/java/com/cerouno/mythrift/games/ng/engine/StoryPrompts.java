@@ -464,16 +464,23 @@ public final class StoryPrompts {
               name: their name as the story gives it ("Lian"), or a short description if unnamed ("old guard").
               sex: "female" or "male".
               adult: false for anyone under eighteen or described as a child or young teen, otherwise true.
-              look: their fixed look, 8 to 16 tags: age (young woman, middle-aged man, old man), hair colour and style, eye \
-            colour, face and beauty as the story describes (beautiful, plain, scarred), height and build (tall, petite, \
-            muscular, fat, slender, curvy, large breasts, wide hips), skin, and their usual clothes. Take it from how the \
-            story described them; fill what it didn't say to fit their role and the world. For someone under Looks already \
-            set, write their look exactly as listed there.
+              look: their fixed body and face, 8 to 14 tags, no clothes: age (young woman, middle-aged man, old man), hair \
+            colour and style, eye colour, face and beauty as the story describes (beautiful, plain, scarred), height and \
+            build (tall, petite, muscular, fat, slender, curvy, large breasts, wide hips), skin. Take it from how the story \
+            described them; fill what it didn't say to fit their role and the world. For someone under Looks already set, \
+            write their look exactly as listed there.
+              clothing: what they wear in this moment, or how undressed they are, 2 to 6 tags (white hanfu, grey rags; \
+            open robe, topless; nude).
               action: what they're doing in this moment, 3 to 8 tags (kneeling, holding bucket, looking back, smirk, \
             arms crossed), with expression and pose.
             scene: 10 to 20 tags for the place, time of day, weather, light, mood and framing (outdoors, snow, stone \
             courtyard, wooden cage, morning, cold breath, dramatic lighting, from above, cowboy shot, wide shot).
-            explicit: true only when the moment itself shows nudity or sex and every person shown is an adult. Otherwise false.""";
+            explicit: true only when the moment itself shows nudity or sex and every person shown is an adult. Otherwise false.
+
+            When explicit is true, say plainly in clothing and action what is bare and what is happening, in the Danbooru \
+            tags the model knows (nude, topless, breasts out, nipples, pussy, penis, sex, missionary, cowgirl position, \
+            fellatio, paizuri, breast sucking, lactation, cum). Never soften it ("skin exposed", "offering milk", "intimate"): \
+            a soft word draws a clothed picture.""";
 
     /** The guild board: contracts written from where the player is and what the story has set up. */
     public static final String BOARD = """

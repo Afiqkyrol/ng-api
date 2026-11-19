@@ -37,6 +37,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Pictures of story scenes. Flash-Lite turns the reply into anime-model tags; each person keeps the look tags they got the
@@ -76,7 +77,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                     "sex", Map.of("type", "string", "enum", List.of("female", "male")),
                     "adult", Map.of("type", "boolean"),
                     "look", STRING,
-                    "action", STRING), List.of("name", "sex", "adult", "look", "action"))),
+                    "clothing", STRING,
+                    "action", STRING), List.of("name", "sex", "adult", "look", "clothing", "action"))),
             "scene", STRING,
             "explicit", Map.of("type", "boolean")),
             List.of("people", "scene", "explicit"));
@@ -85,7 +87,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     record ScenePlan(List<Person> people, String scene, Boolean explicit) {
     }
 
-    record Person(String name, String sex, Boolean adult, String look, String action) {
+    /** look is the body only, kept for later pictures; clothing is what they wear (or don't) in this picture. */
+    record Person(String name, String sex, Boolean adult, String look, String clothing, String action) {
     }
 
     /** The prompts for the image model; mature only for an explicit picture of adults. */
@@ -219,9 +222,18 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (adultsOnly) positive.add("adult");
         if (explicit) positive.add("nsfw, mature");
         for (Person p : people) {
-            String look = savedLook(looks, p.name());
-            positive.add(look != null ? look : nonBlank(p.look()));
-            positive.add(nonBlank(p.action()));
+            String saved = savedLook(looks, p.name());
+            String look = bodyOnly(saved != null ? saved : p.look());
+            // In an explicit picture what is bare and what is happening come first, so they outweigh the look
+            if (explicit) {
+                positive.add(nonBlank(p.clothing()));
+                positive.add(nonBlank(p.action()));
+                positive.add(look);
+            } else {
+                positive.add(look);
+                positive.add(nonBlank(p.clothing()));
+                positive.add(nonBlank(p.action()));
+            }
         }
         if (!people.isEmpty()) positive.add(SKIN);
         positive.add(nonBlank(plan.scene()));
@@ -229,6 +241,25 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
         String negative = NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT) + (adultsOnly ? ", " + NOT_CHILDLIKE : "");
         return new Prompts(tags(String.join(", ", positive)), tags(negative), explicit);
+    }
+
+    /** Clothes belong to one picture, not to someone's look; older saved looks still carry them. */
+    private static final Pattern CLOTHING = Pattern.compile("\\b(clothes|clothing|outfit|wearing|robes?|dress|shirt|t-shirt|"
+            + "blouse|skirt|pants|trousers|shorts|jacket|coat|cloak|cape|hanfu|kimono|yukata|uniform|armou?r|apron|rags|gown|"
+            + "tunic|vest|hoodie|sweater|cardigan|boots|shoes|sandals|scarf|belt|sash|gloves|bra|panties|lingerie|bikini|"
+            + "swimsuit|leotard|bodysuit|garments?|attire|cheongsam|qipao)\\b");
+    /** Ages in years and heights the image model can't draw, like "25 years old" or "6 foot 0". */
+    private static final Pattern MEASURE = Pattern.compile("\\d.*\\b(years?|yrs?|y/o|foot|feet|ft|cm|kg|lbs?|inch(es)?)\\b|\\d+\\s*'");
+
+    /** A look without clothes, numbers or long phrases: what the body and face look like. */
+    static String bodyOnly(String look) {
+        if (blank(look)) return "";
+        List<String> kept = new ArrayList<>();
+        for (String t : tags(look).split(", ")) {
+            if (t.isEmpty() || CLOTHING.matcher(t).find() || MEASURE.matcher(t).find() || t.split(" ").length > 4) continue;
+            kept.add(t);
+        }
+        return String.join(", ", kept);
     }
 
     /** Lower-case tags, each once, in order. */
@@ -262,7 +293,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             e.setStory(story);
             e.setKind(LOOK);
             e.setName(cut(p.name().trim(), 200));
-            String look = tags(p.look());
+            String look = bodyOnly(p.look());
+            if (look.isBlank()) continue;
             e.setBody(look);
             e.setKnown(look);
             e.setStatus("set");
