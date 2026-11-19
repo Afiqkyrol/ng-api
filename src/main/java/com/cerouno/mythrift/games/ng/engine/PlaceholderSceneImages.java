@@ -19,7 +19,7 @@ public class PlaceholderSceneImages implements SceneImages {
     private static final int LINE_CHARS = 58;
 
     @Override
-    public Picture draw(String positive, String negative) {
+    public Picture draw(String positive, String negative, boolean mature) {
         StringBuilder svg = new StringBuilder();
         svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + SIZE + "\" height=\"" + SIZE + "\" viewBox=\"0 0 " + SIZE
                 + " " + SIZE + "\">");

@@ -65,8 +65,30 @@ class StoryPictureTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void civitaiPaysForMatureContentOnlyWhenExplicit() {
+        var civitai = new com.cerouno.mythrift.games.ng.engine.CivitaiSceneImages("t", "sdcpp", "sdxl",
+                "urn:air:sdxl:checkpoint:civitai:1@2", "urn:air:sdxl:lora:civitai:3@4", 1.2, 20, 5, "dpm++2m", "karras", 1024) {
+            Map<String, Object> bodyOf(boolean mature) {
+                return body("pos", "neg", mature);
+            }
+        };
+        Map<String, Object> safe = civitai.bodyOf(false);
+        assertEquals(false, safe.get("allowMatureContent"));
+        assertEquals(List.of("green", "yellow"), safe.get("currencies"));
+        assertEquals("manual", safe.get("upgradeMode"));
+        Map<String, Object> input = (Map<String, Object>) ((Map<String, Object>) ((List<?>) safe.get("steps")).get(0)).get("input");
+        assertEquals("urn:air:sdxl:checkpoint:civitai:1@2", input.get("model"));
+        assertEquals(Map.of("urn:air:sdxl:lora:civitai:3@4", 1.2), input.get("loras"));
+
+        Map<String, Object> explicit = civitai.bodyOf(true);
+        assertEquals(true, explicit.get("allowMatureContent"));
+        assertEquals(List.of("yellow"), explicit.get("currencies"));
+    }
+
+    @Test
     void thePlaceholderEscapesThePrompt() {
-        Picture p = new PlaceholderSceneImages().draw("a <b> & \"c\"", "");
+        Picture p = new PlaceholderSceneImages().draw("a <b> & \"c\"", "", false);
         String svg = new String(p.data(), StandardCharsets.UTF_8);
         assertEquals("image/svg+xml", p.contentType());
         assertTrue(svg.contains("a &lt;b&gt; &amp; &quot;c&quot;"));

@@ -1,0 +1,187 @@
+package com.cerouno.mythrift.games.ng.engine;
+
+import com.cerouno.mythrift.core.exception.BusinessException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Scene pictures from Civitai's Orchestration API, with the checkpoint and LoRA the player picked on Civitai. A safe
+ * picture may be paid in green or yellow Buzz and has any mature output withheld; an explicit one (adults only, decided
+ * by StoryPictureServiceImpl) allows mature content, which only yellow Buzz can pay for.
+ */
+@Component
+@ConditionalOnProperty(name = "app.story.images.provider", havingValue = "civitai")
+public class CivitaiSceneImages implements SceneImages {
+
+    private static final Logger log = LoggerFactory.getLogger(CivitaiSceneImages.class);
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String BASE = "https://orchestration.civitai.com/v2/consumer/workflows";
+    private static final Set<String> DONE = Set.of("succeeded", "failed", "expired", "canceled");
+    /** The whole request has to finish inside Cloudflare's 100 seconds, with the tag writer's few seconds before it. */
+    private static final Duration DEADLINE = Duration.ofSeconds(75);
+
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
+    private final String token;
+    private final String engine;
+    private final String ecosystem;
+    private final String checkpoint;
+    private final String lora;
+    private final double loraStrength;
+    private final int steps;
+    private final double cfgScale;
+    private final String sampleMethod;
+    private final String schedule;
+    private final int size;
+
+    public CivitaiSceneImages(@Value("${app.story.images.civitai.token:}") String token,
+                              @Value("${app.story.images.civitai.engine:sdcpp}") String engine,
+                              @Value("${app.story.images.civitai.ecosystem:sdxl}") String ecosystem,
+                              @Value("${app.story.images.civitai.checkpoint:}") String checkpoint,
+                              @Value("${app.story.images.civitai.lora:}") String lora,
+                              @Value("${app.story.images.civitai.lora-strength:1.2}") double loraStrength,
+                              @Value("${app.story.images.civitai.steps:20}") int steps,
+                              @Value("${app.story.images.civitai.cfg-scale:5}") double cfgScale,
+                              @Value("${app.story.images.civitai.sample-method:dpm++2m}") String sampleMethod,
+                              @Value("${app.story.images.civitai.schedule:karras}") String schedule,
+                              @Value("${app.story.images.civitai.size:1024}") int size) {
+        this.token = token;
+        this.engine = engine;
+        this.ecosystem = ecosystem;
+        this.checkpoint = checkpoint;
+        this.lora = lora;
+        this.loraStrength = loraStrength;
+        this.steps = steps;
+        this.cfgScale = cfgScale;
+        this.sampleMethod = sampleMethod;
+        this.schedule = schedule;
+        this.size = size;
+        if (token.isBlank() || checkpoint.isBlank()) log.warn("Civitai pictures: the token or checkpoint is missing, so pictures will fail");
+    }
+
+    @Override
+    public String name() {
+        return "civitai " + checkpoint + (lora.isBlank() ? "" : " + " + lora + " @" + loraStrength);
+    }
+
+    @Override
+    public Picture draw(String positive, String negative, boolean mature) {
+        if (token.isBlank() || checkpoint.isBlank()) throw unavailable("Pictures aren't set up yet.");
+        Instant deadline = Instant.now().plus(DEADLINE);
+        JsonNode workflow = send(HttpRequest.newBuilder(URI.create(BASE + "?wait=60"))
+                .timeout(Duration.ofSeconds(70))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body(positive, negative, mature)))));
+        while (!DONE.contains(workflow.path("status").asString()) && Instant.now().isBefore(deadline)) {
+            long left = Math.max(1, Duration.between(Instant.now(), deadline).toSeconds());
+            workflow = send(HttpRequest.newBuilder(URI.create(BASE + "/" + workflow.path("id").asString() + "?wait=" + Math.min(30, left)))
+                    .timeout(Duration.ofSeconds(Math.min(30, left) + 10)).GET());
+        }
+        String status = workflow.path("status").asString();
+        if (!"succeeded".equals(status)) {
+            log.warn("Civitai picture {} ended {}", workflow.path("id").asString(), status);
+            throw unavailable(DONE.contains(status) ? "The picture couldn't be drawn. Try again." : "The picture is taking too long. Try again.");
+        }
+        JsonNode image = workflow.path("steps").path(0).path("output").path("images").path(0);
+        String url = image.path("url").asString();
+        // A safe request whose picture came out mature gets it withheld, with no url
+        if (url.isBlank()) throw unavailable("That picture came out too explicit for this scene. Try again.");
+        return download(url);
+    }
+
+    /** The workflow for one picture. */
+    protected Map<String, Object> body(String positive, String negative, boolean mature) {
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("engine", engine);
+        input.put("ecosystem", ecosystem);
+        input.put("operation", "createImage");
+        input.put("model", checkpoint);
+        input.put("prompt", positive);
+        input.put("negativePrompt", negative);
+        input.put("width", size);
+        input.put("height", size);
+        input.put("steps", steps);
+        input.put("cfgScale", cfgScale);
+        input.put("sampleMethod", sampleMethod);
+        input.put("schedule", schedule);
+        input.put("quantity", 1);
+        if (!lora.isBlank()) input.put("loras", Map.of(lora, loraStrength));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("steps", List.of(Map.of("$type", "imageGen", "input", input)));
+        body.put("allowMatureContent", mature);
+        body.put("currencies", mature ? List.of("yellow") : List.of("green", "yellow"));
+        // A safe picture that comes out mature is withheld instead of charged in yellow
+        body.put("upgradeMode", mature ? "automatic" : "manual");
+        body.put("tags", List.of("mythrift-story"));
+        return body;
+    }
+
+    private JsonNode send(HttpRequest.Builder request) {
+        try {
+            HttpResponse<String> response = http.send(request.header("Authorization", "Bearer " + token).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 400) {
+                log.warn("Civitai answered {}: {}", response.statusCode(), cut(response.body()));
+                throw unavailable(response.statusCode() == 402 || response.statusCode() == 403
+                        ? "Not enough Buzz on the Civitai account to draw this picture."
+                        : "The picture service refused the request. Try again.");
+            }
+            return JSON.readTree(response.body());
+        } catch (IOException e) {
+            log.warn("Civitai request failed: {}", e.toString());
+            throw unavailable("Can't reach the picture service. Try again.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw unavailable("The picture was interrupted.");
+        }
+    }
+
+    /** The picture's bytes. Its url is signed; the token is sent again only if the url turns it away. */
+    private Picture download(String url) {
+        try {
+            HttpResponse<byte[]> response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() == 401 || response.statusCode() == 403) {
+                response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30))
+                        .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            }
+            if (response.statusCode() >= 400) throw unavailable("The picture couldn't be fetched. Try again.");
+            String type = response.headers().firstValue("Content-Type").orElse("image/jpeg");
+            if (!type.startsWith("image/")) type = "image/jpeg";
+            return new Picture(type.split(";")[0].trim(), response.body());
+        } catch (IOException e) {
+            log.warn("Civitai picture download failed: {}", e.toString());
+            throw unavailable("The picture couldn't be fetched. Try again.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw unavailable("The picture was interrupted.");
+        }
+    }
+
+    private static BusinessException unavailable(String message) {
+        return new BusinessException(HttpStatus.BAD_GATEWAY, message);
+    }
+
+    private static String cut(String s) {
+        return s == null ? "" : s.length() <= 500 ? s : s.substring(0, 500);
+    }
+}

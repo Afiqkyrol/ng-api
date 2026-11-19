@@ -77,8 +77,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     record Person(String name, String sex, Boolean adult, String look, String action) {
     }
 
-    /** The prompts for the image model. */
-    record Prompts(String positive, String negative) {
+    /** The prompts for the image model; mature only for an explicit picture of adults. */
+    record Prompts(String positive, String negative, boolean mature) {
     }
 
     private final DtStoryRepository stories;
@@ -127,7 +127,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (plan == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
 
         Prompts prompts = compose(plan, looks);
-        Picture drawn = drawer.draw(prompts.positive(), prompts.negative());
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.mature());
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
             saveNewLooks(story, plan, looks);
@@ -192,7 +192,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (!explicit) positive.add("sfw");
 
         String negative = NEGATIVE + ", " + (explicit ? NOT_CHILDLIKE : NOT_EXPLICIT);
-        return new Prompts(tags(String.join(", ", positive)), tags(negative));
+        return new Prompts(tags(String.join(", ", positive)), tags(negative), explicit);
     }
 
     /** Lower-case tags, each once, in order. */
