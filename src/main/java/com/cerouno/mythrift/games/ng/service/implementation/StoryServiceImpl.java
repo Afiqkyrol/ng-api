@@ -60,6 +60,7 @@ import com.cerouno.mythrift.games.ng.repository.DtStoryImageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMemoryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
+import com.cerouno.mythrift.games.ng.service.StoryPictureService;
 import com.cerouno.mythrift.games.ng.service.StoryService;
 import com.cerouno.mythrift.core.utility.DateTimeHelper;
 import org.slf4j.Logger;
@@ -156,6 +157,8 @@ public class StoryServiceImpl implements StoryService {
     private final DtStoryThoughtRepository thoughts;
     private final DtStoryImageRepository images;
     private final GeminiClient gemini;
+    /** Records how new people look, for their pictures. */
+    private final StoryPictureService lookKeeper;
     private final AiUsageTracker usageTracker;
     private final TransactionTemplate tx;
     private final Set<Long> busy = ConcurrentHashMap.newKeySet();
@@ -175,9 +178,10 @@ public class StoryServiceImpl implements StoryService {
     public StoryServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryCharacterRepository characters,
                             DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
                             DtStoryThoughtRepository thoughts, DtStoryImageRepository images, StoryPresetStore presetStore, GeminiClient gemini,
-                            AiUsageTracker usageTracker, PlatformTransactionManager transactionManager,
+                            AiUsageTracker usageTracker, PlatformTransactionManager transactionManager, StoryPictureService lookKeeper,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
+        this.lookKeeper = lookKeeper;
         log.info("Story suggestions: {}", keeperSuggestions ? "written with the memory (2 requests a turn)" : "a request of their own (3 requests a turn)");
         this.stories = stories;
         this.messages = messages;
@@ -1230,6 +1234,17 @@ public class StoryServiceImpl implements StoryService {
             }
         }, keeper);
         keeping.put(storyId, next);
+        // How anyone new in the scene looks, saved for their pictures. Off the memory's chain, so a turn never waits on it.
+        next.thenRunAsync(() -> {
+            usageTracker.start();
+            try {
+                lookKeeper.recordLooks(storyId, scene);
+            } catch (RuntimeException e) {
+                log.warn("Story {}: looks not recorded: {}", storyId, e.getMessage());
+            } finally {
+                usageTracker.finish(null, null);
+            }
+        });
     }
 
     /** Waits for the memory keeper so a turn, edit or retry reads the memory it wrote. */

@@ -499,6 +499,25 @@ public final class StoryPrompts {
             "manhood" is a penis; "her core", "folds", "entrance", "flower" or "heat" is a pussy; "her chest" bared is breasts \
             out; "he filled her", "joined" or "took her" is sex.""";
 
+    /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */
+    public static final String LOOK_KEEPER = """
+            You keep the character sheet an illustrator draws from, for an interactive novel, so each person looks the same \
+            in every picture. Read the scene. For each person who appears in it, is not the player's character and is not \
+            under Looks already set, write their look. Include named people and any unnamed one who will clearly come back \
+            (give them a short fixed label, like "old gatekeeper"). Leave out crowds and passers-by. If nobody new appears, \
+            return an empty list.
+
+            look: 14 to 22 lower-case Danbooru tags, body and face only, never clothes: age group (young woman, mature \
+            female, middle-aged man, old man), hair colour, length and style (long black hair, hime cut, ponytail, side \
+            braid), eye colour and shape (red eyes, narrow eyes, droopy eyes), face (beautiful, sharp jaw, soft face, \
+            freckles, mole under eye, scar across cheek), skin tone (pale skin, tan skin, dark skin), height and build \
+            (tall, petite, slender, muscular, plump, curvy), for women chest and hips (small breasts, large breasts, wide \
+            hips), for men facial hair and build (stubble, beard, broad shoulders), and anything lasting (tattoo, burn scar, \
+            glasses, hair ornament, earrings, pointy ears). Take what the story says first; fill what it doesn't with \
+            details that fit their role, the world and how attractive the story makes them, and make them distinctive so \
+            two people never look alike. No numbers, no ages in years, no feelings, no clothes.
+            adult: false for anyone under eighteen or described as a child or young teen, otherwise true.""";
+
     /** The guild board: contracts written from where the player is and what the story has set up. */
     public static final String BOARD = """
             You write the contracts on an Adventurers' Guild notice board in an interactive story. Read the world, the memory and \

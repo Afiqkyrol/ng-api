@@ -18,4 +18,10 @@ public interface StoryPictureService {
 
     /** Every saved picture of every story, newest first, without the pictures themselves. */
     List<GalleryPicture> gallery();
+
+    /**
+     * Reads a new scene and saves, in detail, how anyone new in it looks, so every picture of them matches. A look once
+     * saved is kept; the player's character is never recorded (they are never drawn).
+     */
+    void recordLooks(Long storyId, String scene);
 }

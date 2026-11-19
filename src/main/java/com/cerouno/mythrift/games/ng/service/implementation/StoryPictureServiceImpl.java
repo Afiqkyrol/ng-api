@@ -196,6 +196,59 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return out;
     }
 
+    /** What the look keeper returns: anyone new in the scene, with a detailed look. */
+    record LookList(List<SeenLook> people) {
+    }
+
+    record SeenLook(String name, String sex, Boolean adult, String look) {
+    }
+
+    static final Map<String, Object> LOOK_SCHEMA = obj(ordered(
+            "people", Map.of("type", "array", "items", obj(ordered(
+                    "name", STRING,
+                    "sex", Map.of("type", "string", "enum", List.of("female", "male")),
+                    "adult", Map.of("type", "boolean"),
+                    "look", STRING), List.of("name", "sex", "adult", "look")))),
+            List.of("people"));
+    private static final int LOOK_TOKENS = 1500;
+
+    @Override
+    public void recordLooks(Long storyId, String scene) {
+        if (storyId == null || blank(scene)) return;
+        DtStory story = stories.findById(storyId).orElse(null);
+        if (story == null) return;
+        Map<String, String> looks = looksOf(storyId);
+        StringBuilder user = new StringBuilder("# The player's character (never record them)\n").append(story.getAvatarName());
+        user.append("\n\n# Looks already set (don't record these again)\n");
+        if (looks.isEmpty()) user.append("(none yet)");
+        else looks.keySet().forEach(name -> user.append("- ").append(name).append('\n'));
+        user.append("\n\n# The scene\n").append(StoryServiceImpl.withoutMeanwhile(scene));
+        LookList found = gemini.json(story.getAiModel(), "story-looks", StoryPrompts.LOOK_KEEPER, user.toString(), LOOK_SCHEMA,
+                LookList.class, LOOK_TOKENS);
+        if (found == null || found.people() == null || found.people().isEmpty()) return;
+        String player = story.getAvatarName() == null ? "" : story.getAvatarName().trim();
+        tx.executeWithoutResult(status -> {
+            Map<String, String> current = looksOf(storyId);
+            for (SeenLook s : found.people()) {
+                if (s == null || blank(s.name()) || s.name().trim().equalsIgnoreCase(player) || savedLook(current, s.name()) != null) {
+                    continue;
+                }
+                String look = bodyOnly(s.look());
+                if (look.isBlank()) continue;
+                DtStoryEntry e = new DtStoryEntry();
+                e.setStory(story);
+                e.setKind(LOOK);
+                e.setName(cut(s.name().trim(), 200));
+                e.setBody(look);
+                e.setKnown(look);
+                e.setStatus("set");
+                entries.save(e);
+                current.put(e.getName(), look);
+                log.info("Story {}: look recorded for {}: {}", storyId, e.getName(), look);
+            }
+        });
+    }
+
     /**
      * The few messages before the pictured reply (the player's line and the reply before it), so a state set earlier
      * carries over: someone who undressed last turn is still undressed, though this reply doesn't say so again.
