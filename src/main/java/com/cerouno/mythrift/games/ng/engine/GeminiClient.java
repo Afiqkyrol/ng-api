@@ -362,7 +362,9 @@ public class GeminiClient {
         if (isQuota(e)) return false;
         String m = String.valueOf(e.getMessage());
         return m.contains("503") || m.contains("UNAVAILABLE") || m.contains("429") || m.contains("RESOURCE_EXHAUSTED")
-                || m.contains("500") || m.contains("INTERNAL") || e instanceof com.google.genai.errors.ServerException;
+                || m.contains("500") || m.contains("INTERNAL") || e instanceof com.google.genai.errors.ServerException
+                // A dropped connection
+                || m.contains("Failed to execute HTTP request");
     }
 
     private static void pause(int attempt) {

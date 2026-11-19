@@ -160,7 +160,32 @@ public final class StoryDtos {
     public record StoryTurn(List<StoryMessage> messages, List<String> suggestions) {
     }
 
-    public record StoryPresetSummary(String key, String title, String description) {
+    /** custom: a story the player wrote with the story writer, which they can edit or delete. */
+    public record StoryPresetSummary(String key, String title, String description, boolean custom) {
+    }
+
+    // ----- The story writer: the player's own ready-made stories -----
+
+    /** A starting relationship: "Name (Role)" and one line on who they are to the player's character. */
+    public record PresetRelationship(String name, String line) {
+    }
+
+    /**
+     * Everything a ready-made story is made of, as the story writer drafts it and the player edits it. presetId is null for a
+     * draft that hasn't been saved. motives and secrets are the hidden plot: the narrator sees the motives, only the director
+     * sees the secrets.
+     */
+    public record StoryDraft(Long presetId, String idea, String title, String description, String scenario,
+                             List<CastCard> characters, String creatorPrompt, String prologue, String goal,
+                             List<PresetRelationship> relationships, String motives, String secrets, Boolean guildBoard,
+                             String rankLabel) {
+    }
+
+    /** presetId: write a new draft for an existing story's idea, replacing nothing until it is saved. */
+    public record GenerateStoryRequest(String idea, Long presetId) {
+    }
+
+    public record PresetIdRequest(Long presetId) {
     }
 
     public record CastCard(String name, String role, String blurb) {

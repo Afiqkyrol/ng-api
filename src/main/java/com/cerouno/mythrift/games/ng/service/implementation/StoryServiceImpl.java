@@ -162,6 +162,7 @@ public class StoryServiceImpl implements StoryService {
     private final Map<Long, CompletableFuture<List<String>>> pendingSuggestions = new ConcurrentHashMap<>();
     /** True: the memory keeper also writes the suggestions, so a turn takes 2 requests instead of 3. */
     private final boolean keeperSuggestions;
+    private final StoryPresetStore presetStore;
     private final ExecutorService keeper = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "story-memory");
         t.setDaemon(true);
@@ -170,7 +171,7 @@ public class StoryServiceImpl implements StoryService {
 
     public StoryServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryCharacterRepository characters,
                             DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
-                            DtStoryThoughtRepository thoughts, GeminiClient gemini,
+                            DtStoryThoughtRepository thoughts, StoryPresetStore presetStore, GeminiClient gemini,
                             AiUsageTracker usageTracker, PlatformTransactionManager transactionManager,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
@@ -182,6 +183,7 @@ public class StoryServiceImpl implements StoryService {
         this.entries = entries;
         this.avatars = avatars;
         this.thoughts = thoughts;
+        this.presetStore = presetStore;
         this.gemini = gemini;
         this.usageTracker = usageTracker;
         this.tx = new TransactionTemplate(transactionManager);
@@ -191,12 +193,13 @@ public class StoryServiceImpl implements StoryService {
 
     @Override
     public List<StoryPresetSummary> presets() {
-        return StoryPresets.all().stream().map(p -> new StoryPresetSummary(p.key(), p.title(), p.description())).toList();
+        return presetStore.listed().stream()
+                .map(l -> new StoryPresetSummary(l.preset().key(), l.preset().title(), l.preset().description(), l.custom())).toList();
     }
 
     @Override
     public StoryPresetDetail preset(String key) {
-        Preset p = StoryPresets.find(key).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That story doesn't exist."));
+        Preset p = presetStore.find(key).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That story doesn't exist."));
         Long latest = stories.findFirstByPresetOrderByIdDesc(p.key()).map(DtStory::getId).orElse(null);
         return new StoryPresetDetail(p.key(), p.title(), p.description(),
                 p.characters().stream().map(c -> new CastCard(c.name(), c.role(), c.blurb())).toList(), p.scenario(), p.prologue(), latest);
@@ -288,7 +291,7 @@ public class StoryServiceImpl implements StoryService {
     public StoryView create(CreateStoryRequest request) {
         if (request == null) throw bad("The request was empty.");
         Preset preset = blank(request.preset()) ? null
-                : StoryPresets.find(request.preset()).orElseThrow(() -> bad("That story doesn't exist."));
+                : presetStore.find(request.preset()).orElseThrow(() -> bad("That story doesn't exist."));
         String name = required(request.name(), "Your character needs a name.", MAX_NAME, "The name");
         String sex = request.sex() == null ? "" : request.sex().trim().toLowerCase(Locale.ROOT);
         if (!sex.isEmpty() && !sex.equals("male") && !sex.equals("female")) throw bad("Choose male or female.");
@@ -342,7 +345,7 @@ public class StoryServiceImpl implements StoryService {
     public StoryView view(Long storyId) {
         DtStory story = load(storyId);
         List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
-        String scenario = StoryPresets.find(story.getPreset()).map(Preset::scenario).orElse(null);
+        String scenario = presetOf(story).map(Preset::scenario).orElse(null);
         return new StoryView(story.getId(), story.getTitle(), story.getAvatarName(), story.getAvatarProfile(), scenario,
                 all.stream().map(StoryServiceImpl::toMessage).toList(), latestSuggestions(all), settingsOf(story),
                 statusView(story), imagesOf(story));
@@ -356,17 +359,17 @@ public class StoryServiceImpl implements StoryService {
         return statusView(load(storyId));
     }
 
-    private static java.util.Optional<Preset> presetOf(DtStory story) {
-        return StoryPresets.find(story.getPreset());
+    private java.util.Optional<Preset> presetOf(DtStory story) {
+        return presetStore.find(story.getPreset());
     }
 
-    /** A ready-made story reads its creator prompt as it is now, so improvements reach stories already being played. */
-    private static String premiseOf(DtStory story) {
+    /** A ready-made story reads its creator prompt as it is now, so improvements and edits reach stories already being played. */
+    private String premiseOf(DtStory story) {
         return presetOf(story).map(Preset::creatorPrompt).orElse(story.getPremise());
     }
 
     /** The guild board, /take and contracts. A custom story keeps them; a ready-made one has them only if it says so. */
-    private static boolean hasGuildBoard(DtStory story) {
+    private boolean hasGuildBoard(DtStory story) {
         return presetOf(story).map(Preset::guildBoard).orElse(true);
     }
 

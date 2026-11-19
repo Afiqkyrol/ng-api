@@ -212,6 +212,104 @@ public final class StoryPrompts {
             asterisks* with "quoted speech" where it fits. The memory stays in third person with the character's name; only the \
             suggestions are in first person.""";
 
+    /** What both steps of the story writer share. Any genre; nothing here belongs to one world. */
+    private static final String STORY_WRITER_BASE = """
+            You help design a ready-made story for an interactive novel, which a narrator AI will play with the player for \
+            weeks of story time. It must read like a real novel: its own world, people with pasts and plans, hidden truths, a \
+            plot that builds slowly, and a world that doesn't revolve around the player.
+
+            Follow the player's idea closely: its genre, tone, setting, their role and anything else it asks for. Fill what it \
+            leaves open with original ideas that fit. Everything is original: never copy a real book, game, film or show, its \
+            names, characters or places, even if the idea mentions one as an example of the feel.
+
+            The player's character is played with the player's own avatar, which gives their name, look and personality. Never \
+            give them a name, sex or look. Give them a role and a situation: who they are here, where they live, what they have, \
+            what they lack, and what pressure is on them.
+
+            Write in plain, clear sentences. Use real line breaks: every paragraph on its own, with a blank line between \
+            paragraphs. Introduce every name and term the first time it appears. Write at full length: the word counts below \
+            are minimums to reach, not limits to stay under.
+            """;
+
+    /**
+     * The story writer, step one: the world the narrator reads every turn and the secrets only the director reads, from the
+     * player's idea.
+     */
+    public static final String STORY_WRITER_WORLD = STORY_WRITER_BASE + """
+
+            This step writes the world and its hidden plot.
+
+            title: the story's name, 2 to 6 words, like a novel's.
+            description: one or two sentences for the story list: the hook, in second person.
+            scenario: the starting scenario's name, 2 to 4 words.
+            goal: the player's character's first goal in one sentence, with its deadline if there is one.
+            guildBoard: true only if the world runs on an adventurers' guild or a job board the player takes contracts from; \
+            otherwise false.
+            rankLabel: the one word this world uses for a person's level of power ("Rank", "Realm", "Level", "Tier", \
+            "Class"), or "Rank" if none fits.
+
+            creatorPrompt: the world, at least 1100 words. Sections in this order, each starting on a new line with its \
+            title in capitals on a line of its own, and with a line of ━━━━━━━━━━━━━━━━━━━━ between sections:
+              (no title) One paragraph: what kind of story this is and who the player's character is in it.
+              WORLD: the land, its powers and peoples, the places that matter, what ordinary people know and fear. At least \
+            three paragraphs.
+              The power system, under a title that fits the world (MAGIC, CULTIVATION, THE SYSTEM, TECHNOLOGY, POWER): how \
+            power works, its levels or ranks in order with what each can do, how people grow, what it costs, and how far \
+            apart the levels are in a fight. With no special power, how strength, status and danger work.
+              The main place or group the player's character belongs to, under its name: ranks, rules, laws, deadlines and \
+            current troubles.
+              PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: 4 to 6 people, a paragraph each: name, role, rank or level, look, \
+            manner, and what they are to the player's character, all as anyone could see it. No hidden truths here.
+              FIRST SITUATION: exactly where and when the story opens, what has just happened, and what the player's \
+            character has with them.
+              STORY STYLE: the genre's pleasures, how growth is earned, and the pace: the first deadline or event and how far \
+            away it is in story time, what the first weeks are about, and that the great secrets stay hidden much longer.
+
+            secrets: the hidden plot, at least 800 words, which only the plot director reads. Sections, each with its title \
+            in capitals on a line of its own, with a line of ━━━━━━━━━━━━━━━━━━━━ between sections:
+              THE TRUTH: what is really going on, how it began, and who is behind it and why (a reason that makes sense to \
+            them).
+              A section for the mysterious force, figure or power at the heart of the plot, under its own title: who or what \
+            it really is, what it wants, and a long twist about it, with how to plant that twist early and lightly.
+              THE PEOPLE: a paragraph for each person the player's character knows: their hidden truth, past and plan, and \
+            what they do if nobody stops them.
+              THE CLOCK: what happens in the world on its own, in story time (the first week, through the first month, \
+            later), whatever the player does. Keep the first month small: rumours, losses, pressure. The great events come \
+            later.
+              WHEN THE TRUTHS MAY COME OUT: for each truth, when and how it may be revealed (weeks or months in, by accident, \
+            through evidence, at the climax). Hints may come early; truths come late, one at a time.
+            Each secret must have a visible sign somewhere in the world that a careful reader could notice later, never the \
+            secret itself.""";
+
+    /**
+     * The story writer, step two: from the world and secrets of step one, the cast cards, the starting relationships, the
+     * motives the narrator reads, and the fixed opening.
+     */
+    public static final String STORY_WRITER_CAST = STORY_WRITER_BASE + """
+
+            This step gets the world and its secrets, already written, and writes the rest. Everything must agree with them \
+            exactly: the same names, places, ranks, objects and details (if a secret says the left arm, it is the left arm).
+
+            characters: 3 to 5 cast cards for the most important people in PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: \
+            their name, a short role, and one sentence of what anyone can see. No secrets.
+            relationships: one for every person in PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: name as "Full Name (Role)", \
+            and one sentence on who they are to the player's character and how they treat them now.
+            motives: what the narrator reads every turn, at least 250 words: a separate paragraph for each person in the \
+            secrets and for the mysterious force or figure, each starting with their name, with a blank line between them, on how they behave because of what they hide and the strange \
+            things anyone could notice. Write only behaviour and visible signs, NEVER the hidden truth, its reason or its \
+            cause: a motive says "she never lets anyone see her wrists" or "he is richer than his pay allows, and hides where \
+            it comes from"; the secret says why. Before you finish, check each sentence: if it tells a reader something the \
+            secrets hide, cut it back to what can be seen.
+            prologue: the fixed opening the player reads first, in second person ("you"), at least 600 words, the parts \
+            separated by a line with only * * *. Short paragraphs of one to four sentences, with a blank line between them; \
+            a single line alone ("You have five.") can land a blow.
+              First, like a novel's first pages, introduce the world in two or three parts: the land, its power and how it \
+            is measured, and the player's character's place and trouble in it, through concrete detail, not a lecture. Tell \
+            it fresh, in a storyteller's voice: never copy sentences from the world description.
+              Then the first scene, exactly as FIRST SITUATION describes it (the same place, time and what has just \
+            happened), ending on a strong hook: something strange, a threat, a voice, a choice.
+              Never decide anything for the player's character and never make them speak. Reveal no secret.""";
+
     /**
      * The avatar's inner mind: the player asks their own character what they know, and the character answers in their own
      * thoughts. It reads only what the character knows (never the motives, secrets, plot or MEANWHILE scenes), and it never

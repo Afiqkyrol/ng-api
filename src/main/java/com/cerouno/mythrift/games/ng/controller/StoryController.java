@@ -19,6 +19,10 @@ import com.cerouno.mythrift.games.ng.engine.GameDefs;
 import com.cerouno.mythrift.games.ng.engine.GeminiClient;
 import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.games.ng.service.StoryService;
+import com.cerouno.mythrift.games.ng.service.StoryWriterService;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.GenerateStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetIdRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryDraft;
 import com.cerouno.mythrift.core.utility.ResponseBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,9 +49,11 @@ public class StoryController {
     private static final Logger log = LoggerFactory.getLogger(StoryController.class);
 
     private final StoryService storyService;
+    private final StoryWriterService storyWriter;
 
-    public StoryController(StoryService storyService) {
+    public StoryController(StoryService storyService, StoryWriterService storyWriter) {
         this.storyService = storyService;
+        this.storyWriter = storyWriter;
     }
 
     @GetMapping("/presets")
@@ -223,6 +229,31 @@ public class StoryController {
     @PostMapping("/inner-mind/ask")
     public ResponseEntity<?> askInnerMind(@RequestBody RequestDto<InnerMindRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.askInnerMind(GameController.bodyOf(request)));
+    }
+
+    // ----- The story writer -----
+
+    /** A new story drafted from the player's idea. Nothing is saved yet. */
+    @PostMapping("/writer/generate")
+    public ResponseEntity<?> generateStory(@RequestBody RequestDto<GenerateStoryRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyWriter.generate(GameController.bodyOf(request)));
+    }
+
+    @PostMapping("/writer/save")
+    public ResponseEntity<?> saveStory(@RequestBody RequestDto<StoryDraft> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyWriter.save(GameController.bodyOf(request)));
+    }
+
+    /** One of the player's own stories in full, secrets included, for editing. */
+    @GetMapping("/writer/story")
+    public ResponseEntity<?> writtenStory(@RequestParam Long presetId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyWriter.get(presetId));
+    }
+
+    @PostMapping("/writer/delete")
+    public ResponseEntity<?> deleteWrittenStory(@RequestBody RequestDto<PresetIdRequest> request) {
+        storyWriter.delete(GameController.bodyOf(request).presetId());
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, null);
     }
 
     @PostMapping("/delete")
