@@ -457,7 +457,9 @@ public final class StoryPrompts {
             them (a view from behind or the side is fine); otherwise leave them out and show what they see.
 
             Everything is tags: lower-case English, separated by commas, no sentences, no names, no story words the model \
-            can't draw ("tribunal", "framed").
+            can't draw ("tribunal", "framed"). Use real Danbooru tags of one to three words. No numbers, heights or ages in \
+            years ("tall", not "6 foot 0"; "young man", not "25 years old"), and no phrases or feelings the model can't see \
+            ("looking up, blush", not "gazing up with absolute devotion"; "muscular", not "razor-sharp athletic frame").
             people: for each person shown:
               name: their name as the story gives it ("Lian"), or a short description if unnamed ("old guard").
               sex: "female" or "male".

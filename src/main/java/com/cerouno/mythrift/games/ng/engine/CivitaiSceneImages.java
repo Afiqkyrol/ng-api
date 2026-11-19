@@ -54,6 +54,7 @@ public class CivitaiSceneImages implements SceneImages {
     private final double cfgScale;
     private final String sampleMethod;
     private final String schedule;
+    private final int clipSkip;
     private final int size;
 
     public CivitaiSceneImages(@Value("${app.story.images.civitai.token:}") String token,
@@ -62,10 +63,11 @@ public class CivitaiSceneImages implements SceneImages {
                               @Value("${app.story.images.civitai.checkpoint:}") String checkpoint,
                               @Value("${app.story.images.civitai.lora:}") String lora,
                               @Value("${app.story.images.civitai.lora-strength:1.2}") double loraStrength,
-                              @Value("${app.story.images.civitai.steps:20}") int steps,
-                              @Value("${app.story.images.civitai.cfg-scale:5}") double cfgScale,
-                              @Value("${app.story.images.civitai.sample-method:dpm++2m}") String sampleMethod,
-                              @Value("${app.story.images.civitai.schedule:karras}") String schedule,
+                              @Value("${app.story.images.civitai.steps:30}") int steps,
+                              @Value("${app.story.images.civitai.cfg-scale:7}") double cfgScale,
+                              @Value("${app.story.images.civitai.sample-method:euler_a}") String sampleMethod,
+                              @Value("${app.story.images.civitai.schedule:simple}") String schedule,
+                              @Value("${app.story.images.civitai.clip-skip:2}") int clipSkip,
                               @Value("${app.story.images.civitai.size:1024}") int size) {
         this.token = token;
         this.engine = engine;
@@ -77,6 +79,7 @@ public class CivitaiSceneImages implements SceneImages {
         this.cfgScale = cfgScale;
         this.sampleMethod = sampleMethod;
         this.schedule = schedule;
+        this.clipSkip = clipSkip;
         this.size = size;
         if (token.isBlank() || checkpoint.isBlank()) log.warn("Civitai pictures: the token or checkpoint is missing, so pictures will fail");
     }
@@ -126,6 +129,8 @@ public class CivitaiSceneImages implements SceneImages {
         input.put("cfgScale", cfgScale);
         input.put("sampleMethod", sampleMethod);
         input.put("schedule", schedule);
+        // Anime checkpoints are trained for CLIP skip 2; civitai.red's generator uses it, and without it the style drifts
+        if (clipSkip > 0) input.put("clipSkip", clipSkip);
         input.put("quantity", 1);
         if (!lora.isBlank()) input.put("loras", Map.of(lora, loraStrength));
 
