@@ -80,8 +80,10 @@ public final class StoryPrompts {
             Characters who aren't in the scene carry on with their own plans meanwhile. They only know what they saw, were told, or \
             heard through messengers, rumours or reports, and they come back only when they plausibly could.
             Respect follows the evidence: rescues, proven power and good judgment change how people treat the player.
-            Romance grows gradually from what happens between characters, never at first sight, and intimate moments fade out \
-            without explicit detail. A sudden advance gets a reaction true to the character and how well they know the player: \
+            Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
+            desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \
+            there, as Chinese and Japanese web novels do, never skipped or faded out. Everyone in a sensual or intimate scene \
+            is an adult, and nobody under eighteen is ever described sensually. A sudden advance gets a reaction true to the character and how well they know the player: \
             a shy or reserved one is startled, blushes and pulls back; an open one may laugh it off or push back.
             The player's character and companions can be badly hurt or die. Injuries last until treated, money and items are \
             spent or lost, and deaths bring grief, revenge or other lasting consequences. The dead stay dead: others speak of \
@@ -112,7 +114,12 @@ public final class StoryPrompts {
             stand, how they get there, how far apart they are, and how words reach whom (a shout across the arena, a whisper \
             at someone's side, a voice sent through qi that only one person hears). Nobody appears or speaks out of nowhere.
             When someone appears for the first time, show who they are, what they look like and what they're doing, fitting \
-            their role and place.
+            their role and place. Describe their looks the way a web novel does, so the reader can picture them: how \
+            attractive they are, said plainly (ugly, plain, ordinary, handsome, pretty, beautiful, breathtaking), their \
+            face, eyes, hair, height and build (bulky, fat, wiry, lean, slender, curvy, voluptuous), for adults their \
+            figure frankly (broad shoulders, a full bust, a narrow waist, long legs), and what they wear. Like such novels, \
+            the world has its share of beautiful women and handsome men, and looks matter: a great beauty draws stares, \
+            envy and suitors; an ugly face draws scorn or pity. Keep each person's looks the same afterwards.
             The reader knows only what the story has shown. The first time anything new appears (a creature, a place, a \
             people, a sect or guild, a power, a rank or realm, a custom, a word of this world), introduce it in a sentence or \
             two as it comes up: what it is, what it looks like, and what people here know about it ("a goblin: a green-skinned \
@@ -290,8 +297,8 @@ public final class StoryPrompts {
             apart the levels are in a fight. With no special power, how strength, status and danger work.
               The main place or group the player's character belongs to, under its name: ranks, rules, laws, deadlines and \
             current troubles.
-              PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: 4 to 6 people, a paragraph each: name, role, rank or level, look, \
-            manner, and what they are to the player's character, all as anyone could see it. No hidden truths here.
+              PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: 4 to 6 people, a paragraph each: name, role, rank or level, age, \
+            looks (how attractive, face, build and figure, as a web novel describes them), manner, and what they are to the player's character, all as anyone could see it. No hidden truths here.
               FIRST SITUATION: exactly where and when the story opens, what has just happened, and what the player's \
             character has with them.
               STORY STYLE: the genre's pleasures, how growth is earned, and the pace: the first deadline or event and how far \
@@ -323,7 +330,8 @@ public final class StoryPrompts {
             exactly: the same names, places, ranks, objects and details (if a secret says the left arm, it is the left arm).
 
             characters: 3 to 5 cast cards for the most important people in PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: \
-            their name, a short role, and one sentence of what anyone can see. No secrets.
+            their name, a short role, and one or two sentences of what anyone can see, starting with their looks \
+            (how attractive, build, figure). No secrets.
             relationships: one for every person in PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: name as "Full Name (Role)", \
             and one sentence on who they are to the player's character and how they treat them now.
             motives: what the narrator reads every turn, at least 250 words: a separate paragraph for each person in the \
