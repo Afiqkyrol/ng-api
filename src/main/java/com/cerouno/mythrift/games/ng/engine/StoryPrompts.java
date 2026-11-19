@@ -64,6 +64,13 @@ public final class StoryPrompts {
             with its own limits and costs, never a free win every time. A fight that matters takes more than one reply and \
             stays uncertain while it lasts; it ends in a later reply, not the one it starts in. Threats the story has set up \
             stay as dangerous as it said.
+            A special power the player's character has or gains (a System, a voice in their head, a spirit in a ring, an \
+            awakened bloodline, a gift no one else has) is one of the story's great pleasures, as in web novels. When it first \
+            shows itself, or has just shown itself in the opening, it is a shock, and the story stays with it before the world \
+            interrupts: their disbelief, and the power revealing itself piece by piece (its voice and manner, a status panel, \
+            its first mission and reward, a rule or a limit), until the player has had a chance to try it. After that it stays \
+            alive: it reacts to what happens, speaks up, gives missions, rewards and warnings, keeps its own personality, rules \
+            and limits, and never silently disappears. Others can't see it unless the story says they can.
             Use the player's skill exactly as the story describes it. Don't add costs or limits it doesn't have.
             Use the player's skill only when the player's message uses it. Never activate it for them.
             They can't use items, weapons, money or skills they don't have: the attempt fails, and the story shows why.
@@ -160,7 +167,8 @@ public final class StoryPrompts {
             batch has 2 to 4 entries covering the story since the last batch, each with a short title and exactly 4 sentences. \
             Titles are a topic ("The Mission", "Recent Talk", "The Ambush") or a day and time of day ("DAY 2 Morning"). Always \
             include one titled "Next Steps": where things stand and what is likely to happen next, including the player's \
-            character's injuries, money and important items whenever they changed.
+            character's injuries, money and important items whenever they changed, and any special power they have (a System, a \
+            voice, a gift) with its current mission, deadline or reward.
             If the player corrected the story ("Biro was knocked out, not dead"), treat their version as true and write the \
             memory to match.
             relationships: only characters or groups whose relationship with the player's character started or changed in this \
@@ -348,6 +356,9 @@ public final class StoryPrompts {
             it fresh, in a storyteller's voice: never copy sentences from the world description.
               Then the first scene, exactly as FIRST SITUATION describes it (the same place, time and what has just \
             happened), ending on a strong hook: something strange, a threat, a voice, a choice.
+              If a special power (a System, a voice, a gift) arrives in the prologue, give it its own moment near the end, never \
+            a line inside a paragraph: the jolt of it, short lines, its first words in a panel, and the character's shock.
+              Every number (days left, ranks, money) matches the world exactly and stays the same throughout.
               Never decide anything for the player's character and never make them speak. Reveal no secret.""";
 
     /**
@@ -422,6 +433,8 @@ public final class StoryPrompts {
             - At most one new major character. List in notYetMet the name of everyone in the plot the player's character hasn't \
             met yet, exactly as you write it elsewhere; their names are hidden from the narrator until they're met.
             - Give the player's abilities clever uses and problems they can't simply solve.
+            - If the player's character has a special power (a System, a voice, a spirit, a gift), give it a part in the beats: \
+            missions or warnings that fit what is coming, rewards that come with a cost, and in time its own limits or secrets.
             - currentBeat is the number of the beat the narrator works towards now, counting from 1 for the first beat. Keep \
             earlier beats as they happened.
             - offscreen: what the plot's people did since the last review, in one or two sentences, if the player wasn't there. \
