@@ -88,6 +88,11 @@ public final class StoryDtos {
     public record StoryPicture(Long messageId, Long imageId) {
     }
 
+    /** One picture in the gallery of every story's pictures, newest first. */
+    public record GalleryPicture(Long imageId, Long storyId, String storyTitle, Long messageId, boolean explicit,
+                                 LocalDateTime createdAt) {
+    }
+
     /** model is the story's Gemini model; models lists the choices, in fallback order. hiddenArc: the hidden director is on. */
     public record StorySettings(String writingStyle, String replyLength, String worldNotes, String model, List<ModelOption> models,
                                 boolean hiddenArc) {

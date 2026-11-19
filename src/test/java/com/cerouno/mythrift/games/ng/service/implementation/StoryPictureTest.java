@@ -79,6 +79,16 @@ class StoryPictureTest {
     }
 
     @Test
+    void onlyAnExplicitPromptHasTheGalleryMark() {
+        // DtStoryImageRepository.galleryRows tells explicit pictures apart by this text in the saved prompt
+        String mark = ", nsfw, mature";
+        Prompts explicit = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "bedroom", true), Map.of());
+        Prompts safe = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "courtyard", false), Map.of());
+        assertTrue((explicit.positive() + "\n\nNegative: " + explicit.negative()).contains(mark));
+        assertFalse((safe.positive() + "\n\nNegative: " + safe.negative()).contains(mark));
+    }
+
+    @Test
     void anEmptySceneIsScenery() {
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(null, "mountain, mist", true), Map.of());
         assertTrue(p.positive().contains("no humans"));

@@ -266,6 +266,12 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyPictures.picture(GameController.bodyOf(request)));
     }
 
+    /** Every story's pictures, newest first, for the gallery. */
+    @GetMapping("/gallery")
+    public ResponseEntity<?> gallery() {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyPictures.gallery());
+    }
+
     /** A scene picture itself. A picture never changes (a new one gets a new id), so it can be cached for good. */
     @GetMapping("/image")
     public ResponseEntity<byte[]> image(@RequestParam Long id) {

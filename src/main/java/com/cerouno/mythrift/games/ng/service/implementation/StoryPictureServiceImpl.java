@@ -1,6 +1,8 @@
 package com.cerouno.mythrift.games.ng.service.implementation;
 
 import com.cerouno.mythrift.core.exception.BusinessException;
+import com.cerouno.mythrift.core.utility.DateTimeHelper;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.GalleryPicture;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPicture;
 import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
@@ -25,7 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -158,6 +162,24 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return tx.execute(status -> images.findById(imageId)
                 .map(i -> new Picture(i.getContentType(), i.getData()))
                 .orElseThrow(StoryPictureServiceImpl::notFound));
+    }
+
+    @Override
+    public List<GalleryPicture> gallery() {
+        List<Object[]> rows = images.galleryRows();
+        Set<Long> storyIds = new LinkedHashSet<>();
+        for (Object[] row : rows) storyIds.add((Long) row[1]);
+        Map<Long, String> titles = new HashMap<>();
+        for (DtStory s : stories.findAllById(storyIds)) {
+            titles.put(s.getId(), !blank(s.getTitle()) ? s.getTitle() : s.getAvatarName() + "'s story");
+        }
+        List<GalleryPicture> out = new ArrayList<>();
+        for (Object[] row : rows) {
+            Long storyId = (Long) row[1];
+            out.add(new GalleryPicture((Long) row[0], storyId, titles.getOrDefault(storyId, "A story"), (Long) row[2],
+                    Boolean.TRUE.equals(row[4]), DateTimeHelper.toCurrentTimeZone((LocalDateTime) row[3])));
+        }
+        return out;
     }
 
     /** What the tag writer reads: the world, the player's character, the looks already set, and the scene. */
