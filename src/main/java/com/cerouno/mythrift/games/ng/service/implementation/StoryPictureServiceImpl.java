@@ -52,11 +52,13 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     static final String QUALITY = "masterpiece, best quality, amazing quality, very aesthetic, absurdres";
     static final String NEGATIVE = "lowres, worst quality, bad quality, bad anatomy, bad hands, extra fingers, missing fingers, "
-            + "extra limbs, deformed, text, watermark, signature, logo, jpeg artifacts, blurry";
-    /** Kept out of every picture that isn't explicit. */
-    static final String NOT_EXPLICIT = "nsfw, nude, nipples, pussy, penis, sex, cum";
-    /** Kept out of every explicit picture, so nobody in one looks like a child. */
-    static final String NOT_CHILDLIKE = "child, loli, shota, toddler, underage, young child, aged down, kid";
+            + "extra limbs, deformed, text, watermark, signature, logo, jpeg artifacts, blurry, shiny skin, oily skin, glossy skin";
+    /** Prefect draws skin wet and glossy unless told otherwise; the player picked the toned-down look on 2026-11-19. */
+    static final String SKIN = "matte skin, soft skin";
+    /** Kept out of every picture that isn't explicit. Prefect leans revealing, so see-through clothes are kept out too. */
+    static final String NOT_EXPLICIT = "nsfw, nude, nipples, pussy, penis, sex, cum, see-through";
+    /** Kept out of every explicit picture, so nobody in one looks like a child and nothing is censored. */
+    static final String NOT_CHILDLIKE = "child, loli, shota, toddler, underage, young child, aged down, kid, censored, mosaic censoring, bar censor";
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
     static final Map<String, Object> SCHEMA = obj(ordered(
@@ -188,6 +190,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             positive.add(look != null ? look : nonBlank(p.look()));
             positive.add(nonBlank(p.action()));
         }
+        if (!people.isEmpty()) positive.add(SKIN);
         positive.add(nonBlank(plan.scene()));
         if (!explicit) positive.add("sfw");
 

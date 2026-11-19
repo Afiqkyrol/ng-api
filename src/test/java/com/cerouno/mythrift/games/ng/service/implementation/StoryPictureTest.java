@@ -34,7 +34,17 @@ class StoryPictureTest {
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "courtyard", false), Map.of());
         assertTrue(p.positive().endsWith("sfw"));
         assertTrue(p.negative().contains("nude"));
+        assertTrue(p.negative().contains("see-through"));
         assertFalse(p.positive().contains("nsfw"));
+    }
+
+    @Test
+    void skinIsTonedDownForPeopleOnly() {
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "courtyard", false), Map.of());
+        assertTrue(p.positive().contains("matte skin"));
+        assertTrue(p.negative().contains("shiny skin"));
+        Prompts scenery = StoryPictureServiceImpl.compose(new ScenePlan(null, "mountain", false), Map.of());
+        assertFalse(scenery.positive().contains("matte skin"));
     }
 
     @Test
