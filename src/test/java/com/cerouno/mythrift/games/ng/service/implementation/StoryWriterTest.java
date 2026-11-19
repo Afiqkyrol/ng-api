@@ -36,6 +36,14 @@ class StoryWriterTest {
     }
 
     @Test
+    void eachDraftGetsOneGoalKindAndOneSpark() {
+        String spark = StoryWriterServiceImpl.spark(new java.util.Random(7));
+        assertEquals(1, StoryWriterServiceImpl.GOAL_KINDS.stream().filter(spark::contains).count());
+        assertEquals(1, StoryWriterServiceImpl.SPARKS.stream().filter(spark::contains).count());
+        assertTrue(spark.contains("unless the idea or the answers say otherwise"));
+    }
+
+    @Test
     void theBriefCarriesTheAnswers() {
         String brief = StoryWriterServiceImpl.brief("pirates", List.of(new WriterAnswer("Tone?", "Funny")));
         assertTrue(brief.startsWith("# The player's idea\npirates"));

@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class StoryWriterServiceImpl implements StoryWriterService {
@@ -75,6 +76,49 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         return idea;
     }
 
+    // Left to itself the writer gives the same idea the same story every time. Each draft gets its own starting point,
+    // so "write again" means a different story. Any genre.
+    static final List<String> GOAL_KINDS = List.of(
+            "someone who has disappeared, to be found",
+            "someone in danger, to be protected",
+            "someone held captive or bound, to be freed",
+            "a debt that must be paid",
+            "a crime the player's character is blamed for",
+            "a theft to solve",
+            "a promise made to someone, to be kept",
+            "a stolen or lost object, to be recovered",
+            "a dangerous object, to be hidden or delivered",
+            "a message that must reach someone",
+            "an enemy's plan, to be uncovered and stopped",
+            "a far place that must be reached",
+            "a secret that must be kept from the wrong people",
+            "a stranger who needs help no one else will give",
+            "an inheritance, a claim or a title that others want",
+            "a curse, illness or wound that must be cured",
+            "a rival's open challenge that can't be refused",
+            "a betrayal to be avenged or understood");
+
+    static final List<String> SPARKS = List.of(
+            "a letter or message that arrives too late, or too early",
+            "a familiar face in the wrong place",
+            "an ordinary object that turns out to matter",
+            "a death that no one is allowed to talk about",
+            "a kindness from someone who should be an enemy",
+            "a rule of this world that is quietly being broken",
+            "a festival, ceremony or market day that is about to begin",
+            "weather or a season that changes everything",
+            "a child, an animal or a servant who knows too much",
+            "a debt owed by the player's character's family",
+            "a place everyone avoids, and the reason they give",
+            "two people who lie about the same night");
+
+    /** One goal kind and one spark, picked at random for this draft, unless the idea or answers say otherwise. */
+    static String spark(java.util.random.RandomGenerator random) {
+        return "\n\n# For this draft (unless the idea or the answers say otherwise)\nBuild the first goal around: "
+                + GOAL_KINDS.get(random.nextInt(GOAL_KINDS.size())) + ".\nWork into the opening situation: "
+                + SPARKS.get(random.nextInt(SPARKS.size())) + ".";
+    }
+
     /** The stories already on the list (but the one being written again), so the new one doesn't copy their set-up. */
     private String existingStories(Long rewriting) {
         String rewritingKey = rewriting == null ? null : StoryPresetStore.keyOf(rewriting);
@@ -111,7 +155,7 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         try {
             String asked = brief(idea, answers);
             world = gemini.json(gemini.defaultModel(), "story-writer", StoryPrompts.STORY_WRITER_WORLD,
-                    asked + existingStories(request.presetId()), WORLD_SCHEMA,
+                    asked + existingStories(request.presetId()) + spark(ThreadLocalRandom.current()), WORLD_SCHEMA,
                     WrittenWorld.class, WRITER_TOKENS);
             if (world == null || blank(world.title()) || blank(world.creatorPrompt()) || blank(world.secrets())) throw incomplete();
             cast = gemini.json(gemini.defaultModel(), "story-writer", StoryPrompts.STORY_WRITER_CAST, asked

@@ -258,15 +258,23 @@ public final class StoryPrompts {
 
             This step writes the world and its hidden plot.
 
-            Make it fresh. Avoid the genre's most worn set-ups (a talent called trash, an expulsion test, a tournament a \
-            month away, a lost memory, a chosen one) unless the idea asks for them, and find the player's character a \
-            problem, deadline and goal of this story's own. If you are told about stories that already exist, make this one \
-            clearly different from them: its own premise, problem, deadline, goal, places and names.
+            Make it fresh. Avoid the genre's most worn set-ups (a talent called trash, a tournament a month away, a lost \
+            memory, a chosen one) unless the idea asks for them. If you are told about stories that already exist, make \
+            this one clearly different from them: its own premise, problem, goal, places and names.
+
+            The goal is never a power target. Never "reach a level, layer, rank or realm by a deadline", in any wording, \
+            and never the threat of being expelled, purged, culled, demoted or killed for being too weak: growing stronger \
+            happens along the way, it is not the goal. The goal comes from this story's own situation and its people: \
+            someone to find, protect or free; a debt, theft or crime; a mystery that touches the player's character; a \
+            promise; an object to recover or hide; an enemy's move to stop; a place to reach. It is concrete, personal, and \
+            leads straight into the plot. A deadline is welcome when it fits (before the caravan leaves, before the trial \
+            verdict), never a power test.
 
             title: the story's name, 2 to 6 words, like a novel's.
             description: one or two sentences for the story list: the hook, in second person.
             scenario: the starting scenario's name, 2 to 4 words.
-            goal: the player's character's first goal in one sentence, with its deadline if there is one.
+            goal: the player's character's first goal in one sentence (see the goal rule above), with its deadline if there \
+            is one.
             guildBoard: true only if the world runs on an adventurers' guild or a job board the player takes contracts from; \
             otherwise false.
             rankLabel: the one word this world uses for a person's level of power ("Rank", "Realm", "Level", "Tier", \
