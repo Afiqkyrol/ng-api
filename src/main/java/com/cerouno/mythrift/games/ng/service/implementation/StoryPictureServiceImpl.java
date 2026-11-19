@@ -57,8 +57,13 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     static final String SKIN = "matte skin, soft skin";
     /** Kept out of every picture that isn't explicit. Prefect leans revealing, so see-through clothes are kept out too. */
     static final String NOT_EXPLICIT = "nsfw, nude, nipples, pussy, penis, sex, cum, see-through";
-    /** Kept out of every explicit picture, so nobody in one looks like a child and nothing is censored. */
-    static final String NOT_CHILDLIKE = "child, loli, shota, toddler, underage, young child, aged down, kid, censored, mosaic censoring, bar censor";
+    /**
+     * Kept out of every picture whose people are all adults, so nobody in it looks like a child. Prefect draws a huddled
+     * or hurt man small and girlish without it (seen 2026-11-19).
+     */
+    static final String NOT_CHILDLIKE = "child, loli, shota, toddler, underage, young child, aged down, kid";
+    /** Kept out of every explicit picture. */
+    static final String NOT_CENSORED = "censored, mosaic censoring, bar censor";
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
     static final Map<String, Object> SCHEMA = obj(ordered(
@@ -129,6 +134,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (plan == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
 
         Prompts prompts = compose(plan, looks);
+        log.info("Picturing story {} reply {} ({}): {} | negative: {}", story.getId(), reply.getId(),
+                prompts.mature() ? "explicit" : "safe", prompts.positive(), prompts.negative());
         Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.mature());
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
@@ -183,8 +190,12 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         long men = people.size() - women;
         if (women > 0) positive.add(women == 1 ? "1girl" : women + "girls");
         if (men > 0) positive.add(men == 1 ? "1boy" : men + "boys");
+        // Prefect leans to drawing girls; with only men shown it needs telling
+        if (men > 0 && women == 0) positive.add("male focus");
         if (people.isEmpty()) positive.add("no humans, scenery");
-        if (explicit) positive.add("nsfw, adult, mature");
+        boolean adultsOnly = !people.isEmpty() && allAdults;
+        if (adultsOnly) positive.add("adult");
+        if (explicit) positive.add("nsfw, mature");
         for (Person p : people) {
             String look = savedLook(looks, p.name());
             positive.add(look != null ? look : nonBlank(p.look()));
@@ -194,7 +205,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         positive.add(nonBlank(plan.scene()));
         if (!explicit) positive.add("sfw");
 
-        String negative = NEGATIVE + ", " + (explicit ? NOT_CHILDLIKE : NOT_EXPLICIT);
+        String negative = NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT) + (adultsOnly ? ", " + NOT_CHILDLIKE : "");
         return new Prompts(tags(String.join(", ", positive)), tags(negative), explicit);
     }
 

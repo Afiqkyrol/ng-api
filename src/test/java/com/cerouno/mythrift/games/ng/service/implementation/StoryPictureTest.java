@@ -39,6 +39,21 @@ class StoryPictureTest {
     }
 
     @Test
+    void adultsLookAdultInSafeScenesToo() {
+        // The player, a hurt man under a blanket, came out small and girlish without these
+        Prompts men = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
+                new Person("Chen", "male", true, "young man, tall", "arms crossed"),
+                new Person("Afiq", "male", true, "young man, rags", "huddled, blanket")), "courtyard", false), Map.of());
+        assertTrue(men.positive().contains("2boys, male focus, adult"));
+        assertTrue(men.negative().contains("loli"));
+        assertTrue(men.negative().contains("nude"));
+
+        Prompts withMinor = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(false)), "courtyard", false), Map.of());
+        assertFalse(withMinor.positive().contains("adult"));
+        assertFalse(withMinor.positive().contains("male focus"));
+    }
+
+    @Test
     void skinIsTonedDownForPeopleOnly() {
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "courtyard", false), Map.of());
         assertTrue(p.positive().contains("matte skin"));
@@ -51,7 +66,8 @@ class StoryPictureTest {
     void anExplicitSceneIsAdultOnly() {
         Prompts adults = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true),
                 new Person("Chen", "male", true, "young man, tall", "embrace")), "bedroom", true), Map.of());
-        assertTrue(adults.positive().contains("nsfw, adult, mature"));
+        assertTrue(adults.positive().contains("adult, nsfw, mature"));
+        assertTrue(adults.negative().contains("mosaic censoring"));
         assertTrue(adults.positive().contains("1girl, 1boy"));
         assertTrue(adults.negative().contains("loli"));
         assertFalse(adults.negative().contains("nude"));
