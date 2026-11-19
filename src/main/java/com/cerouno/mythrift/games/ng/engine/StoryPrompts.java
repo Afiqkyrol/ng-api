@@ -89,7 +89,9 @@ public final class StoryPrompts {
             Respect follows the evidence: rescues, proven power and good judgment change how people treat the player.
             Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
             desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \
-            there, as Chinese and Japanese web novels do, never skipped or faded out. Everyone in a sensual or intimate scene \
+            there, as Chinese and Japanese web novels do, never skipped or faded out. In a sex scene, name the body plainly \
+            (dick, cock, pussy, breasts, nipples, ass) and say plainly what is happening, never a euphemism like "his length", \
+            "her core" or "her folds". Everyone in a sensual or intimate scene \
             is an adult, and nobody under eighteen is ever described sensually. A sudden advance gets a reaction true to the character and how well they know the player: \
             a shy or reserved one is startled, blushes and pulls back; an open one may laugh it off or push back.
             The player's character and companions can be badly hurt or die. Injuries last until treated, money and items are \
@@ -490,7 +492,9 @@ public final class StoryPrompts {
             When explicit is true, say plainly in clothing and action what is bare and what is happening, in the Danbooru \
             tags the model knows (nude, topless, breasts out, nipples, pussy, penis, sex, missionary, cowgirl position, \
             fellatio, paizuri, breast sucking, lactation, cum). Never soften it ("skin exposed", "offering milk", "intimate"): \
-            a soft word draws a clothed picture.""";
+            a soft word draws a clothed picture. Read the story's euphemisms literally: "his length", "member", "shaft" or \
+            "manhood" is a penis; "her core", "folds", "entrance", "flower" or "heat" is a pussy; "her chest" bared is breasts \
+            out; "he filled her", "joined" or "took her" is sex.""";
 
     /** The guild board: contracts written from where the player is and what the story has set up. */
     public static final String BOARD = """

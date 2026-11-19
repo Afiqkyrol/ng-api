@@ -99,7 +99,7 @@ public class GeminiClient {
     /** Free text, such as a narrator reply. */
     public String text(String preferred, String role, String system, List<Turn> conversation, int maxOutputTokens) {
         GenerateContentConfig config = base(system, maxOutputTokens).build();
-        String out = call(preferred, role, conversation, config).text();
+        String out = call(preferred, role, conversation, config, false).text();
         if (out == null || out.isBlank()) throw unavailable("The narrator returned nothing. Try again.");
         return out.trim();
     }
@@ -184,7 +184,8 @@ public class GeminiClient {
                 .responseMimeType("application/json")
                 .responseJsonSchema(schema)
                 .build();
-        String out = call(preferred, role,List.of(new Turn("user", user)), config).text();
+        // A JSON helper (tags, records, suggestions) reads the same on either model, so a busy one is swapped at once
+        String out = call(preferred, role, List.of(new Turn("user", user)), config, true).text();
         try {
             return GameDefs.read(out, type);
         } catch (RuntimeException e) {
@@ -207,7 +208,12 @@ public class GeminiClient {
                 .toList();
     }
 
-    private GenerateContentResponse call(String preferred, String role, List<Turn> conversation, GenerateContentConfig config) {
+    /**
+     * switchWhenBusy: on a busy (503) model, try the other model next instead of the same one again. A busy Gemini model
+     * can take a minute or more to answer each time (a scene picture's tags took 179s and 232s on 2026-11-19).
+     */
+    private GenerateContentResponse call(String preferred, String role, List<Turn> conversation, GenerateContentConfig config,
+                                         boolean switchWhenBusy) {
         List<Content> contents = contents(conversation);
         long started = System.nanoTime();
         GenerateContentResponse response;
@@ -226,6 +232,12 @@ public class GeminiClient {
                     continue;
                 }
                 if (attempt < RETRIES && isTransient(e)) {
+                    String other = switchWhenBusy ? others(model).stream().filter(this::available).findFirst().orElse(null) : null;
+                    if (other != null) {
+                        log.info("Gemini {} busy on {} (attempt {}), trying {}: {}", role, model, attempt, other, e.getMessage());
+                        model = other;
+                        continue;
+                    }
                     log.info("Gemini {} busy (attempt {}), retrying: {}", role, attempt, e.getMessage());
                     pause(attempt);
                     continue;
