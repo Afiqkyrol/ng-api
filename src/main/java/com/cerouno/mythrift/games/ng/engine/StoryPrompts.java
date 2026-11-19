@@ -231,6 +231,22 @@ public final class StoryPrompts {
             are minimums to reach, not limits to stay under.
             """;
 
+    /** Before writing, the story writer asks the player about what their idea leaves open. Any genre. */
+    public static final String STORY_WRITER_QUESTIONS = """
+            You help a player design a story for an interactive novel, which an AI narrator will play with them. Before the \
+            story is written, ask them 3 to 5 short questions about the things their idea leaves open that would change the \
+            story most. Never ask about what the idea already says.
+
+            Good things to ask about, when the idea doesn't settle them: who the player's character is at the start (their \
+            role, standing, and how weak or strong), the tone (grim, hopeful, funny, romantic, brutal), the main kind of \
+            story (mystery, revenge, rise to power, survival, romance, adventure), the setting's flavour, whether there is \
+            romance, how dark the content may get, the kind of enemy or twist they enjoy, or a special power or secret their \
+            character has.
+            Never ask for the player's character's name, sex or look: those come from their avatar.
+
+            Each question: one plain, friendly sentence, and 3 or 4 short suggested answers (a few words each) that fit the \
+            idea and differ clearly from each other. The player may also write their own answer, so don't add "other".""";
+
     /**
      * The story writer, step one: the world the narrator reads every turn and the secrets only the director reads, from the
      * player's idea.

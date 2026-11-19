@@ -78,7 +78,7 @@ public class StoryPresetStore {
 
     public static StoryDraft draftOf(DtStoryPreset p) {
         StoryDraft d = GameDefs.read(p.getContent(), StoryDraft.class);
-        return new StoryDraft(p.getId(), p.getIdea(), d.title(), d.description(), d.scenario(), d.characters(), d.creatorPrompt(),
+        return new StoryDraft(p.getId(), p.getIdea(), d.answers(), d.title(), d.description(), d.scenario(), d.characters(), d.creatorPrompt(),
                 d.prologue(), d.goal(), d.relationships(), d.motives(), d.secrets(), d.guildBoard(), d.rankLabel());
     }
 

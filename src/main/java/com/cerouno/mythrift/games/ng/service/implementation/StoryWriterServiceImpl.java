@@ -5,6 +5,9 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CastCard;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.GenerateStoryRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetRelationship;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryDraft;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.WriterAnswer;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.WriterQuestion;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.WriterQuestionsRequest;
 import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
 import com.cerouno.mythrift.games.ng.engine.GameDefs;
 import com.cerouno.mythrift.games.ng.engine.GeminiClient;
@@ -26,6 +29,9 @@ public class StoryWriterServiceImpl implements StoryWriterService {
     static final int MAX_IDEA = 4000;
     // A whole story is a few thousand words; one call has to finish well inside the proxy's time limit.
     private static final int WRITER_TOKENS = 14000;
+    private static final int QUESTION_TOKENS = 1500;
+    private static final int MAX_QUESTION = 300;
+    private static final int MAX_ANSWER = 500;
 
     private final DtStoryPresetRepository presets;
     private final StoryPresetStore presetStore;
@@ -41,11 +47,49 @@ public class StoryWriterServiceImpl implements StoryWriterService {
     }
 
     @Override
-    public StoryDraft generate(GenerateStoryRequest request) {
-        if (request == null) throw bad("The request was empty.");
-        String idea = request.idea() == null ? "" : request.idea().trim();
+    public List<WriterQuestion> questions(WriterQuestionsRequest request) {
+        String idea = ideaOf(request == null ? null : request.idea());
+        Questions asked;
+        usageTracker.start();
+        try {
+            asked = gemini.json(gemini.defaultModel(), "story-writer-questions", StoryPrompts.STORY_WRITER_QUESTIONS,
+                    "# The player's idea\n" + idea, QUESTIONS_SCHEMA, Questions.class, QUESTION_TOKENS);
+        } finally {
+            usageTracker.finish(null, null);
+        }
+        if (asked == null || asked.questions() == null) return List.of();
+        return asked.questions().stream().filter(Objects::nonNull).filter(q -> !blank(q.question()))
+                .map(q -> new WriterQuestion(cut(q.question(), MAX_QUESTION), q.options() == null ? List.of()
+                        : q.options().stream().filter(o -> !blank(o)).map(o -> cut(o, 120)).limit(4).toList()))
+                .limit(5).toList();
+    }
+
+    /** What the writer's questions call returns. */
+    public record Questions(List<WriterQuestion> questions) {
+    }
+
+    private static String ideaOf(String raw) {
+        String idea = raw == null ? "" : raw.trim();
         if (idea.isEmpty()) throw bad("Describe the story you have in mind.");
         if (idea.length() > MAX_IDEA) throw bad("The idea is too long (at most " + MAX_IDEA + " characters).");
+        return idea;
+    }
+
+    /** The idea, with the player's answers to the writer's questions after it. */
+    static String brief(String idea, List<WriterAnswer> answers) {
+        StringBuilder out = new StringBuilder("# The player's idea\n").append(idea);
+        if (answers != null && !answers.isEmpty()) {
+            out.append("\n\n# The player's answers to your questions (follow them)");
+            for (WriterAnswer a : answers) out.append("\n- ").append(a.question()).append(" ").append(a.answer());
+        }
+        return out.toString();
+    }
+
+    @Override
+    public StoryDraft generate(GenerateStoryRequest request) {
+        if (request == null) throw bad("The request was empty.");
+        String idea = ideaOf(request.idea());
+        List<WriterAnswer> answers = cleanAnswers(request.answers());
         if (request.presetId() != null) owned(request.presetId());
 
         // Two steps, so the cast, the motives and the opening are written against a finished world and its secrets.
@@ -53,7 +97,7 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         WrittenCast cast;
         usageTracker.start();
         try {
-            String asked = "# The player's idea\n" + idea;
+            String asked = brief(idea, answers);
             world = gemini.json(gemini.defaultModel(), "story-writer", StoryPrompts.STORY_WRITER_WORLD, asked, WORLD_SCHEMA,
                     WrittenWorld.class, WRITER_TOKENS);
             if (world == null || blank(world.title()) || blank(world.creatorPrompt()) || blank(world.secrets())) throw incomplete();
@@ -65,7 +109,7 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         } finally {
             usageTracker.finish(null, null);
         }
-        return clean(new StoryDraft(request.presetId(), idea, world.title(), world.description(), world.scenario(),
+        return clean(new StoryDraft(request.presetId(), idea, answers, world.title(), world.description(), world.scenario(),
                 cast.characters(), tidy(world.creatorPrompt()), tidy(cast.prologue()), world.goal(), cast.relationships(),
                 tidy(cast.motives()), tidy(world.secrets()), world.guildBoard(), world.rankLabel()));
     }
@@ -105,8 +149,8 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         DtStoryPreset p = d.presetId() == null ? new DtStoryPreset() : owned(d.presetId());
         p.setTitle(d.title());
         p.setIdea(d.idea());
-        // The id and idea live in their own columns
-        p.setContent(GameDefs.write(new StoryDraft(null, null, d.title(), d.description(), d.scenario(), d.characters(),
+        // The id and idea live in their own columns; the answers stay with the story, so "write again" can reuse them
+        p.setContent(GameDefs.write(new StoryDraft(null, null, d.answers(), d.title(), d.description(), d.scenario(), d.characters(),
                 d.creatorPrompt(), d.prologue(), d.goal(), d.relationships(), d.motives(), d.secrets(), d.guildBoard(), d.rankLabel())));
         DtStoryPreset saved = presets.save(p);
         presetStore.evict(saved.getId());
@@ -140,10 +184,17 @@ public class StoryWriterServiceImpl implements StoryWriterService {
                 .filter(Objects::nonNull).filter(r -> !blank(r.name()) && !blank(r.line()))
                 .map(r -> new PresetRelationship(cut(r.name(), 150), cut(r.line(), 1000))).limit(10).toList();
         String rank = cut(d.rankLabel(), 20);
-        return new StoryDraft(d.presetId(), cut(d.idea(), MAX_IDEA), cut(d.title(), 80), cut(d.description(), 400),
+        return new StoryDraft(d.presetId(), cut(d.idea(), MAX_IDEA), cleanAnswers(d.answers()), cut(d.title(), 80), cut(d.description(), 400),
                 cut(d.scenario(), 60), cast, cut(d.creatorPrompt(), 20000), cut(d.prologue(), 12000), cut(d.goal(), 1000),
                 relationships, cut(d.motives(), 8000), cut(d.secrets(), 12000), Boolean.TRUE.equals(d.guildBoard()),
                 rank.isEmpty() ? "Rank" : rank);
+    }
+
+    /** Answered questions only, held to sensible lengths. */
+    static List<WriterAnswer> cleanAnswers(List<WriterAnswer> answers) {
+        return answers == null ? List.of() : answers.stream().filter(Objects::nonNull)
+                .filter(a -> !blank(a.question()) && !blank(a.answer()))
+                .map(a -> new WriterAnswer(cut(a.question(), MAX_QUESTION), cut(a.answer(), MAX_ANSWER))).limit(8).toList();
     }
 
     private static String cut(String s, int max) {
@@ -162,6 +213,12 @@ public class StoryWriterServiceImpl implements StoryWriterService {
     // ----- What the writer returns -----
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
+
+    private static final Map<String, Object> QUESTIONS_SCHEMA = obj(ordered(
+            "questions", Map.of("type", "array", "items", obj(ordered(
+                    "question", STRING,
+                    "options", Map.of("type", "array", "items", STRING)), List.of("question", "options")))),
+            List.of("questions"));
 
     private static final Map<String, Object> WORLD_SCHEMA = obj(ordered(
             "title", STRING,

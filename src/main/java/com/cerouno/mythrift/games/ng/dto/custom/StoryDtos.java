@@ -175,14 +175,28 @@ public final class StoryDtos {
      * draft that hasn't been saved. motives and secrets are the hidden plot: the narrator sees the motives, only the director
      * sees the secrets.
      */
-    public record StoryDraft(Long presetId, String idea, String title, String description, String scenario,
-                             List<CastCard> characters, String creatorPrompt, String prologue, String goal,
+    public record StoryDraft(Long presetId, String idea, List<WriterAnswer> answers, String title, String description,
+                             String scenario, List<CastCard> characters, String creatorPrompt, String prologue, String goal,
                              List<PresetRelationship> relationships, String motives, String secrets, Boolean guildBoard,
                              String rankLabel) {
     }
 
-    /** presetId: write a new draft for an existing story's idea, replacing nothing until it is saved. */
-    public record GenerateStoryRequest(String idea, Long presetId) {
+    /** A question the writer asks about the idea before writing, with a few suggested answers. */
+    public record WriterQuestion(String question, List<String> options) {
+    }
+
+    /** The player's answer to one of the writer's questions. */
+    public record WriterAnswer(String question, String answer) {
+    }
+
+    public record WriterQuestionsRequest(String idea) {
+    }
+
+    /**
+     * answers: the player's answers to the writer's questions, if any. presetId: write a new draft for an existing story,
+     * replacing nothing until it is saved.
+     */
+    public record GenerateStoryRequest(String idea, List<WriterAnswer> answers, Long presetId) {
     }
 
     public record PresetIdRequest(Long presetId) {

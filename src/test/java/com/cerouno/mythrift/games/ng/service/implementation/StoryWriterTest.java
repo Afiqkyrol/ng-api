@@ -3,6 +3,7 @@ package com.cerouno.mythrift.games.ng.service.implementation;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CastCard;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetRelationship;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryDraft;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.WriterAnswer;
 import com.cerouno.mythrift.games.ng.engine.StoryPresets.Preset;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class StoryWriterTest {
 
     private static StoryDraft draft(String rank, Boolean guildBoard) {
-        return new StoryDraft(null, "  a heist in a floating city ", "  Sky Thieves ", "desc", "The Dock",
+        return new StoryDraft(null, "  a heist in a floating city ", List.of(new WriterAnswer("Tone?", " Grim "), new WriterAnswer("Romance?", " ")), "  Sky Thieves ", "desc", "The Dock",
                 Arrays.asList(new CastCard("Mara", "Fence", "Sells anything."), new CastCard(" ", "x", "y"), null),
                 "world", "opening", "goal",
                 List.of(new PresetRelationship("Mara (Fence)", "Owes you one."), new PresetRelationship("Nobody", " ")),
@@ -30,12 +31,22 @@ class StoryWriterTest {
         assertEquals(1, d.relationships().size());
         assertEquals("Rank", d.rankLabel());
         assertFalse(d.guildBoard());
+        // Unanswered questions are dropped
+        assertEquals(List.of(new WriterAnswer("Tone?", "Grim")), d.answers());
+    }
+
+    @Test
+    void theBriefCarriesTheAnswers() {
+        String brief = StoryWriterServiceImpl.brief("pirates", List.of(new WriterAnswer("Tone?", "Funny")));
+        assertTrue(brief.startsWith("# The player's idea\npirates"));
+        assertTrue(brief.contains("- Tone? Funny"));
+        assertEquals("# The player's idea\npirates", StoryWriterServiceImpl.brief("pirates", List.of()));
     }
 
     @Test
     void cleanCutsOverlongText() {
         String longTitle = "x".repeat(500);
-        StoryDraft d = StoryWriterServiceImpl.clean(new StoryDraft(null, null, longTitle, null, null, null, null, null, null,
+        StoryDraft d = StoryWriterServiceImpl.clean(new StoryDraft(null, null, null, longTitle, null, null, null, null, null, null,
                 null, null, null, true, "Realm"));
         assertEquals(80, d.title().length());
         assertTrue(d.guildBoard());

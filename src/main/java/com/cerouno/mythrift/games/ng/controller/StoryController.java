@@ -23,6 +23,7 @@ import com.cerouno.mythrift.games.ng.service.StoryWriterService;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.GenerateStoryRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetIdRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryDraft;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.WriterQuestionsRequest;
 import com.cerouno.mythrift.core.utility.ResponseBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -233,7 +234,13 @@ public class StoryController {
 
     // ----- The story writer -----
 
-    /** A new story drafted from the player's idea. Nothing is saved yet. */
+    /** The writer's questions about the idea, asked before it writes the story. */
+    @PostMapping("/writer/questions")
+    public ResponseEntity<?> writerQuestions(@RequestBody RequestDto<WriterQuestionsRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyWriter.questions(GameController.bodyOf(request)));
+    }
+
+    /** A new story drafted from the player's idea and answers. Nothing is saved yet. */
     @PostMapping("/writer/generate")
     public ResponseEntity<?> generateStory(@RequestBody RequestDto<GenerateStoryRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyWriter.generate(GameController.bodyOf(request)));
