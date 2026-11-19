@@ -70,6 +70,13 @@ public class StoryPictureServiceImpl implements StoryPictureService {
      * or hurt man small and girlish without it (seen 2026-11-19).
      */
     static final String NOT_CHILDLIKE = "child, loli, shota, toddler, underage, young child, aged down, kid";
+    /**
+     * Kept out of every explicit picture with a man in it. Prefect drew a "young man" with a "tall woman" small and
+     * boyish (seen 2026-11-20), its tall-woman-and-boy habit; a man in a sex scene must read as grown.
+     */
+    static final String NOT_BOYISH = "young boy, male child, petite male, onee-shota, size difference, height difference";
+    /** Added to every explicit picture with a man in it, for the same reason. */
+    static final String GROWN_MAN = "mature male, adult male, broad shoulders";
     /** Kept out of every explicit picture. */
     static final String NOT_CENSORED = "censored, mosaic censoring, bar censor";
 
@@ -244,6 +251,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         boolean adultsOnly = !people.isEmpty() && allAdults;
         if (adultsOnly) positive.add("adult");
         if (explicit) positive.add("nsfw, mature");
+        if (explicit && men > 0) positive.add(GROWN_MAN);
         for (Person p : people) {
             String saved = savedLook(looks, p.name());
             String look = bodyOnly(saved != null ? saved : p.look());
@@ -262,7 +270,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         positive.add(nonBlank(plan.scene()));
         if (!explicit) positive.add("sfw");
 
-        String negative = NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT) + (adultsOnly ? ", " + NOT_CHILDLIKE : "");
+        String negative = NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT) + (adultsOnly ? ", " + NOT_CHILDLIKE : "")
+                + (explicit && men > 0 ? ", " + NOT_BOYISH : "");
         return new Prompts(tags(String.join(", ", positive)), tags(negative), explicit);
     }
 

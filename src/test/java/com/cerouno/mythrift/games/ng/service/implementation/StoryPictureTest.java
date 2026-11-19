@@ -87,6 +87,9 @@ class StoryPictureTest {
                 new Person("Chen", "male", true, "young man, tall", "nude", "embrace")), "bedroom", true), Map.of());
         assertTrue(adults.positive().contains("adult, nsfw, mature"));
         assertTrue(adults.negative().contains("mosaic censoring"));
+        // A man in an explicit picture must read as grown, never boyish
+        assertTrue(adults.positive().contains("mature male"));
+        assertTrue(adults.negative().contains("onee-shota"));
         assertTrue(adults.positive().contains("1girl, 1boy"));
         assertTrue(adults.negative().contains("loli"));
         assertFalse(adults.negative().contains("nude"));
