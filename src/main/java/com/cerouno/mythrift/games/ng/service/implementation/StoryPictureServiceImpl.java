@@ -165,6 +165,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             image.setPrompt(prompts.positive() + "\n\nNegative: " + prompts.negative());
             image.setContentType(drawn.contentType());
             image.setData(drawn.data());
+            image.setSourceUrl(drawn.sourceUrl());
             saved[0] = images.save(image).getId();
         });
         return new StoryPicture(reply.getId(), saved[0]);

@@ -78,7 +78,14 @@ public final class StoryDtos {
     /** cutOff: a narrator reply that stopped at the length cap; the player can continue it. */
     /** imageId: the newest picture of this reply's scene, or null. */
     public record StoryMessage(Long messageId, Integer seq, String role, String kind, String content, boolean cutOff,
-                               LocalDateTime createdAt, Long imageId) {
+                               LocalDateTime createdAt, Long imageId, Long videoId) {
+    }
+
+    /**
+     * Where animating one reply's scene stands: state is "working", "done" (videoId set), "failed" (message says why) or
+     * "none" (nothing asked).
+     */
+    public record StoryAnimation(Long messageId, String state, Long videoId, String message) {
     }
 
     /** Asks for a picture of the scene in one narrator reply. */

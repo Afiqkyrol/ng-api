@@ -499,6 +499,20 @@ public final class StoryPrompts {
             "manhood" is a penis; "her core", "folds", "entrance", "flower" or "heat" is a pussy; "her chest" bared is breasts \
             out; "he filled her", "joined" or "took her" is sex.""";
 
+    /** The motion for a short clip that animates a scene picture. */
+    public static final String VIDEO_MOTION = """
+            You write the motion for a five-second clip that animates a still picture of a scene from an interactive \
+            novel. The picture is seen through the player's character's own eyes: the camera is their eyes, and they are \
+            never shown except their hands, or in sex their own body as their eyes see it. You read the picture's tags \
+            and the scene.
+
+            motion: two or three plain English sentences saying what moves during those five seconds, carrying the \
+            moment forward: people's movements, expressions and breathing, hair and cloth, light and weather, and a slight \
+            motion of the player's head (a small sway, leaning in, looking down). Keep everyone and everything as the \
+            picture shows them: nobody new, no cut, no jump in place or time. When the picture is explicit, say plainly \
+            what the bodies do (her hips rock as he thrusts into her pussy; she strokes his cock), never a soft word. \
+            Nobody in it is under eighteen.""";
+
     /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */
     public static final String LOOK_KEEPER = """
             You keep the character sheet an illustrator draws from, for an interactive novel, so each person looks the same \

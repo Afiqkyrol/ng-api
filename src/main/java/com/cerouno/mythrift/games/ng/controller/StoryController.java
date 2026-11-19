@@ -21,6 +21,8 @@ import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.games.ng.service.StoryService;
 import com.cerouno.mythrift.games.ng.service.StoryWriterService;
 import com.cerouno.mythrift.games.ng.service.StoryPictureService;
+import com.cerouno.mythrift.games.ng.service.StoryVideoService;
+import com.cerouno.mythrift.games.ng.engine.SceneVideos.Clip;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureRequest;
 import com.cerouno.mythrift.games.ng.engine.SceneImages.Picture;
 import org.springframework.http.CacheControl;
@@ -58,11 +60,14 @@ public class StoryController {
     private final StoryService storyService;
     private final StoryWriterService storyWriter;
     private final StoryPictureService storyPictures;
+    private final StoryVideoService storyVideos;
 
-    public StoryController(StoryService storyService, StoryWriterService storyWriter, StoryPictureService storyPictures) {
+    public StoryController(StoryService storyService, StoryWriterService storyWriter, StoryPictureService storyPictures,
+                           StoryVideoService storyVideos) {
         this.storyService = storyService;
         this.storyWriter = storyWriter;
         this.storyPictures = storyPictures;
+        this.storyVideos = storyVideos;
     }
 
     @GetMapping("/presets")
@@ -273,6 +278,28 @@ public class StoryController {
     }
 
     /** A scene picture itself. A picture never changes (a new one gets a new id), so it can be cached for good. */
+    /** Starts animating a reply's scene picture; returns at once, since a clip takes minutes. */
+    @PostMapping("/animate")
+    public ResponseEntity<?> animate(@RequestBody RequestDto<PictureRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.animate(GameController.bodyOf(request)));
+    }
+
+    /** How animating one reply's scene stands: working, done (with the clip) or failed (with why). */
+    @GetMapping("/animate/status")
+    public ResponseEntity<?> animateStatus(@RequestParam Long storyId, @RequestParam Long messageId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.status(storyId, messageId));
+    }
+
+    /** A clip itself. A clip never changes (a new one gets a new id), so it can be cached for good. */
+    @GetMapping("/video")
+    public ResponseEntity<byte[]> video(@RequestParam Long id) {
+        Clip clip = storyVideos.clip(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(clip.contentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                .body(clip.data());
+    }
+
     @GetMapping("/image")
     public ResponseEntity<byte[]> image(@RequestParam Long id) {
         Picture picture = storyPictures.image(id);

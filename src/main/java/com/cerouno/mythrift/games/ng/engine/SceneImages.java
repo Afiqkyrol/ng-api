@@ -3,8 +3,15 @@ package com.cerouno.mythrift.games.ng.engine;
 /** Draws a story scene from an image prompt: the placeholder's test card, or Civitai's image model. */
 public interface SceneImages {
 
-    /** A drawn picture: its media type and bytes. */
-    record Picture(String contentType, byte[] data) {
+    /**
+     * A drawn picture: its media type and bytes, and sourceUrl, where the image model keeps it (null when it keeps
+     * none), so a clip can start from it without uploading it again.
+     */
+    record Picture(String contentType, byte[] data, String sourceUrl) {
+
+        public Picture(String contentType, byte[] data) {
+            this(contentType, data, null);
+        }
     }
 
     /**

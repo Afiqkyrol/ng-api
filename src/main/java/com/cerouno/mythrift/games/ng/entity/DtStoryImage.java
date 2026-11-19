@@ -33,6 +33,10 @@ public class DtStoryImage {
     @Column(name = "data", nullable = false, columnDefinition = "LONGBLOB")
     private byte[] data;
 
+    /** Where the image model kept the picture, so a clip can start from it; null for test cards and older pictures. */
+    @Column(name = "source_url", length = 2048)
+    private String sourceUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -86,6 +90,14 @@ public class DtStoryImage {
 
     public void setData(byte[] data) {
         this.data = data;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -57,6 +57,7 @@ import com.cerouno.mythrift.games.ng.repository.DtStoryAvatarRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryCharacterRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryEntryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryImageRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryVideoRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMemoryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
@@ -156,6 +157,7 @@ public class StoryServiceImpl implements StoryService {
     private final DtStoryAvatarRepository avatars;
     private final DtStoryThoughtRepository thoughts;
     private final DtStoryImageRepository images;
+    private final DtStoryVideoRepository videos;
     private final GeminiClient gemini;
     /** Records how new people look, for their pictures. */
     private final StoryPictureService lookKeeper;
@@ -177,7 +179,7 @@ public class StoryServiceImpl implements StoryService {
 
     public StoryServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryCharacterRepository characters,
                             DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
-                            DtStoryThoughtRepository thoughts, DtStoryImageRepository images, StoryPresetStore presetStore, GeminiClient gemini,
+                            DtStoryThoughtRepository thoughts, DtStoryImageRepository images, DtStoryVideoRepository videos, StoryPresetStore presetStore, GeminiClient gemini,
                             AiUsageTracker usageTracker, PlatformTransactionManager transactionManager, StoryPictureService lookKeeper,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
@@ -191,6 +193,7 @@ public class StoryServiceImpl implements StoryService {
         this.avatars = avatars;
         this.thoughts = thoughts;
         this.images = images;
+        this.videos = videos;
         this.presetStore = presetStore;
         this.gemini = gemini;
         this.usageTracker = usageTracker;
@@ -1884,16 +1887,18 @@ public class StoryServiceImpl implements StoryService {
 
     private static StoryMessage toMessage(DtStoryMessage m) {
         return new StoryMessage(m.getId(), m.getSeq(), m.getRole(), m.getKind(), m.getContent(), m.isCutOff(),
-                DateTimeHelper.toCurrentTimeZone(m.getCreatedAt()), null);
+                DateTimeHelper.toCurrentTimeZone(m.getCreatedAt()), null, null);
     }
 
-    /** The messages with the newest picture of each reply that has one. */
+    /** The messages with the newest picture and clip of each reply that has one. */
     private List<StoryMessage> withPictures(List<StoryMessage> shown, Long storyId) {
         Map<Long, Long> pictured = new HashMap<>();
         for (Object[] row : images.latestByMessage(storyId)) pictured.put((Long) row[0], (Long) row[1]);
-        if (pictured.isEmpty()) return shown;
+        Map<Long, Long> animated = new HashMap<>();
+        for (Object[] row : videos.latestByMessage(storyId)) animated.put((Long) row[0], (Long) row[1]);
+        if (pictured.isEmpty() && animated.isEmpty()) return shown;
         return shown.stream().map(m -> new StoryMessage(m.messageId(), m.seq(), m.role(), m.kind(), m.content(), m.cutOff(),
-                m.createdAt(), pictured.get(m.messageId()))).toList();
+                m.createdAt(), pictured.get(m.messageId()), animated.get(m.messageId()))).toList();
     }
 
     private static List<String> latestSuggestions(List<DtStoryMessage> all) {

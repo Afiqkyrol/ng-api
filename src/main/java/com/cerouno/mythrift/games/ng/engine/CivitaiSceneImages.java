@@ -187,7 +187,7 @@ public class CivitaiSceneImages implements SceneImages {
             if (response.statusCode() >= 400) throw unavailable("The picture couldn't be fetched. Try again.");
             String type = response.headers().firstValue("Content-Type").orElse("image/jpeg");
             if (!type.startsWith("image/")) type = "image/jpeg";
-            return new Picture(type.split(";")[0].trim(), response.body());
+            return new Picture(type.split(";")[0].trim(), response.body(), url);
         } catch (IOException e) {
             log.warn("Civitai picture download failed: {}", e.toString());
             throw unavailable("The picture couldn't be fetched. Try again.");
