@@ -450,7 +450,10 @@ public final class StoryPrompts {
      */
     public static final String SCENE_PICTURE = """
             You turn a scene from an interactive novel into a prompt for an anime illustration model that understands \
-            Danbooru-style tags. You read the world, the player's character, the looks already set for people, and the scene.
+            Danbooru-style tags. You read the world, the player's character, the looks already set for people, what happened \
+            just before, and the scene. Picture the scene, but keep what still holds from just before unless the scene \
+            changes it: someone who undressed earlier is still undressed, a wound is still there, they are still in the \
+            same place.
 
             Picture the single moment of the scene most worth seeing, usually its last strong moment. Show at most three \
             people: the ones who matter most in that moment. The player's character is shown only when the picture would show \

@@ -54,6 +54,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     private static final int PICTURE_TOKENS = 1500;
     private static final int MAX_PEOPLE = 3;
     private static final int WORLD_CHARS = 6000;
+    /** The player's line and the reply before it, with one more for a state set two turns back. */
+    private static final int EARLIER_MESSAGES = 3;
+    private static final int EARLIER_CHARS = 2500;
 
     static final String QUALITY = "masterpiece, best quality, amazing quality, very aesthetic, absurdres";
     static final String NEGATIVE = "lowres, worst quality, bad quality, bad anatomy, bad hands, extra fingers, missing fingers, "
@@ -133,8 +136,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         ScenePlan plan;
         usageTracker.start();
         try {
-            plan = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.SCENE_PICTURE, brief(story, looks, reply.getContent()),
-                    SCHEMA, ScenePlan.class, PICTURE_TOKENS);
+            plan = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.SCENE_PICTURE,
+                    brief(story, looks, earlier(story.getId(), reply), reply.getContent()), SCHEMA, ScenePlan.class, PICTURE_TOKENS);
         } finally {
             usageTracker.finish(null, null);
         }
@@ -185,8 +188,24 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return out;
     }
 
+    /**
+     * The few messages before the pictured reply (the player's line and the reply before it), so a state set earlier
+     * carries over: someone who undressed last turn is still undressed, though this reply doesn't say so again.
+     */
+    private String earlier(Long storyId, DtStoryMessage reply) {
+        List<DtStoryMessage> before = messages.findByStoryIdOrderBySeqAsc(storyId).stream()
+                .filter(m -> m.getSeq() < reply.getSeq()).toList();
+        StringBuilder out = new StringBuilder();
+        for (DtStoryMessage m : before.subList(Math.max(0, before.size() - EARLIER_MESSAGES), before.size())) {
+            boolean player = !NARRATOR.equals(m.getRole());
+            String text = player ? m.getContent() : StoryServiceImpl.withoutMeanwhile(m.getContent());
+            out.append(player ? "Player: " : "Narrator: ").append(cut(nonBlank(text), EARLIER_CHARS)).append("\n\n");
+        }
+        return out.toString().trim();
+    }
+
     /** What the tag writer reads: the world, the player's character, the looks already set, and the scene. */
-    private String brief(DtStory story, Map<String, String> looks, String scene) {
+    private String brief(DtStory story, Map<String, String> looks, String earlier, String scene) {
         String world = presetStore.find(story.getPreset()).map(Preset::creatorPrompt).orElse(story.getPremise());
         StringBuilder out = new StringBuilder("# The world\n").append(cut(world, WORLD_CHARS));
         out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
@@ -195,6 +214,10 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         out.append("\n\n# Looks already set\n");
         if (looks.isEmpty()) out.append("(none yet)");
         else looks.forEach((name, look) -> out.append("- ").append(name).append(": ").append(look).append('\n'));
+        if (!earlier.isBlank()) {
+            out.append("\n\n# Just before (only for what still holds: who is undressed, hurt, holding what, where they are)\n")
+                    .append(earlier);
+        }
         out.append("\n\n# The scene\n").append(StoryServiceImpl.withoutMeanwhile(scene));
         return out.toString();
     }
