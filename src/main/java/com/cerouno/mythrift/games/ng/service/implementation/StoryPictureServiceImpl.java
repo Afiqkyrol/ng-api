@@ -151,7 +151,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (written == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
         ScenePlan plan = withoutPlayer(written, story.getAvatarName());
 
-        Prompts prompts = compose(plan, looks);
+        Prompts prompts = compose(plan, looks, story.getAvatarSex());
         log.info("Picturing story {} reply {} ({}): {} | negative: {}", story.getId(), reply.getId(),
                 prompts.mature() ? "explicit" : "safe", prompts.positive(), prompts.negative());
         Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.mature());
@@ -235,17 +235,34 @@ public class StoryPictureServiceImpl implements StoryPictureService {
      * says so and everyone in it is an adult; an explicit one also keeps anything childlike out.
      */
     static Prompts compose(ScenePlan plan, Map<String, String> looks) {
+        return compose(plan, looks, null);
+    }
+
+    /** playerSex: the player's character's sex, for their own part of a sex act seen through their eyes. */
+    static Prompts compose(ScenePlan plan, Map<String, String> looks, String playerSex) {
         List<Person> people = plan.people() == null ? List.of()
                 : plan.people().stream().filter(Objects::nonNull).filter(p -> !blank(p.look()) || !blank(p.action()))
                 .limit(MAX_PEOPLE).toList();
         boolean allAdults = people.stream().allMatch(p -> !Boolean.FALSE.equals(p.adult()));
         boolean explicit = Boolean.TRUE.equals(plan.explicit()) && allAdults && !people.isEmpty();
 
+        // What is happening, in the image model's own words, to see whether the player's character is part of it
+        StringBuilder acts = new StringBuilder(nonBlank(plan.scene()));
+        for (Person p : people) acts.append(", ").append(nonBlank(p.action())).append(", ").append(nonBlank(p.clothing()));
+        Set<String> actTags = Set.of(normalized(tags(acts.toString())).split(", "));
+        boolean playerInAct = explicit && actTags.stream().anyMatch(SEX_ACTS::contains);
+
         List<String> positive = new ArrayList<>(List.of(QUALITY));
         long women = people.stream().filter(p -> "female".equalsIgnoreCase(p.sex())).count();
         long men = people.size() - women;
-        if (women > 0) positive.add(women == 1 ? "1girl" : women + "girls");
-        if (men > 0) positive.add(men == 1 ? "1boy" : men + "boys");
+        // The player's character isn't drawn, but in a sex scene through their eyes their part of it is: without it
+        // the model sees one woman alone and picks a pose itself (it drew doggystyle for missionary on 2026-11-20)
+        boolean playerFemale = "female".equalsIgnoreCase(playerSex);
+        long womenInPicture = women + (playerInAct && playerFemale ? 1 : 0);
+        long menInPicture = men + (playerInAct && !playerFemale ? 1 : 0);
+        if (womenInPicture > 0) positive.add(womenInPicture == 1 ? "1girl" : womenInPicture + "girls");
+        if (menInPicture > 0) positive.add(menInPicture == 1 ? "1boy" : menInPicture + "boys");
+        if (playerInAct) positive.add(playerFemale ? PLAYER_IN_ACT_FEMALE : PLAYER_IN_ACT_MALE);
         // Prefect leans to drawing girls; with only men shown it needs telling
         if (men > 0 && women == 0) positive.add("male focus");
         if (people.isEmpty()) positive.add("no humans, scenery");
@@ -254,7 +271,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         boolean adultsOnly = !people.isEmpty() && allAdults;
         if (adultsOnly) positive.add("adult");
         if (explicit) positive.add("nsfw, mature");
-        if (explicit && men > 0) positive.add(GROWN_MAN);
+        if (explicit && menInPicture > 0) positive.add(GROWN_MAN);
         for (Person p : people) {
             String saved = savedLook(looks, p.name());
             String look = bodyOnly(saved != null ? saved : p.look());
@@ -273,9 +290,17 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         positive.add(firstPersonOnly(plan.scene()));
         if (!explicit) positive.add("sfw");
 
-        String negative = NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT) + (adultsOnly ? ", " + NOT_CHILDLIKE : "")
-                + (explicit && men > 0 ? ", " + NOT_BOYISH : "");
-        return new Prompts(tags(String.join(", ", positive)), tags(negative), explicit);
+        String positiveText = normalized(tags(String.join(", ", positive)));
+        StringBuilder negative = new StringBuilder(NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT)
+                + (adultsOnly ? ", " + NOT_CHILDLIKE : "") + (explicit && menInPicture > 0 ? ", " + NOT_BOYISH : ""));
+        // Keep the other positions out, so the one asked for isn't swapped for a more common one
+        if (explicit) {
+            Set<String> asked = Set.of(positiveText.split(", "));
+            POSITION_CONFLICTS.forEach((position, others) -> {
+                if (asked.contains(position)) negative.append(", ").append(others);
+            });
+        }
+        return new Prompts(positiveText, tags(negative.toString()), explicit);
     }
 
     /**
@@ -290,6 +315,42 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             return !(name.equals(player) || name.equals("you") || name.equals("player") || name.startsWith("the player"));
         }).toList();
         return new ScenePlan(others, plan.scene(), plan.explicit());
+    }
+
+    /** The player's character's own part of a sex act, as their eyes see it. */
+    static final String PLAYER_IN_ACT_MALE = "faceless male, penis, sex";
+    static final String PLAYER_IN_ACT_FEMALE = "faceless female, sex";
+    /** Tags that mean a sex act is happening (after normalizing), so the player's character is part of it. */
+    private static final Set<String> SEX_ACTS = Set.of("sex", "vaginal", "anal", "missionary", "doggystyle", "sex from behind",
+            "cowgirl position", "reverse cowgirl position", "mating press", "standing sex", "spooning", "fellatio",
+            "paizuri", "handjob", "pov crotch", "penis", "cunnilingus");
+    /** The tag writer's words for an act, in the Danbooru tags the image model was trained on. */
+    private static final Map<String, String> TAG_NAMES = Map.ofEntries(
+            Map.entry("missionary position", "missionary"), Map.entry("doggy style", "doggystyle"),
+            Map.entry("doggy position", "doggystyle"), Map.entry("doggy", "doggystyle"),
+            Map.entry("cowgirl", "cowgirl position"), Map.entry("reverse cowgirl", "reverse cowgirl position"),
+            Map.entry("sexual intercourse", "sex"), Map.entry("intercourse", "sex"), Map.entry("having sex", "sex"),
+            Map.entry("blowjob", "fellatio"), Map.entry("titjob", "paizuri"), Map.entry("titfuck", "paizuri"),
+            Map.entry("dick", "penis"), Map.entry("cock", "penis"), Map.entry("vagina", "pussy"),
+            Map.entry("vaginal sex", "vaginal"), Map.entry("anal sex", "anal"));
+    /** Soft words that only dilute an explicit prompt. */
+    private static final Set<String> FILLER = Set.of("skin exposed", "intimate", "intimate mood", "passionate mood",
+            "intimacy", "explicit");
+    /** For each position, the ones the model swaps in when it drifts. */
+    private static final Map<String, String> POSITION_CONFLICTS = Map.of(
+            "missionary", "doggystyle, sex from behind, all fours, from behind, top-down bottom-up",
+            "doggystyle", "missionary, lying on back, mating press",
+            "cowgirl position", "missionary, doggystyle, lying on back, all fours",
+            "reverse cowgirl position", "missionary, doggystyle, lying on back, all fours");
+
+    /** The tags with act names in Danbooru's spelling and filler words dropped. */
+    static String normalized(String tagList) {
+        List<String> out = new ArrayList<>();
+        for (String t : tagList.split(", ")) {
+            if (t.isEmpty() || FILLER.contains(t)) continue;
+            out.add(TAG_NAMES.getOrDefault(t, t));
+        }
+        return tags(String.join(", ", out));
     }
 
     /** Every picture is seen through the player's character's own eyes. */

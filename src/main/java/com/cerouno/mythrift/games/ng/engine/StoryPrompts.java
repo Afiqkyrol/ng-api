@@ -492,7 +492,10 @@ public final class StoryPrompts {
             When explicit is true, say plainly in clothing and action what is bare and what is happening, in the Danbooru \
             tags the model knows (nude, topless, breasts out, nipples, pussy, penis, sex, missionary, cowgirl position, \
             fellatio, paizuri, breast sucking, lactation, cum). Never soften it ("skin exposed", "offering milk", "intimate"): \
-            a soft word draws a clothed picture. Read the story's euphemisms literally: "his length", "member", "shaft" or \
+            a soft word draws a clothed picture. For sex, action always has "sex", the exact position tag (missionary, \
+            doggystyle, cowgirl position, reverse cowgirl position, mating press, standing sex, spooning) and what goes \
+            where (vaginal, anal, fellatio, paizuri), and nothing that contradicts the position (no "from behind" or \
+            "all fours" for missionary, no "lying on back" for doggystyle). Read the story's euphemisms literally: "his length", "member", "shaft" or \
             "manhood" is a penis; "her core", "folds", "entrance", "flower" or "heat" is a pussy; "her chest" bared is breasts \
             out; "he filled her", "joined" or "took her" is sex.""";
 

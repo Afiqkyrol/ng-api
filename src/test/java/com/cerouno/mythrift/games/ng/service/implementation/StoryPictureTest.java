@@ -43,6 +43,27 @@ class StoryPictureTest {
     }
 
     @Test
+    void missionaryWithThePlayerStaysMissionary() {
+        // The plan behind the 17:16 picture on 2026-11-20, which came out doggystyle
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(new Person("Mei", "female", true,
+                        "tall woman, large breasts", "nude, skin exposed",
+                        "missionary position, lying on back, spreading legs, arching back")),
+                "bedroom, from above, pov crotch, intimate", true), Map.of(), "male");
+        assertTrue(p.positive().contains("1girl, 1boy, faceless male, penis, sex, pov"));
+        assertTrue(p.positive().contains("missionary"));
+        assertFalse(p.positive().contains("missionary position"));
+        assertFalse(p.positive().contains("skin exposed"));
+        assertTrue(p.positive().contains("mature male"));
+        assertTrue(p.negative().contains("doggystyle"));
+        assertTrue(p.negative().contains("all fours"));
+
+        // A safe picture with the player in it adds nothing of theirs
+        Prompts safe = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "courtyard", false), Map.of(), "male");
+        assertFalse(safe.positive().contains("faceless male"));
+        assertFalse(safe.positive().contains("1boy"));
+    }
+
+    @Test
     void everyPictureIsThePlayersOwnEyes() {
         // The tag writer chose a third-person shot for a sex scene on 2026-11-20; the player wants strictly first-person
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
