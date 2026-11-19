@@ -849,6 +849,18 @@ public class StoryServiceImpl implements StoryService {
 
     // ----- Turns -----
 
+    /** Added to the player's first message: the opening's last moment is what the first reply picks up. */
+    static final String FIRST_REPLY = "This is the first reply after the opening. Pick up exactly where the opening ended, and "
+            + "deal with how it ended first, before anyone or anything else arrives: if it ended on something extraordinary "
+            + "happening to the player's character (a System, a voice, a power, a vision), stay with it for this whole reply as the "
+            + "rules on special powers say: their shock, and it showing itself piece by piece (its voice, a status panel, its "
+            + "mission, a rule or reward).";
+
+    /** Whether the player hasn't sent anything before the message at playerSeq. */
+    static boolean isFirstReply(List<DtStoryMessage> all, int playerSeq) {
+        return all.stream().noneMatch(m -> PLAYER.equals(m.getRole()) && m.getSeq() < playerSeq);
+    }
+
     /** Writes the reply to the player's message and saves both. existingPlayer is set when rewriting a reply. */
     private StoryTurn reply(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta) {
         List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(story.getId());
@@ -871,7 +883,9 @@ public class StoryServiceImpl implements StoryService {
             // A question doesn't move the story, so the last suggestions still apply.
             suggested = latestSuggestions(all);
         } else {
-            String said = story.getAvatarName() + ": " + input + (plan.directive() == null ? "" : "\n(" + plan.directive() + ")");
+            String directive = isFirstReply(all, playerSeq)
+                    ? (plan.directive() == null ? "" : plan.directive() + " ") + FIRST_REPLY : plan.directive();
+            String said = story.getAvatarName() + ": " + input + (directive == null ? "" : "\n(" + directive + ")");
             conversation.add(new Turn("user", said));
             written = gemini.stream(story.getAiModel(), "story", system(story, null), merge(conversation), StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
             // A cut-away (/meanwhile, /daydream, /reputation) isn't the player's own scene, so their last suggestions still
