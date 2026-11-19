@@ -444,6 +444,35 @@ public final class StoryPrompts {
             show. Keep anyone not met yet unnamed and mysterious ("a man in a grey hood"). Empty if nothing fits now.
             Plain English, concrete people, places and events.""";
 
+    /**
+     * Turns one narrator reply into a picture prompt for an anime image model (Illustrious-style Danbooru tags). People
+     * already pictured keep the look tags they were given, so they stay recognisable from picture to picture.
+     */
+    public static final String SCENE_PICTURE = """
+            You turn a scene from an interactive novel into a prompt for an anime illustration model that understands \
+            Danbooru-style tags. You read the world, the player's character, the looks already set for people, and the scene.
+
+            Picture the single moment of the scene most worth seeing, usually its last strong moment. Show at most three \
+            people: the ones who matter most in that moment. The player's character is shown only when the picture would show \
+            them (a view from behind or the side is fine); otherwise leave them out and show what they see.
+
+            Everything is tags: lower-case English, separated by commas, no sentences, no names, no story words the model \
+            can't draw ("tribunal", "framed").
+            people: for each person shown:
+              name: their name as the story gives it ("Lian"), or a short description if unnamed ("old guard").
+              sex: "female" or "male".
+              adult: false for anyone under eighteen or described as a child or young teen, otherwise true.
+              look: their fixed look, 8 to 16 tags: age (young woman, middle-aged man, old man), hair colour and style, eye \
+            colour, face and beauty as the story describes (beautiful, plain, scarred), height and build (tall, petite, \
+            muscular, fat, slender, curvy, large breasts, wide hips), skin, and their usual clothes. Take it from how the \
+            story described them; fill what it didn't say to fit their role and the world. For someone under Looks already \
+            set, write their look exactly as listed there.
+              action: what they're doing in this moment, 3 to 8 tags (kneeling, holding bucket, looking back, smirk, \
+            arms crossed), with expression and pose.
+            scene: 10 to 20 tags for the place, time of day, weather, light, mood and framing (outdoors, snow, stone \
+            courtyard, wooden cage, morning, cold breath, dramatic lighting, from above, cowboy shot, wide shot).
+            explicit: true only when the moment itself shows nudity or sex and every person shown is an adult. Otherwise false.""";
+
     /** The guild board: contracts written from where the player is and what the story has set up. */
     public static final String BOARD = """
             You write the contracts on an Adventurers' Guild notice board in an interactive story. Read the world, the memory and \

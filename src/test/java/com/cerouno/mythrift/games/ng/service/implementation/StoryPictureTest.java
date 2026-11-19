@@ -1,0 +1,74 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.engine.PlaceholderSceneImages;
+import com.cerouno.mythrift.games.ng.engine.SceneImages.Picture;
+import com.cerouno.mythrift.games.ng.service.implementation.StoryPictureServiceImpl.Person;
+import com.cerouno.mythrift.games.ng.service.implementation.StoryPictureServiceImpl.Prompts;
+import com.cerouno.mythrift.games.ng.service.implementation.StoryPictureServiceImpl.ScenePlan;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class StoryPictureTest {
+
+    private static Person lian(boolean adult) {
+        return new Person("Lian", "female", adult, "young woman, black hair, brown eyes, petite, brown apron", "kneeling, worried");
+    }
+
+    @Test
+    void aSavedLookWinsOverANewOne() {
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "snow, courtyard", false),
+                Map.of("lian", "young woman, silver hair, red eyes"));
+        assertTrue(p.positive().contains("silver hair"));
+        assertFalse(p.positive().contains("black hair"));
+        assertTrue(p.positive().contains("kneeling"));
+        assertTrue(p.positive().startsWith(StoryPictureServiceImpl.QUALITY + ", 1girl"));
+    }
+
+    @Test
+    void aSafeSceneKeepsNudityOut() {
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "courtyard", false), Map.of());
+        assertTrue(p.positive().endsWith("sfw"));
+        assertTrue(p.negative().contains("nude"));
+        assertFalse(p.positive().contains("nsfw"));
+    }
+
+    @Test
+    void anExplicitSceneIsAdultOnly() {
+        Prompts adults = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true),
+                new Person("Chen", "male", true, "young man, tall", "embrace")), "bedroom", true), Map.of());
+        assertTrue(adults.positive().contains("nsfw, adult, mature"));
+        assertTrue(adults.positive().contains("1girl, 1boy"));
+        assertTrue(adults.negative().contains("loli"));
+        assertFalse(adults.negative().contains("nude"));
+
+        // Anyone under eighteen in the picture makes it safe, whatever the plan said
+        Prompts withMinor = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true), lian(false)), "room", true), Map.of());
+        assertFalse(withMinor.positive().contains("nsfw"));
+        assertTrue(withMinor.negative().contains("nude"));
+    }
+
+    @Test
+    void anEmptySceneIsScenery() {
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(null, "mountain, mist", true), Map.of());
+        assertTrue(p.positive().contains("no humans"));
+        assertFalse(p.positive().contains("nsfw"));
+    }
+
+    @Test
+    void tagsAreLowerCaseAndOnce() {
+        assertEquals("snow, night sky", StoryPictureServiceImpl.tags(" Snow,  night   sky, snow ,, "));
+    }
+
+    @Test
+    void thePlaceholderEscapesThePrompt() {
+        Picture p = new PlaceholderSceneImages().draw("a <b> & \"c\"", "");
+        String svg = new String(p.data(), StandardCharsets.UTF_8);
+        assertEquals("image/svg+xml", p.contentType());
+        assertTrue(svg.contains("a &lt;b&gt; &amp; &quot;c&quot;"));
+    }
+}

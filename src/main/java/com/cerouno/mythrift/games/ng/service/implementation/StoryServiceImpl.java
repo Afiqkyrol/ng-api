@@ -56,6 +56,7 @@ import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.games.ng.repository.DtStoryAvatarRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryCharacterRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryEntryRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryImageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMemoryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
@@ -70,6 +71,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -152,6 +154,7 @@ public class StoryServiceImpl implements StoryService {
     private final DtStoryEntryRepository entries;
     private final DtStoryAvatarRepository avatars;
     private final DtStoryThoughtRepository thoughts;
+    private final DtStoryImageRepository images;
     private final GeminiClient gemini;
     private final AiUsageTracker usageTracker;
     private final TransactionTemplate tx;
@@ -171,7 +174,7 @@ public class StoryServiceImpl implements StoryService {
 
     public StoryServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryCharacterRepository characters,
                             DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
-                            DtStoryThoughtRepository thoughts, StoryPresetStore presetStore, GeminiClient gemini,
+                            DtStoryThoughtRepository thoughts, DtStoryImageRepository images, StoryPresetStore presetStore, GeminiClient gemini,
                             AiUsageTracker usageTracker, PlatformTransactionManager transactionManager,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
@@ -183,6 +186,7 @@ public class StoryServiceImpl implements StoryService {
         this.entries = entries;
         this.avatars = avatars;
         this.thoughts = thoughts;
+        this.images = images;
         this.presetStore = presetStore;
         this.gemini = gemini;
         this.usageTracker = usageTracker;
@@ -347,7 +351,7 @@ public class StoryServiceImpl implements StoryService {
         List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
         String scenario = presetOf(story).map(Preset::scenario).orElse(null);
         return new StoryView(story.getId(), story.getTitle(), story.getAvatarName(), story.getAvatarProfile(), scenario,
-                all.stream().map(StoryServiceImpl::toMessage).toList(), latestSuggestions(all), settingsOf(story),
+                withPictures(all.stream().map(StoryServiceImpl::toMessage).toList(), storyId), latestSuggestions(all), settingsOf(story),
                 statusView(story), imagesOf(story));
     }
 
@@ -1864,7 +1868,17 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private static StoryMessage toMessage(DtStoryMessage m) {
-        return new StoryMessage(m.getId(), m.getSeq(), m.getRole(), m.getKind(), m.getContent(), m.isCutOff(), DateTimeHelper.toCurrentTimeZone(m.getCreatedAt()));
+        return new StoryMessage(m.getId(), m.getSeq(), m.getRole(), m.getKind(), m.getContent(), m.isCutOff(),
+                DateTimeHelper.toCurrentTimeZone(m.getCreatedAt()), null);
+    }
+
+    /** The messages with the newest picture of each reply that has one. */
+    private List<StoryMessage> withPictures(List<StoryMessage> shown, Long storyId) {
+        Map<Long, Long> pictured = new HashMap<>();
+        for (Object[] row : images.latestByMessage(storyId)) pictured.put((Long) row[0], (Long) row[1]);
+        if (pictured.isEmpty()) return shown;
+        return shown.stream().map(m -> new StoryMessage(m.messageId(), m.seq(), m.role(), m.kind(), m.content(), m.cutOff(),
+                m.createdAt(), pictured.get(m.messageId()))).toList();
     }
 
     private static List<String> latestSuggestions(List<DtStoryMessage> all) {

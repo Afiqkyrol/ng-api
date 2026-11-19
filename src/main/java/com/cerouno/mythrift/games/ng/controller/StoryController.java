@@ -20,6 +20,12 @@ import com.cerouno.mythrift.games.ng.engine.GeminiClient;
 import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.games.ng.service.StoryService;
 import com.cerouno.mythrift.games.ng.service.StoryWriterService;
+import com.cerouno.mythrift.games.ng.service.StoryPictureService;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureRequest;
+import com.cerouno.mythrift.games.ng.engine.SceneImages.Picture;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import java.time.Duration;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.GenerateStoryRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetIdRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryDraft;
@@ -51,10 +57,12 @@ public class StoryController {
 
     private final StoryService storyService;
     private final StoryWriterService storyWriter;
+    private final StoryPictureService storyPictures;
 
-    public StoryController(StoryService storyService, StoryWriterService storyWriter) {
+    public StoryController(StoryService storyService, StoryWriterService storyWriter, StoryPictureService storyPictures) {
         this.storyService = storyService;
         this.storyWriter = storyWriter;
+        this.storyPictures = storyPictures;
     }
 
     @GetMapping("/presets")
@@ -252,6 +260,22 @@ public class StoryController {
     }
 
     /** One of the player's own stories in full, secrets included, for editing. */
+    /** Draws the scene in one narrator reply. */
+    @PostMapping("/picture")
+    public ResponseEntity<?> picture(@RequestBody RequestDto<PictureRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyPictures.picture(GameController.bodyOf(request)));
+    }
+
+    /** A scene picture itself. A picture never changes (a new one gets a new id), so it can be cached for good. */
+    @GetMapping("/image")
+    public ResponseEntity<byte[]> image(@RequestParam Long id) {
+        Picture picture = storyPictures.image(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(picture.contentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                .body(picture.data());
+    }
+
     @GetMapping("/writer/story")
     public ResponseEntity<?> writtenStory(@RequestParam Long presetId) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyWriter.get(presetId));

@@ -1,0 +1,268 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.core.exception.BusinessException;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPicture;
+import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
+import com.cerouno.mythrift.games.ng.engine.GeminiClient;
+import com.cerouno.mythrift.games.ng.engine.SceneImages;
+import com.cerouno.mythrift.games.ng.engine.SceneImages.Picture;
+import com.cerouno.mythrift.games.ng.engine.StoryPresets.Preset;
+import com.cerouno.mythrift.games.ng.engine.StoryPrompts;
+import com.cerouno.mythrift.games.ng.entity.DtStory;
+import com.cerouno.mythrift.games.ng.entity.DtStoryEntry;
+import com.cerouno.mythrift.games.ng.entity.DtStoryImage;
+import com.cerouno.mythrift.games.ng.entity.DtStoryMessage;
+import com.cerouno.mythrift.games.ng.repository.DtStoryEntryRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryImageRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
+import com.cerouno.mythrift.games.ng.service.StoryPictureService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Pictures of story scenes. Flash-Lite turns the reply into anime-model tags; each person keeps the look tags they got the
+ * first time they were pictured (saved as "look" entries), so they stay recognisable; SceneImages draws the picture.
+ */
+@Service
+public class StoryPictureServiceImpl implements StoryPictureService {
+
+    private static final Logger log = LoggerFactory.getLogger(StoryPictureServiceImpl.class);
+
+    static final String LOOK = "look";
+    private static final String NARRATOR = "narrator";
+    private static final String STORY = "story";
+    private static final int PICTURE_TOKENS = 1500;
+    private static final int MAX_PEOPLE = 3;
+    private static final int WORLD_CHARS = 6000;
+
+    static final String QUALITY = "masterpiece, best quality, amazing quality, very aesthetic, absurdres";
+    static final String NEGATIVE = "lowres, worst quality, bad quality, bad anatomy, bad hands, extra fingers, missing fingers, "
+            + "extra limbs, deformed, text, watermark, signature, logo, jpeg artifacts, blurry";
+    /** Kept out of every picture that isn't explicit. */
+    static final String NOT_EXPLICIT = "nsfw, nude, nipples, pussy, penis, sex, cum";
+    /** Kept out of every explicit picture, so nobody in one looks like a child. */
+    static final String NOT_CHILDLIKE = "child, loli, shota, toddler, underage, young child, aged down, kid";
+
+    private static final Map<String, Object> STRING = Map.of("type", "string");
+    static final Map<String, Object> SCHEMA = obj(ordered(
+            "people", Map.of("type", "array", "items", obj(ordered(
+                    "name", STRING,
+                    "sex", Map.of("type", "string", "enum", List.of("female", "male")),
+                    "adult", Map.of("type", "boolean"),
+                    "look", STRING,
+                    "action", STRING), List.of("name", "sex", "adult", "look", "action"))),
+            "scene", STRING,
+            "explicit", Map.of("type", "boolean")),
+            List.of("people", "scene", "explicit"));
+
+    /** What Flash-Lite plans to picture. */
+    record ScenePlan(List<Person> people, String scene, Boolean explicit) {
+    }
+
+    record Person(String name, String sex, Boolean adult, String look, String action) {
+    }
+
+    /** The prompts for the image model. */
+    record Prompts(String positive, String negative) {
+    }
+
+    private final DtStoryRepository stories;
+    private final DtStoryMessageRepository messages;
+    private final DtStoryEntryRepository entries;
+    private final DtStoryImageRepository images;
+    private final StoryPresetStore presetStore;
+    private final GeminiClient gemini;
+    private final AiUsageTracker usageTracker;
+    private final SceneImages drawer;
+    private final TransactionTemplate tx;
+
+    public StoryPictureServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryEntryRepository entries,
+                                   DtStoryImageRepository images, StoryPresetStore presetStore, GeminiClient gemini,
+                                   AiUsageTracker usageTracker, SceneImages drawer, PlatformTransactionManager transactionManager) {
+        this.stories = stories;
+        this.messages = messages;
+        this.entries = entries;
+        this.images = images;
+        this.presetStore = presetStore;
+        this.gemini = gemini;
+        this.usageTracker = usageTracker;
+        this.drawer = drawer;
+        this.tx = new TransactionTemplate(transactionManager);
+        log.info("Story pictures drawn by: {}", drawer.name());
+    }
+
+    @Override
+    public StoryPicture picture(PictureRequest request) {
+        if (request == null || request.storyId() == null || request.messageId() == null) throw bad("Which reply is this for?");
+        DtStory story = stories.findById(request.storyId()).orElseThrow(StoryPictureServiceImpl::notFound);
+        DtStoryMessage reply = messages.findById(request.messageId())
+                .filter(m -> m.getStory().getId().equals(story.getId()))
+                .orElseThrow(StoryPictureServiceImpl::notFound);
+        if (!NARRATOR.equals(reply.getRole()) || !STORY.equals(reply.getKind())) throw bad("Only a scene of the story can be pictured.");
+
+        Map<String, String> looks = looksOf(story.getId());
+        ScenePlan plan;
+        usageTracker.start();
+        try {
+            plan = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.SCENE_PICTURE, brief(story, looks, reply.getContent()),
+                    SCHEMA, ScenePlan.class, PICTURE_TOKENS);
+        } finally {
+            usageTracker.finish(null, null);
+        }
+        if (plan == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
+
+        Prompts prompts = compose(plan, looks);
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative());
+        Long[] saved = new Long[1];
+        tx.executeWithoutResult(status -> {
+            saveNewLooks(story, plan, looks);
+            images.deleteByMessageId(reply.getId());
+            DtStoryImage image = new DtStoryImage();
+            image.setStoryId(story.getId());
+            image.setMessageId(reply.getId());
+            image.setPrompt(prompts.positive() + "\n\nNegative: " + prompts.negative());
+            image.setContentType(drawn.contentType());
+            image.setData(drawn.data());
+            saved[0] = images.save(image).getId();
+        });
+        return new StoryPicture(reply.getId(), saved[0]);
+    }
+
+    @Override
+    public Picture image(Long imageId) {
+        if (imageId == null) throw notFound();
+        return tx.execute(status -> images.findById(imageId)
+                .map(i -> new Picture(i.getContentType(), i.getData()))
+                .orElseThrow(StoryPictureServiceImpl::notFound));
+    }
+
+    /** What the tag writer reads: the world, the player's character, the looks already set, and the scene. */
+    private String brief(DtStory story, Map<String, String> looks, String scene) {
+        String world = presetStore.find(story.getPreset()).map(Preset::creatorPrompt).orElse(story.getPremise());
+        StringBuilder out = new StringBuilder("# The world\n").append(cut(world, WORLD_CHARS));
+        out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
+        if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
+        if (!blank(story.getAvatarProfile())) out.append("\nNotes: ").append(story.getAvatarProfile());
+        out.append("\n\n# Looks already set\n");
+        if (looks.isEmpty()) out.append("(none yet)");
+        else looks.forEach((name, look) -> out.append("- ").append(name).append(": ").append(look).append('\n'));
+        out.append("\n\n# The scene\n").append(StoryServiceImpl.withoutMeanwhile(scene));
+        return out.toString();
+    }
+
+    /**
+     * The image model's prompts. Anyone already pictured keeps their saved look. A picture is explicit only when the plan
+     * says so and everyone in it is an adult; an explicit one also keeps anything childlike out.
+     */
+    static Prompts compose(ScenePlan plan, Map<String, String> looks) {
+        List<Person> people = plan.people() == null ? List.of()
+                : plan.people().stream().filter(Objects::nonNull).filter(p -> !blank(p.look()) || !blank(p.action()))
+                .limit(MAX_PEOPLE).toList();
+        boolean allAdults = people.stream().allMatch(p -> !Boolean.FALSE.equals(p.adult()));
+        boolean explicit = Boolean.TRUE.equals(plan.explicit()) && allAdults && !people.isEmpty();
+
+        List<String> positive = new ArrayList<>(List.of(QUALITY));
+        long women = people.stream().filter(p -> "female".equalsIgnoreCase(p.sex())).count();
+        long men = people.size() - women;
+        if (women > 0) positive.add(women == 1 ? "1girl" : women + "girls");
+        if (men > 0) positive.add(men == 1 ? "1boy" : men + "boys");
+        if (people.isEmpty()) positive.add("no humans, scenery");
+        if (explicit) positive.add("nsfw, adult, mature");
+        for (Person p : people) {
+            String look = savedLook(looks, p.name());
+            positive.add(look != null ? look : nonBlank(p.look()));
+            positive.add(nonBlank(p.action()));
+        }
+        positive.add(nonBlank(plan.scene()));
+        if (!explicit) positive.add("sfw");
+
+        String negative = NEGATIVE + ", " + (explicit ? NOT_CHILDLIKE : NOT_EXPLICIT);
+        return new Prompts(tags(String.join(", ", positive)), tags(negative));
+    }
+
+    /** Lower-case tags, each once, in order. */
+    static String tags(String text) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String t : text.split(",")) {
+            String tag = t.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+            if (!tag.isEmpty()) out.add(tag);
+        }
+        return String.join(", ", out);
+    }
+
+    private static String savedLook(Map<String, String> looks, String name) {
+        if (blank(name)) return null;
+        return looks.entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(name.trim())).map(Map.Entry::getValue)
+                .findFirst().orElse(null);
+    }
+
+    private Map<String, String> looksOf(Long storyId) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(storyId, LOOK)) out.put(e.getName(), e.getBody());
+        return out;
+    }
+
+    /** The first look someone is pictured with becomes theirs for every later picture. */
+    private void saveNewLooks(DtStory story, ScenePlan plan, Map<String, String> looks) {
+        if (plan.people() == null) return;
+        for (Person p : plan.people()) {
+            if (p == null || blank(p.name()) || blank(p.look()) || savedLook(looks, p.name()) != null) continue;
+            DtStoryEntry e = new DtStoryEntry();
+            e.setStory(story);
+            e.setKind(LOOK);
+            e.setName(cut(p.name().trim(), 200));
+            String look = tags(p.look());
+            e.setBody(look);
+            e.setKnown(look);
+            e.setStatus("set");
+            entries.save(e);
+            looks.put(e.getName(), look);
+        }
+    }
+
+    private static String nonBlank(String s) {
+        return s == null ? "" : s;
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    private static String cut(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    private static BusinessException bad(String message) {
+        return new BusinessException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private static BusinessException notFound() {
+        return new BusinessException(HttpStatus.NOT_FOUND, "That scene doesn't exist.");
+    }
+
+    private static Map<String, Object> obj(Map<String, Object> properties, List<String> required) {
+        return Map.of("type", "object", "properties", properties, "required", required);
+    }
+
+    private static Map<String, Object> ordered(Object... keyValues) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) out.put((String) keyValues[i], keyValues[i + 1]);
+        return out;
+    }
+}

@@ -76,8 +76,16 @@ public final class StoryDtos {
     }
 
     /** cutOff: a narrator reply that stopped at the length cap; the player can continue it. */
+    /** imageId: the newest picture of this reply's scene, or null. */
     public record StoryMessage(Long messageId, Integer seq, String role, String kind, String content, boolean cutOff,
-                               LocalDateTime createdAt) {
+                               LocalDateTime createdAt, Long imageId) {
+    }
+
+    /** Asks for a picture of the scene in one narrator reply. */
+    public record PictureRequest(Long storyId, Long messageId) {
+    }
+
+    public record StoryPicture(Long messageId, Long imageId) {
     }
 
     /** model is the story's Gemini model; models lists the choices, in fallback order. hiddenArc: the hidden director is on. */
