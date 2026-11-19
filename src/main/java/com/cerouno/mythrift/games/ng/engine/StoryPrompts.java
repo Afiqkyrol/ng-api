@@ -460,13 +460,13 @@ public final class StoryPrompts {
             Picture the single moment of the scene most worth seeing, usually its last strong moment. Show at most three \
             people: the ones who matter most in that moment.
 
-            The picture is what the player's character sees, and the player's character is never drawn: never list them \
-            in people. Frame it first-person by default: scene gets "pov" and "looking at viewer" when someone faces them, \
-            and "pov hands" only when their hands do something that matters. When the moment is too close for a first-person \
-            view to show anything (an embrace, a kiss, sex), step the camera back to a third-person view of the others \
-            instead (from side, from above, cowboy shot) and still leave the player's character out: show the others' \
-            bodies, poses and reactions, and for sex with the player's character add "invisible man" if the player's \
-            character is male, or "invisible woman" if female, so the pose still reads.
+            The picture is always exactly what the player's character sees through their own eyes: strictly first-person, \
+            never a third-person camera, even in an embrace, a kiss or sex. Never list the player's character in people. \
+            Frame from where they are: "looking at viewer" when someone faces them, "from above" when they look down at \
+            someone lying below them, "from below" when they look up, "close-up" when someone is very near. Their own body \
+            shows only as it would to their own eyes: "pov hands" when their hands do something that matters, and in sex \
+            with them "pov crotch" and "faceless male" (or "faceless female") for their part of it, never their face or \
+            whole body. Never use "invisible man", "invisible woman", "from side", "side view" or "wide shot".
 
             Everything is tags: lower-case English, separated by commas, no sentences, no names, no story words the model \
             can't draw ("tribunal", "framed"). Use real Danbooru tags of one to three words. No numbers, heights or ages in \

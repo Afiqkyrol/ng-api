@@ -43,6 +43,19 @@ class StoryPictureTest {
     }
 
     @Test
+    void everyPictureIsThePlayersOwnEyes() {
+        // The tag writer chose a third-person shot for a sex scene on 2026-11-20; the player wants strictly first-person
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
+                new Person("Mei", "female", true, "tall woman", "nude", "missionary position, lying on back")),
+                "bedroom, cowboy shot, invisible man, from side", true), Map.of());
+        assertTrue(p.positive().contains("pov, first-person view"));
+        assertTrue(p.positive().contains("cowboy shot"));
+        assertFalse(p.positive().contains("invisible man"));
+        assertFalse(p.positive().contains("from side"));
+        assertTrue(StoryPictureServiceImpl.compose(new ScenePlan(null, "mountain", false), Map.of()).positive().contains("pov"));
+    }
+
+    @Test
     void anOldSavedLookLosesItsClothesAndNumbers() {
         // The look saved from the first live explicit picture, which kept drawing her clothed
         String saved = "young man, 25 years old, handsome, razor-sharp athletic frame, short dark hair, simple travel clothes, "
@@ -76,7 +89,8 @@ class StoryPictureTest {
         Prompts men = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
                 new Person("Chen", "male", true, "young man, tall", "outer disciple robes", "arms crossed"),
                 new Person("Afiq", "male", true, "young man", "grey rags", "huddled, blanket")), "courtyard", false), Map.of());
-        assertTrue(men.positive().contains("2boys, male focus, adult"));
+        assertTrue(men.positive().contains("2boys, male focus, pov"));
+        assertTrue(men.positive().contains(", adult,"));
         assertTrue(men.negative().contains("loli"));
         assertTrue(men.negative().contains("nude"));
 

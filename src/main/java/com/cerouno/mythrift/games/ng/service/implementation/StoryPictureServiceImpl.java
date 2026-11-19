@@ -249,6 +249,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         // Prefect leans to drawing girls; with only men shown it needs telling
         if (men > 0 && women == 0) positive.add("male focus");
         if (people.isEmpty()) positive.add("no humans, scenery");
+        // Strictly the player's own eyes (the player asked on 2026-11-20), whatever framing the tag writer chose
+        positive.add(POV);
         boolean adultsOnly = !people.isEmpty() && allAdults;
         if (adultsOnly) positive.add("adult");
         if (explicit) positive.add("nsfw, mature");
@@ -268,7 +270,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             }
         }
         if (!people.isEmpty()) positive.add(SKIN);
-        positive.add(nonBlank(plan.scene()));
+        positive.add(firstPersonOnly(plan.scene()));
         if (!explicit) positive.add("sfw");
 
         String negative = NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT) + (adultsOnly ? ", " + NOT_CHILDLIKE : "")
@@ -288,6 +290,20 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             return !(name.equals(player) || name.equals("you") || name.equals("player") || name.startsWith("the player"));
         }).toList();
         return new ScenePlan(others, plan.scene(), plan.explicit());
+    }
+
+    /** Every picture is seen through the player's character's own eyes. */
+    static final String POV = "pov, first-person view";
+    /** Framing tags that put the camera outside the player's character. */
+    private static final Set<String> THIRD_PERSON = Set.of("invisible man", "invisible woman", "from side", "side view",
+            "wide shot", "third-person view", "third person", "full body shot");
+
+    /** The scene's tags without any that would move the camera out of the player's eyes. */
+    static String firstPersonOnly(String scene) {
+        if (blank(scene)) return "";
+        List<String> kept = new ArrayList<>();
+        for (String t : tags(scene).split(", ")) if (!t.isEmpty() && !THIRD_PERSON.contains(t)) kept.add(t);
+        return String.join(", ", kept);
     }
 
     /** Clothes belong to one picture, not to someone's look; older saved looks still carry them. */
