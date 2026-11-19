@@ -940,10 +940,14 @@ public class StoryServiceImpl implements StoryService {
             // The Continue button: the player lets the story run, so for this reply the narrator plays their character too.
             // The Continue button: the player reads along like a novel and steps in only now and then, so the narrator plays
             // their character too, decisions included. The pacing rules still hold.
-            case "continue" -> new Plan(STORY, "The player is reading along and lets the story go on by itself. For this reply, play the "
-                    + "player's character as well as everyone else: they speak, act and make their own decisions, big ones included, "
-                    + "the way their details, personality, goal and history say they would. Don't stop to wait for the player; never "
-                    + "end on a question to them. Keep the story's pace: one scene's worth of story, lived in the moment. When the "
+            case "continue" -> new Plan(STORY, "The player is reading along and lets the story go on by itself. Move the story: other "
+                    + "characters act, speak and follow their own plans, and the world moves. The player's character does only small, "
+                    + "obvious things, the way their details and personality say they would: walking on, working, reacting, a short "
+                    + "reply in passing. They make no real choice: no decision, promise, attack, confession or answer that matters. "
+                    + "Something new must happen in this reply before any pause. When a real choice for them comes up, end the reply "
+                    + "on it, without listing options. If the last reply already ended on a choice they haven't made, they hesitate: "
+                    + "the others don't wait, and the situation changes around them (someone presses them, acts first, or something "
+                    + "interrupts), still without choosing for them. Keep the story's pace: one scene's worth of story, lived in the moment. When the "
                     + "current scene is truly over, you may move on to the next one a short while later (that evening, the next "
                     + "morning), but never jump past days the story would live through, and never past a date the story has set."
                     + (arg.isEmpty() ? "" : " Also: " + arg), null);
