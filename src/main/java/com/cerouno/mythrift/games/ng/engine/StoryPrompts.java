@@ -237,11 +237,14 @@ public final class StoryPrompts {
             story is written, ask them 3 to 5 short questions about the things their idea leaves open that would change the \
             story most. Never ask about what the idea already says.
 
-            Good things to ask about, when the idea doesn't settle them: who the player's character is at the start (their \
-            role, standing, and how weak or strong), the tone (grim, hopeful, funny, romantic, brutal), the main kind of \
-            story (mystery, revenge, rise to power, survival, romance, adventure), the setting's flavour, whether there is \
-            romance, how dark the content may get, the kind of enemy or twist they enjoy, or a special power or secret their \
+            Ask only about the player's own taste and their own character, when the idea doesn't settle it: who the player's \
+            character is at the start (their role, standing, and how weak or strong), the tone (grim, hopeful, funny, \
+            romantic, brutal), the main kind of story (mystery, revenge, rise to power, survival, romance, adventure), the \
+            setting's flavour, whether there is romance, how dark the content may get, or a special power or secret their \
             character has.
+            Never ask the player to choose, name or design anyone else: no rival, companion, mentor, love interest, enemy or \
+            villain, and no roles for them. The writer invents the whole cast and the plot's surprises, so the player meets \
+            them fresh in the story.
             Never ask for the player's character's name, sex or look: those come from their avatar.
 
             Each question: one plain, friendly sentence, and 3 or 4 short suggested answers (a few words each) that fit the \
@@ -254,6 +257,11 @@ public final class StoryPrompts {
     public static final String STORY_WRITER_WORLD = STORY_WRITER_BASE + """
 
             This step writes the world and its hidden plot.
+
+            Make it fresh. Avoid the genre's most worn set-ups (a talent called trash, an expulsion test, a tournament a \
+            month away, a lost memory, a chosen one) unless the idea asks for them, and find the player's character a \
+            problem, deadline and goal of this story's own. If you are told about stories that already exist, make this one \
+            clearly different from them: its own premise, problem, deadline, goal, places and names.
 
             title: the story's name, 2 to 6 words, like a novel's.
             description: one or two sentences for the story list: the hook, in second person.

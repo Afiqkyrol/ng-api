@@ -75,6 +75,18 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         return idea;
     }
 
+    /** The stories already on the list (but the one being written again), so the new one doesn't copy their set-up. */
+    private String existingStories(Long rewriting) {
+        String rewritingKey = rewriting == null ? null : StoryPresetStore.keyOf(rewriting);
+        StringBuilder out = new StringBuilder();
+        for (StoryPresetStore.Listed l : presetStore.listed()) {
+            if (l.preset().key().equals(rewritingKey)) continue;
+            out.append("\n- ").append(l.preset().title()).append(": ").append(l.preset().description())
+                    .append(" Goal: ").append(l.preset().goal());
+        }
+        return out.isEmpty() ? "" : "\n\n# Stories that already exist (make this one clearly different)" + out;
+    }
+
     /** The idea, with the player's answers to the writer's questions after it. */
     static String brief(String idea, List<WriterAnswer> answers) {
         StringBuilder out = new StringBuilder("# The player's idea\n").append(idea);
@@ -98,7 +110,8 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         usageTracker.start();
         try {
             String asked = brief(idea, answers);
-            world = gemini.json(gemini.defaultModel(), "story-writer", StoryPrompts.STORY_WRITER_WORLD, asked, WORLD_SCHEMA,
+            world = gemini.json(gemini.defaultModel(), "story-writer", StoryPrompts.STORY_WRITER_WORLD,
+                    asked + existingStories(request.presetId()), WORLD_SCHEMA,
                     WrittenWorld.class, WRITER_TOKENS);
             if (world == null || blank(world.title()) || blank(world.creatorPrompt()) || blank(world.secrets())) throw incomplete();
             cast = gemini.json(gemini.defaultModel(), "story-writer", StoryPrompts.STORY_WRITER_CAST, asked
