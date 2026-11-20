@@ -198,7 +198,9 @@ public final class StoryPrompts {
             relationships: only characters or groups whose relationship with the player's character started or changed in this \
             exchange. For each: their full name as the story gave it, with a role in round brackets, such as "Oren Vale \
             (Blacksmith)", and one sentence on who they are to the player's character and how they feel about them now (trust, \
-            wariness, debt, rivalry, affection), not just what they did in this scene. To update someone, use the name and role \
+            wariness, debt, rivalry, affection), not just what they did in this scene. When the story has shown their power \
+            (a rank, realm or layer), end the sentence with it as last shown ("...; 4th layer of Qi Condensation"), and keep \
+            it in later updates until the story shows it change. To update someone, use the name and role \
             they already have under Relationships, spelled exactly the same; change the role only when the story gave them a \
             new one. If the story has since revealed more of their name, write the fuller name. If someone is under Relationships by a description because their name wasn't known yet \
             (such as "Spear Woman (Leader)") and the story has now named them, write their real name in name and the old \
