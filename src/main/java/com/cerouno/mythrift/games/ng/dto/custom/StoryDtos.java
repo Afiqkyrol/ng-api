@@ -174,7 +174,10 @@ public final class StoryDtos {
     }
 
     /** The memory keeper's view of the status card. */
-    public record StatusFields(String money, List<String> items, List<String> injuries, String rank) {
+    public record StatusFields(String money, List<String> items, List<String> injuries, String rank, String power) {
+        public StatusFields(String money, List<String> items, List<String> injuries, String rank) {
+            this(money, items, injuries, rank, null);
+        }
     }
 
     /** Switches the avatar this story is played with (and makes it current), as ooc.ai's Avatars panel does. */

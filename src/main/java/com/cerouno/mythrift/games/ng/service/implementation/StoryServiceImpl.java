@@ -1162,6 +1162,7 @@ public class StoryServiceImpl implements StoryService {
                     .append("\nItems: ").append(s.items() == null || s.items().isEmpty() ? "none" : String.join("; ", s.items()))
                     .append("\nInjuries: ").append(s.injuries() == null || s.injuries().isEmpty() ? "none" : String.join("; ", s.injuries()))
                     .append("\nRank: ").append(blank(s.rank()) ? "none" : s.rank());
+            if (!blank(s.power())) out.append("\nPower: ").append(s.power());
         }
         if (x.contract() != null) {
             Contract c = x.contract();
@@ -1397,7 +1398,8 @@ public class StoryServiceImpl implements StoryService {
         List<String> items = s.items() == null ? List.of() : s.items().stream().filter(x -> !blank(x)).map(String::trim).toList();
         List<String> injuries = s.injuries() == null ? List.of() : s.injuries().stream().filter(x -> !blank(x)).map(String::trim).toList();
         String rank = blank(s.rank()) || "none".equalsIgnoreCase(s.rank().trim()) ? null : s.rank().trim();
-        return new StatusFields(blank(s.money()) ? "none" : s.money().trim(), items, injuries, rank);
+        String power = blank(s.power()) || "none".equalsIgnoreCase(s.power().trim()) ? null : s.power().trim();
+        return new StatusFields(blank(s.money()) ? "none" : s.money().trim(), items, injuries, rank, power);
     }
 
     /**
@@ -1830,7 +1832,8 @@ public class StoryServiceImpl implements StoryService {
                     "money", Map.of("type", "string"),
                     "items", Map.of("type", "array", "items", Map.of("type", "string")),
                     "injuries", Map.of("type", "array", "items", Map.of("type", "string")),
-                    "rank", Map.of("type", "string")), List.of("money", "items", "injuries", "rank")),
+                    "rank", Map.of("type", "string"),
+                    "power", Map.of("type", "string")), List.of("money", "items", "injuries", "rank", "power")),
             "contractDone", Map.of("type", "boolean"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,

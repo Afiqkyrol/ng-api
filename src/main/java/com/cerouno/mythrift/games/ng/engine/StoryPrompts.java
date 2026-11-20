@@ -76,7 +76,9 @@ public final class StoryPrompts {
             shows what it can and can't do, a small surprise in how it works. Something they unlock, buy or reach (a new \
             skill, an item, a breakthrough) gets its own moment: how it feels, what changed, a first try. The plot doesn't \
             cut in during that reply; trouble that is coming waits at least until the next one. The power is generous but \
-            never free: it keeps its own numbers, prices and limits exactly as it showed them (a cost of 300 stays 300), its \
+            never free: it keeps its own numbers, prices and limits exactly as it showed them (a cost of 300 stays 300). \
+            The Power line under Status holds its true current numbers: start from them, and when a reward or cost lands, \
+            add it to that number (25 + 15 = 40) before showing the new total. Its \
             tasks take real story time and effort, and it grows the player slowly, a small step at a time, as the long climb \
             of a web novel. A breakthrough takes hours, a safe place and rest after, and can fail or hurt; no find, pill or \
             treasure lifts them several levels at once.
@@ -217,7 +219,13 @@ public final class StoryPrompts {
             lost, given away or sold. injuries: wounds or conditions now, each a few words, small ones too (a grazed arm, cut palms, exhaustion); drop \
             healed ones; empty only when the story shows them unhurt. \
             rank: their rank, title or level of power as the story's world measures it (a guild rank, a cultivation realm and \
-            layer), as the story gave it, or "none".
+            layer), as the story gave it, or "none". \
+            power: if their special power keeps numbers (points, a balance, a level, a requirement, timers), those numbers \
+            now, in a few words ("Qi Points 25; breakthrough needs 100"), else "none". Work them out yourself, step by step: \
+            take the numbers in the current Status's Power (with none yet, the last numbers the power showed before the \
+            newest exchange), add every reward earned in the newest exchange only, subtract everything spent or lost in \
+            it, and keep requirements as the power last set them. The narrator's reply may show a wrong total: trust your \
+            sum, not its panel.
             contractDone: true only if this exchange finished the Active contract (the job is done, or the reward is in hand). \
             Otherwise false. When it is true, add the reward to money.""";
 
