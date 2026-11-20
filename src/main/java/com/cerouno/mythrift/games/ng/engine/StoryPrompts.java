@@ -549,7 +549,10 @@ public final class StoryPrompts {
             a soft word draws a clothed picture. For sex, action always has "sex", the exact position tag (missionary, \
             doggystyle, cowgirl position, reverse cowgirl position, mating press, standing sex, spooning) and what goes \
             where (vaginal, anal, fellatio, paizuri), and nothing that contradicts the position (no "from behind" or \
-            "all fours" for missionary, no "lying on back" for doggystyle). Read the story's euphemisms literally: "his length", "member", "shaft" or \
+            "all fours" for missionary, no "lying on back" for doggystyle). Give the posture in the tags the model knows: \
+            "upright straddle" for a rider sitting straight up, "leaning forward" for one bent over the other, "arched back", \
+            "hands on own thighs", "hands on another's chest", "legs up", "spread legs"; never words like "upright posture" \
+            or "back straight", which the model ignores. Read the story's euphemisms literally: "his length", "member", "shaft" or \
             "manhood" is a penis; "her core", "folds", "entrance", "flower" or "heat" is a pussy; "her chest" bared is breasts \
             out; "he filled her", "joined" or "took her" is sex.""";
 

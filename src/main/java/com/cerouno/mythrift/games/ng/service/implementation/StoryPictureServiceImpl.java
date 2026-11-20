@@ -354,15 +354,50 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         String positiveText = normalized(tags(String.join(", ", positive)));
         StringBuilder negative = new StringBuilder(NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT)
                 + (adultsOnly ? ", " + NOT_CHILDLIKE : "") + (explicit && menInPicture > 0 ? ", " + NOT_BOYISH : ""));
+        if (explicit) positiveText = riderPosture(positiveText);
         // Keep the other positions out, so the one asked for isn't swapped for a more common one
         if (explicit) {
             Set<String> asked = Set.of(positiveText.split(", "));
             POSITION_CONFLICTS.forEach((position, others) -> {
                 if (asked.contains(position)) negative.append(", ").append(others);
             });
+            if (asked.contains("upright straddle")) negative.append(", ").append(NOT_LEANING);
         }
         return new Prompts(positiveText, tags(negative.toString()), explicit);
     }
+
+    /**
+     * A rider sitting straight up, in the tag the model knows. Asked for "cowgirl with her back straight", the tag writer
+     * wrote "upright posture", which the model ignored: it drew her leaning forward over the camera (2026-11-21).
+     */
+    static String riderPosture(String tagList) {
+        List<String> in = List.of(tagList.split(", "));
+        boolean riding = in.contains("cowgirl position") || in.contains("reverse cowgirl position");
+        if (!riding || in.contains("leaning forward")) return tagList;
+        boolean upright = in.stream().anyMatch(UPRIGHT_WORDS::contains);
+        if (!upright) return tagList;
+        List<String> out = new ArrayList<>();
+        for (String t : in) {
+            if (UPRIGHT_WORDS.contains(t)) {
+                if (!out.contains("upright straddle")) out.add("upright straddle");
+            } else {
+                out.add(t);
+            }
+        }
+        // Tested 2026-11-21: "upright straddle" alone still drew her arms reaching forward; with her hands on her thighs
+        // and the camera low, as the man lying under her sees it, she sat straight up.
+        if (!out.contains("from below")) out.add(out.indexOf("upright straddle") + 1, "from below");
+        if (out.stream().noneMatch(t -> t.startsWith("hands ") || t.startsWith("hand on") || t.startsWith("arms "))) {
+            out.add(out.indexOf("from below") + 1, "hands on own thighs");
+        }
+        return tags(String.join(", ", out));
+    }
+
+    /** How the tag writer says a rider sits straight up. */
+    private static final Set<String> UPRIGHT_WORDS = Set.of("upright", "upright posture", "upright position", "straight back",
+            "back straight", "sitting upright", "sitting up straight", "straight spine", "spine straight", "upright straddle");
+    /** What the model drifts to when a rider should sit straight up. */
+    static final String NOT_LEANING = "leaning forward, bent over, hands on bed, top-down bottom-up";
 
     /**
      * The picture is what the player's character sees, so they are never drawn (the player asked on 2026-11-20); the tag

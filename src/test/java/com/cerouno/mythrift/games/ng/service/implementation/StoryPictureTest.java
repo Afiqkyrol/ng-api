@@ -15,6 +15,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StoryPictureTest {
 
+    @Test
+    void aRiderWithHerBackStraightIsAnUprightStraddleAndNeverLeansForward() {
+        ScenePlan plan = new ScenePlan(List.of(new Person("Chiyo", "female", true, "tall woman, large breasts", "nude",
+                "sex, cowgirl position, straddling, upright posture, looking at viewer")), "bedroom, warm lighting", true);
+        Prompts p = StoryPictureServiceImpl.compose(plan, Map.of(), "male");
+        assertTrue(p.positive().contains("upright straddle"));
+        assertTrue(p.positive().contains("upright straddle, from below, hands on own thighs"));
+        assertEquals("sex, cowgirl position, upright straddle, from below, hands on another's chest",
+                StoryPictureServiceImpl.riderPosture("sex, cowgirl position, back straight, hands on another's chest"));
+        assertFalse(p.positive().contains("upright posture"));
+        assertTrue(p.negative().contains("leaning forward"));
+        assertEquals("sex, cowgirl position, leaning forward", StoryPictureServiceImpl.riderPosture("sex, cowgirl position, leaning forward"));
+        assertEquals("sex, missionary, upright", StoryPictureServiceImpl.riderPosture("sex, missionary, upright"));
+    }
+
     private static Person lian(boolean adult) {
         return new Person("Lian", "female", adult, "young woman, black hair, brown eyes, petite", "brown apron", "kneeling, worried");
     }
