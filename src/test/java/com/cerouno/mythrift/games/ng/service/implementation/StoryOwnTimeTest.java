@@ -24,8 +24,10 @@ class StoryOwnTimeTest {
     }
 
     @Test
-    void theNoteKeepsVisitorsAwayAndLetsABreakthroughFinish() {
-        assertTrue(StoryServiceImpl.OWN_TIME.contains("Nobody arrives"));
-        assertTrue(StoryServiceImpl.OWN_TIME.contains("breakthrough completes"));
+    void theNoteKeepsThePlotOutButPowerKeepsItsPrice() {
+        assertTrue(StoryServiceImpl.OWN_TIME.contains("doesn't barge in"));
+        assertTrue(StoryServiceImpl.OWN_TIME.contains("never cheaper or faster"));
+        assertTrue(StoryServiceImpl.OWN_TIME.contains("never do their System's missions"));
+        assertFalse(StoryServiceImpl.OWN_TIME.contains("Nobody arrives"));
     }
 }

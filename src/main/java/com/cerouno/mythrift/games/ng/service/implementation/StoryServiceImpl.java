@@ -868,14 +868,19 @@ public class StoryServiceImpl implements StoryService {
             + "mission, a rule or reward).";
 
     /**
-     * Added to each ordinary player message, right beside it. Flash-Lite skips the free-time rules deep in the narrator's
-     * prompt (a pill bought in hiding was cut off by an elder marching up), but heeds a note next to the message.
+     * Added to each ordinary player message, right beside it. Flash-Lite skips the rules deep in the narrator's prompt, but heeds
+     * a note next to the message. The first version (no visitors, a breakthrough finishes) went too far: story 17 rose from
+     * mortal to the ninth layer in one night, the System bent its own numbers, nobody reacted, and every reply ended "no one
+     * calls your name... free to choose". So this keeps the plot from barging in, and keeps costs, time and the world's eyes.
      */
-    static final String OWN_TIME = "Pacing: if this message uses, asks, browses, buys, tests or trains with their power, or "
-            + "rests, hides, trains, explores or shops, give this whole reply to it: how it goes, how it feels, what changed, and "
-            + "finish it (a breakthrough completes in this reply). Nobody arrives, nobody calls out, no footsteps or voices draw "
-            + "near, and no new danger shows up in this reply, unless a threat is already right there in the scene, acting on "
-            + "them. Distant sounds may go on. End calmly, with them free to choose what to do next.";
+    static final String OWN_TIME = "Pacing: do only what this message does; never do their System's missions, training or "
+            + "anything else for them unasked. If it uses, trains with or explores their power, or rests, explores or shops, the "
+            + "plot's next trouble doesn't barge in during this reply. But everything keeps its price: tasks take the story time "
+            + "they say and tire the body, and their power keeps its own numbers, costs and limits exactly as last shown, never "
+            + "cheaper or faster. Growth is slow: at most one small step at a time, a breakthrough needs hours, a calm place and "
+            + "rest afterwards, may fail or hurt, and something found never pours in several levels at once. People nearby still "
+            + "notice and react to anything loud, strange or striking. Don't write that nobody comes, that it is quiet or that "
+            + "they are free to choose: end on something concrete in the scene.";
 
     /** A message that does something, not just "...", "ok" or "go on", which asks the story to move. */
     static boolean actsOnItsOwn(String input) {
@@ -989,7 +994,8 @@ public class StoryServiceImpl implements StoryService {
                     + "characters act, speak and follow their own plans, and the world moves. The player's character does only small, "
                     + "obvious things, the way their details and personality say they would: walking on, working, reacting, a short "
                     + "reply in passing. They make no real choice: no decision, promise, attack, confession or answer that matters. "
-                    + "Something new must happen in this reply before any pause. When a real choice for them comes up, end the reply "
+                    + "Something new must happen in this reply before any pause, sized to today: a conversation, a chore, a "
+                    + "small discovery, someone's own plan moving. A beat in the plot notes still waits for the day it names. When a real choice for them comes up, end the reply "
                     + "on it, without listing options. If the last reply already ended on a choice they haven't made, they hesitate: "
                     + "the others don't wait, and the situation changes around them (someone presses them, acts first, or something "
                     + "interrupts), still without choosing for them. Keep the story's pace: one scene's worth of story, lived in the moment. When the "

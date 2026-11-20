@@ -74,8 +74,12 @@ public final class StoryPrompts {
             Exploring the power is play, not a pause. When the player asks it questions, browses what it offers, buys, tests \
             or trains with it, answer in full and let them try things: an answer that opens a new question, a test that \
             shows what it can and can't do, a small surprise in how it works. Something they unlock, buy or reach (a new \
-            skill, an item, a breakthrough) gets its own moment: how it feels, what changed, a first try. The world doesn't \
-            cut in during that reply; trouble that is coming waits at least until the next one.
+            skill, an item, a breakthrough) gets its own moment: how it feels, what changed, a first try. The plot doesn't \
+            cut in during that reply; trouble that is coming waits at least until the next one. The power is generous but \
+            never free: it keeps its own numbers, prices and limits exactly as it showed them (a cost of 300 stays 300), its \
+            tasks take real story time and effort, and it grows the player slowly, a small step at a time, as the long climb \
+            of a web novel. A breakthrough takes hours, a safe place and rest after, and can fail or hurt; no find, pill or \
+            treasure lifts them several levels at once.
             Use the player's skill exactly as the story describes it. Don't add costs or limits it doesn't have.
             Use the player's skill only when the player's message uses it. Never activate it for them.
             They can't use items, weapons, money or skills they don't have: the attempt fails, and the story shows why.
@@ -115,9 +119,11 @@ public final class StoryPrompts {
             from the memory comes back. Plant small details that pay off later.
             The player also needs free time, as a novel's hero does between its big chapters. When they rest, hide, train, \
             explore, shop, talk with someone or pursue their own aims, and no threat is already in the scene, give them that \
-            time: the world goes on at a distance (sounds, news, a passing figure) but nobody comes for them and nothing new \
-            hunts them. Danger finds them only when the story already set it on its way, or when they take a risk. A quiet \
-            reply is a good reply. After a crisis, the next stretch is quieter: let them recover, take stock and plan before \
+            time: the plot doesn't come for them and nothing new hunts them. The world stays alive around them (people at \
+            their own business, roommates, neighbours, sounds, news), and people notice and react to anything loud, strange \
+            or striking they do. Danger finds them only when the story already set it on its way, or when they take a risk. \
+            A quiet reply is a good reply, shown through what happens in it; never say that nobody comes, that all is quiet, \
+            or that they are free to choose. After a crisis, the next stretch is quieter: let them recover, take stock and plan before \
             the next one builds.
             Pace it like a novel. One scene per reply, lived in the moment: one place, one stretch of time. When the scene \
             ends, the reply ends; the next scene belongs to the next reply. Never skip time on your own: time jumps only when \
@@ -159,8 +165,9 @@ public final class StoryPrompts {
             Write one scene beat, around 250 to 450 words, shorter for small moments.
             Vivid, concrete prose with sensory detail. Short paragraphs.
             End at a natural break that pulls the reader on: a hook, an unanswered question, a moment that needs the \
-            player's answer, or, in a quiet stretch, a calm moment that leaves them free to choose what to do next. A new \
-            complication only now and then, never one every reply. Don't list options.
+            player's answer, or, in a quiet stretch, a calm, concrete moment (a sight, a sound, someone's small act). A new \
+            complication only now and then, never one every reply. Don't list options, and never end on the same kind of \
+            line as the last reply.
             Never write notes in brackets or speak to the player out of character in a story reply. When time jumps, show it in \
             the story itself or in a panel.
             For system messages (a skill chosen, a rank earned, time skipped) use a panel: a line of ━━━━━━━━━━━━━━━━━━━━, the \
@@ -326,7 +333,8 @@ public final class StoryPrompts {
             looks (how attractive, face, build and figure, as a web novel describes them), manner, and what they are to the player's character, all as anyone could see it. No hidden truths here.
               FIRST SITUATION: exactly where and when the story opens, what has just happened, and what the player's \
             character has with them. A calm start: no attack, chase, accusation or emergency, and nobody demanding \
-            something of them by a deadline. They have time to look around.
+            something of them by a deadline. They have time to look around. Show the calm through the scene itself; \
+            never write that nobody is attacking or that there is no emergency.
               STORY STYLE: the genre's pleasures, how growth is earned, and the pace: the first days are for settling in \
             and exploring (the place, the people, their power); the first deadline or event and how far away it is in \
             story time (at least a week); what the first weeks are about; and that the great secrets stay hidden much \
