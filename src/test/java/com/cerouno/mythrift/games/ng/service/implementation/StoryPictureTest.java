@@ -30,6 +30,26 @@ class StoryPictureTest {
     }
 
     @Test
+    void aChildsLookKeepsNoAdultBody() {
+        // Story 9's look keeper drew its twelve-year-old servant this way on 2026-11-20
+        String look = StoryPictureServiceImpl.childLook("young woman, dark brown hair, brown eyes, pale skin, slender, small breasts, freckles");
+        assertEquals("child, dark brown hair, brown eyes, pale skin, slender, freckles", look);
+        assertTrue(StoryPictureServiceImpl.isChildLook(look));
+        assertFalse(StoryPictureServiceImpl.isChildLook("young woman, silver hair"));
+    }
+
+    @Test
+    void someoneSavedAsAChildIsNeverExplicitOrMarkedAdult() {
+        // The tag writer calls her an adult in an explicit plan; her saved look says child, and that wins
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true)), "bedroom", true),
+                Map.of("lian", "child, black hair, brown eyes"));
+        assertFalse(p.mature());
+        assertTrue(p.positive().contains("sfw"));
+        assertFalse(p.positive().contains("nsfw"));
+        assertFalse(p.positive().contains("adult"));
+    }
+
+    @Test
     void thePlayersCharacterIsNeverDrawn() {
         ScenePlan plan = new ScenePlan(List.of(
                 new Person("Afiq", "male", true, "young man", "rags", "huddled"),

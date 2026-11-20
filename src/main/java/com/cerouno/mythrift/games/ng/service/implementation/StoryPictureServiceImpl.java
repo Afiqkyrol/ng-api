@@ -219,7 +219,12 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         DtStory story = stories.findById(storyId).orElse(null);
         if (story == null) return;
         Map<String, String> looks = looksOf(storyId);
-        StringBuilder user = new StringBuilder("# The player's character (never record them)\n").append(story.getAvatarName());
+        // The world and cast too: a scene rarely says how old someone is, and without the premise the keeper drew the
+        // twelve-year-old kitchen girl of story 9 as a young woman (2026-11-20)
+        String world = presetStore.find(story.getPreset()).map(Preset::creatorPrompt).orElse(story.getPremise());
+        StringBuilder user = new StringBuilder("# The world and its people (for who is who, and how old they are)\n")
+                .append(cut(world, WORLD_CHARS));
+        user.append("\n\n# The player's character (never record them)\n").append(story.getAvatarName());
         user.append("\n\n# Looks already set (don't record these again)\n");
         if (looks.isEmpty()) user.append("(none yet)");
         else looks.keySet().forEach(name -> user.append("- ").append(name).append('\n'));
@@ -235,6 +240,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                     continue;
                 }
                 String look = bodyOnly(s.look());
+                if (Boolean.FALSE.equals(s.adult())) look = childLook(look);
                 if (look.isBlank()) continue;
                 DtStoryEntry e = new DtStoryEntry();
                 e.setStory(story);
@@ -297,7 +303,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         List<Person> people = plan.people() == null ? List.of()
                 : plan.people().stream().filter(Objects::nonNull).filter(p -> !blank(p.look()) || !blank(p.action()))
                 .limit(MAX_PEOPLE).toList();
-        boolean allAdults = people.stream().allMatch(p -> !Boolean.FALSE.equals(p.adult()));
+        // Someone recorded as a child stays one, whatever the tag writer says about this scene
+        boolean allAdults = people.stream().allMatch(p -> !Boolean.FALSE.equals(p.adult()) && !isChildLook(savedLook(looks, p.name())));
         boolean explicit = Boolean.TRUE.equals(plan.explicit()) && allAdults && !people.isEmpty();
 
         // What is happening, in the image model's own words, to see whether the player's character is part of it
@@ -438,6 +445,24 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             kept.add(t);
         }
         return String.join(", ", kept);
+    }
+
+    /** Tags that only fit an adult body or age; never part of a child's look. */
+    private static final Pattern ADULT_BODY = Pattern.compile(
+            "breast|bust|hips|curv|voluptuous|cleavage|thigh|figure|mature|adult|woman|\\bman\\b|stubble|beard|muscular|sexy");
+
+    /** A child's look: "child" first, nothing that belongs to an adult body. */
+    static String childLook(String look) {
+        List<String> kept = new ArrayList<>(List.of("child"));
+        for (String t : tags(nonBlank(look)).split(", ")) {
+            if (!t.isEmpty() && !t.equals("child") && !ADULT_BODY.matcher(t).find()) kept.add(t);
+        }
+        return String.join(", ", kept);
+    }
+
+    /** Whether a saved look is a child's. */
+    static boolean isChildLook(String look) {
+        return look != null && Set.of(tags(look).split(", ")).contains("child");
     }
 
     /** Lower-case tags, each once, in order. */

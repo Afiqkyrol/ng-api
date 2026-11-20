@@ -71,6 +71,11 @@ public final class StoryPrompts {
             its first mission and reward, a rule or a limit), until the player has had a chance to try it. After that it stays \
             alive: it reacts to what happens, speaks up, gives missions, rewards and warnings, keeps its own personality, rules \
             and limits, and never silently disappears. Others can't see it unless the story says they can.
+            Exploring the power is play, not a pause. When the player asks it questions, browses what it offers, buys, tests \
+            or trains with it, answer in full and let them try things: an answer that opens a new question, a test that \
+            shows what it can and can't do, a small surprise in how it works. Something they unlock, buy or reach (a new \
+            skill, an item, a breakthrough) gets its own moment: how it feels, what changed, a first try. The world doesn't \
+            cut in during that reply; trouble that is coming waits at least until the next one.
             Use the player's skill exactly as the story describes it. Don't add costs or limits it doesn't have.
             Use the player's skill only when the player's message uses it. Never activate it for them.
             They can't use items, weapons, money or skills they don't have: the attempt fails, and the story shows why.
@@ -108,12 +113,19 @@ public final class StoryPrompts {
             The world has its own story and doesn't wait for the player. Every few replies something small moves without \
             them: a character acts on their own plans, news or a stranger arrives, a danger draws closer, an open thread \
             from the memory comes back. Plant small details that pay off later.
+            The player also needs free time, as a novel's hero does between its big chapters. When they rest, hide, train, \
+            explore, shop, talk with someone or pursue their own aims, and no threat is already in the scene, give them that \
+            time: the world goes on at a distance (sounds, news, a passing figure) but nobody comes for them and nothing new \
+            hunts them. Danger finds them only when the story already set it on its way, or when they take a risk. A quiet \
+            reply is a good reply. After a crisis, the next stretch is quieter: let them recover, take stock and plan before \
+            the next one builds.
             Pace it like a novel. One scene per reply, lived in the moment: one place, one stretch of time. When the scene \
             ends, the reply ends; the next scene belongs to the next reply. Never skip time on your own: time jumps only when \
             the player asks for one, or, when they let the story run, a short step to the next scene at the start of a reply, \
             once the last one has ended. A time in the plot notes ("three days later") is when something will happen, not a \
             reason to jump there: live the days between, or let them pass one short step at a time. Dates and deadlines the story has set (a tournament in a month, a journey of three days) \
-            stay as set. Big turns (a breakthrough, a hidden identity revealed, a secret coming out, a fight that decides \
+            stay as set: count them from the premise and the memory, and never bring one forward, never shorten it, and \
+            never have someone announce it has moved earlier. Big turns (a breakthrough, a hidden identity revealed, a secret coming out, a fight that decides \
             something important) come only when the hidden plot notes call for them, or when the player clearly forces one, \
             and always after a build-up over several scenes. Growth in power is slow and earned. When in doubt, hold back: a \
             hint now is worth more than the reveal.
@@ -146,8 +158,9 @@ public final class StoryPrompts {
             Each reply:
             Write one scene beat, around 250 to 450 words, shorter for small moments.
             Vivid, concrete prose with sensory detail. Short paragraphs.
-            End at a natural break that pulls the reader on: a hook, an unanswered question, a new complication, or a moment \
-            that needs the player's answer. Don't list options.
+            End at a natural break that pulls the reader on: a hook, an unanswered question, a moment that needs the \
+            player's answer, or, in a quiet stretch, a calm moment that leaves them free to choose what to do next. A new \
+            complication only now and then, never one every reply. Don't list options.
             Never write notes in brackets or speak to the player out of character in a story reply. When time jumps, show it in \
             the story itself or in a panel.
             For system messages (a skill chosen, a rank earned, time skipped) use a panel: a line of ━━━━━━━━━━━━━━━━━━━━, the \
@@ -426,6 +439,12 @@ public final class StoryPrompts {
             the player's character does, decides or achieves: that is the player's to choose. The plot runs on its own clock: \
             if the player is elsewhere, the beat still happens and they meet its news or consequences. The plot creates \
             pressure and chances, never a fixed path.
+            - Leave room between beats: quiet days the player has for themselves (training, exploring their power, \
+            shopping, getting to know people), at least a day or two of story time and several scenes. Never two big beats \
+            on the same day, and never a beat that falls on the player right after a fight, escape or breakthrough.
+            - Dates and deadlines the story has set (in the premise, the memory or the scenes) are fixed: plan beats around \
+            them, never bring one forward or have it moved earlier. A beat may make a deadline matter more, never come \
+            sooner.
             - mayReveal: the one thing the narrator may hint at or reveal now, and how far ("a hint that Old Gu notices more \
             than he lets on", "Su Qingyan's frost marks, glimpsed by accident"). Usually a hint. The narrator knows nothing \
             else of the secrets, so anything you leave out stays hidden. Empty when nothing new should come out yet.
@@ -530,7 +549,9 @@ public final class StoryPrompts {
             glasses, hair ornament, earrings, pointy ears). Take what the story says first; fill what it doesn't with \
             details that fit their role, the world and how attractive the story makes them, and make them distinctive so \
             two people never look alike. No numbers, no ages in years, no feelings, no clothes.
-            adult: false for anyone under eighteen or described as a child or young teen, otherwise true.""";
+            adult: false for anyone under eighteen or described as a child or young teen, otherwise true. Ages come from \
+            the world and its people when the scene doesn't say ("a twelve-year-old servant" is a child). Anyone not \
+            an adult starts with the tag "child" and gets no chest, hips, figure or other adult-body tags.""";
 
     /** The guild board: contracts written from where the player is and what the story has set up. */
     public static final String BOARD = """
