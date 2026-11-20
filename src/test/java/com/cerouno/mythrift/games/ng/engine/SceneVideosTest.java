@@ -1,5 +1,6 @@
 package com.cerouno.mythrift.games.ng.engine;
 
+import com.cerouno.mythrift.games.ng.engine.SceneVideos.Act;
 import com.cerouno.mythrift.games.ng.engine.SceneVideos.Clip;
 import com.cerouno.mythrift.games.ng.engine.SceneVideos.Still;
 import org.junit.jupiter.api.Test;
@@ -12,41 +13,68 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SceneVideosTest {
 
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> input(Map<String, Object> body) {
+        return (Map<String, Object>) ((List<Map<String, Object>>) body.get("steps")).get(0).get("input");
+    }
+
     @Test
     @SuppressWarnings("unchecked")
-    void civitaiAsksForWan22FromThePicture() {
-        CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", 480, 5, 20, 3.5, 5, false, 16, CivitaiSceneVideos.MATURE_LORAS);
-        Map<String, Object> explicit = civitai.body("https://blob/pic.jpg", "her hips rock", "blurry", true);
+    void civitaiAsksForThePickedSetup() {
+        CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", 720, 25, 5, true);
+        Map<String, Object> explicit = civitai.body("https://blob/pic.jpg", "a man is thrusting", "blurry", true, 5, Act.POV_MISSIONARY);
         List<Map<String, Object>> steps = (List<Map<String, Object>>) explicit.get("steps");
         assertEquals(1, steps.size());
         assertEquals("videoGen", steps.get(0).get("$type"));
-        Map<String, Object> input = (Map<String, Object>) steps.get(0).get("input");
-        assertEquals("wan", input.get("engine"));
-        assertEquals("v2.2", input.get("version"));
-        assertEquals("comfy", input.get("provider"));
-        assertEquals(List.of("https://blob/pic.jpg"), input.get("images"));
-        assertEquals(5, input.get("duration"));
-        assertEquals(480, input.get("width"));
+        assertEquals("high", steps.get(0).get("priority"));
+        Map<String, Object> in = input(explicit);
+        assertEquals("v2.1", in.get("version"));
+        assertEquals("civitai", in.get("provider"));
+        assertEquals("urn:air:wanvideo14b_i2v_720p:checkpoint:civitai:1329096@1501344", in.get("diffusionModel"));
+        assertEquals(720, in.get("width"));
+        assertEquals(25, in.get("steps"));
+        assertEquals(5.0, in.get("cfgScale"));
+        assertEquals(16, in.get("fps"));
+        assertEquals(5, in.get("duration"));
+        assertEquals("nsfwsks. a man is thrusting", in.get("prompt"));
+        assertEquals(List.of(Map.of("air", CivitaiSceneVideos.POV_MISSIONARY, "strength", 1.0),
+                Map.of("air", CivitaiSceneVideos.GENERAL_NSFW, "strength", 0.6)), in.get("loras"));
         assertEquals(true, explicit.get("allowMatureContent"));
         assertEquals(List.of("yellow"), explicit.get("currencies"));
-        assertEquals(16, input.get("fps"));
-        // The goal clip's nine motion LoRAs, on explicit clips only
-        List<Map<String, Object>> loras = (List<Map<String, Object>>) input.get("loras");
-        assertEquals(9, loras.size());
-        assertEquals(Map.of("air", "urn:air:wan:lora:civitai:1307155@2073605", "strength", 0.6), loras.get(0));
+    }
 
-        Map<String, Object> safe = civitai.body("https://blob/pic.jpg", "she smiles", "blurry", false);
+    @Test
+    void thePovLoraIsOnlyForPovMissionary() {
+        assertEquals(List.of(Map.of("air", CivitaiSceneVideos.GENERAL_NSFW, "strength", 0.8)), CivitaiSceneVideos.loras(true, Act.OTHER_SEX));
+        assertEquals(List.of(), CivitaiSceneVideos.loras(false, Act.POV_MISSIONARY));
+    }
+
+    @Test
+    void aSafeClipHasNoLorasNoTriggerAndSafeBuzz() {
+        CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", 720, 25, 5, true);
+        Map<String, Object> safe = civitai.body("u", "she smiles", "n", false, 3, Act.NO_SEX);
         assertEquals(false, safe.get("allowMatureContent"));
         assertEquals(List.of("blue", "green"), safe.get("currencies"));
-        assertEquals(List.of(), ((Map<String, Object>) ((List<Map<String, Object>>) safe.get("steps")).get(0).get("input")).get("loras"));
+        assertEquals("she smiles", input(safe).get("prompt"));
+        assertEquals(List.of(), input(safe).get("loras"));
+        assertEquals(3, input(safe).get("duration"));
+        assertEquals(5, input(civitai.body("u", "p", "n", false, 9, Act.NO_SEX)).get("duration"));
+    }
 
-        // The player picks 3 or 5 seconds when animating; anything else falls back to the set length
-        assertEquals(3, ((Map<String, Object>) ((List<Map<String, Object>>) civitai.body("u", "p", "n", false, 3).get("steps")).get(0).get("input")).get("duration"));
-        assertEquals(5, ((Map<String, Object>) ((List<Map<String, Object>>) civitai.body("u", "p", "n", false, 9).get("steps")).get(0).get("input")).get("duration"));
+    @Test
+    void smoothingIsItsOwnJobToFortyEightFps() {
+        Map<String, Object> s = new CivitaiSceneVideos("t", 720, 25, 5, true).smoothing("https://clip.mp4", true);
+        assertEquals("videoEnhancement", ((List<Map<String, Object>>) s.get("steps")).get(0).get("$type"));
+        assertEquals(Map.of("sourceUrl", "https://clip.mp4", "interpolation", Map.of("multiplier", 3)), input(s));
+        assertEquals(List.of("yellow"), s.get("currencies"));
+    }
 
-        CivitaiSceneVideos smooth = new CivitaiSceneVideos("t", 720, 3, 20, 3.5, 5, true, 16, "");
-        List<Map<String, Object>> twoSteps = (List<Map<String, Object>>) smooth.body("u", "p", "n", false).get("steps");
-        assertEquals("videoInterpolation", twoSteps.get(1).get("$type"));
+    @Test
+    void aCutOffDownloadIsNotAClip() {
+        byte[] whole = ("\0\0\0 ftypisom" + "x".repeat(2000) + "moov").getBytes(StandardCharsets.ISO_8859_1);
+        byte[] cut = ("\0\0\0 ftypisom" + "x".repeat(2000)).getBytes(StandardCharsets.ISO_8859_1);
+        assertTrue(CivitaiSceneVideos.complete(whole));
+        assertFalse(CivitaiSceneVideos.complete(cut));
     }
 
     @Test

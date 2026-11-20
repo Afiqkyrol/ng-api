@@ -568,7 +568,11 @@ public final class StoryPrompts {
             words. Keep everyone and everything as the picture shows them, the camera still: nobody new, no cut, no jump \
             in place or time. When the picture is explicit, say plainly what the bodies do ("the man thrusts into her \
             pussy steadily, her hips rock and her breasts bounce"; "she strokes his cock slowly"), never a soft word. \
-            Nobody in it is under eighteen.""";
+            Nobody in it is under eighteen.
+
+            act: what the picture shows. "pov missionary" only when a woman lies on her back facing the camera with her \
+            legs spread and is being penetrated from the camera's side (the viewer is the man); "other sex" for any \
+            other sex act or position (riding, from behind, oral, hands); "no sex" when nobody is having sex.""";
 
     /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */
     public static final String LOOK_KEEPER = """

@@ -54,12 +54,39 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     /** Also kept out of a clip of a safe picture. */
     static final String NOT_EXPLICIT = "nudity, nude, nsfw, sex";
 
-    /** What Gemini returns: the clip's motion. */
-    record Motion(String motion) {
+    /** What Gemini returns: the clip's motion, and what the picture shows (pov missionary, other sex, or no sex). */
+    record Motion(String motion, String act) {
     }
 
     private static final Map<String, Object> MOTION_SCHEMA = Map.of("type", "object",
-            "properties", Map.of("motion", Map.of("type", "string")), "required", List.of("motion"));
+            "properties", Map.of("act", Map.of("type", "string", "enum", List.of("pov missionary", "other sex", "no sex")),
+                    "motion", Map.of("type", "string")),
+            "required", List.of("act", "motion"));
+
+    /**
+     * The prompt of the clip the player picked (2026-11-20, "pov-720-48fps"), in the POV missionary LoRA author's own
+     * wording, with the breasts' size from the picture.
+     */
+    static String povMissionaryPrompt(String imagePrompt) {
+        return "A woman lies on her back with her legs spread having sex with a man. A man is thrusting his penis back and forth "
+                + "inside her vagina at the bottom of the screen. Movement is fast with bouncing breasts. Her breasts are "
+                + breastSize(imagePrompt) + ".";
+    }
+
+    static String breastSize(String imagePrompt) {
+        String tags = imagePrompt == null ? "" : imagePrompt.toLowerCase(java.util.Locale.ROOT);
+        if (tags.matches("(?s).*\\b(huge|large|big|gigantic) breasts\\b.*")) return "large";
+        if (tags.matches("(?s).*\\b(small breasts|flat chest)\\b.*")) return "small";
+        return "medium sized";
+    }
+
+    /** Act from Gemini's answer; unknown means sex on an explicit picture and none on a safe one. */
+    static SceneVideos.Act actOf(String act, boolean mature) {
+        if (!mature) return SceneVideos.Act.NO_SEX;
+        if ("pov missionary".equals(act)) return SceneVideos.Act.POV_MISSIONARY;
+        if ("no sex".equals(act)) return SceneVideos.Act.NO_SEX;
+        return SceneVideos.Act.OTHER_SEX;
+    }
 
     private final DtStoryRepository stories;
     private final DtStoryMessageRepository messages;
@@ -139,11 +166,15 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             });
             String imagePrompt = image.getPrompt() == null ? "" : image.getPrompt();
             boolean mature = imagePrompt.contains(", nsfw, mature");
-            String motion = motionFor(story, imagePrompt, reply.getContent(), mature);
+            Motion written = motionFor(story, imagePrompt, reply.getContent(), mature);
+            SceneVideos.Act act = actOf(written.act(), mature);
+            String motion = act == SceneVideos.Act.POV_MISSIONARY ? povMissionaryPrompt(imagePrompt) : written.motion();
             String prompt = motion + " Static first-person camera, smooth natural motion.";
-            String negative = NEGATIVE + (mature ? "" : ", " + NOT_EXPLICIT);
-            log.info("Animating story {} reply {} ({}, {}s): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", seconds, prompt);
-            Clip clip = animator.animate(new Still(image.getContentType(), image.getData(), image.getSourceUrl()), prompt, negative, mature, seconds);
+            String negative = NEGATIVE + (mature ? ", slow motion" + ("large".equals(breastSize(imagePrompt)) ? ", small breasts" : "")
+                    : ", " + NOT_EXPLICIT);
+            log.info("Animating story {} reply {} ({}, {}, {}s): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", act, seconds, prompt);
+            Clip clip = animator.animate(new Still(image.getContentType(), image.getData(), image.getSourceUrl()), prompt, negative,
+                    mature, seconds, act);
             Long[] saved = new Long[1];
             tx.executeWithoutResult(status -> {
                 videos.deleteByMessageId(reply.getId());
@@ -169,19 +200,19 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     }
 
     /** The clip's motion from Gemini; a plain one if it refuses or is busy, so a clip is still made. */
-    private String motionFor(DtStory story, String imagePrompt, String scene, boolean mature) {
+    private Motion motionFor(DtStory story, String imagePrompt, String scene, boolean mature) {
         String user = "# The picture's tags\n" + imagePrompt.split("\n\nNegative:")[0] + "\n\n# The scene\n"
                 + cut(StoryServiceImpl.withoutMeanwhile(scene == null ? "" : scene), SCENE_CHARS);
         try {
             Motion m = gemini.json(story.getAiModel(), "story-video", StoryPrompts.VIDEO_MOTION, user, MOTION_SCHEMA, Motion.class,
                     MOTION_TOKENS);
-            if (m != null && m.motion() != null && !m.motion().isBlank()) return m.motion().trim();
+            if (m != null && m.motion() != null && !m.motion().isBlank()) return new Motion(m.motion().trim(), m.act());
         } catch (RuntimeException e) {
             log.info("Story {}: motion not written ({}), using a plain one", story.getId(), e.getMessage());
         }
         return mature
-                ? "The man thrusts steadily, her hips rock and her breasts bounce with the rhythm."
-                : "Everyone breathes slowly and blinks, hair stirring slightly.";
+                ? new Motion("The man thrusts steadily, her hips rock and her breasts bounce with the rhythm.", "other sex")
+                : new Motion("Everyone breathes slowly and blinks, hair stirring slightly.", "no sex");
     }
 
     private Long latestImageOf(Long storyId, Long messageId) {

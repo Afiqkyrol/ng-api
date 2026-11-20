@@ -12,10 +12,21 @@ public interface SceneVideos {
     }
 
     /**
+     * What the picture shows, so the motion LoRAs fit it: a missionary scene seen from the man's eyes (the POV missionary
+     * LoRA forces that pose, so it is used for nothing else), other sex, or no sex.
+     */
+    enum Act { POV_MISSIONARY, OTHER_SEX, NO_SEX }
+
+    /**
      * prompt describes the motion in plain sentences; negative is what to keep out. mature is true only for a clip of
      * adults that may show nudity or sex; every other clip must come out safe. This can take minutes.
      */
-    Clip animate(Still still, String prompt, String negative, boolean mature, int seconds);
+    Clip animate(Still still, String prompt, String negative, boolean mature, int seconds, Act act);
+
+    /** A clip whose picture's act isn't known: sex when mature, none otherwise. */
+    default Clip animate(Still still, String prompt, String negative, boolean mature, int seconds) {
+        return animate(still, prompt, negative, mature, seconds, mature ? Act.OTHER_SEX : Act.NO_SEX);
+    }
 
     /** A clip of the default length. */
     default Clip animate(Still still, String prompt, String negative, boolean mature) {
