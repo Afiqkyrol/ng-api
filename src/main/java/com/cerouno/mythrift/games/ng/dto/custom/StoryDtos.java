@@ -274,7 +274,12 @@ public final class StoryDtos {
      * filled only when the same request also writes the reply's suggestions (StoryPrompts.KEEPER_WITH_SUGGESTIONS).
      */
     public record MemoryUpdate(List<TitledMemory> newTemporary, List<RelationshipUpdate> relationships, List<ThreadUpdate> threads,
-                               String goal, List<String> suggestions, StatusFields status, Boolean contractDone) {
+                               String goal, List<String> suggestions, StatusFields status, Boolean contractDone,
+                               List<PowerChange> powerChanges) {
+    }
+
+    /** One change to the power's numbers in an exchange: the counter as the Power line names it, the amount, and why. */
+    public record PowerChange(String counter, Integer change, String why) {
     }
 
     public record MergedMemory(String title, String summary) {

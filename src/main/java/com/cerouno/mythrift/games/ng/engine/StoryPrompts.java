@@ -221,11 +221,21 @@ public final class StoryPrompts {
             rank: their rank, title or level of power as the story's world measures it (a guild rank, a cultivation realm and \
             layer), as the story gave it, or "none". \
             power: if their special power keeps numbers (points, a balance, a level, a requirement, timers), those numbers \
-            now, in a few words ("Qi Points 25; breakthrough needs 100"), else "none". Work them out yourself, step by step: \
+            now, in a few words, then its open missions in short with their rewards ("Qi Points 25; breakthrough needs \
+            100; missions: Guard's Patrol A return +5 / B hide deeper +8; Second Peach (risk) +10, fail: demerit"), else \
+            "none". Work them out yourself, step by step: \
             take the numbers in the current Status's Power (with none yet, the last numbers the power showed before the \
             newest exchange), add every reward earned in the newest exchange only, subtract everything spent or lost in \
-            it, and keep requirements as the power last set them. The narrator's reply may show a wrong total: trust your \
+            it, and keep requirements as the power last set them. A mission the player clearly did in the newest exchange \
+            (they took a mission's path or did what it asked) earns its listed reward even if the reply forgot to announce \
+            it; a breakthrough costs what the power said it needed. The narrator's reply may show a wrong total: trust your \
             sum, not its panel.
+            powerChanges: every change to the power's numbers in the newest exchange, one entry each: counter as Power \
+            names it ("Qi Points"), change (+8, -10) and why ("Guard's Patrol B: hid deeper", "breakthrough to the 1st \
+            layer"). Include a reward the player earned that the reply forgot to announce, and the cost of any breakthrough \
+            or purchase. A breakthrough costs exactly what Power says it needs ("breakthrough needs 10" is -10); a reward \
+            is exactly what the mission listed. Never choose a number so the total matches the reply's panel. Empty when \
+            nothing changed. Write these before status.
             contractDone: true only if this exchange finished the Active contract (the job is done, or the reward is in hand). \
             Otherwise false. When it is true, add the reward to money.""";
 

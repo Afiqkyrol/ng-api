@@ -6,6 +6,7 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Board;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Contract;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PowerChange;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryExtras;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryStatus;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
@@ -77,6 +78,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -882,6 +885,24 @@ public class StoryServiceImpl implements StoryService {
             + "notice and react to anything loud, strange or striking. Don't write that nobody comes, that it is quiet or that "
             + "they are free to choose: end on something concrete in the scene.";
 
+    /**
+     * The power's true numbers, beside the player's message. Story 20 showed 7 Qi Points where 15 + 8 - 10 made 13: the
+     * narrator dropped a reward it never announced, though the right count sat in the memory far above.
+     */
+    static String powerNote(String power) {
+        if (power == null || power.isBlank()) return null;
+        return "Their power's true numbers before this reply: " + power.trim() + ". If the last panel showed other numbers, "
+                + "it was wrong: continue from these. Every reward and cost in this reply gets "
+                + "its own line with the sum written out (+8 Qi Points, The Guard's Patrol B: 15 + 8 = 23; -10 Qi Points, "
+                + "breakthrough: 23 - 10 = 13), and the panel shows the result. A mission the player completes is always "
+                + "announced with its reward.";
+    }
+
+    private String powerCount(Long storyId) {
+        return stories.findById(storyId).map(this::extrasOf).map(StoryExtras::status).map(StatusFields::power)
+                .map(StoryServiceImpl::powerNote).orElse(null);
+    }
+
     /** A message that does something, not just "...", "ok" or "go on", which asks the story to move. */
     static boolean actsOnItsOwn(String input) {
         String t = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
@@ -918,6 +939,8 @@ public class StoryServiceImpl implements StoryService {
             String directive = isFirstReply(all, playerSeq)
                     ? (plan.directive() == null ? "" : plan.directive() + " ") + FIRST_REPLY : plan.directive();
             if (directive == null && actsOnItsOwn(input)) directive = OWN_TIME;
+            String counts = powerCount(story.getId());
+            if (counts != null) directive = (directive == null ? "" : directive + " ") + counts;
             String said = story.getAvatarName() + ": " + input + (directive == null ? "" : "\n(" + directive + ")");
             conversation.add(new Turn("user", said));
             written = gemini.stream(story.getAiModel(), "story", system(story, null), merge(conversation), StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
@@ -1382,6 +1405,11 @@ public class StoryServiceImpl implements StoryService {
             // The status card, and a finished contract leaves the active slot and counts towards the total.
             StoryExtras x = extrasOf(current);
             StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
+            String powerBefore = x.status() == null ? null : x.status().power();
+            card = countPower(powerBefore, card, update.powerChanges());
+            if (card != null && !blank(card.power()) && update.status() != null && !card.power().equals(update.status().power())) {
+                log.info("Story {}: power counted as \"{}\" (keeper wrote \"{}\")", storyId, card.power(), update.status().power());
+            }
             boolean finished = Boolean.TRUE.equals(update.contractDone()) && x.contract() != null;
             if (finished) log.info("Story {}: contract \"{}\" finished", storyId, x.contract().title());
             // The director's scene for the reader is shown once: when a reply has carried a MEANWHILE section, it is done.
@@ -1392,6 +1420,58 @@ public class StoryServiceImpl implements StoryService {
             stories.save(current);
         });
         return suggested;
+    }
+
+    /** The power line's main balance: the words and number it starts with ("Qi Points 25", "Gold: 300"). */
+    private static final Pattern MAIN_COUNT = Pattern.compile("^\\s*([A-Za-z][A-Za-z' ]*?)\\s*:?\\s*(-?\\d+)");
+
+    /** What the next breakthrough or level costs, as the count says it ("breakthrough needs 100", "Level up: 300"). */
+    private static final Pattern BREAKTHROUGH_NEEDS = Pattern.compile("(?i)(?:breakthrough|level up)[^;\\d]*?(\\d+)");
+
+    /**
+     * The main balance worked out in code: the last count plus the keeper's listed changes for it. The keeper itself copied
+     * a wrong panel (story 20: 7 where 15 + 8 - 10 made 13) even when told to trust its own sum, but it lists the changes
+     * well. Other numbers on the line (requirements, missions) stay as the keeper wrote them.
+     */
+    static StatusFields countPower(String before, StatusFields card, List<PowerChange> changes) {
+        if (card == null || blank(before)) return card;
+        Matcher was = MAIN_COUNT.matcher(before);
+        if (!was.find()) return card;
+        String label = was.group(1).trim();
+        int sum = Integer.parseInt(was.group(2));
+        // The keeper also bends a breakthrough's cost to match a wrong panel (-16 where the count said it needed 10), so the
+        // first breakthrough costs what the last count said it needs.
+        Matcher needs = BREAKTHROUGH_NEEDS.matcher(before);
+        Integer cost = needs.find() ? Integer.valueOf(needs.group(1)) : null;
+        for (PowerChange c : changes == null ? List.<PowerChange>of() : changes) {
+            if (c == null || c.change() == null || blank(c.counter())) continue;
+            String named = c.counter().trim().toLowerCase(Locale.ROOT);
+            String main = label.toLowerCase(Locale.ROOT);
+            if (!named.equals(main) && !named.contains(main) && !main.contains(named)) continue;
+            String why = c.why() == null ? "" : c.why().toLowerCase(Locale.ROOT);
+            if (why.contains("needs") || why.contains("requirement")) continue;
+            if (cost != null && c.change() < 0 && (why.contains("breakthrough") || why.contains("level up"))) {
+                sum -= cost;
+                cost = null;
+            } else {
+                sum += c.change();
+            }
+        }
+        String text = blank(card.power()) ? before.trim() : card.power();
+        Matcher now = Pattern.compile("(?i)(" + Pattern.quote(label) + ")\\s*(:?)\\s*(-?\\d+)").matcher(text);
+        String counted = now.find()
+                ? text.substring(0, now.start()) + now.group(1) + now.group(2) + " " + sum + text.substring(now.end())
+                : label + " " + sum + "; " + text;
+        return new StatusFields(card.money(), card.items(), card.injuries(), card.rank(), counted);
+    }
+
+    /**
+     * The status a rewind restores. A snapshot from before the power count existed has none, so the current count stays
+     * rather than vanishing; a snapshot with its own count brings that back.
+     */
+    static StatusFields keepPower(StatusFields was, StatusFields now) {
+        if (was == null || !blank(was.power()) || now == null || blank(now.power())) return was;
+        return new StatusFields(was.money(), was.items(), was.injuries(), was.rank(), now.power());
     }
 
     private static StatusFields cleanStatus(StatusFields s) {
@@ -1787,7 +1867,7 @@ public class StoryServiceImpl implements StoryService {
             boolean hiddenArc = extrasOf(current).hiddenArc();
             StoryExtras read = GameDefs.read(snap.extras(), StoryExtras.class);
             StoryExtras was = read == null ? StoryExtras.empty() : read;
-            String restored = GameDefs.write(new StoryExtras(was.status(), was.contract(), was.contractsDone(), was.board(), was.boardSeq(),
+            String restored = GameDefs.write(new StoryExtras(keepPower(was.status(), extrasOf(current).status()), was.contract(), was.contractsDone(), was.board(), was.boardSeq(),
                     hiddenArc, was.arc(), was.arcSeq()));
             current.setExtras(restored);
             stories.save(current);
@@ -1828,6 +1908,10 @@ public class StoryServiceImpl implements StoryService {
                     "line", Map.of("type", "string"),
                     "resolved", Map.of("type", "boolean")), List.of("name", "line", "resolved"))),
             "goal", Map.of("type", "string"),
+            "powerChanges", Map.of("type", "array", "items", obj(ordered(
+                    "counter", Map.of("type", "string"),
+                    "change", Map.of("type", "integer"),
+                    "why", Map.of("type", "string")), List.of("counter", "change", "why"))),
             "status", obj(ordered(
                     "money", Map.of("type", "string"),
                     "items", Map.of("type", "array", "items", Map.of("type", "string")),
@@ -1837,7 +1921,7 @@ public class StoryServiceImpl implements StoryService {
             "contractDone", Map.of("type", "boolean"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
-            List.of("newTemporary", "relationships", "threads", "goal", "status", "contractDone"));
+            List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */
     private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA = obj(ordered(
@@ -1845,10 +1929,11 @@ public class StoryServiceImpl implements StoryService {
             "relationships", MEMORY_SCHEMA_PROPERTIES.get("relationships"),
             "threads", MEMORY_SCHEMA_PROPERTIES.get("threads"),
             "goal", MEMORY_SCHEMA_PROPERTIES.get("goal"),
+            "powerChanges", MEMORY_SCHEMA_PROPERTIES.get("powerChanges"),
             "status", MEMORY_SCHEMA_PROPERTIES.get("status"),
             "contractDone", MEMORY_SCHEMA_PROPERTIES.get("contractDone"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
-            List.of("newTemporary", "relationships", "threads", "goal", "status", "contractDone", "suggestions"));
+            List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
