@@ -254,7 +254,7 @@ public final class StoryPrompts {
 
             The player's character is played with the player's own avatar, which gives their name, look and personality. Never \
             give them a name, sex or look. Give them a role and a situation: who they are here, where they live, what they have, \
-            what they lack, and what pressure is on them.
+            what they lack, and what they want.
 
             Write in plain, clear sentences. Use real line breaks: every paragraph on its own, with a blank line between \
             paragraphs. Introduce every name and term the first time it appears. Write at full length: the word counts below \
@@ -295,16 +295,18 @@ public final class StoryPrompts {
             The goal is never a power target. Never "reach a level, layer, rank or realm by a deadline", in any wording, \
             and never the threat of being expelled, purged, culled, demoted or killed for being too weak: growing stronger \
             happens along the way, it is not the goal. The goal comes from this story's own situation and its people: \
-            someone to find, protect or free; a debt, theft or crime; a mystery that touches the player's character; a \
-            promise; an object to recover or hide; an enemy's move to stop; a place to reach. It is concrete, personal, and \
-            leads straight into the plot. A deadline is welcome when it fits (before the caravan leaves, before the trial \
-            verdict), never a power test.
+            a place to settle into, a power to understand, a person to get to know, a small want of their own (a better \
+            room, a first coin, a skill to learn). The story starts slow, as a novel's first chapters do: the player first \
+            gets to know the world, their place in it and their power, with free time to explore. So the first goal is \
+            small, personal and calm, with no deadline and no danger behind it. The plot's real trouble (someone to find, \
+            protect or free; a debt, theft or crime; a mystery; an enemy's move) only shows as a hint at first, and its \
+            first pressure or deadline comes at least a week into the story.
 
             title: the story's name, 2 to 6 words, like a novel's.
             description: one or two sentences for the story list: the hook, in second person.
             scenario: the starting scenario's name, 2 to 4 words.
-            goal: the player's character's first goal in one sentence (see the goal rule above), with its deadline if there \
-            is one.
+            goal: the player's character's first goal in one sentence (see the goal rule above): small and calm, with no \
+            deadline.
             guildBoard: true only if the world runs on an adventurers' guild or a job board the player takes contracts from; \
             otherwise false.
             rankLabel: the one word this world uses for a person's level of power ("Rank", "Realm", "Level", "Tier", \
@@ -323,9 +325,12 @@ public final class StoryPrompts {
               PEOPLE THE PLAYER'S CHARACTER ALREADY KNOWS: 4 to 6 people, a paragraph each: name, role, rank or level, age, \
             looks (how attractive, face, build and figure, as a web novel describes them), manner, and what they are to the player's character, all as anyone could see it. No hidden truths here.
               FIRST SITUATION: exactly where and when the story opens, what has just happened, and what the player's \
-            character has with them.
-              STORY STYLE: the genre's pleasures, how growth is earned, and the pace: the first deadline or event and how far \
-            away it is in story time, what the first weeks are about, and that the great secrets stay hidden much longer.
+            character has with them. A calm start: no attack, chase, accusation or emergency, and nobody demanding \
+            something of them by a deadline. They have time to look around.
+              STORY STYLE: the genre's pleasures, how growth is earned, and the pace: the first days are for settling in \
+            and exploring (the place, the people, their power); the first deadline or event and how far away it is in \
+            story time (at least a week); what the first weeks are about; and that the great secrets stay hidden much \
+            longer.
 
             secrets: the hidden plot, at least 800 words, which only the plot director reads. Sections, each with its title \
             in capitals on a line of its own, with a line of ━━━━━━━━━━━━━━━━━━━━ between sections:
@@ -370,7 +375,8 @@ public final class StoryPrompts {
             is measured, and the player's character's place and trouble in it, through concrete detail, not a lecture. Tell \
             it fresh, in a storyteller's voice: never copy sentences from the world description.
               Then the first scene, exactly as FIRST SITUATION describes it (the same place, time and what has just \
-            happened), ending on a strong hook: something strange, a threat, a voice, a choice.
+            happened), ending on a hook that invites rather than threatens: something strange, a voice, a power waking, a \
+            curiosity to follow. No danger at the door: the player starts free to explore.
               If a special power (a System, a voice, a gift) arrives in the prologue, give it its own moment near the end, never \
             a line inside a paragraph: the jolt of it, short lines, its first words in a panel, and the character's shock.
               Every number (days left, ranks, money) matches the world exactly and stays the same throughout.
@@ -433,7 +439,8 @@ public final class StoryPrompts {
             the world's open threads and the cast's own wants. Avoid the most obvious idea unless the story already points there.
             - Follow the secrets' own timing for when truths may come out. Hints early, truths late, one at a time.
             - antagonist: who drives it, what they want, and what they will do next.
-            - beats: 4 to 6, escalating, spread over weeks of story time, not hours: the first beat is small. Each beat says \
+            - beats: 4 to 6, escalating, spread over weeks of story time, not hours: the first beat is small, and in a new \
+            story it comes only after the player's first days of settling in and exploring. Each beat says \
             when it happens (a day, a time or an event, not only "when the player goes there"), the small concrete clue that \
             comes first, what the other characters and the world do, and how the player's choices change it. Never write what \
             the player's character does, decides or achieves: that is the player's to choose. The plot runs on its own clock: \
