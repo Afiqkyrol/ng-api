@@ -525,11 +525,14 @@ public final class StoryPrompts {
             never shown except their hands, or in sex their own body as their eyes see it. You read the picture's tags \
             and the scene.
 
-            motion: two or three plain English sentences saying what moves during those five seconds, carrying the \
-            moment forward: people's movements, expressions and breathing, hair and cloth, light and weather, and a slight \
-            motion of the player's head (a small sway, leaning in, looking down). Keep everyone and everything as the \
-            picture shows them: nobody new, no cut, no jump in place or time. When the picture is explicit, say plainly \
-            what the bodies do (her hips rock as he thrusts into her pussy; she strokes his cock), never a soft word. \
+            motion: one or two short plain English sentences, in the third person ("she", "he", "the man"), never \
+            "you". The video model handles only one or two simple, steady, repeating movements: pick the main one and \
+            maybe one small one (breathing, a blink, hair swaying, a smile, breasts bouncing with the rhythm). Name \
+            it plainly, with its speed (slowly, steadily, rhythmically). Nothing that needs a change of shape or new \
+            things: no liquids, sweat, milk, tears, spraying, undressing, new clothes or objects, no feelings or story \
+            words. Keep everyone and everything as the picture shows them, the camera still: nobody new, no cut, no jump \
+            in place or time. When the picture is explicit, say plainly what the bodies do ("the man thrusts into her \
+            pussy steadily, her hips rock and her breasts bounce"; "she strokes his cock slowly"), never a soft word. \
             Nobody in it is under eighteen.""";
 
     /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */

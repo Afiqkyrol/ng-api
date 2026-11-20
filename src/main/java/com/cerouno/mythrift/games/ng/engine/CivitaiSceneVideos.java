@@ -51,14 +51,31 @@ public class CivitaiSceneVideos implements SceneVideos {
     private final double cfgScale;
     private final double shift;
     private final boolean smooth;
+    private final int fps;
+    private final List<Map<String, Object>> matureLoras;
+
+    /**
+     * The motion LoRAs of the clip the player held up as the goal (civitai.red/images/149404725, 2026-11-20): Wan 2.2
+     * I2V-A14B General NSFW, Bouncing Boobs, Slop Bounce, SmoothMix XXX Animations and DR34ML4Y, high and low halves,
+     * as "version id:strength". Nine at full strength overcook the picture, so 0.6 each. About 175 Buzz on top.
+     */
+    /** Wan makes 16 frames a second; the goal clip plays at 50, so three frames for each made one (48fps, about 1 Buzz). */
+    static final int SMOOTH_FACTOR = 3;
+    static final String MATURE_LORAS = "2073605:0.6,2083303:0.6,2191217:0.6,2191270:0.6,2209354:0.6,2376136:0.6,"
+            + "2376143:0.6,2553151:0.6,2553271:0.6";
+    private static final Map<String, String> LORA_MODELS = Map.of("2073605", "1307155", "2083303", "1307155",
+            "2191217", "1343431", "2191270", "1343431", "2209354", "1944129", "2376136", "2040641", "2376143", "2040641",
+            "2553151", "1811313", "2553271", "1811313");
 
     public CivitaiSceneVideos(@Value("${app.story.images.civitai.token:}") String token,
                               @Value("${app.story.videos.civitai.size:480}") int size,
                               @Value("${app.story.videos.civitai.seconds:5}") int seconds,
                               @Value("${app.story.videos.civitai.steps:20}") int steps,
                               @Value("${app.story.videos.civitai.cfg-scale:3.5}") double cfgScale,
-                              @Value("${app.story.videos.civitai.shift:8}") double shift,
-                              @Value("${app.story.videos.civitai.smooth:false}") boolean smooth) {
+                              @Value("${app.story.videos.civitai.shift:5}") double shift,
+                              @Value("${app.story.videos.civitai.smooth:true}") boolean smooth,
+                              @Value("${app.story.videos.civitai.fps:16}") int fps,
+                              @Value("${app.story.videos.civitai.mature-loras:" + MATURE_LORAS + "}") String matureLoras) {
         this.token = token;
         this.size = size == 720 ? 720 : 480;
         this.seconds = seconds == 3 ? 3 : 5;
@@ -66,12 +83,14 @@ public class CivitaiSceneVideos implements SceneVideos {
         this.cfgScale = cfgScale;
         this.shift = shift;
         this.smooth = smooth;
+        this.fps = fps;
+        this.matureLoras = loras(matureLoras);
         if (token.isBlank()) log.warn("Civitai clips: the token is missing, so clips will fail");
     }
 
     @Override
     public String name() {
-        return "civitai wan v2.2 " + size + "p " + seconds + "s" + (smooth ? " smoothed" : "");
+        return "civitai wan v2.2 " + size + "p " + seconds + "s" + " " + fps + "fps, " + matureLoras.size() + " mature loras" + (smooth ? " smoothed to " + fps * SMOOTH_FACTOR + "fps" : "");
     }
 
     @Override
@@ -104,7 +123,26 @@ public class CivitaiSceneVideos implements SceneVideos {
         return download(url);
     }
 
-    /** The workflow for one clip: Wan 2.2 from the picture, and a smoothing step to 24fps if asked. */
+    /** "version id:strength, ..." as Civitai LoRA entries; an unknown version or a bad strength is skipped. */
+    static List<Map<String, Object>> loras(String list) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (list == null) return out;
+        for (String item : list.split(",")) {
+            String[] parts = item.trim().split(":");
+            String model = LORA_MODELS.get(parts[0].trim());
+            if (model == null) continue;
+            double strength;
+            try {
+                strength = parts.length > 1 ? Double.parseDouble(parts[1].trim()) : 1.0;
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            out.add(Map.of("air", "urn:air:wan:lora:civitai:" + model + "@" + parts[0].trim(), "strength", strength));
+        }
+        return List.copyOf(out);
+    }
+
+    /** The workflow for one clip: Wan 2.2 from the picture, and a smoothing step to twice the frame rate if asked. */
     Map<String, Object> body(String source, String prompt, String negative, boolean mature) {
         return body(source, prompt, negative, mature, seconds);
     }
@@ -121,25 +159,25 @@ public class CivitaiSceneVideos implements SceneVideos {
         input.put("width", size);
         input.put("height", size);
         input.put("duration", seconds == 3 || seconds == 5 ? seconds : this.seconds);
-        input.put("fps", 12);
+        input.put("fps", fps);
         input.put("steps", steps);
         input.put("cfgScale", cfgScale);
         input.put("shift", shift);
         input.put("quantity", 1);
-        input.put("loras", List.of());
+        input.put("loras", mature ? matureLoras : List.of());
 
         List<Map<String, Object>> stepList = new ArrayList<>();
         stepList.add(Map.of("$type", "videoGen", "input", input));
         if (smooth) {
             stepList.add(Map.of("$type", "videoInterpolation", "input", Map.of(
                     "video", Map.of("$ref", "$0", "path", "output.video.url"),
-                    "interpolationFactor", 2, "model", "VFIMamba")));
+                    "interpolationFactor", SMOOTH_FACTOR, "model", "VFIMamba")));
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("steps", stepList);
         body.put("allowMatureContent", mature);
         body.put("currencies", mature ? List.of("yellow") : List.of("blue", "green"));
-        body.put("upgradeMode", mature ? "automatic" : "manual");
+        body.put("upgradeMode", "manual");
         body.put("tags", List.of("mythrift-story"));
         return body;
     }

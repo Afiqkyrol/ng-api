@@ -48,7 +48,8 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     private static final int SCENE_CHARS = 4000;
 
     /** Kept out of every clip. */
-    static final String NEGATIVE = "blurry, distorted, deformed, extra limbs, extra fingers, morphing, flickering, static image, "
+    static final String NEGATIVE = "blurry, distorted, deformed, extra limbs, extra fingers, morphing, melting, smeared, liquid, "
+            + "photorealistic, style change, camera shake, flickering, static image, "
             + "text, watermark, child, loli, shota, underage";
     /** Also kept out of a clip of a safe picture. */
     static final String NOT_EXPLICIT = "nudity, nude, nsfw, sex";
@@ -139,7 +140,7 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             String imagePrompt = image.getPrompt() == null ? "" : image.getPrompt();
             boolean mature = imagePrompt.contains(", nsfw, mature");
             String motion = motionFor(story, imagePrompt, reply.getContent(), mature);
-            String prompt = motion + " First-person view through the viewer's own eyes.";
+            String prompt = motion + " Static first-person camera, smooth natural motion.";
             String negative = NEGATIVE + (mature ? "" : ", " + NOT_EXPLICIT);
             log.info("Animating story {} reply {} ({}, {}s): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", seconds, prompt);
             Clip clip = animator.animate(new Still(image.getContentType(), image.getData(), image.getSourceUrl()), prompt, negative, mature, seconds);
@@ -179,8 +180,8 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             log.info("Story {}: motion not written ({}), using a plain one", story.getId(), e.getMessage());
         }
         return mature
-                ? "Their bodies move together in a slow, steady rhythm, breathing hard, skin flushed, as the view sways gently with them."
-                : "Everyone moves naturally and breathes, hair and cloth stir slightly, the light shifts, and the view sways gently.";
+                ? "The man thrusts steadily, her hips rock and her breasts bounce with the rhythm."
+                : "Everyone breathes slowly and blinks, hair stirring slightly.";
     }
 
     private Long latestImageOf(Long storyId, Long messageId) {
