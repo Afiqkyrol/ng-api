@@ -34,6 +34,10 @@ class SceneVideosTest {
         assertEquals(false, safe.get("allowMatureContent"));
         assertEquals(List.of("blue", "green"), safe.get("currencies"));
 
+        // The player picks 3 or 5 seconds when animating; anything else falls back to the set length
+        assertEquals(3, ((Map<String, Object>) ((List<Map<String, Object>>) civitai.body("u", "p", "n", false, 3).get("steps")).get(0).get("input")).get("duration"));
+        assertEquals(5, ((Map<String, Object>) ((List<Map<String, Object>>) civitai.body("u", "p", "n", false, 9).get("steps")).get(0).get("input")).get("duration"));
+
         CivitaiSceneVideos smooth = new CivitaiSceneVideos("t", 720, 3, 20, 3.5, 8, true);
         List<Map<String, Object>> twoSteps = (List<Map<String, Object>>) smooth.body("u", "p", "n", false).get("steps");
         assertEquals("videoInterpolation", twoSteps.get(1).get("$type"));

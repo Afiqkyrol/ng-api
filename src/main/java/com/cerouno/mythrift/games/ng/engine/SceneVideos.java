@@ -15,7 +15,12 @@ public interface SceneVideos {
      * prompt describes the motion in plain sentences; negative is what to keep out. mature is true only for a clip of
      * adults that may show nudity or sex; every other clip must come out safe. This can take minutes.
      */
-    Clip animate(Still still, String prompt, String negative, boolean mature);
+    Clip animate(Still still, String prompt, String negative, boolean mature, int seconds);
+
+    /** A clip of the default length. */
+    default Clip animate(Still still, String prompt, String negative, boolean mature) {
+        return animate(still, prompt, negative, mature, 5);
+    }
 
     /** The name of what makes the clips, for the logs. */
     String name();

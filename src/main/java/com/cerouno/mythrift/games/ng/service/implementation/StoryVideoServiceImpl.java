@@ -1,7 +1,7 @@
 package com.cerouno.mythrift.games.ng.service.implementation;
 
 import com.cerouno.mythrift.core.exception.BusinessException;
-import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AnimateRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryAnimation;
 import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
 import com.cerouno.mythrift.games.ng.engine.GeminiClient;
@@ -91,7 +91,7 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     }
 
     @Override
-    public StoryAnimation animate(PictureRequest request) {
+    public StoryAnimation animate(AnimateRequest request) {
         if (request == null || request.storyId() == null || request.messageId() == null) throw bad("Which reply is this for?");
         DtStory story = stories.findById(request.storyId()).orElseThrow(StoryVideoServiceImpl::notFound);
         DtStoryMessage reply = messages.findById(request.messageId())
@@ -105,7 +105,8 @@ public class StoryVideoServiceImpl implements StoryVideoService {
         StoryAnimation before = progress.putIfAbsent(reply.getId(), working);
         if (before != null && "working".equals(before.state())) return before;
         progress.put(reply.getId(), working);
-        workers.submit(() -> make(story, reply, imageId));
+        int seconds = request.seconds() != null && request.seconds() == 3 ? 3 : 5;
+        workers.submit(() -> make(story, reply, imageId, seconds));
         return working;
     }
 
@@ -127,7 +128,7 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     }
 
     /** Writes the motion, makes the clip and saves it, recording how it went for status. */
-    private void make(DtStory story, DtStoryMessage reply, Long imageId) {
+    private void make(DtStory story, DtStoryMessage reply, Long imageId, int seconds) {
         usageTracker.start();
         try {
             DtStoryImage image = tx.execute(status -> {
@@ -140,8 +141,8 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             String motion = motionFor(story, imagePrompt, reply.getContent(), mature);
             String prompt = motion + " First-person view through the viewer's own eyes.";
             String negative = NEGATIVE + (mature ? "" : ", " + NOT_EXPLICIT);
-            log.info("Animating story {} reply {} ({}): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", prompt);
-            Clip clip = animator.animate(new Still(image.getContentType(), image.getData(), image.getSourceUrl()), prompt, negative, mature);
+            log.info("Animating story {} reply {} ({}, {}s): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", seconds, prompt);
+            Clip clip = animator.animate(new Still(image.getContentType(), image.getData(), image.getSourceUrl()), prompt, negative, mature, seconds);
             Long[] saved = new Long[1];
             tx.executeWithoutResult(status -> {
                 videos.deleteByMessageId(reply.getId());

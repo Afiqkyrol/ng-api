@@ -1,6 +1,6 @@
 package com.cerouno.mythrift.games.ng.service;
 
-import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AnimateRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryAnimation;
 import com.cerouno.mythrift.games.ng.engine.SceneVideos.Clip;
 
@@ -11,7 +11,7 @@ public interface StoryVideoService {
      * Starts animating the picture of one narrator reply and returns at once: a clip takes minutes, longer than a
      * request may stay open. Ask status for how it goes.
      */
-    StoryAnimation animate(PictureRequest request);
+    StoryAnimation animate(AnimateRequest request);
 
     /** How animating one reply's scene stands. */
     StoryAnimation status(Long storyId, Long messageId);

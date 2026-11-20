@@ -2,6 +2,7 @@ package com.cerouno.mythrift.games.ng.controller;
 
 import com.cerouno.mythrift.core.constant.AppConstants;
 import com.cerouno.mythrift.core.dto.custom.RequestDto;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AnimateRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarIdRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
@@ -280,7 +281,7 @@ public class StoryController {
     /** A scene picture itself. A picture never changes (a new one gets a new id), so it can be cached for good. */
     /** Starts animating a reply's scene picture; returns at once, since a clip takes minutes. */
     @PostMapping("/animate")
-    public ResponseEntity<?> animate(@RequestBody RequestDto<PictureRequest> request) {
+    public ResponseEntity<?> animate(@RequestBody RequestDto<AnimateRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.animate(GameController.bodyOf(request)));
     }
 

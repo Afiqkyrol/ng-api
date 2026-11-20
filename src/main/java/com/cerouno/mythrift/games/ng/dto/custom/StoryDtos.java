@@ -88,6 +88,10 @@ public final class StoryDtos {
     public record StoryAnimation(Long messageId, String state, Long videoId, String message) {
     }
 
+    /** Asks for a clip of one reply's scene: seconds is 3 or 5 (Civitai asked about 125 or 175 Buzz on 2026-11-20). */
+    public record AnimateRequest(Long storyId, Long messageId, Integer seconds) {
+    }
+
     /** Asks for a picture of the scene in one narrator reply. */
     public record PictureRequest(Long storyId, Long messageId) {
     }

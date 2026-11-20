@@ -20,7 +20,7 @@ public class PlaceholderSceneVideos implements SceneVideos {
     }
 
     @Override
-    public Clip animate(Still still, String prompt, String negative, boolean mature) {
+    public Clip animate(Still still, String prompt, String negative, boolean mature, int seconds) {
         String picture = "data:" + still.contentType() + ";base64," + Base64.getEncoder().encodeToString(still.data());
         StringBuilder svg = new StringBuilder("""
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">

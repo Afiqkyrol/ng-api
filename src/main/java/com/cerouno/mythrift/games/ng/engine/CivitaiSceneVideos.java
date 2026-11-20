@@ -75,14 +75,14 @@ public class CivitaiSceneVideos implements SceneVideos {
     }
 
     @Override
-    public Clip animate(Still still, String prompt, String negative, boolean mature) {
+    public Clip animate(Still still, String prompt, String negative, boolean mature, int seconds) {
         if (token.isBlank()) throw unavailable("Clips aren't set up yet.");
         String source = still.sourceUrl() != null && !still.sourceUrl().isBlank() ? still.sourceUrl() : upload(still);
         Instant deadline = Instant.now().plus(DEADLINE);
         JsonNode workflow = send(HttpRequest.newBuilder(URI.create(BASE + "/workflows?wait=30"))
                 .timeout(Duration.ofSeconds(60))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body(source, prompt, negative, mature)))));
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body(source, prompt, negative, mature, seconds)))));
         while (!DONE.contains(workflow.path("status").asString()) && Instant.now().isBefore(deadline)) {
             workflow = send(HttpRequest.newBuilder(URI.create(BASE + "/workflows/" + workflow.path("id").asString() + "?wait=60"))
                     .timeout(Duration.ofSeconds(90)).GET());
@@ -106,6 +106,11 @@ public class CivitaiSceneVideos implements SceneVideos {
 
     /** The workflow for one clip: Wan 2.2 from the picture, and a smoothing step to 24fps if asked. */
     Map<String, Object> body(String source, String prompt, String negative, boolean mature) {
+        return body(source, prompt, negative, mature, seconds);
+    }
+
+    /** seconds: 3 or 5, as the player picked (about 125 or 175 Buzz on 2026-11-20); anything else gets the set length. */
+    Map<String, Object> body(String source, String prompt, String negative, boolean mature, int seconds) {
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("engine", "wan");
         input.put("version", "v2.2");
@@ -115,7 +120,7 @@ public class CivitaiSceneVideos implements SceneVideos {
         input.put("images", List.of(source));
         input.put("width", size);
         input.put("height", size);
-        input.put("duration", seconds);
+        input.put("duration", seconds == 3 || seconds == 5 ? seconds : this.seconds);
         input.put("fps", 12);
         input.put("steps", steps);
         input.put("cfgScale", cfgScale);
