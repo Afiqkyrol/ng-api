@@ -867,6 +867,22 @@ public class StoryServiceImpl implements StoryService {
             + "rules on special powers say: their shock, and it showing itself piece by piece (its voice, a status panel, its "
             + "mission, a rule or reward).";
 
+    /**
+     * Added to each ordinary player message, right beside it. Flash-Lite skips the free-time rules deep in the narrator's
+     * prompt (a pill bought in hiding was cut off by an elder marching up), but heeds a note next to the message.
+     */
+    static final String OWN_TIME = "Pacing: if this message uses, asks, browses, buys, tests or trains with their power, or "
+            + "rests, hides, trains, explores or shops, give this whole reply to it: how it goes, how it feels, what changed, and "
+            + "finish it (a breakthrough completes in this reply). Nobody arrives, nobody calls out, no footsteps or voices draw "
+            + "near, and no new danger shows up in this reply, unless a threat is already right there in the scene, acting on "
+            + "them. Distant sounds may go on. End calmly, with them free to choose what to do next.";
+
+    /** A message that does something, not just "...", "ok" or "go on", which asks the story to move. */
+    static boolean actsOnItsOwn(String input) {
+        String t = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
+        return t.codePoints().filter(Character::isLetter).count() > 3 && !t.matches("(ok(ay)?|go on|continue|next)[.!]*");
+    }
+
     /** Whether the player hasn't sent anything before the message at playerSeq. */
     static boolean isFirstReply(List<DtStoryMessage> all, int playerSeq) {
         return all.stream().noneMatch(m -> PLAYER.equals(m.getRole()) && m.getSeq() < playerSeq);
@@ -896,6 +912,7 @@ public class StoryServiceImpl implements StoryService {
         } else {
             String directive = isFirstReply(all, playerSeq)
                     ? (plan.directive() == null ? "" : plan.directive() + " ") + FIRST_REPLY : plan.directive();
+            if (directive == null && actsOnItsOwn(input)) directive = OWN_TIME;
             String said = story.getAvatarName() + ": " + input + (directive == null ? "" : "\n(" + directive + ")");
             conversation.add(new Turn("user", said));
             written = gemini.stream(story.getAiModel(), "story", system(story, null), merge(conversation), StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
