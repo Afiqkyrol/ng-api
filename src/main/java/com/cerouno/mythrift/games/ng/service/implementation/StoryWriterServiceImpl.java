@@ -114,8 +114,10 @@ public class StoryWriterServiceImpl implements StoryWriterService {
 
     /** One goal kind and one spark, picked at random for this draft, unless the idea or answers say otherwise. */
     static String spark(java.util.random.RandomGenerator random) {
-        return "\n\n# For this draft (unless the idea or the answers say otherwise)\nBuild the first goal around: "
-                + GOAL_KINDS.get(random.nextInt(GOAL_KINDS.size())) + ".\nWork into the opening situation: "
+        return "\n\n# For this draft (unless the idea or the answers say otherwise)\nBuild the plot's main trouble around: "
+                + GOAL_KINDS.get(random.nextInt(GOAL_KINDS.size())) + ". It shows only as a hint at first and presses no "
+                + "sooner than a week in. The first goal is not this trouble: it is small and calm, with no deadline, no "
+                + "\"before\" or \"by\" a time, and nothing bad if it waits.\nWork into the opening situation, quietly: "
                 + SPARKS.get(random.nextInt(SPARKS.size())) + ".";
     }
 
@@ -128,7 +130,8 @@ public class StoryWriterServiceImpl implements StoryWriterService {
             out.append("\n- ").append(l.preset().title()).append(": ").append(l.preset().description())
                     .append(" Goal: ").append(l.preset().goal());
         }
-        return out.isEmpty() ? "" : "\n\n# Stories that already exist (make this one clearly different)" + out;
+        return out.isEmpty() ? "" : "\n\n# Stories that already exist (make this one clearly different; some were written "
+                + "before calm starts, so never copy their urgent goals)" + out;
     }
 
     /** The idea, with the player's answers to the writer's questions after it. */

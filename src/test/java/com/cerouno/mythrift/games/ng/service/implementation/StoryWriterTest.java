@@ -41,6 +41,7 @@ class StoryWriterTest {
         assertEquals(1, StoryWriterServiceImpl.GOAL_KINDS.stream().filter(spark::contains).count());
         assertEquals(1, StoryWriterServiceImpl.SPARKS.stream().filter(spark::contains).count());
         assertTrue(spark.contains("unless the idea or the answers say otherwise"));
+        assertTrue(spark.contains("The first goal is not this trouble"));
     }
 
     @Test
