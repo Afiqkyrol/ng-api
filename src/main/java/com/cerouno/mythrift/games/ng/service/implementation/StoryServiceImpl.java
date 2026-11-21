@@ -5,6 +5,7 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Board;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Contract;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PowerChange;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryExtras;
@@ -75,6 +76,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -405,7 +407,7 @@ public class StoryServiceImpl implements StoryService {
         if (request.hiddenArc() != null) {
             StoryExtras x = extrasOf(story);
             story.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(),
-                    request.hiddenArc(), x.arc(), x.arcSeq())));
+                    request.hiddenArc(), x.arc(), x.arcSeq(), x.ledger())));
         }
         return settingsOf(stories.save(story));
     }
@@ -445,7 +447,7 @@ public class StoryServiceImpl implements StoryService {
             StoryExtras then = snap == null || snap.extras() == null ? now : GameDefs.read(snap.extras(), StoryExtras.class);
             if (then == null) then = StoryExtras.empty();
             copy.setExtras(GameDefs.write(new StoryExtras(then.status(), then.contract(), then.contractsDone(), then.board(),
-                    then.boardSeq(), now.hiddenArc(), then.arc(), then.arcSeq())));
+                    then.boardSeq(), now.hiddenArc(), then.arc(), then.arcSeq(), then.ledger())));
             DtStory saved = stories.save(copy);
             newId[0] = saved.getId();
 
@@ -898,9 +900,114 @@ public class StoryServiceImpl implements StoryService {
                 + "announced with its reward.";
     }
 
-    private String powerCount(Long storyId) {
-        return stories.findById(storyId).map(this::extrasOf).map(StoryExtras::status).map(StatusFields::power)
-                .map(StoryServiceImpl::powerNote).orElse(null);
+    /**
+     * What rides beside the player's message so the narrator keeps the numbers the code keeps: the power's true counts,
+     * the arts, the System shop as last listed (when the player asks for it), and the world's calendar around today.
+     */
+    private String turnNotes(DtStory story, List<DtStoryMessage> all, String input) {
+        StoryExtras x = stories.findById(story.getId()).map(this::extrasOf).orElse(StoryExtras.empty());
+        List<String> notes = new ArrayList<>();
+        StatusFields s = x.status();
+        if (s != null) {
+            String power = powerNote(s.power());
+            if (power != null) notes.add(power);
+            String arts = artsNote(s.arts());
+            if (arts != null) notes.add(arts);
+        }
+        String today = lastPanelDate(all);
+        String shop = shopNote(x.ledgerOrEmpty(), today, input);
+        if (shop != null) notes.add(shop);
+        String calendar = calendarNote(premiseOf(story), today);
+        if (calendar != null) notes.add(calendar);
+        return notes.isEmpty() ? null : String.join(" ", notes);
+    }
+
+    /** Their methods and arts as last recorded, so a method's multiplier and an art's mastery aren't re-guessed. */
+    static String artsNote(List<String> arts) {
+        if (arts == null || arts.isEmpty()) return null;
+        return "Their arts and methods as recorded: " + String.join("; ", arts) + ". Use these ranks, multipliers and "
+                + "mastery; a day's practice of an art adds one practice day to it.";
+    }
+
+    /** The date on the newest System panel in the story so far. */
+    static String lastPanelDate(List<DtStoryMessage> all) {
+        for (int i = all.size() - 1; i >= 0; i--) {
+            DtStoryMessage m = all.get(i);
+            if (!NARRATOR.equals(m.getRole())) continue;
+            String date = panelDate(m.getContent());
+            if (date != null) return date;
+        }
+        return null;
+    }
+
+    /** The System shop as last listed, when the player's message asks for the shop. */
+    static String shopNote(Ledger ledger, String today, String input) {
+        if (ledger == null || blank(ledger.shop()) || input == null || !input.toLowerCase(Locale.ROOT).contains("shop")) return null;
+        Integer then = dayNumber(ledger.shopDate());
+        Integer now = dayNumber(today);
+        String since = then == null || now == null ? "" : " (" + Math.max(0, now - then) + " days ago, on " + ledger.shopDate() + ")";
+        return "The System shop as last listed" + since + ":\n" + ledger.shop() + "\nUnless the world's refresh time has "
+                + "passed since then, show exactly this list, less anything bought since.";
+    }
+
+    /** A line of a world's CALENDAR section: "Every month, days 10, 20 and 30: ...", "Month 9: ...", "Year 2, month 6, day 1: ...". */
+    private static final Pattern CALENDAR_LINE = Pattern.compile(
+            "(?i)^\\s*(?:-\\s*)?(?:every month, days? ([\\d, and]+)|(?:year (\\d+), )?month (\\d+)(?:, days? ([\\d, and]+))?)\\s*:\\s*(.+)$");
+
+    /** One event in a world's calendar; null fields mean every year, or the whole month. */
+    record CalendarEvent(Integer year, Integer month, Set<Integer> days, String text) {
+        boolean on(int y, int m, int d) {
+            return (year == null || year == y) && (month == null || month == m) && (days == null || days.contains(d));
+        }
+    }
+
+    /** The CALENDAR section of a world's text, one event a line, up to the next blank line or divider. */
+    static List<CalendarEvent> calendarOf(String world) {
+        List<CalendarEvent> out = new ArrayList<>();
+        if (world == null) return out;
+        int at = world.indexOf("\nCALENDAR");
+        if (at < 0) return out;
+        String[] lines = world.substring(at + 1).split("\n");
+        for (int i = 1; i < lines.length; i++) {
+            String line = lines[i];
+            if (line.startsWith("━")) break;
+            Matcher m = CALENDAR_LINE.matcher(line);
+            if (!m.matches()) continue;
+            Set<Integer> days = null;
+            String dayList = m.group(1) != null ? m.group(1) : m.group(4);
+            if (dayList != null) {
+                days = new HashSet<>();
+                for (String n : dayList.split("[^\\d]+")) if (!n.isEmpty()) days.add(Integer.parseInt(n));
+            }
+            out.add(new CalendarEvent(m.group(2) == null ? null : Integer.valueOf(m.group(2)),
+                    m.group(3) == null ? null : Integer.valueOf(m.group(3)), days, m.group(5).trim().replaceAll("\\.+$", "")));
+        }
+        return out;
+    }
+
+    /**
+     * The world's calendar around the last panel's date: what falls on that day and the next two, and what lasts the whole
+     * month, so ration days, rest days and yearly events happen on their dates without the narrator having to notice.
+     */
+    static String calendarNote(String world, String today) {
+        Integer n = dayNumber(today);
+        List<CalendarEvent> events = calendarOf(world);
+        if (n == null || events.isEmpty()) return null;
+        List<String> lines = new ArrayList<>();
+        for (int k = 0; k <= 2; k++) {
+            int d = n + k;
+            int y = (d - 1) / 360 + 1, m = (d - 1) % 360 / 30 + 1, day = (d - 1) % 30 + 1;
+            for (CalendarEvent e : events) {
+                if (e.days() == null) continue;
+                if (e.on(y, m, day)) lines.add("Day " + day + ", Month " + m + (k == 0 ? " (today)" : "") + ": " + e.text());
+            }
+            if (k == 0) {
+                for (CalendarEvent e : events) if (e.days() == null && e.on(y, m, day)) lines.add("All of Month " + m + ": " + e.text());
+            }
+        }
+        if (lines.isEmpty()) return null;
+        return "The world's calendar (the last panel's date is " + today + "): " + String.join("; ", lines)
+                + ". If this reply reaches one of these days, it happens.";
     }
 
     /** A message that does something, not just "...", "ok" or "go on", which asks the story to move. */
@@ -939,7 +1046,7 @@ public class StoryServiceImpl implements StoryService {
             String directive = isFirstReply(all, playerSeq)
                     ? (plan.directive() == null ? "" : plan.directive() + " ") + FIRST_REPLY : plan.directive();
             if (directive == null && actsOnItsOwn(input)) directive = OWN_TIME;
-            String counts = powerCount(story.getId());
+            String counts = turnNotes(story, all, input);
             if (counts != null) directive = (directive == null ? "" : directive + " ") + counts;
             String said = story.getAvatarName() + ": " + input + (directive == null ? "" : "\n(" + directive + ")");
             conversation.add(new Turn("user", said));
@@ -1186,6 +1293,7 @@ public class StoryServiceImpl implements StoryService {
                     .append("\nInjuries: ").append(s.injuries() == null || s.injuries().isEmpty() ? "none" : String.join("; ", s.injuries()))
                     .append("\nRank: ").append(blank(s.rank()) ? "none" : s.rank());
             if (!blank(s.power())) out.append("\nPower: ").append(s.power());
+            if (s.arts() != null && !s.arts().isEmpty()) out.append("\nArts: ").append(String.join("; ", s.arts()));
         }
         if (x.contract() != null) {
             Contract c = x.contract();
@@ -1407,18 +1515,28 @@ public class StoryServiceImpl implements StoryService {
             // The status card, and a finished contract leaves the active slot and counts towards the total.
             StoryExtras x = extrasOf(current);
             StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
+            // A keeper that left the arts out hasn't lost them
+            if (card != null && card.arts() == null && x.status() != null) card = card.withArts(x.status().arts());
             String powerBefore = x.status() == null ? null : x.status().power();
-            card = countPower(powerBefore, card, newestOnly(storyId, update.powerChanges(), newest, earlier));
+            Ledger ledger = x.ledgerOrEmpty();
+            String day = panelDate(scene);
+            List<PowerChange> changes = newestOnly(storyId, update.powerChanges(), newest, earlier);
+            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), day);
+            if (day != null && changes.stream().anyMatch(StoryServiceImpl::isTraining)) ledger = ledger.withTrainedOn(day);
+            card = countPower(powerBefore, card, changes);
+            card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
             if (card != null && !blank(card.power()) && update.status() != null && !card.power().equals(update.status().power())) {
                 log.info("Story {}: power counted as \"{}\" (keeper wrote \"{}\")", storyId, card.power(), update.status().power());
             }
+            String shop = shopListing(scene);
+            if (shop != null) ledger = ledger.withShop(shop, day);
             boolean finished = Boolean.TRUE.equals(update.contractDone()) && x.contract() != null;
             if (finished) log.info("Story {}: contract \"{}\" finished", storyId, x.contract().title());
             // The director's scene for the reader is shown once: when a reply has carried a MEANWHILE section, it is done.
             ArcPlan arc = x.arc() != null && !blank(x.arc().cutaway()) && scene != null && scene.contains("MEANWHILE")
                     ? x.arc().withoutCutaway() : x.arc();
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
-                    x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq())));
+                    x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
             stories.save(current);
         });
         return suggested;
@@ -1468,55 +1586,211 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** The power line's main balance: the words and number it starts with ("Qi Points 25", "Gold: 300"). */
-    private static final Pattern MAIN_COUNT = Pattern.compile("^\\s*([A-Za-z][A-Za-z' ]*?)\\s*:?\\s*(-?\\d+)");
+    private static final Pattern MAIN_COUNT = Pattern.compile("^\\s*([A-Za-z][A-Za-z' ]*?)\\s*:?\\s*(-?\\d[\\d,]*)");
 
     /** What the next breakthrough or level costs, as the count says it ("breakthrough needs 100", "Level up: 300"). */
-    private static final Pattern BREAKTHROUGH_NEEDS = Pattern.compile("(?i)(?:breakthrough|level up)[^;\\d]*?(\\d+)");
+    private static final Pattern BREAKTHROUGH_NEEDS = Pattern.compile("(?i)(?:breakthrough|level up)[^;\\d]*?(\\d[\\d,]*)");
 
     /**
-     * The main balance worked out in code: the last count plus the keeper's listed changes for it. The keeper itself copied
-     * a wrong panel (story 20: 7 where 15 + 8 - 10 made 13) even when told to trust its own sum, but it lists the changes
-     * well. Other numbers on the line (requirements, missions) stay as the keeper wrote them.
+     * The power line's balances worked out in code: the last count plus the keeper's listed changes for each. The keeper
+     * itself copied a wrong panel (story 20: 7 where 15 + 8 - 10 made 13) even when told to trust its own sum, but it lists
+     * the changes well. The main balance is the line's first number; any other counter the line names ("Contribution 20")
+     * is counted the same way when a change names it exactly. Requirements and missions stay as the keeper wrote them.
      */
     static StatusFields countPower(String before, StatusFields card, List<PowerChange> changes) {
         if (card == null || blank(before)) return card;
         Matcher was = MAIN_COUNT.matcher(before);
         if (!was.find()) return card;
         String label = was.group(1).trim();
-        int sum = Integer.parseInt(was.group(2));
+        Map<String, Integer> sums = new LinkedHashMap<>();
+        sums.put(label, number(was.group(2)));
         // The keeper also bends a breakthrough's cost to match a wrong panel (-16 where the count said it needed 10), so the
         // first breakthrough costs what the last count said it needs.
         Matcher needs = BREAKTHROUGH_NEEDS.matcher(before);
-        Integer cost = needs.find() ? Integer.valueOf(needs.group(1)) : null;
+        Integer cost = needs.find() ? number(needs.group(1)) : null;
+        String main = label.toLowerCase(Locale.ROOT);
         for (PowerChange c : changes == null ? List.<PowerChange>of() : changes) {
             if (c == null || c.change() == null || blank(c.counter())) continue;
             String named = c.counter().trim().toLowerCase(Locale.ROOT);
-            String main = label.toLowerCase(Locale.ROOT);
-            if (!named.equals(main) && !named.contains(main) && !main.contains(named)) continue;
             String why = c.why() == null ? "" : c.why().toLowerCase(Locale.ROOT);
             if (why.contains("needs") || why.contains("requirement")) continue;
-            if (cost != null && c.change() < 0 && (why.contains("breakthrough") || why.contains("level up"))) {
-                sum -= cost;
-                cost = null;
-            } else {
-                sum += c.change();
+            if (named.equals(main) || named.contains(main) || main.contains(named)) {
+                if (cost != null && c.change() < 0 && (why.contains("breakthrough") || why.contains("level up"))) {
+                    sums.put(label, sums.get(label) - cost);
+                    cost = null;
+                } else {
+                    sums.put(label, sums.get(label) + c.change());
+                }
+                continue;
             }
+            String other = c.counter().trim();
+            Integer last = countOf(before, other);
+            if (last == null) continue;
+            sums.put(other, sums.getOrDefault(other, last) + c.change());
         }
         String text = blank(card.power()) ? before.trim() : card.power();
-        Matcher now = Pattern.compile("(?i)(" + Pattern.quote(label) + ")\\s*(:?)\\s*(-?\\d+)").matcher(text);
-        String counted = now.find()
-                ? text.substring(0, now.start()) + now.group(1) + now.group(2) + " " + sum + text.substring(now.end())
-                : label + " " + sum + "; " + text;
-        return new StatusFields(card.money(), card.items(), card.injuries(), card.rank(), counted);
+        for (Map.Entry<String, Integer> e : sums.entrySet()) {
+            Matcher now = countPattern(e.getKey()).matcher(text);
+            if (now.find()) {
+                text = text.substring(0, now.start()) + now.group(1) + now.group(2) + " " + e.getValue() + text.substring(now.end());
+            } else if (e.getKey().equals(label)) {
+                text = label + " " + e.getValue() + "; " + text;
+            } else {
+                text = text + "; " + e.getKey() + " " + e.getValue();
+            }
+        }
+        return card.withPower(text);
+    }
+
+    /** A counter's number on a power line ("Contribution 20", "Contribution: 20"). */
+    private static Pattern countPattern(String label) {
+        return Pattern.compile("(?i)(?<![A-Za-z])(" + Pattern.quote(label) + ")\\s*(:?)\\s*(-?\\d[\\d,]*)");
+    }
+
+    private static Integer countOf(String line, String label) {
+        Matcher m = countPattern(label).matcher(line == null ? "" : line);
+        return m.find() ? number(m.group(3)) : null;
+    }
+
+    private static int number(String digits) {
+        return Integer.parseInt(digits.replace(",", ""));
+    }
+
+    /** "12 practice days" in an art's entry. */
+    private static final Pattern PRACTICE_DAYS = Pattern.compile("(?i)(\\d+)(\\s*practice days?)");
+
+    /**
+     * Each art's practice days worked out in code, as the balances are: the last count plus the keeper's listed changes
+     * naming that art ("Azure Mist Swordplay practice days", +1). Mastery stages, ranks and the rest stay as the keeper wrote.
+     */
+    static StatusFields countPractice(List<String> before, StatusFields card, List<PowerChange> changes) {
+        if (card == null || card.arts() == null || card.arts().isEmpty()) return card;
+        List<String> out = new ArrayList<>();
+        for (String art : card.arts()) {
+            String name = artName(art);
+            Integer last = null;
+            for (String old : before == null ? List.<String>of() : before) {
+                if (!artName(old).equalsIgnoreCase(name)) continue;
+                Matcher m = PRACTICE_DAYS.matcher(old);
+                if (m.find()) last = Integer.parseInt(m.group(1));
+            }
+            int added = 0;
+            boolean named = false;
+            for (PowerChange c : changes == null ? List.<PowerChange>of() : changes) {
+                if (c == null || c.change() == null || blank(c.counter())) continue;
+                String counter = c.counter().toLowerCase(Locale.ROOT).replaceAll("\\s*practice( days?)?\\s*$", "").trim();
+                if (counter.isEmpty() || !(counter.equals(name.toLowerCase(Locale.ROOT)) || name.toLowerCase(Locale.ROOT).startsWith(counter))) {
+                    continue;
+                }
+                added += c.change();
+                named = true;
+            }
+            Matcher m = PRACTICE_DAYS.matcher(art);
+            if (last == null && !named) {
+                out.add(art);
+            } else {
+                int days = (last == null ? (m.find() ? Integer.parseInt(m.group(1)) : 0) : last) + added;
+                m = PRACTICE_DAYS.matcher(art);
+                out.add(m.find() ? art.substring(0, m.start()) + days + m.group(2) + art.substring(m.end())
+                        : art + ", " + days + " practice days");
+            }
+        }
+        return card.withArts(out);
+    }
+
+    /** An art's name: its entry up to the first bracket or colon. */
+    private static String artName(String art) {
+        if (art == null) return "";
+        int cut = art.length();
+        for (char ch : new char[]{'(', ':', ','}) {
+            int i = art.indexOf(ch);
+            if (i > 0 && i < cut) cut = i;
+        }
+        return art.substring(0, cut).trim();
+    }
+
+    /** The date on a reply's System panel ("Date: Day 4, Month 3, Year 1"), the last one shown, or null. */
+    private static final Pattern PANEL_DATE = Pattern.compile("(?i)Date:\\s*Day\\s*(\\d+),\\s*Month\\s*(\\d+)(?:,\\s*Year\\s*(\\d+))?");
+
+    static String panelDate(String text) {
+        if (text == null) return null;
+        Matcher m = PANEL_DATE.matcher(text);
+        String last = null;
+        while (m.find()) last = "Day " + m.group(1) + ", Month " + m.group(2) + ", Year " + (m.group(3) == null ? "1" : m.group(3));
+        return last;
+    }
+
+    /** A panel date as a day count (thirty-day months, twelve-month years), or null. */
+    static Integer dayNumber(String date) {
+        Matcher m = date == null ? null : PANEL_DATE.matcher("Date: " + date);
+        if (m == null || !m.find()) return null;
+        int year = m.group(3) == null ? 1 : Integer.parseInt(m.group(3));
+        return (year - 1) * 360 + (Integer.parseInt(m.group(2)) - 1) * 30 + Integer.parseInt(m.group(1));
+    }
+
+    /** A change that is a day's training or practice, not seclusion, missions or stones. */
+    static boolean isTraining(PowerChange c) {
+        if (c == null) return false;
+        String text = (nonNull(c.why()) + " " + nonNull(c.quote()) + " " + nonNull(c.counter())).toLowerCase(Locale.ROOT);
+        return (text.contains("train") || text.contains("practi")) && !text.contains("seclu");
+    }
+
+    private static String nonNull(String s) {
+        return s == null ? "" : s;
+    }
+
+    /**
+     * Training counts once a day: a training change on a day that already had one is dropped, and so is a second training
+     * change for the same counter in one exchange (story 21 counted an evening and then a night session).
+     */
+    static List<PowerChange> trainingOncePerDay(Long storyId, List<PowerChange> changes, String trainedOn, String day) {
+        if (changes == null) return List.of();
+        List<PowerChange> kept = new ArrayList<>();
+        Set<String> trained = new HashSet<>();
+        for (PowerChange c : changes) {
+            if (isTraining(c)) {
+                String counter = nonNull(c.counter()).trim().toLowerCase(Locale.ROOT);
+                if ((day != null && day.equals(trainedOn)) || !trained.add(counter)) {
+                    log.info("Story {}: dropped a second training gain on {}: {} {} ({})", storyId, day, c.change(), c.counter(), c.why());
+                    continue;
+                }
+            }
+            kept.add(c);
+        }
+        return kept;
+    }
+
+    /** A numbered item line in a listing ("1. Basic Ironwood Dagger (x1) - 40 Qi Points"). */
+    private static final Pattern LISTED_ITEM = Pattern.compile("^\\s*\\d+\\.\\s+\\S.*");
+
+    /** The System shop's listing in a reply: a line naming the shop and the numbered items under it, or null. */
+    static String shopListing(String scene) {
+        if (scene == null) return null;
+        String[] lines = scene.split("\n");
+        String found = null;
+        for (int i = 0; i < lines.length; i++) {
+            if (!lines[i].toLowerCase(Locale.ROOT).contains("shop") || lines[i].length() > 80) continue;
+            List<String> items = new ArrayList<>();
+            int j = i + 1;
+            while (j < lines.length && (LISTED_ITEM.matcher(lines[j]).matches() || (items.isEmpty() && lines[j].isBlank()))) {
+                if (!lines[j].isBlank()) items.add(lines[j].trim());
+                j++;
+            }
+            if (!items.isEmpty()) found = lines[i].trim() + "\n" + String.join("\n", items);
+        }
+        return found;
     }
 
     /**
      * The status a rewind restores. A snapshot from before the power count existed has none, so the current count stays
-     * rather than vanishing; a snapshot with its own count brings that back.
+     * rather than vanishing; a snapshot with its own count brings that back. Arts are kept the same way.
      */
     static StatusFields keepPower(StatusFields was, StatusFields now) {
-        if (was == null || !blank(was.power()) || now == null || blank(now.power())) return was;
-        return new StatusFields(was.money(), was.items(), was.injuries(), was.rank(), now.power());
+        if (was == null || now == null) return was;
+        StatusFields out = was;
+        if (blank(was.power()) && !blank(now.power())) out = out.withPower(now.power());
+        if (was.arts() == null && now.arts() != null) out = out.withArts(now.arts());
+        return out;
     }
 
     private static StatusFields cleanStatus(StatusFields s) {
@@ -1524,7 +1798,9 @@ public class StoryServiceImpl implements StoryService {
         List<String> injuries = s.injuries() == null ? List.of() : s.injuries().stream().filter(x -> !blank(x)).map(String::trim).toList();
         String rank = blank(s.rank()) || "none".equalsIgnoreCase(s.rank().trim()) ? null : s.rank().trim();
         String power = blank(s.power()) || "none".equalsIgnoreCase(s.power().trim()) ? null : s.power().trim();
-        return new StatusFields(blank(s.money()) ? "none" : s.money().trim(), items, injuries, rank, power);
+        List<String> arts = s.arts() == null ? null : s.arts().stream().filter(x -> !blank(x) && !"none".equalsIgnoreCase(x.trim()))
+                .map(String::trim).toList();
+        return new StatusFields(blank(s.money()) ? "none" : s.money().trim(), items, injuries, rank, power, arts);
     }
 
     /**
@@ -1585,7 +1861,7 @@ public class StoryServiceImpl implements StoryService {
             tx.executeWithoutResult(status -> stories.findById(storyId).ifPresent(s -> {
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
-                        now.hiddenArc(), plan, seq)));
+                        now.hiddenArc(), plan, seq, now.ledger())));
                 stories.save(s);
             }));
             log.info("Story {}: hidden arc {} at seq {}: \"{}\", beat {}", storyId, plan.action(), seq, plan.title(), plan.currentBeat());
@@ -1642,7 +1918,7 @@ public class StoryServiceImpl implements StoryService {
             stories.findById(story.getId()).ifPresent(s -> {
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), shown, playerSeq + 1,
-                        now.hiddenArc(), now.arc(), now.arcSeq())));
+                        now.hiddenArc(), now.arc(), now.arcSeq(), now.ledger())));
                 stories.save(s);
             });
         });
@@ -1682,7 +1958,7 @@ public class StoryServiceImpl implements StoryService {
         tx.executeWithoutResult(status -> stories.findById(story.getId()).ifPresent(s -> {
             StoryExtras now = extrasOf(s);
             s.setExtras(GameDefs.write(new StoryExtras(now.status(), chosen, now.contractsDone(), now.board(), now.boardSeq(),
-                    now.hiddenArc(), now.arc(), now.arcSeq())));
+                    now.hiddenArc(), now.arc(), now.arcSeq(), now.ledger())));
             stories.save(s);
             saveGoal(s, "Complete the guild contract \"" + chosen.title() + "\" for " + chosen.client() + ".");
         }));
@@ -1913,7 +2189,7 @@ public class StoryServiceImpl implements StoryService {
             StoryExtras read = GameDefs.read(snap.extras(), StoryExtras.class);
             StoryExtras was = read == null ? StoryExtras.empty() : read;
             String restored = GameDefs.write(new StoryExtras(keepPower(was.status(), extrasOf(current).status()), was.contract(), was.contractsDone(), was.board(), was.boardSeq(),
-                    hiddenArc, was.arc(), was.arcSeq()));
+                    hiddenArc, was.arc(), was.arcSeq(), was.ledger()));
             current.setExtras(restored);
             stories.save(current);
             story.setExtras(restored);
@@ -1963,7 +2239,9 @@ public class StoryServiceImpl implements StoryService {
                     "items", Map.of("type", "array", "items", Map.of("type", "string")),
                     "injuries", Map.of("type", "array", "items", Map.of("type", "string")),
                     "rank", Map.of("type", "string"),
-                    "power", Map.of("type", "string")), List.of("money", "items", "injuries", "rank", "power")),
+                    "power", Map.of("type", "string"),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string"))),
+                    List.of("money", "items", "injuries", "rank", "power", "arts")),
             "contractDone", Map.of("type", "boolean"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,

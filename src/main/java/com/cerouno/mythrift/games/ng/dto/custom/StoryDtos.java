@@ -167,16 +167,58 @@ public final class StoryDtos {
      * planned at; boardSeq the seq of the board the player last saw. The hidden director is on unless the player turns it off.
      */
     public record StoryExtras(StatusFields status, Contract contract, int contractsDone, Board board, Integer boardSeq,
-                              boolean hiddenArc, ArcPlan arc, Integer arcSeq) {
+                              boolean hiddenArc, ArcPlan arc, Integer arcSeq, Ledger ledger) {
+        public StoryExtras(StatusFields status, Contract contract, int contractsDone, Board board, Integer boardSeq,
+                           boolean hiddenArc, ArcPlan arc, Integer arcSeq) {
+            this(status, contract, contractsDone, board, boardSeq, hiddenArc, arc, arcSeq, null);
+        }
+
         public static StoryExtras empty() {
-            return new StoryExtras(null, null, 0, null, null, true, null, null);
+            return new StoryExtras(null, null, 0, null, null, true, null, null, null);
+        }
+
+        public Ledger ledgerOrEmpty() {
+            return ledger == null ? Ledger.EMPTY : ledger;
         }
     }
 
-    /** The memory keeper's view of the status card. */
-    public record StatusFields(String money, List<String> items, List<String> injuries, String rank, String power) {
+    /**
+     * What the code remembers for the power beyond its counts: the System shop as last listed and the date it was listed
+     * (so the same list is shown until it refreshes), and the last date a training gain counted (training counts once a day).
+     */
+    public record Ledger(String shop, String shopDate, String trainedOn) {
+        public static final Ledger EMPTY = new Ledger(null, null, null);
+
+        public Ledger withShop(String list, String date) {
+            return new Ledger(list, date, trainedOn);
+        }
+
+        public Ledger withTrainedOn(String date) {
+            return new Ledger(shop, shopDate, date);
+        }
+    }
+
+    /**
+     * The memory keeper's view of the status card. arts: the player's character's methods and techniques with their rank,
+     * mastery and practice days, as the story gave them ("Azure Mist Breathing Art (cultivation method, Mortal high, ×1,
+     * up to the 3rd layer)", "Azure Mist Swordplay (Mortal high sword art): Minor, 14 practice days").
+     */
+    public record StatusFields(String money, List<String> items, List<String> injuries, String rank, String power,
+                               List<String> arts) {
+        public StatusFields(String money, List<String> items, List<String> injuries, String rank, String power) {
+            this(money, items, injuries, rank, power, null);
+        }
+
         public StatusFields(String money, List<String> items, List<String> injuries, String rank) {
-            this(money, items, injuries, rank, null);
+            this(money, items, injuries, rank, null, null);
+        }
+
+        public StatusFields withPower(String counted) {
+            return new StatusFields(money, items, injuries, rank, counted, arts);
+        }
+
+        public StatusFields withArts(List<String> list) {
+            return new StatusFields(money, items, injuries, rank, power, list);
         }
     }
 

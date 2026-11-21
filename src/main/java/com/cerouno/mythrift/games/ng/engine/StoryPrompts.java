@@ -223,19 +223,28 @@ public final class StoryPrompts {
             rank: their rank, title or level of power as the story's world measures it (a guild rank, a cultivation realm and \
             layer), as the story gave it, or "none". \
             power: if their special power keeps numbers (points, a balance, a level, a requirement, timers), those numbers \
-            now, in a few words, then its open missions in short with their rewards ("Qi Points 25; breakthrough needs \
-            100; missions: Guard's Patrol A return +5 / B hide deeper +8; Second Peach (risk) +10, fail: demerit"), else \
-            "none". Work them out yourself, step by step: \
+            now, in a few words, with any other counter their world keeps for them, such as contribution points, as \
+            "Name number", then its open missions in short with their rewards ("Qi Points 25; breakthrough needs \
+            100; Contribution 20; missions: Guard's Patrol A return +5 / B hide deeper +8; Second Peach (risk) +10, fail: \
+            demerit"), else "none". Work them out yourself, step by step: \
             take the numbers in the current Status's Power (with none yet, the last numbers the power showed before the \
             newest exchange), add every reward earned in the newest exchange only, subtract everything spent or lost in \
             it, and keep requirements as the power last set them. A mission the player clearly did in the newest exchange \
             (they took a mission's path or did what it asked) earns its listed reward even if the reply forgot to announce \
             it; a breakthrough costs what the power said it needed. The narrator's reply may show a wrong total: trust your \
             sum, not its panel.
+            arts: if their world has techniques, methods or skills, each one they know, a few words each: name first, then in \
+            brackets its kind and rank as the story gave them, then its mastery and practice days ("Azure Mist Breathing \
+            Art (cultivation method, Mortal high, ×1, up to the 3rd layer)", "Azure Mist Swordplay (Mortal high sword art): \
+            Minor, 14 practice days"). Start from the current Status's Arts; add one only when the story shows them learning \
+            it; change mastery only when the story shows it; keep practice days as listed (they are counted from \
+            powerChanges). Empty when they know none.
             powerChanges: every change to the power's numbers in the newest exchange, one entry each: quote (the exact \
             words of the newest exchange that show it, copied letter for letter: the reply's line for it, or the \
             player's words taking a mission's path), counter as Power names it ("Qi Points"), change (+8, -10) and why \
-            ("Guard's Patrol B: hid deeper", "breakthrough to the 1st layer"). Changes in the earlier exchanges are \
+            ("Guard's Patrol B: hid deeper", "breakthrough to the 1st layer"). Other counters the same way (counter \
+            "Contribution", +10, "four hours at the woodpiles"), and a day spent practising an art as counter "<art name> \
+            practice days", +1, why "practice". Changes in the earlier exchanges are \
             already in the current Status's Power: never list them again. Include a reward the player earned that the reply forgot to announce, and the cost of any breakthrough \
             or purchase. A breakthrough costs exactly what Power says it needs ("breakthrough needs 10" is -10); a reward \
             is exactly what the mission listed. Never choose a number so the total matches the reply's panel. Empty when \
