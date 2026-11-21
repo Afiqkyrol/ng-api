@@ -224,9 +224,11 @@ public final class StoryPrompts {
             layer), as the story gave it, or "none". \
             power: if their special power keeps numbers (points, a balance, a level, a requirement, timers), those numbers \
             now, in a few words, with any other counter their world keeps for them, such as contribution points, as \
-            "Name number", then its open missions in short with their rewards ("Qi Points 25; breakthrough needs \
-            100; Contribution 20; missions: Guard's Patrol A return +5 / B hide deeper +8; Second Peach (risk) +10, fail: \
-            demerit"), else "none". Work them out yourself, step by step: \
+            "Name number", their money's total in the world's smallest coin named after that coin ("Copper 109" for 1 \
+            silver and 9 copper), the rates the power shows as the newest panel gives them ("training 2/day, seclusion \
+            4/day"), then its open missions in short with their rewards ("Qi Points 25; breakthrough needs 100; \
+            Contribution 20; Copper 9; training 2/day, seclusion 4/day; missions: Guard's Patrol A return +5 / B hide \
+            deeper +8"), else "none". Work them out yourself, step by step: \
             take the numbers in the current Status's Power (with none yet, the last numbers the power showed before the \
             newest exchange), add every reward earned in the newest exchange only, subtract everything spent or lost in \
             it, and keep requirements as the power last set them. A mission the player clearly did in the newest exchange \
@@ -243,7 +245,8 @@ public final class StoryPrompts {
             words of the newest exchange that show it, copied letter for letter: the reply's line for it, or the \
             player's words taking a mission's path), counter as Power names it ("Qi Points"), change (+8, -10) and why \
             ("Guard's Patrol B: hid deeper", "breakthrough to the 1st layer"). Other counters the same way (counter \
-            "Contribution", +10, "four hours at the woodpiles"), and a day spent practising an art as counter "<art name> \
+            "Contribution", +10, "four hours at the woodpiles"; money in the smallest coin, counter "Copper", -3, "bowl \
+            of noodles"), and a day spent practising an art as counter "<art name> \
             practice days", +1, why "practice". Changes in the earlier exchanges are \
             already in the current Status's Power: never list them again. Include a reward the player earned that the reply forgot to announce, and the cost of any breakthrough \
             or purchase. A breakthrough costs exactly what Power says it needs ("breakthrough needs 10" is -10); a reward \

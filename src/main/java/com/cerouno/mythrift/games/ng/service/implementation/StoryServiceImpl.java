@@ -917,9 +917,95 @@ public class StoryServiceImpl implements StoryService {
         String today = lastPanelDate(all);
         String shop = shopNote(x.ledgerOrEmpty(), today, input);
         if (shop != null) notes.add(shop);
-        String calendar = calendarNote(premiseOf(story), today);
+        String world = premiseOf(story);
+        String passed = passedNote(world, panelDateBefore(all, today), today);
+        if (passed != null) notes.add(passed);
+        String calendar = calendarNote(world, today);
         if (calendar != null) notes.add(calendar);
+        String missions = missionNote(all);
+        if (missions != null) notes.add(missions);
         return notes.isEmpty() ? null : String.join(" ", notes);
+    }
+
+    /** A mission on a panel: "[Choice] Name | A: path", not the empty template "[Choice] none | A: none". */
+    private static final Pattern MISSION_OFFERED = Pattern.compile(
+            "(?i)\\[Choice\\]\\s*(?!none\\b)[^|\\n]{3,}\\|\\s*A:\\s*(?!none\\b)\\S");
+
+    /** How many of the newest replies with an Active Mission line show no mission; replies without a panel don't count. */
+    static int repliesWithoutMission(List<DtStoryMessage> all) {
+        int n = 0;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            DtStoryMessage m = all.get(i);
+            if (!NARRATOR.equals(m.getRole()) || m.getContent() == null) continue;
+            int at = m.getContent().lastIndexOf("Active Mission");
+            if (at < 0) continue;
+            String line = m.getContent().substring(at, Math.min(m.getContent().length(), at + 400));
+            if (MISSION_OFFERED.matcher(line).find()) break;
+            n++;
+        }
+        return n;
+    }
+
+    /**
+     * A nudge when the System has gone quiet: story 23 went fifteen replies through crowded scenes without a mission,
+     * copying the panel's template as "[Choice] none | A: none", though its world says a new one comes within the day.
+     */
+    static String missionNote(List<DtStoryMessage> all) {
+        int quiet = repliesWithoutMission(all);
+        if (quiet < 2) return null;
+        return "No System mission has been on the panel for " + quiet + " replies. Unless this reply is seclusion or sleep, "
+                + "the System offers one now: a Choice drawn from the people or trouble in this scene, with two or three paths "
+                + "and their rewards from the panel's Reward scale, announced in its own block and shown on the panel. When "
+                + "there truly is none, the panel line reads only \"Active Mission: none\".";
+    }
+
+    /** Words that ask for the shop, not only "shop" ("what can I buy", "sell this"). */
+    private static final Pattern SHOP_WORDS = Pattern.compile("(?i)\\b(shops?|store|buy|purchase|sell|wares|prices?)\\b");
+
+    /** Two shop listings with the same items and prices, whatever the spacing. */
+    static boolean sameListing(String a, String b) {
+        if (a == null || b == null) return false;
+        return a.replaceAll("\\s+", " ").trim().equalsIgnoreCase(b.replaceAll("\\s+", " ").trim());
+    }
+
+    /** The date on the newest panel before the one dated today, to see how far the last reply moved time. */
+    static String panelDateBefore(List<DtStoryMessage> all, String today) {
+        boolean seenToday = false;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            DtStoryMessage m = all.get(i);
+            if (!NARRATOR.equals(m.getRole())) continue;
+            String date = panelDate(m.getContent());
+            if (date == null) continue;
+            if (!seenToday) {
+                seenToday = true;
+                continue;
+            }
+            return date;
+        }
+        return null;
+    }
+
+    /**
+     * What the world's calendar held on the days the last reply skipped (a seclusion, a time skip), so the hero comes out
+     * to what happened: the ration he didn't collect, the market he missed.
+     */
+    static String passedNote(String world, String before, String today) {
+        Integer from = dayNumber(before);
+        Integer to = dayNumber(today);
+        List<CalendarEvent> events = calendarOf(world);
+        if (from == null || to == null || to - from < 2 || events.isEmpty()) return null;
+        List<String> lines = new ArrayList<>();
+        for (int d = from + 1; d < to && lines.size() < 8; d++) {
+            int y = (d - 1) / 360 + 1, m = (d - 1) % 360 / 30 + 1, day = (d - 1) % 30 + 1;
+            for (CalendarEvent e : events) {
+                if (e.days() != null && e.on(y, m, day)) lines.add("Day " + day + ", Month " + m + ": " + e.text());
+                if (e.days() == null && day == 1 && e.on(y, m, day)) lines.add("from Day 1, Month " + m + ": " + e.text());
+            }
+        }
+        if (lines.isEmpty()) return null;
+        return "While the story moved from " + before + " to " + today + ", these days passed: " + String.join("; ", lines)
+                + ". They happened without the hero; show what came of them where it matters (a ration not collected, news "
+                + "of what he missed).";
     }
 
     /** Their methods and arts as last recorded, so a method's multiplier and an art's mastery aren't re-guessed. */
@@ -942,7 +1028,7 @@ public class StoryServiceImpl implements StoryService {
 
     /** The System shop as last listed, when the player's message asks for the shop. */
     static String shopNote(Ledger ledger, String today, String input) {
-        if (ledger == null || blank(ledger.shop()) || input == null || !input.toLowerCase(Locale.ROOT).contains("shop")) return null;
+        if (ledger == null || blank(ledger.shop()) || input == null || !SHOP_WORDS.matcher(input).find()) return null;
         Integer then = dayNumber(ledger.shopDate());
         Integer now = dayNumber(today);
         String since = then == null || now == null ? "" : " (" + Math.max(0, now - then) + " days ago, on " + ledger.shopDate() + ")";
@@ -993,21 +1079,26 @@ public class StoryServiceImpl implements StoryService {
         Integer n = dayNumber(today);
         List<CalendarEvent> events = calendarOf(world);
         if (n == null || events.isEmpty()) return null;
+        // Story 23: "If this reply reaches one of these days, it happens" was ignored, and the next morning's rest day
+        // became a work day; a day named plainly as "today" was written right.
         List<String> lines = new ArrayList<>();
         for (int k = 0; k <= 2; k++) {
             int d = n + k;
             int y = (d - 1) / 360 + 1, m = (d - 1) % 360 / 30 + 1, day = (d - 1) % 30 + 1;
             for (CalendarEvent e : events) {
-                if (e.days() == null) continue;
-                if (e.on(y, m, day)) lines.add("Day " + day + ", Month " + m + (k == 0 ? " (today)" : "") + ": " + e.text());
+                if (e.days() == null || !e.on(y, m, day)) continue;
+                lines.add(k == 0 ? "Today, Day " + day + ", Month " + m + ", is: " + e.text() + ". Write today that way"
+                        : "If this reply goes on to Day " + day + ", Month " + m + ", that day is: " + e.text()
+                        + ". Write it that way, never as an ordinary day");
             }
             if (k == 0) {
-                for (CalendarEvent e : events) if (e.days() == null && e.on(y, m, day)) lines.add("All of Month " + m + ": " + e.text());
+                for (CalendarEvent e : events) {
+                    if (e.days() == null && e.on(y, m, day)) lines.add("All of Month " + m + " is: " + e.text());
+                }
             }
         }
         if (lines.isEmpty()) return null;
-        return "The world's calendar (the last panel's date is " + today + "): " + String.join("; ", lines)
-                + ". If this reply reaches one of these days, it happens.";
+        return "The world's calendar (the last panel's date is " + today + "). " + String.join(". ", lines) + ".";
     }
 
     /** A message that does something, not just "...", "ok" or "go on", which asks the story to move. */
@@ -1520,6 +1611,8 @@ public class StoryServiceImpl implements StoryService {
             String powerBefore = x.status() == null ? null : x.status().power();
             Ledger ledger = x.ledgerOrEmpty();
             String day = panelDate(scene);
+            // A reply without a panel (the shop shown alone) is still on the last panel's day
+            String listedOn = day != null ? day : lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId));
             List<PowerChange> changes = newestOnly(storyId, update.powerChanges(), newest, earlier);
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), day);
             if (day != null && changes.stream().anyMatch(StoryServiceImpl::isTraining)) ledger = ledger.withTrainedOn(day);
@@ -1529,7 +1622,8 @@ public class StoryServiceImpl implements StoryService {
                 log.info("Story {}: power counted as \"{}\" (keeper wrote \"{}\")", storyId, card.power(), update.status().power());
             }
             String shop = shopListing(scene);
-            if (shop != null) ledger = ledger.withShop(shop, day);
+            // Showing the same list again keeps the day it was first listed, so the refresh still comes
+            if (shop != null && !sameListing(shop, ledger.shop())) ledger = ledger.withShop(shop, listedOn);
             boolean finished = Boolean.TRUE.equals(update.contractDone()) && x.contract() != null;
             if (finished) log.info("Story {}: contract \"{}\" finished", storyId, x.contract().title());
             // The director's scene for the reader is shown once: when a reply has carried a MEANWHILE section, it is done.
@@ -1686,7 +1780,9 @@ public class StoryServiceImpl implements StoryService {
                 named = true;
             }
             Matcher m = PRACTICE_DAYS.matcher(art);
-            if (last == null && !named) {
+            // Only an entry that keeps practice days gets them counted: not a cultivation method (story 23 gave its
+            // breathing art "1 practice days")
+            if (last == null && (!named || !PRACTICE_DAYS.matcher(art).find())) {
                 out.add(art);
             } else {
                 int days = (last == null ? (m.find() ? Integer.parseInt(m.group(1)) : 0) : last) + added;

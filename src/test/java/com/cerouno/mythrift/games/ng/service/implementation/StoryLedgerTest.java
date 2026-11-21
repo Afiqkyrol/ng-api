@@ -5,6 +5,7 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PowerChange;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryExtras;
 import com.cerouno.mythrift.games.ng.engine.GameDefs;
+import com.cerouno.mythrift.games.ng.entity.DtStoryMessage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -125,15 +126,15 @@ class StoryLedgerTest {
         List<StoryServiceImpl.CalendarEvent> events = StoryServiceImpl.calendarOf(WORLD);
         assertEquals(5, events.size());
         String note = StoryServiceImpl.calendarNote(WORLD, "Day 29, Month 3, Year 1");
-        assertTrue(note.contains("Day 30, Month 3: rest day"));
-        assertTrue(note.contains("Day 1, Month 4: the monthly ration"));
+        assertTrue(note.contains("If this reply goes on to Day 30, Month 3, that day is: rest day"));
+        assertTrue(note.contains("If this reply goes on to Day 1, Month 4, that day is: the monthly ration"));
         assertFalse(note.contains("not part"));
         assertFalse(note.contains(".."));
         assertNull(StoryServiceImpl.calendarNote(WORLD, "Day 3, Month 3, Year 1"));
 
         String tide = StoryServiceImpl.calendarNote(WORLD, "Day 12, Month 9, Year 1");
-        assertTrue(tide.contains("All of Month 9: the beast tide"));
-        assertTrue(StoryServiceImpl.calendarNote(WORLD, "Day 30, Month 5, Year 2").contains("Day 1, Month 6: the Misty Valley"));
+        assertTrue(tide.contains("All of Month 9 is: the beast tide"));
+        assertTrue(StoryServiceImpl.calendarNote(WORLD, "Day 30, Month 5, Year 2").contains("Day 1, Month 6, that day is: the Misty Valley"));
         assertFalse(StoryServiceImpl.calendarNote(WORLD, "Day 30, Month 5, Year 1").contains("Misty Valley"));
         assertNull(StoryServiceImpl.calendarNote("no calendar here", "Day 1, Month 4, Year 1"));
     }
@@ -159,5 +160,83 @@ class StoryLedgerTest {
         assertNull(StoryServiceImpl.artsNote(List.of()));
         assertTrue(StoryServiceImpl.artsNote(List.of("Iron Palm (Mortal mid palm art): Initial, 2 practice days"))
                 .contains("Iron Palm (Mortal mid palm art): Initial, 2 practice days"));
+    }
+
+    private static DtStoryMessage narrator(String content) {
+        DtStoryMessage m = new DtStoryMessage();
+        m.setRole("narrator");
+        m.setContent(content);
+        return m;
+    }
+
+    private static DtStoryMessage player(String content) {
+        DtStoryMessage m = new DtStoryMessage();
+        m.setRole("player");
+        m.setContent(content);
+        return m;
+    }
+
+    /** Story 23 gave its breathing method "1 practice days"; only entries that keep practice days get them. */
+    @Test
+    void aMethodWithoutPracticeDaysGetsNone() {
+        String method = "Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)";
+        StatusFields now = card("Qi Points 3").withArts(List.of(method));
+        StatusFields counted = StoryServiceImpl.countPractice(List.of(method), now,
+                List.of(new PowerChange("Azure Mist Breathing Art practice days", 1, "practice")));
+        assertEquals(method, counted.arts().get(0));
+    }
+
+    /** Story 23: the same list shown on Day 7 moved its date from Day 4, so the refresh would never come. */
+    @Test
+    void theSameListingKeepsItsDate() {
+        String a = "System Shop (Refreshes in 30 days)\n1. Low-grade spirit stone (x10) | 12 Qi Points";
+        assertTrue(StoryServiceImpl.sameListing(a, a.replace("\n", "\n  ")));
+        assertFalse(StoryServiceImpl.sameListing(a, a.replace("12", "14")));
+        assertFalse(StoryServiceImpl.sameListing(a, null));
+    }
+
+    @Test
+    void otherWordsAskForTheShop() {
+        Ledger ledger = Ledger.EMPTY.withShop("System Shop\n1. Pill (x1) 12 Qi Points", "Day 4, Month 3, Year 1");
+        assertTrue(StoryServiceImpl.shopNote(ledger, "Day 5, Month 3, Year 1", "System, what can I buy?") != null);
+        assertTrue(StoryServiceImpl.shopNote(ledger, "Day 5, Month 3, Year 1", "I want to sell this herb") != null);
+        assertNull(StoryServiceImpl.shopNote(ledger, "Day 5, Month 3, Year 1", "I look at the buyer's stall"));
+    }
+
+    /** Story 23: fifteen replies of "[Choice] none | A: none" through crowded scenes. */
+    @Test
+    void aQuietSystemIsNudged() {
+        String none = "...\nActive Mission:\n[Choice] none | A: none (Reward: none) | B: none (Reward: none)\n━━";
+        String plain = "...\nActive Mission: none\n━━";
+        String offered = "...\nActive Mission:\n[Choice] The Gate Keeper's Toll | A: pay (Reward: 5 Qi Points) | B: refuse (Reward: 15)\n━━";
+        assertNull(StoryServiceImpl.missionNote(List.of(narrator(offered), player("x"), narrator(none))));
+        String note = StoryServiceImpl.missionNote(List.of(narrator(offered), narrator(none), player("x"),
+                narrator("the shop, no panel"), narrator(plain)));
+        assertTrue(note.contains("for 2 replies"));
+        assertEquals(0, StoryServiceImpl.repliesWithoutMission(List.of(narrator(none), narrator(offered))));
+        assertEquals(0, StoryServiceImpl.repliesWithoutMission(List.of(narrator("a world without missions"))));
+    }
+
+    @Test
+    void daysSkippedBySeclusionAreTold() {
+        String note = StoryServiceImpl.passedNote(WORLD, "Day 28, Month 3, Year 1", "Day 12, Month 4, Year 1");
+        assertTrue(note.contains("Day 30, Month 3: rest day"));
+        assertTrue(note.contains("Day 1, Month 4: the monthly ration"));
+        assertTrue(note.contains("Day 10, Month 4: rest day"));
+        assertFalse(note.contains("Day 12, Month 4: "));
+        assertNull(StoryServiceImpl.passedNote(WORLD, "Day 8, Month 3, Year 1", "Day 9, Month 3, Year 1"));
+        assertNull(StoryServiceImpl.passedNote(WORLD, "Day 4, Month 3, Year 1", "Day 7, Month 3, Year 1"));
+
+        List<DtStoryMessage> all = List.of(narrator("Date: Day 4, Month 3, Year 1"), player("seclusion"),
+                narrator("Date: Day 7, Month 3, Year 1"), player("shop"), narrator("the shop, no panel"));
+        assertEquals("Day 7, Month 3, Year 1", StoryServiceImpl.lastPanelDate(all));
+        assertEquals("Day 4, Month 3, Year 1", StoryServiceImpl.panelDateBefore(all, "Day 7, Month 3, Year 1"));
+    }
+
+    @Test
+    void moneyInTheSmallestCoinIsCounted() {
+        StatusFields counted = StoryServiceImpl.countPower("Qi Points 14; Contribution 30; Copper 9",
+                card("Qi Points 14; Contribution 30; Copper 9"), List.of(new PowerChange("Copper", -3, "bowl of noodles")));
+        assertEquals("Qi Points 14; Contribution 30; Copper 6", counted.power());
     }
 }
