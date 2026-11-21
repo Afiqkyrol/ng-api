@@ -919,6 +919,9 @@ public class StoryServiceImpl implements StoryService {
         String today = lastPanelDate(all);
         String shop = shopNote(x.ledgerOrEmpty(), today, input);
         if (shop != null) notes.add(shop);
+        // A command that only shows something (/system, /map, /shop) moves no story: story 25's /system panel was handed
+        // the mission nudge and made up "The Morning Ration" with no scene behind it
+        if (isCutaway(input)) return notes.isEmpty() ? null : String.join(" ", notes);
         String world = premiseOf(story);
         String passed = passedNote(world, panelDateBefore(all, today), today);
         if (passed != null) notes.add(passed);
@@ -968,9 +971,13 @@ public class StoryServiceImpl implements StoryService {
     static String missionNote(List<DtStoryMessage> all, String power) {
         int quiet = repliesWithoutMission(all, power);
         if (quiet < 2) return null;
+        // Story 25: a mission about a kitchen steward's demand nobody in the scene made, for a shift already over, with
+        // "10 to 15" as its reward
         return "No System mission has been offered for " + quiet + " replies. Unless this reply is seclusion or sleep, "
-                + "the System offers one now: a Choice drawn from the people or trouble in this scene, with two or three paths "
-                + "and their rewards from the Reward scale, announced in its own short System block. When there truly is none, "
+                + "the System offers one now, from something this reply shows happening: show that situation first (who, "
+                + "what they want, what is at stake), then the offer in its own short System block, a Choice with two or "
+                + "three paths that are still possible now, each with one fixed reward taken from the Reward scale (\"12 Qi "
+                + "Points\", never a range), and none that needs money or things they don't have. When there truly is none, "
                 + "a panel's line reads only \"Active Mission: none\".";
     }
 
