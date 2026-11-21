@@ -285,6 +285,46 @@ class StoryLedgerTest {
                 .contains("take multipliers and rates from the world's rules"));
     }
 
+    /** /map shows only the places the character knows; the list never forgets one the keeper left out. */
+    @Test
+    void theMapKnowsOnlyKnownPlaces() {
+        List<String> before = List.of("Mistfoot - market town an hour below the outer courtyard",
+                "Dripstone Cave - spirit vein a day into the Misty Forest");
+        List<String> now = List.of("Mistfoot - market town an hour below the outer courtyard, with Rat Lane",
+                "Willow Ford - market town three days up the Imperial Road");
+        List<String> kept = StoryServiceImpl.keepPlaces(before, now);
+        assertEquals(3, kept.size());
+        assertTrue(kept.get(0).contains("Rat Lane"));
+        assertTrue(kept.get(2).startsWith("Dripstone Cave"));
+
+        StatusFields s = card("Qi Points 40").withPlaces(kept);
+        s = new StatusFields(s.money(), List.of("Granny Lin's map of the Misty Forest", "grey robe"), s.injuries(), s.rank(),
+                s.power(), s.arts(), s.places());
+        String map = StoryServiceImpl.mapDirective(s);
+        assertTrue(map.contains("Willow Ford") && map.contains("Granny Lin's map of the Misty Forest"));
+        assertFalse(map.contains("grey robe"));
+        assertTrue(StoryServiceImpl.mapDirective(null).contains("only those the story so far has shown them"));
+    }
+
+    /** The full panel shows only when the player calls it, so a reply's plain date line gives the date. */
+    @Test
+    void aPlainDateLineGivesTheDate() {
+        assertEquals("Day 5, Month 3, Year 1", StoryServiceImpl.panelDate("Day 5, Month 3, Year 1\n\nThe morning bell rings."));
+        assertEquals("Day 7, Month 3, Year 1", StoryServiceImpl.panelDate("Date: Day 4, Month 3\n...\nDay 7, Month 3, Year 1\n..."));
+        assertNull(StoryServiceImpl.panelDate("On the third day of the month he left."));
+    }
+
+    /** Without a panel each reply, the memory's "missions: none" tells the code the System has gone quiet. */
+    @Test
+    void aQuietSystemIsNudgedWithoutPanels() {
+        String power = "Qi Points 40; breakthrough needs 100; missions: none";
+        List<DtStoryMessage> all = List.of(narrator("[Choice] The Basket | A: help (Reward: 15) | B: walk on (Reward: 5)"),
+                narrator("Mission complete: The Basket. +15 Qi Points (25 + 15 = 40)"), player("x"), narrator("A quiet walk."));
+        assertTrue(StoryServiceImpl.missionNote(all, power).contains("for 2 replies"));
+        assertNull(StoryServiceImpl.missionNote(all, "Qi Points 40; missions: The Basket A help +15"));
+        assertNull(StoryServiceImpl.missionNote(all, null));
+    }
+
     @Test
     void moneyInTheSmallestCoinIsCounted() {
         StatusFields counted = StoryServiceImpl.countPower("Qi Points 14; Contribution 30; Copper 9",

@@ -243,6 +243,11 @@ public final class StoryPrompts {
             methods. Start from the current Status's Arts; add one only when the story shows them learning \
             it; change mastery only when the story shows it; keep practice days as listed (they are counted from \
             powerChanges). Empty when they know none.
+            places: every place they have been to or learned the way to, a few words each: the name, then where it lies \
+            ("Mistfoot - market town an hour below the outer courtyard", "Dripstone Cave - spirit vein a day into the \
+            Misty Forest, held by an iron-back ape"). Start from the current Status's Places and keep every one; add a \
+            place when the story shows them going there, being told the way, or getting a map, and every place a map \
+            they get shows.
             powerChanges: every change to the power's numbers in the newest exchange, one entry each: quote (the exact \
             words of the newest exchange that show it, copied letter for letter: the reply's line for it, or the \
             player's words taking a mission's path), counter as Power names it ("Qi Points"), change (+8, -10) and why \

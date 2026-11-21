@@ -896,7 +896,7 @@ public class StoryServiceImpl implements StoryService {
         return "Their power's true numbers before this reply: " + power.trim() + ". If the last panel showed other numbers, "
                 + "it was wrong: continue from these. Every reward and cost in this reply gets "
                 + "its own line with the sum written out (+8 Qi Points, The Guard's Patrol B: 15 + 8 = 23; -10 Qi Points, "
-                + "breakthrough: 23 - 10 = 13), and the panel shows the result. A mission the player completes is always "
+                + "breakthrough: 23 - 10 = 13). A mission the player completes is always "
                 + "announced with its reward.";
     }
 
@@ -924,26 +924,35 @@ public class StoryServiceImpl implements StoryService {
         if (passed != null) notes.add(passed);
         String calendar = calendarNote(world, today);
         if (calendar != null) notes.add(calendar);
-        String missions = missionNote(all);
+        String missions = missionNote(all, s == null ? null : s.power());
         if (missions != null) notes.add(missions);
         return notes.isEmpty() ? null : String.join(" ", notes);
     }
 
-    /** A mission on a panel: "[Choice] Name | A: path", not the empty template "[Choice] none | A: none". */
+    /** A mission offered: "[Choice] Name | A: path", not the empty template "[Choice] none | A: none". */
     private static final Pattern MISSION_OFFERED = Pattern.compile(
             "(?i)\\[Choice\\]\\s*(?!none\\b)[^|\\n]{3,}\\|\\s*A:\\s*(?!none\\b)\\S");
 
-    /** How many of the newest replies with an Active Mission line show no mission; replies without a panel don't count. */
+    /** The memory's power line says no mission is open ("missions: none"). */
+    private static final Pattern NO_MISSION = Pattern.compile("(?i)\\bmissions?\\s*:\\s*none\\b");
+
     static int repliesWithoutMission(List<DtStoryMessage> all) {
+        return repliesWithoutMission(all, null);
+    }
+
+    /**
+     * How many of the newest replies passed without a mission on offer, back to the last one that offered one. A reply
+     * counts when its panel shows no mission, or, now that the panel shows only when called, when the memory's power line
+     * says none is open; other replies don't count.
+     */
+    static int repliesWithoutMission(List<DtStoryMessage> all, String power) {
+        boolean noneOpen = power != null && NO_MISSION.matcher(power).find();
         int n = 0;
         for (int i = all.size() - 1; i >= 0; i--) {
             DtStoryMessage m = all.get(i);
             if (!NARRATOR.equals(m.getRole()) || m.getContent() == null) continue;
-            int at = m.getContent().lastIndexOf("Active Mission");
-            if (at < 0) continue;
-            String line = m.getContent().substring(at, Math.min(m.getContent().length(), at + 400));
-            if (MISSION_OFFERED.matcher(line).find()) break;
-            n++;
+            if (MISSION_OFFERED.matcher(m.getContent()).find()) break;
+            if (noneOpen || m.getContent().contains("Active Mission")) n++;
         }
         return n;
     }
@@ -953,12 +962,16 @@ public class StoryServiceImpl implements StoryService {
      * copying the panel's template as "[Choice] none | A: none", though its world says a new one comes within the day.
      */
     static String missionNote(List<DtStoryMessage> all) {
-        int quiet = repliesWithoutMission(all);
+        return missionNote(all, null);
+    }
+
+    static String missionNote(List<DtStoryMessage> all, String power) {
+        int quiet = repliesWithoutMission(all, power);
         if (quiet < 2) return null;
-        return "No System mission has been on the panel for " + quiet + " replies. Unless this reply is seclusion or sleep, "
+        return "No System mission has been offered for " + quiet + " replies. Unless this reply is seclusion or sleep, "
                 + "the System offers one now: a Choice drawn from the people or trouble in this scene, with two or three paths "
-                + "and their rewards from the panel's Reward scale, announced in its own block and shown on the panel. When "
-                + "there truly is none, the panel line reads only \"Active Mission: none\".";
+                + "and their rewards from the Reward scale, announced in its own short System block. When there truly is none, "
+                + "a panel's line reads only \"Active Mission: none\".";
     }
 
     /** Words that ask for the shop, not only "shop" ("what can I buy", "sell this"). */
@@ -1169,8 +1182,9 @@ public class StoryServiceImpl implements StoryService {
         return new StoryTurn(List.of(toMessage(saved[0]), toMessage(saved[1])), suggested);
     }
 
-    private static final Set<String> CUTAWAYS = Set.of("meanwhile", "daydream", "reputation", "rep");
-    private static final Set<String> PANEL_ONLY = Set.of("daydream", "reputation", "rep");
+    private static final Set<String> CUTAWAYS = Set.of("meanwhile", "daydream", "reputation", "rep", "system", "map", "shop");
+    /** Replies that move nothing, so the memory keeper skips them. /shop is not one: its listing is saved by the keeper. */
+    private static final Set<String> PANEL_ONLY = Set.of("daydream", "reputation", "rep", "system", "map");
 
     private static String commandOf(String input) {
         if (input == null || !input.startsWith("/")) return "";
@@ -1259,8 +1273,33 @@ public class StoryServiceImpl implements StoryService {
                         + "words: what they are privately thinking about the player's character right now. Open with a panel titled with "
                         + "their name and the word daydream. Nothing changes in the scene.", null);
             }
+            case "system" -> new Plan(STORY, "Don't continue the story, and let no time pass. The player calls their power: show "
+                    + "its full panel now, exactly as the world lays it out, with the true numbers given here."
+                    + (arg.isEmpty() ? "" : " They also ask: " + arg), null);
+            case "shop" -> new Plan(STORY, "Don't continue the story, and let no time pass. The player opens their power's shop: "
+                    + "show it as the world lays it out, with its list, prices and stock." + (arg.isEmpty() ? "" : " Also: " + arg), null);
+            case "map" -> new Plan(STORY, mapDirective(stories.findById(story.getId()).map(this::extrasOf)
+                    .map(StoryExtras::status).orElse(null)), null);
+            case "summary", "recap" -> new Plan(OOC, null, "Sum up for the player, out of character, where the story stands now: "
+                    + "where their character is and what they are doing, their power, standing and belongings, the people who "
+                    + "matter to them and how things stand with each, the open threads and dangers, and the plot so far in a few "
+                    + "short paragraphs. Use only what their character has seen or learned; never the plot notes, secrets or "
+                    + "anything they don't know." + (arg.isEmpty() ? "" : " Focus on: " + arg));
             default -> new Plan(STORY, "The player typed the command \"" + input + "\". Follow what it clearly intends.", null);
         };
+    }
+
+    /** The places and maps the player's character knows, for /map; nothing they haven't been to or learned of. */
+    static String mapDirective(StatusFields status) {
+        List<String> places = status == null || status.places() == null ? List.of() : status.places();
+        List<String> maps = status == null || status.items() == null ? List.of()
+                : status.items().stream().filter(i -> i.toLowerCase(Locale.ROOT).contains("map")).toList();
+        return "Don't continue the story, and let no time pass. Show a panel titled Map: first where they are now; then "
+                + "every place they know, grouped by region, each with a few words and how far it is from here by the world's "
+                + "own travel times; then the maps they own. The places they know: "
+                + (places.isEmpty() ? "only those the story so far has shown them" : String.join("; ", places)) + ". "
+                + "Maps they own: " + (maps.isEmpty() ? "none" : String.join("; ", maps)) + ". Never add a place they have not "
+                + "been to or learned of, even one the world knows.";
     }
 
     // ----- What the narrator reads, in ooc.ai's order -----
@@ -1390,6 +1429,7 @@ public class StoryServiceImpl implements StoryService {
                     .append("\nRank: ").append(blank(s.rank()) ? "none" : s.rank());
             if (!blank(s.power())) out.append("\nPower: ").append(s.power());
             if (s.arts() != null && !s.arts().isEmpty()) out.append("\nArts: ").append(String.join("; ", s.arts()));
+            if (s.places() != null && !s.places().isEmpty()) out.append("\nPlaces: ").append(String.join("; ", s.places()));
         }
         if (x.contract() != null) {
             Contract c = x.contract();
@@ -1613,6 +1653,8 @@ public class StoryServiceImpl implements StoryService {
             StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
             // A keeper that left the arts out hasn't lost them
             if (card != null && card.arts() == null && x.status() != null) card = card.withArts(x.status().arts());
+            // Places are never forgotten: anything the keeper left out stays on the list
+            if (card != null && x.status() != null) card = card.withPlaces(keepPlaces(x.status().places(), card.places()));
             String powerBefore = x.status() == null ? null : x.status().power();
             Ledger ledger = x.ledgerOrEmpty();
             String day = panelDate(scene);
@@ -1825,7 +1867,8 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** The date on a reply's System panel ("Date: Day 4, Month 3, Year 1"), the last one shown, or null. */
-    private static final Pattern PANEL_DATE = Pattern.compile("(?i)Date:\\s*Day\\s*(\\d+),\\s*Month\\s*(\\d+)(?:,\\s*Year\\s*(\\d+))?");
+    // Also a reply's plain date line ("Day 5, Month 3, Year 1"): the full panel shows only when the player calls it
+    private static final Pattern PANEL_DATE = Pattern.compile("(?i)(?:Date:\\s*)?\\bDay\\s*(\\d+),\\s*Month\\s*(\\d+)(?:,\\s*Year\\s*(\\d+))?");
 
     static String panelDate(String text) {
         if (text == null) return null;
@@ -1841,6 +1884,22 @@ public class StoryServiceImpl implements StoryService {
         if (m == null || !m.find()) return null;
         int year = m.group(3) == null ? 1 : Integer.parseInt(m.group(3));
         return (year - 1) * 360 + (Integer.parseInt(m.group(2)) - 1) * 30 + Integer.parseInt(m.group(1));
+    }
+
+    /** The places list grows and never forgets: the keeper's entries, then any earlier place it left out. */
+    static List<String> keepPlaces(List<String> before, List<String> now) {
+        if (before == null || before.isEmpty()) return now;
+        List<String> out = new ArrayList<>(now == null ? List.of() : now);
+        Set<String> named = new HashSet<>();
+        for (String p : out) named.add(placeName(p));
+        for (String p : before) if (named.add(placeName(p))) out.add(p);
+        return out;
+    }
+
+    /** A place's name: its entry up to the first dash, bracket or colon, in lower case. */
+    private static String placeName(String place) {
+        if (place == null) return "";
+        return place.split("\\s[—–-]\\s|\\(|:")[0].trim().toLowerCase(Locale.ROOT);
     }
 
     /** A real change of rank, not the same rank reworded ("Mortal" to "Mortal (Uninitiated)"). */
@@ -1871,12 +1930,12 @@ public class StoryServiceImpl implements StoryService {
                         + "and the System says so in one line.";
             }
             return "They choose to break through now: it costs exactly " + cost + " (" + have + " - " + cost + " = "
-                    + (have - cost) + "), takes hours of undisturbed meditation, and the panel moves to the next row.";
+                    + (have - cost) + "), takes hours of undisturbed meditation, and the next row of numbers applies at once.";
         }
         if (have < cost) return null;
         return "Their balance (" + have + ") has reached the " + cost + " the next breakthrough needs, but only the player "
                 + "chooses to break through: they do not break through in this reply, not in meditation, training or "
-                + "seclusion, and the points keep gathering past " + cost + ". The panel shows \"Breakthrough available\" "
+                + "seclusion, and the points keep gathering past " + cost + ". A panel, when shown, says \"Breakthrough available\" "
                 + "beside what it needs.";
     }
 
@@ -1958,6 +2017,7 @@ public class StoryServiceImpl implements StoryService {
         StatusFields out = was;
         if (blank(was.power()) && !blank(now.power())) out = out.withPower(now.power());
         if (was.arts() == null && now.arts() != null) out = out.withArts(now.arts());
+        if (was.places() == null && now.places() != null) out = out.withPlaces(now.places());
         return out;
     }
 
@@ -1968,7 +2028,9 @@ public class StoryServiceImpl implements StoryService {
         String power = blank(s.power()) || "none".equalsIgnoreCase(s.power().trim()) ? null : s.power().trim();
         List<String> arts = s.arts() == null ? null : s.arts().stream().filter(x -> !blank(x) && !"none".equalsIgnoreCase(x.trim()))
                 .map(String::trim).toList();
-        return new StatusFields(blank(s.money()) ? "none" : s.money().trim(), items, injuries, rank, power, arts);
+        List<String> places = s.places() == null ? null : s.places().stream().filter(x -> !blank(x) && !"none".equalsIgnoreCase(x.trim()))
+                .map(String::trim).toList();
+        return new StatusFields(blank(s.money()) ? "none" : s.money().trim(), items, injuries, rank, power, arts, places);
     }
 
     /**
@@ -2408,8 +2470,9 @@ public class StoryServiceImpl implements StoryService {
                     "injuries", Map.of("type", "array", "items", Map.of("type", "string")),
                     "rank", Map.of("type", "string"),
                     "power", Map.of("type", "string"),
-                    "arts", Map.of("type", "array", "items", Map.of("type", "string"))),
-                    List.of("money", "items", "injuries", "rank", "power", "arts")),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "places", Map.of("type", "array", "items", Map.of("type", "string"))),
+                    List.of("money", "items", "injuries", "rank", "power", "arts", "places")),
             "contractDone", Map.of("type", "boolean"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,

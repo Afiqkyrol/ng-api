@@ -199,26 +199,36 @@ public final class StoryDtos {
     }
 
     /**
-     * The memory keeper's view of the status card. arts: the player's character's methods and techniques with their rank,
+     * The memory keeper's view of the status card. places: every place they have been to or learned the way to, with
+     * where it lies, kept for /map; a map they get adds its places. arts: the player's character's methods and techniques with their rank,
      * mastery and practice days, as the story gave them ("Azure Mist Breathing Art (cultivation method, Mortal high, ×1,
      * up to the 3rd layer)", "Azure Mist Swordplay (Mortal high sword art): Minor, 14 practice days").
      */
     public record StatusFields(String money, List<String> items, List<String> injuries, String rank, String power,
-                               List<String> arts) {
+                               List<String> arts, List<String> places) {
+        public StatusFields(String money, List<String> items, List<String> injuries, String rank, String power,
+                            List<String> arts) {
+            this(money, items, injuries, rank, power, arts, null);
+        }
+
         public StatusFields(String money, List<String> items, List<String> injuries, String rank, String power) {
-            this(money, items, injuries, rank, power, null);
+            this(money, items, injuries, rank, power, null, null);
         }
 
         public StatusFields(String money, List<String> items, List<String> injuries, String rank) {
-            this(money, items, injuries, rank, null, null);
+            this(money, items, injuries, rank, null, null, null);
         }
 
         public StatusFields withPower(String counted) {
-            return new StatusFields(money, items, injuries, rank, counted, arts);
+            return new StatusFields(money, items, injuries, rank, counted, arts, places);
         }
 
         public StatusFields withArts(List<String> list) {
-            return new StatusFields(money, items, injuries, rank, power, list);
+            return new StatusFields(money, items, injuries, rank, power, list, places);
+        }
+
+        public StatusFields withPlaces(List<String> list) {
+            return new StatusFields(money, items, injuries, rank, power, arts, list);
         }
     }
 
