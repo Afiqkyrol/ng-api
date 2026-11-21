@@ -1013,8 +1013,11 @@ public class StoryServiceImpl implements StoryService {
     /** Their methods and arts as last recorded, so a method's multiplier and an art's mastery aren't re-guessed. */
     static String artsNote(List<String> arts) {
         if (arts == null || arts.isEmpty()) return null;
-        return "Their arts and methods as recorded: " + String.join("; ", arts) + ". Use these ranks, multipliers and "
-                + "mastery; a day's practice of an art adds one practice day to it.";
+        // Story 24: the keeper copied "×0.5" (the panel's no-method rate) into the method's entry, and "use these
+        // multipliers" then made the narrator show it; the world's rules decide multipliers, this list only what is known.
+        return "Their arts and methods as recorded (names, ranks and mastery; take multipliers and rates from the world's "
+                + "rules, not from this list): " + String.join("; ", arts) + ". A day's practice of a combat art adds one "
+                + "practice day to it.";
     }
 
     /** The date on the newest System panel in the story so far. */
@@ -1752,12 +1755,14 @@ public class StoryServiceImpl implements StoryService {
 
     /** A counter's number on a power line ("Contribution 20", "Contribution: 20"). */
     private static Pattern countPattern(String label) {
-        return Pattern.compile("(?i)(?<![A-Za-z])(" + Pattern.quote(label) + ")\\s*(:?)\\s*(-?\\d[\\d,]*)");
+        return Pattern.compile("(?i)(?<![A-Za-z])(" + Pattern.quote(label) + ")\\s*(:?)\\s*(-?\\d[\\d,]*|none\\b)");
     }
 
+    /** A counter's last number; "none" is 0 (story 24 kept "Contribution none" after joining, so pay never counted). */
     private static Integer countOf(String line, String label) {
         Matcher m = countPattern(label).matcher(line == null ? "" : line);
-        return m.find() ? number(m.group(3)) : null;
+        if (!m.find()) return null;
+        return "none".equalsIgnoreCase(m.group(3)) ? 0 : number(m.group(3));
     }
 
     private static int number(String digits) {

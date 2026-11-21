@@ -274,6 +274,17 @@ class StoryLedgerTest {
         assertFalse(StoryServiceImpl.rankRose(null, "1st layer"));
     }
 
+    /** Story 24: "Contribution none" stayed after joining, so four hours of work never counted. */
+    @Test
+    void aCounterAtNoneStartsFromNothing() {
+        StatusFields counted = StoryServiceImpl.countPower("Qi Points 22; breakthrough needs 100; Contribution none; Copper 6",
+                card("Qi Points 22; breakthrough needs 100; Contribution none; Copper 6"),
+                List.of(new PowerChange("Contribution", 10, "four hours of sect work")));
+        assertEquals("Qi Points 22; breakthrough needs 100; Contribution 10; Copper 6", counted.power());
+        assertTrue(StoryServiceImpl.artsNote(List.of("Azure Mist Breathing Art (cultivation method, Mortal high)"))
+                .contains("take multipliers and rates from the world's rules"));
+    }
+
     @Test
     void moneyInTheSmallestCoinIsCounted() {
         StatusFields counted = StoryServiceImpl.countPower("Qi Points 14; Contribution 30; Copper 9",
