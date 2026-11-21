@@ -911,6 +911,8 @@ public class StoryServiceImpl implements StoryService {
         if (s != null) {
             String power = powerNote(s.power());
             if (power != null) notes.add(power);
+            String breakthrough = breakthroughNote(s.power(), input);
+            if (breakthrough != null) notes.add(breakthrough);
             String arts = artsNote(s.arts());
             if (arts != null) notes.add(arts);
         }
@@ -1618,7 +1620,8 @@ public class StoryServiceImpl implements StoryService {
             String trainingDay = trainingDay(started, day, input);
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), trainingDay);
             if (trainingDay != null && changes.stream().anyMatch(StoryServiceImpl::isTraining)) ledger = ledger.withTrainedOn(trainingDay);
-            card = countPower(powerBefore, card, changes);
+            boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
+            card = countPower(powerBefore, card, changes, rose);
             card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
             if (card != null && !blank(card.power()) && update.status() != null && !card.power().equals(update.status().power())) {
                 log.info("Story {}: power counted as \"{}\" (keeper wrote \"{}\")", storyId, card.power(), update.status().power());
@@ -1694,6 +1697,14 @@ public class StoryServiceImpl implements StoryService {
      * is counted the same way when a change names it exactly. Requirements and missions stay as the keeper wrote them.
      */
     static StatusFields countPower(String before, StatusFields card, List<PowerChange> changes) {
+        return countPower(before, card, changes, false);
+    }
+
+    /**
+     * rose: the rank went up in this exchange. A breakthrough whose cost nobody listed still pays it: in tests the narrator
+     * broke through and kept all 102 Qi Points at the 1st layer in 3 of 6 runs.
+     */
+    static StatusFields countPower(String before, StatusFields card, List<PowerChange> changes, boolean rose) {
         if (card == null || blank(before)) return card;
         Matcher was = MAIN_COUNT.matcher(before);
         if (!was.find()) return card;
@@ -1724,6 +1735,7 @@ public class StoryServiceImpl implements StoryService {
             if (last == null) continue;
             sums.put(other, sums.getOrDefault(other, last) + c.change());
         }
+        if (rose && cost != null && sums.get(label) >= cost) sums.put(label, sums.get(label) - cost);
         String text = blank(card.power()) ? before.trim() : card.power();
         for (Map.Entry<String, Integer> e : sums.entrySet()) {
             Matcher now = countPattern(e.getKey()).matcher(text);
@@ -1824,6 +1836,43 @@ public class StoryServiceImpl implements StoryService {
         if (m == null || !m.find()) return null;
         int year = m.group(3) == null ? 1 : Integer.parseInt(m.group(3));
         return (year - 1) * 360 + (Integer.parseInt(m.group(2)) - 1) * 30 + Integer.parseInt(m.group(1));
+    }
+
+    /** A real change of rank, not the same rank reworded ("Mortal" to "Mortal (Uninitiated)"). */
+    static boolean rankRose(String was, String now) {
+        if (blank(was) || blank(now)) return false;
+        String a = was.trim().toLowerCase(Locale.ROOT), b = now.trim().toLowerCase(Locale.ROOT);
+        return !a.contains(b) && !b.contains(a);
+    }
+
+    /** The player's message asks to break through. */
+    private static final Pattern BREAKTHROUGH_ASKED = Pattern.compile(
+            "(?i)\\b(break ?through|breakthrough|advance to the|cross the threshold|level up)");
+
+    /**
+     * When the power's balance has reached what the next breakthrough needs: only the player chooses to break through (they
+     * picked this on 2026-11-21). Tested on the real preset, the narrator broke through on its own in 6 of 8 runs when a
+     * mission or a seclusion passed 100, though the world said he must choose.
+     */
+    static String breakthroughNote(String power, String input) {
+        if (blank(power)) return null;
+        Matcher was = MAIN_COUNT.matcher(power);
+        Matcher needs = BREAKTHROUGH_NEEDS.matcher(power);
+        if (!was.find() || !needs.find()) return null;
+        int have = number(was.group(2)), cost = number(needs.group(1));
+        if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
+            if (have < cost) {
+                return "They want to break through, but have " + have + " of the " + cost + " needed: it cannot happen yet, "
+                        + "and the System says so in one line.";
+            }
+            return "They choose to break through now: it costs exactly " + cost + " (" + have + " - " + cost + " = "
+                    + (have - cost) + "), takes hours of undisturbed meditation, and the panel moves to the next row.";
+        }
+        if (have < cost) return null;
+        return "Their balance (" + have + ") has reached the " + cost + " the next breakthrough needs, but only the player "
+                + "chooses to break through: they do not break through in this reply, not in meditation, training or "
+                + "seclusion, and the points keep gathering past " + cost + ". The panel shows \"Breakthrough available\" "
+                + "beside what it needs.";
     }
 
     /** Words by which the player moves time on to a new day. */

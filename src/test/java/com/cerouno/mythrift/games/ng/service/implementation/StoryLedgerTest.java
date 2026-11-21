@@ -247,6 +247,33 @@ class StoryLedgerTest {
                 StoryServiceImpl.trainingDay(d3, d4, "*I can't sleep, so I keep practising for another three hours.*")));
     }
 
+    /** The player picked (2026-11-21): reaching the cost does nothing; only asking breaks through. */
+    @Test
+    void onlyThePlayerChoosesABreakthrough() {
+        String power = "Qi Points 113; breakthrough needs 100; Contribution 60; Copper 9";
+        assertTrue(StoryServiceImpl.breakthroughNote(power, "*I go into seclusion for 4 days.*").contains("they do not break through"));
+        assertTrue(StoryServiceImpl.breakthroughNote(power, "*I try to break through to the 1st layer.*").contains("113 - 100 = 13"));
+        assertNull(StoryServiceImpl.breakthroughNote("Qi Points 58; breakthrough needs 100", "*I train.*"));
+        assertTrue(StoryServiceImpl.breakthroughNote("Qi Points 58; breakthrough needs 100", "*I attempt a breakthrough.*")
+                .contains("58 of the 100"));
+        assertNull(StoryServiceImpl.breakthroughNote("none", "*I break through.*"));
+    }
+
+    /** In tests the narrator reached the 1st layer and kept all 102 Qi Points: a rise in rank pays the cost. */
+    @Test
+    void aRiseInRankPaysTheCostNobodyListed() {
+        String before = "Qi Points 90; breakthrough needs 100";
+        StatusFields after = new StatusFields("9 copper", List.of(), List.of(), "1st layer of Qi Condensation", "Qi Points 102; breakthrough needs 200");
+        List<PowerChange> seclusion = List.of(new PowerChange("Seclusion", "Qi Points", 12, "4 days of seclusion"));
+        assertEquals("Qi Points 2; breakthrough needs 200", StoryServiceImpl.countPower(before, after, seclusion, true).power());
+        // Listed already: paid once
+        List<PowerChange> paid = List.of(seclusion.get(0), new PowerChange("Qi Points", -100, "breakthrough to the 1st layer"));
+        assertEquals("Qi Points 2; breakthrough needs 200", StoryServiceImpl.countPower(before, after, paid, true).power());
+        assertTrue(StoryServiceImpl.rankRose("Mortal", "1st layer of Qi Condensation"));
+        assertFalse(StoryServiceImpl.rankRose("Mortal", "Mortal (Uninitiated)"));
+        assertFalse(StoryServiceImpl.rankRose(null, "1st layer"));
+    }
+
     @Test
     void moneyInTheSmallestCoinIsCounted() {
         StatusFields counted = StoryServiceImpl.countPower("Qi Points 14; Contribution 30; Copper 9",
