@@ -157,12 +157,29 @@ class StoryPictureTest {
         assertTrue(first.positive().contains("1girl") && !first.positive().contains("1boy"));
     }
 
+    /** Story 1, seq 181: three women in three positions came out a tangle, and its clip chaos. One partner only. */
     @Test
-    void anExplicitPictureKeepsEveryone() {
+    void anExplicitPictureDrawsOnlyThePartnerInTheMoment() {
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
-                new Person("Mei", "female", true, "young woman", "nude", "kissing"),
-                new Person("Lan", "female", true, "young woman", "nude", "kissing")), "bedroom", true, "Mei"), Map.of());
-        assertTrue(p.positive().contains("2girls"));
+                new Person("Chiyo", "female", true, "tall woman, warm brown eyes", "nude", "sex, missionary, spread legs"),
+                new Person("Hina", "female", true, "petite woman, freckles, messy black bob", "nude",
+                        "sex, cowgirl position, upright straddle"),
+                new Person("Kaede", "female", true, "sharp grey eyes, pale scar on chin", "nude", "kneeling, kissing neck")),
+                "camp, night", true, "Hina"), Map.of(), "");
+        assertTrue(p.mature());
+        assertTrue(p.positive().contains("1girl, 1boy, faceless male"));
+        assertTrue(p.positive().contains("freckles") && p.positive().contains("cowgirl position"));
+        assertFalse(p.positive().contains("3girls") || p.positive().contains("missionary")
+                || p.positive().contains("grey eyes") || p.positive().contains("warm brown eyes"));
+    }
+
+    @Test
+    void aChildAnywhereInTheMomentKeepsThePictureSafe() {
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
+                new Person("Mei", "female", true, "young woman", "nude", "bathing"),
+                new Person("Tao", "female", false, "child", "dress", "standing")), "river", true, "Mei"), Map.of());
+        assertFalse(p.mature());
+        assertTrue(p.positive().endsWith("sfw"));
     }
 
     @Test
@@ -200,13 +217,13 @@ class StoryPictureTest {
     @Test
     void anExplicitSceneIsAdultOnly() {
         Prompts adults = StoryPictureServiceImpl.compose(new ScenePlan(List.of(lian(true),
-                new Person("Chen", "male", true, "young man, tall", "nude", "embrace")), "bedroom", true), Map.of());
+                new Person("Chen", "male", true, "young man, tall", "nude", "embrace")), "bedroom", true, "Chen"), Map.of());
         assertTrue(adults.positive().contains("adult, nsfw, mature"));
         assertTrue(adults.negative().contains("mosaic censoring"));
         // A man in an explicit picture must read as grown, never boyish
         assertTrue(adults.positive().contains("mature male"));
         assertTrue(adults.negative().contains("onee-shota"));
-        assertTrue(adults.positive().contains("1girl, 1boy"));
+        assertTrue(adults.positive().contains("1boy") && !adults.positive().contains("1girl"));
         assertTrue(adults.negative().contains("loli"));
         assertFalse(adults.negative().contains("nude"));
 

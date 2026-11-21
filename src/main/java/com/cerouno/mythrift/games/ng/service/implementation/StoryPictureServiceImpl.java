@@ -310,7 +310,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         // Someone recorded as a child stays one, whatever the tag writer says about this scene
         boolean allAdults = people.stream().allMatch(p -> !Boolean.FALSE.equals(p.adult()) && !isChildLook(savedLook(looks, p.name())));
         boolean explicit = Boolean.TRUE.equals(plan.explicit()) && allAdults && !people.isEmpty();
-        if (!explicit) people = onlyTheFocus(people, plan.focus());
+        // Decided on everyone in the moment, so a child anywhere in it keeps the picture safe
+        people = onlyTheFocus(people, plan.focus());
 
         // What is happening, in the image model's own words, to see whether the player's character is part of it
         StringBuilder acts = new StringBuilder(nonBlank(plan.scene()));
@@ -374,7 +375,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     /**
      * Only the person the moment is about. The image model can't tell whose tags are whose in one list: asked for a scarred
      * knight with a greatsword and a gentle, terrified woman, it drew one calm woman in his armour holding his sword
-     * (story 1, 2026-11-21). An explicit picture keeps everyone, as its people are one act together.
+     * (story 1, 2026-11-21). An explicit one too: three women with three positions in one list came out a tangle of two
+     * bodies with four legs (story 1, the same day), which its clip turned into chaos. Prefect draws one partner with the
+     * player's own part through their eyes well.
      */
     static List<Person> onlyTheFocus(List<Person> people, String focus) {
         if (people.size() < 2) return people;

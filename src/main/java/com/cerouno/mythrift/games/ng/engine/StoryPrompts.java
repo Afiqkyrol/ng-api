@@ -545,9 +545,10 @@ public final class StoryPrompts {
               action: what they're doing in this moment, 3 to 8 tags (kneeling, holding bucket, looking back, smirk, \
             arms crossed), with expression and pose.
             focus: the name (as in people) of the one person the moment is about: the one acting on the player's \
-            character, or the one they are looking at. Unless the picture is explicit, only this person is drawn, so \
-            write action, scene and framing for them alone, never for the others ("looking down at viewer, raised \
-            sword", not also "terrified woman in background").
+            character, or the one they are looking at; in sex with several partners, the one with them in this moment. \
+            Only this person is drawn, so write action, scene and framing for them alone, never for the others \
+            ("looking down at viewer, raised sword", not also "terrified woman in background"), and in sex one \
+            position only: theirs.
             scene: 10 to 20 tags for the place, time of day, weather, light, mood and framing (outdoors, snow, stone \
             courtyard, wooden cage, morning, cold breath, dramatic lighting, from above, cowboy shot, wide shot).
             explicit: true only when the moment itself shows nudity or sex and every person shown is an adult. Otherwise false.

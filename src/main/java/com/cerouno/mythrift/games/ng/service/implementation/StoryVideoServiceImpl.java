@@ -81,6 +81,28 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     }
 
     /** Act from Gemini's answer; unknown means sex on an explicit picture and none on a safe one. */
+    /** "1girl", "3girls", "2boys" and the like among a picture's tags. */
+    private static final java.util.regex.Pattern COUNT_TAG = java.util.regex.Pattern.compile("^(\\d+)(girls?|boys?)$");
+
+    /**
+     * How many people a picture shows besides the player's character, from its own tags ("faceless male" is the player's
+     * part in sex). A clip of more than one: three women in three positions became chaos, the bodies drifting into each
+     * other (story 1, 2026-11-21, 365 Buzz), as Wan and its motion LoRAs move one body with the player's.
+     */
+    static int othersIn(String imagePrompt) {
+        if (imagePrompt == null) return 0;
+        String positive = imagePrompt.split("\n\nNegative:")[0];
+        int people = 0;
+        boolean player = false;
+        for (String t : positive.split(",")) {
+            String tag = t.trim().toLowerCase(java.util.Locale.ROOT);
+            java.util.regex.Matcher m = COUNT_TAG.matcher(tag);
+            if (m.matches()) people += Integer.parseInt(m.group(1));
+            if (tag.equals("faceless male") || tag.equals("faceless female")) player = true;
+        }
+        return Math.max(0, people - (player ? 1 : 0));
+    }
+
     static SceneVideos.Act actOf(String act, boolean mature) {
         if (!mature) return SceneVideos.Act.NO_SEX;
         if ("pov missionary".equals(act)) return SceneVideos.Act.POV_MISSIONARY;
@@ -128,6 +150,11 @@ public class StoryVideoServiceImpl implements StoryVideoService {
         if (!NARRATOR.equals(reply.getRole()) || !STORY.equals(reply.getKind())) throw bad("Only a scene of the story can be animated.");
         Long imageId = latestImageOf(story.getId(), reply.getId());
         if (imageId == null) throw bad("Picture this scene first, then animate it.");
+        String imagePrompt = tx.execute(status -> images.findById(imageId).map(DtStoryImage::getPrompt).orElse(""));
+        if (othersIn(imagePrompt) > 1) {
+            throw bad("This picture has more than one person besides you, and a clip can only move one. "
+                    + "Picture the scene again (new pictures show one), then animate it.");
+        }
 
         StoryAnimation working = new StoryAnimation(reply.getId(), "working", null, null);
         StoryAnimation before = progress.putIfAbsent(reply.getId(), working);
