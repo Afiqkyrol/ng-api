@@ -232,9 +232,11 @@ public final class StoryPrompts {
             (they took a mission's path or did what it asked) earns its listed reward even if the reply forgot to announce \
             it; a breakthrough costs what the power said it needed. The narrator's reply may show a wrong total: trust your \
             sum, not its panel.
-            powerChanges: every change to the power's numbers in the newest exchange, one entry each: counter as Power \
-            names it ("Qi Points"), change (+8, -10) and why ("Guard's Patrol B: hid deeper", "breakthrough to the 1st \
-            layer"). Include a reward the player earned that the reply forgot to announce, and the cost of any breakthrough \
+            powerChanges: every change to the power's numbers in the newest exchange, one entry each: quote (the exact \
+            words of the newest exchange that show it, copied letter for letter: the reply's line for it, or the \
+            player's words taking a mission's path), counter as Power names it ("Qi Points"), change (+8, -10) and why \
+            ("Guard's Patrol B: hid deeper", "breakthrough to the 1st layer"). Changes in the earlier exchanges are \
+            already in the current Status's Power: never list them again. Include a reward the player earned that the reply forgot to announce, and the cost of any breakthrough \
             or purchase. A breakthrough costs exactly what Power says it needs ("breakthrough needs 10" is -10); a reward \
             is exactly what the mission listed. Never choose a number so the total matches the reply's panel. Empty when \
             nothing changed. Write these before status.

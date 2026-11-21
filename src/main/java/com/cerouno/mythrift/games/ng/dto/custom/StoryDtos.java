@@ -278,8 +278,14 @@ public final class StoryDtos {
                                List<PowerChange> powerChanges) {
     }
 
-    /** One change to the power's numbers in an exchange: the counter as the Power line names it, the amount, and why. */
-    public record PowerChange(String counter, Integer change, String why) {
+    /**
+     * One change to the power's numbers in an exchange: the words of the newest exchange that show it, the counter as the
+     * Power line names it, the amount, and why.
+     */
+    public record PowerChange(String quote, String counter, Integer change, String why) {
+        public PowerChange(String counter, Integer change, String why) {
+            this(null, counter, change, why);
+        }
     }
 
     public record MergedMemory(String title, String summary) {

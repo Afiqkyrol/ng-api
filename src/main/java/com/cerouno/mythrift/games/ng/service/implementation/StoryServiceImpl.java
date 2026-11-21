@@ -1331,8 +1331,10 @@ public class StoryServiceImpl implements StoryService {
         DtStory story = stories.findById(storyId).orElse(null);
         if (story == null) return List.of();
         String who = !withSuggestions ? "" : (blank(story.getAvatarProfile()) ? "" : "\nDetails: " + story.getAvatarProfile());
+        String earlier = sinceLastBatch(story, seq);
+        String newest = story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
         String user = memoryBlock(storyId) + "\n\n# The player's character\n" + story.getAvatarName() + who
-                + sinceLastBatch(story, seq) + "\n\n# Newest exchange\n" + story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
+                + earlier + "\n\n# Newest exchange\n" + newest;
         MemoryUpdate update = withSuggestions ? keeperWithSuggestions(story, user)
                 : gemini.json(story.getAiModel(), "story-memory", StoryPrompts.MEMORY_KEEPER, user, MEMORY_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS);
         if (update == null) return List.of();
@@ -1406,7 +1408,7 @@ public class StoryServiceImpl implements StoryService {
             StoryExtras x = extrasOf(current);
             StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
             String powerBefore = x.status() == null ? null : x.status().power();
-            card = countPower(powerBefore, card, update.powerChanges());
+            card = countPower(powerBefore, card, newestOnly(storyId, update.powerChanges(), newest, earlier));
             if (card != null && !blank(card.power()) && update.status() != null && !card.power().equals(update.status().power())) {
                 log.info("Story {}: power counted as \"{}\" (keeper wrote \"{}\")", storyId, card.power(), update.status().power());
             }
@@ -1420,6 +1422,49 @@ public class StoryServiceImpl implements StoryService {
             stories.save(current);
         });
         return suggested;
+    }
+
+    /**
+     * The listed changes that belong to the newest exchange. The keeper also sees a few earlier exchanges, and listed their
+     * rewards again (story 21: +4 and +16 counted twice, 73 where the story said 53), so a change whose quote is found only
+     * in the earlier exchanges was counted already and is dropped. A quote found nowhere (the keeper's own words) is kept,
+     * so a reward the reply forgot still counts.
+     */
+    static List<PowerChange> newestOnly(Long storyId, List<PowerChange> changes, String newest, String earlier) {
+        if (changes == null) return List.of();
+        String inNewest = plainWords(newest);
+        String inEarlier = plainWords(earlier);
+        List<PowerChange> kept = new ArrayList<>();
+        for (PowerChange c : changes) {
+            if (c == null) continue;
+            String quote = longestFragment(c.quote());
+            // Padded so "8 qi points" doesn't match inside "18 qi points".
+            String padded = " " + quote + " ";
+            if (quote.length() >= 4 && !(" " + inNewest + " ").contains(padded) && (" " + inEarlier + " ").contains(padded)) {
+                log.info("Story {}: dropped a change from an earlier exchange: {} {} ({}), quoting \"{}\"",
+                        storyId, c.change(), c.counter(), c.why(), c.quote());
+                continue;
+            }
+            kept.add(c);
+        }
+        return kept;
+    }
+
+    /** The longest piece of a quote cut with an ellipsis, in plain words. */
+    private static String longestFragment(String quote) {
+        if (blank(quote)) return "";
+        String best = "";
+        for (String piece : quote.split("\\.\\.\\.|…")) {
+            String p = plainWords(piece);
+            if (p.length() > best.length()) best = p;
+        }
+        return best;
+    }
+
+    /** Lower case letters and digits only, one space between words, so a quote matches whatever its punctuation. */
+    private static String plainWords(String text) {
+        if (text == null) return "";
+        return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
     /** The power line's main balance: the words and number it starts with ("Qi Points 25", "Gold: 300"). */
@@ -1909,9 +1954,10 @@ public class StoryServiceImpl implements StoryService {
                     "resolved", Map.of("type", "boolean")), List.of("name", "line", "resolved"))),
             "goal", Map.of("type", "string"),
             "powerChanges", Map.of("type", "array", "items", obj(ordered(
+                    "quote", Map.of("type", "string"),
                     "counter", Map.of("type", "string"),
                     "change", Map.of("type", "integer"),
-                    "why", Map.of("type", "string")), List.of("counter", "change", "why"))),
+                    "why", Map.of("type", "string")), List.of("quote", "counter", "change", "why"))),
             "status", obj(ordered(
                     "money", Map.of("type", "string"),
                     "items", Map.of("type", "array", "items", Map.of("type", "string")),
