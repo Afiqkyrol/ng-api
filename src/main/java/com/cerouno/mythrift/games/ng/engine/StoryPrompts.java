@@ -522,7 +522,10 @@ public final class StoryPrompts {
             someone lying below them, "from below" when they look up, "close-up" when someone is very near. Their own body \
             shows only as it would to their own eyes: "pov hands" when their hands do something that matters, and in sex \
             with them "pov crotch" and "faceless male" (or "faceless female") for their part of it, never their face or \
-            whole body. Never use "invisible man", "invisible woman", "from side", "side view" or "wide shot".
+            whole body. Their body is as the story has left it: with a hand or arm lost, "pov hand" for the one left, and \
+            "amputee" or "bandaged arm" when the stump is in view; a wound they look down at shows on them. Leave their \
+            hands out when they do nothing that matters. Never use "invisible man", "invisible woman", "from side", \
+            "side view" or "wide shot".
 
             Everything is tags: lower-case English, separated by commas, no sentences, no names, no story words the model \
             can't draw ("tribunal", "framed"). Use real Danbooru tags of one to three words. No numbers, heights or ages in \
@@ -541,6 +544,10 @@ public final class StoryPrompts {
             open robe, topless; nude).
               action: what they're doing in this moment, 3 to 8 tags (kneeling, holding bucket, looking back, smirk, \
             arms crossed), with expression and pose.
+            focus: the name (as in people) of the one person the moment is about: the one acting on the player's \
+            character, or the one they are looking at. Unless the picture is explicit, only this person is drawn, so \
+            write action, scene and framing for them alone, never for the others ("looking down at viewer, raised \
+            sword", not also "terrified woman in background").
             scene: 10 to 20 tags for the place, time of day, weather, light, mood and framing (outdoors, snow, stone \
             courtyard, wooden cage, morning, cold breath, dramatic lighting, from above, cowboy shot, wide shot).
             explicit: true only when the moment itself shows nudity or sex and every person shown is an adult. Otherwise false.

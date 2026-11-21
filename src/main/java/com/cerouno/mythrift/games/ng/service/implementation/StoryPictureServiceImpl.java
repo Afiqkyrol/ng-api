@@ -89,12 +89,16 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                     "look", STRING,
                     "clothing", STRING,
                     "action", STRING), List.of("name", "sex", "adult", "look", "clothing", "action"))),
+            "focus", STRING,
             "scene", STRING,
             "explicit", Map.of("type", "boolean")),
-            List.of("people", "scene", "explicit"));
+            List.of("people", "focus", "scene", "explicit"));
 
-    /** What Flash-Lite plans to picture. */
-    record ScenePlan(List<Person> people, String scene, Boolean explicit) {
+    /** What Flash-Lite plans to picture; focus names the one person the moment is about. */
+    record ScenePlan(List<Person> people, String scene, Boolean explicit, String focus) {
+        ScenePlan(List<Person> people, String scene, Boolean explicit) {
+            this(people, scene, explicit, null);
+        }
     }
 
     /** look is the body only, kept for later pictures; clothing is what they wear (or don't) in this picture. */
@@ -306,6 +310,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         // Someone recorded as a child stays one, whatever the tag writer says about this scene
         boolean allAdults = people.stream().allMatch(p -> !Boolean.FALSE.equals(p.adult()) && !isChildLook(savedLook(looks, p.name())));
         boolean explicit = Boolean.TRUE.equals(plan.explicit()) && allAdults && !people.isEmpty();
+        if (!explicit) people = onlyTheFocus(people, plan.focus());
 
         // What is happening, in the image model's own words, to see whether the player's character is part of it
         StringBuilder acts = new StringBuilder(nonBlank(plan.scene()));
@@ -367,6 +372,19 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     }
 
     /**
+     * Only the person the moment is about. The image model can't tell whose tags are whose in one list: asked for a scarred
+     * knight with a greatsword and a gentle, terrified woman, it drew one calm woman in his armour holding his sword
+     * (story 1, 2026-11-21). An explicit picture keeps everyone, as its people are one act together.
+     */
+    static List<Person> onlyTheFocus(List<Person> people, String focus) {
+        if (people.size() < 2) return people;
+        String wanted = focus == null ? "" : focus.trim().toLowerCase(Locale.ROOT);
+        return List.of(people.stream()
+                .filter(p -> p.name() != null && p.name().trim().equalsIgnoreCase(wanted)).findFirst()
+                .orElse(people.get(0)));
+    }
+
+    /**
      * A rider sitting straight up, in the tag the model knows. Asked for "cowgirl with her back straight", the tag writer
      * wrote "upright posture", which the model ignored: it drew her leaning forward over the camera (2026-11-21).
      */
@@ -410,7 +428,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             String name = p.name() == null ? "" : p.name().trim().toLowerCase(Locale.ROOT);
             return !(name.equals(player) || name.equals("you") || name.equals("player") || name.startsWith("the player"));
         }).toList();
-        return new ScenePlan(others, plan.scene(), plan.explicit());
+        return new ScenePlan(others, plan.scene(), plan.explicit(), plan.focus());
     }
 
     /** The player's character's own part of a sex act, as their eyes see it. */

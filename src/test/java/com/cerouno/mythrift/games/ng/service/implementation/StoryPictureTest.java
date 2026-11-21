@@ -139,13 +139,46 @@ class StoryPictureTest {
         assertFalse(p.positive().contains("nsfw"));
     }
 
+    /** Story 1's ambush: the knight's armour and sword ended up on Chiyo. Only the one the moment is about is drawn. */
+    @Test
+    void aSafePictureDrawsOnlyTheFocus() {
+        Person knight = new Person("northern knight", "male", true, "middle-aged man, scarred face, cold dead eyes",
+                "heavy plate armor", "holding greatsword on shoulder, mocking sneer, looking down at viewer");
+        Person chiyo = new Person("Chiyo", "female", true, "tall woman, soft face, warm brown eyes",
+                "simple travel clothes", "stumbling back, terrified expression");
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(chiyo, knight), "mire road, morning", false,
+                "Northern Knight"), Map.of());
+        assertTrue(p.positive().contains("1boy, male focus, pov"));
+        assertTrue(p.positive().contains("scarred face") && p.positive().contains("greatsword"));
+        assertFalse(p.positive().contains("1girl") || p.positive().contains("soft face") || p.positive().contains("terrified"));
+
+        // With no focus named, or one that isn't in the picture, the first person listed
+        Prompts first = StoryPictureServiceImpl.compose(new ScenePlan(List.of(chiyo, knight), "road", false, "Kaede"), Map.of());
+        assertTrue(first.positive().contains("1girl") && !first.positive().contains("1boy"));
+    }
+
+    @Test
+    void anExplicitPictureKeepsEveryone() {
+        Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
+                new Person("Mei", "female", true, "young woman", "nude", "kissing"),
+                new Person("Lan", "female", true, "young woman", "nude", "kissing")), "bedroom", true, "Mei"), Map.of());
+        assertTrue(p.positive().contains("2girls"));
+    }
+
+    @Test
+    void theFocusSurvivesDroppingThePlayer() {
+        ScenePlan plan = StoryPictureServiceImpl.withoutPlayer(new ScenePlan(List.of(
+                new Person("Afiq", "male", true, "young man", "tunic", "standing")), "road", false, "Kaede"), "Afiq");
+        assertEquals("Kaede", plan.focus());
+    }
+
     @Test
     void adultsLookAdultInSafeScenesToo() {
         // The player, a hurt man under a blanket, came out small and girlish without these
         Prompts men = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
                 new Person("Chen", "male", true, "young man, tall", "outer disciple robes", "arms crossed"),
                 new Person("Afiq", "male", true, "young man", "grey rags", "huddled, blanket")), "courtyard", false), Map.of());
-        assertTrue(men.positive().contains("2boys, male focus, pov"));
+        assertTrue(men.positive().contains("1boy, male focus, pov"));
         assertTrue(men.positive().contains(", adult,"));
         assertTrue(men.negative().contains("loli"));
         assertTrue(men.negative().contains("nude"));
