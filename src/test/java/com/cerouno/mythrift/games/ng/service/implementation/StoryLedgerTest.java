@@ -233,6 +233,20 @@ class StoryLedgerTest {
         assertEquals("Day 4, Month 3, Year 1", StoryServiceImpl.panelDateBefore(all, "Day 7, Month 3, Year 1"));
     }
 
+    /** Story 24: practising "well past midnight" moved the panel to Day 4 and took Day 4's training too. */
+    @Test
+    void aSessionPastMidnightBelongsToTheDayItBegan() {
+        String d3 = "Day 3, Month 3, Year 1", d4 = "Day 4, Month 3, Year 1";
+        assertEquals(d3, StoryServiceImpl.trainingDay(d3, d4, "*I keep practising the breathing for another three hours, well past midnight.*"));
+        assertEquals(d4, StoryServiceImpl.trainingDay(d3, d4, "*The next morning I work, and in the evening I train.*"));
+        assertEquals(d4, StoryServiceImpl.trainingDay(d3, d4, "*I go to sleep, and train after waking.*"));
+        assertEquals(d3, StoryServiceImpl.trainingDay(d3, d3, "*I train.*"));
+        assertEquals(d3, StoryServiceImpl.trainingDay(d3, null, "*I train.*"));
+        PowerChange more = new PowerChange("Training: 1 × 0.75 = 1 Qi Point (16 + 1 = 17)", "Qi Points", 1, "training past midnight");
+        assertEquals(List.of(), StoryServiceImpl.trainingOncePerDay(24L, List.of(more), d3,
+                StoryServiceImpl.trainingDay(d3, d4, "*I can't sleep, so I keep practising for another three hours.*")));
+    }
+
     @Test
     void moneyInTheSmallestCoinIsCounted() {
         StatusFields counted = StoryServiceImpl.countPower("Qi Points 14; Contribution 30; Copper 9",

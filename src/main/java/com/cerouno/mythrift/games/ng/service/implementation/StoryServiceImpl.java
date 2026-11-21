@@ -1614,8 +1614,10 @@ public class StoryServiceImpl implements StoryService {
             // A reply without a panel (the shop shown alone) is still on the last panel's day
             String listedOn = day != null ? day : lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId));
             List<PowerChange> changes = newestOnly(storyId, update.powerChanges(), newest, earlier);
-            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), day);
-            if (day != null && changes.stream().anyMatch(StoryServiceImpl::isTraining)) ledger = ledger.withTrainedOn(day);
+            String started = lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() < seq).toList());
+            String trainingDay = trainingDay(started, day, input);
+            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), trainingDay);
+            if (trainingDay != null && changes.stream().anyMatch(StoryServiceImpl::isTraining)) ledger = ledger.withTrainedOn(trainingDay);
             card = countPower(powerBefore, card, changes);
             card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
             if (card != null && !blank(card.power()) && update.status() != null && !card.power().equals(update.status().power())) {
@@ -1822,6 +1824,22 @@ public class StoryServiceImpl implements StoryService {
         if (m == null || !m.find()) return null;
         int year = m.group(3) == null ? 1 : Integer.parseInt(m.group(3));
         return (year - 1) * 360 + (Integer.parseInt(m.group(2)) - 1) * 30 + Integer.parseInt(m.group(1));
+    }
+
+    /** Words by which the player moves time on to a new day. */
+    private static final Pattern NEW_DAY = Pattern.compile(
+            "(?i)\\b(next|tomorrow|morning|dawn|wake|waking|woke|slept|go to sleep|fall asleep|sleep until|sleep through|"
+                    + "seclu\\w*|days|weeks?|later|skip)\\b");
+
+    /**
+     * The day a training gain belongs to: the reply's own date, unless the reply ran on past midnight while the player
+     * never moved time, in which case it is the day the session began. Story 24: "keep practising for three more hours,
+     * well past midnight" gave the next day's training as well, though the world says a session counts for the day it began.
+     */
+    static String trainingDay(String started, String day, String input) {
+        if (day == null) return started;
+        if (started == null || started.equals(day) || (input != null && NEW_DAY.matcher(input).find())) return day;
+        return started;
     }
 
     /** A change that is a day's training or practice, not seclusion, missions or stones. */
