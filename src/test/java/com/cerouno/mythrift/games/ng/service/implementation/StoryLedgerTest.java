@@ -98,6 +98,41 @@ class StoryLedgerTest {
         assertEquals(1, StoryServiceImpl.trainingDays(d20, d20, "Day 21, Month 3, Year 1"));
     }
 
+    /** Story 26, seq 162: taking The Silent Witness's B gave only the day's training, not its 80 Qi Points. */
+    @Test
+    void takingAMissionPathNamesItsReward() {
+        DtStoryMessage offer = narrator("...the barrier has shattered.\n\n━━━━━━━━━━━━━━━━━━━━\nActive Mission: [Choice] The Silent Witness\n"
+                + "A: Check on the disciple under the floorboards, potentially saving him or finding he has expired. (Reward: 40 Qi Points)\n"
+                + "B: Leave the disciple and immediately begin practicing the Azure Mist Swordplay to consolidate your new cultivation level. (Reward: 80 Qi Points)\n"
+                + "━━━━━━━━━━━━━━━━━━━━");
+        String note = StoryServiceImpl.missionTakenNote(List.of(offer),
+                "*Leave the disciple and immediately begin practicing the Azure Mist Swordplay to consolidate your new cultivation level*");
+        assertTrue(note.contains("path B of the System mission \"The Silent Witness\" (Reward: 80 Qi Points)"), note);
+        assertTrue(StoryServiceImpl.missionTakenNote(List.of(offer), "I choose A").contains("Reward: 40 Qi Points"));
+        assertNull(StoryServiceImpl.missionTakenNote(List.of(offer), "*I go to the window and look outside.*"));
+        // The /system panel's one-line form
+        DtStoryMessage panel = narrator("Active Mission: [Choice] The Watcher's Gift | A: Dismantle the talisman. (Reward: 40 Qi Points) | B: Ignore the talisman. (Reward: 80 Qi Points)");
+        assertTrue(StoryServiceImpl.missionTakenNote(List.of(offer, panel), "*I ignore the talisman and go back to bed*").contains("80 Qi Points"));
+        // An older offer isn't open once a newer reply has none
+        assertNull(StoryServiceImpl.missionTakenNote(List.of(offer, narrator("Active Mission: none")), "B"));
+    }
+
+    /** Story 26: rising to the 3rd layer left "breakthrough needs 400"; the panel after said 800. */
+    @Test
+    void aBreakthroughMovesTheRequirementOn() {
+        String before = "Qi Points 665; breakthrough needs 400; Contribution 90";
+        StatusFields kept = card("Qi Points 265; breakthrough needs 400; Contribution 90");
+        assertEquals("Qi Points 265; breakthrough needs 800; Contribution 90",
+                StoryServiceImpl.nextRequirement(26L, before, kept, "Breakthrough: 665 - 400 = 265\nNext breakthrough needs: 800").power());
+        assertEquals("Qi Points 265; breakthrough needs 800; Contribution 90",
+                StoryServiceImpl.nextRequirement(26L, before, kept, "Qi Need to Breakthrough: 800 Points").power());
+        // Stated nowhere: left alone
+        assertEquals(kept.power(), StoryServiceImpl.nextRequirement(26L, before, kept, "The barrier shattered.").power());
+        // The keeper moved it itself: left alone
+        StatusFields moved = card("Qi Points 265; breakthrough needs 800");
+        assertEquals(moved.power(), StoryServiceImpl.nextRequirement(26L, before, moved, "Next breakthrough needs: 900").power());
+    }
+
     /** Story 26: a mission's +60 for choosing "aggressive training" was dropped as the day's second training. */
     @Test
     void aMissionRewardIsNotADaysTraining() {

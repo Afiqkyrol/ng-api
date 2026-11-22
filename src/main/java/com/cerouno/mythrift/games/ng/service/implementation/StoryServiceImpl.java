@@ -929,6 +929,8 @@ public class StoryServiceImpl implements StoryService {
         if (calendar != null) notes.add(calendar);
         String missions = missionNote(all, s == null ? null : s.power());
         if (missions != null) notes.add(missions);
+        String taken = missionTakenNote(all, input);
+        if (taken != null) notes.add(taken);
         return notes.isEmpty() ? null : String.join(" ", notes);
     }
 
@@ -979,6 +981,73 @@ public class StoryServiceImpl implements StoryService {
                 + "three paths that are still possible now, each with one fixed reward taken from the Reward scale (\"12 Qi "
                 + "Points\", never a range), and none that needs money or things they don't have. When there truly is none, "
                 + "a panel's line reads only \"Active Mission: none\".";
+    }
+
+    /** The open mission in a reply: "Active Mission: [Choice] Name", its paths on the lines (or "|" parts) after it. */
+    private static final Pattern ACTIVE_MISSION = Pattern.compile("(?i)Active Mission:\\s*\\[Choice\\]\\s*([^|\\n]+)");
+    private static final Pattern MISSION_PATH = Pattern.compile("^\\s*([A-D])\\s*[:.)]\\s*(.+?)\\s*$");
+    private static final Pattern PATH_REWARD = Pattern.compile("(?i)\\(\\s*Reward:\\s*([^)]+)\\)");
+    private static final Pattern PATH_LETTER = Pattern.compile("(?i)^\\W*(?:i\\s+)?(?:choose|pick|take|go with)?\\s*(?:option|path|choice)?\\s*([A-D])\\b(?:\\s*[:.)]|\\W*$)");
+
+    /**
+     * Which path of the last offered mission the player's message takes, as a note naming its reward. Story 26: "Leave the
+     * disciple and immediately begin practicing..." took The Silent Witness's B (80 Qi Points), but the memory's mission line
+     * still named an older mission without amounts, and the reply gave only the day's training.
+     */
+    static String missionTakenNote(List<DtStoryMessage> all, String input) {
+        if (input == null || input.isBlank() || input.startsWith("/")) return null;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            DtStoryMessage m = all.get(i);
+            if (!NARRATOR.equals(m.getRole()) || m.getContent() == null) continue;
+            Matcher mission = ACTIVE_MISSION.matcher(m.getContent());
+            String title = null;
+            int at = -1;
+            while (mission.find()) {
+                title = mission.group(1).trim();
+                at = mission.end();
+            }
+            // Only the last reply's offer is open: an older one was answered or let go
+            if (title == null || title.equalsIgnoreCase("none")) return null;
+            Map<String, String> paths = new LinkedHashMap<>();
+            for (String line : m.getContent().substring(at).split("\n|\\|")) {
+                Matcher p = MISSION_PATH.matcher(line);
+                if (p.matches()) paths.putIfAbsent(p.group(1).toUpperCase(Locale.ROOT), p.group(2));
+                else if (!paths.isEmpty() && !line.isBlank()) break;
+            }
+            String chosen = chosenPath(paths, input);
+            if (chosen == null) return null;
+            Matcher reward = PATH_REWARD.matcher(paths.get(chosen));
+            if (!reward.find()) return null;
+            return "This message takes path " + chosen + " of the System mission \"" + title + "\" (Reward: "
+                    + reward.group(1).trim() + "). When this reply carries it out, it says so in its own System block: "
+                    + "\"Mission Completed: " + title + " (" + chosen + ")\", the reward, and its sum written out.";
+        }
+        return null;
+    }
+
+    /** The path a message takes: named by its letter, or most of a path's words in the message. */
+    static String chosenPath(Map<String, String> paths, String input) {
+        if (paths.isEmpty()) return null;
+        Matcher letter = PATH_LETTER.matcher(input.replace("*", " ").trim());
+        if (letter.find() && paths.containsKey(letter.group(1).toUpperCase(Locale.ROOT))) return letter.group(1).toUpperCase(Locale.ROOT);
+        Set<String> said = new HashSet<>(List.of(plainWords(input).split(" ")));
+        String best = null;
+        double bestScore = 0, second = 0;
+        for (Map.Entry<String, String> e : paths.entrySet()) {
+            String text = PATH_REWARD.matcher(e.getValue()).replaceAll("");
+            List<String> words = new ArrayList<>(new HashSet<>(List.of(plainWords(text).split(" "))));
+            words.removeIf(w -> w.length() < 3);
+            if (words.isEmpty()) continue;
+            double score = words.stream().filter(said::contains).count() / (double) words.size();
+            if (score > bestScore) {
+                second = bestScore;
+                bestScore = score;
+                best = e.getKey();
+            } else if (score > second) {
+                second = score;
+            }
+        }
+        return bestScore >= 0.6 && bestScore - second >= 0.2 ? best : null;
     }
 
     /** Words that ask for the shop, not only "shop" ("what can I buy", "sell this"). */
@@ -1674,6 +1743,7 @@ public class StoryServiceImpl implements StoryService {
             if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
             card = countPower(powerBefore, card, changes, rose);
+            if (rose) card = nextRequirement(storyId, powerBefore, card, scene);
             card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
             if (card != null && !blank(card.power()) && update.status() != null && !card.power().equals(update.status().power())) {
                 log.info("Story {}: power counted as \"{}\" (keeper wrote \"{}\")", storyId, card.power(), update.status().power());
@@ -1800,6 +1870,32 @@ public class StoryServiceImpl implements StoryService {
             }
         }
         return card.withPower(text);
+    }
+
+    /** A reply's statement of the next requirement ("Next breakthrough needs: 800", "Qi Need to Breakthrough: 800 Points"). */
+    private static final Pattern NEXT_NEEDS = Pattern.compile(
+            "(?i)(?:next breakthrough(?:\\s+needs)?|need(?:s|ed)?\\s+to\\s+break\\s*through|breakthrough needs)\\s*:?\\s*(\\d[\\d,]*)");
+
+    /**
+     * After a breakthrough the requirement must move on. Story 26 rose to the 3rd layer and the keeper kept "breakthrough
+     * needs 400", which the code would have let it pay again; the /system panel after said 800. A requirement left as it
+     * was takes the one the reply states, if it states one.
+     */
+    static StatusFields nextRequirement(Long storyId, String before, StatusFields card, String scene) {
+        if (card == null || blank(card.power()) || blank(before)) return card;
+        Matcher was = BREAKTHROUGH_NEEDS.matcher(before);
+        Matcher now = BREAKTHROUGH_NEEDS.matcher(card.power());
+        if (!was.find() || !now.find() || number(was.group(1)) != number(now.group(1))) return card;
+        Integer stated = null;
+        Matcher said = NEXT_NEEDS.matcher(scene == null ? "" : scene);
+        while (said.find()) stated = number(said.group(1));
+        if (stated == null || stated == number(now.group(1))) {
+            log.info("Story {}: a breakthrough left the requirement at {}, and the reply states no new one", storyId, now.group(1));
+            return card;
+        }
+        log.info("Story {}: requirement after the breakthrough set to {} (keeper kept {})", storyId, stated, now.group(1));
+        String power = card.power();
+        return card.withPower(power.substring(0, now.start(1)) + stated + power.substring(now.end(1)));
     }
 
     /** A counter's number on a power line ("Contribution 20", "Contribution: 20"). */
@@ -1937,7 +2033,8 @@ public class StoryServiceImpl implements StoryService {
                         + "and the System says so in one line.";
             }
             return "They choose to break through now: it costs exactly " + cost + " (" + have + " - " + cost + " = "
-                    + (have - cost) + "), takes hours of undisturbed meditation, and the next row of numbers applies at once.";
+                    + (have - cost) + "), takes hours of undisturbed meditation, and the next row of numbers applies at once. "
+                    + "If it succeeds, its System block has a line \"Next breakthrough needs: N\", N as the world's rules set it.";
         }
         if (have < cost) return null;
         return "Their balance (" + have + ") has reached the " + cost + " the next breakthrough needs, but only the player "
