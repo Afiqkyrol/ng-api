@@ -950,6 +950,16 @@ public class StoryServiceImpl implements StoryService {
         if (shop != null) notes.add(shop);
         String capped = input != null && SHOP_WORDS.matcher(input).find() ? methodCappedNote(s) : null;
         if (capped != null) notes.add(capped);
+        // A daily-spin world: no missions, the panel's spin line, and shop prices that keep up with the spins' Qi Points
+        boolean spinWorld = StorySpin.spinWorld(premiseOf(story));
+        if (spinWorld) {
+            notes.add(StorySpin.status(x.ledgerOrEmpty().spinsSaved()));
+            if (input != null && SHOP_WORDS.matcher(input).find() && s != null && !blank(s.power())) {
+                Matcher needs = BREAKTHROUGH_NEEDS.matcher(s.power());
+                Integer at = StorySpin.position(s.rank());
+                if (needs.find()) notes.add(StorySpin.shopPrices(number(needs.group(1)), at == null ? 1 : Math.max(1, at)));
+            }
+        }
         // A command that only shows something (/system, /map, /shop) moves no story: story 25's /system panel was handed
         // the mission nudge and made up "The Morning Ration" with no scene behind it
         if (isCutaway(input)) return notes.isEmpty() ? null : String.join(" ", notes);
@@ -958,9 +968,9 @@ public class StoryServiceImpl implements StoryService {
         if (passed != null) notes.add(passed);
         String calendar = calendarNote(world, today);
         if (calendar != null) notes.add(calendar);
-        String missions = missionNote(all, s == null ? null : s.power());
+        String missions = spinWorld ? null : missionNote(all, s == null ? null : s.power());
         if (missions != null) notes.add(missions);
-        String taken = missionTakenNote(all, input);
+        String taken = spinWorld ? null : missionTakenNote(all, input);
         if (taken != null) notes.add(taken);
         String growth = growthNote(x.ledgerOrEmpty(), firstPanelDate(all), today);
         if (growth != null) notes.add(growth);
@@ -1538,7 +1548,7 @@ public class StoryServiceImpl implements StoryService {
         return new StoryTurn(List.of(toMessage(saved[0]), toMessage(saved[1])), suggested);
     }
 
-    private static final Set<String> CUTAWAYS = Set.of("meanwhile", "daydream", "reputation", "rep", "system", "map", "shop");
+    private static final Set<String> CUTAWAYS = Set.of("meanwhile", "daydream", "reputation", "rep", "system", "map", "shop", "spin");
     /** Replies that move nothing, so the memory keeper skips them. /shop is not one: its listing is saved by the keeper. */
     private static final Set<String> PANEL_ONLY = Set.of("daydream", "reputation", "rep", "system", "map");
 
@@ -1578,6 +1588,13 @@ public class StoryServiceImpl implements StoryService {
                         + " rank, reward " + chosen.reward() + ", client " + chosen.client() + "): " + chosen.details()
                         + " Play taking it: the clerk or client confirms the terms and anything the party should know, and the "
                         + "party gets ready. Don't skip ahead to the job itself.", null);
+            }
+            case "spin" -> {
+                if (!StorySpin.spinWorld(premiseOf(story))) {
+                    yield new Plan(STORY, "The player typed /spin, but their power has no spin. Don't continue the story; say so "
+                            + "in one short line out of the story.", null);
+                }
+                yield new Plan(STORY, spin(story, arg), null);
             }
             case "askai", "ask", "ooc" -> {
                 if (arg.isEmpty()) throw bad("Add your question after /askai.");
@@ -1643,6 +1660,42 @@ public class StoryServiceImpl implements StoryService {
                     + "anything they don't know." + (arg.isEmpty() ? "" : " Focus on: " + arg));
             default -> new Plan(STORY, "The player typed the command \"" + input + "\". Follow what it clearly intends.", null);
         };
+    }
+
+    /**
+     * /spin, /spin 5, /spin all: rolls the saved spins in code and keeps what is left and the pity counters in the ledger,
+     * so the narrator only shows the result. The turn's snapshot was taken before this, so a rewind or rewrite gives the
+     * spins back for a new roll, as the player chose (2026-11-22).
+     */
+    private String spin(DtStory story, String arg) {
+        StoryExtras x = extrasOf(story);
+        Ledger ledger = x.ledgerOrEmpty();
+        int saved = ledger.spinsSaved();
+        if (saved <= 0) return StorySpin.noneReady();
+        int n = 1;
+        if (arg.equalsIgnoreCase("all")) n = saved;
+        else if (arg.matches("\\d+")) n = Math.max(1, Math.min(saved, Integer.parseInt(arg)));
+        StatusFields s = x.status();
+        String power = s == null ? null : s.power();
+        Matcher needs = power == null ? null : BREAKTHROUGH_NEEDS.matcher(power);
+        Matcher main = power == null ? null : MAIN_COUNT.matcher(power);
+        int b = needs != null && needs.find() ? number(needs.group(1)) : 100;
+        int have = main != null && main.find() ? number(main.group(2)) : 0;
+        Integer at = StorySpin.position(s == null ? null : s.rank());
+        Integer cap = StorySpin.methodCap(s == null ? null : s.arts());
+        StorySpin.Rolled rolled = StorySpin.roll(ThreadLocalRandom.current(), n, b, at == null ? 1 : Math.max(1, at), cap,
+                ledger.sinceRare() == null ? 0 : ledger.sinceRare(), ledger.sinceEpic() == null ? 0 : ledger.sinceEpic());
+        int left = saved - n;
+        Ledger after = ledger.withSpins(left, ledger.spinDay(), rolled.sinceRare(), rolled.sinceEpic());
+        tx.executeWithoutResult(status -> stories.findById(story.getId()).ifPresent(st -> {
+            StoryExtras now = extrasOf(st);
+            st.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
+                    now.hiddenArc(), now.arc(), now.arcSeq(), after)));
+            stories.save(st);
+        }));
+        log.info("Story {}: {} spin(s): {} (+{} Qi Points), {} left", story.getId(), n,
+                rolled.results().stream().map(r -> r.tier().label).toList(), rolled.totalQi(), left);
+        return StorySpin.directive(rolled, have, b, left);
     }
 
     /** The places and maps the player's character knows, for /map; nothing they haven't been to or learned of. */
@@ -2010,6 +2063,33 @@ public class StoryServiceImpl implements StoryService {
         return due.startsWith(NEW_PERSON) ? since >= 2 : since >= 4;
     }
 
+    /** People seen in the last this many messages count as "around" the hero. */
+    private static final int AROUND_SEQ = 40;
+
+    /**
+     * For the director: the hero has passed everyone around him, so the plot pulls him outward to the next region the
+     * world names. The player picked this (2026-11-22) for the daily spin's fast growth.
+     */
+    static String outgrownNote(String avatar, String rank, List<StoryCast.Card> cards, int seq) {
+        Integer hero = StorySpin.position(rank);
+        if (hero == null) return null;
+        StoryCast.Card strongest = null;
+        Integer best = null;
+        for (StoryCast.Card c : cards) {
+            if (!c.met() || c.dead() || c.lastSeq == null || c.lastSeq < seq - AROUND_SEQ) continue;
+            Integer p = StorySpin.position(c.level);
+            if (p != null && (best == null || p > best)) {
+                best = p;
+                strongest = c;
+            }
+        }
+        if (strongest == null || hero <= best) return null;
+        return avatar + " is now at " + rank.trim() + ", past everyone around him (the strongest he has met lately: "
+                + StoryCast.display(strongest) + ", " + strongest.level + "). Plan the next beats to pull him outward to the "
+                + "next region the world names, through the plot: a summons, a hunt, a debt, a rival who went ahead, a "
+                + "treasure that calls. Never hold him back to keep him here.";
+    }
+
     /** The current beat's event for the memory step, names of people not met yet hidden, or null. */
     private String currentPlotEvent(DtStory story) {
         StoryExtras x = extrasOf(story);
@@ -2265,6 +2345,12 @@ public class StoryServiceImpl implements StoryService {
             // The shop stocks what suits the current stage, so a breakthrough restocks it (story 26 reached the 3rd layer,
             // where its method stops, and was still offered the 1st layer's list with a manual that only reached the 2nd)
             if (rose) ledger = ledger.withShop(null, null).withRose(card.rank(), listedOn);
+            // A daily-spin world: one spin for each new day the story reached and one for a breakthrough, saved with no cap
+            if (StorySpin.spinWorld(premiseOf(current))) {
+                int spins = StorySpin.accrue(ledger.spinsSaved(), ledger.spinDay(), listedOn, rose);
+                if (spins != ledger.spinsSaved()) log.info("Story {}: spins saved {} -> {}", storyId, ledger.spinsSaved(), spins);
+                ledger = ledger.withSpins(spins, listedOn != null ? listedOn : ledger.spinDay(), ledger.sinceRare(), ledger.sinceEpic());
+            }
             card = countPower(powerBefore, card, changes, rose);
             if (rose) card = nextRequirement(storyId, powerBefore, card, scene);
             card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
@@ -2768,6 +2854,8 @@ public class StoryServiceImpl implements StoryService {
             if (hasCards) {
                 String decide = StoryCast.toDecide(cardsOf(storyId));
                 if (decide != null) user.append("\n\n").append(decide);
+                String outgrown = outgrownNote(story.getAvatarName(), x.status() == null ? null : x.status().rank(), cardsOf(storyId), seq);
+                if (outgrown != null) user.append("\n\n").append(outgrown);
             }
             String directorPrompt = StoryPrompts.DIRECTOR + (hasCards ? StoryPrompts.DIRECTOR_PEOPLE : "");
             DirectorReply reply = gemini.json(story.getAiModel(), "story-director", directorPrompt, user.toString(), ARC_SCHEMA,
