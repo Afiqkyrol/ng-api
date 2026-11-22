@@ -1,0 +1,195 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.MemoryUpdate;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastKnow;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastPerson;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastSpread;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastStranger;
+import com.cerouno.mythrift.games.ng.engine.GameDefs;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Story 26's people (docs/games/story/01-npc-registry.md): Lu Qingyin, Bai Wanqing and the woman with the silver hairpin. */
+class StoryCastTest {
+
+    private static List<StoryCast.Card> cast() {
+        List<StoryCast.Card> cards = new ArrayList<>();
+        cards.add(seeded(1L, "Lu Qingyin", "Lu clan applicant", "mortal", 5,
+                "tall, slender, cold finely cut face, long black hair with a silver pin, embroidered blue robe"));
+        cards.add(seeded(2L, "Bai Wanqing", "inner disciple of the Pill Hall", "8th layer of Qi Condensation", 0,
+                "soft smiling face, warm hazel eyes, jade-green robe, scent of medicinal herbs"));
+        cards.add(seeded(3L, "Han Ba", "gate disciple", "fourth layer of Qi Condensation", 0, "ugly, broad as a door, shaved head"));
+        return cards;
+    }
+
+    private static StoryCast.Card seeded(Long id, String name, String role, String level, int months, String looks) {
+        StoryCast.Card c = StoryCast.fromSeed(new StoryCast.SeedPerson(name, role, level, months, "", looks, "", "", "", List.of()),
+                "Day 3, Month 3, Year 1");
+        c.id = id;
+        return c;
+    }
+
+    private static StoryCastPerson person(String card, String label, String feeling, StoryCastKnow... learned) {
+        return new StoryCastPerson(card, label, null, false, null, null, null, null, null, null, feeling, null, null, null,
+                List.of(learned), List.of());
+    }
+
+    @Test
+    void seededLevelsAreInFull() {
+        List<StoryCast.Card> cards = cast();
+        assertEquals("4th layer of Qi Condensation", StoryCast.find(cards, "Han Ba").level);
+        assertEquals(StoryCast.CAST, StoryCast.find(cards, "Bai Wanqing").source);
+        assertFalse(StoryCast.find(cards, "Bai Wanqing").known());
+    }
+
+    /** The relationship lines story 26 had: cast members keep the world's level, the rest become incidental cards. */
+    @Test
+    void oldRelationshipLinesBecomeCards() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.fromRelationship(cards, "Bai Wanqing (Pill Hall Disciple)",
+                "She watches Su Qing with cold, calculating appraisal; 3rd layer of Qi Condensation.", 200);
+        StoryCast.fromRelationship(cards, "Woman with the silver hairpin (Unknown)",
+                "She views Su Qing with predatory interest after discovering his twenty-five-day advancement; 5th layer of Qi Condensation.", 200);
+        StoryCast.fromRelationship(cards, "Pale boy (Deceased)", "Dragged away to the Enforcement Hall.", 200);
+        StoryCast.Card bai = StoryCast.find(cards, "Bai Wanqing");
+        assertEquals("8th layer of Qi Condensation", bai.level);
+        assertEquals("She watches Su Qing with cold, calculating appraisal.", bai.feeling);
+        assertTrue(bai.known());
+        StoryCast.Card woman = StoryCast.find(cards, "Woman with the silver hairpin");
+        assertEquals(StoryCast.INCIDENTAL, woman.source);
+        assertNull(woman.name);
+        assertNull(woman.role);
+        assertFalse(woman.reviewed);
+        assertTrue(StoryCast.find(cards, "Pale boy").dead());
+        assertFalse(StoryCast.properName("Gaunt disciple"));
+        assertTrue(StoryCast.properName("Liu"));
+    }
+
+    /** The cistern: the woman learns his speed; Bai Wanqing, not there, learns nothing. */
+    @Test
+    void knowledgeStaysWithWhoeverLearnedIt() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.applyPeople(26L, cards, List.of(person("new", "Woman with the silver hairpin", "She sees him as a useful dog.",
+                new StoryCastKnow("Su Qing crossed three layers in 25 days", "he told her at the cistern, Day 25"))), 193);
+        StoryCast.Card woman = StoryCast.find(cards, "Woman with the silver hairpin");
+        assertEquals(1, woman.knows.size());
+        assertTrue(StoryCast.find(cards, "Bai Wanqing").knows.isEmpty());
+        String bai = StoryCast.hereCard(StoryCast.find(cards, "Bai Wanqing"), cards, "Su Qing");
+        assertTrue(bai.contains("knows about Su Qing: nothing beyond what anyone could see"), bai);
+        // The same exchange listed twice doesn't count two scenes
+        StoryCast.applyPeople(26L, cards, List.of(person(String.valueOf(woman.id), "Woman with the silver hairpin", "Same.")), 193);
+        assertEquals(1, woman.sceneCount());
+    }
+
+    /** The director decides she is Lu Qingyin: one card, her level from the world, her name still hidden. */
+    @Test
+    void theDirectorBindsAStrangerToHerCard() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.applyPeople(26L, cards, List.of(person("new", "Woman with the silver hairpin", "She sees him as a useful dog.",
+                new StoryCastKnow("Su Qing crossed three layers in 25 days", "he told her"))), 193);
+        StoryCast.Card temp = StoryCast.find(cards, "Woman with the silver hairpin");
+        temp.id = 9L;
+        List<StoryCast.Card> gone = StoryCast.applyDirector(26L, cards, List.of(new StoryCastStranger("Woman with the silver hairpin",
+                "card:1", "The Lu clan wants a fast-rising novice as a tool", "test him", null, null, null, null, null, null)), List.of(), List.of());
+        assertEquals(List.of(temp), gone);
+        StoryCast.Card lu = StoryCast.find(cards, "Lu Qingyin");
+        assertEquals("Woman with the silver hairpin", lu.label);
+        assertEquals("mortal", lu.level);
+        assertEquals("test him", lu.purpose);
+        assertEquals(1, lu.knows.size());
+        assertFalse(lu.known());
+        String here = StoryCast.hereCard(lu, cards, "Su Qing");
+        assertFalse(here.contains("Lu Qingyin"), here);
+        assertFalse(here.contains("Qingyin"), here);
+        assertTrue(here.contains("Woman with the silver hairpin (Su Qing hasn't heard their name; never write it)"), here);
+        // Her name said aloud: now it shows
+        StoryCast.applyPeople(26L, cards, List.of(new StoryCastPerson("1", "Woman with the silver hairpin", "Lu Qingyin", true,
+                null, null, null, null, null, null, null, null, null, null, List.of(), List.of())), 205);
+        assertTrue(StoryCast.hereCard(lu, cards, "Su Qing").startsWith("- Lu Qingyin"));
+    }
+
+    @Test
+    void spreadIsTheOnlyWayAFactReachesSomeoneAway() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.applyDirector(26L, cards, List.of(), List.of(new StoryCastSpread("1", "2", "Su Qing crossed three layers in 25 days",
+                "Lu Qingyin reported it to the Pill Hall that night")), List.of());
+        assertEquals("Su Qing crossed three layers in 25 days", StoryCast.find(cards, "Bai Wanqing").knows.get(0).fact);
+    }
+
+    @Test
+    void aNameNotHeardIsHiddenEverywhere() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.Card lu = StoryCast.find(cards, "Lu Qingyin");
+        lu.label = "Woman with the silver hairpin";
+        assertEquals("Woman with the silver hairpin smiled.", StoryCast.hideNames(cards, "Lu Qingyin smiled."));
+        // Someone only heard of, with no label, keeps their name ("Patriarch Wei")
+        assertEquals("Han Ba waits.", StoryCast.hideNames(cards, "Han Ba waits."));
+    }
+
+    /** The player asked (2026-11-22): levels grow by the calendar at the world's pace, and stop at the 9th layer. */
+    @Test
+    void theCalendarMovesCultivatorsOn() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.grow(26L, cards, "Day 26, Month 3, Year 1");
+        assertEquals("mortal", StoryCast.find(cards, "Lu Qingyin").level);
+        StoryCast.grow(26L, cards, "Day 3, Month 8, Year 1");
+        assertEquals("1st layer of Qi Condensation", StoryCast.find(cards, "Lu Qingyin").level);
+        assertEquals("Day 3, Month 8, Year 1", StoryCast.find(cards, "Lu Qingyin").levelAsOf);
+        StoryCast.grow(26L, cards, "Day 3, Month 8, Year 6");
+        assertEquals("9th layer of Qi Condensation", StoryCast.find(cards, "Lu Qingyin").level);
+        // Stuck: no pace, no growth
+        assertEquals("8th layer of Qi Condensation", StoryCast.find(cards, "Bai Wanqing").level);
+    }
+
+    @Test
+    void thePanelLineGoesBothWays() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.Card han = StoryCast.find(cards, "Han Ba");
+        han.nameKnown = true;
+        han.feeling = "He is terrified of Su Qing.";
+        StoryCast.learn(han, new StoryCast.Know("Su Qing knows about his deal with Steward Qiu", "Su Qing blackmailed him"));
+        String line = StoryCast.mirrorLine(han, cards);
+        assertEquals("He is terrified of Su Qing. Knows: Su Qing knows about his deal with Steward Qiu (Su Qing blackmailed him).", line);
+        StoryCast.fromMirror(han, "He hates Su Qing now. Knows: Su Qing reached the 3rd layer (rumour); his name.");
+        assertEquals("He hates Su Qing now.", han.feeling);
+        assertEquals(2, han.knows.size());
+        assertEquals("rumour", han.knows.get(0).how);
+        assertNull(han.knows.get(1).how);
+    }
+
+    @Test
+    void theDirectorRunsWhenSomethingHappens() {
+        List<StoryCast.Card> cards = cast();
+        MemoryUpdate quiet = GameDefs.read("{}", MemoryUpdate.class);
+        assertNull(StoryServiceImpl.directorDue(cards, quiet, "Day 25, Month 3, Year 1", "Day 25, Month 3, Year 1"));
+        assertEquals("a new day", StoryServiceImpl.directorDue(cards, quiet, "Day 25, Month 3, Year 1", "Day 26, Month 3, Year 1"));
+        MemoryUpdate moved = GameDefs.read("{\"movedPlace\":true}", MemoryUpdate.class);
+        assertEquals("a new place", StoryServiceImpl.directorDue(cards, moved, null, null));
+        StoryCast.find(cards, "Han Ba").reviewed = false;
+        assertTrue(StoryServiceImpl.directorDue(cards, quiet, null, null).startsWith(StoryServiceImpl.NEW_PERSON));
+        com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan arc = GameDefs.read("{\"title\":\"x\"}",
+                com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan.class);
+        assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 102, StoryServiceImpl.NEW_PERSON + "a guard"));
+        assertFalse(StoryServiceImpl.directorRunsNow(arc, 100, 102, "a new day"));
+        assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 104, "a new day"));
+        assertFalse(StoryServiceImpl.directorRunsNow(arc, 100, 106, null));
+        assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 112, null));
+    }
+
+    @Test
+    void whoIsHere() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.find(cards, "Bai Wanqing").lastSeq = 201;
+        StoryCast.find(cards, "Han Ba").nameKnown = true;
+        List<StoryCast.Card> here = StoryCast.present(cards, 201, "*I look for Han Ba*");
+        assertEquals(2, here.size());
+        assertFalse(here.contains(StoryCast.find(cards, "Lu Qingyin")));
+    }
+}

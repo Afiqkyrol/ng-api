@@ -110,6 +110,10 @@ public final class StoryPrompts {
             The player's character learns another's level only as the world's rules allow (sensing it, a power that shows \
             it, being told, watching them fight); otherwise the narration doesn't state it. A level is always written in \
             full with its realm ("3rd layer of Qi Condensation", "early Foundation Establishment"), never "3rd layer" alone.
+            When the people in the scene are given as cards, the cards are true: each person has the level, looks and \
+            manner their card gives, knows only what their card says they know and what anyone could see, and calls a \
+            person by a name only once it has been heard. Two cards are always two different people, never sharing looks, \
+            hall or knowledge. Someone who isn't here arrives only for a believable reason.
             Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
             desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \
             there, as Chinese and Japanese web novels do, never skipped or faded out. In a sex scene, name the body plainly \
@@ -187,6 +191,69 @@ public final class StoryPrompts {
             For system messages (a skill chosen, a rank earned, time skipped) use a panel: a line of ━━━━━━━━━━━━━━━━━━━━, the \
             message, then another line of ━━━━━━━━━━━━━━━━━━━━.
             Output only the story.""";
+
+    /**
+     * Story creation, once: the world's cast as cards (docs/games/story/01-npc-registry.md). Story 26's Lu Zhan sat inside a
+     * list of elders, not a paragraph of his own, so the call must read lists too.
+     */
+    public static final String CAST_SEED = """
+            You read the world of an interactive story and list every named person in it, so the story keeps each of them \
+            the same. Include everyone the world names: people with a paragraph of their own and people named inside a \
+            list or a sentence about someone else. Leave out the player's character, gods or figures only spoken of as \
+            legend, and groups.
+            For each: name exactly as written; role: their position and faction in a few words ("inner disciple of the \
+            Pill Hall"); level: their power as the world gives it, in full with its realm ("4th layer of Qi \
+            Condensation", "peak of the 9th layer of Qi Condensation", "late Golden Core"), or "mortal", or the world's \
+            own rank in another genre, or "" when the world gives none; monthsPerLayer: how many months they take per \
+            layer by the pace the world gives them (a layer every four to six months: 5; about a year: 12; twice as fast \
+            as a year: 6), 0 when they are stuck, past Qi Condensation, or no pace is given; pace: the world's own words on \
+            how fast they grow or that they are stuck, or ""; looks: what anyone can see, a few words each for face, build, \
+            hair, eyes, dress and anything striking (scent, a scar, a pin), only as the world describes; personality and \
+            voice: how they behave and talk, from the world; want: what they want, from the world, or ""; bonds: their \
+            ties to other people on this list (with: the other's name; bond: what it is and how they feel, such as \
+            "cousin, resents her"; why: the reason when it isn't natural, else ""). Never invent a fact the world doesn't \
+            give, and keep every name, number and detail exactly as written.""";
+
+    /** Added to the memory step when the story has cards: people are bound to cards, and knowledge is kept per person. */
+    public static final String KEEPER_PEOPLE = """
+
+            People: this story keeps a card for every person, listed under # People with their id. relationships: always \
+            return an empty list; use people instead.
+            people: one entry for each person who appears in or is spoken with in the newest exchange (not crowds or \
+            passers-by). card: the id of their card when they have one, matched by name, label, looks and role, so \
+            nobody gets two cards; "new" only for someone with no card at all. A stranger who only looks like a listed \
+            person is not that person unless the story says so: give them "new". label: what the player's character calls \
+            them until they hear the name ("Woman with the silver hairpin"). name and nameHeard: nameHeard true only when \
+            their name is said aloud or shown to the player's character in this exchange, with the name as said. For a \
+            new person: role and looks as the story shows them, and level only if the story states it. mood: their mood \
+            now in a few words. callsPlayer: what they call the player's character, if they did. theory: what they now \
+            seem to think the player's character is, if it changed. feeling: one sentence on who they are to the player's \
+            character and how they feel about them now; write about them by their label until their name is heard. seen: \
+            what the player's character has now seen of them (looks, role as far as shown, how strong they seem), in a \
+            few words. whereabouts: where they are or went, if shown. died: true if they died. learned: each new thing \
+            they learned about the player's character in this exchange that the story showed them learning (told, \
+            saw, overheard), with how ("he told her at the cistern, Day 25"); never something they weren't there for. \
+            bonds: a tie between them and another person on the list that the story showed or changed (with, bond, why; \
+            why empty when natural).
+            movedPlace: true when the newest exchange took the player's character to a different place.
+            beatHappened: true when the newest exchange showed the plot event under # Current plot event happening.""";
+
+    /** Added to the director when the story has cards. */
+    public static final String DIRECTOR_PEOPLE = """
+
+            People: every person has a card, listed under # People with their id. Cards marked NEW were just made by the \
+            memory step for someone who appeared with no card; you decide who they are.
+            strangers: for every NEW card, and for anyone the next beats bring in that the player's character hasn't met: \
+            label (as on the card, or how they will first be seen), is (the id of the card they really are, from the \
+            world's cast or earlier, or "new"), why (from the plot: why this person, why now; never someone who is there \
+            for no reason), purpose (what they want from this scene or the player's character). For "new": name, role, \
+            level (in full with its realm, fitting their role and the world), looks, personality and want. A stranger who \
+            matches a cast card's looks, dress and manner is that card unless the plot needs someone new, and then say why.
+            spread: knowledge that reaches someone off-screen because of what you planned (from, to: ids; fact; how: \
+            who told whom, when). It is the only way a fact reaches someone who wasn't there.
+            people: notes on cards that changed: purpose, offscreen (what they did since the player's character last saw \
+            them), want, fear, secret, tier (background, recurring or major), level with why (a breakthrough, or growth \
+            past a bottleneck such as a Foundation Establishment Pill), bonds. Only what changed; leave the rest out.""";
 
     /** Reads the newest exchange and returns the updated memory lists, like ooc.ai's Memories panel. */
     public static final String MEMORY_KEEPER = """

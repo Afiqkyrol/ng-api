@@ -2,6 +2,8 @@ package com.cerouno.mythrift.games.ng.service.implementation;
 
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcBeat;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DirectorReply;
+import com.cerouno.mythrift.games.ng.entity.DtStoryCharacter;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Board;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Contract;
@@ -146,8 +148,13 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** extras: dt_story.extras as it was (status card, board, contract, arc). Older snapshots have no extras or threads. */
+    /** cards: each person's card as it was (row name and card), null in snapshots from before cards. */
     record MemorySnapshot(List<Long> temporaryIds, List<RelationshipSnap> relationships, String goal, String extras,
-                          List<RelationshipSnap> threads) {
+                          List<RelationshipSnap> threads, List<RelationshipSnap> cards) {
+        MemorySnapshot(List<Long> temporaryIds, List<RelationshipSnap> relationships, String goal, String extras,
+                       List<RelationshipSnap> threads) {
+            this(temporaryIds, relationships, goal, extras, threads, null);
+        }
     }
 
     /** What a message turns into: a story turn (with an optional instruction to the narrator) or an out-of-character question. */
@@ -481,6 +488,13 @@ public class StoryServiceImpl implements StoryService {
             } else {
                 for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(source.getId(), THREAD)) saveThread(saved, e.getName(), e.getBody());
             }
+            // The people as they were then, or as they are now when the snapshot is older than cards.
+            if (snap != null && snap.cards() != null) {
+                putCards(saved, snap.cards());
+            } else {
+                putCards(saved, characters.findByStoryIdOrderByIdAsc(source.getId()).stream()
+                        .map(e -> new RelationshipSnap(e.getName(), e.getCard())).toList());
+            }
             // The messages, with each snapshot pointing at the copied memories, so rewind works in the branch too.
             for (DtStoryMessage m : all) {
                 if (m.getSeq() > cutoff) continue;
@@ -490,7 +504,7 @@ public class StoryServiceImpl implements StoryService {
                 if (m.getStateBefore() != null) {
                     MemorySnapshot s = GameDefs.read(m.getStateBefore(), MemorySnapshot.class);
                     List<Long> ids = s.temporaryIds() == null ? List.of() : s.temporaryIds().stream().map(idMap::get).filter(java.util.Objects::nonNull).toList();
-                    c.setStateBefore(GameDefs.write(new MemorySnapshot(ids, s.relationships(), s.goal(), s.extras(), s.threads())));
+                    c.setStateBefore(GameDefs.write(new MemorySnapshot(ids, s.relationships(), s.goal(), s.extras(), s.threads(), s.cards())));
                 }
                 messages.save(c);
             }
@@ -539,10 +553,15 @@ public class StoryServiceImpl implements StoryService {
                     memories.save(m);
                 }
                 case "relationship" -> {
+                    // With cards, the entry is the card's player-side view: an edit changes the card's feeling and what
+                    // they know; a delete hides the card from the panel, the card itself stays true.
+                    List<StoryCast.Card> cards = cardsOf(storyId);
                     if (delete) {
                         DtStoryEntry e = entries.findById(idOf(request)).orElse(null);
                         if (e == null || !e.getStory().getId().equals(storyId) || !RELATIONSHIP.equals(e.getKind())) throw notFound();
+                        cards.stream().filter(c -> e.getName().equalsIgnoreCase(c.entryName)).forEach(c -> c.dismissed = true);
                         entries.delete(e);
+                        if (!cards.isEmpty()) saveCards(story, cards, List.of());
                         return;
                     }
                     String name = required(request.name(), "The relationship needs a name.", 150, "The name");
@@ -550,12 +569,20 @@ public class StoryServiceImpl implements StoryService {
                     if (request.id() != null) {
                         DtStoryEntry e = entries.findById(request.id()).orElse(null);
                         if (e == null || !e.getStory().getId().equals(storyId) || !RELATIONSHIP.equals(e.getKind())) throw notFound();
+                        String was = e.getName();
                         e.setName(name);
                         e.setBody(text);
                         entries.save(e);
+                        for (StoryCast.Card c : cards) {
+                            if (!was.equalsIgnoreCase(c.entryName)) continue;
+                            StoryCast.fromMirror(c, text);
+                            c.entryName = name;
+                        }
                     } else {
                         saveRelationship(story, name, text);
+                        if (!cards.isEmpty()) StoryCast.fromRelationship(cards, name, text, nextSeq(messages.findByStoryIdOrderBySeqAsc(storyId)) - 1);
                     }
+                    if (!cards.isEmpty()) saveCards(story, cards, List.of());
                 }
                 case "thread" -> {
                     if (delete) {
@@ -937,11 +964,20 @@ public class StoryServiceImpl implements StoryService {
         if (taken != null) notes.add(taken);
         String growth = growthNote(x.ledgerOrEmpty(), firstPanelDate(all), today);
         if (growth != null) notes.add(growth);
+        String here = peopleHereNote(story, all, input);
+        if (here != null) notes.add(here);
         if (isFight(input)) {
+            List<StoryCast.Card> cards = cardsOf(story.getId());
             Map<String, String> known = new LinkedHashMap<>();
-            for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP)) known.put(e.getName(), e.getBody());
+            // With cards, their levels are the true ones; the world's cast is read only for a story without them
+            if (cards.isEmpty()) {
+                for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP)) known.put(e.getName(), e.getBody());
+            } else {
+                known.putAll(StoryCast.levels(cards));
+            }
             String lastReply = all.stream().filter(m -> NARRATOR.equals(m.getRole())).reduce((a, b) -> b).map(DtStoryMessage::getContent).orElse("");
-            notes.add(fightNote(s == null ? null : s.rank(), known, castLevels(world), input + "\n" + lastReply));
+            notes.add(StoryCast.hideNames(cards, fightNote(s == null ? null : s.rank(), known,
+                    cards.isEmpty() ? castLevels(world) : Map.of(), input + "\n" + lastReply)));
         }
         return notes.isEmpty() ? null : String.join(" ", notes);
     }
@@ -1711,22 +1747,35 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private String memoryBlock(Long storyId) {
-        return memoryBlock(storyId, false);
+        return memoryBlock(storyId, Reader.NARRATOR);
     }
 
-    /** forCharacter: only what the player's character knows, so threads they didn't witness ("(unseen)") are left out. */
     private String memoryBlock(Long storyId, boolean forCharacter) {
+        return memoryBlock(storyId, forCharacter ? Reader.CHARACTER : Reader.NARRATOR);
+    }
+
+    /** Who reads the memory: each sees the people's cards their own way (docs/games/story/01-npc-registry.md). */
+    enum Reader { NARRATOR, CHARACTER, KEEPER, DIRECTOR }
+
+    /** CHARACTER: only what the player's character knows, so threads they didn't witness ("(unseen)") are left out. */
+    private String memoryBlock(Long storyId, Reader reader) {
+        boolean forCharacter = reader == Reader.CHARACTER;
         List<DtStoryMemory> all = memories.findByStoryIdOrderBySeqAscIdAsc(storyId);
+        List<StoryCast.Card> cards = cardsOf(storyId);
         StringBuilder out = new StringBuilder("# Memories\n## Long-term");
         List<DtStoryMemory> longTerm = all.stream().filter(m -> LONG.equals(m.getKind())).toList();
         if (longTerm.isEmpty()) out.append("\n(None yet.)");
         for (DtStoryMemory m : longTerm) {
             out.append("\n- ").append(blank(m.getTitle()) ? "" : m.getTitle() + ": ").append(m.getEntry());
         }
-        out.append("\n\n## Relationships");
-        List<DtStoryEntry> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP);
-        if (rels.isEmpty()) out.append("\n(None yet.)");
-        for (DtStoryEntry e : rels) out.append("\n- ").append(e.getName()).append(": ").append(e.getBody());
+        if (cards.isEmpty()) {
+            out.append("\n\n## Relationships");
+            List<DtStoryEntry> rels = entries.findByStoryIdAndKindOrderByIdAsc(storyId, RELATIONSHIP);
+            if (rels.isEmpty()) out.append("\n(None yet.)");
+            for (DtStoryEntry e : rels) out.append("\n- ").append(e.getName()).append(": ").append(e.getBody());
+        } else {
+            out.append(peopleSection(cards, reader));
+        }
         out.append("\n\n## Open threads");
         List<DtStoryEntry> threads = entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD).stream()
                 .filter(e -> !forCharacter || !e.getBody().toLowerCase(Locale.ROOT).contains("(unseen)")).toList();
@@ -1762,6 +1811,224 @@ public class StoryServiceImpl implements StoryService {
             out.append("\n\n# Summary");
             for (DtStoryMemory m : temporary) out.append("\n").append(blank(m.getTitle()) ? "" : m.getTitle() + ": ").append(m.getEntry());
         }
+        // A name not heard yet never reaches the narrator or the player's own mind, wherever the memory wrote it
+        boolean hide = reader == Reader.NARRATOR || reader == Reader.CHARACTER;
+        return hide ? StoryCast.hideNames(cards, out.toString()) : out.toString();
+    }
+
+    // ----- The NPC registry (docs/games/story/01-npc-registry.md) -----
+
+    /** The people part of the memory, for each reader. The narrator gets the full cards of those here beside the message. */
+    private static String peopleSection(List<StoryCast.Card> cards, Reader reader) {
+        StringBuilder out = new StringBuilder();
+        switch (reader) {
+            case KEEPER -> {
+                out.append("\n\n## People (cards, by id)");
+                for (StoryCast.Card c : cards) out.append("\n").append(StoryCast.keeperLine(c));
+            }
+            case DIRECTOR -> {
+                out.append("\n\n## People (cards, by id; only you see secrets, purposes and unmet names)");
+                for (StoryCast.Card c : cards) out.append("\n").append(StoryCast.directorLine(c, cards));
+            }
+            case CHARACTER -> {
+                out.append("\n\n## People they know");
+                List<StoryCast.Card> met = cards.stream().filter(StoryCast.Card::met).toList();
+                if (met.isEmpty()) out.append("\n(None yet.)");
+                for (StoryCast.Card c : met) out.append("\n").append(StoryCast.characterLine(c, cards));
+            }
+            case NARRATOR -> {
+                out.append("\n\n## People met (the full cards of those in the scene come beside the player's message)");
+                List<StoryCast.Card> met = cards.stream().filter(StoryCast.Card::met).toList();
+                if (met.isEmpty()) out.append("\n(None yet.)");
+                for (StoryCast.Card c : met) out.append("\n").append(StoryCast.awayLine(c, cards));
+                List<StoryCast.Card> coming = cards.stream().filter(c -> Boolean.TRUE.equals(c.planned) && !c.met()).toList();
+                if (!coming.isEmpty()) {
+                    out.append("\n\n## People the plot may bring in when it fits (not met yet; their name isn't known until said)");
+                    for (StoryCast.Card c : coming) out.append("\n").append(StoryCast.hereCard(c, cards, "the player's character"));
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    /** Writes cards back as rows, from a snapshot or another story. */
+    private void putCards(DtStory story, List<RelationshipSnap> rows) {
+        for (RelationshipSnap r : rows) {
+            DtStoryCharacter row = new DtStoryCharacter();
+            row.setStory(story);
+            row.setName(r.name());
+            row.setCard(r.line());
+            row.setRelationScore(0);
+            characters.save(row);
+        }
+    }
+
+    /** The cards of a story, each with its row id. */
+    private List<StoryCast.Card> cardsOf(Long storyId) {
+        List<StoryCast.Card> out = new ArrayList<>();
+        for (DtStoryCharacter e : characters.findByStoryIdOrderByIdAsc(storyId)) {
+            StoryCast.Card c = GameDefs.read(e.getCard(), StoryCast.Card.class);
+            if (c == null) continue;
+            c.id = e.getId();
+            if (c.knows == null) c.knows = new ArrayList<>();
+            if (c.bonds == null) c.bonds = new ArrayList<>();
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** Saves the cards (new ones get their ids), deletes those merged away, and refreshes the panel's entries. */
+    private void saveCards(DtStory story, List<StoryCast.Card> cards, List<StoryCast.Card> gone) {
+        mirrorEntries(story, cards);
+        Map<Long, DtStoryCharacter> rows = new java.util.HashMap<>();
+        for (DtStoryCharacter e : characters.findByStoryIdOrderByIdAsc(story.getId())) rows.put(e.getId(), e);
+        for (StoryCast.Card c : gone) {
+            if (c.id != null && rows.containsKey(c.id)) characters.delete(rows.remove(c.id));
+        }
+        characters.flush();
+        Set<String> keys = new HashSet<>();
+        for (StoryCast.Card c : cards) {
+            String base = cut(blank(c.name) ? (blank(c.label) ? "someone" : c.label) : c.name, 90);
+            String key = base;
+            for (int n = 2; !keys.add(key.toLowerCase(Locale.ROOT)); n++) key = base + " #" + n;
+            DtStoryCharacter row = c.id == null ? null : rows.get(c.id);
+            if (row == null) {
+                row = new DtStoryCharacter();
+                row.setStory(story);
+                row.setRelationScore(0);
+            }
+            row.setName(key);
+            c.id = null;
+            row.setCard(GameDefs.write(c));
+            row.setWhereabouts(cut(c.whereabouts, 250));
+            row = characters.save(row);
+            c.id = row.getId();
+        }
+        characters.flush();
+    }
+
+    /** Each met person's relationship entry, the player-side view the panel shows and the player can edit. */
+    private void mirrorEntries(DtStory story, List<StoryCast.Card> cards) {
+        List<DtStoryEntry> rels = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP);
+        for (StoryCast.Card c : cards) {
+            if (!c.met() || Boolean.TRUE.equals(c.dismissed)) continue;
+            String line = StoryCast.mirrorLine(c, cards);
+            if (line.isEmpty()) continue;
+            String name = cut(StoryCast.mirrorName(c), 150);
+            DtStoryEntry e = rels.stream().filter(x -> c.entryName != null && x.getName().equalsIgnoreCase(c.entryName)).findFirst()
+                    .or(() -> rels.stream().filter(x -> x.getName().equalsIgnoreCase(name)).findFirst())
+                    .orElse(null);
+            if (e == null) {
+                e = new DtStoryEntry();
+                e.setStory(story);
+                e.setKind(RELATIONSHIP);
+                e.setStatus("active");
+                rels.add(e);
+            }
+            if (name.equals(e.getName()) && line.equals(e.getBody())) {
+                c.entryName = name;
+                continue;
+            }
+            e.setName(name);
+            e.setBody(line);
+            e.setKnown(line);
+            entries.save(e);
+            c.entryName = name;
+        }
+    }
+
+    private static final int SEED_TOKENS = 8000;
+
+    /**
+     * Once per story: the world's cast made into cards, then the relationship lines from before cards bound to them or
+     * kept as incidental cards. Runs on the memory step's thread, before the memory step, so its first turn has cards.
+     */
+    private void seedCast(DtStory story, int seq) {
+        StoryExtras x = extrasOf(story);
+        if (Boolean.TRUE.equals(x.ledgerOrEmpty().castSeeded())) return;
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        String asOf = firstPanelDate(messages.findByStoryIdOrderBySeqAsc(story.getId()));
+        try {
+            String world = premiseOf(story);
+            String motives = presetOf(story).map(Preset::motives).orElse(null);
+            String user = "# The world\n" + world + (blank(motives) ? "" : "\n\n# How the people behave\n" + motives)
+                    + "\n\n# The player's character (leave out)\n" + story.getAvatarName();
+            StoryCast.SeedReply seed = gemini.json(story.getAiModel(), "story-cast", StoryPrompts.CAST_SEED, user, SEED_SCHEMA,
+                    StoryCast.SeedReply.class, SEED_TOKENS);
+            if (seed != null && seed.people() != null) {
+                for (StoryCast.SeedPerson p : seed.people()) {
+                    if (p == null || blank(p.name()) || p.name().equalsIgnoreCase(story.getAvatarName())) continue;
+                    if (StoryCast.find(cards, p.name()) != null) continue;
+                    cards.add(StoryCast.fromSeed(p, asOf));
+                }
+            }
+        } catch (RuntimeException e) {
+            log.warn("Story {}: cast not read from the world: {}", story.getId(), e.getMessage());
+        }
+        for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP)) {
+            if (cards.stream().anyMatch(c -> e.getName().equalsIgnoreCase(c.entryName))) continue;
+            StoryCast.fromRelationship(cards, e.getName(), e.getBody(), Math.max(0, seq - 2));
+        }
+        long cast = cards.stream().filter(c -> StoryCast.CAST.equals(c.source)).count();
+        log.info("Story {}: {} cards ({} from the world's cast)", story.getId(), cards.size(), cast);
+        tx.executeWithoutResult(status -> stories.findById(story.getId()).ifPresent(s -> {
+            saveCards(s, cards, List.of());
+            StoryExtras now = extrasOf(s);
+            s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
+                    now.hiddenArc(), now.arc(), now.arcSeq(), now.ledgerOrEmpty().withCastSeeded())));
+            stories.save(s);
+        }));
+    }
+
+    /**
+     * Why the director should run after this turn, or null: someone appeared with no card, the player moved to a new place
+     * or day, or the current beat happened. The player picked (2026-11-22) running it when something happens, not on a
+     * timer alone.
+     */
+    static String directorDue(List<StoryCast.Card> cards, MemoryUpdate update, String started, String day) {
+        for (StoryCast.Card c : cards) {
+            if (Boolean.FALSE.equals(c.reviewed)) return NEW_PERSON + StoryCast.display(c);
+        }
+        if (update != null && Boolean.TRUE.equals(update.beatHappened())) return "the current beat happened";
+        if (update != null && Boolean.TRUE.equals(update.movedPlace())) return "a new place";
+        if (started != null && day != null && !started.equals(day)) return "a new day";
+        return null;
+    }
+
+    static final String NEW_PERSON = "a new person: ";
+
+    /**
+     * Whether the director runs now: the first plan, the 6-turn fallback, or something that happened. A new person is
+     * placed at once; a new day, place or beat waits until a turn after the last plan, so a run of quick time skips
+     * doesn't replan every message.
+     */
+    static boolean directorRunsNow(ArcPlan arc, Integer arcSeq, int seq, String due) {
+        if (arc == null) return seq >= ARC_FIRST_SEQ;
+        int since = seq - (arcSeq == null ? 0 : arcSeq);
+        if (since >= ARC_EVERY_SEQ) return true;
+        if (due == null) return false;
+        return due.startsWith(NEW_PERSON) ? since >= 2 : since >= 4;
+    }
+
+    /** The current beat's event for the memory step, names of people not met yet hidden, or null. */
+    private String currentPlotEvent(DtStory story) {
+        StoryExtras x = extrasOf(story);
+        ArcPlan arc = x.arc();
+        if (!x.hiddenArc() || arc == null || arc.beats() == null || arc.beats().isEmpty()) return null;
+        int at = Math.max(1, Math.min(arc.currentBeat() == null ? 1 : arc.currentBeat(), arc.beats().size()));
+        ArcBeat beat = arc.beats().get(at - 1);
+        return redactNames(beat.whatHappens(), arc.notYetMet());
+    }
+
+    /** The full cards of the people in this scene, beside the player's message, as game mode's "People in this scene". */
+    private String peopleHereNote(DtStory story, List<DtStoryMessage> all, String input) {
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        if (cards.isEmpty()) return null;
+        int lastReply = all.stream().filter(m -> NARRATOR.equals(m.getRole())).mapToInt(DtStoryMessage::getSeq).max().orElse(0);
+        List<StoryCast.Card> here = StoryCast.present(cards, lastReply, input);
+        if (here.isEmpty()) return null;
+        StringBuilder out = new StringBuilder("People here, as their cards give them:");
+        for (StoryCast.Card c : here) out.append("\n").append(StoryCast.hereCard(c, cards, story.getAvatarName()));
         return out.toString();
     }
 
@@ -1836,6 +2103,7 @@ public class StoryServiceImpl implements StoryService {
             usageTracker.start();
             List<String> written = List.of();
             try {
+                stories.findById(storyId).ifPresent(st -> seedCast(st, seq));
                 written = keepMemory(storyId, input, scene, seq, withSuggestions);
                 if (suggested != null) suggested.complete(written);
                 rollUp(storyId);
@@ -1897,10 +2165,14 @@ public class StoryServiceImpl implements StoryService {
         String who = !withSuggestions ? "" : (blank(story.getAvatarProfile()) ? "" : "\nDetails: " + story.getAvatarProfile());
         String earlier = sinceLastBatch(story, seq);
         String newest = story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
-        String user = memoryBlock(storyId) + "\n\n# The player's character\n" + story.getAvatarName() + who
+        boolean hasCards = !characters.findByStoryIdOrderByIdAsc(storyId).isEmpty();
+        String event = currentPlotEvent(story);
+        String user = memoryBlock(storyId, Reader.KEEPER) + "\n\n# The player's character\n" + story.getAvatarName() + who
+                + (event == null ? "" : "\n\n# Current plot event\n" + event)
                 + earlier + "\n\n# Newest exchange\n" + newest;
+        String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "");
         MemoryUpdate update = withSuggestions ? keeperWithSuggestions(story, user)
-                : gemini.json(story.getAiModel(), "story-memory", StoryPrompts.MEMORY_KEEPER, user, MEMORY_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS);
+                : gemini.json(story.getAiModel(), "story-memory", keeperPrompt, user, MEMORY_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS);
         if (update == null) return List.of();
         List<String> suggested = update.suggestions() == null ? List.of()
                 : update.suggestions().stream().filter(x -> !blank(x)).map(String::trim).limit(3).toList();
@@ -1950,7 +2222,8 @@ public class StoryServiceImpl implements StoryService {
                     memories.save(m);
                 }
             }
-            if (update.relationships() != null) {
+            List<StoryCast.Card> cards = cardsOf(storyId);
+            if (update.relationships() != null && cards.isEmpty()) {
                 for (RelationshipUpdate r : update.relationships()) {
                     if (r == null || blank(r.name()) || blank(r.line())) continue;
                     if (!blank(r.formerly())) renameRelationship(current, r.formerly().trim(), cut(r.name().trim(), 150));
@@ -2003,6 +2276,17 @@ public class StoryServiceImpl implements StoryService {
             // The director's scene for the reader is shown once: when a reply has carried a MEANWHILE section, it is done.
             ArcPlan arc = x.arc() != null && !blank(x.arc().cutaway()) && scene != null && scene.contains("MEANWHILE")
                     ? x.arc().withoutCutaway() : x.arc();
+            // The people: bound to their cards, what they learned, and the calendar moving cultivators on
+            if (!cards.isEmpty()) {
+                StoryCast.applyPeople(storyId, cards, update.people(), seq);
+                StoryCast.grow(storyId, cards, listedOn);
+                saveCards(current, cards, List.of());
+                String due = directorDue(cards, update, started, day);
+                if (due != null) {
+                    log.info("Story {}: the director is due: {}", storyId, due);
+                    ledger = ledger.withDirectorDue(due);
+                }
+            }
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
                     x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
             stories.save(current);
@@ -2449,7 +2733,7 @@ public class StoryServiceImpl implements StoryService {
      */
     private static final int ARC_FIRST_SEQ = 3;
     private static final int ARC_EVERY_SEQ = 12;
-    private static final int DIRECTOR_TOKENS = 3000;
+    private static final int DIRECTOR_TOKENS = 4500;
 
     /** Plans the first arc, or reviews the current one, when the hidden arc is on and one is due. A failure never matters. */
     private void planArc(Long storyId, int seq) {
@@ -2457,8 +2741,9 @@ public class StoryServiceImpl implements StoryService {
         if (story == null) return;
         StoryExtras x = extrasOf(story);
         if (!x.hiddenArc()) return;
-        boolean due = x.arc() == null ? seq >= ARC_FIRST_SEQ : seq - (x.arcSeq() == null ? 0 : x.arcSeq()) >= ARC_EVERY_SEQ;
-        if (!due) return;
+        String why = x.ledgerOrEmpty().directorDue();
+        if (!directorRunsNow(x.arc(), x.arcSeq(), seq, why)) return;
+        boolean hasCards = !characters.findByStoryIdOrderByIdAsc(storyId).isEmpty();
         try {
             String motives = presetOf(story).map(Preset::motives).orElse(null);
             String secrets = presetOf(story).map(Preset::secrets).orElse(null);
@@ -2467,7 +2752,7 @@ public class StoryServiceImpl implements StoryService {
                     .append(blank(secrets) ? "" : "\n\n# Secrets behind the story (the creator's plan; only you know them)\n" + secrets)
                     .append("\n\n# The player's character\n").append(story.getAvatarName())
                     .append(blank(story.getAvatarProfile()) ? "" : ": " + story.getAvatarProfile())
-                    .append("\n\n").append(memoryBlock(storyId))
+                    .append("\n\n").append(memoryBlock(storyId, Reader.DIRECTOR))
                     .append("\n\n# Latest scenes\n").append(recentText(story, 8));
             if (x.arc() != null) {
                 user.append("\n\n# Current secret arc (planned ").append((seq - (x.arcSeq() == null ? 0 : x.arcSeq())) / 2)
@@ -2476,17 +2761,25 @@ public class StoryServiceImpl implements StoryService {
             } else {
                 user.append("\n\nThere is no arc yet. Plan one (action \"new\").");
             }
-            ArcPlan planned = gemini.json(story.getAiModel(), "story-director", StoryPrompts.DIRECTOR, user.toString(), ARC_SCHEMA,
-                    ArcPlan.class, DIRECTOR_TOKENS);
-            if (planned == null || planned.beats() == null || planned.beats().isEmpty()) return;
-            ArcPlan plan = planned.withBeatFromOne();
+            if (why != null) user.append("\n\nYou are called now because of ").append(why).append(".");
+            String directorPrompt = StoryPrompts.DIRECTOR + (hasCards ? StoryPrompts.DIRECTOR_PEOPLE : "");
+            DirectorReply reply = gemini.json(story.getAiModel(), "story-director", directorPrompt, user.toString(), ARC_SCHEMA,
+                    DirectorReply.class, DIRECTOR_TOKENS);
+            if (reply == null || reply.beats() == null || reply.beats().isEmpty()) return;
+            ArcPlan plan = reply.arc().withBeatFromOne();
             tx.executeWithoutResult(status -> stories.findById(storyId).ifPresent(s -> {
+                if (hasCards) {
+                    List<StoryCast.Card> cards = cardsOf(storyId);
+                    List<StoryCast.Card> gone = StoryCast.applyDirector(storyId, cards, reply.strangers(), reply.spread(), reply.people());
+                    saveCards(s, cards, gone);
+                }
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
-                        now.hiddenArc(), plan, seq, now.ledger())));
+                        now.hiddenArc(), plan, seq, now.ledgerOrEmpty().withDirectorDue(null))));
                 stories.save(s);
             }));
-            log.info("Story {}: hidden arc {} at seq {}: \"{}\", beat {}", storyId, plan.action(), seq, plan.title(), plan.currentBeat());
+            log.info("Story {}: hidden arc {} at seq {}{}: \"{}\", beat {}", storyId, plan.action(), seq,
+                    why == null ? "" : " (" + why + ")", plan.title(), plan.currentBeat());
         } catch (RuntimeException e) {
             log.warn("Story {}: hidden arc not planned: {}", storyId, e.getMessage());
         }
@@ -2774,8 +3067,10 @@ public class StoryServiceImpl implements StoryService {
                 .map(e -> new RelationshipSnap(e.getName(), e.getBody())).toList();
         List<RelationshipSnap> threads = entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD).stream()
                 .map(e -> new RelationshipSnap(e.getName(), e.getBody())).toList();
+        List<RelationshipSnap> cards = characters.findByStoryIdOrderByIdAsc(storyId).stream()
+                .map(e -> new RelationshipSnap(e.getName(), e.getCard())).toList();
         return new MemorySnapshot(temporaryIds, rels, goalOf(storyId), stories.findById(storyId).map(DtStory::getExtras).orElse(null),
-                threads);
+                threads, cards);
     }
 
     /** Puts the Temporary batch, relationships and goal back the way they were before a turn. */
@@ -2803,6 +3098,12 @@ public class StoryServiceImpl implements StoryService {
             entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD).forEach(entries::delete);
             entries.flush();
             for (RelationshipSnap t : snap.threads()) saveThread(story, t.name(), t.line());
+        }
+        // The people as they were: what an undone turn taught them is undone with it. Older snapshots keep today's cards.
+        if (snap.cards() != null) {
+            characters.findByStoryIdOrderByIdAsc(storyId).forEach(characters::delete);
+            characters.flush();
+            putCards(story, snap.cards());
         }
         if (snap.extras() != null) {
             // Everything goes back except the player's own switch for the hidden arc.
@@ -2865,10 +3166,53 @@ public class StoryServiceImpl implements StoryService {
                     "arts", Map.of("type", "array", "items", Map.of("type", "string")),
                     "places", Map.of("type", "array", "items", Map.of("type", "string"))),
                     List.of("money", "items", "injuries", "rank", "power", "arts", "places")),
-            "contractDone", Map.of("type", "boolean"));
+            "contractDone", Map.of("type", "boolean"),
+            "people", Map.of("type", "array", "items", obj(ordered(
+                    "card", Map.of("type", "string"),
+                    "label", Map.of("type", "string"),
+                    "name", Map.of("type", "string"),
+                    "nameHeard", Map.of("type", "boolean"),
+                    "role", Map.of("type", "string"),
+                    "looks", Map.of("type", "string"),
+                    "level", Map.of("type", "string"),
+                    "mood", Map.of("type", "string"),
+                    "callsPlayer", Map.of("type", "string"),
+                    "theory", Map.of("type", "string"),
+                    "feeling", Map.of("type", "string"),
+                    "seen", Map.of("type", "string"),
+                    "whereabouts", Map.of("type", "string"),
+                    "died", Map.of("type", "boolean"),
+                    "learned", Map.of("type", "array", "items", obj(ordered(
+                            "fact", Map.of("type", "string"), "how", Map.of("type", "string")), List.of("fact", "how"))),
+                    "bonds", Map.of("type", "array", "items", obj(ordered(
+                            "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
+                            List.of("with", "bond", "why")))),
+                    List.of("card", "label", "nameHeard", "feeling", "learned"))),
+            "movedPlace", Map.of("type", "boolean"),
+            "beatHappened", Map.of("type", "boolean"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
-            List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone"));
+            List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
+                    "movedPlace", "beatHappened"));
+
+    private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
+            "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
+            List.of("with", "bond", "why"));
+
+    private static final Map<String, Object> SEED_SCHEMA = obj(ordered(
+            "people", Map.of("type", "array", "items", obj(ordered(
+                    "name", Map.of("type", "string"),
+                    "role", Map.of("type", "string"),
+                    "level", Map.of("type", "string"),
+                    "monthsPerLayer", Map.of("type", "integer"),
+                    "pace", Map.of("type", "string"),
+                    "looks", Map.of("type", "string"),
+                    "personality", Map.of("type", "string"),
+                    "voice", Map.of("type", "string"),
+                    "want", Map.of("type", "string"),
+                    "bonds", Map.of("type", "array", "items", BOND_SCHEMA)),
+                    List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds")))),
+            List.of("people"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */
     private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA = obj(ordered(
@@ -2879,8 +3223,12 @@ public class StoryServiceImpl implements StoryService {
             "powerChanges", MEMORY_SCHEMA_PROPERTIES.get("powerChanges"),
             "status", MEMORY_SCHEMA_PROPERTIES.get("status"),
             "contractDone", MEMORY_SCHEMA_PROPERTIES.get("contractDone"),
+            "people", MEMORY_SCHEMA_PROPERTIES.get("people"),
+            "movedPlace", MEMORY_SCHEMA_PROPERTIES.get("movedPlace"),
+            "beatHappened", MEMORY_SCHEMA_PROPERTIES.get("beatHappened"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
-            List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "suggestions"));
+            List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
+                    "movedPlace", "beatHappened", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
@@ -2897,9 +3245,19 @@ public class StoryServiceImpl implements StoryService {
             "twist", STRING,
             "offscreen", STRING,
             "cutaway", STRING,
-            "mayReveal", STRING),
+            "mayReveal", STRING,
+            "strangers", Map.of("type", "array", "items", obj(ordered(
+                    "label", STRING, "is", STRING, "why", STRING, "purpose", STRING, "name", STRING, "role", STRING,
+                    "level", STRING, "looks", STRING, "personality", STRING, "want", STRING),
+                    List.of("label", "is", "why", "purpose"))),
+            "spread", Map.of("type", "array", "items", obj(ordered(
+                    "from", STRING, "to", STRING, "fact", STRING, "how", STRING), List.of("from", "to", "fact", "how"))),
+            "people", Map.of("type", "array", "items", obj(ordered(
+                    "card", STRING, "purpose", STRING, "offscreen", STRING, "level", STRING, "why", STRING, "want", STRING,
+                    "fear", STRING, "secret", STRING, "tier", STRING, "bonds", Map.of("type", "array", "items", BOND_SCHEMA)),
+                    List.of("card")))),
             List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway",
-                    "mayReveal"));
+                    "mayReveal", "strangers", "spread", "people"));
 
     private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
             "available", Map.of("type", "boolean"),

@@ -187,23 +187,34 @@ public final class StoryDtos {
      * (so the same list is shown until it refreshes), the last date a training gain counted (training counts once a day),
      * and the last breakthrough: the rank reached and its date, so the world can react to how fast they grow.
      */
-    public record Ledger(String shop, String shopDate, String trainedOn, String roseTo, String roseOn) {
-        public static final Ledger EMPTY = new Ledger(null, null, null, null, null);
+    public record Ledger(String shop, String shopDate, String trainedOn, String roseTo, String roseOn, Boolean castSeeded,
+                         String directorDue) {
+        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null);
 
         public Ledger(String shop, String shopDate, String trainedOn) {
-            this(shop, shopDate, trainedOn, null, null);
+            this(shop, shopDate, trainedOn, null, null, null, null);
         }
 
         public Ledger withShop(String list, String date) {
-            return new Ledger(list, date, trainedOn, roseTo, roseOn);
+            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue);
         }
 
         public Ledger withTrainedOn(String date) {
-            return new Ledger(shop, shopDate, date, roseTo, roseOn);
+            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue);
         }
 
         public Ledger withRose(String rank, String date) {
-            return new Ledger(shop, shopDate, trainedOn, rank, date);
+            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue);
+        }
+
+        /** The world's cast has been made into cards, so it isn't read again. */
+        public Ledger withCastSeeded() {
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue);
+        }
+
+        /** Why the director should run after this turn (a new person, a new day or place, a beat done), or null. */
+        public Ledger withDirectorDue(String why) {
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why);
         }
     }
 
@@ -336,7 +347,41 @@ public final class StoryDtos {
      */
     public record MemoryUpdate(List<TitledMemory> newTemporary, List<RelationshipUpdate> relationships, List<ThreadUpdate> threads,
                                String goal, List<String> suggestions, StatusFields status, Boolean contractDone,
-                               List<PowerChange> powerChanges) {
+                               List<PowerChange> powerChanges, List<StoryCastPerson> people, Boolean movedPlace,
+                               Boolean beatHappened) {
+    }
+
+    /** The memory step's answer for one person (docs/games/story/01-npc-registry.md); card is an id or "new". */
+    public record StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks,
+                                  String level, String mood, String callsPlayer, String theory, String feeling, String seen,
+                                  String whereabouts, Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds) {
+    }
+
+    public record StoryCastKnow(String fact, String how) {
+    }
+
+    public record StoryCastBond(String with, String bond, String why) {
+    }
+
+    public record StoryCastStranger(String label, String is, String why, String purpose, String name, String role,
+                                    String level, String looks, String personality, String want) {
+    }
+
+    public record StoryCastSpread(String from, String to, String fact, String how) {
+    }
+
+    public record StoryCastNote(String card, String purpose, String offscreen, String level, String why, String want,
+                                String fear, String secret, String tier, List<StoryCastBond> bonds) {
+    }
+
+    /** The director's whole answer: the arc, and with cards its strangers, spread knowledge and notes. */
+    public record DirectorReply(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
+                                List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway,
+                                String mayReveal, List<StoryCastStranger> strangers, List<StoryCastSpread> spread,
+                                List<StoryCastNote> people) {
+        public ArcPlan arc() {
+            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, cutaway, mayReveal);
+        }
     }
 
     /**

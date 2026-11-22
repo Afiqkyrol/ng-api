@@ -1,0 +1,699 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastBond;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastKnow;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastNote;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastPerson;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastSpread;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastStranger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Story mode's NPC registry (docs/games/story/01-npc-registry.md): one card per person, owned by the code. Story 26 mixed
+ * Lu Qingyin and Bai Wanqing into one unnamed woman, leaked "three layers in 25 days" from one to the other, and invented
+ * levels, because a person was one free-text relationship line. Game mode's dt_character and "People in this scene" are
+ * the model, without the game's numbers.
+ *
+ * This class holds the card, how each reader sees it, and how the memory step's and the director's answers change it.
+ * Loading and saving stay in StoryServiceImpl.
+ */
+final class StoryCast {
+
+    private static final Logger log = LoggerFactory.getLogger(StoryCast.class);
+
+    static final String CAST = "cast";
+    static final String DIRECTOR = "director";
+    static final String INCIDENTAL = "incidental";
+    static final String BACKGROUND = "background";
+    static final String RECURRING = "recurring";
+    static final String MAJOR = "major";
+    static final String DEAD = "dead";
+    /** Seen in this many scenes, a background card becomes recurring, as in game mode. */
+    static final int RECURRING_AFTER_SCENES = 4;
+
+    private StoryCast() {
+    }
+
+    // ----- The card -----
+
+    /** Something a person knows about the player's character, and how they learned it. */
+    public static final class Know {
+        public String fact;
+        public String how;
+
+        public Know() {
+        }
+
+        Know(String fact, String how) {
+            this.fact = fact;
+            this.how = how;
+        }
+    }
+
+    /** A bond to another person: who, what it is, and why when it isn't natural ("sisters" has no why). */
+    public static final class Bond {
+        public String with;
+        public String bond;
+        public String why;
+
+        public Bond() {
+        }
+
+        Bond(String with, String bond, String why) {
+            this.with = with;
+            this.bond = bond;
+            this.why = why;
+        }
+    }
+
+    /**
+     * One person. name is the true name; label what the player's character calls them until they hear it. source: cast (the
+     * world), director, or incidental (the memory step). secret and purpose never reach the narrator; an unheard name never
+     * reaches anything the player reads.
+     */
+    public static final class Card {
+        public Long id;
+        public String name;
+        public String label;
+        public Boolean nameKnown;
+        public String source;
+        public String tier;
+        public String role;
+        public String level;
+        public String levelAsOf;
+        public Integer monthsPerLayer;
+        public String pace;
+        public String looks;
+        public String personality;
+        public String voice;
+        public String want;
+        public String fear;
+        public String secret;
+        public String purpose;
+        public String mood;
+        public String callsPlayer;
+        public String theory;
+        public List<Know> knows = new ArrayList<>();
+        public String feeling;
+        public List<Bond> bonds = new ArrayList<>();
+        public String seen;
+        public String whereabouts;
+        public String status;
+        public String offscreen;
+        public Integer scenes;
+        public Integer lastSeq;
+        /** The director has seen this card since it was made; a new incidental card is what calls the director. */
+        public Boolean reviewed;
+        /** The director has placed them in the plot, to come in when it fits; not met yet. */
+        public Boolean planned;
+        /** The relationship entry that shows this card to the player. */
+        public String entryName;
+        /** The player deleted their entry: the card stays true, but isn't shown again. */
+        public Boolean dismissed;
+
+        boolean known() {
+            return Boolean.TRUE.equals(nameKnown) && !blank(name);
+        }
+
+        boolean dead() {
+            return DEAD.equals(status);
+        }
+
+        int sceneCount() {
+            return scenes == null ? 0 : scenes;
+        }
+
+        boolean met() {
+            return sceneCount() > 0;
+        }
+    }
+
+    /** One person the seeding call found in the world. monthsPerLayer is 0 when stuck or not stated. */
+    public record SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
+                             String personality, String voice, String want, List<Bond> bonds) {
+    }
+
+    public record SeedReply(List<SeedPerson> people) {
+    }
+
+    // ----- Seeding -----
+
+    static Card fromSeed(SeedPerson p, String asOf) {
+        Card c = new Card();
+        c.name = clean(p.name());
+        c.nameKnown = false;
+        c.source = CAST;
+        c.tier = RECURRING;
+        c.role = clean(p.role());
+        String level = StoryServiceImpl.levelIn(p.level());
+        c.level = level != null ? level : clean(p.level());
+        c.levelAsOf = asOf;
+        c.monthsPerLayer = p.monthsPerLayer() == null || p.monthsPerLayer() <= 0 ? null : p.monthsPerLayer();
+        c.pace = clean(p.pace());
+        c.looks = clean(p.looks());
+        c.personality = clean(p.personality());
+        c.voice = clean(p.voice());
+        c.want = clean(p.want());
+        if (p.bonds() != null) for (Bond b : p.bonds()) if (b != null && !blank(b.with) && !blank(b.bond)) c.bonds.add(b);
+        c.status = "alive";
+        c.scenes = 0;
+        c.reviewed = true;
+        return c;
+    }
+
+    /** "Woman with the silver hairpin (Unknown)" or "Han Ba (Gate Disciple)": the person part and the role part. */
+    private static final Pattern ENTRY_NAME = Pattern.compile("^(.*?)\\s*\\(([^)]*)\\)\\s*$");
+    private static final Pattern LEVEL_TAIL = Pattern.compile("(?i);\\s*[^;]*\\b(layer|foundation establishment|golden core|nascent soul|realm)\\b[^;]*$");
+
+    /**
+     * A relationship line from before cards, as a card: bound to a cast card of the same name, or an incidental one. The
+     * level a line ends with stays only on an incidental card; a cast card keeps the world's (story 26's memory had Bai
+     * Wanqing at the 3rd layer where the world says the 8th).
+     */
+    static void fromRelationship(List<Card> cards, String entryName, String line, int seq) {
+        Matcher m = ENTRY_NAME.matcher(entryName == null ? "" : entryName.trim());
+        String person = m.matches() ? m.group(1).trim() : entryName == null ? "" : entryName.trim();
+        String role = m.matches() ? m.group(2).trim() : null;
+        if (person.isEmpty()) return;
+        String feeling = line == null ? null : LEVEL_TAIL.matcher(line.trim()).replaceAll("").trim();
+        if (feeling != null && !feeling.isEmpty() && !feeling.endsWith(".")) feeling = feeling + ".";
+        Card cast = find(cards, person);
+        if (cast != null) {
+            cast.nameKnown = cast.nameKnown != null && cast.nameKnown || properName(person);
+            if (blank(cast.feeling)) cast.feeling = feeling;
+            cast.entryName = entryName;
+            cast.scenes = Math.max(1, cast.sceneCount());
+            cast.lastSeq = seq;
+            return;
+        }
+        Card c = new Card();
+        boolean named = properName(person);
+        c.name = named ? person : null;
+        c.label = named ? null : person;
+        c.nameKnown = named;
+        c.source = INCIDENTAL;
+        c.tier = BACKGROUND;
+        boolean deceased = role != null && role.equalsIgnoreCase("deceased");
+        c.role = role == null || role.equalsIgnoreCase("unknown") || deceased ? null : role;
+        c.status = deceased ? DEAD : "alive";
+        c.level = StoryServiceImpl.levelIn(line);
+        c.feeling = feeling;
+        c.entryName = entryName;
+        c.scenes = 1;
+        c.lastSeq = seq;
+        c.reviewed = false;
+        cards.add(c);
+    }
+
+    /** Every word capitalised ("Han Ba", "Liu"): a name, not a description ("Gaunt disciple", "Woman with the silver hairpin"). */
+    static boolean properName(String s) {
+        if (blank(s)) return false;
+        for (String w : s.trim().split("\\s+")) if (w.isEmpty() || !Character.isUpperCase(w.charAt(0))) return false;
+        return true;
+    }
+
+    // ----- Finding people -----
+
+    /** A card by its true name or its label, ignoring case and any role in brackets. */
+    static Card find(List<Card> cards, String who) {
+        if (blank(who)) return null;
+        String key = who.replaceAll("\\s*\\(.*\\)\\s*$", "").trim().toLowerCase(Locale.ROOT);
+        for (Card c : cards) {
+            if (c.name != null && c.name.trim().toLowerCase(Locale.ROOT).equals(key)) return c;
+        }
+        for (Card c : cards) {
+            if (c.label != null && c.label.trim().toLowerCase(Locale.ROOT).equals(key)) return c;
+        }
+        return null;
+    }
+
+    static Card byId(List<Card> cards, String ref) {
+        Long id = idOf(ref);
+        if (id == null) return null;
+        for (Card c : cards) if (id.equals(c.id)) return c;
+        return null;
+    }
+
+    private static final Pattern DIGITS = Pattern.compile("(\\d+)");
+
+    static Long idOf(String ref) {
+        if (ref == null) return null;
+        Matcher m = DIGITS.matcher(ref);
+        return m.find() ? Long.parseLong(m.group(1)) : null;
+    }
+
+    /** What the player's character calls them: the name once heard, else the label. */
+    static String display(Card c) {
+        if (c.known()) return c.name;
+        if (!blank(c.label)) return c.label;
+        return c.name == null ? "someone" : c.name;
+    }
+
+    /** A card's text with its unheard name replaced by its label, so it can't slip to the narrator or the player. */
+    static String hideName(Card c, String text) {
+        // Only someone met or placed under a label: a name merely heard of stays ("Patriarch Wei")
+        if (text == null || c.known() || blank(c.name) || blank(c.label)) return text;
+        String label = c.label;
+        String out = text.replaceAll("(?i)\\b" + Pattern.quote(c.name.trim()) + "\\b", label);
+        for (String part : c.name.trim().split("\\s+")) {
+            if (part.length() >= 3) out = out.replaceAll("\\b" + Pattern.quote(part) + "\\b", label);
+        }
+        return out;
+    }
+
+    /** Every unheard name among the cards hidden in a text meant for the narrator or the player. */
+    static String hideNames(List<Card> cards, String text) {
+        String out = text;
+        for (Card c : cards) out = hideName(c, out);
+        return out;
+    }
+
+    /**
+     * Who is in the scene: the people the memory step listed for the last exchange (lastSeq at or after it), and anyone
+     * named or labelled in the player's message. A name search alone misses "she" and "the woman".
+     */
+    static List<Card> present(List<Card> cards, int lastReplySeq, String input) {
+        String said = input == null ? "" : input.toLowerCase(Locale.ROOT);
+        List<Card> out = new ArrayList<>();
+        for (Card c : cards) {
+            if (c.dead()) continue;
+            boolean here = c.lastSeq != null && c.lastSeq >= lastReplySeq;
+            boolean named = (c.known() && said.contains(c.name.toLowerCase(Locale.ROOT)))
+                    || (!blank(c.label) && said.contains(c.label.toLowerCase(Locale.ROOT)));
+            if (here || named) out.add(c);
+        }
+        return out;
+    }
+
+    // ----- How each reader sees them -----
+
+    /** The narrator's full card for someone in the scene: everything but the secret, and the name only once heard. */
+    static String hereCard(Card c, List<Card> all, String avatar) {
+        StringBuilder out = new StringBuilder("- ").append(display(c));
+        if (!c.known() && !blank(c.name)) out.append(" (").append(avatar).append(" hasn't heard their name; never write it)");
+        part(out, "role", c.role);
+        part(out, "level", c.level);
+        part(out, "looks", c.looks);
+        part(out, "manner", c.personality);
+        part(out, "voice", c.voice);
+        part(out, "wants", c.want);
+        part(out, "fears", c.fear);
+        part(out, "here because", c.purpose);
+        part(out, "right now", c.mood);
+        part(out, "calls " + avatar, c.callsPlayer);
+        part(out, "thinks " + avatar + " is", c.theory);
+        part(out, "feels", c.feeling);
+        part(out, "since " + avatar + " last saw them", c.offscreen);
+        out.append("; knows about ").append(avatar).append(": ").append(c.knows.isEmpty() ? "nothing beyond what anyone could see" : knowsText(c));
+        String bonds = bondsText(c, all);
+        if (!bonds.isEmpty()) out.append("; bonds: ").append(bonds);
+        return hideNames(all, out.toString());
+    }
+
+    /** One short line for someone met who isn't here. */
+    static String awayLine(Card c, List<Card> all) {
+        StringBuilder out = new StringBuilder("- ").append(display(c));
+        if (c.dead()) out.append(" (dead)");
+        part(out, "role", c.role);
+        part(out, "level", c.level);
+        part(out, "feels", c.feeling);
+        part(out, "where", c.whereabouts);
+        return hideNames(all, out.toString());
+    }
+
+    /** For the memory step: every card with its id and true name, so it binds people instead of making them twice. */
+    static String keeperLine(Card c) {
+        StringBuilder out = new StringBuilder("- [").append(c.id).append("] ");
+        out.append(blank(c.name) ? "(name not known)" : c.name);
+        if (!blank(c.label)) out.append(", known as \"").append(c.label).append("\"");
+        out.append(c.known() ? ", name heard" : ", name not heard yet");
+        if (c.dead()) out.append(", dead");
+        part(out, "role", c.role);
+        part(out, "level", c.level);
+        part(out, "looks", c.looks);
+        part(out, "feels", c.feeling);
+        if (!c.knows.isEmpty()) out.append("; knows: ").append(knowsText(c));
+        return out.toString();
+    }
+
+    /** For the director: the whole card, secret and purpose included. */
+    static String directorLine(Card c, List<Card> all) {
+        StringBuilder out = new StringBuilder("- [").append(c.id).append("] ").append(blank(c.name) ? "(no name yet)" : c.name);
+        if (!blank(c.label)) out.append(", known as \"").append(c.label).append("\"");
+        out.append(" (").append(c.source).append(", ").append(c.tier == null ? BACKGROUND : c.tier)
+                .append(c.met() ? ", met" : ", not met").append(c.known() ? ", name heard" : "").append(c.dead() ? ", dead" : "")
+                .append(Boolean.FALSE.equals(c.reviewed) ? ", NEW: decide who they are" : "").append(")");
+        part(out, "role", c.role);
+        part(out, "level", c.level);
+        part(out, "pace", c.pace);
+        part(out, "looks", c.looks);
+        part(out, "manner", c.personality);
+        part(out, "wants", c.want);
+        part(out, "fears", c.fear);
+        part(out, "secret", c.secret);
+        part(out, "purpose", c.purpose);
+        part(out, "feels", c.feeling);
+        part(out, "where", c.whereabouts);
+        if (!c.knows.isEmpty()) out.append("; knows: ").append(knowsText(c));
+        String bonds = bondsText(c, all);
+        if (!bonds.isEmpty()) out.append("; bonds: ").append(bonds);
+        return out.toString();
+    }
+
+    /** The player-side view, for the character's own mind: only what they have seen and been told. */
+    static String characterLine(Card c, List<Card> all) {
+        StringBuilder out = new StringBuilder("- ").append(display(c));
+        if (c.dead()) out.append(" (dead)");
+        part(out, "seen", c.seen);
+        part(out, "feels", c.feeling);
+        part(out, "calls them", c.callsPlayer);
+        return hideNames(all, out.toString());
+    }
+
+    /** The relationship entry's name and line: what the player reads in the panel and can edit. */
+    static String mirrorName(Card c) {
+        return display(c);
+    }
+
+    static String mirrorLine(Card c, List<Card> all) {
+        StringBuilder out = new StringBuilder(blank(c.feeling) ? "" : c.feeling.trim());
+        if (c.dead() && !out.toString().toLowerCase(Locale.ROOT).contains("dead")) out.append(out.isEmpty() ? "" : " ").append("Dead.");
+        if (!c.knows.isEmpty()) out.append(out.isEmpty() ? "" : " ").append("Knows: ").append(knowsText(c)).append(".");
+        return hideNames(all, out.toString().trim());
+    }
+
+    /** A line the player edited, back into the card: the feeling, then "Knows: fact (how); fact (how)." */
+    static void fromMirror(Card c, String line) {
+        if (line == null) return;
+        String text = line.trim();
+        int at = text.toLowerCase(Locale.ROOT).indexOf("knows:");
+        String feeling = (at < 0 ? text : text.substring(0, at)).trim();
+        c.feeling = feeling.isEmpty() ? null : feeling;
+        c.knows = new ArrayList<>();
+        if (at < 0) return;
+        String list = text.substring(at + "knows:".length()).trim();
+        if (list.endsWith(".")) list = list.substring(0, list.length() - 1);
+        for (String item : list.split(";")) {
+            String s = item.trim();
+            if (s.isEmpty()) continue;
+            Matcher how = Pattern.compile("^(.*?)\\s*\\(([^()]*)\\)\\s*$").matcher(s);
+            c.knows.add(how.matches() ? new Know(how.group(1).trim(), how.group(2).trim()) : new Know(s, null));
+        }
+    }
+
+    private static String knowsText(Card c) {
+        List<String> out = new ArrayList<>();
+        for (Know k : c.knows) out.add(k.fact + (blank(k.how) ? "" : " (" + k.how + ")"));
+        return String.join("; ", out);
+    }
+
+    private static String bondsText(Card c, List<Card> all) {
+        List<String> out = new ArrayList<>();
+        for (Bond b : c.bonds) {
+            if (b == null || blank(b.with) || blank(b.bond)) continue;
+            Card other = find(all, b.with);
+            String who = other == null ? b.with : display(other);
+            out.add(who + ": " + b.bond + (blank(b.why) ? "" : " (" + b.why + ")"));
+        }
+        return String.join(", ", out);
+    }
+
+    private static void part(StringBuilder out, String label, String value) {
+        if (!blank(value)) out.append("; ").append(label).append(": ").append(value.trim());
+    }
+
+    // ----- The memory step's answer -----
+
+    /**
+     * Applies the memory step's people. Each must be bound to a card; someone with none gets an incidental card, which the
+     * director reviews. A level the narrator gave a cast or director card is ignored: the card wins.
+     */
+    static void applyPeople(Long storyId, List<Card> cards, List<StoryCastPerson> people, int seq) {
+        if (people == null) return;
+        for (StoryCastPerson u : people) {
+            if (u == null) continue;
+            Card c = byId(cards, u.card());
+            if (c == null) c = find(cards, u.name());
+            if (c == null) c = find(cards, u.label());
+            if (c == null) {
+                if (blank(u.label()) && blank(u.name())) continue;
+                c = new Card();
+                boolean heard = Boolean.TRUE.equals(u.nameHeard()) && !blank(u.name());
+                c.name = heard ? clean(u.name()) : null;
+                c.label = blank(u.label()) ? clean(u.name()) : clean(u.label());
+                c.nameKnown = heard;
+                c.source = INCIDENTAL;
+                c.tier = BACKGROUND;
+                c.role = clean(u.role());
+                c.looks = clean(u.looks());
+                String level = StoryServiceImpl.levelIn(u.level());
+                c.level = level != null ? level : clean(u.level());
+                c.status = "alive";
+                c.scenes = 0;
+                c.reviewed = false;
+                cards.add(c);
+                log.info("Story {}: new person \"{}\" for the director to place", storyId, display(c));
+            }
+            if (Boolean.TRUE.equals(u.nameHeard())) {
+                if (blank(c.name) && !blank(u.name())) c.name = clean(u.name());
+                if (!blank(c.name)) c.nameKnown = true;
+            }
+            if (blank(c.looks) && !blank(u.looks())) c.looks = clean(u.looks());
+            if (!blank(u.level())) {
+                String level = StoryServiceImpl.levelIn(u.level());
+                String said = level != null ? level : u.level().trim();
+                if (blank(c.level)) {
+                    c.level = said;
+                } else if (!said.equalsIgnoreCase(c.level) && !INCIDENTAL.equals(c.source)) {
+                    log.info("Story {}: the story gave {} the level \"{}\"; the card keeps \"{}\"", storyId, display(c), said, c.level);
+                }
+            }
+            if (!blank(u.mood())) c.mood = u.mood().trim();
+            if (!blank(u.callsPlayer())) c.callsPlayer = u.callsPlayer().trim();
+            if (!blank(u.theory())) c.theory = u.theory().trim();
+            if (!blank(u.feeling())) c.feeling = u.feeling().trim();
+            if (!blank(u.seen())) c.seen = u.seen().trim();
+            if (!blank(u.whereabouts())) c.whereabouts = u.whereabouts().trim();
+            if (Boolean.TRUE.equals(u.died())) c.status = DEAD;
+            if (u.learned() != null) for (StoryCastKnow k : u.learned()) if (k != null) learn(c, new Know(k.fact(), k.how()));
+            if (u.bonds() != null) for (StoryCastBond b : u.bonds()) if (b != null) bond(c, new Bond(b.with(), b.bond(), b.why()));
+            if (c.lastSeq == null || c.lastSeq != seq) c.scenes = c.sceneCount() + 1;
+            c.lastSeq = seq;
+            c.planned = false;
+            c.dismissed = false;
+            if (BACKGROUND.equals(c.tier) && c.sceneCount() >= RECURRING_AFTER_SCENES) c.tier = RECURRING;
+        }
+    }
+
+    static void learn(Card c, Know k) {
+        if (k == null || blank(k.fact)) return;
+        for (Know have : c.knows) if (have.fact != null && have.fact.equalsIgnoreCase(k.fact.trim())) return;
+        c.knows.add(new Know(k.fact.trim(), clean(k.how)));
+    }
+
+    static void bond(Card c, Bond b) {
+        if (b == null || blank(b.with) || blank(b.bond)) return;
+        c.bonds.removeIf(x -> x.with != null && x.with.equalsIgnoreCase(b.with.trim()));
+        c.bonds.add(new Bond(b.with.trim(), b.bond.trim(), clean(b.why)));
+    }
+
+    // ----- The director's answer -----
+
+    /**
+     * Applies the director's strangers, spread knowledge and notes. A stranger bound to a card takes over the incidental
+     * card the memory step made for them (their scenes, feeling and what they know), so one person stays one card.
+     * Returns the cards to delete.
+     */
+    static List<Card> applyDirector(Long storyId, List<Card> cards, List<StoryCastStranger> strangers, List<StoryCastSpread> spread, List<StoryCastNote> notes) {
+        List<Card> gone = new ArrayList<>();
+        if (strangers != null) {
+            for (StoryCastStranger s : strangers) {
+                if (s == null || blank(s.label())) continue;
+                Card met = find(cards, s.label());
+                Card target = "new".equalsIgnoreCase(s.is() == null ? "" : s.is().trim()) ? null : byId(cards, s.is());
+                if (target == null && !blank(s.name())) target = find(cards, s.name());
+                if (target != null && met != null && target != met) {
+                    merge(met, target);
+                    cards.remove(met);
+                    gone.add(met);
+                    log.info("Story {}: \"{}\" is {}: {}", storyId, s.label(), target.name, s.why());
+                } else if (target == null) {
+                    target = met;
+                    if (target == null) {
+                        target = new Card();
+                        target.label = s.label().trim();
+                        target.nameKnown = false;
+                        target.status = "alive";
+                        target.scenes = 0;
+                        target.planned = true;
+                        cards.add(target);
+                    }
+                    target.source = DIRECTOR;
+                    if (blank(target.name) && !blank(s.name())) target.name = s.name().trim();
+                    if (!blank(s.role())) target.role = s.role().trim();
+                    if (!blank(s.level())) {
+                        String level = StoryServiceImpl.levelIn(s.level());
+                        target.level = level != null ? level : s.level().trim();
+                    }
+                    if (!blank(s.looks())) target.looks = s.looks().trim();
+                    if (!blank(s.personality())) target.personality = s.personality().trim();
+                    if (!blank(s.want())) target.want = s.want().trim();
+                    if (target.tier == null || BACKGROUND.equals(target.tier)) target.tier = RECURRING;
+                    log.info("Story {}: \"{}\" is someone new, {}: {}", storyId, s.label(), target.name, s.why());
+                } else if (!target.met()) {
+                    // Placed ahead of meeting: they come in under this label
+                    if (!target.known()) target.label = s.label().trim();
+                    target.planned = true;
+                    log.info("Story {}: {} will come in as \"{}\": {}", storyId, target.name, s.label(), s.why());
+                }
+                if (!blank(s.purpose())) target.purpose = s.purpose().trim();
+                target.reviewed = true;
+            }
+        }
+        if (spread != null) {
+            for (StoryCastSpread k : spread) {
+                if (k == null || blank(k.fact())) continue;
+                Card to = byId(cards, k.to());
+                if (to == null) to = find(cards, k.to());
+                if (to == null) continue;
+                learn(to, new Know(k.fact(), k.how()));
+                log.info("Story {}: {} now knows \"{}\" ({})", storyId, display(to), k.fact(), k.how());
+            }
+        }
+        if (notes != null) {
+            for (StoryCastNote n : notes) {
+                if (n == null) continue;
+                Card c = byId(cards, n.card());
+                if (c == null) c = find(cards, n.card());
+                if (c == null) continue;
+                if (!blank(n.purpose())) c.purpose = n.purpose().trim();
+                if (!blank(n.offscreen())) c.offscreen = n.offscreen().trim();
+                if (!blank(n.want())) c.want = n.want().trim();
+                if (!blank(n.fear())) c.fear = n.fear().trim();
+                if (!blank(n.secret())) c.secret = n.secret().trim();
+                if (!blank(n.tier()) && tierRank(n.tier()) > tierRank(c.tier)) c.tier = n.tier().trim().toLowerCase(Locale.ROOT);
+                if (!blank(n.level())) {
+                    String level = StoryServiceImpl.levelIn(n.level());
+                    String now = level != null ? level : n.level().trim();
+                    if (!now.equalsIgnoreCase(c.level == null ? "" : c.level)) {
+                        log.info("Story {}: the director moved {} from \"{}\" to \"{}\": {}", storyId, display(c), c.level, now, n.why());
+                        c.level = now;
+                    }
+                }
+                if (n.bonds() != null) for (StoryCastBond b : n.bonds()) if (b != null) bond(c, new Bond(b.with(), b.bond(), b.why()));
+            }
+        }
+        for (Card c : cards) c.reviewed = true;
+        return gone;
+    }
+
+    /** The memory step's card for someone, folded into the card they turned out to be. */
+    static void merge(Card from, Card into) {
+        if (!into.known()) {
+            into.label = blank(from.label) ? into.label : from.label;
+            if (from.known() && !blank(from.name) && from.name.equalsIgnoreCase(into.name)) into.nameKnown = true;
+        }
+        if (!blank(from.feeling)) into.feeling = from.feeling;
+        if (!blank(from.mood)) into.mood = from.mood;
+        if (!blank(from.callsPlayer)) into.callsPlayer = from.callsPlayer;
+        if (!blank(from.theory)) into.theory = from.theory;
+        if (!blank(from.seen)) into.seen = from.seen;
+        if (!blank(from.whereabouts)) into.whereabouts = from.whereabouts;
+        for (Know k : from.knows) learn(into, k);
+        for (Bond b : from.bonds) bond(into, b);
+        into.scenes = into.sceneCount() + from.sceneCount();
+        if (from.lastSeq != null && (into.lastSeq == null || from.lastSeq > into.lastSeq)) into.lastSeq = from.lastSeq;
+        if (from.dead()) into.status = DEAD;
+        if (!blank(from.entryName)) into.entryName = from.entryName;
+        into.planned = false;
+    }
+
+    private static int tierRank(String tier) {
+        String t = tier == null ? "" : tier.trim().toLowerCase(Locale.ROOT);
+        return MAJOR.equals(t) ? 2 : RECURRING.equals(t) ? 1 : 0;
+    }
+
+    // ----- The calendar -----
+
+    /**
+     * Moves cultivators on at the pace their card gives, up to the 9th layer of Qi Condensation: the step to Foundation
+     * Establishment is a bottleneck only the director takes them past. A mortal with a pace reaches the 1st layer the same
+     * way. Returns whether any card changed.
+     */
+    static boolean grow(Long storyId, List<Card> cards, String today) {
+        Integer now = StoryServiceImpl.dayNumber(today);
+        if (now == null) return false;
+        boolean changed = false;
+        for (Card c : cards) {
+            if (c.dead() || c.monthsPerLayer == null || c.monthsPerLayer <= 0) continue;
+            Integer since = StoryServiceImpl.dayNumber(c.levelAsOf);
+            if (since == null) {
+                c.levelAsOf = today;
+                changed = true;
+                continue;
+            }
+            Integer layer = layerOf(c.level);
+            if (layer == null) continue;
+            int step = c.monthsPerLayer * 30;
+            String was = c.level;
+            while (now - since >= step && layer < 9) {
+                layer++;
+                since += step;
+            }
+            if (!was.equals(levelText(layer)) && layer > 0) {
+                c.level = levelText(layer);
+                c.levelAsOf = dateOf(since);
+                log.info("Story {}: {} grew from \"{}\" to \"{}\" by {}", storyId, display(c), was, c.level, today);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** A Qi Condensation layer, 0 for a mortal, or null for anything else (a later realm, another genre's rank). */
+    static Integer layerOf(String level) {
+        if (blank(level)) return null;
+        if (level.toLowerCase(Locale.ROOT).contains("mortal")) return 0;
+        Matcher m = Pattern.compile("(?i)\\b(\\d+)(?:st|nd|rd|th)\\s+layer of Qi Condensation").matcher(level);
+        return m.find() ? Integer.parseInt(m.group(1)) : null;
+    }
+
+    private static String levelText(int layer) {
+        if (layer <= 0) return "mortal";
+        String suffix = layer == 1 ? "st" : layer == 2 ? "nd" : layer == 3 ? "rd" : "th";
+        return layer + suffix + " layer of Qi Condensation";
+    }
+
+    /** A day count back as a date ("Day 3, Month 8, Year 1"): thirty-day months, twelve-month years. */
+    static String dateOf(int n) {
+        int year = (n - 1) / 360 + 1;
+        int month = ((n - 1) % 360) / 30 + 1;
+        int day = (n - 1) % 30 + 1;
+        return "Day " + day + ", Month " + month + ", Year " + year;
+    }
+
+    // ----- Helpers -----
+
+    static Map<String, String> levels(List<Card> cards) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Card c : cards) if (!blank(c.level)) out.put(display(c), c.level);
+        return out;
+    }
+
+    private static String clean(String s) {
+        return blank(s) ? null : s.trim();
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.isBlank();
+    }
+}
