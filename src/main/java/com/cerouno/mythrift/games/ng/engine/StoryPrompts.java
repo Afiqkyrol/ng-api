@@ -310,7 +310,9 @@ public final class StoryPrompts {
             status: the player's character right now, always filled in. Start from the current Status and change only what the \
             story changed. money: what they have, in the story's own words and coins ("12 silver, 40 copper"; "none"). items: \
             the things they carry or own now, each a few words ("guild badge", "borrowed hunting knife"); drop what was used up, \
-            lost, given away or sold. injuries: wounds or conditions now, each a few words, small ones too (a grazed arm, cut palms, exhaustion); drop \
+            lost, given away or sold. A ring, charm or other item that works only while worn gets "(worn)" at the end of its \
+            entry while the story shows it worn, and "(worn, showing the 1st layer)" once they set what a concealment shows; \
+            drop the mark when it is taken off, taken away or put back into storage. injuries: wounds or conditions now, each a few words, small ones too (a grazed arm, cut palms, exhaustion); drop \
             healed ones; empty only when the story shows them unhurt. \
             rank: their rank, title or level of power as the story's world measures it (a guild rank, a cultivation realm and \
             layer), as the story gave it, or "none"; a cultivation level always in full with its realm ("3rd layer of Qi \

@@ -159,6 +159,30 @@ class StoryCastTest {
         assertEquals(2, han.arts.size());
     }
 
+    /** Story 30's Yellow concealment ring (2026-11-23): only worn, the shown layer is the player's, the rank limits who it stops. */
+    @Test
+    void aWornConcealmentHidesTheLayerNotTheStrength() {
+        String stored = "a Yellow concealment ring (hides his layer from anyone who would sense it)";
+        StoryCast.Concealment off = StoryCast.concealment(List.of("grey robe", stored));
+        assertFalse(off.worn());
+        assertTrue(StoryCast.concealNote("Su Qing", "2nd layer of Qi Condensation", off).contains("isn't wearing it"));
+        StoryCast.Concealment on = StoryCast.concealment(List.of(stored + " (worn)"));
+        String note = StoryCast.concealNote("Su Qing", "3rd layer of Qi Condensation", on);
+        assertTrue(note.contains("he seems to be at the 2nd layer of Qi Condensation"), note);
+        assertTrue(note.contains("still decides every contest"), note);
+        StoryCast.Concealment set = StoryCast.concealment(List.of("a Yellow concealment ring (worn, showing the 1st layer)"));
+        assertEquals("1st layer of Qi Condensation", StoryCast.shownLevel(set, "3rd layer of Qi Condensation"));
+        // Han Ba (4th layer) is fooled; someone at Foundation Establishment sees through a Yellow ring
+        List<StoryCast.Card> cards = cast();
+        StoryCast.Card han = StoryCast.find(cards, "Han Ba");
+        han.nameKnown = true;
+        String fooled = StoryCast.powerHere("Su Qing", "3rd layer of Qi Condensation", List.of(), List.of(han), cards, set);
+        assertTrue(fooled.contains("senses Su Qing only as 1st layer of Qi Condensation (the ring)"), fooled);
+        han.level = "early Foundation Establishment";
+        assertTrue(StoryCast.powerHere("Su Qing", "3rd layer of Qi Condensation", List.of(), List.of(han), cards, set).contains("sees through Su Qing's ring"));
+        assertEquals(12, StoryCast.concealLimit("Profound"));
+    }
+
     @Test
     void spreadIsTheOnlyWayAFactReachesSomeoneAway() {
         List<StoryCast.Card> cards = cast();

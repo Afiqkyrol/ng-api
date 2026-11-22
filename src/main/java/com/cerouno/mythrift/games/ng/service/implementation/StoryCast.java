@@ -372,6 +372,11 @@ final class StoryCast {
      * a 2nd layer with a top art can beat a 3rd layer with none, as one layer is crossed with skill.
      */
     static String powerHere(String avatar, String playerRank, List<String> playerArts, List<Card> here, List<Card> all) {
+        return powerHere(avatar, playerRank, playerArts, here, all, null);
+    }
+
+    static String powerHere(String avatar, String playerRank, List<String> playerArts, List<Card> here, List<Card> all,
+                            Concealment conceal) {
         Integer mine = StorySpin.position(playerRank);
         if (mine == null) return null;
         List<String> lines = new ArrayList<>();
@@ -379,8 +384,14 @@ final class StoryCast {
             Integer theirs = StorySpin.position(c.level);
             if (theirs == null) continue;
             String with = fightsWith(c);
+            String senses = "";
+            if (conceal != null && conceal.worn()) {
+                senses = theirs <= concealLimit(conceal.rank())
+                        ? "; senses " + avatar + " only as " + shownLevel(conceal, playerRank) + " (the ring)"
+                        : "; sees through " + avatar + "'s ring to his true level";
+            }
             lines.add("- " + display(c) + ": " + c.level + ", " + gapRule(mine, theirs, avatar)
-                    + (with == null ? "" : "; fights with " + with));
+                    + (with == null ? "" : "; fights with " + with) + senses);
         }
         if (lines.isEmpty()) return null;
         List<String> own = new ArrayList<>();
@@ -398,6 +409,82 @@ final class StoryCast {
                 + "at Perfection is about equal to one a rank higher at Initial).\n- " + avatar + ": " + playerRank.trim()
                 + "; fights with " + (own.isEmpty() ? "no combat art, only their body and what they carry" : String.join("; ", own));
         return hideNames(all, head + "\n" + String.join("\n", lines));
+    }
+
+    // ----- Concealment -----
+
+    /**
+     * A concealment treasure or art the player owns: its rank, whether it is worn ("(worn" on the item line), and the
+     * layer it shows when the player chose one ("showing the 1st layer"). The player chose (2026-11-23): only worn, the
+     * shown layer is theirs to set (one below the true one by default), and the rank limits who it stops.
+     */
+    record Concealment(String item, String rank, boolean worn, String shown) {
+    }
+
+    private static final Pattern CONCEAL_RANK = Pattern.compile("(?i)\\b(Mortal|Yellow|Profound|Earth|Heaven)\\b");
+    private static final Pattern SHOWING = Pattern.compile("(?i)showing (?:the )?([^,)]+)");
+
+    static Concealment concealment(List<String> items) {
+        if (items == null) return null;
+        Concealment best = null;
+        for (String i : items) {
+            if (i == null || !i.toLowerCase(Locale.ROOT).contains("conceal")) continue;
+            Matcher r = CONCEAL_RANK.matcher(i);
+            String rank = r.find() ? r.group(1).substring(0, 1).toUpperCase(Locale.ROOT) + r.group(1).substring(1).toLowerCase(Locale.ROOT) : "Yellow";
+            boolean worn = i.toLowerCase(Locale.ROOT).contains("(worn");
+            Matcher s = SHOWING.matcher(i);
+            String shown = s.find() ? StoryServiceImpl.levelIn(s.group(1).trim()) : null;
+            Concealment c = new Concealment(i, rank, worn, shown);
+            if (best == null || (worn && !best.worn())) best = c;
+        }
+        return best;
+    }
+
+    /** The highest position a concealment of this rank hides from: Yellow up to the 9th layer, Profound up to late Foundation Establishment, Earth up to late Golden Core, Heaven from anyone. */
+    static int concealLimit(String rank) {
+        return switch (rank == null ? "" : rank.toLowerCase(Locale.ROOT)) {
+            case "mortal" -> 3;
+            case "yellow" -> 9;
+            case "profound" -> 12;
+            case "earth" -> 15;
+            case "heaven" -> Integer.MAX_VALUE;
+            default -> 9;
+        };
+    }
+
+    private static String limitText(String rank) {
+        return switch (rank == null ? "" : rank.toLowerCase(Locale.ROOT)) {
+            case "mortal" -> "the 3rd layer of Qi Condensation";
+            case "profound" -> "late Foundation Establishment";
+            case "earth" -> "late Golden Core";
+            case "heaven" -> "anyone at all";
+            default -> "the 9th layer of Qi Condensation";
+        };
+    }
+
+    /** The layer a worn concealment shows: the one the player set, else one below the true level (mortal at the 1st). */
+    static String shownLevel(Concealment c, String trueRank) {
+        if (c.shown() != null) return c.shown();
+        Integer p = StorySpin.position(trueRank);
+        if (p == null || p <= 1) return "mortal";
+        if (p <= 9) return StoryServiceImpl.levelIn((p - 1) + (p - 1 == 1 ? "st" : p - 1 == 2 ? "nd" : p - 1 == 3 ? "rd" : "th") + " layer");
+        return trueRank;
+    }
+
+    /** Beside every message while he owns a concealment: what it shows, who it stops, and that his true level decides contests. */
+    static String concealNote(String avatar, String trueRank, Concealment c) {
+        if (c == null || trueRank == null) return null;
+        if (!c.worn()) {
+            return avatar + " owns a " + c.rank() + " concealment (" + c.item() + ") but isn't wearing it: it hides nothing until the story "
+                    + "shows him putting it on, and anyone two or more layers above senses his true layer as usual.";
+        }
+        String shown = shownLevel(c, trueRank);
+        return avatar + " wears a " + c.rank() + " concealment: to anyone who senses cultivation, up to " + limitText(c.rank())
+                + ", he seems to be at " + (shown.startsWith("mortal") ? "no layer at all, a mortal" : "the " + shown)
+                + "; anyone above that sees through it to the " + trueRank.trim() + ". His true level, the " + trueRank.trim()
+                + ", still decides every contest: the ring hides his layer, not his strength. Others learn his true strength only by "
+                + "watching him fight (a blow harder than his shown layer could deal makes them wonder what he hides), by being told, or "
+                + "through someone the ring doesn't stop. Growth others see by sensing stays hidden while it is worn.";
     }
 
     /** One short line for someone met who isn't here. */

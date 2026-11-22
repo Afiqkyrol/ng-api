@@ -982,6 +982,8 @@ public class StoryServiceImpl implements StoryService {
         if (here != null) notes.add(here);
         String power = powerHereNote(story, all, input, s);
         if (power != null) notes.add(power);
+        String concealed = s == null ? null : StoryCast.concealNote(story.getAvatarName(), s.rank(), StoryCast.concealment(s.items()));
+        if (concealed != null) notes.add(concealed);
         String replyBefore = all.stream().filter(m -> NARRATOR.equals(m.getRole())).reduce((a, b) -> b).map(DtStoryMessage::getContent).orElse("");
         if (isFight(input, replyBefore)) {
             List<StoryCast.Card> cards = cardsOf(story.getId());
@@ -2350,7 +2352,8 @@ public class StoryServiceImpl implements StoryService {
         List<StoryCast.Card> cards = cardsOf(story.getId());
         if (cards.isEmpty()) return null;
         int lastReply = all.stream().filter(m -> NARRATOR.equals(m.getRole())).mapToInt(DtStoryMessage::getSeq).max().orElse(0);
-        return StoryCast.powerHere(story.getAvatarName(), s.rank(), s.arts(), StoryCast.present(cards, lastReply, input), cards);
+        return StoryCast.powerHere(story.getAvatarName(), s.rank(), s.arts(), StoryCast.present(cards, lastReply, input), cards,
+                StoryCast.concealment(s.items()));
     }
 
     /** The full cards of the people in this scene, beside the player's message, as game mode's "People in this scene". */

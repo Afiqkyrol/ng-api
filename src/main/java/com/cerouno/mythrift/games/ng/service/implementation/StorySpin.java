@@ -154,7 +154,7 @@ final class StorySpin {
     private static final List<String> GEAR = List.of("sword", "saber", "spear", "dagger", "padded armour vest");
     private static final List<String> ARTS = List.of("sword art", "saber art", "spear art", "palm art", "fist art", "movement art");
     private static final List<String> TREASURES = List.of(
-            "concealment ring (hides his layer from anyone who would sense it)",
+            "concealment ring (while worn, hides his layer from anyone up to its rank's limit)",
             "storage pouch (holds a room's worth of things)",
             "guardian jade (breaks once to stop one blow of his own realm)",
             "spirit-gathering mat (a place rich in spirit energy wherever he sits, ×1.5)");
