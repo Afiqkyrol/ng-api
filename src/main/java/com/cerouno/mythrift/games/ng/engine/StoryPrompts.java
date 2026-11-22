@@ -108,7 +108,8 @@ public final class StoryPrompts {
             moved on only at the pace it gives them; someone who matches a cast member's looks, dress and manner is that \
             person, so use their name once it is said. Someone new gets a level fitting their role, and keeps it once shown. \
             The player's character learns another's level only as the world's rules allow (sensing it, a power that shows \
-            it, being told, watching them fight); otherwise the narration doesn't state it.
+            it, being told, watching them fight); otherwise the narration doesn't state it. A level is always written in \
+            full with its realm ("3rd layer of Qi Condensation", "early Foundation Establishment"), never "3rd layer" alone.
             Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
             desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \
             there, as Chinese and Japanese web novels do, never skipped or faded out. In a sex scene, name the body plainly \
@@ -232,7 +233,8 @@ public final class StoryPrompts {
             lost, given away or sold. injuries: wounds or conditions now, each a few words, small ones too (a grazed arm, cut palms, exhaustion); drop \
             healed ones; empty only when the story shows them unhurt. \
             rank: their rank, title or level of power as the story's world measures it (a guild rank, a cultivation realm and \
-            layer), as the story gave it, or "none". \
+            layer), as the story gave it, or "none"; a cultivation level always in full with its realm ("3rd layer of Qi \
+            Condensation", "early Foundation Establishment"), the same for the levels in relationships. \
             power: if their special power keeps numbers (points, a balance, a level, a requirement, timers), those numbers \
             now, in a few words, with any other counter their world keeps for them, such as contribution points, as \
             "Name number", their money's total in the world's smallest coin named after that coin ("Copper 109" for 1 \

@@ -130,11 +130,34 @@ class StoryLedgerTest {
     @Test
     void theCastsLevelsAreRead() {
         Map<String, String> cast = StoryServiceImpl.castLevels(CAST);
-        assertEquals("4th layer", cast.get("Han Ba"));
+        assertEquals("4th layer of Qi Condensation", cast.get("Han Ba"));
         assertTrue(cast.get("Lu Qingyin").contains("Still a mortal applicant"), cast.get("Lu Qingyin"));
         assertTrue(cast.get("Lu Qingyin").contains("a layer every four to six months"));
         assertFalse(cast.containsKey("The Enforcement Hall"));
         assertEquals("Foundation Establishment", StoryServiceImpl.levelIn("an elder at Foundation Establishment"));
+    }
+
+    /** The player asked (2026-11-22): every level in full; nine layers of Qi Condensation, then early/middle/late stages. */
+    @Test
+    void levelsAreWrittenInFull() {
+        assertEquals("3rd layer of Qi Condensation", StoryServiceImpl.levelIn("3rd layer"));
+        assertEquals("8th layer of Qi Condensation", StoryServiceImpl.levelIn("She is at the 8th layer of Qi Condensation"));
+        assertEquals("late Golden Core", StoryServiceImpl.levelIn("the Great Elder at late Golden Core"));
+        assertEquals("peak Golden Core", StoryServiceImpl.levelIn("an old blind swordsman at the peak of Golden Core"));
+        assertEquals("middle Golden Core", StoryServiceImpl.levelIn("a towering man at middle Golden Core"));
+        assertEquals("early Foundation Establishment", StoryServiceImpl.levelIn("Foundation Establishment (early stage)"));
+        assertEquals("9th layer of Qi Condensation", StoryServiceImpl.levelIn("at the peak of the 9th layer with a single fire root"));
+        assertEquals("3rd layer of Body Tempering", StoryServiceImpl.levelIn("now at the third layer of Body Tempering"));
+        assertEquals("2nd layer of Qi Condensation", StoryServiceImpl.levelIn("the 2nd layer of the old tower"));
+        Map<String, String> rels = new LinkedHashMap<>();
+        rels.put("Elder Mo (Elder)", "An old swordsman; early Foundation Establishment");
+        rels.put("Lu Zhan (Inner Disciple)", "Arrogant; 9th layer of Qi Condensation");
+        String note = StoryServiceImpl.fightNote("3rd layer of Qi Condensation", rels, Map.of(), "Elder Mo and Lu Zhan");
+        assertTrue(note.contains("They are at the 3rd layer of Qi Condensation."), note);
+        assertTrue(note.contains("Elder Mo: early Foundation Establishment (a whole realm above them)"), note);
+        assertTrue(note.contains("Lu Zhan: 9th layer of Qi Condensation (6 layers above them)"), note);
+        assertTrue(StoryServiceImpl.rankNote("3rd layer").contains("Their cultivation level: 3rd layer of Qi Condensation."));
+        assertNull(StoryServiceImpl.rankNote("Iron rank adventurer"));
     }
 
     /** Story 26, seq 186: a 3-day sword art floored a woman "at least at the 5th layer" in one reply. */
@@ -148,11 +171,11 @@ class StoryLedgerTest {
         rels.put("Steward Qiu (Steward)", "An observant steward.");
         String note = StoryServiceImpl.fightNote("3rd layer of Qi Condensation", rels, StoryServiceImpl.castLevels(CAST),
                 "*I strike at Han Ba*\nHan Ba sneers.");
-        assertTrue(note.contains("Han Ba: 4th layer (1 layer above them)"), note);
+        assertTrue(note.contains("Han Ba: 4th layer of Qi Condensation (1 layer above them)"), note);
         assertFalse(note.contains("Steward Qiu"));
         assertTrue(note.contains("still undecided when this reply ends"));
         rels.put("Han Ba (Gate Disciple)", "A brutal gate disciple; 6th layer of Qi Condensation");
-        assertTrue(StoryServiceImpl.fightNote("3rd layer", rels, Map.of(), "Han Ba").contains("Han Ba: 6th layer (3 layers above them)"));
+        assertTrue(StoryServiceImpl.fightNote("3rd layer", rels, Map.of(), "Han Ba").contains("Han Ba: 6th layer of Qi Condensation (3 layers above them)"));
     }
 
     /** Story 26: at the 3rd layer, where its method stops, the shop's only manual went to the 2nd. */

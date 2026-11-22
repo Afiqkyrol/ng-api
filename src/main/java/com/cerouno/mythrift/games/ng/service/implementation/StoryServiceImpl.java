@@ -909,6 +909,8 @@ public class StoryServiceImpl implements StoryService {
         List<String> notes = new ArrayList<>();
         StatusFields s = x.status();
         if (s != null) {
+            String rank = rankNote(s.rank());
+            if (rank != null) notes.add(rank);
             String power = powerNote(s.power());
             if (power != null) notes.add(power);
             String breakthrough = breakthroughNote(s.power(), input);
@@ -1196,25 +1198,59 @@ public class StoryServiceImpl implements StoryService {
 
     private static final List<String> ORDINAL_WORDS = List.of("first", "second", "third", "fourth", "fifth", "sixth",
             "seventh", "eighth", "ninth", "tenth");
-    private static final Pattern ANY_LAYER = Pattern.compile("(?i)\\b(\\d+)(?:st|nd|rd|th)\\s+layer|\\b(" + String.join("|", ORDINAL_WORDS) + ")\\s+layer");
-    private static final Pattern REALM_WORDS = Pattern.compile("(?i)\\b(Foundation Establishment|Golden Core|Nascent Soul|Soul Formation|Core Formation)\\b");
+    /** The realms in order. Qi Condensation has nine layers; each realm after it has an early, middle and late stage. */
+    private static final List<String> REALMS = List.of("Qi Condensation", "Foundation Establishment", "Golden Core",
+            "Nascent Soul", "Soul Formation", "Void Refinement", "Body Integration", "Mahayana", "Tribulation");
+    private static final String REALM_NAMES = String.join("|", REALMS);
+    private static final Pattern ANY_LAYER = Pattern.compile("(?i)\\b(?:(\\d+)(?:st|nd|rd|th)|(" + String.join("|", ORDINAL_WORDS)
+            + "))\\s+layer(?:\\s+of\\s+(?:the\\s+)?(?-i:([A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,2})))?");
+    private static final Pattern REALM_STAGE = Pattern.compile("(?i)\\b(?:(early|middle|mid|late|peak)(?:\\s+stage)?(?:\\s+of)?(?:\\s+the)?\\s+)?("
+            + REALM_NAMES + ")\\b(?:\\s*\\(?\\s*(early|middle|mid|late|peak)\\s+stage\\)?)?");
 
-    /** A level as text says it: "4th layer" or "fourth layer" as its number, a realm by name, or null. */
+    /**
+     * A level as text says it, written in full with its realm: "fourth layer" as "4th layer of Qi Condensation", "the
+     * peak of Golden Core" as "peak Golden Core", "Foundation Establishment (early stage)" as "early Foundation
+     * Establishment"; null when there is none. A layer is of Qi Condensation, the only realm with layers.
+     */
     static String levelIn(String text) {
         if (text == null) return null;
         Matcher l = ANY_LAYER.matcher(text);
-        Matcher r = REALM_WORDS.matcher(text);
-        int at = l.find() ? l.start() : Integer.MAX_VALUE;
-        int rat = r.find() ? r.start() : Integer.MAX_VALUE;
-        if (at == Integer.MAX_VALUE && rat == Integer.MAX_VALUE) return null;
-        if (rat < at) return r.group(1);
-        int n = l.group(1) != null ? Integer.parseInt(l.group(1)) : ORDINAL_WORDS.indexOf(l.group(2).toLowerCase(Locale.ROOT)) + 1;
-        return ordinal(n) + " layer";
+        Matcher r = REALM_STAGE.matcher(text);
+        boolean layer = l.find(), realm = r.find();
+        // "the Qi Condensation's 4th layer": a bare realm named just before its layer is the same level
+        while (realm && layer && r.start() < l.start() && r.group(2).equalsIgnoreCase("Qi Condensation") && r.group(1) == null) {
+            realm = r.find();
+        }
+        if (!layer && !realm) return null;
+        if (layer && (!realm || l.start() <= r.start())) {
+            int n = l.group(1) != null ? Integer.parseInt(l.group(1)) : ORDINAL_WORDS.indexOf(l.group(2).toLowerCase(Locale.ROOT)) + 1;
+            // A world whose layered realm has another name keeps it ("3rd layer of Body Tempering")
+            return ordinal(n) + " layer of " + (l.group(3) != null ? l.group(3) : "Qi Condensation");
+        }
+        String name = REALMS.stream().filter(x -> x.equalsIgnoreCase(r.group(2))).findFirst().orElse(r.group(2));
+        String stage = r.group(1) != null ? r.group(1) : r.group(3);
+        if (stage == null || name.equals("Qi Condensation")) return name;
+        stage = stage.toLowerCase(Locale.ROOT).equals("mid") ? "middle" : stage.toLowerCase(Locale.ROOT);
+        return stage + " " + name;
     }
 
-    private static Integer layerNumber(String level) {
-        Matcher l = level == null ? null : LAYER.matcher(level);
-        return l != null && l.find() ? Integer.parseInt(l.group(1)) : null;
+    /**
+     * A level's place in order, to measure a gap: Qi Condensation's layers are 1 to 9, and each later realm's stages
+     * follow (early, middle, late; peak counts as late). A realm named without its stage has a realm but no step.
+     */
+    private record Step(int realm, Integer step) {}
+
+    private static Step stepOf(String level) {
+        if (level == null) return null;
+        Matcher l = LAYER.matcher(level);
+        if (l.find()) return new Step(0, Integer.parseInt(l.group(1)));
+        for (int i = 1; i < REALMS.size(); i++) {
+            if (!level.toLowerCase(Locale.ROOT).contains(REALMS.get(i).toLowerCase(Locale.ROOT))) continue;
+            String s = level.toLowerCase(Locale.ROOT);
+            Integer step = s.startsWith("early") ? 1 : s.startsWith("middle") ? 2 : s.startsWith("late") || s.startsWith("peak") ? 3 : null;
+            return new Step(i, step);
+        }
+        return null;
     }
 
     /** A cast entry: a paragraph of the world that starts with someone's name ("Han Ba is an outer disciple ..."). */
@@ -1253,7 +1289,8 @@ public class StoryServiceImpl implements StoryService {
      */
     static String fightNote(String playerRank, Map<String, String> relationships, Map<String, String> cast, String scene) {
         String plain = scene == null ? "" : scene.toLowerCase(Locale.ROOT);
-        Integer mine = layerNumber(levelIn(playerRank));
+        String myLevel = levelIn(playerRank);
+        Step mine = stepOf(myLevel);
         List<String> levels = new ArrayList<>();
         Set<String> named = new HashSet<>();
         for (Map.Entry<String, String> e : relationships.entrySet()) {
@@ -1269,7 +1306,8 @@ public class StoryServiceImpl implements StoryService {
             if (named.contains(e.getKey()) || !plain.contains(e.getKey().toLowerCase(Locale.ROOT))) continue;
             levels.add(levelLine(e.getKey(), e.getValue(), mine));
         }
-        String player = playerRank == null || playerRank.isBlank() ? "" : " They are at the " + playerRank.trim() + ".";
+        String player = myLevel != null ? " They are at " + withArticle(myLevel) + "."
+                : playerRank == null || playerRank.isBlank() ? "" : " They are at the " + playerRank.trim() + ".";
         return "This message fights." + player + (levels.isEmpty() ? "" : " Levels already given: " + String.join("; ", levels) + ".")
                 + " Everyone else in the fight has the level the world's cast gives them (someone matching a cast member's "
                 + "looks, dress and manner is that person, moved on only at the pace the world gives them) or one that fits "
@@ -1280,12 +1318,40 @@ public class StoryServiceImpl implements StoryService {
                 + "and the fight is still undecided when this reply ends.";
     }
 
-    private static String levelLine(String name, String level, Integer mine) {
-        Integer theirs = layerNumber(level);
+    private static String levelLine(String name, String level, Step mine) {
+        Step theirs = stepOf(level);
         if (theirs == null || mine == null) return name + ": " + level;
-        int gap = theirs - mine;
-        String rel = gap == 0 ? "the same layer as them" : Math.abs(gap) + (Math.abs(gap) == 1 ? " layer " : " layers ") + (gap > 0 ? "above" : "below") + " them";
+        String rel;
+        if (theirs.realm() != mine.realm()) {
+            int realms = Math.abs(theirs.realm() - mine.realm());
+            rel = (realms == 1 ? "a whole realm " : realms + " whole realms ") + (theirs.realm() > mine.realm() ? "above" : "below") + " them";
+        } else if (theirs.step() == null || mine.step() == null) {
+            rel = "the same realm as them";
+        } else {
+            int gap = theirs.step() - mine.step();
+            String unit = theirs.realm() == 0 ? "layer" : "stage";
+            rel = gap == 0 ? "the same " + unit + " as them"
+                    : Math.abs(gap) + " " + unit + (Math.abs(gap) == 1 ? " " : "s ") + (gap > 0 ? "above" : "below") + " them";
+        }
         return name + ": " + level + " (" + rel + ")";
+    }
+
+    /** "the 3rd layer of Qi Condensation", "early Foundation Establishment", "Golden Core". */
+    private static String withArticle(String level) {
+        return level.contains(" layer ") ? "the " + level : level;
+    }
+
+    /**
+     * Beside every message: their level in full. Story 26's panel said "Cultivation Level: 3rd layer" where the memory
+     * had "3rd layer of Qi Condensation"; the player asked (2026-11-22) that every level be written in full.
+     */
+    static String rankNote(String rank) {
+        // Only a cultivation world's rank: a guild rank or a mortal has no realm to spell out
+        String level = blank(rank) ? null : levelIn(rank);
+        if (level == null) return null;
+        return "Their cultivation level: " + level + ". Write every level in full with its realm, theirs and everyone "
+                + "else's, on panels too: \"3rd layer of Qi Condensation\", never \"3rd layer\"; the realms after Qi "
+                + "Condensation have stages, not layers (\"early Foundation Establishment\", \"late Golden Core\").";
     }
 
     /** The first date a reply showed: the story's first day. */
