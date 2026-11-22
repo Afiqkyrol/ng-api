@@ -235,6 +235,15 @@ class StoryLedgerTest {
         assertEquals(List.of(), StoryServiceImpl.trainingOncePerDay(26L, List.of(again), d24, d24, d24, power));
     }
 
+    /** Story 30: the later date wins, so a reply that moved days on without a date line still moves the story. */
+    @Test
+    void theLaterDateWins() {
+        assertEquals("Day 12, Month 3, Year 1", StoryServiceImpl.later("Day 6, Month 3, Year 1", "Day 12, Month 3, Year 1"));
+        assertEquals("Day 6, Month 3, Year 1", StoryServiceImpl.later("Day 6, Month 3, Year 1", null));
+        assertEquals("Day 1, Month 4, Year 1", StoryServiceImpl.later("Day 30, Month 3, Year 1", "Day 1, Month 4, Year 1"));
+        assertNull(StoryServiceImpl.later(null, null));
+    }
+
     @Test
     void thePanelDateIsRead() {
         assertEquals("Day 4, Month 3, Year 1", StoryServiceImpl.panelDate("...\nDate: Day 3, Month 3\n...\nDate: Day 4, Month 3\nName: Su Qing"));

@@ -948,10 +948,14 @@ public class StoryServiceImpl implements StoryService {
             if (breakthrough != null) notes.add(breakthrough);
             String arts = artsNote(s.arts());
             if (arts != null) notes.add(arts);
-            String study = studyNote(s.arts(), lastPanelDate(all));
+            String study = studyNote(s.arts(), later(lastPanelDate(all), x.ledgerOrEmpty().today()));
             if (study != null) notes.add(study);
         }
-        String today = lastPanelDate(all);
+        String today = later(lastPanelDate(all), x.ledgerOrEmpty().today());
+        // The story's date, as the code knows it, for every panel and reply (story 30's panel said Day 12 while the code
+        // was on Day 6)
+        if (today != null) notes.add("The story's date now: " + today + ". A panel shows this date; a reply that lets days pass "
+                + "opens each new day with its date line.");
         String shop = shopNote(x.ledgerOrEmpty(), today, input);
         if (shop != null) notes.add(shop);
         String capped = input != null && SHOP_WORDS.matcher(input).find() ? methodCappedNote(s) : null;
@@ -1190,6 +1194,14 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** The date on the newest System panel in the story so far. */
+    /** The later of two story dates; either may be null. */
+    static String later(String a, String b) {
+        Integer x = dayNumber(a), y = dayNumber(b);
+        if (x == null) return y == null ? null : b;
+        if (y == null) return a;
+        return y > x ? b : a;
+    }
+
     static String lastPanelDate(List<DtStoryMessage> all) {
         for (int i = all.size() - 1; i >= 0; i--) {
             DtStoryMessage m = all.get(i);
@@ -1749,7 +1761,7 @@ public class StoryServiceImpl implements StoryService {
             int left = saved - n;
             text = StorySpin.block(rolled, have, left, rolled.sinceRare());
             card = spinApplied(card, rolled, have);
-            String counted = first ? lastPanelDate(all) : ledger.spinDay();
+            String counted = first ? later(lastPanelDate(all), ledger.today()) : ledger.spinDay();
             after = ledger.withSpins(left, counted, rolled.sinceRare(), rolled.sinceEpic());
             log.info("Story {}: {} spin(s): {} (+{} Qi Points), {} left", story.getId(), n,
                     rolled.results().stream().map(r -> r.tier().label).toList(), rolled.totalQi(), left);
@@ -2637,7 +2649,7 @@ public class StoryServiceImpl implements StoryService {
         boolean hasCards = !characters.findByStoryIdOrderByIdAsc(storyId).isEmpty();
         String event = currentPlotEvent(story);
         // The date, so what someone learns says when ("he told her at the cistern, Day 25", not "Day 2")
-        String today = lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId));
+        String today = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), extrasOf(story).ledgerOrEmpty().today());
         String user = memoryBlock(storyId, Reader.KEEPER) + "\n\n# The player's character\n" + story.getAvatarName() + who
                 + (today == null ? "" : "\n\n# Today\n" + today)
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
@@ -2722,11 +2734,23 @@ public class StoryServiceImpl implements StoryService {
             if (card != null && x.status() != null) card = card.withPlaces(keepPlaces(x.status().places(), card.places()));
             String powerBefore = x.status() == null ? null : x.status().power();
             Ledger ledger = x.ledgerOrEmpty();
+            String knownBefore = x.ledgerOrEmpty().today();
             String day = panelDate(scene);
+            // A reply can move days on without writing the date line: story 30's "I spent 7 days" went from Day 6 to
+            // Day 12 with no date shown, and the code stayed on Day 6 (no spins, no study days). The memory step's date
+            // is taken when it is later.
+            String told = update.today() == null ? null : panelDate("Date: " + update.today());
+            if (told != null && (day == null || dayNumber(told) > dayNumber(day))) {
+                Integer tNum = dayNumber(told), before = dayNumber(later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), knownBefore));
+                if (before == null || tNum >= before) {
+                    if (day == null || !day.equals(told)) log.info("Story {}: the date moved to {} (the reply showed {})", storyId, told, day);
+                    day = told;
+                }
+            }
             // A reply without a panel (the shop shown alone) is still on the last panel's day
-            String listedOn = day != null ? day : lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId));
+            String listedOn = day != null ? day : later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), knownBefore);
             List<PowerChange> changes = withoutPenaltyGains(storyId, newestOnly(storyId, update.powerChanges(), newest, earlier));
-            String started = lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() < seq).toList());
+            String started = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() < seq).toList()), knownBefore);
             String trainingDay = trainingDay(started, day, input);
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
             if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
@@ -2777,6 +2801,7 @@ public class StoryServiceImpl implements StoryService {
                     ledger = ledger.withDirectorDue(due);
                 }
             }
+            ledger = ledger.withToday(later(listedOn, knownBefore));
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
                     x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
             stories.save(current);
@@ -3716,11 +3741,12 @@ public class StoryServiceImpl implements StoryService {
                     List.of("card", "label", "nameHeard", "feeling", "learned"))),
             "movedPlace", Map.of("type", "boolean"),
             "beatHappened", Map.of("type", "boolean"),
-            "upset", Map.of("type", "string"));
+            "upset", Map.of("type", "string"),
+            "today", Map.of("type", "string"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset"));
+                    "movedPlace", "beatHappened", "upset", "today"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -3755,9 +3781,10 @@ public class StoryServiceImpl implements StoryService {
             "movedPlace", MEMORY_SCHEMA_PROPERTIES.get("movedPlace"),
             "beatHappened", MEMORY_SCHEMA_PROPERTIES.get("beatHappened"),
             "upset", MEMORY_SCHEMA_PROPERTIES.get("upset"),
+            "today", MEMORY_SCHEMA_PROPERTIES.get("today"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "suggestions"));
+                    "movedPlace", "beatHappened", "upset", "today", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 

@@ -307,6 +307,7 @@ public final class StoryPrompts {
             Record it only as a thread, with "(unseen)" at the end of its sentence, never in the other lists or as something \
             they know. Everything outside a MEANWHILE section is something they saw: never mark it "(unseen)".
             goal: the player's character's current main goal in one sentence. Change it only when it changed.
+            today: the story's date at the end of the newest exchange, as "Day 12, Month 3, Year 1": the last date the \n            reply shows, or, when it shows none, the date under # Today plus the days the exchange says passed ("seven days \n            of study", "three days later", a seclusion of five days); the same date when no day passed; never earlier.
             status: the player's character right now, always filled in. Start from the current Status and change only what the \
             story changed. money: what they have, in the story's own words and coins ("12 silver, 40 copper"; "none"). items: \
             the things they carry or own now, each a few words ("guild badge", "borrowed hunting knife"); drop what was used up, \
