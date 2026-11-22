@@ -980,7 +980,8 @@ public class StoryServiceImpl implements StoryService {
         if (growth != null) notes.add(growth);
         String here = peopleHereNote(story, all, input);
         if (here != null) notes.add(here);
-        if (isFight(input)) {
+        String replyBefore = all.stream().filter(m -> NARRATOR.equals(m.getRole())).reduce((a, b) -> b).map(DtStoryMessage::getContent).orElse("");
+        if (isFight(input, replyBefore)) {
             List<StoryCast.Card> cards = cardsOf(story.getId());
             Map<String, String> known = new LinkedHashMap<>();
             // With cards, their levels are the true ones; the world's cast is read only for a story without them
@@ -1244,10 +1245,27 @@ public class StoryServiceImpl implements StoryService {
     /** Words by which a message attacks or fights. */
     private static final Pattern FIGHT_WORDS = Pattern.compile("(?i)\\b(attack\\w*|strike|strikes|striking|stab\\w*|slash\\w*|"
             + "punch\\w*|kick\\w*|fight\\w*|duel\\w*|ambush\\w*|kill\\w*|lunge\\w*|swing\\w*|cut (him|her|them|down)|"
-            + "draw (my|the|his|her) (sword|blade|knife|dagger|spear)|disarm\\w*)\\b");
+            + "draw (my|the|his|her) (sword|blade|knife|dagger|spear)|disarm\\w*|"
+            // Grappling and defending fight too: story 30 (2026-11-23) "I seize Han Ba's wrist ... force his arm downward"
+            // got no fight note, and a 2nd layer held a 4th layer's arm "like cold iron"
+            + "seiz\\w*|grab\\w*|grapple\\w*|wrestl\\w*|shov\\w*|tackl\\w*|restrain\\w*|choke\\w*|hit|hits|smash\\w*|"
+            + "block\\w*|parr\\w*|dodg\\w*|counter\\w*|headbutt\\w*|elbow\\w*|throw (him|her|them)|twist (his|her|their) (arm|wrist)|"
+            + "force (his|her|their) (arm|hand|wrist)|pin (him|her|them))\\b");
+
+    /** The reply before ended on an attack coming, so whatever the player does next is part of the fight. */
+    private static final Pattern ATTACK_COMING = Pattern.compile("(?i)\\b(swing|strike|blow|fist|lunges?|punch|attack|kick|"
+            + "draws? (his|her) (sword|blade|whip|saber)|headbutt)\\w*");
 
     static boolean isFight(String input) {
-        return input != null && !input.startsWith("/") && FIGHT_WORDS.matcher(input).find();
+        return isFight(input, null);
+    }
+
+    static boolean isFight(String input, String lastReply) {
+        if (input == null || input.startsWith("/")) return false;
+        if (FIGHT_WORDS.matcher(input).find()) return true;
+        if (lastReply == null) return false;
+        String end = lastReply.length() > 700 ? lastReply.substring(lastReply.length() - 700) : lastReply;
+        return ATTACK_COMING.matcher(end).find();
     }
 
     private static final List<String> ORDINAL_WORDS = List.of("first", "second", "third", "fourth", "fifth", "sixth",
@@ -1369,7 +1387,9 @@ public class StoryServiceImpl implements StoryService {
                 + "only as the player's character could know it under the world's rules. The world's rules on how far apart "
                 + "levels are in a fight decide what this move can do: against a weaker foe it can win quickly; against an "
                 + "equal or stronger one the move is an attempt that the foe sees and answers, it lands only partly if at all, "
-                + "and the fight is still undecided when this reply ends.";
+                + "and the fight is still undecided when this reply ends. Against someone two or more layers above, the "
+                + "player's character's strength, speed and grip simply lose: a hold breaks, a blow is shrugged off, and only a "
+                + "trick or preparation the story has set up can work.";
     }
 
     private static String levelLine(String name, String level, Step mine) {

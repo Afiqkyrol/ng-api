@@ -166,6 +166,10 @@ class StoryLedgerTest {
         assertTrue(StoryServiceImpl.isFight("*i feign to give the parchment to get closer then, Use the Azure Mist Swordplay to strike at the woman*"));
         assertFalse(StoryServiceImpl.isFight("*I hand over the parchment.*"));
         assertFalse(StoryServiceImpl.isFight("/system"));
+        // Story 30: grappling is fighting, and so is anything done while a blow is coming
+        assertTrue(StoryServiceImpl.isFight("*I seize Han Ba's wrist, my gaze locked onto his eyes as I force his arm downward.*"));
+        assertTrue(StoryServiceImpl.isFight("*I stare back at him.*", "...his fist tightening as he pulls back to swing."));
+        assertFalse(StoryServiceImpl.isFight("*I stare back at him.*", "He smiles and pours the tea."));
         Map<String, String> rels = new LinkedHashMap<>();
         rels.put("Han Ba (Gate Disciple)", "A brutal gate disciple who hates Su Qing.");
         rels.put("Steward Qiu (Steward)", "An observant steward.");
