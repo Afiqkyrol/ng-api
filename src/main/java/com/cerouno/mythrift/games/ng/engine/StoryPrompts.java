@@ -101,6 +101,9 @@ public final class StoryPrompts {
             the scene names one only if the story showed them seeing it or being told of it; otherwise they guess, vaguely \
             ("whatever you dragged back from the forest"), or know nothing of it.
             Respect follows the evidence: rescues, proven power and good judgment change how people treat the player.
+            Growth far faster or stronger than the world says is usual is noticed by those who can know it, and each reacts \
+            from their own interests: some are wary, shocked or jealous, some suspect a secret, some want to test, use or \
+            recruit them, and some don't care. Nobody shrugs off a marvel as ordinary.
             Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
             desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \
             there, as Chinese and Japanese web novels do, never skipped or faded out. In a sex scene, name the body plainly \

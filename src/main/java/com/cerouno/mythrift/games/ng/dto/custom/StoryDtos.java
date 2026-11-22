@@ -184,17 +184,26 @@ public final class StoryDtos {
 
     /**
      * What the code remembers for the power beyond its counts: the System shop as last listed and the date it was listed
-     * (so the same list is shown until it refreshes), and the last date a training gain counted (training counts once a day).
+     * (so the same list is shown until it refreshes), the last date a training gain counted (training counts once a day),
+     * and the last breakthrough: the rank reached and its date, so the world can react to how fast they grow.
      */
-    public record Ledger(String shop, String shopDate, String trainedOn) {
-        public static final Ledger EMPTY = new Ledger(null, null, null);
+    public record Ledger(String shop, String shopDate, String trainedOn, String roseTo, String roseOn) {
+        public static final Ledger EMPTY = new Ledger(null, null, null, null, null);
+
+        public Ledger(String shop, String shopDate, String trainedOn) {
+            this(shop, shopDate, trainedOn, null, null);
+        }
 
         public Ledger withShop(String list, String date) {
-            return new Ledger(list, date, trainedOn);
+            return new Ledger(list, date, trainedOn, roseTo, roseOn);
         }
 
         public Ledger withTrainedOn(String date) {
-            return new Ledger(shop, shopDate, date);
+            return new Ledger(shop, shopDate, date, roseTo, roseOn);
+        }
+
+        public Ledger withRose(String rank, String date) {
+            return new Ledger(shop, shopDate, trainedOn, rank, date);
         }
     }
 

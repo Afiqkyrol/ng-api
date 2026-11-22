@@ -117,6 +117,29 @@ class StoryLedgerTest {
         assertNull(StoryServiceImpl.missionTakenNote(List.of(offer, narrator("Active Mission: none")), "B"));
     }
 
+    /** Story 26: at the 3rd layer, where its method stops, the shop's only manual went to the 2nd. */
+    @Test
+    void aCappedMethodAsksTheShopForAWayOn() {
+        StatusFields at3 = new StatusFields(null, null, null, "3rd layer of Qi Condensation", "Qi Points 361", null, null)
+                .withArts(List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)"));
+        String note = StoryServiceImpl.methodCappedNote(at3);
+        assertTrue(note.contains("goes beyond the 3rd layer"), note);
+        StatusFields at2 = new StatusFields(null, null, null, "2nd layer of Qi Condensation", "Qi Points 361", null, null)
+                .withArts(at3.arts());
+        assertNull(StoryServiceImpl.methodCappedNote(at2));
+    }
+
+    /** The player asked (2026-11-22): mortal to the 3rd layer in 22 days should draw reactions. */
+    @Test
+    void aBreakthroughIsWeighedForAWeek() {
+        Ledger rose = Ledger.EMPTY.withRose("3rd layer of Qi Condensation", "Day 25, Month 3, Year 1");
+        String note = StoryServiceImpl.growthNote(rose, "Day 3, Month 3, Year 1", "Day 25, Month 3, Year 1");
+        assertTrue(note.contains("3rd layer of Qi Condensation on Day 25, Month 3, Year 1, 23 days after"), note);
+        assertTrue(StoryServiceImpl.growthNote(rose, null, "Day 32, Month 3, Year 1") != null);
+        assertNull(StoryServiceImpl.growthNote(rose, null, "Day 3, Month 4, Year 1"));
+        assertNull(StoryServiceImpl.growthNote(Ledger.EMPTY, null, "Day 25, Month 3, Year 1"));
+    }
+
     /** Story 26: rising to the 3rd layer left "breakthrough needs 400"; the panel after said 800. */
     @Test
     void aBreakthroughMovesTheRequirementOn() {

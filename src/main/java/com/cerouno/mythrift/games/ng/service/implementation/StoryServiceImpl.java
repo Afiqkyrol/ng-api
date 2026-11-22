@@ -919,6 +919,8 @@ public class StoryServiceImpl implements StoryService {
         String today = lastPanelDate(all);
         String shop = shopNote(x.ledgerOrEmpty(), today, input);
         if (shop != null) notes.add(shop);
+        String capped = input != null && SHOP_WORDS.matcher(input).find() ? methodCappedNote(s) : null;
+        if (capped != null) notes.add(capped);
         // A command that only shows something (/system, /map, /shop) moves no story: story 25's /system panel was handed
         // the mission nudge and made up "The Morning Ration" with no scene behind it
         if (isCutaway(input)) return notes.isEmpty() ? null : String.join(" ", notes);
@@ -931,6 +933,8 @@ public class StoryServiceImpl implements StoryService {
         if (missions != null) notes.add(missions);
         String taken = missionTakenNote(all, input);
         if (taken != null) notes.add(taken);
+        String growth = growthNote(x.ledgerOrEmpty(), firstPanelDate(all), today);
+        if (growth != null) notes.add(growth);
         return notes.isEmpty() ? null : String.join(" ", notes);
     }
 
@@ -1113,6 +1117,71 @@ public class StoryServiceImpl implements StoryService {
     static String lastPanelDate(List<DtStoryMessage> all) {
         for (int i = all.size() - 1; i >= 0; i--) {
             DtStoryMessage m = all.get(i);
+            if (!NARRATOR.equals(m.getRole())) continue;
+            String date = panelDate(m.getContent());
+            if (date != null) return date;
+        }
+        return null;
+    }
+
+    /** A layer number in a rank or an art ("3rd layer of Qi Condensation", "up to the 3rd layer"). */
+    private static final Pattern LAYER = Pattern.compile("(?i)\\b(\\d+)(?:st|nd|rd|th)\\s+layer");
+    private static final Pattern UP_TO_LAYER = Pattern.compile("(?i)up to the\\s+(\\d+)(?:st|nd|rd|th)\\s+layer");
+
+    /**
+     * When their methods go no higher than the layer they are at, the shop must offer a way on. Story 26 stood at the 3rd
+     * layer, where the Azure Mist Breathing Art stops, and the shop's only manual was a Mortal mid one up to the 2nd.
+     */
+    static String methodCappedNote(StatusFields s) {
+        if (s == null || blank(s.rank()) || s.arts() == null) return null;
+        Matcher at = LAYER.matcher(s.rank());
+        if (!at.find()) return null;
+        int layer = Integer.parseInt(at.group(1));
+        Integer cap = null;
+        for (String art : s.arts()) {
+            Matcher up = art == null ? null : UP_TO_LAYER.matcher(art);
+            if (up != null && up.find()) cap = Math.max(cap == null ? 0 : cap, Integer.parseInt(up.group(1)));
+        }
+        if (cap == null || layer < cap) return null;
+        return "Their cultivation method goes no further than the " + ordinal(cap) + " layer, and they are at the "
+                + ordinal(layer) + ": the shop suits their stage, so its list holds at least one cultivation method that goes "
+                + "beyond the " + ordinal(cap) + " layer (or something else that lets them go on cultivating past it), priced "
+                + "as the world prices such things. Never one that stops at or below where they are.";
+    }
+
+    private static String ordinal(int n) {
+        String suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : switch (n % 10) {
+            case 1 -> "st";
+            case 2 -> "nd";
+            case 3 -> "rd";
+            default -> "th";
+        };
+        return n + suffix;
+    }
+
+    /**
+     * For a week after a breakthrough, how fast they got there, so the world reacts to it. The player asked (2026-11-22):
+     * story 26 went from mortal to the 3rd layer in 22 days, where the world says a layer takes most about a year, and an
+     * Enforcer only sneered "third-layer mongrel"; people should be wary, shocked, indifferent, interested or want to
+     * recruit them, as their own interests lead.
+     */
+    static String growthNote(Ledger ledger, String firstDay, String today) {
+        if (ledger == null || blank(ledger.roseTo()) || blank(ledger.roseOn())) return null;
+        Integer rose = dayNumber(ledger.roseOn()), now = dayNumber(today), first = dayNumber(firstDay);
+        if (rose == null || now == null || now - rose > 7) return null;
+        String since = first == null ? "" : ", " + (rose - first + 1) + " days after the story's first day";
+        return "They broke through to the " + ledger.roseTo() + " on " + ledger.roseOn() + since + ". Weigh that against how "
+                + "fast the world says people grow. Those who can know it (sensing their layer as the world's rules allow, "
+                + "seeing them fight, hearing a rumour, or knowing where they stood before) react as their own interests "
+                + "lead, each differently: a rival or someone stuck below grows wary, jealous or hostile; a senior grows "
+                + "suspicious of what they are hiding; someone with a use for talent (an elder, a recruiter, a faction) is "
+                + "interested and tests, watches or approaches them; someone with no stake doesn't care. When such a person "
+                + "is in the scene, show their reaction; nobody who couldn't know learns of it.";
+    }
+
+    /** The first date a reply showed: the story's first day. */
+    static String firstPanelDate(List<DtStoryMessage> all) {
+        for (DtStoryMessage m : all) {
             if (!NARRATOR.equals(m.getRole())) continue;
             String date = panelDate(m.getContent());
             if (date != null) return date;
@@ -1742,6 +1811,9 @@ public class StoryServiceImpl implements StoryService {
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
             if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
+            // The shop stocks what suits the current stage, so a breakthrough restocks it (story 26 reached the 3rd layer,
+            // where its method stops, and was still offered the 1st layer's list with a manual that only reached the 2nd)
+            if (rose) ledger = ledger.withShop(null, null).withRose(card.rank(), listedOn);
             card = countPower(powerBefore, card, changes, rose);
             if (rose) card = nextRequirement(storyId, powerBefore, card, scene);
             card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
