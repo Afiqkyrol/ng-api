@@ -423,6 +423,24 @@ class StoryLedgerTest {
         assertNull(StoryServiceImpl.breakthroughNote("none", "*I break through.*"));
     }
 
+    /** Story 30: the reply's panel said early Golden Core and the keeper kept late Foundation Establishment. */
+    @Test
+    void theBreakthroughPanelSetsTheRank() {
+        String power = "Qi Points 1482934; breakthrough needs 900000; Contribution 20";
+        StatusFields kept = new StatusFields("9 copper", List.of(), List.of(), "late Foundation Establishment", power);
+        String scene = "You compress it.\n\n━━━━━━━━━━━━━━━━━━━━\nBreakthrough: late Foundation Establishment to early Golden Core\n"
+                + "Cost: 900,000 Qi Points\nNext breakthrough needs: 9,000,000 Qi Points\n━━━━━━━━━━━━━━━━━━━━\n";
+        assertEquals("early Golden Core", StoryServiceImpl.withPanelBreakthrough(30L, kept, scene, "* i breakthrough to core formation*", power).rank());
+        assertEquals("early Golden Core", StoryServiceImpl.withPanelBreakthrough(30L, kept, scene.replace("Breakthrough:", "**Breakthrough:**"), "I break through", power).rank());
+        // Not asked for, or not enough to pay: the keeper's rank stands
+        assertEquals("late Foundation Establishment", StoryServiceImpl.withPanelBreakthrough(30L, kept, scene, "I attack the man", power).rank());
+        String poor = "Qi Points 100; breakthrough needs 900000";
+        assertEquals("late Foundation Establishment", StoryServiceImpl.withPanelBreakthrough(30L, kept, scene, "I break through", poor).rank());
+        // A keeper that already wrote it is left alone
+        StatusFields done = new StatusFields("9 copper", List.of(), List.of(), "early Golden Core", power);
+        assertEquals("early Golden Core", StoryServiceImpl.withPanelBreakthrough(30L, done, scene, "I break through", power).rank());
+    }
+
     /** In tests the narrator reached the 1st layer and kept all 102 Qi Points: a rise in rank pays the cost. */
     @Test
     void aRiseInRankPaysTheCostNobodyListed() {

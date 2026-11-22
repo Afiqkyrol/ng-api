@@ -119,7 +119,9 @@ public class StoryServiceImpl implements StoryService {
     /** Past 40 long-term memories, the oldest 20 are rolled up into a few day-level summaries, as ooc.ai does. */
     private static final int LONG_TERM_ROLL_UP_AT = 40;
     private static final int LONG_TERM_ROLL_UP_BATCH = 20;
-    private static final int KEEPER_TOKENS = 1500;
+    // Story 30 (2026-11-23) lost its Golden Core breakthrough: at 1500 the keeper's JSON was cut off mid-string five times in
+    // an hour, once the save held 21 items, arts, places, people, deals and leads. Only the tokens written are paid for.
+    private static final int KEEPER_TOKENS = 4000;
     /** A turn is two messages, so 6 means at most one new Temporary batch every 3 turns. */
     private static final int BATCH_MIN_GAP_SEQ = 6;
     // How many earlier messages (player and narrator) the keeper reads besides the newest exchange.
@@ -2722,8 +2724,9 @@ public class StoryServiceImpl implements StoryService {
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "");
-        MemoryUpdate update = withSuggestions ? keeperWithSuggestions(story, user)
-                : gemini.json(story.getAiModel(), "story-memory", keeperPrompt, user, MEMORY_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS);
+        MemoryUpdate update = withSuggestions
+                ? keeperTwice(story, "story-keeper", StoryPrompts.KEEPER_WITH_SUGGESTIONS, user, MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
+                : keeperTwice(story, "story-memory", keeperPrompt, user, MEMORY_SCHEMA, KEEPER_TOKENS);
         if (update == null) return List.of();
         List<String> suggested = update.suggestions() == null ? List.of()
                 : update.suggestions().stream().filter(x -> !blank(x)).map(String::trim).limit(3).toList();
@@ -2800,6 +2803,7 @@ public class StoryServiceImpl implements StoryService {
             // Places are never forgotten: anything the keeper left out stays on the list
             if (card != null && x.status() != null) card = card.withPlaces(keepPlaces(x.status().places(), card.places()));
             String powerBefore = x.status() == null ? null : x.status().power();
+            card = withPanelBreakthrough(storyId, card, scene, input, powerBefore);
             Ledger ledger = x.ledgerOrEmpty();
             String knownBefore = x.ledgerOrEmpty().today();
             String day = panelDate(scene);
@@ -3167,6 +3171,28 @@ public class StoryServiceImpl implements StoryService {
         return !a.contains(b) && !b.contains(a);
     }
 
+    /** A System panel's breakthrough line: "Breakthrough: late Foundation Establishment to early Golden Core". */
+    private static final Pattern PANEL_BREAKTHROUGH = Pattern.compile(
+            "(?im)^[\\s*_]*Breakthrough[\\s*_]*:[\\s*_]*(.+?)\\s+(?:to|->|→)\\s+(.+?)[\\s*_.!]*$");
+
+    /**
+     * The rank the reply's own breakthrough panel names, when the keeper left the old one: story 30's keeper kept "late
+     * Foundation Establishment" after a panel said early Golden Core, so the next fight was played at the old level. Only
+     * when the player asked to break through and the balance covered what it needed, as breakthroughNote allows.
+     */
+    static StatusFields withPanelBreakthrough(Long storyId, StatusFields card, String scene, String input, String powerBefore) {
+        if (card == null || blank(scene) || input == null || !BREAKTHROUGH_ASKED.matcher(input).find() || blank(powerBefore)) return card;
+        Matcher was = MAIN_COUNT.matcher(powerBefore);
+        Matcher needs = BREAKTHROUGH_NEEDS.matcher(powerBefore);
+        if (!was.find() || !needs.find() || number(was.group(2)) < number(needs.group(1))) return card;
+        Matcher panel = PANEL_BREAKTHROUGH.matcher(scene);
+        String to = null;
+        while (panel.find()) to = panel.group(2).trim();
+        if (to == null || StorySpin.position(to) == null || !rankRose(card.rank(), to)) return card;
+        log.info("Story {}: rank taken from the reply's breakthrough panel: {} (keeper wrote {})", storyId, to, card.rank());
+        return new StatusFields(card.money(), card.items(), card.injuries(), to, card.power(), card.arts(), card.places());
+    }
+
     /** The player's message asks to break through. */
     private static final Pattern BREAKTHROUGH_ASKED = Pattern.compile(
             "(?i)\\b(break ?through|breakthrough|advance to the|cross the threshold|level up)");
@@ -3337,11 +3363,10 @@ public class StoryServiceImpl implements StoryService {
      * The memory keeper and the suggester in one request. An unreadable or failed reply gets one more try, since losing it
      * loses both the memory and the suggestions; a used-up quota doesn't, as another try would fail the same way.
      */
-    private MemoryUpdate keeperWithSuggestions(DtStory story, String user) {
+    private MemoryUpdate keeperTwice(DtStory story, String role, String prompt, String user, Map<String, Object> schema, int tokens) {
         for (int attempt = 1; ; attempt++) {
             try {
-                return gemini.json(story.getAiModel(), "story-keeper", StoryPrompts.KEEPER_WITH_SUGGESTIONS, user,
-                        MEMORY_WITH_SUGGESTIONS_SCHEMA, MemoryUpdate.class, KEEPER_TOKENS + SUGGEST_TOKENS);
+                return gemini.json(story.getAiModel(), role, prompt, user, schema, MemoryUpdate.class, tokens);
             } catch (BusinessException e) {
                 if (attempt >= 2 || e.getStatus() == HttpStatus.TOO_MANY_REQUESTS) throw e;
                 log.warn("Story {}: memory and suggestions failed, trying once more: {}", story.getId(), e.getMessage());
