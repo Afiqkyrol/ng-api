@@ -369,6 +369,17 @@ final class StoryCast {
         return out.toString();
     }
 
+    /** The NEW cards the director must place, one strangers entry each, or null when there are none. */
+    static String toDecide(List<Card> cards) {
+        List<String> out = new ArrayList<>();
+        for (Card c : cards) {
+            if (!Boolean.FALSE.equals(c.reviewed)) continue;
+            out.add("[" + c.id + "] " + (blank(c.label) ? c.name : "\"" + c.label + "\"") + (blank(c.looks) ? "" : " (" + c.looks + ")"));
+        }
+        if (out.isEmpty()) return null;
+        return "Cards to decide (one strangers entry each: is a card id, or \"new\", with why):\n- " + String.join("\n- ", out);
+    }
+
     /** The player-side view, for the character's own mind: only what they have seen and been told. */
     static String characterLine(Card c, List<Card> all) {
         StringBuilder out = new StringBuilder("- ").append(display(c));

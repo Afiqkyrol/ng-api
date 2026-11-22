@@ -198,9 +198,12 @@ public final class StoryPrompts {
      */
     public static final String CAST_SEED = """
             You read the world of an interactive story and list every named person in it, so the story keeps each of them \
-            the same. Include everyone the world names: people with a paragraph of their own and people named inside a \
-            list or a sentence about someone else. Leave out the player's character, gods or figures only spoken of as \
-            legend, and groups.
+            the same. Go through the whole world, section by section, to the end. Include everyone the world names with \
+            something about them: people with a paragraph of their own, and every person named inside a list or a \
+            sentence about others. A sentence naming several people ("the council: Great Elder Gu, at late Golden Core, \
+            who...; Hall Master Yan, ...; and Elder Mo, ...") gives each of them their own entry; so does someone named as \
+            another's master, rival, father or patron, and a ruler or sect master of another place. Leave out the \
+            player's character and groups.
             For each: name exactly as written; role: their position and faction in a few words ("inner disciple of the \
             Pill Hall"); level: their power as the world gives it, in full with its realm ("4th layer of Qi \
             Condensation", "peak of the 9th layer of Qi Condensation", "late Golden Core"), or "mortal", or the world's \
@@ -242,8 +245,10 @@ public final class StoryPrompts {
     public static final String DIRECTOR_PEOPLE = """
 
             People: every person has a card, listed under # People with their id. Cards marked NEW were just made by the \
-            memory step for someone who appeared with no card; you decide who they are.
-            strangers: for every NEW card, and for anyone the next beats bring in that the player's character hasn't met: \
+            memory step for someone who appeared with no card; you decide who they are, and every one of them listed under \
+            "Cards to decide" must have its own entry in strangers.
+            strangers: one entry for every NEW card, and for anyone the next beats bring in that the player's character \
+            hasn't met: \
             label (as on the card, or how they will first be seen), is (the id of the card they really are, from the \
             world's cast or earlier, or "new"), why (from the plot: why this person, why now; never someone who is there \
             for no reason), purpose (what they want from this scene or the player's character). For "new": name, role, \

@@ -2167,7 +2167,10 @@ public class StoryServiceImpl implements StoryService {
         String newest = story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
         boolean hasCards = !characters.findByStoryIdOrderByIdAsc(storyId).isEmpty();
         String event = currentPlotEvent(story);
+        // The date, so what someone learns says when ("he told her at the cistern, Day 25", not "Day 2")
+        String today = lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId));
         String user = memoryBlock(storyId, Reader.KEEPER) + "\n\n# The player's character\n" + story.getAvatarName() + who
+                + (today == null ? "" : "\n\n# Today\n" + today)
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "");
@@ -2762,6 +2765,10 @@ public class StoryServiceImpl implements StoryService {
                 user.append("\n\nThere is no arc yet. Plan one (action \"new\").");
             }
             if (why != null) user.append("\n\nYou are called now because of ").append(why).append(".");
+            if (hasCards) {
+                String decide = StoryCast.toDecide(cardsOf(storyId));
+                if (decide != null) user.append("\n\n").append(decide);
+            }
             String directorPrompt = StoryPrompts.DIRECTOR + (hasCards ? StoryPrompts.DIRECTOR_PEOPLE : "");
             DirectorReply reply = gemini.json(story.getAiModel(), "story-director", directorPrompt, user.toString(), ARC_SCHEMA,
                     DirectorReply.class, DIRECTOR_TOKENS);
