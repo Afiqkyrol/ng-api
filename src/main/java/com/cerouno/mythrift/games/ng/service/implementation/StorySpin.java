@@ -26,8 +26,8 @@ final class StorySpin {
     }
 
     enum Tier {
-        COMMON("Common", 55.0, 4), UNCOMMON("Uncommon", 30.0, 10), RARE("Rare", 11.0, 25), EPIC("Epic", 3.5, 50),
-        LEGENDARY("Legendary", 0.5, 100);
+        COMMON("Common", 55.0, 20), UNCOMMON("Uncommon", 30.0, 35), RARE("Rare", 11.0, 60), EPIC("Epic", 3.5, 100),
+        LEGENDARY("Legendary", 0.5, 200);
 
         final String label;
         final double odds;

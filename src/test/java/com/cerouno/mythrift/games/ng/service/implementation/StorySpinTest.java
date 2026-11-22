@@ -59,10 +59,10 @@ class StorySpinTest {
         assertEquals(StorySpin.Tier.RARE, StorySpin.tier(85));
         assertEquals(StorySpin.Tier.EPIC, StorySpin.tier(96));
         assertEquals(StorySpin.Tier.LEGENDARY, StorySpin.tier(99.6));
-        // Over many spins the average is about 9.4% of B
+        // Over many spins about 27% of B comes as Qi Points (33% with the pills and stones given instead), the player's compressed scale
         StorySpin.Rolled many = StorySpin.roll(new Random(7), 20000, 10000, 4, null, 0, 0, "");
         double average = many.totalQi() / 20000.0 / 10000.0 * 100;
-        assertTrue(average > 7 && average < 11, "average " + average);
+        assertTrue(average > 23 && average < 31, "average " + average);
     }
 
     @Test
@@ -91,7 +91,7 @@ class StorySpinTest {
         };
         StorySpin.Result r = StorySpin.roll(rare, 1, 800, 3, 3, 0, 0, "").results().get(0);
         assertEquals(StorySpin.Tier.RARE, r.tier());
-        assertEquals(200, r.qi());
+        assertEquals(480, r.qi());
         assertTrue(r.item().contains("Yellow-rank cultivation method"), r.item());
         // Not capped yet (1st layer, method to the 3rd): any Rare item
         StorySpin.Result free = StorySpin.roll(rare, 1, 200, 1, 3, 0, 0, "").results().get(0);
