@@ -199,19 +199,20 @@ final class StorySpin {
             String item = null, keep = null;
             boolean rootUp = false;
             switch (t) {
+                // Common and Uncommon always give their Qi Points, and one time in three an item on top: with the shares
+                // scaled up (2026-11-22), an item given instead would have cost most of the tier, so the player chose this
                 case COMMON -> {
                     if (random.nextInt(3) == 0) {
-                        String[] c = consumables(random, at, qi);
+                        String[] c = consumables(random, at, qi / 2);
                         item = c[0];
                         keep = c[1];
-                        qi = 0;
                     }
                 }
                 case UNCOMMON -> {
                     if (random.nextInt(3) == 0) {
                         int kind = random.nextInt(3);
                         if (kind == 0) {
-                            String[] c = consumables(random, at, qi);
+                            String[] c = consumables(random, at, qi / 2);
                             item = c[0];
                             keep = c[1];
                         } else if (kind == 1) {
@@ -221,7 +222,6 @@ final class StorySpin {
                             keep = "a Focus Talisman";
                             item = keep + " (his next 3 training days count double)";
                         }
-                        qi = 0;
                     }
                 }
                 case RARE -> {

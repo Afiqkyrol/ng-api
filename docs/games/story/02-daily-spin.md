@@ -32,13 +32,13 @@ Condensation, 300,000 at early Foundation Establishment).
 
 | Tier | Odds | Qi Points | Plus |
 |---|---|---|---|
-| Common | 55% | 20% of B | or instead 2 consumables from the realm's pool |
-| Uncommon | 30% | 35% of B | or instead a consumable set, the realm's low-rank gear, or a Focus talisman |
+| Common | 55% | 20% of B | and 1 time in 3, pills or stones worth half that again |
+| Uncommon | 30% | 35% of B | and 1 time in 3, pills worth half that again, a piece of gear or a Focus Talisman |
 | Rare | 11% | 60% of B | one item from the realm's high rank |
 | Epic | 3.5% | 100% of B | one item a rank above the realm |
 | Legendary | 0.5% | 200% of B (two breakthroughs' worth) | the realm's bottleneck aid near its end; else a root upgrade or a treasure a rank above |
 
-Common and Uncommon pick Qi Points or items by a second roll (Qi Points two times in three). Pity counts spins: the 10th
+Common and Uncommon always give their Qi Points; one time in three they also give an item on top (the player chose, 2026-11-22: with the shares scaled up, an item given instead would have cost most of the tier). Rare and up keep one item each. Pity counts spins: the 10th
 spin without a Rare or better is a Rare; the 50th without an Epic or better is an Epic.
 
 **Pace.** Scaled up by the player (2026-11-22): a spin averages about 33% of B, so with training one layer or stage takes about 3 days in every realm. Qi Condensation takes about four weeks, Golden Core comes around the second or third month, and training matters little beside the spin. The gates (methods, the Foundation Establishment Pill, tribulations) become the real limits, and the director keeps pulling him outward as he outgrows each region. The first scale (4/10/25/50/100%, about 8 to 9 days a layer) was replaced.

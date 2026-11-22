@@ -59,10 +59,10 @@ class StorySpinTest {
         assertEquals(StorySpin.Tier.RARE, StorySpin.tier(85));
         assertEquals(StorySpin.Tier.EPIC, StorySpin.tier(96));
         assertEquals(StorySpin.Tier.LEGENDARY, StorySpin.tier(99.6));
-        // Over many spins about 27% of B comes as Qi Points (33% with the pills and stones given instead), the player's compressed scale
+        // Over many spins about 33% of B comes as Qi Points, with pills and stones on top one time in three
         StorySpin.Rolled many = StorySpin.roll(new Random(7), 20000, 10000, 4, null, 0, 0, "");
         double average = many.totalQi() / 20000.0 / 10000.0 * 100;
-        assertTrue(average > 23 && average < 31, "average " + average);
+        assertTrue(average > 29 && average < 37, "average " + average);
     }
 
     @Test
