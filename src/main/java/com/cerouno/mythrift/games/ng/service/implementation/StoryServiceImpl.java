@@ -2521,8 +2521,10 @@ public class StoryServiceImpl implements StoryService {
                 strongest = c;
             }
         }
-        if (strongest == null || hero <= best) return null;
-        return avatar + " is now at " + rank.trim() + ", past everyone around him (the strongest he has met lately: "
+        // Level with the strongest counts too: story 30 reached early Golden Core beside the sect's elders and was still
+        // planned a sect civil war (the player, 2026-11-23: the sect is just the starting point)
+        if (strongest == null || hero < best) return null;
+        return avatar + " is now at " + rank.trim() + ", level with or past everyone around him (the strongest he has met lately: "
                 + StoryCast.display(strongest) + ", " + strongest.level + "). Plan the next beats to pull him outward to the "
                 + "next region the world names, by giving him a reason to go: an invitation, a teacher, a treasure or ruin "
                 + "that calls, a rival who went ahead. Never by hunting or cornering him, and never hold him back to keep him here.";
