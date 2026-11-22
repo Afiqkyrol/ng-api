@@ -423,6 +423,34 @@ class StoryLedgerTest {
         assertNull(StoryServiceImpl.breakthroughNote("none", "*I break through.*"));
     }
 
+    /** Story 30 broke through to Golden Core with a Profound method that stops at the 9th layer. */
+    @Test
+    void noBreakthroughPastTheMethod() {
+        String power = "Qi Points 1482934; breakthrough needs 900000";
+        List<String> arts = List.of("Azure Tide Sutra (cultivation method, Yellow low, ×1.5, up to the 6th layer)",
+                "Profound-rank cultivation manual (cultivation method, Profound rank, ×2, up to the 9th layer of Qi Condensation)");
+        String asked = StoryServiceImpl.breakthroughNote(power, "* i breakthrough to core formation*", "late Foundation Establishment", arts);
+        assertTrue(asked.contains("no further than the 9th layer of Qi Condensation"));
+        assertTrue(asked.contains("Heaven-rank"));
+        assertTrue(StoryServiceImpl.breakthroughNote(power, "I train", "late Foundation Establishment", arts).contains("needs a method that reaches further"));
+        // Within reach: as before
+        assertTrue(StoryServiceImpl.breakthroughNote("Qi Points 30000; breakthrough needs 25600", "I break through", "8th layer of Qi Condensation", arts)
+                .contains("They choose to break through now"));
+        // A method still being studied doesn't count yet; a Heaven one has no limit
+        List<String> studying = List.of(arts.get(1), "Earth manual (cultivation method, Earth low, ×3, studying since Day 12, Month 3, Year 1, 15 days, up to late Foundation Establishment)");
+        assertEquals(9, StoryServiceImpl.usableMethodCap(studying));
+        assertEquals(Integer.MAX_VALUE, StoryServiceImpl.usableMethodCap(List.of("Sky Sutra (cultivation method, Heaven low, ×5, up to beyond)")));
+        assertEquals("late Foundation Establishment", StoryServiceImpl.levelAt(12));
+        assertEquals("early Golden Core", StoryServiceImpl.levelAt(13));
+        // The memory step's rise is refused past the reach
+        StatusFields was = new StatusFields("9 copper", List.of(), List.of(), "late Foundation Establishment", power, arts);
+        StatusFields wrote = new StatusFields("9 copper", List.of(), List.of(), "early Golden Core", power, arts);
+        assertEquals("late Foundation Establishment", StoryServiceImpl.withinMethodReach(30L, was, wrote).rank());
+        StatusFields eighth = new StatusFields("9 copper", List.of(), List.of(), "8th layer of Qi Condensation", power, arts);
+        StatusFields ninth = new StatusFields("9 copper", List.of(), List.of(), "9th layer of Qi Condensation", power, arts);
+        assertEquals("9th layer of Qi Condensation", StoryServiceImpl.withinMethodReach(30L, eighth, ninth).rank());
+    }
+
     /** Story 30: the reply's panel said early Golden Core and the keeper kept late Foundation Establishment. */
     @Test
     void theBreakthroughPanelSetsTheRank() {

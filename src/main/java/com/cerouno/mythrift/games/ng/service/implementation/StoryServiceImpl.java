@@ -946,7 +946,7 @@ public class StoryServiceImpl implements StoryService {
             if (rank != null) notes.add(rank);
             String power = powerNote(s.power());
             if (power != null) notes.add(power);
-            String breakthrough = breakthroughNote(s.power(), input);
+            String breakthrough = breakthroughNote(s.power(), input, s.rank(), s.arts());
             if (breakthrough != null) notes.add(breakthrough);
             String arts = artsNote(s.arts());
             if (arts != null) notes.add(arts);
@@ -2827,6 +2827,7 @@ public class StoryServiceImpl implements StoryService {
             String trainingDay = trainingDay(started, day, input);
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
             if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
+            card = withinMethodReach(storyId, x.status(), card);
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
             // The shop stocks what suits the current stage, so a breakthrough restocks it (story 26 reached the 3rd layer,
             // where its method stops, and was still offered the 1st layer's list with a manual that only reached the 2nd)
@@ -3205,11 +3206,35 @@ public class StoryServiceImpl implements StoryService {
      * mission or a seclusion passed 100, though the world said he must choose.
      */
     static String breakthroughNote(String power, String input) {
+        return breakthroughNote(power, input, null, null);
+    }
+
+    /**
+     * rank and arts: a breakthrough past what the learned methods carry cannot happen, whatever the balance (the world's
+     * rule; story 30 broke through to Foundation Establishment and Golden Core with a Profound method that stops at the 9th
+     * layer, 2026-11-23).
+     */
+    static String breakthroughNote(String power, String input, String rank, List<String> arts) {
         if (blank(power)) return null;
         Matcher was = MAIN_COUNT.matcher(power);
         Matcher needs = BREAKTHROUGH_NEEDS.matcher(power);
         if (!was.find() || !needs.find()) return null;
         int have = number(was.group(2)), cost = number(needs.group(1));
+        Integer at = StorySpin.position(rank), cap = usableMethodCap(arts);
+        boolean beyond = at != null && cap != null && at + 1 > cap;
+        String reach = cap == null ? null : levelAt(cap);
+        if (beyond) {
+            String why = "their learned cultivation method carries them no further than the " + reach
+                    + " (a method still being studied doesn't count yet), so no breakthrough can happen, whatever their Qi Points, "
+                    + "until they have learned one that reaches further (" + StorySpin.methodPast(Math.max(cap, at)) + ")";
+            if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
+                return "They want to break through, but " + why + ". It fails before it starts: no Qi Points are spent, the rank "
+                        + "stays, and the System says so in one line (\"Breakthrough requires a cultivation method that reaches further.\").";
+            }
+            if (have < cost) return null;
+            return "Their balance (" + have + ") has reached the " + cost + " the next breakthrough needs, but " + why
+                    + ". A panel, when shown, says \"Breakthrough: needs a method that reaches further\" beside what it needs.";
+        }
         if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
             if (have < cost) {
                 return "They want to break through, but have " + have + " of the " + cost + " needed: it cannot happen yet, "
@@ -3224,6 +3249,33 @@ public class StoryServiceImpl implements StoryService {
                 + "chooses to break through: they do not break through in this reply, not in meditation, training or "
                 + "seclusion, and the points keep gathering past " + cost + ". A panel, when shown, says \"Breakthrough available\" "
                 + "beside what it needs.";
+    }
+
+    /** How far the methods already learned carry the hero, as a position; one still being studied doesn't count yet. */
+    static Integer usableMethodCap(List<String> arts) {
+        if (arts == null) return null;
+        return StorySpin.methodCap(arts.stream().filter(a -> a != null && !STUDYING.matcher(a).find()).toList());
+    }
+
+    /** A position on the ladder as a level: 9 is "9th layer of Qi Condensation", 12 "late Foundation Establishment". */
+    static String levelAt(int position) {
+        if (position <= 0) return "Mortal";
+        if (position <= 9) return ordinal(position) + " layer of Qi Condensation";
+        int realm = (position - 10) / 3, stage = (position - 10) % 3;
+        if (realm >= REALMS.size() - 1) return "highest realm";
+        return List.of("early", "middle", "late").get(stage) + " " + REALMS.get(realm + 1);
+    }
+
+    /**
+     * A rise past what the learned methods carry is refused: the rank stays where it was (story 30's narrator broke
+     * through to Golden Core with a Profound method). The note beside the message should stop the narrator first.
+     */
+    static StatusFields withinMethodReach(Long storyId, StatusFields was, StatusFields card) {
+        if (was == null || card == null) return card;
+        Integer from = StorySpin.position(was.rank()), to = StorySpin.position(card.rank()), cap = usableMethodCap(was.arts());
+        if (from == null || to == null || cap == null || to <= from || to <= cap) return card;
+        log.warn("Story {}: a rise to {} refused: the methods learned reach only the {}", storyId, card.rank(), levelAt(cap));
+        return new StatusFields(card.money(), card.items(), card.injuries(), was.rank(), card.power(), card.arts(), card.places());
     }
 
     /** Words by which the player moves time on to a new day. */

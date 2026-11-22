@@ -90,6 +90,8 @@ final class StorySpin {
             Matcher m = UP_TO.matcher(a);
             if (!m.find()) continue;
             String reach = m.group(1).trim();
+            // A Heaven method carries its user "beyond": no limit
+            if (reach.toLowerCase(Locale.ROOT).startsWith("beyond")) return Integer.MAX_VALUE;
             Integer p = position(reach.matches("(?i)\\d+(st|nd|rd|th) layer") ? reach + " of Qi Condensation" : reach);
             if (p != null) cap = cap == null ? p : Math.max(cap, p);
         }
@@ -226,7 +228,7 @@ final class StorySpin {
                 }
                 case RARE -> {
                     if (capped) {
-                        keep = "a " + methodPast(cap) + " manual, low grade";
+                        keep = "a " + methodPast(Math.max(cap, at)) + " manual, low grade";
                     } else {
                         List<String> functions = FUNCTIONS.stream().filter(f -> !have.contains(f.toLowerCase(Locale.ROOT))).toList();
                         int kind = random.nextInt(4);
@@ -239,7 +241,7 @@ final class StorySpin {
                 }
                 case EPIC -> {
                     if (capped) {
-                        keep = "a " + methodPast(cap) + " manual, " + pick(random, List.of("mid", "high")) + " grade";
+                        keep = "a " + methodPast(Math.max(cap, at)) + " manual, " + pick(random, List.of("mid", "high")) + " grade";
                     } else {
                         String next = BODY.stream().filter(s -> !have.contains(s.toLowerCase(Locale.ROOT))).findFirst().orElse(null);
                         int kind = random.nextInt(4);
