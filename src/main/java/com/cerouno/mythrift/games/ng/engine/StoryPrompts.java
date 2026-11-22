@@ -307,7 +307,16 @@ public final class StoryPrompts {
             Record it only as a thread, with "(unseen)" at the end of its sentence, never in the other lists or as something \
             they know. Everything outside a MEANWHILE section is something they saw: never mark it "(unseen)".
             goal: the player's character's current main goal in one sentence. Change it only when it changed.
-            today: the story's date at the end of the newest exchange, as "Day 12, Month 3, Year 1": the last date the \n            reply shows, or, when it shows none, the date under # Today plus the days the exchange says passed ("seven days \n            of study", "three days later", a seclusion of five days); the same date when no day passed; never earlier.
+            today: the story's date at the end of the newest exchange, as "Day 12, Month 3, Year 1": the last date the \
+            reply shows, or, when it shows none, the date under # Today plus the days the exchange says passed ("seven days \
+            of study", "three days later", a seclusion of five days); the same date when no day passed; never earlier.
+            safeUntil and safeWhy: when the newest exchange begins a time the player's character should be left alone (a \
+            declared seclusion, rest or training of some days, or someone with the power to do so granting protection or free \
+            time), the date it ends as "Day 12, Month 3, Year 1" and why in a few words ("a month of seclusion granted by Bai \
+            Wanqing"); otherwise both empty.
+            deals: each new agreement made in the newest exchange, one line each: who, what each side promised, and from or \
+            until when ("Bai Wanqing: lifts the Deep Edge order and grants one month of free seclusion from Day 6; Su Qing \
+            serves the Pill Hall"); otherwise empty.
             status: the player's character right now, always filled in. Start from the current Status and change only what the \
             story changed. money: what they have, in the story's own words and coins ("12 silver, 40 copper"; "none"). items: \
             the things they carry or own now, each a few words ("guild badge", "borrowed hunting knife"); drop what was used up, \
@@ -581,8 +590,9 @@ public final class StoryPrompts {
             Plan that, in this story's own genre and tone.
 
             action: "new" when there is no plot yet; "keep" when the current beat hasn't happened yet and still fits; "advance" \
-            when the current beat has happened, in the story or off-screen; "replace" only when the plot has ended or truly no \
-            longer fits, and then plan the next one from what the story has become.
+            when the current beat has happened, in the story or off-screen; "replace" only when the plot has ended or cannot go \
+            on at all, never because the player moved somewhere, grew stronger or did something unplanned (then keep the plot \
+            and let its beats find him there), and then plan the next one from what the story has become.
             Rules:
             - Build on the secrets behind the story when there are any: they are the creator's plan. Otherwise root the plot in \
             the world's open threads and the cast's own wants. Avoid the most obvious idea unless the story already points there.
@@ -610,6 +620,12 @@ public final class StoryPrompts {
             - At most one new major character. List in notYetMet the name of everyone in the plot the player's character hasn't \
             met yet, exactly as you write it elsewhere; their names are hidden from the narrator until they're met.
             - Give the player's abilities clever uses and problems they can't simply solve.
+            - This story is player-led. At most one threat is active at a time; after a beat of danger, the next is an \
+            opportunity (a treasure or ruin worth seeking, a mystery, a person worth knowing, a contest to win, a teacher). \
+            Beats come at least seven days of story time apart, and the player's own plans come first: plan no beat inside \
+            his protected time, and never one that breaks a deal in force (a deal can only fail after warning signs shown \
+            over several days, never in the week it was made, and it costs the one who breaks it). Fast growth draws curiosity, \
+            offers and tests far more often than hunters.
             - If the player's character has a special power (a System, a voice, a spirit, a gift), give it a part in the beats: \
             missions or warnings that fit what is coming, rewards that come with a cost, and in time its own limits or secrets.
             - currentBeat is the number of the beat the narrator works towards now, counting from 1 for the first beat. Keep \

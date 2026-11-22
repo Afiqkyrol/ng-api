@@ -190,43 +190,53 @@ public final class StoryDtos {
      */
     public record Ledger(String shop, String shopDate, String trainedOn, String roseTo, String roseOn, Boolean castSeeded,
                          String directorDue, Integer spins, String spinDay, Integer sinceRare, Integer sinceEpic,
-                         String today) {
-        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null);
+                         String today, String safeUntil, String safeWhy, List<String> deals) {
+        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         public Ledger(String shop, String shopDate, String trainedOn) {
-            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null);
+            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         public Ledger withShop(String list, String date) {
-            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today);
+            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals);
         }
 
         public Ledger withTrainedOn(String date) {
-            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today);
+            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals);
         }
 
         public Ledger withRose(String rank, String date) {
-            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today);
+            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals);
         }
 
         /** The world's cast has been made into cards, so it isn't read again. */
         public Ledger withCastSeeded() {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals);
         }
 
         /** Why the director should run after this turn (a new person, a new day or place, a beat done), or null. */
         public Ledger withDirectorDue(String why) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals);
         }
 
         /** The daily spin (docs/games/story/02-daily-spin.md): spins saved, the day last counted, and the two pity counters. */
         public Ledger withSpins(Integer saved, String day, Integer rare, Integer epic) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today, safeUntil, safeWhy, deals);
         }
 
         /** The story's date as last known: a reply may move days on without writing the date line (story 30, Day 6 to 12). */
         public Ledger withToday(String date) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date, safeUntil, safeWhy, deals);
+        }
+
+        /** Time nothing new may threaten the player: a declared seclusion or rest, or protection someone granted. */
+        public Ledger withSafe(String until, String why) {
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, until, why, deals);
+        }
+
+        /** Agreements in force, so the plot keeps them (story 30: Bai Wanqing's free month, broken the next day). */
+        public Ledger withDeals(List<String> list) {
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, list);
         }
 
         public int spinsSaved() {
@@ -364,7 +374,8 @@ public final class StoryDtos {
     public record MemoryUpdate(List<TitledMemory> newTemporary, List<RelationshipUpdate> relationships, List<ThreadUpdate> threads,
                                String goal, List<String> suggestions, StatusFields status, Boolean contractDone,
                                List<PowerChange> powerChanges, List<StoryCastPerson> people, Boolean movedPlace,
-                               Boolean beatHappened, String upset, String today) {
+                               Boolean beatHappened, String upset, String today, String safeUntil, String safeWhy,
+                               List<String> deals) {
     }
 
     /** The memory step's answer for one person (docs/games/story/01-npc-registry.md); card is an id or "new". */

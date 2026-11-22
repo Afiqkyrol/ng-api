@@ -237,18 +237,34 @@ class StoryCastTest {
         List<StoryCast.Card> cards = cast();
         MemoryUpdate quiet = GameDefs.read("{}", MemoryUpdate.class);
         assertNull(StoryServiceImpl.directorDue(cards, quiet, "Day 25, Month 3, Year 1", "Day 25, Month 3, Year 1"));
-        assertEquals("a new day", StoryServiceImpl.directorDue(cards, quiet, "Day 25, Month 3, Year 1", "Day 26, Month 3, Year 1"));
+        // A new day or place no longer calls the director (story 30 was replanned five times in a few days)
+        assertNull(StoryServiceImpl.directorDue(cards, quiet, "Day 25, Month 3, Year 1", "Day 26, Month 3, Year 1"));
         MemoryUpdate moved = GameDefs.read("{\"movedPlace\":true}", MemoryUpdate.class);
-        assertEquals("a new place", StoryServiceImpl.directorDue(cards, moved, null, null));
+        assertNull(StoryServiceImpl.directorDue(cards, moved, null, null));
+        MemoryUpdate beat = GameDefs.read("{\"beatHappened\":true}", MemoryUpdate.class);
+        assertEquals("the current beat happened", StoryServiceImpl.directorDue(cards, beat, null, null));
         StoryCast.find(cards, "Han Ba").reviewed = false;
         assertTrue(StoryServiceImpl.directorDue(cards, quiet, null, null).startsWith(StoryServiceImpl.NEW_PERSON));
         com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan arc = GameDefs.read("{\"title\":\"x\"}",
                 com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan.class);
         assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 102, StoryServiceImpl.NEW_PERSON + "a guard"));
-        assertFalse(StoryServiceImpl.directorRunsNow(arc, 100, 102, "a new day"));
-        assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 104, "a new day"));
+        assertFalse(StoryServiceImpl.directorRunsNow(arc, 100, 104, "the current beat happened"));
+        assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 108, "the current beat happened"));
         assertFalse(StoryServiceImpl.directorRunsNow(arc, 100, 106, null));
         assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 112, null));
+    }
+
+    /** The player asked (2026-11-23) for a player-led pace: protected time and deals hold. */
+    @Test
+    void protectedTimeAndDealsHold() {
+        com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger l = com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY
+                .withSafe("Day 30, Month 3, Year 1", "a month of seclusion granted by Bai Wanqing")
+                .withDeals(List.of("Bai Wanqing: lifts the Deep Edge order and grants a month of seclusion from Day 6"));
+        String inside = StoryServiceImpl.paceNote(l, "Day 12, Month 3, Year 1");
+        assertTrue(inside.contains("Protected until Day 30, Month 3, Year 1 (a month of seclusion granted by Bai Wanqing)"), inside);
+        assertTrue(inside.contains("Deals in force, which hold: Bai Wanqing: lifts the Deep Edge order"), inside);
+        assertFalse(StoryServiceImpl.paceNote(l, "Day 1, Month 4, Year 1").contains("Protected until"));
+        assertTrue(StoryServiceImpl.paceNote(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY, null).startsWith("Pace: this story is player-led"));
     }
 
     @Test

@@ -984,6 +984,8 @@ public class StoryServiceImpl implements StoryService {
         // The narrator added the full System panel to nearly every reply of story 30, though the world shows it only when
         // called, and each copied the last one's numbers
         notes.add("No System panel in this reply: the player hasn't called it. Only short System notices of what changed.");
+        String pace = paceNote(x.ledgerOrEmpty(), today);
+        if (pace != null) notes.add(pace);
         String world = premiseOf(story);
         String passed = passedNote(world, panelDateBefore(all, today), today);
         if (passed != null) notes.add(passed);
@@ -1194,6 +1196,30 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** The date on the newest System panel in the story so far. */
+    /**
+     * The player-led pace (the player chose, 2026-11-23: "I was pursued and cornered everywhere, I cannot even role play"):
+     * protected time holds, deals in force hold, and otherwise trouble comes about once a week, never in the middle of the
+     * player's own plan.
+     */
+    static String paceNote(Ledger ledger, String today) {
+        StringBuilder out = new StringBuilder("Pace: this story is player-led. Let the player pursue their own plan in this reply; "
+                + "nothing new hunts, summons, orders, ambushes or corners them unless the plot's current beat has come on its "
+                + "date, and trouble comes at most about once a week of story time.");
+        Integer now = dayNumber(today), until = ledger == null ? null : dayNumber(ledger.safeUntil());
+        if (now != null && until != null && now < until) {
+            out.append(" Protected until ").append(ledger.safeUntil())
+                    .append(blank(ledger.safeWhy()) ? "" : " (" + ledger.safeWhy() + ")")
+                    .append(": no threat, attack, summons, order, betrayal or interruption reaches them before then; the plot moves "
+                            + "off-screen and its news waits. Only something the player starts can break it.");
+        }
+        if (ledger != null && ledger.deals() != null && !ledger.deals().isEmpty()) {
+            out.append(" Deals in force, which hold: ").append(String.join("; ", ledger.deals()))
+                    .append(". Nobody breaks one without warning signs shown over several days first, never in the week it was made, "
+                            + "and a broken deal costs the one who breaks it.");
+        }
+        return out.toString();
+    }
+
     /** The later of two story dates; either may be null. */
     static String later(String a, String b) {
         Integer x = dayNumber(a), y = dayNumber(b);
@@ -1265,10 +1291,11 @@ public class StoryServiceImpl implements StoryService {
         return "They broke through to the " + ledger.roseTo() + " on " + ledger.roseOn() + since + ". Weigh that against how "
                 + "fast the world says people grow. Those who can know it (sensing their layer as the world's rules allow, "
                 + "seeing them fight, hearing a rumour, or knowing where they stood before) react as their own interests "
-                + "lead, each differently: a rival or someone stuck below grows wary, jealous or hostile; a senior grows "
-                + "suspicious of what they are hiding; someone with a use for talent (an elder, a recruiter, a faction) is "
-                + "interested and tests, watches or approaches them; someone with no stake doesn't care. When such a person "
-                + "is in the scene, show their reaction; nobody who couldn't know learns of it.";
+                + "lead, each differently: most with curiosity, caution or an offer; someone with a use for talent (an elder, "
+                + "a recruiter, a faction) is interested and watches, tests or approaches them; a senior may suspect a secret; "
+                + "only someone with a real stake (a rival stuck below them) turns hostile; someone with no stake doesn't care. "
+                + "When such a person is in the scene, show their reaction; nobody who couldn't know learns of it, and none of "
+                + "it hunts or corners them.";
     }
 
     /** Words by which a message attacks or fights. */
@@ -2412,8 +2439,7 @@ public class StoryServiceImpl implements StoryService {
             if (Boolean.FALSE.equals(c.reviewed)) return NEW_PERSON + StoryCast.display(c);
         }
         if (update != null && Boolean.TRUE.equals(update.beatHappened())) return "the current beat happened";
-        if (update != null && Boolean.TRUE.equals(update.movedPlace())) return "a new place";
-        if (started != null && day != null && !started.equals(day)) return "a new day";
+        // A new place or day no longer calls it: story 30 was replanned five times in a few days, every plan a chase
         return null;
     }
 
@@ -2429,7 +2455,7 @@ public class StoryServiceImpl implements StoryService {
         int since = seq - (arcSeq == null ? 0 : arcSeq);
         if (since >= ARC_EVERY_SEQ) return true;
         if (due == null) return false;
-        return due.startsWith(NEW_PERSON) ? since >= 2 : since >= 4;
+        return due.startsWith(NEW_PERSON) ? since >= 2 : since >= 8;
     }
 
     /** People seen in the last this many messages count as "around" the hero. */
@@ -2455,8 +2481,8 @@ public class StoryServiceImpl implements StoryService {
         if (strongest == null || hero <= best) return null;
         return avatar + " is now at " + rank.trim() + ", past everyone around him (the strongest he has met lately: "
                 + StoryCast.display(strongest) + ", " + strongest.level + "). Plan the next beats to pull him outward to the "
-                + "next region the world names, through the plot: a summons, a hunt, a debt, a rival who went ahead, a "
-                + "treasure that calls. Never hold him back to keep him here.";
+                + "next region the world names, by giving him a reason to go: an invitation, a teacher, a treasure or ruin "
+                + "that calls, a rival who went ahead. Never by hunting or cornering him, and never hold him back to keep him here.";
     }
 
     /** The current beat's event for the memory step, names of people not met yet hidden, or null. */
@@ -2802,6 +2828,19 @@ public class StoryServiceImpl implements StoryService {
                 }
             }
             ledger = ledger.withToday(later(listedOn, knownBefore));
+            // Protected time and deals (the player asked, 2026-11-23: a granted free month was broken the next day)
+            String safe = update.safeUntil() == null ? null : panelDate("Date: " + update.safeUntil());
+            if (safe != null && dayNumber(safe) != null && (ledger.safeUntil() == null || dayNumber(safe) > dayNumber(ledger.safeUntil()))) {
+                log.info("Story {}: protected until {} ({})", storyId, safe, update.safeWhy());
+                ledger = ledger.withSafe(safe, blank(update.safeWhy()) ? null : cut(update.safeWhy().trim(), 200));
+            }
+            if (update.deals() != null && !update.deals().isEmpty()) {
+                List<String> deals = new ArrayList<>(ledger.deals() == null ? List.of() : ledger.deals());
+                for (String d : update.deals()) if (!blank(d) && deals.stream().noneMatch(o -> o.equalsIgnoreCase(d.trim()))) deals.add(cut(d.trim(), 300));
+                while (deals.size() > 10) deals.remove(0);
+                log.info("Story {}: deals in force: {}", storyId, deals);
+                ledger = ledger.withDeals(deals);
+            }
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
                     x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
             stories.save(current);
@@ -3306,6 +3345,9 @@ public class StoryServiceImpl implements StoryService {
                 user.append("\n\nThere is no arc yet. Plan one (action \"new\").");
             }
             if (why != null) user.append("\n\nYou are called now because of ").append(why).append(".");
+            String knownToday = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), x.ledgerOrEmpty().today());
+            if (knownToday != null) user.append("\n\nToday is ").append(knownToday).append(".");
+            user.append("\n\n").append(paceNote(x.ledgerOrEmpty(), knownToday));
             if (hasCards) {
                 String decide = StoryCast.toDecide(cardsOf(storyId));
                 if (decide != null) user.append("\n\n").append(decide);
@@ -3742,11 +3784,14 @@ public class StoryServiceImpl implements StoryService {
             "movedPlace", Map.of("type", "boolean"),
             "beatHappened", Map.of("type", "boolean"),
             "upset", Map.of("type", "string"),
-            "today", Map.of("type", "string"));
+            "today", Map.of("type", "string"),
+            "safeUntil", Map.of("type", "string"),
+            "safeWhy", Map.of("type", "string"),
+            "deals", Map.of("type", "array", "items", Map.of("type", "string")));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -3782,9 +3827,12 @@ public class StoryServiceImpl implements StoryService {
             "beatHappened", MEMORY_SCHEMA_PROPERTIES.get("beatHappened"),
             "upset", MEMORY_SCHEMA_PROPERTIES.get("upset"),
             "today", MEMORY_SCHEMA_PROPERTIES.get("today"),
+            "safeUntil", MEMORY_SCHEMA_PROPERTIES.get("safeUntil"),
+            "safeWhy", MEMORY_SCHEMA_PROPERTIES.get("safeWhy"),
+            "deals", MEMORY_SCHEMA_PROPERTIES.get("deals"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today", "suggestions"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
