@@ -102,17 +102,20 @@ final class StorySpin {
     record Pool(String pills, String stones, String low, String high, String above, String aid) {
     }
 
+    /**
+     * The pools of "Echoes" worlds (pill grades per realm, stone grades, art ranks), the defaults for any world. A
+     * Foundation Establishment Pill is the only item a step needs; later realms end in a tribulation, so their aid is a
+     * Tribulation Ward (the player chose, 2026-11-22).
+     */
     static Pool pool(int at) {
         if (at <= 3) return new Pool("1st-grade pills", "low-grade spirit stones", "Mortal", "Mortal high", "Yellow", null);
-        if (at <= 6) return new Pool("1st- and 2nd-grade pills", "low-grade spirit stones", "Yellow low", "Yellow high", "Profound", null);
-        if (at <= 9) return new Pool("2nd-grade pills", "mid-grade spirit stones", "Profound low", "Profound high", "Earth",
+        if (at <= 6) return new Pool("2nd-grade pills", "low-grade spirit stones", "Yellow low", "Yellow high", "Profound", null);
+        if (at <= 9) return new Pool("3rd-grade pills", "mid-grade spirit stones", "Profound low", "Profound high", "Earth",
                 at >= 7 ? "a Foundation Establishment Pill (the step from the 9th layer to Foundation Establishment needs it)" : null);
-        if (at <= 12) return new Pool("3rd-grade pills", "mid-grade spirit stones", "Earth low", "Earth high", "Heaven low",
-                at >= 11 ? "a Core-Forming Elixir (the step to Golden Core needs it)" : null);
-        if (at <= 15) return new Pool("4th- and 5th-grade pills", "high-grade spirit stones", "Earth high", "Heaven low", "Heaven",
-                at >= 15 ? "a Tribulation Ward (shields against one strike of the next heavenly tribulation)" : null);
-        return new Pool("pills of the world's grade for this realm", "the world's stones for this realm", "the realm's own rank",
-                "the realm's high rank", "the rank above", at % 3 == 0 ? "the world's own aid for the next realm" : null);
+        String ward = "a Tribulation Ward (+20% to survive the tribulation into the next realm)";
+        if (at <= 12) return new Pool("4th-grade pills", "high-grade spirit stones", "Earth low", "Earth high", "Heaven low", at == 12 ? ward : null);
+        if (at <= 15) return new Pool("5th-grade pills", "top-grade spirit stones", "Earth high", "Heaven low", "Heaven", at == 15 ? ward : null);
+        return new Pool("6th-grade pills or higher", "immortal stones", "Heaven low", "Heaven", "Heaven high", at % 3 == 0 ? ward : null);
     }
 
     // ----- The roll -----
@@ -195,7 +198,8 @@ final class StorySpin {
             List<String> parts = new ArrayList<>();
             if (r.qi() > 0) parts.add("+" + r.qi() + " Qi Points");
             if (r.item() != null) parts.add(r.item());
-            out.append(String.join(", and ", parts));
+            // Story preset test 2026-11-22: "+10 Qi Points" alone came out as "a Qi-Gathering Pill worth 10"
+            out.append(String.join(", and ", parts)).append(r.item() == null ? " (Qi Points straight to his total; no item)" : "");
         }
         int total = rolled.totalQi();
         out.append("\nThen the total: Qi Points ").append(have).append(" + ").append(total).append(" = ").append(have + total)
@@ -203,6 +207,7 @@ final class StorySpin {
         if (rolled.results().size() > 3) {
             out.append(" With this many, sum it up: the count of each tier, every item, and the total, not a block per spin.");
         }
+        out.append(" Show each tier by its name only, never its odds, and add nothing that isn't listed here.");
         out.append(" Name each item as a fitting thing from this world: a real name, its rank and grade, and what it does as the "
                 + "world's System gives it (a pill's or stone's worth in Qi Points, a talisman's or boost's effect). Items go to the "
                 + "System's storage, unseen. If he already has an item, or it is for a realm he has passed, it becomes Qi Points "
@@ -217,10 +222,18 @@ final class StorySpin {
     }
 
     /** Beside every message in a spin world: the panel's spin line, and that there are no missions. */
-    static String status(int saved) {
+    static String status(int saved, int sinceRare) {
+        int rare = Math.max(1, 10 - sinceRare);
         return "Their System gives no missions, only a daily spin. A panel, when shown, has the line \"Daily spin: "
-                + (saved > 0 ? "ready (" + saved + " saved)" : "none ready (next with the next day)")
+                + (saved > 0 ? "ready (" + saved + " saved)" : "none ready (next with the next day)") + " | Rare within " + rare
                 + "\" where a mission would be, and never a mission or a reward scale.";
+    }
+
+    /** A world that sets its own shop prices keeps them; only one that doesn't gets prices as shares of the cost. */
+    private static final Pattern OWN_PRICES = Pattern.compile("(?is)shop.{0,800}\\b(costs?|prices?)\\b.{0,200}\\d");
+
+    static boolean ownShopPrices(String world) {
+        return world != null && OWN_PRICES.matcher(world).find();
     }
 
     /** The shop's prices as shares of the next breakthrough's cost, from the hero's realm. */

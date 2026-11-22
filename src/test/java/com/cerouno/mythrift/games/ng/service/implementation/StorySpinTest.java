@@ -39,12 +39,16 @@ class StorySpinTest {
         assertNull(StorySpin.pool(6).aid());
         assertTrue(StorySpin.pool(8).aid().contains("Foundation Establishment Pill"));
         assertNull(StorySpin.pool(10).aid());
-        assertTrue(StorySpin.pool(12).aid().contains("Core-Forming Elixir"));
+        // Only the first step needs an item; a realm ending in a tribulation gives a ward near its end
+        assertNull(StorySpin.pool(11).aid());
+        assertTrue(StorySpin.pool(12).aid().contains("Tribulation Ward"));
+        assertEquals("4th-grade pills", StorySpin.pool(10).pills());
+        assertEquals("3rd-grade pills", StorySpin.pool(8).pills());
         assertNull(StorySpin.pool(13).aid());
         assertTrue(StorySpin.pool(15).aid().contains("Tribulation Ward"));
         assertEquals("Heaven low", StorySpin.pool(11).above());
         assertEquals("1st-grade pills", StorySpin.pool(2).pills());
-        assertEquals("high-grade spirit stones", StorySpin.pool(14).stones());
+        assertEquals("top-grade spirit stones", StorySpin.pool(14).stones());
     }
 
     @Test
@@ -112,7 +116,10 @@ class StorySpinTest {
         assertTrue(d.contains("1. Uncommon: +80 Qi Points"), d);
         assertTrue(d.contains("Qi Points 361 + 80 = 441"), d);
         assertTrue(d.contains("\"Spins saved: 2\""), d);
-        assertTrue(StorySpin.status(0).contains("none ready"));
+        assertTrue(StorySpin.status(0, 0).contains("none ready"));
+        assertTrue(StorySpin.status(3, 3).contains("ready (3 saved) | Rare within 7"), StorySpin.status(3, 3));
+        assertTrue(StorySpin.ownShopPrices("The System shop stocks items. A low-grade spirit stone costs 12."));
+        assertFalse(StorySpin.ownShopPrices("The System shop stocks four to six items."));
         assertTrue(StorySpin.shopPrices(800, 3).contains("Rare 240 to 320"));
     }
 

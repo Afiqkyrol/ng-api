@@ -953,8 +953,12 @@ public class StoryServiceImpl implements StoryService {
         // A daily-spin world: no missions, the panel's spin line, and shop prices that keep up with the spins' Qi Points
         boolean spinWorld = StorySpin.spinWorld(premiseOf(story));
         if (spinWorld) {
-            notes.add(StorySpin.status(x.ledgerOrEmpty().spinsSaved()));
-            if (input != null && SHOP_WORDS.matcher(input).find() && s != null && !blank(s.power())) {
+            Ledger spinLedger = x.ledgerOrEmpty();
+            int ready = spinLedger.spins() == null && spinLedger.spinDay() == null ? 1 : spinLedger.spinsSaved();
+            notes.add(StorySpin.status(ready, spinLedger.sinceRare() == null ? 0 : spinLedger.sinceRare()));
+            // A world with its own shop rules keeps them (the player chose, 2026-11-22)
+            if (input != null && SHOP_WORDS.matcher(input).find() && s != null && !blank(s.power())
+                    && !StorySpin.ownShopPrices(premiseOf(story))) {
                 Matcher needs = BREAKTHROUGH_NEEDS.matcher(s.power());
                 Integer at = StorySpin.position(s.rank());
                 if (needs.find()) notes.add(StorySpin.shopPrices(number(needs.group(1)), at == null ? 1 : Math.max(1, at)));
@@ -1670,7 +1674,9 @@ public class StoryServiceImpl implements StoryService {
     private String spin(DtStory story, String arg) {
         StoryExtras x = extrasOf(story);
         Ledger ledger = x.ledgerOrEmpty();
-        int saved = ledger.spinsSaved();
+        // The first spin is there the moment the System wakes, before any day has been counted
+        boolean first = ledger.spins() == null && ledger.spinDay() == null;
+        int saved = first ? 1 : ledger.spinsSaved();
         if (saved <= 0) return StorySpin.noneReady();
         int n = 1;
         if (arg.equalsIgnoreCase("all")) n = saved;
@@ -1686,7 +1692,8 @@ public class StoryServiceImpl implements StoryService {
         StorySpin.Rolled rolled = StorySpin.roll(ThreadLocalRandom.current(), n, b, at == null ? 1 : Math.max(1, at), cap,
                 ledger.sinceRare() == null ? 0 : ledger.sinceRare(), ledger.sinceEpic() == null ? 0 : ledger.sinceEpic());
         int left = saved - n;
-        Ledger after = ledger.withSpins(left, ledger.spinDay(), rolled.sinceRare(), rolled.sinceEpic());
+        String counted = first ? lastPanelDate(messages.findByStoryIdOrderBySeqAsc(story.getId())) : ledger.spinDay();
+        Ledger after = ledger.withSpins(left, counted, rolled.sinceRare(), rolled.sinceEpic());
         tx.executeWithoutResult(status -> stories.findById(story.getId()).ifPresent(st -> {
             StoryExtras now = extrasOf(st);
             st.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
@@ -2347,7 +2354,9 @@ public class StoryServiceImpl implements StoryService {
             if (rose) ledger = ledger.withShop(null, null).withRose(card.rank(), listedOn);
             // A daily-spin world: one spin for each new day the story reached and one for a breakthrough, saved with no cap
             if (StorySpin.spinWorld(premiseOf(current))) {
-                int spins = StorySpin.accrue(ledger.spinsSaved(), ledger.spinDay(), listedOn, rose);
+                // A first spin taken before any date was shown already counted that day
+                String lastSpinDay = ledger.spinDay() == null && ledger.spins() != null ? listedOn : ledger.spinDay();
+                int spins = StorySpin.accrue(ledger.spinsSaved(), lastSpinDay, listedOn, rose);
                 if (spins != ledger.spinsSaved()) log.info("Story {}: spins saved {} -> {}", storyId, ledger.spinsSaved(), spins);
                 ledger = ledger.withSpins(spins, listedOn != null ? listedOn : ledger.spinDay(), ledger.sinceRare(), ledger.sinceEpic());
             }
