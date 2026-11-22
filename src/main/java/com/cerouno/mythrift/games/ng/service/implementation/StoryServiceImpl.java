@@ -1670,7 +1670,7 @@ public class StoryServiceImpl implements StoryService {
             List<PowerChange> changes = newestOnly(storyId, update.powerChanges(), newest, earlier);
             String started = lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() < seq).toList());
             String trainingDay = trainingDay(started, day, input);
-            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), trainingDay);
+            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay);
             if (trainingDay != null && changes.stream().anyMatch(StoryServiceImpl::isTraining)) ledger = ledger.withTrainedOn(trainingDay);
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
             card = countPower(powerBefore, card, changes, rose);
@@ -1978,13 +1978,22 @@ public class StoryServiceImpl implements StoryService {
      * change for the same counter in one exchange (story 21 counted an evening and then a night session).
      */
     static List<PowerChange> trainingOncePerDay(Long storyId, List<PowerChange> changes, String trainedOn, String day) {
+        return trainingOncePerDay(storyId, changes, trainedOn, null, day);
+    }
+
+    /**
+     * The same, for a reply that ran from {@code started} to {@code day}: each day it covered that wasn't trained on yet
+     * may have its own training. Story 26: a four-day time skip of work and meditation kept one day and dropped three.
+     */
+    static List<PowerChange> trainingOncePerDay(Long storyId, List<PowerChange> changes, String trainedOn, String started, String day) {
         if (changes == null) return List.of();
+        int allowed = trainingDays(trainedOn, started, day);
         List<PowerChange> kept = new ArrayList<>();
-        Set<String> trained = new HashSet<>();
+        Map<String, Integer> trained = new HashMap<>();
         for (PowerChange c : changes) {
             if (isTraining(c)) {
                 String counter = nonNull(c.counter()).trim().toLowerCase(Locale.ROOT);
-                if ((day != null && day.equals(trainedOn)) || !trained.add(counter)) {
+                if (trained.merge(counter, 1, Integer::sum) > allowed) {
                     log.info("Story {}: dropped a second training gain on {}: {} {} ({})", storyId, day, c.change(), c.counter(), c.why());
                     continue;
                 }
@@ -1992,6 +2001,14 @@ public class StoryServiceImpl implements StoryService {
             kept.add(c);
         }
         return kept;
+    }
+
+    /** How many days' training a reply from {@code started} to {@code day} may give, leaving out days already trained on. */
+    static int trainingDays(String trainedOn, String started, String day) {
+        Integer from = dayNumber(started), to = dayNumber(day), done = dayNumber(trainedOn);
+        if (from == null || to == null || to <= from) return day != null && day.equals(trainedOn) ? 0 : 1;
+        int first = done == null ? from : Math.max(from, done + 1);
+        return Math.max(0, to - first + 1);
     }
 
     /** A numbered item line in a listing ("1. Basic Ironwood Dagger (x1) - 40 Qi Points"). */

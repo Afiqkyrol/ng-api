@@ -97,6 +97,9 @@ public final class StoryPrompts {
             title or insult) from the first line, and is known to them by name.
             Characters who aren't in the scene carry on with their own plans meanwhile. They only know what they saw, were told, or \
             heard through messengers, rumours or reports, and they come back only when they plausibly could.
+            The player's items, money and point totals on their status are known to you, not to the other characters. Someone in \
+            the scene names one only if the story showed them seeing it or being told of it; otherwise they guess, vaguely \
+            ("whatever you dragged back from the forest"), or know nothing of it.
             Respect follows the evidence: rescues, proven power and good judgment change how people treat the player.
             Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
             desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \

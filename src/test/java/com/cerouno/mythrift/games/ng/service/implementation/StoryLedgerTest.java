@@ -80,6 +80,24 @@ class StoryLedgerTest {
                 "Day 4, Month 3, Year 1", "Day 4, Month 3, Year 1"));
     }
 
+    /** Story 26: a four-day time skip from Day 20 (already trained) to Day 24 kept one day's gains and dropped three. */
+    @Test
+    void aTimeSkipTrainsOnEachDayItCovers() {
+        String d20 = "Day 20, Month 3, Year 1", d24 = "Day 24, Month 3, Year 1";
+        PowerChange qi = new PowerChange("Training 4 points", "Qi Points", 4, "training");
+        PowerChange work = new PowerChange("Work 4 hours, Training 4 points (25 + 4 = 29), Contribution 50 + 10 = 60", "Contribution", 10, "work");
+        List<PowerChange> fourDays = List.of(qi, work, qi, work, qi, work, qi, work);
+        assertEquals(fourDays, StoryServiceImpl.trainingOncePerDay(26L, fourDays, d20, d20, d24));
+        // A fifth day's gain in a four-day skip is still too many
+        List<PowerChange> fiveQi = List.of(qi, qi, qi, qi, qi);
+        assertEquals(4, StoryServiceImpl.trainingOncePerDay(26L, fiveQi, d20, d20, d24).size());
+        // Day 20 not trained yet: it counts too
+        assertEquals(5, StoryServiceImpl.trainingDays("Day 19, Month 3, Year 1", d20, d24));
+        // One day, as before
+        assertEquals(0, StoryServiceImpl.trainingDays(d20, d20, d20));
+        assertEquals(1, StoryServiceImpl.trainingDays(d20, d20, "Day 21, Month 3, Year 1"));
+    }
+
     @Test
     void thePanelDateIsRead() {
         assertEquals("Day 4, Month 3, Year 1", StoryServiceImpl.panelDate("...\nDate: Day 3, Month 3\n...\nDate: Day 4, Month 3\nName: Su Qing"));
