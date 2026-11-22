@@ -2624,11 +2624,18 @@ public class StoryServiceImpl implements StoryService {
      * −25% (106, rounding applied: +2 Qi Points)" after each training line, the memory step listed it as +2, and the count
      * ran 16 above the story's.
      */
+    /** What earns Qi Points: a penalty line naming none of these is only the penalty. */
+    private static final Pattern GAIN_WORDS = Pattern.compile("(?i)\\b(train\\w*|seclu\\w*|meditat\\w*|practi\\w*|cultivat\\w*|absorb\\w*|pill|stone|spin|reward)");
+
     static List<PowerChange> withoutPenaltyGains(Long storyId, List<PowerChange> changes) {
         List<PowerChange> kept = new ArrayList<>();
         for (PowerChange c : changes) {
             String text = (nonNull(c.why()) + " " + nonNull(c.quote())).toLowerCase(Locale.ROOT);
-            if (c.change() != null && c.change() > 0 && (text.contains("disturbance") || text.contains("−25%") || text.contains("-25%"))) {
+            // Only a line that is the penalty alone: a gain that names it is still the gain. Story 30 (2026-11-23) lost
+            // "+6 Qi Points (Night of seclusion hampered by local spirit disturbance)", and the Epic spin went onto 0.
+            boolean isGain = GAIN_WORDS.matcher(text).find();
+            if (c.change() != null && c.change() > 0 && !isGain
+                    && (text.contains("disturbance") || text.contains("−25%") || text.contains("-25%"))) {
                 log.info("Story {}: dropped a penalty line counted as a gain: {} {} ({})", storyId, c.change(), c.counter(), c.why());
                 continue;
             }

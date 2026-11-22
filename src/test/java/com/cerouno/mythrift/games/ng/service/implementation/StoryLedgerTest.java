@@ -430,6 +430,9 @@ class StoryLedgerTest {
         PowerChange training = new PowerChange("Training: 2 Qi Points (104 + 2 = 106)", "Qi Points", 2, "training");
         PowerChange penalty = new PowerChange("Local Qi disturbance: −25% (106, rounding applied: +2 Qi Points)", "Qi Points", 2, "Local Qi disturbance");
         assertEquals(List.of(training), StoryServiceImpl.withoutPenaltyGains(56L, List.of(training, penalty)));
+        // Story 30: the seclusion gain itself, naming the penalty inside it, is kept
+        PowerChange nightGain = new PowerChange("Seclusion: 8 × 0.75 = 6 Qi Points (0 + 6 = 6)", "Qi Points", 6, "Night of seclusion hampered by local spirit disturbance");
+        assertEquals(List.of(nightGain), StoryServiceImpl.withoutPenaltyGains(30L, List.of(nightGain)));
     }
 
     /** Story 24: "Contribution none" stayed after joining, so four hours of work never counted. */
