@@ -1207,6 +1207,10 @@ public class StoryServiceImpl implements StoryService {
                 + "as the world prices such things. Never one that stops at or below where they are.";
     }
 
+    static String ordinalOf(int n) {
+        return ordinal(n);
+    }
+
     private static String ordinal(int n) {
         String suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : switch (n % 10) {
             case 1 -> "st";
@@ -1510,6 +1514,10 @@ public class StoryServiceImpl implements StoryService {
             if (!hasGuildBoard(story)) throw noGuildBoard();
             return boardTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
         }
+        // A daily spin is rolled and written by the code, with no narrator: always exactly what was rolled
+        if ("spin".equals(commandOf(input)) && StorySpin.spinWorld(premiseOf(story))) {
+            return spinTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
+        }
         Plan plan = plan(story, input);
 
         List<Turn> conversation = history(story, all);
@@ -1598,7 +1606,7 @@ public class StoryServiceImpl implements StoryService {
                     yield new Plan(STORY, "The player typed /spin, but their power has no spin. Don't continue the story; say so "
                             + "in one short line out of the story.", null);
                 }
-                yield new Plan(STORY, spin(story, arg), null);
+                yield new Plan(STORY, "Don't continue the story, and let no time pass. Say in one cold System line that the spin was taken.", null);
             }
             case "askai", "ask", "ooc" -> {
                 if (arg.isEmpty()) throw bad("Add your question after /askai.");
@@ -1667,42 +1675,248 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /**
-     * /spin, /spin 5, /spin all: rolls the saved spins in code and keeps what is left and the pity counters in the ledger,
-     * so the narrator only shows the result. The turn's snapshot was taken before this, so a rewind or rewrite gives the
-     * spins back for a new roll, as the player chose (2026-11-22).
+     * /spin, /spin 5, /spin all in a daily-spin world: rolled, written and applied by the code, with no narrator call. A
+     * local play (2026-11-22) had the narrator rename prizes and count pills as Qi Points on arrival, so the code writes the
+     * System's notice itself (the player chose a cold notice), adds the Qi Points to the count, puts the prizes in the
+     * status's items, and keeps the saved spins and pity in the ledger. The snapshot was taken before, so a rewind or
+     * rewrite gives the spins back for a new roll, as the player chose.
      */
-    private String spin(DtStory story, String arg) {
-        StoryExtras x = extrasOf(story);
+    private StoryTurn spinTurn(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta,
+                               List<DtStoryMessage> all, int playerSeq, String snapshot) {
+        String[] parts = input.substring(1).split("\\s+", 2);
+        String arg = parts.length > 1 ? parts[1].trim() : "";
+        StoryExtras x = extrasOf(stories.findById(story.getId()).orElse(story));
         Ledger ledger = x.ledgerOrEmpty();
         // The first spin is there the moment the System wakes, before any day has been counted
         boolean first = ledger.spins() == null && ledger.spinDay() == null;
         int saved = first ? 1 : ledger.spinsSaved();
-        if (saved <= 0) return StorySpin.noneReady();
-        int n = 1;
-        if (arg.equalsIgnoreCase("all")) n = saved;
-        else if (arg.matches("\\d+")) n = Math.max(1, Math.min(saved, Integer.parseInt(arg)));
-        StatusFields s = x.status();
-        String power = s == null ? null : s.power();
-        Matcher needs = power == null ? null : BREAKTHROUGH_NEEDS.matcher(power);
-        Matcher main = power == null ? null : MAIN_COUNT.matcher(power);
-        int b = needs != null && needs.find() ? number(needs.group(1)) : 100;
-        int have = main != null && main.find() ? number(main.group(2)) : 0;
-        Integer at = StorySpin.position(s == null ? null : s.rank());
-        Integer cap = StorySpin.methodCap(s == null ? null : s.arts());
-        StorySpin.Rolled rolled = StorySpin.roll(ThreadLocalRandom.current(), n, b, at == null ? 1 : Math.max(1, at), cap,
-                ledger.sinceRare() == null ? 0 : ledger.sinceRare(), ledger.sinceEpic() == null ? 0 : ledger.sinceEpic());
-        int left = saved - n;
-        String counted = first ? lastPanelDate(messages.findByStoryIdOrderBySeqAsc(story.getId())) : ledger.spinDay();
-        Ledger after = ledger.withSpins(left, counted, rolled.sinceRare(), rolled.sinceEpic());
-        tx.executeWithoutResult(status -> stories.findById(story.getId()).ifPresent(st -> {
-            StoryExtras now = extrasOf(st);
-            st.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
-                    now.hiddenArc(), now.arc(), now.arcSeq(), after)));
-            stories.save(st);
-        }));
-        log.info("Story {}: {} spin(s): {} (+{} Qi Points), {} left", story.getId(), n,
-                rolled.results().stream().map(r -> r.tier().label).toList(), rolled.totalQi(), left);
-        return StorySpin.directive(rolled, have, b, left);
+        int sinceRare = ledger.sinceRare() == null ? 0 : ledger.sinceRare();
+        String text;
+        StatusFields card = x.status();
+        Ledger after = ledger;
+        if (saved <= 0) {
+            text = StorySpin.noneReadyBlock(sinceRare);
+        } else {
+            int n = arg.equalsIgnoreCase("all") ? saved : arg.matches("\\d+") ? Math.max(1, Math.min(saved, Integer.parseInt(arg))) : 1;
+            String power = card == null ? null : card.power();
+            Matcher needs = power == null ? null : BREAKTHROUGH_NEEDS.matcher(power);
+            Matcher main = power == null ? null : MAIN_COUNT.matcher(power);
+            int b = needs != null && needs.find() ? number(needs.group(1)) : 100;
+            int have = main != null && main.find() ? number(main.group(2)) : 0;
+            Integer at = StorySpin.position(card == null ? null : card.rank());
+            Integer cap = StorySpin.methodCap(card == null ? null : card.arts());
+            String owned = card == null ? "" : String.join("; ", card.items() == null ? List.of() : card.items())
+                    + "; " + String.join("; ", card.arts() == null ? List.of() : card.arts());
+            StorySpin.Rolled rolled = StorySpin.roll(ThreadLocalRandom.current(), n, b, at == null ? 1 : Math.max(1, at), cap,
+                    sinceRare, ledger.sinceEpic() == null ? 0 : ledger.sinceEpic(), owned);
+            int left = saved - n;
+            text = StorySpin.block(rolled, have, left, rolled.sinceRare());
+            card = spinApplied(card, rolled, have);
+            String counted = first ? lastPanelDate(all) : ledger.spinDay();
+            after = ledger.withSpins(left, counted, rolled.sinceRare(), rolled.sinceEpic());
+            log.info("Story {}: {} spin(s): {} (+{} Qi Points), {} left", story.getId(), n,
+                    rolled.results().stream().map(r -> r.tier().label).toList(), rolled.totalQi(), left);
+        }
+        onDelta.accept(text);
+        List<String> suggested = latestSuggestions(all);
+        StatusFields status = card;
+        Ledger ledgerAfter = after;
+        DtStoryMessage[] saved2 = new DtStoryMessage[2];
+        String reply = text;
+        tx.executeWithoutResult(st -> {
+            DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, STORY, input);
+            player.setStateBefore(snapshot);
+            saved2[0] = messages.save(player);
+            saved2[1] = messages.save(narratorMessage(story, playerSeq + 1, STORY, reply, suggested));
+            stories.findById(story.getId()).ifPresent(s -> {
+                StoryExtras now = extrasOf(s);
+                s.setExtras(GameDefs.write(new StoryExtras(status, now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
+                        now.hiddenArc(), now.arc(), now.arcSeq(), ledgerAfter)));
+                stories.save(s);
+            });
+        });
+        return new StoryTurn(List.of(toMessage(saved2[0]), toMessage(saved2[1])), suggested);
+    }
+
+    private static final Pattern RATE = Pattern.compile("(?i)\\b(training|seclusion)\\s*:?\\s*(\\d+)\\s*/\\s*day");
+
+    /** The METHODS AND ARTS table of the "Echoes" worlds: rank and grade to multiplier. */
+    private static final Map<String, Double> METHOD_MULTIPLIERS = Map.ofEntries(
+            Map.entry("mortal low", 0.8), Map.entry("mortal mid", 0.9), Map.entry("mortal high", 1.0),
+            Map.entry("yellow low", 1.5), Map.entry("yellow mid", 1.65), Map.entry("yellow high", 1.9),
+            Map.entry("profound low", 2.0), Map.entry("profound mid", 2.2), Map.entry("profound high", 2.5),
+            Map.entry("earth low", 3.0), Map.entry("earth mid", 3.3), Map.entry("earth high", 3.75),
+            Map.entry("heaven low", 5.0), Map.entry("heaven mid", 5.5), Map.entry("heaven high", 6.25));
+    private static final Pattern METHOD_RANK = Pattern.compile("(?i)\\b(mortal|yellow|profound|earth|heaven)\\s+(low|mid|high)\\b");
+    private static final Pattern MULTIPLIER = Pattern.compile("×\\s*(\\d+(?:\\.\\d+)?)");
+
+    /**
+     * A cultivation method recorded with the no-method ×0.5 gets its rank's own multiplier. A local play (2026-11-22): the
+     * memory step wrote "Azure Mist Breathing Art (cultivation method, Mortal high, ×0.5, ...)" from the panel's no-method
+     * line, though told not to, and the panel kept "Method: none (×0.5)" and half the training for days.
+     */
+    static List<String> fixedMethods(List<String> arts) {
+        if (arts == null) return null;
+        List<String> out = new ArrayList<>();
+        for (String a : arts) {
+            String fixed = a;
+            if (a != null && a.toLowerCase(Locale.ROOT).contains("method")) {
+                Matcher rank = METHOD_RANK.matcher(a);
+                if (rank.find()) {
+                    String key = rank.group(1).toLowerCase(Locale.ROOT);
+                    Double right = METHOD_MULTIPLIERS.get(key + " " + rank.group(2).toLowerCase(Locale.ROOT));
+                    // Any multiplier the memory wrote gives way to the table's (a second play wrote ×0.75, the dormitory's)
+                    Matcher mult = MULTIPLIER.matcher(fixed);
+                    if (right != null && mult.find()) fixed = fixed.substring(0, mult.start()) + "×" + trimNumber(right) + fixed.substring(mult.end());
+                    // And how far it carries, by rank ("up to the 1st layer" was written for a Mortal method)
+                    Matcher reach = METHOD_REACH.matcher(fixed);
+                    String carries = METHOD_CARRIES.get(key);
+                    if (carries != null && reach.find()) fixed = fixed.substring(0, reach.start(1)) + carries + fixed.substring(reach.end(1));
+                }
+            }
+            out.add(fixed);
+        }
+        return out;
+    }
+
+    /** How a world describes a method: "The Azure Mist Breathing Art is a Mortal high method (×1, up to the 3rd layer)". */
+    private static final Pattern WORLD_METHOD_IS = Pattern.compile(
+            "(?i)\\b(?:the\\s+)?([A-Z][A-Za-z' ]{3,40}?)\\s+is\\s+an?\\s+(Mortal|Yellow|Profound|Earth|Heaven)\\s+(low|mid|high)\\s+(?:cultivation\\s+)?method");
+    /** Or in a list: "Azure Tide Sutra (Yellow low cultivation method, water, ×1.5 up to the 6th layer)". */
+    private static final Pattern WORLD_METHOD_LIST = Pattern.compile(
+            "(?i)\\b([A-Z][A-Za-z' ]{3,40}?)\\s*\\((Mortal|Yellow|Profound|Earth|Heaven)\\s+(low|mid|high)\\s+cultivation\\s+method");
+
+    /**
+     * A cultivation method he holds that the world describes is one he knows. A local play (2026-11-22) kept the Azure Mist
+     * Breathing Art as a booklet in his items for days of training with it, so the panel kept "Method: none (×0.5)" and
+     * half the training, though the world says it applies from the day after registration.
+     */
+    static List<String> methodsFromItems(List<String> items, List<String> arts, String world) {
+        if (items == null || world == null) return arts;
+        List<String> out = new ArrayList<>(arts == null ? List.of() : arts);
+        String known = String.join(" ", out).toLowerCase(Locale.ROOT);
+        for (Pattern p : List.of(WORLD_METHOD_IS, WORLD_METHOD_LIST)) {
+            Matcher m = p.matcher(world);
+            while (m.find()) {
+                String name = m.group(1).trim().replaceFirst("(?i)^the\\s+", "");
+                if (known.contains(name.toLowerCase(Locale.ROOT))) continue;
+                boolean held = items.stream().anyMatch(i -> i != null && i.toLowerCase(Locale.ROOT).contains(name.toLowerCase(Locale.ROOT)));
+                if (!held) continue;
+                String rank = m.group(2).substring(0, 1).toUpperCase(Locale.ROOT) + m.group(2).substring(1).toLowerCase(Locale.ROOT);
+                String grade = m.group(3).toLowerCase(Locale.ROOT);
+                Double mult = METHOD_MULTIPLIERS.get(rank.toLowerCase(Locale.ROOT) + " " + grade);
+                String reach = METHOD_CARRIES.get(rank.toLowerCase(Locale.ROOT));
+                if (mult == null || reach == null) continue;
+                out.add(name + " (cultivation method, " + rank + " " + grade + ", ×" + trimNumber(mult) + ", up to " + reach + ")");
+                known += " " + name.toLowerCase(Locale.ROOT);
+            }
+        }
+        return out;
+    }
+
+    private static final Pattern METHOD_REACH = Pattern.compile("(?i)up to\\s+([^,)]+)");
+    private static final Map<String, String> METHOD_CARRIES = Map.of("mortal", "the 3rd layer", "yellow", "the 6th layer",
+            "profound", "the 9th layer", "earth", "late Foundation Establishment", "heaven", "beyond");
+
+    /**
+     * The breakthrough requirement stays on the power line until a breakthrough moves it: a second local play had the
+     * memory step drop "breakthrough needs 100", and with it the rates' sum.
+     */
+    static String keepRequirement(String before, String now) {
+        if (blank(before) || blank(now) || BREAKTHROUGH_NEEDS.matcher(now).find()) return now;
+        Matcher was = Pattern.compile("(?i)(?:breakthrough|level up)[^;]*?\\d[\\d,]*[^;]*").matcher(before);
+        if (!was.find()) return now;
+        Matcher main = MAIN_COUNT.matcher(now);
+        if (!main.find()) return now + "; " + was.group().trim();
+        return now.substring(0, main.end()) + "; " + was.group().trim() + now.substring(main.end());
+    }
+
+    private static String trimNumber(double d) {
+        return d == Math.floor(d) ? String.valueOf((long) d) : String.valueOf(d);
+    }
+
+    /** A world whose rates are shares of the next breakthrough ("2% and 4% of the next breakthrough's cost"). */
+    private static final Pattern SHARE_RATES = Pattern.compile("(?i)2%\\s*and\\s*4%\\s*of the next breakthrough");
+    private static final Pattern ROOT = Pattern.compile("(?i)\\broot\\s+([a-z]+)\\s*×\\s*(\\d+(?:\\.\\d+)?)");
+
+    /**
+     * The training and seclusion rates worked out in code where the world sets them as shares of the next breakthrough:
+     * 2% and 4% of it, times the method (×0.5 with none) and the root on the power line (×1 if none is written), halves up.
+     */
+    static String computedRates(String power, List<String> arts, String world) {
+        if (blank(power) || world == null || !SHARE_RATES.matcher(world).find()) return power;
+        Matcher needs = BREAKTHROUGH_NEEDS.matcher(power);
+        if (!needs.find()) return power;
+        double b = number(needs.group(1));
+        // One method at a time: the best one known; none at all is ×0.5
+        Double best = null;
+        if (arts != null) {
+            for (String a : arts) {
+                if (a == null || !a.toLowerCase(Locale.ROOT).contains("method")) continue;
+                Matcher m = MULTIPLIER.matcher(a);
+                if (m.find()) best = best == null ? Double.parseDouble(m.group(1)) : Math.max(best, Double.parseDouble(m.group(1)));
+            }
+        }
+        double method = best == null ? 0.5 : best;
+        Matcher root = ROOT.matcher(power);
+        double r = root.find() ? Double.parseDouble(root.group(2)) : 1.0;
+        long training = Math.round(b * 0.02 * method * r), seclusion = Math.round(b * 0.04 * method * r);
+        Matcher rate = RATE.matcher(power);
+        StringBuilder sb = new StringBuilder();
+        while (rate.find()) {
+            long value = rate.group(1).equalsIgnoreCase("training") ? training : seclusion;
+            rate.appendReplacement(sb, rate.group(1) + " " + value + "/day");
+        }
+        rate.appendTail(sb);
+        return sb.toString();
+    }
+
+    private static final List<String[]> ROOT_STEPS = List.of(
+            new String[]{"five", "0.6"}, new String[]{"four", "0.8"}, new String[]{"triple", "1"},
+            new String[]{"double", "1.3"}, new String[]{"single", "1.6"});
+
+    /** One step better root on the power line: triple ×1 → double ×1.3, and so on; "root double ×1.3" added if none. */
+    static String rootStepUp(String power) {
+        Matcher m = ROOT.matcher(power);
+        if (!m.find()) return power + "; root double ×1.3";
+        for (int i = 0; i < ROOT_STEPS.size() - 1; i++) {
+            if (ROOT_STEPS.get(i)[0].equalsIgnoreCase(m.group(1))) {
+                String[] next = ROOT_STEPS.get(i + 1);
+                return power.substring(0, m.start()) + "root " + next[0] + " ×" + next[1] + power.substring(m.end());
+            }
+        }
+        return power;
+    }
+
+    /**
+     * The status after the spins: their Qi Points added to the count, their prizes in the items, and a root upgrade's ×1.3
+     * on the training and seclusion rates (one step, as triple to double).
+     */
+    static StatusFields spinApplied(StatusFields card, StorySpin.Rolled rolled, int have) {
+        // The first spin can come before the memory has written any status: start one, so its prize isn't lost
+        if (card == null) card = new StatusFields(null, List.of(), List.of(), null, null, null, null);
+        StatusFields out = card;
+        String power = card.power();
+        if (blank(power)) {
+            if (rolled.totalQi() > 0) out = out.withPower("Qi Points " + (have + rolled.totalQi()));
+        } else {
+            Matcher main = MAIN_COUNT.matcher(power);
+            if (main.find() && rolled.totalQi() > 0) {
+                power = power.substring(0, main.start(2)) + (have + rolled.totalQi()) + power.substring(main.end(2));
+            }
+            if (rolled.results().stream().anyMatch(StorySpin.Result::rootUp)) {
+                power = rootStepUp(power);
+                Matcher r = RATE.matcher(power);
+                StringBuilder sb = new StringBuilder();
+                while (r.find()) r.appendReplacement(sb, r.group(1) + " " + Math.round(Integer.parseInt(r.group(2)) * 1.3) + "/day");
+                r.appendTail(sb);
+                power = sb.toString();
+            }
+            out = out.withPower(power);
+        }
+        List<String> items = new ArrayList<>(card.items() == null ? List.of() : card.items());
+        for (StorySpin.Result r : rolled.results()) if (r.keep() != null) items.add(r.keep());
+        return new StatusFields(out.money(), items, out.injuries(), out.rank(), out.power(), out.arts(), out.places());
     }
 
     /** The places and maps the player's character knows, for /map; nothing they haven't been to or learned of. */
@@ -1960,7 +2174,8 @@ public class StoryServiceImpl implements StoryService {
             row.setName(key);
             c.id = null;
             row.setCard(GameDefs.write(c));
-            row.setWhereabouts(cut(c.whereabouts, 250));
+            // Most cards have no whereabouts yet (a local play found this: every memory step failed on the null)
+            row.setWhereabouts(c.whereabouts == null ? null : cut(c.whereabouts, 250));
             row = characters.save(row);
             c.id = row.getId();
         }
@@ -2343,7 +2558,7 @@ public class StoryServiceImpl implements StoryService {
             String day = panelDate(scene);
             // A reply without a panel (the shop shown alone) is still on the last panel's day
             String listedOn = day != null ? day : lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId));
-            List<PowerChange> changes = newestOnly(storyId, update.powerChanges(), newest, earlier);
+            List<PowerChange> changes = withoutPenaltyGains(storyId, newestOnly(storyId, update.powerChanges(), newest, earlier));
             String started = lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() < seq).toList());
             String trainingDay = trainingDay(started, day, input);
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
@@ -2363,6 +2578,12 @@ public class StoryServiceImpl implements StoryService {
             card = countPower(powerBefore, card, changes, rose);
             if (rose) card = nextRequirement(storyId, powerBefore, card, scene);
             card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
+            // A method's multiplier and the rates come from the world's tables, not from what a panel last said
+            if (card != null) {
+                card = card.withArts(fixedMethods(methodsFromItems(card.items(), card.arts(), premiseOf(current))));
+                if (!rose) card = card.withPower(keepRequirement(powerBefore, card.power()));
+                card = card.withPower(computedRates(card.power(), card.arts(), premiseOf(current)));
+            }
             if (card != null && !blank(card.power()) && update.status() != null && !card.power().equals(update.status().power())) {
                 log.info("Story {}: power counted as \"{}\" (keeper wrote \"{}\")", storyId, card.power(), update.status().power());
             }
@@ -2398,6 +2619,24 @@ public class StoryServiceImpl implements StoryService {
      * in the earlier exchanges was counted already and is dropped. A quote found nowhere (the keeper's own words) is kept,
      * so a reward the reply forgot still counts.
      */
+    /**
+     * A penalty is part of the gain it cuts, never a gain of its own. A local play (2026-11-22) wrote "Local Qi disturbance:
+     * −25% (106, rounding applied: +2 Qi Points)" after each training line, the memory step listed it as +2, and the count
+     * ran 16 above the story's.
+     */
+    static List<PowerChange> withoutPenaltyGains(Long storyId, List<PowerChange> changes) {
+        List<PowerChange> kept = new ArrayList<>();
+        for (PowerChange c : changes) {
+            String text = (nonNull(c.why()) + " " + nonNull(c.quote())).toLowerCase(Locale.ROOT);
+            if (c.change() != null && c.change() > 0 && (text.contains("disturbance") || text.contains("−25%") || text.contains("-25%"))) {
+                log.info("Story {}: dropped a penalty line counted as a gain: {} {} ({})", storyId, c.change(), c.counter(), c.why());
+                continue;
+            }
+            kept.add(c);
+        }
+        return kept;
+    }
+
     static List<PowerChange> newestOnly(Long storyId, List<PowerChange> changes, String newest, String earlier) {
         if (changes == null) return List.of();
         String inNewest = plainWords(newest);
@@ -2637,6 +2876,10 @@ public class StoryServiceImpl implements StoryService {
     /** A real change of rank, not the same rank reworded ("Mortal" to "Mortal (Uninitiated)"). */
     static boolean rankRose(String was, String now) {
         if (blank(was) || blank(now)) return false;
+        // A cultivation level rises only up the ladder. A local play (2026-11-22) had the memory step write the sect
+        // standing ("Novice Outer Disciple") where "Mortal" had been, which counted as a breakthrough and gave a spin.
+        Integer from = StorySpin.position(was), to = StorySpin.position(now);
+        if (from != null || to != null) return from != null && to != null && to > from;
         String a = was.trim().toLowerCase(Locale.ROOT), b = now.trim().toLowerCase(Locale.ROOT);
         return !a.contains(b) && !b.contains(a);
     }

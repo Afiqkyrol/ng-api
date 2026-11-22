@@ -532,6 +532,12 @@ final class StoryCast {
                 Card met = find(cards, s.label());
                 Card target = "new".equalsIgnoreCase(s.is() == null ? "" : s.is().trim()) ? null : byId(cards, s.is());
                 if (target == null && !blank(s.name())) target = find(cards, s.name());
+                // "New" with no name, for someone who plainly is an unmet cast member: a local play had the gate
+                // disciple with the whip made a nameless new person beside Han Ba's own card
+                if (target == null && blank(s.name())) {
+                    target = lookalike(cards, met, s.label());
+                    if (target != null) log.info("Story {}: \"{}\" was called new with no name; bound to {}, who matches", storyId, s.label(), target.name);
+                }
                 if (target != null && met != null && target != met) {
                     merge(met, target);
                     cards.remove(met);
@@ -605,6 +611,41 @@ final class StoryCast {
         }
         for (Card c : cards) c.reviewed = true;
         return gone;
+    }
+
+    private static final java.util.Set<String> COMMON_WORDS = java.util.Set.of("with", "from", "that", "this", "their", "they",
+            "them", "have", "into", "about", "young", "woman", "girl", "outer", "inner", "disciple", "disciples", "sect", "face",
+            "eyes", "hair", "black", "robe", "tall", "short", "years", "who", "whose", "very", "most", "every", "the", "and");
+
+    private static java.util.Set<String> words(String... texts) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String t : texts) {
+            if (t == null) continue;
+            for (String w : t.toLowerCase(Locale.ROOT).split("[^a-z]+")) if (w.length() >= 4 && !COMMON_WORDS.contains(w)) out.add(w);
+        }
+        return out;
+    }
+
+    /** The one unmet cast card that shares at least two telling words with how a stranger was seen, or null. */
+    static Card lookalike(List<Card> cards, Card met, String label) {
+        java.util.Set<String> seen = words(label, met == null ? null : met.label, met == null ? null : met.looks,
+                met == null ? null : met.role, met == null ? null : met.seen);
+        Card best = null;
+        int bestScore = 1, second = 0;
+        for (Card c : cards) {
+            if (c == met || !CAST.equals(c.source) || c.met() || blank(c.name)) continue;
+            java.util.Set<String> theirs = words(c.looks, c.role);
+            int score = 0;
+            for (String w : seen) if (theirs.contains(w)) score++;
+            if (score > bestScore) {
+                second = bestScore;
+                bestScore = score;
+                best = c;
+            } else if (score > second) {
+                second = score;
+            }
+        }
+        return best != null && bestScore > second ? best : null;
     }
 
     /** The memory step's card for someone, folded into the card they turned out to be. */

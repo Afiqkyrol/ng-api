@@ -60,7 +60,7 @@ class StorySpinTest {
         assertEquals(StorySpin.Tier.EPIC, StorySpin.tier(96));
         assertEquals(StorySpin.Tier.LEGENDARY, StorySpin.tier(99.6));
         // Over many spins the average is about 9.4% of B
-        StorySpin.Rolled many = StorySpin.roll(new Random(7), 20000, 10000, 4, null, 0, 0);
+        StorySpin.Rolled many = StorySpin.roll(new Random(7), 20000, 10000, 4, null, 0, 0, "");
         double average = many.totalQi() / 20000.0 / 10000.0 * 100;
         assertTrue(average > 7 && average < 11, "average " + average);
     }
@@ -73,10 +73,10 @@ class StorySpinTest {
                 return 0.0;
             }
         };
-        StorySpin.Rolled ten = StorySpin.roll(alwaysCommon, 10, 800, 3, null, 0, 0);
+        StorySpin.Rolled ten = StorySpin.roll(alwaysCommon, 10, 800, 3, null, 0, 0, "");
         assertEquals(StorySpin.Tier.RARE, ten.results().get(9).tier());
         assertEquals(0, ten.sinceRare());
-        StorySpin.Rolled fifty = StorySpin.roll(alwaysCommon, 1, 800, 3, null, 0, 49);
+        StorySpin.Rolled fifty = StorySpin.roll(alwaysCommon, 1, 800, 3, null, 0, 49, "");
         assertEquals(StorySpin.Tier.EPIC, fifty.results().get(0).tier());
     }
 
@@ -89,12 +89,12 @@ class StorySpinTest {
                 return 0.9;
             }
         };
-        StorySpin.Result r = StorySpin.roll(rare, 1, 800, 3, 3, 0, 0).results().get(0);
+        StorySpin.Result r = StorySpin.roll(rare, 1, 800, 3, 3, 0, 0, "").results().get(0);
         assertEquals(StorySpin.Tier.RARE, r.tier());
         assertEquals(200, r.qi());
         assertTrue(r.item().contains("Yellow-rank cultivation method"), r.item());
         // Not capped yet (1st layer, method to the 3rd): any Rare item
-        StorySpin.Result free = StorySpin.roll(rare, 1, 200, 1, 3, 0, 0).results().get(0);
+        StorySpin.Result free = StorySpin.roll(rare, 1, 200, 1, 3, 0, 0, "").results().get(0);
         assertFalse(free.item().contains("cultivation method"), free.item());
         assertTrue(StorySpin.methodPast(9).contains("Earth-rank"));
     }
@@ -112,15 +112,59 @@ class StorySpinTest {
     @Test
     void theNarratorIsToldExactly() {
         StorySpin.Rolled one = new StorySpin.Rolled(List.of(new StorySpin.Result(StorySpin.Tier.UNCOMMON, 80, null)), 1, 1);
-        String d = StorySpin.directive(one, 361, 800, 2);
+        String d = StorySpin.block(one, 361, 2, 1);
         assertTrue(d.contains("1. Uncommon: +80 Qi Points"), d);
-        assertTrue(d.contains("Qi Points 361 + 80 = 441"), d);
-        assertTrue(d.contains("\"Spins saved: 2\""), d);
+        assertTrue(d.contains("Qi Points: 361 + 80 = 441"), d);
+        assertTrue(d.contains("Daily spin: ready (2 saved) | Rare within 9"), d);
+        assertTrue(StorySpin.noneReadyBlock(0).contains("No spin saved"));
         assertTrue(StorySpin.status(0, 0).contains("none ready"));
         assertTrue(StorySpin.status(3, 3).contains("ready (3 saved) | Rare within 7"), StorySpin.status(3, 3));
         assertTrue(StorySpin.ownShopPrices("The System shop stocks items. A low-grade spirit stone costs 12."));
         assertFalse(StorySpin.ownShopPrices("The System shop stocks four to six items."));
         assertTrue(StorySpin.shopPrices(800, 3).contains("Rare 240 to 320"));
+    }
+
+    /** A local play: pills counted as Qi Points on arrival. Prizes go to the items; only Qi Points go to the count. */
+    @Test
+    void aSpinChangesTheStatusExactly() {
+        com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields card = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields(
+                "9 copper", List.of("grey robe"), List.of(), "Mortal", "Qi Points 4; breakthrough needs 100; training 1/day, seclusion 2/day",
+                List.of(), List.of());
+        StorySpin.Rolled rolled = new StorySpin.Rolled(List.of(
+                new StorySpin.Result(StorySpin.Tier.COMMON, 0, "1st-grade Qi-Gathering Pill ×1 (10 Qi Points each)", "1st-grade Qi-Gathering Pill ×1", false),
+                new StorySpin.Result(StorySpin.Tier.LEGENDARY, 100, "spiritual root one step better", "spiritual root one step better", true)), 0, 0);
+        var after = StoryServiceImpl.spinApplied(card, rolled, 4);
+        assertEquals("Qi Points 104; breakthrough needs 100; training 1/day, seclusion 3/day; root double ×1.3", after.power());
+        assertEquals(List.of("grey robe", "1st-grade Qi-Gathering Pill ×1", "spiritual root one step better"), after.items());
+        // Before the memory has written a status, the prize is kept anyway
+        var fresh = StoryServiceImpl.spinApplied(null, new StorySpin.Rolled(List.of(new StorySpin.Result(StorySpin.Tier.COMMON, 4, null, null, false)), 1, 1), 0);
+        assertEquals("Qi Points 4", fresh.power());
+        // The rates come from the world's tables: the next cost, the method and the root
+        String world = "The table's Training and Seclusion rates (2% and 4% of the next breakthrough's cost) are multiplied";
+        List<String> arts = StoryServiceImpl.fixedMethods(List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×0.5, up to the 3rd layer)"));
+        assertEquals("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)", arts.get(0));
+        assertEquals("Qi Points 12; breakthrough needs 100; training 2/day, seclusion 4/day",
+                StoryServiceImpl.computedRates("Qi Points 12; breakthrough needs 100; training 1/day, seclusion 2/day", arts, world));
+        assertEquals("Qi Points 12; breakthrough needs 100; training 1/day, seclusion 2/day",
+                StoryServiceImpl.computedRates("Qi Points 12; breakthrough needs 100; training 5/day, seclusion 9/day", List.of(), world));
+        assertEquals("Qi Points 1; breakthrough needs 800; training 21/day, seclusion 42/day; root double ×1.3",
+                StoryServiceImpl.computedRates("Qi Points 1; breakthrough needs 800; training 16/day, seclusion 32/day; root double ×1.3", arts, world));
+        assertEquals("x; root single ×1.6", StoryServiceImpl.rootStepUp("x; root double ×1.3"));
+        // A second play: the dormitory's ×0.75 and a cap of the 1st layer written on a Mortal method
+        assertEquals("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)",
+                StoryServiceImpl.fixedMethods(List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×0.75, up to the 1st layer)")).get(0));
+        // A method he holds that the world describes is one he knows
+        String methods = "The Azure Mist Breathing Art is a Mortal high method (×1, up to the 3rd layer), handed to every new outer disciple. Its arts: Azure Tide Sutra (Yellow low cultivation method, water, ×1.5 up to the 6th layer) 300.";
+        assertEquals(List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)"),
+                StoryServiceImpl.methodsFromItems(List.of("grey robe", "Azure Mist Breathing Art booklet"), List.of(), methods));
+        assertEquals(List.of(), StoryServiceImpl.methodsFromItems(List.of("grey robe"), List.of(), methods));
+        // The requirement stays when the memory drops it
+        assertEquals("Qi Points 13; breakthrough needs 100; Contribution 40",
+                StoryServiceImpl.keepRequirement("Qi Points 12; breakthrough needs 100; Contribution 30", "Qi Points 13; Contribution 40"));
+        // Prizes are named from the world's tables
+        assertEquals(5_000, StorySpin.pillWorth(4));
+        assertEquals(640, StorySpin.pillWorth(3));
+        assertEquals("mid-grade", StorySpin.stoneGrade(8));
     }
 
     @Test

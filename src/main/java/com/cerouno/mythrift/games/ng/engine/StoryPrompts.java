@@ -306,12 +306,15 @@ public final class StoryPrompts {
             healed ones; empty only when the story shows them unhurt. \
             rank: their rank, title or level of power as the story's world measures it (a guild rank, a cultivation realm and \
             layer), as the story gave it, or "none"; a cultivation level always in full with its realm ("3rd layer of Qi \
-            Condensation", "early Foundation Establishment"), the same for the levels in relationships. \
+            Condensation", "early Foundation Establishment"), the same for the levels in relationships. In a cultivation \
+            world, rank is only the cultivation level ("Mortal" before the 1st layer), never a sect standing such as \
+            "Novice Outer Disciple". \
             power: if their special power keeps numbers (points, a balance, a level, a requirement, timers), those numbers \
             now, in a few words, with any other counter their world keeps for them, such as contribution points, as \
             "Name number", their money's total in the world's smallest coin named after that coin ("Copper 109" for 1 \
             silver and 9 copper), the rates the power shows as the newest panel gives them ("training 2/day, seclusion \
-            4/day"), then its open missions in short with their rewards ("Qi Points 25; breakthrough needs 100; \
+            4/day"), the spiritual root and its multiplier when the world has roots ("root triple ×1"; a root upgrade \
+            changes it), then its open missions in short with their rewards ("Qi Points 25; breakthrough needs 100; \
             Contribution 20; Copper 9; training 2/day, seclusion 4/day; missions: Guard's Patrol A return +5 / B hide \
             deeper +8"), else "none". Work them out yourself, step by step: \
             take the numbers in the current Status's Power (with none yet, the last numbers the power showed before the \
@@ -333,7 +336,8 @@ public final class StoryPrompts {
             Misty Forest, held by an iron-back ape"). Start from the current Status's Places and keep every one; add a \
             place when the story shows them going there, being told the way, or getting a map, and every place a map \
             they get shows.
-            powerChanges: every change to the power's numbers in the newest exchange, one entry each: quote (the exact \
+            powerChanges: every change to the power's numbers in the newest exchange, one entry each (a penalty such as \
+            "Local Qi disturbance: −25%" is already inside the gain it cuts, never an entry of its own): quote (the exact \
             words of the newest exchange that show it, copied letter for letter: the reply's line for it, or the \
             player's words taking a mission's path), counter as Power names it ("Qi Points"), change (+8, -10) and why \
             ("Guard's Patrol B: hid deeper", "breakthrough to the 1st layer"). Other counters the same way (counter \

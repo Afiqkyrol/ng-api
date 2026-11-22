@@ -46,12 +46,11 @@ class StoryPresetLiveTest {
         System.out.println("\n===== /system\n" + panel);
         talk.add(new Turn("model", panel));
 
-        // 2. The first spin, rolled in code
-        StorySpin.Rolled rolled = StorySpin.roll(new Random(26), 1, 100, 0, null, 0, 0);
-        String spin = StorySpin.directive(rolled, 0, 100, 0);
-        talk.add(new Turn("user", "Su Qing: /spin\n(" + spin + " " + StorySpin.status(0, rolled.sinceRare()) + ")"));
-        String spun = gemini.text(model, "story", system, talk, 1200);
-        System.out.println("\n===== /spin (rolled: " + rolled.results() + ")\n" + spun);
+        // 2. The first spin is written by the code, with no narrator
+        StorySpin.Rolled rolled = StorySpin.roll(new Random(26), 1, 100, 0, null, 0, 0, "");
+        String spun = StorySpin.block(rolled, 0, 0, rolled.sinceRare());
+        System.out.println("\n===== /spin\n" + spun);
+        talk.add(new Turn("user", "Su Qing: /spin"));
         talk.add(new Turn("model", spun));
 
         // 3. An ordinary turn in the queue: no mission may appear

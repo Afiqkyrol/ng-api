@@ -423,6 +423,13 @@ class StoryLedgerTest {
         assertTrue(StoryServiceImpl.rankRose("Mortal", "1st layer of Qi Condensation"));
         assertFalse(StoryServiceImpl.rankRose("Mortal", "Mortal (Uninitiated)"));
         assertFalse(StoryServiceImpl.rankRose(null, "1st layer"));
+        // A local play: the sect standing written where the level was is not a breakthrough
+        assertFalse(StoryServiceImpl.rankRose("Mortal", "Novice Outer Disciple"));
+        assertFalse(StoryServiceImpl.rankRose("3rd layer of Qi Condensation", "2nd layer of Qi Condensation"));
+        assertTrue(StoryServiceImpl.rankRose("9th layer of Qi Condensation", "early Foundation Establishment"));
+        PowerChange training = new PowerChange("Training: 2 Qi Points (104 + 2 = 106)", "Qi Points", 2, "training");
+        PowerChange penalty = new PowerChange("Local Qi disturbance: −25% (106, rounding applied: +2 Qi Points)", "Qi Points", 2, "Local Qi disturbance");
+        assertEquals(List.of(training), StoryServiceImpl.withoutPenaltyGains(56L, List.of(training, penalty)));
     }
 
     /** Story 24: "Contribution none" stayed after joining, so four hours of work never counted. */

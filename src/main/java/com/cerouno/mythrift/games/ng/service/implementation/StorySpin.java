@@ -40,8 +40,14 @@ final class StorySpin {
         }
     }
 
-    /** One spin: its tier, the Qi Points it gives (0 when items came instead), and the item, if any. */
-    record Result(Tier tier, int qi, String item) {
+    /**
+     * One spin: its tier, the Qi Points it gives (0 when items came instead), the prize as the notice shows it, what goes
+     * into his storage, and whether his root rose a step.
+     */
+    record Result(Tier tier, int qi, String item, String keep, boolean rootUp) {
+        Result(Tier tier, int qi, String item) {
+            this(tier, qi, item, item, false);
+        }
     }
 
     /** The rolls and the pity counters after them. */
@@ -120,54 +126,145 @@ final class StorySpin {
 
     // ----- The roll -----
 
+    /** A Qi-Gathering Pill's grade and worth for a position, from the world's PILLS (each grade ×8). */
+    static int pillGrade(int at) {
+        return at <= 3 ? 1 : at <= 6 ? 2 : at <= 9 ? 3 : at <= 12 ? 4 : at <= 15 ? 5 : 6;
+    }
+
+    private static final long[] PILL_WORTH = {10, 80, 640, 5_000, 40_000, 320_000, 2_560_000, 20_480_000, 163_840_000};
+
+    static long pillWorth(int grade) {
+        return PILL_WORTH[Math.max(1, Math.min(grade, PILL_WORTH.length)) - 1];
+    }
+
+    /** A spirit stone's grade and worth for a position, from the world (low 10, mid 100, high 1,000, top 10,000, immortal 100,000). */
+    static String stoneGrade(int at) {
+        return at <= 6 ? "low-grade" : at <= 9 ? "mid-grade" : at <= 12 ? "high-grade" : at <= 15 ? "top-grade" : "immortal";
+    }
+
+    static long stoneWorth(int at) {
+        return at <= 6 ? 10 : at <= 9 ? 100 : at <= 12 ? 1_000 : at <= 15 ? 10_000 : 100_000;
+    }
+
+    /** Gear by position: spirit artifacts in Qi Condensation (low, mid, high), treasures after. */
+    static String gearGrade(int at) {
+        return at <= 3 ? "low spirit artifact" : at <= 6 ? "mid spirit artifact" : at <= 9 ? "high spirit artifact" : "treasure";
+    }
+
+    private static final List<String> GEAR = List.of("sword", "saber", "spear", "dagger", "padded armour vest");
+    private static final List<String> ARTS = List.of("sword art", "saber art", "spear art", "palm art", "fist art", "movement art");
+    private static final List<String> TREASURES = List.of(
+            "concealment ring (hides his layer from anyone who would sense it)",
+            "storage pouch (holds a room's worth of things)",
+            "guardian jade (breaks once to stop one blow of his own realm)",
+            "spirit-gathering mat (a place rich in spirit energy wherever he sits, ×1.5)");
+    private static final List<String> BODY = List.of("Copper Skin", "Iron Bone", "Jade Marrow");
+    private static final List<String> FUNCTIONS = List.of("Inspect", "Appraise", "Sell");
+
+    /** Pills or stones worth about target in all. */
+    private static String[] consumables(Random random, int at, long target) {
+        if (random.nextInt(3) < 2) {
+            int g = pillGrade(at);
+            long worth = pillWorth(g);
+            long n = Math.max(1, Math.round((double) target / worth));
+            String name = StoryServiceImpl.ordinalOf(g) + "-grade Qi-Gathering Pill";
+            return new String[]{name + " ×" + n + " (" + worth + " Qi Points each when absorbed, two hours each)", name + " ×" + n};
+        }
+        long worth = stoneWorth(at);
+        long n = Math.max(1, Math.round((double) target / worth));
+        String name = stoneGrade(at) + " spirit stone";
+        return new String[]{name + " ×" + n + " (" + worth + " Qi Points each when absorbed, a day each)", name + " ×" + n};
+    }
+
+    private static String rankArt(Random random, String rank) {
+        return rank + " " + pick(random, ARTS) + " (a scroll; Initial mastery once learned)";
+    }
+
     /**
      * Rolls n spins at position at with B the next breakthrough's cost. Pity: the 10th spin without a Rare or better is a
-     * Rare, the 50th without an Epic is an Epic. When the methods stop at this layer or the next (cap), an item from a
-     * Rare or better is a method that reaches further.
+     * Rare, the 50th without an Epic is an Epic. When the methods stop at this layer or the next (cap), the item of a Rare
+     * or better is a method that reaches further. owned is what he has (items and arts), so a System function or body
+     * stage he already has isn't given twice. Every prize is named here, so nothing is left for the narrator to invent.
      */
-    static Rolled roll(Random random, int n, int b, int at, Integer cap, int sinceRare, int sinceEpic) {
+    static Rolled roll(Random random, int n, int b, int at, Integer cap, int sinceRare, int sinceEpic, String owned) {
         List<Result> out = new ArrayList<>();
         Pool p = pool(at);
+        String have = owned == null ? "" : owned.toLowerCase(Locale.ROOT);
         boolean capped = cap != null && at >= cap - 1;
         for (int i = 0; i < n; i++) {
             Tier t = tier(random.nextDouble() * 100);
             if (sinceEpic >= 49 && t.ordinal() < Tier.EPIC.ordinal()) t = Tier.EPIC;
             if (sinceRare >= 9 && t.ordinal() < Tier.RARE.ordinal()) t = Tier.RARE;
             int qi = (int) Math.round(b * t.share / 100.0);
-            String item = null;
+            String item = null, keep = null;
+            boolean rootUp = false;
             switch (t) {
                 case COMMON -> {
                     if (random.nextInt(3) == 0) {
-                        item = "2 consumables: " + p.pills() + " or " + p.stones() + ", worth about " + qi + " Qi Points together";
+                        String[] c = consumables(random, at, qi);
+                        item = c[0];
+                        keep = c[1];
                         qi = 0;
                     }
                 }
                 case UNCOMMON -> {
                     if (random.nextInt(3) == 0) {
-                        item = pick(random, List.of(
-                                "a set of " + p.pills() + " worth about " + qi + " Qi Points together",
-                                "a piece of " + p.low() + "-rank gear (a weapon or armour)",
-                                "a Focus Talisman: his next 3 training days count double"));
+                        int kind = random.nextInt(3);
+                        if (kind == 0) {
+                            String[] c = consumables(random, at, qi);
+                            item = c[0];
+                            keep = c[1];
+                        } else if (kind == 1) {
+                            keep = "a " + gearGrade(at) + " " + pick(random, GEAR);
+                            item = keep + " (bound with a drop of his blood)";
+                        } else {
+                            keep = "a Focus Talisman";
+                            item = keep + " (his next 3 training days count double)";
+                        }
                         qi = 0;
                     }
                 }
-                case RARE -> item = capped ? "a " + methodPast(cap) + ", low grade" : pick(random, List.of(
-                        "a " + p.high() + "-rank combat art",
-                        "a " + p.high() + "-rank treasure",
-                        "a System function he lacks (Inspect, Appraise or Sell; if he has all three, one true answer instead)",
-                        "one true answer: the System answers any one question truly"));
-                case EPIC -> item = capped ? "a " + methodPast(cap) + ", mid or high grade" : pick(random, List.of(
-                        "a " + p.above() + "-rank combat art",
-                        "a " + p.above() + "-rank treasure",
-                        "a body-tempering boost: one body stage (Copper Skin, Iron Bone, Jade Marrow)",
-                        "a map to a hidden spirit vein or ruin in this region"));
-                case LEGENDARY -> item = p.aid() != null ? p.aid() : pick(random, List.of(
-                        "a spiritual root upgrade: one step (a triple root becomes a double: training and seclusion ×1.3)",
-                        "a " + p.above() + "-rank treasure"));
+                case RARE -> {
+                    if (capped) {
+                        keep = "a " + methodPast(cap) + " manual, low grade";
+                    } else {
+                        List<String> functions = FUNCTIONS.stream().filter(f -> !have.contains(f.toLowerCase(Locale.ROOT))).toList();
+                        int kind = random.nextInt(4);
+                        if (kind == 0) keep = "a " + rankArt(random, p.high());
+                        else if (kind == 1) keep = "a " + p.high() + " " + pick(random, TREASURES);
+                        else if (kind == 2 && !functions.isEmpty()) keep = "System function: " + pick(random, functions);
+                        else keep = "one true answer (ask the System any one question, and it answers truly)";
+                    }
+                    item = keep;
+                }
+                case EPIC -> {
+                    if (capped) {
+                        keep = "a " + methodPast(cap) + " manual, " + pick(random, List.of("mid", "high")) + " grade";
+                    } else {
+                        String next = BODY.stream().filter(s -> !have.contains(s.toLowerCase(Locale.ROOT))).findFirst().orElse(null);
+                        int kind = random.nextInt(4);
+                        if (kind == 0) keep = "a " + rankArt(random, p.above());
+                        else if (kind == 1) keep = "a " + p.above() + " " + pick(random, TREASURES);
+                        else if (kind == 2 && next != null) keep = "body tempering: " + next;
+                        else keep = "a map to a hidden place in this region (it shows itself when he studies it)";
+                    }
+                    item = keep;
+                }
+                case LEGENDARY -> {
+                    if (p.aid() != null) {
+                        keep = p.aid();
+                    } else if (random.nextInt(2) == 0) {
+                        keep = "spiritual root one step better (training and seclusion ×1.3)";
+                        rootUp = true;
+                    } else {
+                        keep = "a " + p.above() + " " + pick(random, TREASURES);
+                    }
+                    item = keep;
+                }
             }
             sinceRare = t.ordinal() >= Tier.RARE.ordinal() ? 0 : sinceRare + 1;
             sinceEpic = t.ordinal() >= Tier.EPIC.ordinal() ? 0 : sinceEpic + 1;
-            out.add(new Result(t, qi, item));
+            out.add(new Result(t, qi, item, keep, rootUp));
         }
         return new Rolled(out, sinceRare, sinceEpic);
     }
@@ -185,40 +282,44 @@ final class StorySpin {
         return options.get(random.nextInt(options.size()));
     }
 
-    // ----- What the narrator is told -----
+    // ----- The System's notice -----
 
-    /** The spins rolled, for the narrator to show exactly. have is the Qi Points before; left the spins still saved. */
-    static String directive(Rolled rolled, int have, int b, int left) {
-        StringBuilder out = new StringBuilder("Don't continue the story, and let no time pass. The player takes ")
-                .append(rolled.results().size() == 1 ? "their daily spin" : rolled.results().size() + " of their saved spins")
-                .append(": the System's wheel turns. The code has rolled it; show exactly this, in a short System block:");
-        int i = 1;
-        for (Result r : rolled.results()) {
-            out.append("\n").append(i++).append(". ").append(r.tier().label).append(": ");
-            List<String> parts = new ArrayList<>();
-            if (r.qi() > 0) parts.add("+" + r.qi() + " Qi Points");
-            if (r.item() != null) parts.add(r.item());
-            // Story preset test 2026-11-22: "+10 Qi Points" alone came out as "a Qi-Gathering Pill worth 10"
-            out.append(String.join(", and ", parts)).append(r.item() == null ? " (Qi Points straight to his total; no item)" : "");
+    static final String BAR = "━━━━━━━━━━━━━━━━━━━━";
+
+    /**
+     * The spin's notice, written by the code, so it is always exactly what was rolled. A local play (2026-11-22) had the
+     * narrator turn "+10 Qi Points" into "two Qi-Gathering Pills worth 20" and count pills as Qi Points on arrival.
+     */
+    static String block(Rolled rolled, int have, int left, int sinceRare) {
+        StringBuilder out = new StringBuilder(BAR).append("\nDaily spin").append(rolled.results().size() > 1 ? " ×" + rolled.results().size() : "");
+        if (rolled.results().size() > 10) {
+            int[] counts = new int[Tier.values().length];
+            for (Result r : rolled.results()) counts[r.tier().ordinal()]++;
+            List<String> tiers = new ArrayList<>();
+            for (Tier t : Tier.values()) if (counts[t.ordinal()] > 0) tiers.add(t.label + " ×" + counts[t.ordinal()]);
+            out.append("\n").append(String.join(", ", tiers));
+            for (Result r : rolled.results()) if (r.item() != null) out.append("\n- ").append(r.tier().label).append(": ").append(r.item());
+        } else {
+            int i = 1;
+            for (Result r : rolled.results()) {
+                out.append("\n").append(i++).append(". ").append(r.tier().label).append(": ");
+                List<String> parts = new ArrayList<>();
+                if (r.qi() > 0) parts.add("+" + r.qi() + " Qi Points");
+                if (r.item() != null) parts.add(r.item());
+                out.append(String.join(", and ", parts));
+            }
         }
         int total = rolled.totalQi();
-        out.append("\nThen the total: Qi Points ").append(have).append(" + ").append(total).append(" = ").append(have + total)
-                .append(", and \"Spins saved: ").append(left).append("\".");
-        if (rolled.results().size() > 3) {
-            out.append(" With this many, sum it up: the count of each tier, every item, and the total, not a block per spin.");
-        }
-        out.append(" Show each tier by its name only, never its odds, and add nothing that isn't listed here.");
-        out.append(" Name each item as a fitting thing from this world: a real name, its rank and grade, and what it does as the "
-                + "world's System gives it (a pill's or stone's worth in Qi Points, a talisman's or boost's effect). Items go to the "
-                + "System's storage, unseen. If he already has an item, or it is for a realm he has passed, it becomes Qi Points "
-                + "instead (Rare " + Math.round(b * 0.25) + ", Epic " + Math.round(b * 0.5) + ", Legendary " + b
-                + "), shown in the block.");
+        if (total > 0) out.append("\nQi Points: ").append(have).append(" + ").append(total).append(" = ").append(have + total);
+        if (rolled.results().stream().anyMatch(r -> r.keep() != null)) out.append("\nStored in the System's inventory.");
+        out.append("\nDaily spin: ").append(left > 0 ? "ready (" + left + " saved)" : "none ready (next with the next day)")
+                .append(" | Rare within ").append(Math.max(1, 10 - sinceRare)).append("\n").append(BAR);
         return out.toString();
     }
 
-    static String noneReady() {
-        return "Don't continue the story, and let no time pass. The player tries to spin, but no spin is saved: the System says "
-                + "so in one cold line, and that the next comes with the next day.";
+    static String noneReadyBlock(int sinceRare) {
+        return BAR + "\nNo spin saved. The next comes with the next day.\nDaily spin: none ready | Rare within "
+                + Math.max(1, 10 - sinceRare) + "\n" + BAR;
     }
 
     /** Beside every message in a spin world: the panel's spin line, and that there are no missions. */
@@ -226,7 +327,7 @@ final class StorySpin {
         int rare = Math.max(1, 10 - sinceRare);
         return "Their System gives no missions, only a daily spin. A panel, when shown, has the line \"Daily spin: "
                 + (saved > 0 ? "ready (" + saved + " saved)" : "none ready (next with the next day)") + " | Rare within " + rare
-                + "\" where a mission would be, and never a mission or a reward scale.";
+                + "\" where a mission would be, and never a mission or a reward scale. Only a panel shows that line: never write it in a story reply or a time skip.";
     }
 
     /** A world that sets its own shop prices keeps them; only one that doesn't gets prices as shares of the cost. */

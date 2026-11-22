@@ -115,6 +115,25 @@ class StoryCastTest {
         assertTrue(StoryCast.hereCard(lu, cards, "Su Qing").startsWith("- Lu Qingyin"));
     }
 
+    /** A local play: the director called the gate disciple with the whip "new" with no name, beside Han Ba's card. */
+    @Test
+    void aNamelessNewStrangerWhoIsPlainlyACastMemberIsBound() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.find(cards, "Han Ba").role = "outer disciple posted at the gate";
+        StoryCast.find(cards, "Han Ba").looks = "ugly and broad as a door, a flattened nose, a shaved head and a leather whip at his belt";
+        StoryCast.applyPeople(26L, cards, List.of(person("new", "The gate disciple with the whip", "He sneers at the applicants.")), 5);
+        StoryCast.Card temp = StoryCast.find(cards, "The gate disciple with the whip");
+        temp.id = 9L;
+        List<StoryCast.Card> gone = StoryCast.applyDirector(26L, cards, List.of(new StoryCastStranger("The gate disciple with the whip",
+                "new", "the enforcer of the dormitory's secrets", "keep order", null, null, null, null, null, null)), List.of(), List.of());
+        assertEquals(List.of(temp), gone);
+        assertEquals("The gate disciple with the whip", StoryCast.find(cards, "Han Ba").label);
+        // Someone who matches nobody stays new
+        StoryCast.applyPeople(26L, cards, List.of(person("new", "An old cook", "Kind.")), 6);
+        assertTrue(StoryCast.applyDirector(26L, cards, List.of(new StoryCastStranger("An old cook", "new", "a cook", "feed them",
+                null, null, null, null, null, null)), List.of(), List.of()).isEmpty());
+    }
+
     @Test
     void spreadIsTheOnlyWayAFactReachesSomeoneAway() {
         List<StoryCast.Card> cards = cast();
