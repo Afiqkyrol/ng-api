@@ -948,6 +948,8 @@ public class StoryServiceImpl implements StoryService {
             if (breakthrough != null) notes.add(breakthrough);
             String arts = artsNote(s.arts());
             if (arts != null) notes.add(arts);
+            String study = studyNote(s.arts(), lastPanelDate(all));
+            if (study != null) notes.add(study);
         }
         String today = lastPanelDate(all);
         String shop = shopNote(x.ledgerOrEmpty(), today, input);
@@ -1798,17 +1800,30 @@ public class StoryServiceImpl implements StoryService {
         for (String a : arts) {
             String fixed = a;
             if (a != null && a.toLowerCase(Locale.ROOT).contains("method")) {
+                // A method never carries practice days; only combat arts do (story 30's manual had an invented 14)
+                fixed = PRACTICE_ON_METHOD.matcher(fixed).replaceAll("");
                 Matcher rank = METHOD_RANK.matcher(a);
                 if (rank.find()) {
                     String key = rank.group(1).toLowerCase(Locale.ROOT);
                     Double right = METHOD_MULTIPLIERS.get(key + " " + rank.group(2).toLowerCase(Locale.ROOT));
                     // Any multiplier the memory wrote gives way to the table's (a second play wrote ×0.75, the dormitory's)
                     Matcher mult = MULTIPLIER.matcher(fixed);
-                    if (right != null && mult.find()) fixed = fixed.substring(0, mult.start()) + "×" + trimNumber(right) + fixed.substring(mult.end());
+                    if (right != null && mult.find()) {
+                        fixed = fixed.substring(0, mult.start()) + "×" + trimNumber(right) + fixed.substring(mult.end());
+                    } else if (right != null) {
+                        // None written at all (story 30's Profound manual): the table's, after the rank
+                        Matcher at = METHOD_RANK.matcher(fixed);
+                        if (at.find()) fixed = fixed.substring(0, at.end()) + ", ×" + trimNumber(right) + fixed.substring(at.end());
+                    }
                     // And how far it carries, by rank ("up to the 1st layer" was written for a Mortal method)
                     Matcher reach = METHOD_REACH.matcher(fixed);
                     String carries = METHOD_CARRIES.get(key);
-                    if (carries != null && reach.find()) fixed = fixed.substring(0, reach.start(1)) + carries + fixed.substring(reach.end(1));
+                    if (carries != null && reach.find()) {
+                        fixed = fixed.substring(0, reach.start(1)) + carries + fixed.substring(reach.end(1));
+                    } else if (carries != null) {
+                        Matcher x = MULTIPLIER.matcher(fixed);
+                        if (x.find()) fixed = fixed.substring(0, x.end()) + ", up to " + carries + fixed.substring(x.end());
+                    }
                 }
             }
             out.add(fixed);
@@ -1852,6 +1867,75 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private static final Pattern METHOD_REACH = Pattern.compile("(?i)up to\\s+([^,)]+)");
+
+    /** Study days before a new method's rate applies, by rank, as the world's METHODS AND ARTS sets them. */
+    private static final Map<String, Integer> STUDY_DAYS = Map.of("mortal", 1, "yellow", 3, "profound", 7, "earth", 15, "heaven", 30);
+    private static final Pattern STUDYING = Pattern.compile("(?i),?\\s*studying since (Day \\d+, Month \\d+(?:, Year \\d+)?), (\\d+) days?");
+    private static final Pattern PRACTICE_ON_METHOD = Pattern.compile("(?i),?\\s*\\d+\\s+practice days?");
+
+    /**
+     * A cultivation method new since the last count is being studied from today, for its rank's study days; a method
+     * never carries practice days (only combat arts do). Story 30 (2026-11-23): a Profound manual was recorded with an
+     * invented "14 practice days", and the narrator squeezed its 7 days of study into one night.
+     */
+    static List<String> withStudy(List<String> before, List<String> now, String today) {
+        if (now == null) return null;
+        java.util.Set<String> known = new HashSet<>();
+        if (before != null) for (String a : before) known.add(artName(a).toLowerCase(Locale.ROOT));
+        List<String> out = new ArrayList<>();
+        for (String a : now) {
+            String art = a;
+            if (art != null && art.toLowerCase(Locale.ROOT).contains("cultivation method")) {
+                art = PRACTICE_ON_METHOD.matcher(art).replaceAll("");
+                Matcher rank = METHOD_RANK.matcher(art);
+                if (today != null && !known.contains(artName(art).toLowerCase(Locale.ROOT)) && !STUDYING.matcher(art).find() && rank.find()) {
+                    Integer days = STUDY_DAYS.get(rank.group(1).toLowerCase(Locale.ROOT));
+                    int close = art.lastIndexOf(')');
+                    if (days != null && close > 0) art = art.substring(0, close) + ", studying since " + today + ", " + days + " days" + art.substring(close);
+                }
+            }
+            out.add(art);
+        }
+        return out;
+    }
+
+    /** A method whose study days have passed by today is learned: the studying clause goes, and its rate applies. */
+    static List<String> studyDone(List<String> arts, String today) {
+        if (arts == null || today == null) return arts;
+        Integer now = dayNumber(today);
+        List<String> out = new ArrayList<>();
+        for (String a : arts) {
+            Matcher m = a == null ? null : STUDYING.matcher(a);
+            if (m != null && m.find() && now != null) {
+                Integer since = dayNumber(m.group(1));
+                if (since != null && now - since >= Integer.parseInt(m.group(2))) {
+                    out.add(a.substring(0, m.start()) + a.substring(m.end()));
+                    continue;
+                }
+            }
+            out.add(a);
+        }
+        return out;
+    }
+
+    /** Beside every message while a method is being studied: which day of how many, and from when it applies. */
+    static String studyNote(List<String> arts, String today) {
+        if (arts == null || today == null) return null;
+        Integer now = dayNumber(today);
+        List<String> lines = new ArrayList<>();
+        for (String a : arts) {
+            Matcher m = a == null ? null : STUDYING.matcher(a);
+            if (m == null || !m.find() || now == null) continue;
+            Integer since = dayNumber(m.group(1));
+            if (since == null) continue;
+            int days = Integer.parseInt(m.group(2));
+            int done = Math.max(0, now - since);
+            lines.add(a.split("\\(")[0].trim() + " is still being studied: " + done + " of " + days + " study days done, usable from "
+                    + StoryCast.dateOf(since + days) + ". Until then it gives nothing and the current method's rates stand; a few "
+                    + "hours or one night of study is never more than one study day, and the story's date moves only with the days that pass.");
+        }
+        return lines.isEmpty() ? null : String.join(" ", lines);
+    }
     private static final Map<String, String> METHOD_CARRIES = Map.of("mortal", "the 3rd layer", "yellow", "the 6th layer",
             "profound", "the 9th layer", "earth", "late Foundation Establishment", "heaven", "beyond");
 
@@ -1890,6 +1974,8 @@ public class StoryServiceImpl implements StoryService {
         if (arts != null) {
             for (String a : arts) {
                 if (a == null || !a.toLowerCase(Locale.ROOT).contains("method")) continue;
+                // A method still being studied gives nothing yet
+                if (STUDYING.matcher(a).find()) continue;
                 Matcher m = MULTIPLIER.matcher(a);
                 if (m.find()) best = best == null ? Double.parseDouble(m.group(1)) : Math.max(best, Double.parseDouble(m.group(1)));
             }
@@ -2662,6 +2748,7 @@ public class StoryServiceImpl implements StoryService {
             // A method's multiplier and the rates come from the world's tables, not from what a panel last said
             if (card != null) {
                 card = card.withArts(fixedMethods(methodsFromItems(card.items(), card.arts(), premiseOf(current))));
+                card = card.withArts(studyDone(withStudy(x.status() == null ? null : x.status().arts(), card.arts(), listedOn), listedOn));
                 if (!rose) card = card.withPower(keepRequirement(powerBefore, card.power()));
                 card = card.withPower(computedRates(card.power(), card.arts(), premiseOf(current)));
             }

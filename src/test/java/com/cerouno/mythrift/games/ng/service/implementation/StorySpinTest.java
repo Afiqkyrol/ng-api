@@ -169,6 +169,23 @@ class StorySpinTest {
         // Old replies reach the narrator without their stale spin count
         assertEquals("Qi Points: 6\nTraining: 8/day\n",
                 StoryServiceImpl.stalePanelLines("Qi Points: 6\nDaily spin: none ready (next with the next day) | Rare within 9\nTraining: 8/day\n"));
+        // Story 30: a new method is studied for its rank's days before it applies, and never has practice days
+        List<String> before = List.of("Azure Tide Sutra (cultivation method, Yellow low, ×1.5, up to the 6th layer)");
+        List<String> learned = StoryServiceImpl.fixedMethods(List.of(before.get(0),
+                "Profound-rank cultivation manual (cultivation method, Profound mid, 14 practice days)"));
+        assertEquals("Profound-rank cultivation manual (cultivation method, Profound mid, ×2.2, up to the 9th layer)", learned.get(1));
+        List<String> studying = StoryServiceImpl.withStudy(before, learned, "Day 5, Month 3, Year 1");
+        assertEquals("Profound-rank cultivation manual (cultivation method, Profound mid, ×2.2, up to the 9th layer, studying since Day 5, Month 3, Year 1, 7 days)", studying.get(1));
+        assertEquals(before.get(0), studying.get(0));
+        assertTrue(StoryServiceImpl.studyNote(studying, "Day 6, Month 3, Year 1").contains("1 of 7 study days done, usable from Day 12, Month 3, Year 1"));
+        // While studying it gives nothing: the rates stay on the Yellow method
+        String w = "rates (2% and 4% of the next breakthrough's cost)";
+        assertEquals("Qi Points 1; breakthrough needs 6400; training 192/day, seclusion 384/day",
+                StoryServiceImpl.computedRates("Qi Points 1; breakthrough needs 6400; training 1/day, seclusion 1/day", studying, w));
+        List<String> done = StoryServiceImpl.studyDone(studying, "Day 12, Month 3, Year 1");
+        assertEquals(learned.get(1), done.get(1));
+        assertEquals("Qi Points 1; breakthrough needs 6400; training 282/day, seclusion 563/day",
+                StoryServiceImpl.computedRates("Qi Points 1; breakthrough needs 6400; training 1/day, seclusion 1/day", done, w));
         // Prizes are named from the world's tables
         assertEquals(5_000, StorySpin.pillWorth(4));
         assertEquals(640, StorySpin.pillWorth(3));
