@@ -3296,7 +3296,7 @@ public class StoryServiceImpl implements StoryService {
         String rankLabel = presetOf(story).map(Preset::rankLabel).filter(l -> !blank(l)).orElse("Rank");
         return new StoryStatus(s == null ? null : s.money(), s == null || s.items() == null ? List.of() : s.items(),
                 s == null || s.injuries() == null ? List.of() : s.injuries(), s == null ? null : s.rank(), x.contract(), x.contractsDone(),
-                hasGuildBoard(story), rankLabel);
+                hasGuildBoard(story), rankLabel, s == null || s.arts() == null ? List.of() : s.arts());
     }
 
     /** The scene pictures a story can show: tag key → picture URL. */
