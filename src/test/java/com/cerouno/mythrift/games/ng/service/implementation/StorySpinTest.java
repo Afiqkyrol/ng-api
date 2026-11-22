@@ -166,6 +166,9 @@ class StorySpinTest {
                 "body tempering: Copper Skin", "body tempering: Copper Skin", false)), 0, 0), 4);
         assertEquals(List.of("Copper Skin (body tempering: takes blows as if one layer higher)"), body.arts());
         assertFalse(body.items().contains("body tempering: Copper Skin"));
+        // Old replies reach the narrator without their stale spin count
+        assertEquals("Qi Points: 6\nTraining: 8/day\n",
+                StoryServiceImpl.stalePanelLines("Qi Points: 6\nDaily spin: none ready (next with the next day) | Rare within 9\nTraining: 8/day\n"));
         // Prizes are named from the world's tables
         assertEquals(5_000, StorySpin.pillWorth(4));
         assertEquals(640, StorySpin.pillWorth(3));

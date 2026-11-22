@@ -956,6 +956,10 @@ public class StoryServiceImpl implements StoryService {
             Ledger spinLedger = x.ledgerOrEmpty();
             int ready = spinLedger.spins() == null && spinLedger.spinDay() == null ? 1 : spinLedger.spinsSaved();
             notes.add(StorySpin.status(ready, spinLedger.sinceRare() == null ? 0 : spinLedger.sinceRare()));
+            // A breakthrough's bonus spin is counted after the reply, so the reply making it is told the count after it
+            if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
+                notes.add("If this reply makes the breakthrough, it also gives a bonus spin: " + (ready + 1) + " saved after it.");
+            }
             // A world with its own shop rules keeps them (the player chose, 2026-11-22)
             if (input != null && SHOP_WORDS.matcher(input).find() && s != null && !blank(s.power())
                     && !StorySpin.ownShopPrices(premiseOf(story))) {
@@ -967,6 +971,9 @@ public class StoryServiceImpl implements StoryService {
         // A command that only shows something (/system, /map, /shop) moves no story: story 25's /system panel was handed
         // the mission nudge and made up "The Morning Ration" with no scene behind it
         if (isCutaway(input)) return notes.isEmpty() ? null : String.join(" ", notes);
+        // The narrator added the full System panel to nearly every reply of story 30, though the world shows it only when
+        // called, and each copied the last one's numbers
+        notes.add("No System panel in this reply: the player hasn't called it. Only short System notices of what changed.");
         String world = premiseOf(story);
         String passed = passedNote(world, panelDateBefore(all, today), today);
         if (passed != null) notes.add(passed);
@@ -2383,12 +2390,22 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** The last 20 messages, the player's prefixed with their character's name, as ooc.ai sends them. */
+    private static final Pattern SPIN_LINE = Pattern.compile("(?m)^[ \\t]*Daily spin:.*(\\r?\\n)?");
+
+    /**
+     * An old reply's spin count is stale by the next turn, and the narrator copied it: story 30 (2026-11-23) showed
+     * "none ready" for four replies after a breakthrough had saved one. Old replies reach the narrator without it.
+     */
+    static String stalePanelLines(String reply) {
+        return reply == null ? null : SPIN_LINE.matcher(reply).replaceAll("");
+    }
+
     private List<Turn> history(DtStory story, List<DtStoryMessage> all) {
         List<Turn> out = new ArrayList<>();
         int chars = 0;
         for (int i = all.size() - 1; i >= 0 && out.size() < HISTORY_MESSAGES; i--) {
             DtStoryMessage m = all.get(i);
-            String text = PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : m.getContent();
+            String text = PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : stalePanelLines(m.getContent());
             chars += text.length();
             if (chars > HISTORY_CHARS && !out.isEmpty()) break;
             out.add(0, new Turn(PLAYER.equals(m.getRole()) ? "user" : "model", text));
