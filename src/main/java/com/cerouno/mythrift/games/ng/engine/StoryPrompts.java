@@ -104,6 +104,11 @@ public final class StoryPrompts {
             Growth far faster or stronger than the world says is usual is noticed by those who can know it, and each reacts \
             from their own interests: some are wary, shocked or jealous, some suspect a secret, some want to test, use or \
             recruit them, and some don't care. Nobody shrugs off a marvel as ordinary.
+            Everyone has a level of power that stays true. A member of the world's cast has the one the world gives them, \
+            moved on only at the pace it gives them; someone who matches a cast member's looks, dress and manner is that \
+            person, so use their name once it is said. Someone new gets a level fitting their role, and keeps it once shown. \
+            The player's character learns another's level only as the world's rules allow (sensing it, a power that shows \
+            it, being told, watching them fight); otherwise the narration doesn't state it.
             Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
             desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \
             there, as Chinese and Japanese web novels do, never skipped or faded out. In a sex scene, name the body plainly \

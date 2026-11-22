@@ -935,6 +935,12 @@ public class StoryServiceImpl implements StoryService {
         if (taken != null) notes.add(taken);
         String growth = growthNote(x.ledgerOrEmpty(), firstPanelDate(all), today);
         if (growth != null) notes.add(growth);
+        if (isFight(input)) {
+            Map<String, String> known = new LinkedHashMap<>();
+            for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP)) known.put(e.getName(), e.getBody());
+            String lastReply = all.stream().filter(m -> NARRATOR.equals(m.getRole())).reduce((a, b) -> b).map(DtStoryMessage::getContent).orElse("");
+            notes.add(fightNote(s == null ? null : s.rank(), known, castLevels(world), input + "\n" + lastReply));
+        }
         return notes.isEmpty() ? null : String.join(" ", notes);
     }
 
@@ -1177,6 +1183,109 @@ public class StoryServiceImpl implements StoryService {
                 + "suspicious of what they are hiding; someone with a use for talent (an elder, a recruiter, a faction) is "
                 + "interested and tests, watches or approaches them; someone with no stake doesn't care. When such a person "
                 + "is in the scene, show their reaction; nobody who couldn't know learns of it.";
+    }
+
+    /** Words by which a message attacks or fights. */
+    private static final Pattern FIGHT_WORDS = Pattern.compile("(?i)\\b(attack\\w*|strike|strikes|striking|stab\\w*|slash\\w*|"
+            + "punch\\w*|kick\\w*|fight\\w*|duel\\w*|ambush\\w*|kill\\w*|lunge\\w*|swing\\w*|cut (him|her|them|down)|"
+            + "draw (my|the|his|her) (sword|blade|knife|dagger|spear)|disarm\\w*)\\b");
+
+    static boolean isFight(String input) {
+        return input != null && !input.startsWith("/") && FIGHT_WORDS.matcher(input).find();
+    }
+
+    private static final List<String> ORDINAL_WORDS = List.of("first", "second", "third", "fourth", "fifth", "sixth",
+            "seventh", "eighth", "ninth", "tenth");
+    private static final Pattern ANY_LAYER = Pattern.compile("(?i)\\b(\\d+)(?:st|nd|rd|th)\\s+layer|\\b(" + String.join("|", ORDINAL_WORDS) + ")\\s+layer");
+    private static final Pattern REALM_WORDS = Pattern.compile("(?i)\\b(Foundation Establishment|Golden Core|Nascent Soul|Soul Formation|Core Formation)\\b");
+
+    /** A level as text says it: "4th layer" or "fourth layer" as its number, a realm by name, or null. */
+    static String levelIn(String text) {
+        if (text == null) return null;
+        Matcher l = ANY_LAYER.matcher(text);
+        Matcher r = REALM_WORDS.matcher(text);
+        int at = l.find() ? l.start() : Integer.MAX_VALUE;
+        int rat = r.find() ? r.start() : Integer.MAX_VALUE;
+        if (at == Integer.MAX_VALUE && rat == Integer.MAX_VALUE) return null;
+        if (rat < at) return r.group(1);
+        int n = l.group(1) != null ? Integer.parseInt(l.group(1)) : ORDINAL_WORDS.indexOf(l.group(2).toLowerCase(Locale.ROOT)) + 1;
+        return ordinal(n) + " layer";
+    }
+
+    private static Integer layerNumber(String level) {
+        Matcher l = level == null ? null : LAYER.matcher(level);
+        return l != null && l.find() ? Integer.parseInt(l.group(1)) : null;
+    }
+
+    /** A cast entry: a paragraph of the world that starts with someone's name ("Han Ba is an outer disciple ..."). */
+    private static final Pattern CAST_ENTRY = Pattern.compile("^([A-Z][\\p{L}'-]+(?: [A-Z][\\p{L}'-]+){0,2}) is (?:an?|the) ");
+
+    /**
+     * The world's cast and the level each has as the world gives it: the number and realm, or, for someone the world
+     * gives no layer, what it says of their realm and pace ("Still a mortal applicant ... a layer every four to six months").
+     */
+    static Map<String, String> castLevels(String world) {
+        Map<String, String> cast = new LinkedHashMap<>();
+        if (world == null) return cast;
+        for (String para : world.split("\\n\\s*\\n|\\\\n\\\\n")) {
+            String p = para.trim();
+            Matcher name = CAST_ENTRY.matcher(p);
+            if (!name.find()) continue;
+            String level = levelIn(p);
+            if (level == null) {
+                List<String> said = new ArrayList<>();
+                for (String sentence : p.split("(?<=\\.)\\s+")) {
+                    if (sentence.matches("(?i).*\\b(mortal|layer|realm|grows?|cultivat\\w*)\\b.*")) said.add(sentence.trim());
+                }
+                if (said.isEmpty()) continue;
+                level = String.join(" ", said);
+            }
+            cast.putIfAbsent(name.group(1), cut(level, 300));
+        }
+        return cast;
+    }
+
+    /**
+     * Beside a message that fights: the levels the story and the world already gave the people in the scene, the gap to
+     * the player, and the rules that bind the outcome. Story 26: a woman matching the cast's Lu Qingyin (a mortal applicant
+     * on Day 3, a layer every four to six months) was made "at least the 5th layer" on the spot, sensed by a 3rd-layer
+     * player with no spiritual sense, and then shattered, winded and floored in one reply by a 3-day sword art.
+     */
+    static String fightNote(String playerRank, Map<String, String> relationships, Map<String, String> cast, String scene) {
+        String plain = scene == null ? "" : scene.toLowerCase(Locale.ROOT);
+        Integer mine = layerNumber(levelIn(playerRank));
+        List<String> levels = new ArrayList<>();
+        Set<String> named = new HashSet<>();
+        for (Map.Entry<String, String> e : relationships.entrySet()) {
+            String name = e.getKey().replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
+            String level = levelIn(e.getValue());
+            if (name.isEmpty() || !plain.contains(name.toLowerCase(Locale.ROOT))) continue;
+            if (level == null) level = cast.get(name);
+            if (level == null) continue;
+            levels.add(levelLine(name, level, mine));
+            named.add(name);
+        }
+        for (Map.Entry<String, String> e : cast.entrySet()) {
+            if (named.contains(e.getKey()) || !plain.contains(e.getKey().toLowerCase(Locale.ROOT))) continue;
+            levels.add(levelLine(e.getKey(), e.getValue(), mine));
+        }
+        String player = playerRank == null || playerRank.isBlank() ? "" : " They are at the " + playerRank.trim() + ".";
+        return "This message fights." + player + (levels.isEmpty() ? "" : " Levels already given: " + String.join("; ", levels) + ".")
+                + " Everyone else in the fight has the level the world's cast gives them (someone matching a cast member's "
+                + "looks, dress and manner is that person, moved on only at the pace the world gives them) or one that fits "
+                + "their role, and keeps it; never a level made up to suit the moment. The narration states another's level "
+                + "only as the player's character could know it under the world's rules. The world's rules on how far apart "
+                + "levels are in a fight decide what this move can do: against a weaker foe it can win quickly; against an "
+                + "equal or stronger one the move is an attempt that the foe sees and answers, it lands only partly if at all, "
+                + "and the fight is still undecided when this reply ends.";
+    }
+
+    private static String levelLine(String name, String level, Integer mine) {
+        Integer theirs = layerNumber(level);
+        if (theirs == null || mine == null) return name + ": " + level;
+        int gap = theirs - mine;
+        String rel = gap == 0 ? "the same layer as them" : Math.abs(gap) + (Math.abs(gap) == 1 ? " layer " : " layers ") + (gap > 0 ? "above" : "below") + " them";
+        return name + ": " + level + " (" + rel + ")";
     }
 
     /** The first date a reply showed: the story's first day. */

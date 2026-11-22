@@ -8,7 +8,9 @@ import com.cerouno.mythrift.games.ng.engine.GameDefs;
 import com.cerouno.mythrift.games.ng.entity.DtStoryMessage;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -115,6 +117,42 @@ class StoryLedgerTest {
         assertTrue(StoryServiceImpl.missionTakenNote(List.of(offer, panel), "*I ignore the talisman and go back to bed*").contains("80 Qi Points"));
         // An older offer isn't open once a newer reply has none
         assertNull(StoryServiceImpl.missionTakenNote(List.of(offer, narrator("Active Mission: none")), "B"));
+    }
+
+    private static final String CAST = "WORLD\n\nThe Azure Continent is vast.\n\n"
+            + "Han Ba is an outer disciple posted at the gate to keep the queue in order, twenty-six, at the fourth layer of "
+            + "Qi Condensation: ugly and broad as a door. He has been stuck at the 4th layer for three years.\n\n"
+            + "Lu Qingyin is an applicant in the queue, nineteen, a daughter of a lesser branch of the Lu clan: tall and slender, "
+            + "with long black hair held with a silver pin. She stands alone, aloof and proud. Still a mortal applicant, she has "
+            + "a double root of water and metal: she will grow about twice as fast as an ordinary disciple, a layer every four "
+            + "to six months.\n\nThe Enforcement Hall keeps the sect's laws.";
+
+    @Test
+    void theCastsLevelsAreRead() {
+        Map<String, String> cast = StoryServiceImpl.castLevels(CAST);
+        assertEquals("4th layer", cast.get("Han Ba"));
+        assertTrue(cast.get("Lu Qingyin").contains("Still a mortal applicant"), cast.get("Lu Qingyin"));
+        assertTrue(cast.get("Lu Qingyin").contains("a layer every four to six months"));
+        assertFalse(cast.containsKey("The Enforcement Hall"));
+        assertEquals("Foundation Establishment", StoryServiceImpl.levelIn("an elder at Foundation Establishment"));
+    }
+
+    /** Story 26, seq 186: a 3-day sword art floored a woman "at least at the 5th layer" in one reply. */
+    @Test
+    void aFightNamesTheLevelsAndTheGap() {
+        assertTrue(StoryServiceImpl.isFight("*i feign to give the parchment to get closer then, Use the Azure Mist Swordplay to strike at the woman*"));
+        assertFalse(StoryServiceImpl.isFight("*I hand over the parchment.*"));
+        assertFalse(StoryServiceImpl.isFight("/system"));
+        Map<String, String> rels = new LinkedHashMap<>();
+        rels.put("Han Ba (Gate Disciple)", "A brutal gate disciple who hates Su Qing.");
+        rels.put("Steward Qiu (Steward)", "An observant steward.");
+        String note = StoryServiceImpl.fightNote("3rd layer of Qi Condensation", rels, StoryServiceImpl.castLevels(CAST),
+                "*I strike at Han Ba*\nHan Ba sneers.");
+        assertTrue(note.contains("Han Ba: 4th layer (1 layer above them)"), note);
+        assertFalse(note.contains("Steward Qiu"));
+        assertTrue(note.contains("still undecided when this reply ends"));
+        rels.put("Han Ba (Gate Disciple)", "A brutal gate disciple; 6th layer of Qi Condensation");
+        assertTrue(StoryServiceImpl.fightNote("3rd layer", rels, Map.of(), "Han Ba").contains("Han Ba: 6th layer (3 layers above them)"));
     }
 
     /** Story 26: at the 3rd layer, where its method stops, the shop's only manual went to the 2nd. */
