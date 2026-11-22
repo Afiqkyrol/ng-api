@@ -87,15 +87,29 @@ class StoryLedgerTest {
         PowerChange qi = new PowerChange("Training 4 points", "Qi Points", 4, "training");
         PowerChange work = new PowerChange("Work 4 hours, Training 4 points (25 + 4 = 29), Contribution 50 + 10 = 60", "Contribution", 10, "work");
         List<PowerChange> fourDays = List.of(qi, work, qi, work, qi, work, qi, work);
-        assertEquals(fourDays, StoryServiceImpl.trainingOncePerDay(26L, fourDays, d20, d20, d24));
+        assertEquals(fourDays, StoryServiceImpl.trainingOncePerDay(26L, fourDays, d20, d20, d24, null));
         // A fifth day's gain in a four-day skip is still too many
         List<PowerChange> fiveQi = List.of(qi, qi, qi, qi, qi);
-        assertEquals(4, StoryServiceImpl.trainingOncePerDay(26L, fiveQi, d20, d20, d24).size());
+        assertEquals(4, StoryServiceImpl.trainingOncePerDay(26L, fiveQi, d20, d20, d24, null).size());
         // Day 20 not trained yet: it counts too
         assertEquals(5, StoryServiceImpl.trainingDays("Day 19, Month 3, Year 1", d20, d24));
         // One day, as before
         assertEquals(0, StoryServiceImpl.trainingDays(d20, d20, d20));
         assertEquals(1, StoryServiceImpl.trainingDays(d20, d20, "Day 21, Month 3, Year 1"));
+    }
+
+    /** Story 26: a mission's +60 for choosing "aggressive training" was dropped as the day's second training. */
+    @Test
+    void aMissionRewardIsNotADaysTraining() {
+        String d24 = "Day 24, Month 3, Year 1";
+        String power = "Qi Points 41; breakthrough needs 200; Contribution 90; Copper 7; training 4/day, seclusion 8/day";
+        PowerChange arena = new PowerChange("Qi Points", 60, "The Arena Challenge: aggressive training");
+        assertEquals(List.of(arena), StoryServiceImpl.trainingOncePerDay(26L, List.of(arena), d24, d24, d24, power));
+        PowerChange named = new PowerChange("Mission Completed (Reward: 20 Qi Points)", "Qi Points", 20, "training choice");
+        assertEquals(List.of(named), StoryServiceImpl.trainingOncePerDay(26L, List.of(named), d24, d24, d24, null));
+        // A day's training on a day already trained is still dropped
+        PowerChange again = new PowerChange("Training: +4 Qi Points", "Qi Points", 4, "training");
+        assertEquals(List.of(), StoryServiceImpl.trainingOncePerDay(26L, List.of(again), d24, d24, d24, power));
     }
 
     @Test

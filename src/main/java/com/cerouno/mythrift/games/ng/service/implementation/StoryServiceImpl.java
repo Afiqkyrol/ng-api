@@ -1670,8 +1670,8 @@ public class StoryServiceImpl implements StoryService {
             List<PowerChange> changes = newestOnly(storyId, update.powerChanges(), newest, earlier);
             String started = lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() < seq).toList());
             String trainingDay = trainingDay(started, day, input);
-            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay);
-            if (trainingDay != null && changes.stream().anyMatch(StoryServiceImpl::isTraining)) ledger = ledger.withTrainedOn(trainingDay);
+            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
+            if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
             card = countPower(powerBefore, card, changes, rose);
             card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
@@ -1964,9 +1964,31 @@ public class StoryServiceImpl implements StoryService {
 
     /** A change that is a day's training or practice, not seclusion, missions or stones. */
     static boolean isTraining(PowerChange c) {
+        return isTraining(c, null);
+    }
+
+    /** The day's training rate in the count ("training 4/day"). */
+    private static final Pattern TRAINING_RATE = Pattern.compile("(?i)\\btraining\\s*:?\\s*(\\d+)\\s*/\\s*day");
+
+    /**
+     * The same, knowing the count: a mission's reward isn't a day's training even when its choice was to train, and nor
+     * is a gain to the main count larger than one day's rate. Story 26: "The Arena Challenge: aggressive training", +60
+     * Qi Points, was dropped as a second training on the day, and the player stood at 349 of 400 while the story said 425.
+     */
+    static boolean isTraining(PowerChange c, String power) {
         if (c == null) return false;
         String text = (nonNull(c.why()) + " " + nonNull(c.quote()) + " " + nonNull(c.counter())).toLowerCase(Locale.ROOT);
-        return (text.contains("train") || text.contains("practi")) && !text.contains("seclu");
+        if (!(text.contains("train") || text.contains("practi")) || text.contains("seclu")) return false;
+        if (text.contains("reward") || text.contains("mission")) return false;
+        if (power != null && c.change() != null) {
+            Matcher main = MAIN_COUNT.matcher(power);
+            Matcher rate = TRAINING_RATE.matcher(power);
+            if (main.find() && rate.find() && main.group(1).trim().equalsIgnoreCase(nonNull(c.counter()).trim())
+                    && c.change() > number(rate.group(1))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String nonNull(String s) {
@@ -1978,20 +2000,22 @@ public class StoryServiceImpl implements StoryService {
      * change for the same counter in one exchange (story 21 counted an evening and then a night session).
      */
     static List<PowerChange> trainingOncePerDay(Long storyId, List<PowerChange> changes, String trainedOn, String day) {
-        return trainingOncePerDay(storyId, changes, trainedOn, null, day);
+        return trainingOncePerDay(storyId, changes, trainedOn, null, day, null);
     }
 
     /**
      * The same, for a reply that ran from {@code started} to {@code day}: each day it covered that wasn't trained on yet
      * may have its own training. Story 26: a four-day time skip of work and meditation kept one day and dropped three.
+     * {@code power} is the count before the reply, for telling a mission's reward from a day's training.
      */
-    static List<PowerChange> trainingOncePerDay(Long storyId, List<PowerChange> changes, String trainedOn, String started, String day) {
+    static List<PowerChange> trainingOncePerDay(Long storyId, List<PowerChange> changes, String trainedOn, String started,
+                                                String day, String power) {
         if (changes == null) return List.of();
         int allowed = trainingDays(trainedOn, started, day);
         List<PowerChange> kept = new ArrayList<>();
         Map<String, Integer> trained = new HashMap<>();
         for (PowerChange c : changes) {
-            if (isTraining(c)) {
+            if (isTraining(c, power)) {
                 String counter = nonNull(c.counter()).trim().toLowerCase(Locale.ROOT);
                 if (trained.merge(counter, 1, Integer::sum) > allowed) {
                     log.info("Story {}: dropped a second training gain on {}: {} {} ({})", storyId, day, c.change(), c.counter(), c.why());
