@@ -127,9 +127,9 @@ public final class StoryDtos {
      * The player's character right now, kept by the memory keeper. money and rank are as the story words them. guildBoard: the
      * story has the guild board, /take and contracts; rankLabel names the rank row as the story's world measures power.
      */
-    /** arts: the methods and techniques known, with rank and mastery, for the status card's Arts row. */
+    /** arts: the methods and techniques known, with rank and mastery; power: the power line (counts, requirement, rates), for the full details. */
     public record StoryStatus(String money, List<String> items, List<String> injuries, String rank, Contract contract,
-                              int contractsDone, boolean guildBoard, String rankLabel, List<String> arts) {
+                              int contractsDone, boolean guildBoard, String rankLabel, List<String> arts, String power) {
     }
 
     /** A guild contract. number is its place on the board the player saw. */
