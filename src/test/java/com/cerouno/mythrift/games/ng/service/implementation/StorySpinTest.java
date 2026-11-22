@@ -161,6 +161,11 @@ class StorySpinTest {
         // The requirement stays when the memory drops it
         assertEquals("Qi Points 13; breakthrough needs 100; Contribution 40",
                 StoryServiceImpl.keepRequirement("Qi Points 12; breakthrough needs 100; Contribution 30", "Qi Points 13; Contribution 40"));
+        // Story 30: a body stage goes with the arts, not the items
+        var body = StoryServiceImpl.spinApplied(card, new StorySpin.Rolled(List.of(new StorySpin.Result(StorySpin.Tier.EPIC, 0,
+                "body tempering: Copper Skin", "body tempering: Copper Skin", false)), 0, 0), 4);
+        assertEquals(List.of("Copper Skin (body tempering: takes blows as if one layer higher)"), body.arts());
+        assertFalse(body.items().contains("body tempering: Copper Skin"));
         // Prizes are named from the world's tables
         assertEquals(5_000, StorySpin.pillWorth(4));
         assertEquals(640, StorySpin.pillWorth(3));

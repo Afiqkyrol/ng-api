@@ -1762,6 +1762,8 @@ public class StoryServiceImpl implements StoryService {
         return new StoryTurn(List.of(toMessage(saved2[0]), toMessage(saved2[1])), suggested);
     }
 
+    private static final Pattern BODY_STAGE = Pattern.compile("(?i)body tempering:\\s*(Copper Skin|Iron Bone|Jade Marrow)");
+
     private static final Pattern RATE = Pattern.compile("(?i)\\b(training|seclusion)\\s*:?\\s*(\\d+)\\s*/\\s*day");
 
     /** The METHODS AND ARTS table of the "Echoes" worlds: rank and grade to multiplier. */
@@ -1939,8 +1941,20 @@ public class StoryServiceImpl implements StoryService {
             out = out.withPower(power);
         }
         List<String> items = new ArrayList<>(card.items() == null ? List.of() : card.items());
-        for (StorySpin.Result r : rolled.results()) if (r.keep() != null) items.add(r.keep());
-        return new StatusFields(out.money(), items, out.injuries(), out.rank(), out.power(), out.arts(), out.places());
+        List<String> arts = new ArrayList<>(out.arts() == null ? List.of() : out.arts());
+        for (StorySpin.Result r : rolled.results()) {
+            if (r.keep() == null) continue;
+            // A body stage is something he is, not something he carries: it goes with his arts, as the world lists it
+            // (story 30's Copper Skin went into the items, where the power note couldn't see it)
+            Matcher body = BODY_STAGE.matcher(r.keep());
+            if (body.find()) {
+                arts.removeIf(a -> a != null && a.toLowerCase(Locale.ROOT).contains("(body tempering"));
+                arts.add(body.group(1) + " (body tempering: takes blows as if one layer higher)");
+            } else {
+                items.add(r.keep());
+            }
+        }
+        return new StatusFields(out.money(), items, out.injuries(), out.rank(), out.power(), arts, out.places());
     }
 
     /** The places and maps the player's character knows, for /map; nothing they haven't been to or learned of. */

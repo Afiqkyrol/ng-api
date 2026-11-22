@@ -395,11 +395,16 @@ final class StoryCast {
         }
         if (lines.isEmpty()) return null;
         List<String> own = new ArrayList<>();
+        String body = null;
         if (playerArts != null) {
             for (String a : playerArts) {
                 if (a == null) continue;
                 String l = a.toLowerCase(Locale.ROOT);
                 if (l.contains("cultivation method") || l.contains("breathing")) continue;
+                if (l.contains("copper skin") || l.contains("iron bone") || l.contains("jade marrow")) {
+                    body = l.contains("jade marrow") ? "Jade Marrow" : l.contains("iron bone") ? "Iron Bone" : "Copper Skin";
+                    continue;
+                }
                 own.add(a);
             }
         }
@@ -407,7 +412,9 @@ final class StoryCast {
                 + "follows the world's rules: one layer can be crossed with skill, two only with a trick or preparation the "
                 + "story has set up, a whole realm never; a higher rank hits harder, and mastery closes part of a gap (an art "
                 + "at Perfection is about equal to one a rank higher at Initial).\n- " + avatar + ": " + playerRank.trim()
-                + "; fights with " + (own.isEmpty() ? "no combat art, only their body and what they carry" : String.join("; ", own));
+                + "; fights with " + (own.isEmpty() ? "no combat art, only their body and what they carry" : String.join("; ", own))
+                + (body == null ? "" : "; body tempered to " + body + ": blows land on " + avatar + " as if " + avatar
+                + " were one layer higher, so a hit from someone above hurts less, though " + avatar + "'s own blows and grip are unchanged");
         return hideNames(all, head + "\n" + String.join("\n", lines));
     }
 
