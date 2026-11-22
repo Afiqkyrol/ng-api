@@ -72,6 +72,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -175,6 +177,8 @@ public class StoryServiceImpl implements StoryService {
     private final StoryPictureService lookKeeper;
     private final AiUsageTracker usageTracker;
     private final TransactionTemplate tx;
+    @PersistenceContext
+    private EntityManager em;
     private final Set<Long> busy = ConcurrentHashMap.newKeySet();
     /** The memory keeper's work for each story, finished before that story's memory is read again. */
     private final Map<Long, CompletableFuture<Void>> keeping = new ConcurrentHashMap<>();
@@ -2506,6 +2510,18 @@ public class StoryServiceImpl implements StoryService {
             log.warn("Story {}: gave up waiting for the memory keeper: {}", storyId, e.getMessage());
         }
         keeping.remove(storyId, pending);
+        // The turn loaded the story before waiting, and the request keeps that copy: read what the memory just wrote.
+        // Story 30 (2026-11-23): a /system right after a slow breakthrough showed the spin count from before its bonus.
+        if (em != null) {
+            try {
+                tx.executeWithoutResult(status -> {
+                    DtStory s = em.find(DtStory.class, storyId);
+                    if (s != null) em.refresh(s);
+                });
+            } catch (RuntimeException e) {
+                log.warn("Story {}: could not reread the story after the memory: {}", storyId, e.getMessage());
+            }
+        }
     }
 
     /**
