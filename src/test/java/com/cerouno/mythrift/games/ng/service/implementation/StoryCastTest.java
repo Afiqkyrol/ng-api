@@ -265,6 +265,13 @@ class StoryCastTest {
         assertTrue(inside.contains("Deals in force, which hold: Bai Wanqing: lifts the Deep Edge order"), inside);
         assertFalse(StoryServiceImpl.paceNote(l, "Day 1, Month 4, Year 1").contains("Protected until"));
         assertTrue(StoryServiceImpl.paceNote(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY, null).startsWith("Pace: this story is player-led"));
+        // Leads: at most three, kept when the director gives none, listed by /leads, never pushed
+        var withLeads = StoryServiceImpl.leadsFrom(l, List.of("A grave on Bamboo Ridge", "The rest-day auction", "Xiao Tao's brother", "A fourth"));
+        assertEquals(3, withLeads.leads().size());
+        assertEquals(withLeads.leads(), StoryServiceImpl.leadsFrom(withLeads, List.of()).leads());
+        assertTrue(StoryServiceImpl.leadsPanel(withLeads.leads()).contains("1. A grave on Bamboo Ridge"));
+        assertTrue(StoryServiceImpl.leadsPanel(null).contains("None yet"));
+        assertTrue(StoryServiceImpl.paceNote(withLeads, null).contains("Never push one"));
     }
 
     @Test

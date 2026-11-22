@@ -626,6 +626,7 @@ public final class StoryPrompts {
             his protected time, and never one that breaks a deal in force (a deal can only fail after warning signs shown \
             over several days, never in the week it was made, and it costs the one who breaks it). Fast growth draws curiosity, \
             offers and tests far more often than hunters.
+            - leads: two or three open goals the player may pursue whenever he likes, or never, each one line saying what, \n            where, and how he could learn more ("A rumoured grave of a hermit on Bamboo Ridge, half a day from Mistfoot; Granny \n            Lin sells maps"). Draw them from the world's hidden places, its calendar (an auction, a market, a tournament), \n            people he has met and threads still open. Keep the open leads under "Open leads now" unless one was finished or its \n            moment has passed, and add new ones to keep two or three. A lead is never a threat: it never grows urgent by \n            itself, nothing reminds him of it or punishes him for leaving it, and taking one closes no other.
             - If the player's character has a special power (a System, a voice, a spirit, a gift), give it a part in the beats: \
             missions or warnings that fit what is coming, rewards that come with a cost, and in time its own limits or secrets.
             - currentBeat is the number of the beat the narrator works towards now, counting from 1 for the first beat. Keep \

@@ -1212,12 +1212,39 @@ public class StoryServiceImpl implements StoryService {
                     .append(": no threat, attack, summons, order, betrayal or interruption reaches them before then; the plot moves "
                             + "off-screen and its news waits. Only something the player starts can break it.");
         }
+        if (ledger != null && ledger.leads() != null && !ledger.leads().isEmpty()) {
+            out.append(" Open leads the player may pursue or ignore: ").append(String.join("; ", ledger.leads()))
+                    .append(". Never push one, remind them of it, or make one urgent; when they pursue one, play it, and when they "
+                            + "drop it, it simply waits.");
+        }
         if (ledger != null && ledger.deals() != null && !ledger.deals().isEmpty()) {
             out.append(" Deals in force, which hold: ").append(String.join("; ", ledger.deals()))
                     .append(". Nobody breaks one without warning signs shown over several days first, never in the week it was made, "
                             + "and a broken deal costs the one who breaks it.");
         }
         return out.toString();
+    }
+
+    private static final int MAX_LEADS = 3;
+
+    /** The director's leads, at most three, kept when it gave none. */
+    static Ledger leadsFrom(Ledger ledger, List<String> leads) {
+        if (leads == null) return ledger;
+        List<String> kept = leads.stream().filter(l -> !blank(l)).map(l -> cut(l.trim(), 300)).limit(MAX_LEADS).toList();
+        return kept.isEmpty() ? ledger : ledger.withLeads(kept);
+    }
+
+    /** /leads: the open goals, written by the code, no narrator and no time passing. */
+    static String leadsPanel(List<String> leads) {
+        StringBuilder out = new StringBuilder(StorySpin.BAR).append("\nLEADS");
+        if (leads == null || leads.isEmpty()) {
+            out.append("\nNone yet. New ones come as the story moves.");
+        } else {
+            int i = 1;
+            for (String l : leads) out.append("\n").append(i++).append(". ").append(l);
+            out.append("\n\nPursue any of them, or none, whenever you like. Nothing chases you to finish one.");
+        }
+        return out.append("\n").append(StorySpin.BAR).toString();
     }
 
     /** The later of two story dates; either may be null. */
@@ -1590,6 +1617,20 @@ public class StoryServiceImpl implements StoryService {
             if (!hasGuildBoard(story)) throw noGuildBoard();
             return boardTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
         }
+        // /leads is written by the code from the director's list: no narrator, no time, no memory change
+        if ("leads".equals(commandOf(input))) {
+            String text = leadsPanel(extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().leads());
+            onDelta.accept(text);
+            List<String> kept = latestSuggestions(all);
+            DtStoryMessage[] pair = new DtStoryMessage[2];
+            tx.executeWithoutResult(st -> {
+                DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, STORY, input);
+                player.setStateBefore(snapshot);
+                pair[0] = messages.save(player);
+                pair[1] = messages.save(narratorMessage(story, playerSeq + 1, STORY, text, kept));
+            });
+            return new StoryTurn(List.of(toMessage(pair[0]), toMessage(pair[1])), kept);
+        }
         // A daily spin is rolled and written by the code, with no narrator: always exactly what was rolled
         if ("spin".equals(commandOf(input)) && StorySpin.spinWorld(premiseOf(story))) {
             return spinTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
@@ -1636,9 +1677,9 @@ public class StoryServiceImpl implements StoryService {
         return new StoryTurn(List.of(toMessage(saved[0]), toMessage(saved[1])), suggested);
     }
 
-    private static final Set<String> CUTAWAYS = Set.of("meanwhile", "daydream", "reputation", "rep", "system", "map", "shop", "spin");
+    private static final Set<String> CUTAWAYS = Set.of("meanwhile", "daydream", "reputation", "rep", "system", "map", "shop", "spin", "leads");
     /** Replies that move nothing, so the memory keeper skips them. /shop is not one: its listing is saved by the keeper. */
-    private static final Set<String> PANEL_ONLY = Set.of("daydream", "reputation", "rep", "system", "map");
+    private static final Set<String> PANEL_ONLY = Set.of("daydream", "reputation", "rep", "system", "map", "leads");
 
     private static String commandOf(String input) {
         if (input == null || !input.startsWith("/")) return "";
@@ -3348,6 +3389,8 @@ public class StoryServiceImpl implements StoryService {
             String knownToday = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), x.ledgerOrEmpty().today());
             if (knownToday != null) user.append("\n\nToday is ").append(knownToday).append(".");
             user.append("\n\n").append(paceNote(x.ledgerOrEmpty(), knownToday));
+            List<String> openLeads = x.ledgerOrEmpty().leads();
+            user.append("\n\nOpen leads now: ").append(openLeads == null || openLeads.isEmpty() ? "none yet" : String.join("; ", openLeads));
             if (hasCards) {
                 String decide = StoryCast.toDecide(cardsOf(storyId));
                 if (decide != null) user.append("\n\n").append(decide);
@@ -3367,7 +3410,7 @@ public class StoryServiceImpl implements StoryService {
                 }
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
-                        now.hiddenArc(), plan, seq, now.ledgerOrEmpty().withDirectorDue(null))));
+                        now.hiddenArc(), plan, seq, leadsFrom(now.ledgerOrEmpty().withDirectorDue(null), reply.leads()))));
                 stories.save(s);
             }));
             log.info("Story {}: hidden arc {} at seq {}{}: \"{}\", beat {}", storyId, plan.action(), seq,
@@ -3861,9 +3904,10 @@ public class StoryServiceImpl implements StoryService {
                     "card", STRING, "purpose", STRING, "offscreen", STRING, "level", STRING, "why", STRING, "want", STRING,
                     "fear", STRING, "secret", STRING, "tier", STRING, "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
                     "arts", Map.of("type", "array", "items", STRING)),
-                    List.of("card")))),
+                    List.of("card"))),
+            "leads", Map.of("type", "array", "items", STRING)),
             List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway",
-                    "mayReveal", "strangers", "spread", "people"));
+                    "mayReveal", "strangers", "spread", "people", "leads"));
 
     private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
             "available", Map.of("type", "boolean"),
