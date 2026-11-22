@@ -30,7 +30,7 @@ class StoryCastTest {
     }
 
     private static StoryCast.Card seeded(Long id, String name, String role, String level, int months, String looks) {
-        StoryCast.Card c = StoryCast.fromSeed(new StoryCast.SeedPerson(name, role, level, months, "", looks, "", "", "", List.of()),
+        StoryCast.Card c = StoryCast.fromSeed(new StoryCast.SeedPerson(name, role, level, months, "", looks, "", "", "", List.of(), List.of()),
                 "Day 3, Month 3, Year 1");
         c.id = id;
         return c;
@@ -38,7 +38,7 @@ class StoryCastTest {
 
     private static StoryCastPerson person(String card, String label, String feeling, StoryCastKnow... learned) {
         return new StoryCastPerson(card, label, null, false, null, null, null, null, null, null, feeling, null, null, null,
-                List.of(learned), List.of());
+                List.of(learned), List.of(), List.of());
     }
 
     @Test
@@ -97,7 +97,7 @@ class StoryCastTest {
         StoryCast.Card temp = StoryCast.find(cards, "Woman with the silver hairpin");
         temp.id = 9L;
         List<StoryCast.Card> gone = StoryCast.applyDirector(26L, cards, List.of(new StoryCastStranger("Woman with the silver hairpin",
-                "card:1", "The Lu clan wants a fast-rising novice as a tool", "test him", null, null, null, null, null, null)), List.of(), List.of());
+                "card:1", "The Lu clan wants a fast-rising novice as a tool", "test him", null, null, null, null, null, null, null)), List.of(), List.of());
         assertEquals(List.of(temp), gone);
         StoryCast.Card lu = StoryCast.find(cards, "Lu Qingyin");
         assertEquals("Woman with the silver hairpin", lu.label);
@@ -111,7 +111,7 @@ class StoryCastTest {
         assertTrue(here.contains("Woman with the silver hairpin (Su Qing hasn't heard their name; never write it)"), here);
         // Her name said aloud: now it shows
         StoryCast.applyPeople(26L, cards, List.of(new StoryCastPerson("1", "Woman with the silver hairpin", "Lu Qingyin", true,
-                null, null, null, null, null, null, null, null, null, null, List.of(), List.of())), 205);
+                null, null, null, null, null, null, null, null, null, null, List.of(), List.of(), List.of())), 205);
         assertTrue(StoryCast.hereCard(lu, cards, "Su Qing").startsWith("- Lu Qingyin"));
     }
 
@@ -125,13 +125,38 @@ class StoryCastTest {
         StoryCast.Card temp = StoryCast.find(cards, "The gate disciple with the whip");
         temp.id = 9L;
         List<StoryCast.Card> gone = StoryCast.applyDirector(26L, cards, List.of(new StoryCastStranger("The gate disciple with the whip",
-                "new", "the enforcer of the dormitory's secrets", "keep order", null, null, null, null, null, null)), List.of(), List.of());
+                "new", "the enforcer of the dormitory's secrets", "keep order", null, null, null, null, null, null, null)), List.of(), List.of());
         assertEquals(List.of(temp), gone);
         assertEquals("The gate disciple with the whip", StoryCast.find(cards, "Han Ba").label);
         // Someone who matches nobody stays new
         StoryCast.applyPeople(26L, cards, List.of(person("new", "An old cook", "Kind.")), 6);
         assertTrue(StoryCast.applyDirector(26L, cards, List.of(new StoryCastStranger("An old cook", "new", "a cook", "feed them",
-                null, null, null, null, null, null)), List.of(), List.of()).isEmpty());
+                null, null, null, null, null, null, null)), List.of(), List.of()).isEmpty());
+    }
+
+    /** The player asked (2026-11-23): arts count, so a 2nd layer with a top art can beat a 3rd layer with none. */
+    @Test
+    void powerInTheSceneWeighsLevelsAndArts() {
+        List<StoryCast.Card> cards = cast();
+        StoryCast.Card han = StoryCast.find(cards, "Han Ba");
+        han.nameKnown = true;
+        String two = StoryCast.powerHere("Su Qing", "2nd layer of Qi Condensation", List.of(
+                "Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)",
+                "Flowing Cloud Sword (Yellow high sword art): Perfection"), List.of(han), cards);
+        assertTrue(two.contains("Su Qing: 2nd layer of Qi Condensation; fights with Flowing Cloud Sword"), two);
+        assertFalse(two.contains("Azure Mist Breathing Art"), two);
+        assertTrue(two.contains("2 layers above Su Qing: only a trick or preparation"), two);
+        assertTrue(two.contains("fights with Mortal high or Yellow low arts at Minor or Major (by role)"), two);
+        han.level = "3rd layer of Qi Condensation";
+        han.arts = new java.util.ArrayList<>(List.of("none"));
+        String one = StoryCast.powerHere("Su Qing", "2nd layer of Qi Condensation", List.of("Flowing Cloud Sword (Yellow high sword art): Perfection"), List.of(han), cards);
+        assertTrue(one.contains("1 layer above Su Qing: skill can win it"), one);
+        han.level = "early Foundation Establishment";
+        assertTrue(StoryCast.powerHere("Su Qing", "9th layer of Qi Condensation", List.of(), List.of(han), cards).contains("a whole realm above"));
+        // An art shown in a fight replaces the role default
+        StoryCast.addArt(han, "Mortal high whip art (Iron Lash), Major");
+        StoryCast.addArt(han, "Mortal high whip art (Iron Lash), Perfection");
+        assertEquals(2, han.arts.size());
     }
 
     @Test

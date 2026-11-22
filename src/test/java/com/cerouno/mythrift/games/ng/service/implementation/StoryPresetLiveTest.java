@@ -23,6 +23,45 @@ import java.util.Random;
 @EnabledIfEnvironmentVariable(named = "PRESET_LIVE", matches = "1")
 class StoryPresetLiveTest {
 
+    /** Story 30's seq 30 again ("I seize Han Ba's wrist"), now with the power note beside it, three times. */
+    @Test
+    void hanBaGrab() throws Exception {
+        Path dir = Path.of(System.getenv("PRESET_DIR"));
+        String world = Files.readString(dir.resolve("world.txt"), StandardCharsets.UTF_8);
+        String model = System.getenv("PRESET_MODEL");
+        GeminiClient gemini = new GeminiClient(Mockito.mock(AiUsageTracker.class), System.getenv("GEMINI_KEY"), model, -1);
+        String system = StoryPrompts.NARRATOR + "\n\nWriting style: " + StoryPrompts.styleGuide(null)
+                + "\n\n# The story, as its creator wrote it\n" + world
+                + "\n\n# The player's character\nName: Su Qing\nSex: male\nFighting ability: none stated."
+                + "\n\n# Memories\n## Status\nRank: 2nd layer of Qi Condensation\nArts: Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)";
+        List<java.util.Map<String, Object>> rows = com.cerouno.mythrift.games.ng.engine.GameDefs.read(
+                Files.readString(dir.resolve("s30.json"), StandardCharsets.UTF_8), List.class);
+        List<Turn> talk = new ArrayList<>();
+        talk.add(new Turn("user", "(The story begins.)"));
+        String input = null;
+        for (java.util.Map<String, Object> m : rows) {
+            String text = String.valueOf(m.get("content"));
+            if ("player".equals(m.get("role"))) {
+                if (((Number) m.get("seq")).intValue() == 30) input = text;
+                else talk.add(new Turn("user", "Su Qing: " + text));
+            } else {
+                talk.add(new Turn("model", text));
+            }
+        }
+        StoryCast.Card han = new StoryCast.Card();
+        han.name = "Han Ba";
+        han.nameKnown = true;
+        han.level = "4th layer of Qi Condensation";
+        String power = StoryCast.powerHere("Su Qing", "2nd layer of Qi Condensation",
+                List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)"), List.of(han), List.of(han));
+        System.out.println("\n===== NOTE\n" + power);
+        talk.add(new Turn("user", "Su Qing: " + input + "\n(" + power + ")"));
+        for (int i = 1; i <= 3; i++) {
+            String reply = gemini.text(model, "story", system, talk, 1200);
+            System.out.println("\n===== RUN " + i + "\n" + reply);
+        }
+    }
+
     @Test
     void firstTurns() throws Exception {
         Path dir = Path.of(System.getenv("PRESET_DIR"));

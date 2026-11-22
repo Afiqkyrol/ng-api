@@ -357,13 +357,14 @@ public final class StoryDtos {
     public record MemoryUpdate(List<TitledMemory> newTemporary, List<RelationshipUpdate> relationships, List<ThreadUpdate> threads,
                                String goal, List<String> suggestions, StatusFields status, Boolean contractDone,
                                List<PowerChange> powerChanges, List<StoryCastPerson> people, Boolean movedPlace,
-                               Boolean beatHappened) {
+                               Boolean beatHappened, String upset) {
     }
 
     /** The memory step's answer for one person (docs/games/story/01-npc-registry.md); card is an id or "new". */
     public record StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks,
                                   String level, String mood, String callsPlayer, String theory, String feeling, String seen,
-                                  String whereabouts, Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds) {
+                                  String whereabouts, Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds,
+                                  List<String> arts) {
     }
 
     public record StoryCastKnow(String fact, String how) {
@@ -373,14 +374,14 @@ public final class StoryDtos {
     }
 
     public record StoryCastStranger(String label, String is, String why, String purpose, String name, String role,
-                                    String level, String looks, String personality, String want) {
+                                    String level, String looks, String personality, String want, List<String> arts) {
     }
 
     public record StoryCastSpread(String from, String to, String fact, String how) {
     }
 
     public record StoryCastNote(String card, String purpose, String offscreen, String level, String why, String want,
-                                String fear, String secret, String tier, List<StoryCastBond> bonds) {
+                                String fear, String secret, String tier, List<StoryCastBond> bonds, List<String> arts) {
     }
 
     /** The director's whole answer: the arc, and with cards its strangers, spread knowledge and notes. */

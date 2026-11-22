@@ -980,6 +980,8 @@ public class StoryServiceImpl implements StoryService {
         if (growth != null) notes.add(growth);
         String here = peopleHereNote(story, all, input);
         if (here != null) notes.add(here);
+        String power = powerHereNote(story, all, input, s);
+        if (power != null) notes.add(power);
         String replyBefore = all.stream().filter(m -> NARRATOR.equals(m.getRole())).reduce((a, b) -> b).map(DtStoryMessage::getContent).orElse("");
         if (isFight(input, replyBefore)) {
             List<StoryCast.Card> cards = cardsOf(story.getId());
@@ -2342,6 +2344,15 @@ public class StoryServiceImpl implements StoryService {
         return redactNames(beat.whatHappens(), arc.notYetMet());
     }
 
+    /** Each side's level and arts for the people here, and what the gap means, beside every message (not only a fight's). */
+    private String powerHereNote(DtStory story, List<DtStoryMessage> all, String input, StatusFields s) {
+        if (s == null || blank(s.rank())) return null;
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        if (cards.isEmpty()) return null;
+        int lastReply = all.stream().filter(m -> NARRATOR.equals(m.getRole())).mapToInt(DtStoryMessage::getSeq).max().orElse(0);
+        return StoryCast.powerHere(story.getAvatarName(), s.rank(), s.arts(), StoryCast.present(cards, lastReply, input), cards);
+    }
+
     /** The full cards of the people in this scene, beside the player's message, as game mode's "People in this scene". */
     private String peopleHereNote(DtStory story, List<DtStoryMessage> all, String input) {
         List<StoryCast.Card> cards = cardsOf(story.getId());
@@ -2618,6 +2629,9 @@ public class StoryServiceImpl implements StoryService {
             // The people: bound to their cards, what they learned, and the calendar moving cultivators on
             if (!cards.isEmpty()) {
                 StoryCast.applyPeople(storyId, cards, update.people(), seq);
+                // The check after the reply (2026-11-23): a win the world's rules don't allow is logged, so how often the
+                // narrator hands one out is known, not guessed
+                if (!blank(update.upset())) log.warn("Story {}: an upset at seq {}: {}", storyId, seq, update.upset().trim());
                 StoryCast.grow(storyId, cards, listedOn);
                 saveCards(current, cards, List.of());
                 String due = directorDue(cards, update, started, day);
@@ -3560,14 +3574,16 @@ public class StoryServiceImpl implements StoryService {
                             "fact", Map.of("type", "string"), "how", Map.of("type", "string")), List.of("fact", "how"))),
                     "bonds", Map.of("type", "array", "items", obj(ordered(
                             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
-                            List.of("with", "bond", "why")))),
+                            List.of("with", "bond", "why"))),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string"))),
                     List.of("card", "label", "nameHeard", "feeling", "learned"))),
             "movedPlace", Map.of("type", "boolean"),
-            "beatHappened", Map.of("type", "boolean"));
+            "beatHappened", Map.of("type", "boolean"),
+            "upset", Map.of("type", "string"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened"));
+                    "movedPlace", "beatHappened", "upset"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -3584,8 +3600,9 @@ public class StoryServiceImpl implements StoryService {
                     "personality", Map.of("type", "string"),
                     "voice", Map.of("type", "string"),
                     "want", Map.of("type", "string"),
-                    "bonds", Map.of("type", "array", "items", BOND_SCHEMA)),
-                    List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds")))),
+                    "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string"))),
+                    List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts")))),
             List.of("people"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */
@@ -3600,9 +3617,10 @@ public class StoryServiceImpl implements StoryService {
             "people", MEMORY_SCHEMA_PROPERTIES.get("people"),
             "movedPlace", MEMORY_SCHEMA_PROPERTIES.get("movedPlace"),
             "beatHappened", MEMORY_SCHEMA_PROPERTIES.get("beatHappened"),
+            "upset", MEMORY_SCHEMA_PROPERTIES.get("upset"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "suggestions"));
+                    "movedPlace", "beatHappened", "upset", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
@@ -3622,13 +3640,15 @@ public class StoryServiceImpl implements StoryService {
             "mayReveal", STRING,
             "strangers", Map.of("type", "array", "items", obj(ordered(
                     "label", STRING, "is", STRING, "why", STRING, "purpose", STRING, "name", STRING, "role", STRING,
-                    "level", STRING, "looks", STRING, "personality", STRING, "want", STRING),
+                    "level", STRING, "looks", STRING, "personality", STRING, "want", STRING,
+                    "arts", Map.of("type", "array", "items", STRING)),
                     List.of("label", "is", "why", "purpose"))),
             "spread", Map.of("type", "array", "items", obj(ordered(
                     "from", STRING, "to", STRING, "fact", STRING, "how", STRING), List.of("from", "to", "fact", "how"))),
             "people", Map.of("type", "array", "items", obj(ordered(
                     "card", STRING, "purpose", STRING, "offscreen", STRING, "level", STRING, "why", STRING, "want", STRING,
-                    "fear", STRING, "secret", STRING, "tier", STRING, "bonds", Map.of("type", "array", "items", BOND_SCHEMA)),
+                    "fear", STRING, "secret", STRING, "tier", STRING, "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
+                    "arts", Map.of("type", "array", "items", STRING)),
                     List.of("card")))),
             List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway",
                     "mayReveal", "strangers", "spread", "people"));

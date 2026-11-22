@@ -105,6 +105,8 @@ final class StoryCast {
         public List<Know> knows = new ArrayList<>();
         public String feeling;
         public List<Bond> bonds = new ArrayList<>();
+        /** What they fight with: arts, weapon skills or spells, with rank and mastery ("Mortal high whip art, Major"). */
+        public List<String> arts = new ArrayList<>();
         public String seen;
         public String whereabouts;
         public String status;
@@ -139,7 +141,7 @@ final class StoryCast {
 
     /** One person the seeding call found in the world. monthsPerLayer is 0 when stuck or not stated. */
     public record SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
-                             String personality, String voice, String want, List<Bond> bonds) {
+                             String personality, String voice, String want, List<Bond> bonds, List<String> arts) {
     }
 
     public record SeedReply(List<SeedPerson> people) {
@@ -164,6 +166,7 @@ final class StoryCast {
         c.voice = clean(p.voice());
         c.want = clean(p.want());
         if (p.bonds() != null) for (Bond b : p.bonds()) if (b != null && !blank(b.with) && !blank(b.bond)) c.bonds.add(b);
+        if (p.arts() != null) for (String a : p.arts()) addArt(c, a);
         c.status = "alive";
         c.scenes = 0;
         c.reviewed = true;
@@ -302,6 +305,7 @@ final class StoryCast {
         if (!c.known() && !blank(c.name)) out.append(" (").append(avatar).append(" hasn't heard their name; never write it)");
         part(out, "role", c.role);
         part(out, "level", c.level);
+        part(out, "fights with", fightsWith(c));
         part(out, "looks", c.looks);
         part(out, "manner", c.personality);
         part(out, "voice", c.voice);
@@ -317,6 +321,83 @@ final class StoryCast {
         String bonds = bondsText(c, all);
         if (!bonds.isEmpty()) out.append("; bonds: ").append(bonds);
         return hideNames(all, out.toString());
+    }
+
+    /**
+     * What someone fights with when nobody has said: a default by their level, the same every time, so the narrator
+     * doesn't invent a new art each fight. Marked "(by role)" so a fight that shows their real arts replaces it.
+     */
+    static String defaultArts(Card c) {
+        Integer p = StorySpin.position(c.level);
+        if (p == null) return null;
+        if (p == 0) return "no arts; fights as a mortal (by role)";
+        if (p <= 3) return "Mortal low or mid arts at Initial or Minor (by role)";
+        if (p <= 6) return "Mortal high or Yellow low arts at Minor or Major (by role)";
+        if (p <= 9) return "Yellow arts at Major, the best of them a Profound low art (by role)";
+        if (p <= 12) return "Profound arts, the best of them an Earth low art (by role)";
+        if (p <= 15) return "Earth arts, the best of them a Heaven low art (by role)";
+        return "Heaven arts (by role)";
+    }
+
+    static String fightsWith(Card c) {
+        if (c.arts != null && !c.arts.isEmpty()) return String.join("; ", c.arts);
+        return defaultArts(c);
+    }
+
+    private static int realmOf(int position) {
+        return position <= 9 ? 0 : (position - 10) / 3 + 1;
+    }
+
+    /** What a gap means, by the world's rule: one layer with skill, two with tricks or preparation, a whole realm never. */
+    static String gapRule(int mine, int theirs, String avatar) {
+        if (realmOf(theirs) > realmOf(mine) && theirs > mine) {
+            return "a whole realm above " + avatar + ": no contest can be won; only escape, endurance, a hiding place or help";
+        }
+        if (realmOf(mine) > realmOf(theirs) && mine > theirs) return "a whole realm below " + avatar + ": no match for " + avatar + " at all";
+        int gap = theirs - mine;
+        String unit = theirs <= 9 ? "layer" : "stage";
+        if (gap >= 2) return gap + " " + unit + "s above " + avatar + ": only a trick or preparation the story has set up can win; "
+                + avatar + "'s strength, speed and grip simply lose (a hold breaks, a blow is shrugged off)";
+        if (gap == 1) return "1 " + unit + " above " + avatar + ": skill can win it (a better art or higher mastery can beat them), "
+                + "but each of their hits lands harder and they last longer";
+        if (gap == 0) return "the same " + unit + " as " + avatar + ": arts, mastery and wits decide";
+        if (gap == -1) return "1 " + unit + " below " + avatar + ": " + avatar + " has the edge, and their skill can still turn it";
+        return (-gap) + " " + unit + "s below " + avatar + ": " + avatar + " wins any plain contest";
+    }
+
+    /**
+     * Beside every message while anyone in the scene has a level: each side's level and what they fight with, and what
+     * the gap means by the world's rule, whatever words the player uses. Story 30 (2026-11-23): "I seize Han Ba's wrist"
+     * matched no fight word, and a 2nd layer held a 4th layer's arm "like cold iron". The player asked that arts count:
+     * a 2nd layer with a top art can beat a 3rd layer with none, as one layer is crossed with skill.
+     */
+    static String powerHere(String avatar, String playerRank, List<String> playerArts, List<Card> here, List<Card> all) {
+        Integer mine = StorySpin.position(playerRank);
+        if (mine == null) return null;
+        List<String> lines = new ArrayList<>();
+        for (Card c : here) {
+            Integer theirs = StorySpin.position(c.level);
+            if (theirs == null) continue;
+            String with = fightsWith(c);
+            lines.add("- " + display(c) + ": " + c.level + ", " + gapRule(mine, theirs, avatar)
+                    + (with == null ? "" : "; fights with " + with));
+        }
+        if (lines.isEmpty()) return null;
+        List<String> own = new ArrayList<>();
+        if (playerArts != null) {
+            for (String a : playerArts) {
+                if (a == null) continue;
+                String l = a.toLowerCase(Locale.ROOT);
+                if (l.contains("cultivation method") || l.contains("breathing")) continue;
+                own.add(a);
+            }
+        }
+        String head = "Power in this scene. Every contest here (a fight, a grapple, a chase, a test of strength or will) "
+                + "follows the world's rules: one layer can be crossed with skill, two only with a trick or preparation the "
+                + "story has set up, a whole realm never; a higher rank hits harder, and mastery closes part of a gap (an art "
+                + "at Perfection is about equal to one a rank higher at Initial).\n- " + avatar + ": " + playerRank.trim()
+                + "; fights with " + (own.isEmpty() ? "no combat art, only their body and what they carry" : String.join("; ", own));
+        return hideNames(all, head + "\n" + String.join("\n", lines));
     }
 
     /** One short line for someone met who isn't here. */
@@ -497,6 +578,7 @@ final class StoryCast {
             if (Boolean.TRUE.equals(u.died())) c.status = DEAD;
             if (u.learned() != null) for (StoryCastKnow k : u.learned()) if (k != null) learn(c, new Know(k.fact(), k.how()));
             if (u.bonds() != null) for (StoryCastBond b : u.bonds()) if (b != null) bond(c, new Bond(b.with(), b.bond(), b.why()));
+            if (u.arts() != null) for (String a : u.arts()) addArt(c, a);
             if (c.lastSeq == null || c.lastSeq != seq) c.scenes = c.sceneCount() + 1;
             c.lastSeq = seq;
             c.planned = false;
@@ -509,6 +591,15 @@ final class StoryCast {
         if (k == null || blank(k.fact)) return;
         for (Know have : c.knows) if (have.fact != null && have.fact.equalsIgnoreCase(k.fact.trim())) return;
         c.knows.add(new Know(k.fact.trim(), clean(k.how)));
+    }
+
+    /** An art they fight with, once: a second mention of the same art (by its words before the first bracket) updates it. */
+    static void addArt(Card c, String art) {
+        if (blank(art)) return;
+        if (c.arts == null) c.arts = new ArrayList<>();
+        String key = art.split("[(,]")[0].trim().toLowerCase(Locale.ROOT);
+        c.arts.removeIf(a -> a != null && a.split("[(,]")[0].trim().toLowerCase(Locale.ROOT).equals(key));
+        c.arts.add(art.trim());
     }
 
     static void bond(Card c, Bond b) {
@@ -564,6 +655,7 @@ final class StoryCast {
                     if (!blank(s.looks())) target.looks = s.looks().trim();
                     if (!blank(s.personality())) target.personality = s.personality().trim();
                     if (!blank(s.want())) target.want = s.want().trim();
+                    if (s.arts() != null) for (String a : s.arts()) addArt(target, a);
                     if (target.tier == null || BACKGROUND.equals(target.tier)) target.tier = RECURRING;
                     log.info("Story {}: \"{}\" is someone new, {}: {}", storyId, s.label(), target.name, s.why());
                 } else if (!target.met()) {
@@ -607,6 +699,7 @@ final class StoryCast {
                     }
                 }
                 if (n.bonds() != null) for (StoryCastBond b : n.bonds()) if (b != null) bond(c, new Bond(b.with(), b.bond(), b.why()));
+                if (n.arts() != null) for (String a : n.arts()) addArt(c, a);
             }
         }
         for (Card c : cards) c.reviewed = true;
@@ -662,6 +755,7 @@ final class StoryCast {
         if (!blank(from.whereabouts)) into.whereabouts = from.whereabouts;
         for (Know k : from.knows) learn(into, k);
         for (Bond b : from.bonds) bond(into, b);
+        for (String a : from.arts) addArt(into, a);
         into.scenes = into.sceneCount() + from.sceneCount();
         if (from.lastSeq != null && (into.lastSeq == null || from.lastSeq > into.lastSeq)) into.lastSeq = from.lastSeq;
         if (from.dead()) into.status = DEAD;

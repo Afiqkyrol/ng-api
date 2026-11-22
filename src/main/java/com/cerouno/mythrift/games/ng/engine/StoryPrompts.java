@@ -214,8 +214,10 @@ public final class StoryPrompts {
             hair, eyes, dress and anything striking (scent, a scar, a pin), only as the world describes; personality and \
             voice: how they behave and talk, from the world; want: what they want, from the world, or ""; bonds: their \
             ties to other people on this list (with: the other's name; bond: what it is and how they feel, such as \
-            "cousin, resents her"; why: the reason when it isn't natural, else ""). Never invent a fact the world doesn't \
-            give, and keep every name, number and detail exactly as written.""";
+            "cousin, resents her"; why: the reason when it isn't natural, else ""); arts: what they fight with as the world \
+            gives it, each with its rank and mastery when given ("Mortal high whip art, Major", "a plain saber"), or an \
+            empty list when the world says nothing. Never invent a fact the world doesn't give, and keep every name, number \
+            and detail exactly as written.""";
 
     /** Added to the memory step when the story has cards: people are bound to cards, and knowledge is kept per person. */
     public static final String KEEPER_PEOPLE = """
@@ -237,7 +239,11 @@ public final class StoryPrompts {
             they learned about the player's character in this exchange that the story showed them learning (told, \
             saw, overheard), with how ("he told her at the cistern, Day 25"); never something they weren't there for. \
             bonds: a tie between them and another person on the list that the story showed or changed (with, bond, why; \
-            why empty when natural).
+            why empty when natural). arts: any fighting art, weapon skill or spell the story showed them using, with its rank \
+            and mastery when said ("Mortal high whip art, Major"); leave it out when none was shown.
+            upset: one line when the newest exchange let the player's character win a contest (a fight, a grapple, a chase, \
+            a test of strength) against someone two or more layers above them with no trick or preparation the story had set \
+            up, saying who and how; otherwise empty.
             movedPlace: true when the newest exchange took the player's character to a different place.
             beatHappened: true when the newest exchange showed the plot event under # Current plot event happening.""";
 
@@ -252,13 +258,15 @@ public final class StoryPrompts {
             label (as on the card, or how they will first be seen), is (the id of the card they really are, from the \
             world's cast or earlier, or "new"), why (from the plot: why this person, why now; never someone who is there \
             for no reason), purpose (what they want from this scene or the player's character). For "new": name, role, \
-            level (in full with its realm, fitting their role and the world), looks, personality and want. A stranger who \
+            level (in full with its realm, fitting their role and the world), looks, personality, want and arts (what they \
+            fight with, rank and mastery, fitting their level). A stranger who \
             matches a cast card's looks, dress and manner is that card unless the plot needs someone new, and then say why.
             spread: knowledge that reaches someone off-screen because of what you planned (from, to: ids; fact; how: \
             who told whom, when). It is the only way a fact reaches someone who wasn't there.
             people: notes on cards that changed: purpose, offscreen (what they did since the player's character last saw \
             them), want, fear, secret, tier (background, recurring or major), level with why (a breakthrough, or growth \
-            past a bottleneck such as a Foundation Establishment Pill), bonds. Only what changed; leave the rest out.""";
+            past a bottleneck such as a Foundation Establishment Pill), bonds, arts (what they fight with, rank and mastery: \
+            give them for anyone important who may fight and has none on their card). Only what changed; leave the rest out.""";
 
     /** Reads the newest exchange and returns the updated memory lists, like ooc.ai's Memories panel. */
     public static final String MEMORY_KEEPER = """
