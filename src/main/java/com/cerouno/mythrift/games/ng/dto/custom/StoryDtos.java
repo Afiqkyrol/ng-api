@@ -533,7 +533,17 @@ public final class StoryDtos {
                                List<PowerChange> powerChanges, List<StoryCastPerson> people, Boolean movedPlace,
                                Boolean beatHappened, String upset, String today, String safeUntil, String safeWhy,
                                List<DealUpdate> deals, List<String> plotKnown, String role, List<DealEnd> dealsEnded,
-                               List<String> unexplained, List<Integer> explained, List<DealEvent> dealEvents) {
+                               List<String> unexplained, List<Integer> explained, List<DealEvent> dealEvents,
+                               List<ArchiveRecord> records) {
+    }
+
+    /**
+     * One record for the story's archive, written by the memory step about the newest exchange: what happened in detail,
+     * who was involved, where, the things in it (items, groups, techniques), plain words someone might later use for it,
+     * a kind and an importance (1 small to 5 life-changing). See docs/games/story/03-archive.md.
+     */
+    public record ArchiveRecord(String summary, List<String> people, List<String> places, List<String> things,
+                                List<String> words, String kind, Integer importance) {
     }
 
     /** The memory step's answer for one person (docs/games/story/01-npc-registry.md); card is an id or "new". */

@@ -68,6 +68,9 @@ import com.cerouno.mythrift.games.ng.repository.DtStoryEntryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryImageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryVideoRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMemoryRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryArchiveRepository;
+import com.cerouno.mythrift.games.ng.entity.DtStoryArchive;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArchiveRecord;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
 import com.cerouno.mythrift.games.ng.service.StoryPictureService;
@@ -174,6 +177,7 @@ public class StoryServiceImpl implements StoryService {
     private final DtStoryMessageRepository messages;
     private final DtStoryCharacterRepository characters;
     private final DtStoryMemoryRepository memories;
+    private final DtStoryArchiveRepository archive;
     private final DtStoryEntryRepository entries;
     private final DtStoryAvatarRepository avatars;
     private final DtStoryThoughtRepository thoughts;
@@ -204,6 +208,7 @@ public class StoryServiceImpl implements StoryService {
                             DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
                             DtStoryThoughtRepository thoughts, DtStoryImageRepository images, DtStoryVideoRepository videos, StoryPresetStore presetStore, GeminiClient gemini,
                             AiUsageTracker usageTracker, PlatformTransactionManager transactionManager, StoryPictureService lookKeeper,
+                            DtStoryArchiveRepository archive,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
         this.lookKeeper = lookKeeper;
@@ -212,6 +217,7 @@ public class StoryServiceImpl implements StoryService {
         this.messages = messages;
         this.characters = characters;
         this.memories = memories;
+        this.archive = archive;
         this.entries = entries;
         this.avatars = avatars;
         this.thoughts = thoughts;
@@ -484,6 +490,23 @@ public class StoryServiceImpl implements StoryService {
                 c.setEntry(m.getEntry());
                 idMap.put(m.getId(), memories.save(c).getId());
             }
+            // The archive up to that point
+            for (DtStoryArchive a : archive.findByStoryIdOrderBySeqAscIdAsc(source.getId())) {
+                if (a.getSeq() > cutoff) continue;
+                DtStoryArchive c = new DtStoryArchive();
+                c.setStory(saved);
+                c.setSeq(a.getSeq());
+                c.setStoryDate(a.getStoryDate());
+                c.setDayNumber(a.getDayNumber());
+                c.setSummary(a.getSummary());
+                c.setPeople(a.getPeople());
+                c.setPlaces(a.getPlaces());
+                c.setThings(a.getThings());
+                c.setWords(a.getWords());
+                c.setKind(a.getKind());
+                c.setImportance(a.getImportance());
+                archive.save(c);
+            }
             // Relationships and goal as they were then.
             if (snap != null) {
                 if (snap.relationships() != null) for (RelationshipSnap r : snap.relationships()) saveRelationship(saved, r.name(), r.line());
@@ -669,6 +692,7 @@ public class StoryServiceImpl implements StoryService {
 
             tx.executeWithoutResult(status -> {
                 memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
+                archive.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
                 messages.delete(last);
             });
@@ -700,6 +724,7 @@ public class StoryServiceImpl implements StoryService {
 
             tx.executeWithoutResult(status -> {
                 memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
+                archive.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
                 messages.delete(last);
                 messages.delete(player);
@@ -1012,6 +1037,8 @@ public class StoryServiceImpl implements StoryService {
         if (growth != null) notes.add(growth);
         String here = peopleHereNote(story, all, input);
         if (here != null) notes.add(here);
+        String recalled = recallNote(story, all, input, x.ledgerOrEmpty(), today);
+        if (recalled != null) notes.add(recalled);
         String power = powerHereNote(story, all, input, s);
         if (power != null) notes.add(power);
         String concealed = s == null ? null : StoryCast.concealNote(story.getAvatarName(), s.rank(), StoryCast.concealment(s.items()));
@@ -1503,7 +1530,7 @@ public class StoryServiceImpl implements StoryService {
         if (blank(input) || blank(who)) return false;
         String said = input.toLowerCase(Locale.ROOT);
         for (String w : who.replaceAll("\\(.*?\\)", " ").toLowerCase(Locale.ROOT).split("[^\\p{L}]+")) {
-            if (w.length() >= 3 && !StoryCast.isTitleWord(w) && Pattern.compile("\\b" + Pattern.quote(w) + "\\b").matcher(said).find()) return true;
+            if (w.length() >= 2 && !StoryCast.isTitleWord(w) && Pattern.compile("\\b" + Pattern.quote(w) + "\\b").matcher(said).find()) return true;
         }
         return false;
     }
@@ -3023,6 +3050,60 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** The full cards of the people in this scene, beside the player's message, as game mode's "People in this scene". */
+    /**
+     * The retriever's pick from the archive for this turn (docs/games/story/03-archive.md): plain code, no AI call. Records
+     * from the messages the narrator already sees in full are left out.
+     */
+    private String recallNote(DtStory story, List<DtStoryMessage> all, String input, Ledger ledger, String today) {
+        List<DtStoryArchive> stored = archive.findByStoryIdOrderBySeqAscIdAsc(story.getId());
+        if (stored.isEmpty()) return null;
+        List<StoryRecall.Row> rows = stored.stream().map(a -> new StoryRecall.Row(a.getSeq(), a.getStoryDate(), a.getDayNumber(),
+                a.getSummary(), StoryRecall.split(a.getPeople()), StoryRecall.split(a.getPlaces()), StoryRecall.split(a.getThings()),
+                StoryRecall.split(a.getWords()), a.getKind(), a.getImportance() == null ? 1 : a.getImportance())).toList();
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        DtStoryMessage lastReply = null;
+        for (DtStoryMessage m : all) if (NARRATOR.equals(m.getRole())) lastReply = m;
+        List<String> present = new ArrayList<>();
+        for (StoryCast.Card c : StoryCast.present(cards, lastReply == null ? 0 : lastReply.getSeq(), input)) {
+            if (!blank(c.name)) present.add(c.name);
+            if (!blank(c.label)) present.add(c.label);
+        }
+        List<String> dealPeople = openDeals(ledger).stream().map(Deal::by).filter(b -> !blank(b)).toList();
+        int lastSeq = all.isEmpty() ? 0 : all.get(all.size() - 1).getSeq();
+        StoryRecall.Moment moment = new StoryRecall.Moment(input, lastReply == null ? null : withoutMeanwhile(lastReply.getContent()),
+                present, dealPeople, dayNumber(today));
+        List<StoryRecall.Scored> picked = StoryRecall.recall(rows, moment, lastSeq - HISTORY_MESSAGES + 1);
+        if (picked.isEmpty()) return null;
+        log.info("Story {}: recalled {} of {}: {}", story.getId(), picked.size(), rows.size(), StoryRecall.explain(picked));
+        return StoryCast.hideNames(cards, StoryRecall.section(story.getAvatarName(), picked));
+    }
+
+    private static final int MAX_RECORDS_A_TURN = 3;
+
+    /** The memory step's records for the archive, at most three a turn, each with the story's date. */
+    private void saveRecords(DtStory story, int seq, String date, List<ArchiveRecord> records) {
+        if (records == null) return;
+        int saved = 0;
+        for (ArchiveRecord r : records) {
+            if (r == null || blank(r.summary()) || saved >= MAX_RECORDS_A_TURN) continue;
+            DtStoryArchive a = new DtStoryArchive();
+            a.setStory(story);
+            a.setSeq(seq);
+            a.setStoryDate(date);
+            a.setDayNumber(dayNumber(date));
+            a.setSummary(cut(r.summary().trim(), 600));
+            a.setPeople(StoryRecall.join(r.people(), 500));
+            a.setPlaces(StoryRecall.join(r.places(), 300));
+            a.setThings(StoryRecall.join(r.things(), 300));
+            a.setWords(StoryRecall.join(r.words(), 300));
+            a.setKind(blank(r.kind()) ? null : cut(r.kind().trim(), 60));
+            a.setImportance(r.importance() == null ? 1 : Math.max(1, Math.min(5, r.importance())));
+            archive.save(a);
+            saved++;
+        }
+        if (saved > 0) log.info("Story {}: archived {} record(s) at seq {}", story.getId(), saved, seq);
+    }
+
     private String peopleHereNote(DtStory story, List<DtStoryMessage> all, String input) {
         List<StoryCast.Card> cards = cardsOf(story.getId());
         if (cards.isEmpty()) return null;
@@ -3396,6 +3477,7 @@ public class StoryServiceImpl implements StoryService {
                 if (roleShifted(ledger.role(), update.role()) && ledger.directorDue() == null) ledger = ledger.withDirectorDue(NEW_ROLE + update.role().trim());
                 ledger = ledger.withRole(cut(update.role().trim(), 300));
             }
+            saveRecords(current, seq, later(listedOn, knownBefore), update.records());
             if (update.plotKnown() != null && !update.plotKnown().isEmpty()) {
                 ledger = withKnownFacts(ledger, update.plotKnown());
                 log.info("Story {}: the player now knows: {}", storyId, update.plotKnown());
@@ -4515,13 +4597,22 @@ public class StoryServiceImpl implements StoryService {
                     "what", Map.of("type", "string")), List.of("number", "kind", "what"))),
             "unexplained", Map.of("type", "array", "items", Map.of("type", "string")),
             "explained", Map.of("type", "array", "items", Map.of("type", "integer")),
+            "records", Map.of("type", "array", "items", obj(ordered(
+                    "summary", Map.of("type", "string"),
+                    "people", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "places", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "things", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "words", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "kind", Map.of("type", "string"),
+                    "importance", Map.of("type", "integer")),
+                    List.of("summary", "people", "places", "things", "words", "kind", "importance"))),
             "plotKnown", Map.of("type", "array", "items", Map.of("type", "string")),
             "role", Map.of("type", "string"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
                     "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "dealEvents", "unexplained",
-                    "explained", "plotKnown", "role"));
+                    "explained", "records", "plotKnown", "role"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -4564,12 +4655,13 @@ public class StoryServiceImpl implements StoryService {
             "dealEvents", MEMORY_SCHEMA_PROPERTIES.get("dealEvents"),
             "unexplained", MEMORY_SCHEMA_PROPERTIES.get("unexplained"),
             "explained", MEMORY_SCHEMA_PROPERTIES.get("explained"),
+            "records", MEMORY_SCHEMA_PROPERTIES.get("records"),
             "plotKnown", MEMORY_SCHEMA_PROPERTIES.get("plotKnown"),
             "role", MEMORY_SCHEMA_PROPERTIES.get("role"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
                     "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "dealEvents", "unexplained",
-                    "explained", "plotKnown", "role", "suggestions"));
+                    "explained", "records", "plotKnown", "role", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
@@ -4702,6 +4794,7 @@ public class StoryServiceImpl implements StoryService {
         thoughts.deleteByStoryId(storyId);
         entries.deleteByStoryId(storyId);
         memories.deleteByStoryId(storyId);
+        archive.deleteByStoryId(storyId);
         characters.deleteByStoryId(storyId);
         messages.deleteByStoryId(storyId);
         stories.deleteById(storyId);

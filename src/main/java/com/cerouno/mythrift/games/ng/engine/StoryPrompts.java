@@ -341,6 +341,16 @@ public final class StoryPrompts {
             so far. Usually empty.
             explained: the numbers of things under # Unexplained so far whose cause the newest exchange showed the player's \
             character plainly; otherwise empty.
+            records: 0 to 3 things from the newest exchange worth remembering many days later, for the story's archive: a \
+            promise, deal or debt; a gift, insult, threat or kindness; a fight and how it ended; a secret or clue learned; \
+            something bought, found, lost or given; an injury; someone met, named or killed. Never routine work, training or \
+            travel with nothing in it, never the MEANWHILE scene. summary: one or two concrete sentences as the player's \
+            character saw it, with full names and exactly what was said, given or promised ("Bai Wanqing swore to erase the \
+            Deep Edge patrol order by sunrise and grant a month of seclusion; Su Qing agreed to serve the Pill Hall"). people: \
+            everyone involved except the player's character, by full name or, unnamed, by label. places: where. things: items, \
+            groups, techniques and treasures in it ("Pill Hall seal", "Pill Hall"). words: two to five plain words someone \
+            might later use for it ("promise", "betrayal", "secretary", "debt"). kind: one word. importance: 1 small talk or \
+            a minor purchase, 2 useful, 3 matters to someone, 4 changes a relationship or the plot, 5 life-changing.
             role: the player's character's place in the world, when the newest exchange changed it or # Their role now says \
             none recorded yet; otherwise empty. One line: the position and the group or land, the superior if any, the \
             duties, and the pay and when it comes ("Outer disciple of the Azure Mist Sect, Seventh Dormitory; under Steward Qiu; \
