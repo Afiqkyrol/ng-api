@@ -3383,6 +3383,9 @@ public class StoryServiceImpl implements StoryService {
         if (saved > 0) log.info("Story {}: {} added {} world entr{} at seq {}", story.getId(), source, saved, saved == 1 ? "y" : "ies", seq);
     }
 
+    private static final int MAX_CAST_TRIES = 3;
+    private final Map<Long, Integer> castTries = new ConcurrentHashMap<>();
+
     private void seedCast(DtStory story, int seq) {
         StoryExtras x = extrasOf(story);
         if (Boolean.TRUE.equals(x.ledgerOrEmpty().castSeeded())) return;
@@ -3405,8 +3408,14 @@ public class StoryServiceImpl implements StoryService {
         } catch (RuntimeException e) {
             // Not marked done, so the next turn tries again (story 36, 2026-11-24: Gemini's high demand failed the call and
             // the story was left with no cards for good)
-            log.warn("Story {}: cast not read from the world, trying again next turn: {}", story.getId(), e.getMessage());
-            return;
+            // At most three tries: in the model comparison (2026-11-24) a model that couldn't finish the call was asked again
+            // every turn, nearly half the bill
+            int tries = castTries.merge(story.getId(), 1, Integer::sum);
+            if (tries < MAX_CAST_TRIES) {
+                log.warn("Story {}: cast not read from the world (try {}), trying again next turn: {}", story.getId(), tries, e.getMessage());
+                return;
+            }
+            log.warn("Story {}: cast not read from the world after {} tries, going on without it: {}", story.getId(), tries, e.getMessage());
         }
         for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP)) {
             if (cards.stream().anyMatch(c -> e.getName().equalsIgnoreCase(c.entryName))) continue;

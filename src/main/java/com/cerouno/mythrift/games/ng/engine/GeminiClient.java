@@ -124,7 +124,7 @@ public class GeminiClient {
 
     /** Free text, such as a narrator reply. */
     public String text(String preferred, String role, String system, List<Turn> conversation, int maxOutputTokens) {
-        GenerateContentConfig config = base(system, maxOutputTokens).build();
+        GenerateContentConfig config = base(preferred, system, maxOutputTokens).build();
         String out = call(preferred, role, conversation, config, false).text();
         if (out == null || out.isBlank()) throw unavailable("The narrator returned nothing. Try again.");
         return out.trim();
@@ -140,7 +140,7 @@ public class GeminiClient {
     /** Free text, handed to onDelta piece by piece as Gemini writes it. */
     public Streamed stream(String preferred, String role, String system, List<Turn> conversation, int maxOutputTokens,
                            Consumer<String> onDelta) {
-        GenerateContentConfig config = base(system, maxOutputTokens).build();
+        GenerateContentConfig config = base(preferred, system, maxOutputTokens).build();
         List<Content> contents = contents(conversation);
         long started = System.nanoTime();
         StringBuilder text = new StringBuilder();
@@ -232,7 +232,7 @@ public class GeminiClient {
     /** A JSON object matching schema (a JSON Schema as nested maps), read into type. */
     public <T> T json(String preferred, String role, String system, String user, Map<String, Object> schema, Class<T> type,
                       int maxOutputTokens) {
-        GenerateContentConfig config = base(system, maxOutputTokens)
+        GenerateContentConfig config = base(preferred, system, maxOutputTokens)
                 .responseMimeType("application/json")
                 .responseJsonSchema(schema)
                 .build();
@@ -246,12 +246,23 @@ public class GeminiClient {
         }
     }
 
-    private GenerateContentConfig.Builder base(String system, int maxOutputTokens) {
+    private GenerateContentConfig.Builder base(String preferred, String system, int maxOutputTokens) {
         GenerateContentConfig.Builder builder = GenerateContentConfig.builder()
                 .systemInstruction(Content.fromParts(Part.fromText(system)))
                 .maxOutputTokens(maxOutputTokens);
-        if (thinkingBudget != null && thinkingBudget >= 0) builder.thinkingConfig(ThinkingConfig.builder().thinkingBudget(thinkingBudget));
+        if (thinksByDefault(normalModel(preferred))) {
+            // The Flash models think first by default, billed as output and counted against the cap: in the model comparison
+            // (2026-11-24) the cast setup ran out of room mid-JSON every turn. Minimal thinking is accepted by every model.
+            builder.thinkingConfig(ThinkingConfig.builder().thinkingLevel(com.google.genai.types.ThinkingLevel.Known.MINIMAL));
+        } else if (thinkingBudget != null && thinkingBudget >= 0) {
+            builder.thinkingConfig(ThinkingConfig.builder().thinkingBudget(thinkingBudget));
+        }
         return builder;
+    }
+
+    /** The Flash models (not Flash-Lite) think before they answer unless told not to. */
+    static boolean thinksByDefault(String model) {
+        return model != null && model.contains("flash") && !model.contains("flash-lite");
     }
 
     private static List<Content> contents(List<Turn> conversation) {
@@ -434,7 +445,10 @@ public class GeminiClient {
         if (apiKeys.isEmpty()) {
             throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "Story mode needs a Gemini API key: set app.gemini.api-key.");
         }
-        return clients.computeIfAbsent(Math.min(key, apiKeys.size() - 1), k -> Client.builder().apiKey(apiKeys.get(k)).build());
+        // The beta API serves preview models too (2026-11-24: "models/gemini-3-flash-preview is not found for API version
+        // v1"), and every released one
+        return clients.computeIfAbsent(Math.min(key, apiKeys.size() - 1), k -> Client.builder().apiKey(apiKeys.get(k))
+                .httpOptions(com.google.genai.types.HttpOptions.builder().apiVersion("v1beta").build()).build());
     }
 
     /** Up to 3 tries in all for a busy or rate-limited model. */

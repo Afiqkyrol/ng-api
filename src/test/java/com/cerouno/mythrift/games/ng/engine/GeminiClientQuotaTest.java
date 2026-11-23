@@ -45,6 +45,19 @@ class GeminiClientQuotaTest {
         assertTrue(e.getMessage().contains("every API key"), e.getMessage());
     }
 
+    /** The model comparison (2026-11-24): Flash models think by default and get minimal thinking; Flash-Lite as it is. */
+    @Test
+    void onlyFlashModelsHaveTheirThinkingTurnedDown() {
+        assertTrue(GeminiClient.thinksByDefault("gemini-3.5-flash"));
+        assertTrue(GeminiClient.thinksByDefault("gemini-3-flash-preview"));
+        assertTrue(GeminiClient.thinksByDefault("gemini-3.6-flash"));
+        assertEquals(false, GeminiClient.thinksByDefault("gemini-3.5-flash-lite"));
+        assertEquals(false, GeminiClient.thinksByDefault("gemini-3.1-flash-lite"));
+        // A Flash model is never a fallback for a Flash-Lite story
+        assertEquals(List.of(r(A, 0), r(A, 1), r(B, 0), r(B, 1)), two.routes(A));
+        assertEquals(List.of(r("gemini-3.5-flash", 0), r("gemini-3.5-flash", 1), r(A, 0), r(A, 1), r(B, 0), r(B, 1)), two.routes("gemini-3.5-flash"));
+    }
+
     @Test
     void theSameKeyTwiceCountsOnce() {
         assertEquals(List.of(r(A, 0), r(B, 0)), new GeminiClient(null, "key-1", "key-1", A, -1).routes(A));
