@@ -2624,6 +2624,29 @@ public class StoryServiceImpl implements StoryService {
     static final String NEW_ROLE = "a new role: ";
 
     /**
+     * A real change of place in the world, not the same role filled in: the position before the first comma or semicolon
+     * shares less than half its words ("Outer disciple applicant of the Azure Mist Sect" to "Outer disciple of the Azure Mist
+     * Sect, Seventh Dormitory" called the director in a local play for nothing; "... disciple" to "Rogue cultivator" should).
+     */
+    static boolean roleShifted(String was, String now) {
+        if (blank(was) || blank(now)) return false;
+        Set<String> a = roleWords(was), b = roleWords(now);
+        if (a.isEmpty() || b.isEmpty()) return !was.trim().equalsIgnoreCase(now.trim());
+        Set<String> both = new HashSet<>(a);
+        both.retainAll(b);
+        Set<String> all = new HashSet<>(a);
+        all.addAll(b);
+        return both.size() * 2 < all.size();
+    }
+
+    private static Set<String> roleWords(String role) {
+        String head = role.split("[;,]")[0].toLowerCase(Locale.ROOT);
+        Set<String> out = new HashSet<>();
+        for (String w : head.split("[^\\p{L}]+")) if (w.length() >= 4) out.add(w);
+        return out;
+    }
+
+    /**
      * Whether the director runs now: the first plan, the 6-turn fallback, or something that happened. A new person is
      * placed at once; a new day, place or beat waits until a turn after the last plan, so a run of quick time skips
      * doesn't replan every message.
@@ -3035,7 +3058,7 @@ public class StoryServiceImpl implements StoryService {
                 log.info("Story {}: role now \"{}\" (was \"{}\")", storyId, update.role().trim(), ledger.role());
                 // A new place in the world brings new leads and plots that fit it (a local play left the sect and /leads
                 // still offered the sect's exchange hall)
-                if (!blank(ledger.role()) && ledger.directorDue() == null) ledger = ledger.withDirectorDue(NEW_ROLE + update.role().trim());
+                if (roleShifted(ledger.role(), update.role()) && ledger.directorDue() == null) ledger = ledger.withDirectorDue(NEW_ROLE + update.role().trim());
                 ledger = ledger.withRole(cut(update.role().trim(), 300));
             }
             if (update.plotKnown() != null && !update.plotKnown().isEmpty()) {
@@ -3158,9 +3181,13 @@ public class StoryServiceImpl implements StoryService {
                 if (c.change() < 0 && (why.contains("breakthrough") || why.contains("level up"))) {
                     // A breakthrough that didn't happen costs nothing: a local play (2026-11-23) tried a second one with
                     // 113 of 200, the reply wrote "113 - 200 = -87 ... failed", and the count went to -87
+                    // A rise pays what the count said it needs, or, when the count didn't say, what the keeper listed (a local
+                    // play's power line had no requirement, and the 100 went unpaid)
                     if (rose && cost != null) {
                         sums.put(label, sums.get(label) - cost);
                         cost = null;
+                    } else if (rose) {
+                        sums.put(label, sums.get(label) + c.change());
                     }
                 } else {
                     sums.put(label, sums.get(label) + c.change());

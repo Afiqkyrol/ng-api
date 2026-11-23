@@ -486,6 +486,11 @@ class StoryLedgerTest {
         StatusFields card = new StatusFields("9 copper", List.of(), List.of(), "1st layer of Qi Condensation", before);
         List<PowerChange> failed = List.of(new PowerChange("Breakthrough: 113 - 200 = -87", "Qi Points", -200, "failed breakthrough"));
         assertEquals("Qi Points 113; breakthrough needs 200", StoryServiceImpl.countPower(before, card, failed, false).power());
+        // A rise whose cost the count never stated pays what was listed
+        String noNeeds = "Qi Points 323; Contribution 90";
+        StatusFields rose = new StatusFields("9 copper", List.of(), List.of(), "1st layer of Qi Condensation", noNeeds);
+        List<PowerChange> paid = List.of(new PowerChange("323 - 100 = 223", "Qi Points", -100, "breakthrough"));
+        assertEquals("Qi Points 223; Contribution 90", StoryServiceImpl.countPower(noNeeds, rose, paid, true).power());
         List<PowerChange> odd = List.of(new PowerChange("Fine", "Qi Points", -500, "a fine"));
         assertEquals("Qi Points 0; breakthrough needs 200", StoryServiceImpl.countPower(before, card, odd, false).power());
         List<String> was = List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)", "Copper Skin (body tempering, Initial)");
@@ -521,6 +526,11 @@ class StoryLedgerTest {
         assertEquals("Mortal", StoryServiceImpl.firstPanelLevel(List.of(panel)));
         assertTrue(StoryServiceImpl.roleNote("Rogue cultivator; no sect, no pay").contains("Rogue cultivator; no sect, no pay"));
         assertNull(StoryServiceImpl.roleNote(" "));
+        assertFalse(StoryServiceImpl.roleShifted("Outer disciple applicant of the Azure Mist Sect; waiting; no pay",
+                "Outer disciple of the Azure Mist Sect, Seventh Dormitory; under Steward Qiu; no pay"));
+        assertTrue(StoryServiceImpl.roleShifted("Outer disciple of the Azure Mist Sect, Seventh Dormitory; no pay", "Rogue cultivator; no sect, no pay"));
+        assertTrue(StoryServiceImpl.roleShifted("Rogue cultivator; no pay", "Royal Guardian of the Kingdom of Liang; 20 silver a month"));
+        assertFalse(StoryServiceImpl.roleShifted(null, "Rogue cultivator"));
         assertEquals("Royal Guardian", Ledger.EMPTY.withRole("Royal Guardian").withKnown(List.of("x")).withLeads(List.of()).role());
     }
 
