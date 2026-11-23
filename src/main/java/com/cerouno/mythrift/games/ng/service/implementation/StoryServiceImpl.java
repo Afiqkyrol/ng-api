@@ -857,7 +857,7 @@ public class StoryServiceImpl implements StoryService {
         String answer;
         usageTracker.start();
         try {
-            answer = gemini.text(story.getAiModel(), "story-inner", innerMindSystem(story), merge(chat), INNER_TOKENS);
+            answer = gemini.text(story.getAiModel(), "story-inner", innerMindSystem(story, question), merge(chat), INNER_TOKENS);
         } finally {
             usageTracker.finish(null, null);
         }
@@ -883,7 +883,7 @@ public class StoryServiceImpl implements StoryService {
      * What the player's character knows: the world as its creator describes it, their own details, the memory without what
      * they didn't witness, and the latest scenes without any MEANWHILE section. Never the motives, the secrets or the plot.
      */
-    private String innerMindSystem(DtStory story) {
+    private String innerMindSystem(DtStory story, String question) {
         StringBuilder out = new StringBuilder(StoryPrompts.INNER_MIND);
         out.append("\n\n# The world, as the story's creator describes it\n").append(premiseOf(story));
         out.append("\n\n# You, the player's character\nName: ").append(story.getAvatarName());
@@ -892,6 +892,12 @@ public class StoryServiceImpl implements StoryService {
         if (!blank(story.getAvatarPower())) out.append("\nSkill: ").append(story.getAvatarPower());
         out.append("\n\n").append(memoryBlock(story.getId(), true));
         out.append("\n\n# What you lived through most recently (\"you\" in the story is you)\n").append(knownScenes(story));
+        // The archive, matched against the question (the player asked, 2026-11-23): what the character remembers from far back
+        StoryExtras x = extrasOf(story);
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(story.getId());
+        String recalled = recallSection(story, all, question, x.ledgerOrEmpty(), later(lastPanelDate(all), x.ledgerOrEmpty().today()),
+                INNER_SCENES, "What you remember that matters now (from earlier; true, use it where it fits)");
+        if (recalled != null) out.append("\n\n# ").append(recalled);
         return out.toString();
     }
 
@@ -1525,12 +1531,15 @@ public class StoryServiceImpl implements StoryService {
         return parts.isEmpty() ? null : String.join(" ", parts);
     }
 
+    /** Small words in a label that are never part of a name ("Woman in a patched apron"). */
+    private static final Set<String> NAME_FILLER = Set.of("in", "of", "on", "at", "to", "an", "the", "and", "with", "by", "a");
+
     /** Whether the player's message names someone, by any part of the name that isn't a title. */
     static boolean mentions(String input, String who) {
         if (blank(input) || blank(who)) return false;
         String said = input.toLowerCase(Locale.ROOT);
         for (String w : who.replaceAll("\\(.*?\\)", " ").toLowerCase(Locale.ROOT).split("[^\\p{L}]+")) {
-            if (w.length() >= 2 && !StoryCast.isTitleWord(w) && Pattern.compile("\\b" + Pattern.quote(w) + "\\b").matcher(said).find()) return true;
+            if (w.length() >= 2 && !NAME_FILLER.contains(w) && !StoryCast.isTitleWord(w) && Pattern.compile("\\b" + Pattern.quote(w) + "\\b").matcher(said).find()) return true;
         }
         return false;
     }
@@ -3055,6 +3064,12 @@ public class StoryServiceImpl implements StoryService {
      * from the messages the narrator already sees in full are left out.
      */
     private String recallNote(DtStory story, List<DtStoryMessage> all, String input, Ledger ledger, String today) {
+        return recallSection(story, all, input, ledger, today, HISTORY_MESSAGES, null);
+    }
+
+    /** The retriever's pick, leaving out the last `seen` messages the reader already has in full; header null for the narrator's. */
+    private String recallSection(DtStory story, List<DtStoryMessage> all, String input, Ledger ledger, String today, int seen,
+                                 String header) {
         List<DtStoryArchive> stored = archive.findByStoryIdOrderBySeqAscIdAsc(story.getId());
         if (stored.isEmpty()) return null;
         List<StoryRecall.Row> rows = stored.stream().map(a -> new StoryRecall.Row(a.getSeq(), a.getStoryDate(), a.getDayNumber(),
@@ -3071,11 +3086,12 @@ public class StoryServiceImpl implements StoryService {
         List<String> dealPeople = openDeals(ledger).stream().map(Deal::by).filter(b -> !blank(b)).toList();
         int lastSeq = all.isEmpty() ? 0 : all.get(all.size() - 1).getSeq();
         StoryRecall.Moment moment = new StoryRecall.Moment(input, lastReply == null ? null : withoutMeanwhile(lastReply.getContent()),
-                present, dealPeople, dayNumber(today));
-        List<StoryRecall.Scored> picked = StoryRecall.recall(rows, moment, lastSeq - HISTORY_MESSAGES + 1);
+                present, dealPeople, dayNumber(today), header != null);
+        List<StoryRecall.Scored> picked = StoryRecall.recall(rows, moment, lastSeq - seen + 1);
         if (picked.isEmpty()) return null;
-        log.info("Story {}: recalled {} of {}: {}", story.getId(), picked.size(), rows.size(), StoryRecall.explain(picked));
-        return StoryCast.hideNames(cards, StoryRecall.section(story.getAvatarName(), picked));
+        log.info("Story {}: recalled {} of {}{}: {}", story.getId(), picked.size(), rows.size(), header == null ? "" : " for the inner mind",
+                StoryRecall.explain(picked));
+        return StoryCast.hideNames(cards, StoryRecall.section(story.getAvatarName(), picked, header));
     }
 
     private static final int MAX_RECORDS_A_TURN = 3;

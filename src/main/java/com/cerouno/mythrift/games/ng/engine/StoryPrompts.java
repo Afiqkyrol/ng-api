@@ -349,7 +349,9 @@ public final class StoryPrompts {
             Deep Edge patrol order by sunrise and grant a month of seclusion; Su Qing agreed to serve the Pill Hall"). people: \
             everyone involved except the player's character, by full name or, unnamed, by label. places: where. things: items, \
             groups, techniques and treasures in it ("Pill Hall seal", "Pill Hall"). words: two to five plain words someone \
-            might later use for it ("promise", "betrayal", "secretary", "debt"). kind: one word. importance: 1 small talk or \
+            might later use for it ("promise", "betrayal", "secretary", "debt"), including how he might describe the people \
+            in it without their names ("thin boy", "drunk", "old herbalist"); never words every disciple uses ("outer", \
+            "disciple", "sect"). kind: one word. importance: 1 small talk or \
             a minor purchase, 2 useful, 3 matters to someone, 4 changes a relationship or the plot, 5 life-changing.
             role: the player's character's place in the world, when the newest exchange changed it or # Their role now says \
             none recorded yet; otherwise empty. One line: the position and the group or land, the superior if any, the \

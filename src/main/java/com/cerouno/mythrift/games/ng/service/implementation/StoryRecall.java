@@ -28,7 +28,10 @@ final class StoryRecall {
      * The moment: the player's message, the last reply (the scene he is in), the people present (by name or label), and the
      * people with an open deal with him.
      */
-    record Moment(String input, String scene, List<String> present, List<String> dealPeople, Integer today) {
+    record Moment(String input, String scene, List<String> present, List<String> dealPeople, Integer today, boolean question) {
+        Moment(String input, String scene, List<String> present, List<String> dealPeople, Integer today) {
+            this(input, scene, present, dealPeople, today, false);
+        }
     }
 
     record Scored(Row row, int score, List<String> why) {
@@ -76,22 +79,25 @@ final class StoryRecall {
         List<String> why = new ArrayList<>();
         String input = m.input() == null ? "" : m.input();
         String scene = m.scene() == null ? "" : m.scene();
+        // A question to the inner mind is about what it asks, not who stands nearby (story 66: the people around topped every
+        // answer, even one about a drunk on the road)
+        int here = m.question() ? 3 : PERSON_HERE, inScene = m.question() ? 2 : PERSON_IN_SCENE, deal = m.question() ? 2 : DEAL;
         for (String p : r.people()) {
-            if (StoryServiceImpl.mentions(input, p)) {
+            if (callsBy(input, p)) {
                 score += PERSON_NAMED;
                 real = true;
                 why.add(p);
             } else if (m.present().stream().anyMatch(h -> samePerson(h, p))) {
-                score += PERSON_HERE;
+                score += here;
                 real = true;
                 why.add(p + " (here)");
-            } else if (StoryServiceImpl.mentions(scene, p)) {
-                score += PERSON_IN_SCENE;
+            } else if (callsBy(scene, p)) {
+                score += inScene;
                 real = true;
                 why.add(p + " (in the scene)");
             }
             if (m.dealPeople().stream().anyMatch(d -> samePerson(d, p))) {
-                score += DEAL;
+                score += deal;
                 why.add("deal with " + p);
             }
         }
@@ -138,6 +144,7 @@ final class StoryRecall {
     static boolean named(String text, String tag) {
         if (text == null || tag == null || tag.isBlank()) return false;
         List<String> want = words(tag);
+        want.removeIf(GENERIC::contains);
         if (want.isEmpty()) return false;
         List<String> have = words(text);
         for (String w : want) {
@@ -154,6 +161,14 @@ final class StoryRecall {
         return true;
     }
 
+    /**
+     * Words everyone in a cultivation story uses, which tell nothing apart: a tag made only of them never matches, and they
+     * never count (story 66: "outer" and "disciple" brought back the root test for "a drunk outer disciple").
+     */
+    private static final Set<String> GENERIC = Set.of("outer", "inner", "disciple", "disciples", "novice", "sect", "senior",
+            "junior", "elder", "cultivator", "cultivation", "layer", "condensation", "man", "woman", "boy", "girl",
+            "people", "someone", "day", "days", "time", "work", "thing");
+
     private static final Pattern SPLIT = Pattern.compile("[^\\p{L}\\p{N}]+");
 
     private static List<String> words(String s) {
@@ -162,6 +177,16 @@ final class StoryRecall {
             if (w.length() >= 3 && !STOP.contains(w)) out.add(w);
         }
         return out;
+    }
+
+    /**
+     * Whether a text names someone: a proper name by any part of it that isn't a title ("Bai" for "Bai Wanqing"), a label by
+     * all its real words ("drunk" for "Drunken outer disciple", never "woman" alone for "Woman in a patched apron").
+     */
+    static boolean callsBy(String text, String who) {
+        if (text == null || who == null) return false;
+        String bare = who.replaceAll("\\(.*?\\)", " ").trim();
+        return StoryCast.properName(bare) ? StoryServiceImpl.mentions(text, bare) : named(text, bare);
     }
 
     /** Two ways of writing one person: they share a word of their own name ("Bai" and "Senior Sister Bai Wanqing"). */
@@ -182,11 +207,16 @@ final class StoryRecall {
 
     /** The section the narrator gets: one line per record, oldest first, so it reads as a memory of events. */
     static String section(String avatar, List<Scored> picked) {
+        return section(avatar, picked, null);
+    }
+
+    /** header: the inner mind's own ("What you remember..."); null for the narrator's. */
+    static String section(String avatar, List<Scored> picked, String header) {
         if (picked.isEmpty()) return null;
         List<Scored> byTime = new ArrayList<>(picked);
         byTime.sort(Comparator.comparingInt(s -> s.row().seq()));
-        StringBuilder out = new StringBuilder("What " + avatar + " remembers that matters now (from earlier in the story; true, "
-                + "use it where it fits, never retell it):");
+        StringBuilder out = new StringBuilder(header != null ? header + ":" : "What " + avatar + " remembers that matters now (from "
+                + "earlier in the story; true, use it where it fits, never retell it):");
         for (Scored s : byTime) {
             out.append("\n- ").append(s.row().date() == null ? "" : shortDate(s.row().date()) + ": ").append(s.row().summary());
         }

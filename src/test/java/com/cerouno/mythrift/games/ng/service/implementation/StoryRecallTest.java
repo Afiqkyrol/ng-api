@@ -52,6 +52,47 @@ class StoryRecallTest {
         assertTrue(section.indexOf("Day 6, Month 3:") < section.indexOf("Day 12, Month 3:"), section);
     }
 
+    /** The inner mind: the player's question is the key, and the memory is its own. */
+    @Test
+    void theInnerMindRemembersWhatItIsAskedAbout() {
+        var picked = StoryRecall.recall(ARCHIVE, moment("Who owes me money?", List.of(), List.of()), 400);
+        assertTrue(picked.isEmpty(), "no name and no tagged word: " + StoryRecall.explain(picked));
+        picked = StoryRecall.recall(ARCHIVE, moment("Does Han Ba still owe me? What was that debt?", List.of(), List.of()), 400);
+        assertEquals(190, picked.get(0).row().seq(), StoryRecall.explain(picked));
+        String section = StoryRecall.section("Su Qing", picked, "What you remember that matters now");
+        assertTrue(section.startsWith("What you remember that matters now:"), section);
+    }
+
+    /** Story 66 (2026-11-23): what the play showed the retriever getting wrong. */
+    @Test
+    void whatStory66Showed() {
+        var root = row(3, 1, "Su Qing passed the root test and became a novice outer disciple.", List.of("Steward Qiu Heng"), List.of(),
+                List.of(), List.of("novice", "outer", "disciple", "triple", "root"), 4);
+        var drunk = row(25, 10, "A drunken outer disciple attacked Su Qing on the mountain path.", List.of("Drunken outer disciple"),
+                List.of(), List.of(), List.of("attack"), 3);
+        var chen = row(29, 12, "Chen told Su Qing the dormitory is a siphon.", List.of("Chen", "Han Ba"), List.of(), List.of(),
+                List.of("siphon", "thin boy"), 4);
+        List<StoryRecall.Row> rows = List.of(root, drunk, chen);
+        // Words every disciple uses no longer bring back the root test
+        var onTheRoad = StoryRecall.recall(rows, moment("*On the road back a drunk outer disciple blocks my way.*", List.of(), List.of()), 400);
+        assertTrue(onTheRoad.stream().noneMatch(s -> s.row().seq() == 3), StoryRecall.explain(onTheRoad));
+        // "drunk" finds the drunken disciple's label
+        assertEquals(25, onTheRoad.get(0).row().seq(), StoryRecall.explain(onTheRoad));
+        // Asked about the drunk, the inner mind puts him above the people standing around
+        var asked = StoryRecall.recall(rows, new StoryRecall.Moment("What happened with the drunk on the road?", null,
+                List.of("Chen", "Han Ba"), List.of(), 100, true), 400);
+        assertEquals(25, asked.get(0).row().seq(), StoryRecall.explain(asked));
+        // "the thin boy" finds Chen through the words the memory step gave him
+        var thinBoy = StoryRecall.recall(rows, new StoryRecall.Moment("What do I know about the thin boy?", null, List.of(), List.of(), 100, true), 400);
+        assertEquals(29, thinBoy.get(0).row().seq(), StoryRecall.explain(thinBoy));
+        // A label isn't named by one of its small or common words
+        assertFalse(StoryRecall.callsBy("What about the thin boy in the next bunk?", "Woman in a patched apron"));
+        assertFalse(StoryRecall.callsBy("the woman smiled", "Woman in a patched apron"));
+        assertTrue(StoryRecall.callsBy("the woman in the patched apron", "Woman in a patched apron"));
+        assertTrue(StoryRecall.callsBy("I bow to Lu", "Patriarch Lu"));
+        assertTrue(StoryRecall.callsBy("Han Ba nods", "Han Ba (Outer disciple at the gate)"));
+    }
+
     @Test
     void plainWordsFindWhatNoNameDoes() {
         var picked = StoryRecall.recall(ARCHIVE, moment("I think about the woman who betrayed me.", List.of(), List.of()), 400);
