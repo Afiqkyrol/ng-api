@@ -223,6 +223,18 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.status(storyId));
     }
 
+    /** The v2 panel for AI-only games: everything as of the latest turn. */
+    @GetMapping("/panel")
+    public ResponseEntity<?> panel(@RequestParam Long storyId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.panel(storyId));
+    }
+
+    /** An edit from the v2 panel; answers with the panel as it now is. */
+    @PostMapping("/panel/edit")
+    public ResponseEntity<?> editPanel(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelEditRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.editPanel(GameController.bodyOf(request)));
+    }
+
     /** "Branch from here": returns the new story. */
     @PostMapping("/branch")
     public ResponseEntity<?> branch(@RequestBody RequestDto<BranchRequest> request) {

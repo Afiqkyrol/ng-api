@@ -55,6 +55,40 @@ public final class StoryDtos {
     public record StoryIdRequest(Long storyId) {
     }
 
+    // ----- The v2 panel for AI-only games (docs/games/story/06-v2-panel.md) -----
+
+    /**
+     * Everything the v2 side panel shows and lets the player edit, as of the latest turn (read after the memory step).
+     * people and deals are the stored cards and deals as JSON objects, so every field can be shown and edited; plot is the
+     * director's hidden plan, shown only in the Secrets tab.
+     */
+    public record StoryPanel(Long storyId, PanelSheet sheet, List<Map<String, Object>> people, List<PanelWorld> world,
+                             StoryRecords memories, List<PanelRecord> archive, List<Map<String, Object>> deals,
+                             List<String> leads, List<String> known, List<String> unexplained, ArcPlan plot) {
+    }
+
+    /** The character's sheet: free-form, as the AI keeps it. */
+    public record PanelSheet(String date, String rank, String power, String money, List<String> items, List<String> arts,
+                             List<String> injuries, List<String> places, String role, String goal) {
+    }
+
+    /** One row of the world codex: a section of the creator's world, or an entry the story or the director added. */
+    public record PanelWorld(Long id, String entry, String kind, List<String> tags, String body, boolean core, String source) {
+    }
+
+    /** One archive record; wrong: marked wrong (never recalled). */
+    public record PanelRecord(Long id, int seq, String date, String summary, List<String> people, List<String> places,
+                              List<String> things, List<String> words, String kind, int importance, boolean wrong) {
+    }
+
+    /**
+     * An edit from the v2 panel. section: sheet, person, world, record, deal, leads, known, unexplained or plot. id: the
+     * row (person, world, record); index: the deal's place in the list. action: save, delete, wrong or right (records).
+     * data: the fields to set, by the same names the panel shows; a new row when id and index are null.
+     */
+    public record PanelEditRequest(Long storyId, String section, Long id, Integer index, String action, Map<String, Object> data) {
+    }
+
     /** A question for the avatar's inner mind. */
     public record InnerMindRequest(Long storyId, String question) {
     }
@@ -118,7 +152,12 @@ public final class StoryDtos {
      */
     public record StoryView(Long storyId, String title, String avatarName, String avatarDetails, String scenario,
                             List<StoryMessage> messages, List<String> suggestions, StorySettings settings, StoryStatus status,
-                            Map<String, String> images) {
+                            Map<String, String> images, boolean aiOnly) {
+        public StoryView(Long storyId, String title, String avatarName, String avatarDetails, String scenario,
+                         List<StoryMessage> messages, List<String> suggestions, StorySettings settings, StoryStatus status,
+                         Map<String, String> images) {
+            this(storyId, title, avatarName, avatarDetails, scenario, messages, suggestions, settings, status, images, false);
+        }
     }
 
     // ----- Extras: status card, guild board, hidden arc -----

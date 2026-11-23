@@ -91,6 +91,12 @@ public interface StoryService {
     /** The status card (money, items, injuries, rank, active contract), after the latest turn's memory is kept. */
     StoryStatus status(Long storyId);
 
+    /** The v2 panel: everything about the story as of the latest turn, read once the memory step is done. */
+    com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPanel panel(Long storyId);
+
+    /** An edit from the v2 panel; returns the panel as it now is. */
+    com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPanel editPanel(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelEditRequest request);
+
     /** "Branch from here": a new story copied up to and including that reply, with the memory as it was then. */
     StoryView branch(BranchRequest request);
 

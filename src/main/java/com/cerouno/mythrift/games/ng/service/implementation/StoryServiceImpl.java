@@ -73,6 +73,11 @@ import com.cerouno.mythrift.games.ng.repository.DtStoryCodexRepository;
 import com.cerouno.mythrift.games.ng.entity.DtStoryCodex;
 import com.cerouno.mythrift.games.ng.entity.DtStoryArchive;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArchiveRecord;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelEditRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelRecord;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelWorld;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelSheet;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPanel;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.WorldEntry;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AskAiFixes;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AskAiReply;
@@ -400,7 +405,7 @@ public class StoryServiceImpl implements StoryService {
         String scenario = presetOf(story).map(Preset::scenario).orElse(null);
         return new StoryView(story.getId(), story.getTitle(), story.getAvatarName(), story.getAvatarProfile(), scenario,
                 withPictures(all.stream().map(StoryServiceImpl::toMessage).toList(), storyId), latestSuggestions(all), settingsOf(story),
-                statusView(story), imagesOf(story));
+                statusView(story), imagesOf(story), story.isAiOnly());
     }
 
     /** The status card, once the memory keeper has finished with the latest turn. */
@@ -409,6 +414,229 @@ public class StoryServiceImpl implements StoryService {
         load(storyId);
         awaitMemory(storyId);
         return statusView(load(storyId));
+    }
+
+    // ----- The v2 panel for AI-only games (docs/games/story/06-v2-panel.md) -----
+
+    @Override
+    public StoryPanel panel(Long storyId) {
+        load(storyId);
+        awaitMemory(storyId);
+        return panelOf(load(storyId));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> asMap(Object o) {
+        return o == null ? new LinkedHashMap<>() : new LinkedHashMap<>(GameDefs.read(GameDefs.write(o), Map.class));
+    }
+
+    private StoryPanel panelOf(DtStory story) {
+        Long id = story.getId();
+        StoryExtras x = extrasOf(story);
+        Ledger l = x.ledgerOrEmpty();
+        StatusFields s = x.status();
+        PanelSheet sheet = new PanelSheet(l.today(), s == null ? null : s.rank(), s == null ? null : s.power(), s == null ? null : s.money(),
+                s == null || s.items() == null ? List.of() : s.items(), s == null || s.arts() == null ? List.of() : s.arts(),
+                s == null || s.injuries() == null ? List.of() : s.injuries(), s == null || s.places() == null ? List.of() : s.places(),
+                l.role(), goalOf(id));
+        List<Map<String, Object>> people = new ArrayList<>();
+        for (StoryCast.Card c : cardsOf(id)) {
+            Map<String, Object> m = asMap(c);
+            m.put("id", c.id);
+            people.add(m);
+        }
+        List<PanelWorld> world = codex.findByStoryIdOrderByPositionAscIdAsc(id).stream()
+                .map(c -> new PanelWorld(c.getId(), c.getEntry(), c.getKind(), StoryRecall.split(c.getTags()), c.getBody(),
+                        Boolean.TRUE.equals(c.getCore()), c.getSource())).toList();
+        List<PanelRecord> records = archive.findByStoryIdOrderBySeqAscIdAsc(id).stream()
+                .map(a -> new PanelRecord(a.getId(), a.getSeq(), a.getStoryDate(), a.getSummary(), StoryRecall.split(a.getPeople()),
+                        StoryRecall.split(a.getPlaces()), StoryRecall.split(a.getThings()), StoryRecall.split(a.getWords()), a.getKind(),
+                        a.getImportance() == null ? 1 : a.getImportance(), a.getRetractedSeq() != null)).toList();
+        List<Map<String, Object>> deals = new ArrayList<>();
+        List<Deal> all = l.dealsNow();
+        for (int i = 0; i < all.size(); i++) {
+            Map<String, Object> m = asMap(all.get(i));
+            m.put("index", i);
+            deals.add(m);
+        }
+        return new StoryPanel(id, sheet, people, world, records(id), records, deals,
+                l.leads() == null ? List.of() : l.leads(), l.known() == null ? List.of() : l.known(),
+                l.loose() == null ? List.of() : l.loose(), x.arc());
+    }
+
+    @Override
+    public StoryPanel editPanel(PanelEditRequest request) {
+        if (request == null || request.storyId() == null || blank(request.section())) throw bad("Which part of the panel?");
+        DtStory story = load(request.storyId());
+        awaitMemory(story.getId());
+        String section = request.section().trim().toLowerCase(Locale.ROOT);
+        String action = blank(request.action()) ? "save" : request.action().trim().toLowerCase(Locale.ROOT);
+        Map<String, Object> data = request.data() == null ? Map.of() : request.data();
+        tx.executeWithoutResult(st -> stories.findById(story.getId())
+                .ifPresent(s -> applyPanelEdit(s, section, request.id(), request.index(), action, data)));
+        log.info("Story {}: the player edited the panel: {} {} {}", story.getId(), action, section,
+                request.id() != null ? "#" + request.id() : request.index() != null ? "[" + request.index() + "]" : "(new)");
+        return panelOf(load(story.getId()));
+    }
+
+    /** Strings from a panel field: a list, or one text with one entry per line. */
+    @SuppressWarnings("unchecked")
+    private static List<String> panelList(Object o) {
+        if (o == null) return null;
+        List<String> out = new ArrayList<>();
+        if (o instanceof List<?> list) {
+            for (Object e : list) if (e != null && !blank(String.valueOf(e))) out.add(String.valueOf(e).trim());
+        } else {
+            for (String line : String.valueOf(o).split("\\r?\\n")) if (!blank(line)) out.add(line.trim());
+        }
+        return out;
+    }
+
+    private static String panelText(Map<String, Object> data, String key) {
+        Object v = data.get(key);
+        return v == null ? null : String.valueOf(v).trim();
+    }
+
+    /**
+     * The player's edit, by section. Player edits are permanent: new rows carry seq 0, so rewinding a turn never takes them
+     * back. Fixed facts (name, sex, age, origin) are locked against the AI only; the player may change them.
+     */
+    private void applyPanelEdit(DtStory s, String section, Long id, Integer index, String action, Map<String, Object> data) {
+        StoryExtras x = extrasOf(s);
+        StatusFields status = x.status();
+        Ledger ledger = x.ledgerOrEmpty();
+        ArcPlan arc = x.arc();
+        boolean delete = "delete".equals(action);
+        switch (section) {
+            case "sheet" -> {
+                Map<String, Object> m = asMap(status == null ? new StatusFields("none", List.of(), List.of(), null, null, List.of(), List.of()) : status);
+                for (String k : List.of("rank", "power", "money")) if (data.containsKey(k)) m.put(k, panelText(data, k));
+                for (String k : List.of("items", "arts", "injuries", "places")) if (data.containsKey(k)) m.put(k, panelList(data.get(k)));
+                status = GameDefs.read(GameDefs.write(m), StatusFields.class);
+                if (data.containsKey("date")) ledger = ledger.withToday(blank(panelText(data, "date")) ? null : panelText(data, "date"));
+                if (data.containsKey("role")) ledger = ledger.withRole(blank(panelText(data, "role")) ? null : cut(panelText(data, "role"), 300));
+                if (data.containsKey("goal") && !blank(panelText(data, "goal"))) saveGoal(s, cut(panelText(data, "goal"), 500));
+            }
+            case "person" -> {
+                List<StoryCast.Card> cards = cardsOf(s.getId());
+                StoryCast.Card base = id == null ? null : cards.stream().filter(c -> id.equals(c.id)).findFirst().orElse(null);
+                if (id != null && base == null) throw bad("That person isn't in this story any more.");
+                if (delete) {
+                    cards.remove(base);
+                    saveCards(s, cards, List.of(base));
+                    return;
+                }
+                if (base == null) {
+                    base = new StoryCast.Card();
+                    base.source = "player";
+                    base.status = "alive";
+                    base.scenes = 0;
+                    base.reviewed = true;
+                    base.nameKnown = true;
+                }
+                Map<String, Object> m = asMap(base);
+                data.forEach((k, v) -> {
+                    if (!"id".equals(k)) m.put(k, v instanceof String str && List.of("habits", "interests", "likes", "dislikes", "arts").contains(k)
+                            ? panelList(str) : v);
+                });
+                StoryCast.Card edited = GameDefs.read(GameDefs.write(m), StoryCast.Card.class);
+                edited.id = base.id;
+                if (edited.knows == null) edited.knows = new ArrayList<>();
+                if (edited.bonds == null) edited.bonds = new ArrayList<>();
+                int at = cards.indexOf(base);
+                if (at >= 0) cards.set(at, edited); else cards.add(edited);
+                saveCards(s, cards, List.of());
+                return;
+            }
+            case "world" -> {
+                DtStoryCodex row = id == null ? null : codex.findById(id).filter(c -> c.getStory().getId().equals(s.getId())).orElse(null);
+                if (id != null && row == null) throw bad("That world entry isn't in this story any more.");
+                if (delete) {
+                    codex.delete(row);
+                    return;
+                }
+                if (row == null) {
+                    row = new DtStoryCodex();
+                    row.setStory(s);
+                    row.setSeq(0);
+                    row.setPosition(ADDED_POSITION);
+                    row.setSource("player");
+                    row.setKind("lore");
+                    row.setCore(false);
+                }
+                if (data.containsKey("entry")) row.setEntry(cut(panelText(data, "entry"), 150));
+                if (data.containsKey("kind")) row.setKind(cut(panelText(data, "kind"), 40));
+                if (data.containsKey("tags")) row.setTags(StoryRecall.join(panelList(data.get("tags")), 500));
+                if (data.containsKey("body")) row.setBody(panelText(data, "body"));
+                if (data.containsKey("core")) row.setCore(Boolean.parseBoolean(String.valueOf(data.get("core"))));
+                if (blank(row.getEntry()) || blank(row.getBody())) throw bad("A world entry needs a name and some text.");
+                codex.save(row);
+                return;
+            }
+            case "record" -> {
+                DtStoryArchive row = id == null ? null : archive.findById(id).filter(a -> a.getStory().getId().equals(s.getId())).orElse(null);
+                if (id != null && row == null) throw bad("That memory record isn't in this story any more.");
+                if (delete) {
+                    archive.delete(row);
+                    return;
+                }
+                if ("wrong".equals(action) || "right".equals(action)) {
+                    row.setRetractedSeq("wrong".equals(action) ? 0 : null);
+                    archive.save(row);
+                    return;
+                }
+                if (row == null) {
+                    row = new DtStoryArchive();
+                    row.setStory(s);
+                    row.setSeq(0);
+                    row.setStoryDate(ledger.today());
+                    row.setDayNumber(dayNumber(ledger.today()));
+                    row.setImportance(3);
+                }
+                if (data.containsKey("summary")) row.setSummary(cut(panelText(data, "summary"), 600));
+                if (data.containsKey("date")) {
+                    row.setStoryDate(panelText(data, "date"));
+                    row.setDayNumber(dayNumber(panelText(data, "date")));
+                }
+                if (data.containsKey("people")) row.setPeople(StoryRecall.join(panelList(data.get("people")), 500));
+                if (data.containsKey("places")) row.setPlaces(StoryRecall.join(panelList(data.get("places")), 300));
+                if (data.containsKey("things")) row.setThings(StoryRecall.join(panelList(data.get("things")), 300));
+                if (data.containsKey("words")) row.setWords(StoryRecall.join(panelList(data.get("words")), 300));
+                if (data.containsKey("kind")) row.setKind(cut(panelText(data, "kind"), 60));
+                if (data.containsKey("importance")) row.setImportance(Math.max(1, Math.min(5, (int) Double.parseDouble(String.valueOf(data.get("importance"))))));
+                if (blank(row.getSummary())) throw bad("A memory record needs a summary.");
+                archive.save(row);
+                return;
+            }
+            case "deal" -> {
+                List<Deal> deals = new ArrayList<>(ledger.dealsNow());
+                if (index != null && (index < 0 || index >= deals.size())) throw bad("That deal isn't in this story any more.");
+                if (delete) {
+                    deals.remove((int) index);
+                } else {
+                    Map<String, Object> m = asMap(index == null ? new Deal(null, "", null, ledger.today(), Deal.OPEN, null, null, null, null, null) : deals.get(index));
+                    data.forEach((k, v) -> {
+                        if (!"index".equals(k)) m.put(k, v);
+                    });
+                    Deal edited = GameDefs.read(GameDefs.write(m), Deal.class);
+                    if (blank(edited.terms())) throw bad("A deal needs its terms.");
+                    if (index == null) deals.add(edited); else deals.set(index, edited);
+                }
+                ledger = ledger.withPacts(deals);
+            }
+            case "leads" -> ledger = ledger.withLeads(panelList(data.get("leads")));
+            case "known" -> ledger = ledger.withKnown(panelList(data.get("known")));
+            case "unexplained" -> ledger = ledger.withLoose(panelList(data.get("unexplained")));
+            case "plot" -> {
+                Map<String, Object> m = asMap(arc);
+                data.forEach(m::put);
+                arc = GameDefs.read(GameDefs.write(m), ArcPlan.class);
+            }
+            default -> throw bad("Unknown part of the panel: " + section + ".");
+        }
+        s.setExtras(GameDefs.write(new StoryExtras(status, x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                arc, x.arcSeq(), ledger)));
+        stories.save(s);
     }
 
     private java.util.Optional<Preset> presetOf(DtStory story) {
