@@ -467,7 +467,8 @@ class StoryLedgerTest {
 
     @Test
     void whatYouKnowIsKeptAndShown() {
-        Ledger l = StoryServiceImpl.withKnownFacts(Ledger.EMPTY, List.of("The archivist says the tide is a cull", ""));
+        Ledger l = StoryServiceImpl.withKnownFacts(Ledger.EMPTY, List.of("The archivist says the tide is a cull", "",
+                "The energy drain is a deliberate harvest of disciple vitality (unseen)."));
         l = StoryServiceImpl.withKnownFacts(l, List.of("the archivist says the tide is a cull", "The formation runs to the sealed peak"));
         assertEquals(2, l.known().size());
         String panel = StoryServiceImpl.leadsPanel(List.of("A grave on Bamboo Ridge"), l.known());

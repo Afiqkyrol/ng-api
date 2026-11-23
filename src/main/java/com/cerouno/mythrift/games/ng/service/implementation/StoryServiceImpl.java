@@ -1291,12 +1291,15 @@ public class StoryServiceImpl implements StoryService {
         return ledger.withLeads(leads);
     }
 
+    /** A guess or something the character never saw, not a fact he knows ("a deliberate harvest (unseen)"). */
+    private static final Pattern NOT_KNOWN = Pattern.compile("(?i)\\b(unseen|off-?screen|meanwhile|probably|presumably|likely|perhaps|maybe|might)\\b");
+
     /** New facts the story showed the player of what is going on, added to the list (the oldest go past ten). */
     static Ledger withKnownFacts(Ledger ledger, List<String> facts) {
         if (facts == null || facts.isEmpty()) return ledger;
         List<String> known = new ArrayList<>(ledger.known() == null ? List.of() : ledger.known());
         for (String f : facts) {
-            if (blank(f)) continue;
+            if (blank(f) || NOT_KNOWN.matcher(f).find()) continue;
             String line = cut(f.trim(), 250);
             if (known.stream().noneMatch(k -> k.equalsIgnoreCase(line))) known.add(line);
         }
@@ -2783,7 +2786,7 @@ public class StoryServiceImpl implements StoryService {
         List<String> lines = new ArrayList<>();
         for (DtStoryMessage m : messages.findByStoryIdOrderBySeqAsc(story.getId())) {
             if (m.getSeq() <= lastBatchSeq || m.getSeq() >= seq - 1 || OOC.equals(m.getKind())) continue;
-            lines.add(PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : "Narrator:\n" + m.getContent());
+            lines.add(PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : "Narrator:\n" + withoutMeanwhile(m.getContent()));
         }
         if (lines.isEmpty()) return "";
         List<String> recent = lines.subList(Math.max(0, lines.size() - KEEPER_EARLIER_MESSAGES), lines.size());
@@ -2796,7 +2799,9 @@ public class StoryServiceImpl implements StoryService {
         if (story == null) return List.of();
         String who = !withSuggestions ? "" : (blank(story.getAvatarProfile()) ? "" : "\nDetails: " + story.getAvatarProfile());
         String earlier = sinceLastBatch(story, seq);
-        String newest = story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + scene;
+        // Without the MEANWHILE scene, which only the reader saw: a local play (2026-11-23) had the memory step record a
+        // secret formation shown there as something the player knew
+        String newest = story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + withoutMeanwhile(scene);
         boolean hasCards = !characters.findByStoryIdOrderByIdAsc(storyId).isEmpty();
         String event = currentPlotEvent(story);
         // The date, so what someone learns says when ("he told her at the cistern, Day 25", not "Day 2")

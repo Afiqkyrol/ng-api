@@ -320,7 +320,9 @@ public final class StoryPrompts {
             plotKnown: each new fact about what is going on behind the events (who is doing what to whom, and why) that the \
             newest exchange showed or told the player's character plainly, one short line each as he would put it, with who \
             said it when it is someone's claim ("The old archivist says the beast tide is an annual cull that feeds the sect's \
-            formation"). Never a guess, a hint he couldn't read, or anything he didn't see or hear; otherwise empty.
+            formation"). Only pieces of the mystery itself: never threats, moods, refusals or denials ("Han Ba says there's \
+            nothing to find"), never a guess, a hint he couldn't read, or anything he didn't see or hear himself, and never \
+            anything from the # Current plot event (the plan, not what happened). Usually empty.
             status: the player's character right now, always filled in. Start from the current Status and change only what the \
             story changed. money: what they have, in the story's own words and coins ("12 silver, 40 copper"; "none"). items: \
             the things they carry or own now, each a few words ("guild badge", "borrowed hunting knife"); drop what was used up, \
