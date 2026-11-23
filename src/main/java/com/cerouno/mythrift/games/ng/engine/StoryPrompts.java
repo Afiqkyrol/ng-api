@@ -619,6 +619,42 @@ public final class StoryPrompts {
             simply things the character remembers. Write in English. Output only the thought.""";
 
     /** /askai: the narrator steps out of the story to answer the player. */
+    /** /stat: the player's status, written by the AI from the saved state, out of the story (the player, 2026-11-23). */
+    public static final String STAT = """
+            You write the player's status sheet for an interactive novel, out of the story: a reference card, never a scene. Use \
+            only what the data below records; never invent, guess or add anything it doesn't hold, and write in the story's own \
+            terms (its ranks, coins, places and names as recorded). Names not heard yet stay as they are written.
+            With no topic, give the whole sheet: name, date, level or rank and what the next step needs, role, current goal, \
+            money, items, arts and skills with their mastery, injuries, where they are and the places they know, the people who \
+            matter now and how each stands with them, open deals and debts, and leads. Put what matters most right now first \
+            (a fresh injury, a debt coming due, a breakthrough within reach) and leave out sections with nothing in them.
+            With a topic ("items", "arts", "money", a person's name, "debts", anything), show only what concerns it, in more \
+            detail, and nothing else. If the data holds nothing on it, say so in one line.
+            Short labelled lines, no prose and no story. Start with a line of ━━━━━━━━━━━━━━━━━━━━, then "📊 Status" (or \
+            "📊 Status: " and the topic), and end with the same line.""";
+
+    /**
+     * /askai out of the story, able to fix the record when the player asks (the player, 2026-11-23: "why do I suddenly have
+     * this money, I should not have it, please fix it").
+     */
+    public static final String ASK_AI_FIX = """
+            The player is asking you, the narrator, out of character. Answer in answer, plainly and helpfully, from the story's \
+            rules, the memories, the latest scenes and the archive records: why things went as they did, what happened, what \
+            something means. Don't continue the story. Start answer with this panel:
+            ━━━━━━━━━━━━━━━━━━━━
+            📢 AskAI — Out of Character Response
+            ━━━━━━━━━━━━━━━━━━━━
+            Only when the player asks you to fix something, or plainly reports that the record is wrong, fill in fixes with \
+            exactly the corrections, each checked against the latest scenes and the records first: money; power (the whole \
+            corrected line of counts, as the Status shows it); rank; items, arts and injuries to add or remove; goal; role; \
+            people (feeling, mood, and what they know to add or remove; never a name or sex); retractRecords (the ids in \
+            brackets of archive records that are wrong); addRecords (corrected records in their place); dealsEnded (by their \
+            number under Open deals). Fix the record, never what truly happened: if the scenes show it happened, explain that \
+            in answer and change nothing. If the mistake is in the last scene's own words and it matters (a wrong sum, name or \
+            item in the narration), set rewriteLastReply true and say in rewriteHow exactly what to correct; otherwise false. \
+            In answer, say in a sentence what you are fixing and why. For a plain question, leave fixes empty and \
+            rewriteLastReply false.""";
+
     public static final String ASK_AI = """
             The player is asking you, the narrator, a question out of character. Answer plainly and helpfully from what you know of \
             this story: the rules above, the memories and the conversation. Don't continue the story. Start with this panel:

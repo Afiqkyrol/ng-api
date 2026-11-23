@@ -53,6 +53,10 @@ public class DtStoryArchive {
     @Column(name = "importance", nullable = false)
     private Integer importance = 1;
 
+    /** The /askai turn that marked this record wrong, or null; a wrong record is never recalled. */
+    @Column(name = "retracted_seq")
+    private Integer retractedSeq;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -85,4 +89,6 @@ public class DtStoryArchive {
     public Integer getImportance() { return importance; }
     public void setImportance(Integer importance) { this.importance = importance; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public Integer getRetractedSeq() { return retractedSeq; }
+    public void setRetractedSeq(Integer retractedSeq) { this.retractedSeq = retractedSeq; }
 }

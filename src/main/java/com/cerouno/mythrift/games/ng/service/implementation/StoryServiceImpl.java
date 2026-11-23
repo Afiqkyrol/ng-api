@@ -71,6 +71,9 @@ import com.cerouno.mythrift.games.ng.repository.DtStoryMemoryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryArchiveRepository;
 import com.cerouno.mythrift.games.ng.entity.DtStoryArchive;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArchiveRecord;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AskAiFixes;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AskAiReply;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonFix;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
 import com.cerouno.mythrift.games.ng.service.StoryPictureService;
@@ -505,6 +508,7 @@ public class StoryServiceImpl implements StoryService {
                 c.setWords(a.getWords());
                 c.setKind(a.getKind());
                 c.setImportance(a.getImportance());
+                c.setRetractedSeq(a.getRetractedSeq() != null && a.getRetractedSeq() <= cutoff ? a.getRetractedSeq() : null);
                 archive.save(c);
             }
             // Relationships and goal as they were then.
@@ -693,6 +697,7 @@ public class StoryServiceImpl implements StoryService {
             tx.executeWithoutResult(status -> {
                 memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 archive.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
+                archive.unretractFrom(storyId, player.getSeq());
                 if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
                 messages.delete(last);
             });
@@ -725,6 +730,7 @@ public class StoryServiceImpl implements StoryService {
             tx.executeWithoutResult(status -> {
                 memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 archive.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
+                archive.unretractFrom(storyId, player.getSeq());
                 if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
                 messages.delete(last);
                 messages.delete(player);
@@ -748,10 +754,10 @@ public class StoryServiceImpl implements StoryService {
             if (last == null || !NARRATOR.equals(last.getRole())) throw bad("There is no reply to continue.");
             if (!last.isCutOff()) throw bad("That reply is already finished.");
 
-            List<Turn> conversation = history(story, all);
+            boolean question = OOC.equals(last.getKind());
+            List<Turn> conversation = question ? history(story, all, true) : history(story, all);
             conversation.add(new Turn("user", "(Continue exactly where your last reply stopped, mid-sentence if needed. Don't repeat anything "
                     + "already written and don't start a new scene.)"));
-            boolean question = OOC.equals(last.getKind());
             GeminiClient.Streamed more = gemini.stream(story.getAiModel(), question ? "story-askai" : "story", system(story, question ? StoryPrompts.ASK_AI : null),
                     merge(conversation), StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
             String joined = join(last.getContent(), more.text());
@@ -2126,7 +2132,12 @@ public class StoryServiceImpl implements StoryService {
         if ("spin".equals(commandOf(input)) && StorySpin.spinWorld(premiseOf(story))) {
             return spinTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
         }
+        // /stat: the AI writes the player's status out of the story, from the saved state; nothing in the story changes
+        if (STAT_COMMANDS.contains(commandOf(input))) {
+            return statTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
+        }
         Plan plan = plan(story, input);
+        if (OOC.equals(plan.kind())) return askAiTurn(story, input, plan.question(), existingPlayer, onDelta, all, playerSeq, snapshot);
 
         List<Turn> conversation = history(story, all);
         GeminiClient.Streamed written;
@@ -2289,6 +2300,270 @@ public class StoryServiceImpl implements StoryService {
      * status's items, and keeps the saved spins and pity in the ledger. The snapshot was taken before, so a rewind or
      * rewrite gives the spins back for a new roll, as the player chose.
      */
+    private static final int ASKAI_TOKENS = 3000;
+    private static final String ASKAI_PANEL = "━━━━━━━━━━━━━━━━━━━━\n📢 AskAI — Out of Character Response\n━━━━━━━━━━━━━━━━━━━━\n";
+
+    /**
+     * /askai out of the story: an answer, and when the player asks for it, corrections the code applies to the saved state,
+     * listed in the reply (the player, 2026-11-23: "why do I suddenly have this money, fix it", fixed through the AI and the
+     * database, not fix-deploy cycles). One call, or two when the last scene is rewritten. Rewinding the turn undoes the
+     * corrections to the memory; a rewritten scene keeps its new words.
+     */
+    private StoryTurn askAiTurn(DtStory story, String input, String question, DtStoryMessage existingPlayer, Consumer<String> onDelta,
+                                List<DtStoryMessage> all, int playerSeq, String snapshot) {
+        StoryExtras x = extrasOf(stories.findById(story.getId()).orElse(story));
+        Ledger l = x.ledgerOrEmpty();
+        String today = later(lastPanelDate(all), l.today());
+        List<DtStoryArchive> stored = archive.findByStoryIdOrderBySeqAscIdAsc(story.getId()).stream().filter(a -> a.getRetractedSeq() == null).toList();
+        StringBuilder user = new StringBuilder("# Latest scenes\n").append(recentText(story, 10));
+        String records = recordsForAskAi(stored, question);
+        if (records != null) user.append("\n\n# Archive records (id in brackets)\n").append(records);
+        String deals = dealsForKeeper(l);
+        if (deals != null) user.append("\n\n# Open deals\n").append(deals);
+        if (l.lost() != null && !l.lost().isEmpty()) user.append("\n\n# Lost\n- ").append(String.join("\n- ", l.lost()));
+        if (!blank(l.role())) user.append("\n\n# Role\n").append(l.role());
+        if (today != null) user.append("\n\n# Today\n").append(today);
+        user.append("\n\n# The player asks\n").append(question);
+        AskAiReply r = gemini.json(story.getAiModel(), "story-askai", system(story, StoryPrompts.ASK_AI_FIX), user.toString(), ASKAI_SCHEMA,
+                AskAiReply.class, ASKAI_TOKENS);
+        if (r == null || blank(r.answer())) throw unavailableAnswer();
+        int seq = playerSeq + 1;
+        List<String> changed = new ArrayList<>();
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> changed.addAll(applyFixes(s, r.fixes(), seq, today))));
+        String rewritten = Boolean.TRUE.equals(r.rewriteLastReply()) && !blank(r.rewriteHow()) ? rewriteLastScene(story, all, r.rewriteHow()) : null;
+        // The panel marks it out of the story; Flash-Lite left it off (a local test, 2026-11-23)
+        StringBuilder text = new StringBuilder(r.answer().contains("AskAI") ? "" : ASKAI_PANEL).append(r.answer().trim());
+        if (!changed.isEmpty()) text.append("\n\nFixed:\n- ").append(String.join("\n- ", changed));
+        if (rewritten != null) text.append("\n\nThe last scene was rewritten with the correction.");
+        if (!changed.isEmpty() || rewritten != null) log.info("Story {}: /askai fixed: {}{}", story.getId(), changed, rewritten != null ? "; scene rewritten" : "");
+        onDelta.accept(text.toString());
+        List<String> kept = latestSuggestions(all);
+        DtStoryMessage[] pair = new DtStoryMessage[2];
+        tx.executeWithoutResult(st -> {
+            DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, OOC, input);
+            player.setStateBefore(snapshot);
+            pair[0] = messages.save(player);
+            pair[1] = messages.save(narratorMessage(story, seq, OOC, text.toString(), kept));
+        });
+        return new StoryTurn(List.of(toMessage(pair[0]), toMessage(pair[1])), kept);
+    }
+
+    private static BusinessException unavailableAnswer() {
+        return new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "The AI couldn't answer that. Try again.");
+    }
+
+    /** The archive records most likely to matter to the question, and the newest, with their ids, for /askai to read and fix. */
+    static String recordsForAskAi(List<DtStoryArchive> stored, String question) {
+        if (stored.isEmpty()) return null;
+        List<StoryRecall.Row> rows = new ArrayList<>();
+        java.util.Map<Integer, List<DtStoryArchive>> bySeq = new java.util.HashMap<>();
+        for (DtStoryArchive a : stored) {
+            rows.add(new StoryRecall.Row(a.getSeq(), a.getStoryDate(), a.getDayNumber(), a.getSummary(), StoryRecall.split(a.getPeople()),
+                    StoryRecall.split(a.getPlaces()), StoryRecall.split(a.getThings()), StoryRecall.split(a.getWords()), a.getKind(),
+                    a.getImportance() == null ? 1 : a.getImportance()));
+            bySeq.computeIfAbsent(a.getSeq(), k -> new ArrayList<>()).add(a);
+        }
+        Set<DtStoryArchive> picked = new java.util.LinkedHashSet<>();
+        StoryRecall.Moment m = new StoryRecall.Moment(question, null, List.of(), List.of(), null, true);
+        for (StoryRecall.Scored s : StoryRecall.recall(rows, m, Integer.MAX_VALUE)) {
+            for (DtStoryArchive a : bySeq.get(s.row().seq())) if (a.getSummary().equals(s.row().summary())) picked.add(a);
+        }
+        picked.addAll(stored.subList(Math.max(0, stored.size() - 8), stored.size()));
+        StringBuilder out = new StringBuilder();
+        picked.stream().sorted(java.util.Comparator.comparingInt(DtStoryArchive::getSeq)).forEach(a -> out.append("[").append(a.getId())
+                .append("] ").append(a.getStoryDate() == null ? "" : a.getStoryDate() + ": ").append(a.getSummary()).append("\n"));
+        return out.toString().trim();
+    }
+
+    /** Applies /askai's corrections to the saved state and says each in a line. Name and sex are never touched. */
+    private List<String> applyFixes(DtStory s, AskAiFixes f, int seq, String today) {
+        List<String> out = new ArrayList<>();
+        if (f == null) return out;
+        StoryExtras x = extrasOf(s);
+        StatusFields st = x.status() == null ? new StatusFields("none", List.of(), List.of(), null, null, List.of(), List.of()) : x.status();
+        String money = st.money(), power = st.power(), rank = st.rank();
+        if (!blank(f.money()) && !f.money().trim().equals(money)) {
+            out.add("money: " + money + " → " + f.money().trim());
+            money = f.money().trim();
+        }
+        if (!blank(f.power()) && !f.power().trim().equals(power)) {
+            out.add("counts: " + power + " → " + f.power().trim());
+            power = f.power().trim();
+        }
+        if (!blank(f.rank()) && !f.rank().trim().equals(rank)) {
+            out.add("level: " + rank + " → " + f.rank().trim());
+            rank = f.rank().trim();
+        }
+        List<String> items = changeList(st.items(), f.itemsAdd(), f.itemsRemove(), "items", out);
+        List<String> arts = changeList(st.arts(), f.artsAdd(), f.artsRemove(), "arts", out);
+        List<String> injuries = changeList(st.injuries(), f.injuriesAdd(), f.injuriesRemove(), "injuries", out);
+        StatusFields fixed = new StatusFields(money, items, injuries, rank, power, arts, st.places());
+        Ledger ledger = x.ledgerOrEmpty();
+        if (!blank(f.role()) && !f.role().trim().equals(ledger.role())) {
+            out.add("role: " + f.role().trim());
+            ledger = ledger.withRole(cut(f.role().trim(), 300));
+        }
+        if (f.dealsEnded() != null && !f.dealsEnded().isEmpty()) {
+            Ledger before = ledger;
+            ledger = withDealUpdates(ledger, null, f.dealsEnded(), null, today);
+            if (ledger != before) out.add("deals: " + f.dealsEnded().size() + " marked ended");
+        }
+        if (!blank(f.goal()) && !f.goal().trim().equals(goalOf(s.getId()))) {
+            saveGoal(s, cut(f.goal().trim(), 500));
+            out.add("goal: " + f.goal().trim());
+        }
+        if (f.people() != null && !f.people().isEmpty()) {
+            List<StoryCast.Card> cards = cardsOf(s.getId());
+            boolean any = false;
+            for (PersonFix p : f.people()) {
+                StoryCast.Card c = p == null ? null : StoryCast.find(cards, p.name());
+                if (c == null) continue;
+                List<String> what = new ArrayList<>();
+                if (!blank(p.feeling())) {
+                    c.feeling = cut(p.feeling().trim(), 300);
+                    what.add("feeling");
+                }
+                if (!blank(p.mood())) {
+                    c.mood = cut(p.mood().trim(), 120);
+                    what.add("mood");
+                }
+                if (p.knowsRemove() != null) {
+                    for (String k : p.knowsRemove()) {
+                        if (blank(k)) continue;
+                        if (c.knows.removeIf(kn -> kn.fact != null && (StoryRecall.named(kn.fact, k) || StoryRecall.named(k, kn.fact)))) what.add("forgets \"" + k.trim() + "\"");
+                    }
+                }
+                if (p.knowsAdd() != null) {
+                    for (String k : p.knowsAdd()) {
+                        if (blank(k)) continue;
+                        StoryCast.learn(c, new StoryCast.Know(cut(k.trim(), 250), "corrected with /askai"));
+                        what.add("knows \"" + k.trim() + "\"");
+                    }
+                }
+                if (!what.isEmpty()) {
+                    any = true;
+                    out.add(StoryCast.display(c) + ": " + String.join(", ", what));
+                }
+            }
+            if (any) saveCards(s, cards, List.of());
+        }
+        if (f.retractRecords() != null) {
+            for (Long id : f.retractRecords()) {
+                if (id == null) continue;
+                archive.findById(id).filter(a -> a.getStory().getId().equals(s.getId()) && a.getRetractedSeq() == null).ifPresent(a -> {
+                    a.setRetractedSeq(seq);
+                    archive.save(a);
+                    out.add("memory marked wrong: \"" + cut(a.getSummary(), 120) + "\"");
+                });
+            }
+        }
+        if (f.addRecords() != null && !f.addRecords().isEmpty()) {
+            List<ArchiveRecord> recs = f.addRecords().stream().filter(r -> r != null && !blank(r.summary())).toList();
+            saveRecords(s, seq, today, recs);
+            for (ArchiveRecord r : recs.subList(0, Math.min(recs.size(), MAX_RECORDS_A_TURN))) out.add("memory added: \"" + cut(r.summary().trim(), 120) + "\"");
+        }
+        if (!fixed.equals(st) || ledger != x.ledgerOrEmpty()) {
+            s.setExtras(GameDefs.write(new StoryExtras(fixed, x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                    x.arc(), x.arcSeq(), ledger)));
+            stories.save(s);
+        }
+        return out;
+    }
+
+    /** A list with entries added and removed (an entry is removed by any way of writing it), each change said in a line. */
+    static List<String> changeList(List<String> list, List<String> add, List<String> remove, String label, List<String> out) {
+        List<String> now = new ArrayList<>(list == null ? List.of() : list);
+        if (remove != null) {
+            for (String r : remove) {
+                if (blank(r)) continue;
+                if (now.removeIf(i -> sameItem(i, r))) out.add(label + ": removed " + r.trim());
+            }
+        }
+        if (add != null) {
+            for (String a : add) {
+                if (blank(a) || now.stream().anyMatch(i -> sameItem(i, a))) continue;
+                now.add(cut(a.trim(), 200));
+                out.add(label + ": added " + a.trim());
+            }
+        }
+        return now;
+    }
+
+    /** The last story reply written again with a correction; returns the new text, or null when there is none to rewrite. */
+    private String rewriteLastScene(DtStory story, List<DtStoryMessage> all, String correction) {
+        int at = -1;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            DtStoryMessage m = all.get(i);
+            if (NARRATOR.equals(m.getRole()) && STORY.equals(m.getKind())) {
+                at = i;
+                break;
+            }
+        }
+        if (at <= 0) return null;
+        DtStoryMessage reply = all.get(at);
+        List<Turn> conversation = history(story, all.subList(0, at));
+        conversation.add(new Turn("user", "(Write your reply to this again with this correction: " + correction + ". Keep everything else "
+                + "that happened, in the same length and style.)"));
+        String text = gemini.text(story.getAiModel(), "story", system(story, null), merge(conversation),
+                StoryPrompts.replyTokens(story.getReplyLength()));
+        tx.executeWithoutResult(st -> messages.findById(reply.getId()).ifPresent(m -> {
+            m.setContent(text);
+            messages.save(m);
+        }));
+        return text;
+    }
+
+    static final Set<String> STAT_COMMANDS = Set.of("stat", "stats", "status");
+    private static final int STAT_TOKENS = 1400;
+
+    /** What /stat asks about: "" for the whole sheet, else the rest of the command ("items", "Bai Wanqing"). */
+    static String statTopic(String input) {
+        String t = input == null ? "" : input.trim();
+        int at = t.indexOf(' ');
+        return at < 0 ? "" : t.substring(at + 1).trim();
+    }
+
+    /**
+     * /stat: the AI writes the player's status from what is saved, out of the story (the player, 2026-11-23: no fixed fields,
+     * the AI shows what matters; "/stat items" shows only items). One call, no time passes, nothing in the story changes,
+     * and the narrator never sees it.
+     */
+    private StoryTurn statTurn(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta,
+                               List<DtStoryMessage> all, int playerSeq, String snapshot) {
+        String topic = statTopic(input);
+        StoryExtras x = extrasOf(stories.findById(story.getId()).orElse(story));
+        Ledger l = x.ledgerOrEmpty();
+        String today = later(lastPanelDate(all), l.today());
+        StringBuilder data = new StringBuilder("# The player's character\nName: ").append(story.getAvatarName());
+        if (!blank(story.getAvatarSex())) data.append("\nSex: ").append(story.getAvatarSex());
+        if (!blank(story.getAvatarProfile())) data.append("\nDetails: ").append(story.getAvatarProfile());
+        if (!blank(story.getAvatarPower())) data.append("\nSpecial power: ").append(story.getAvatarPower());
+        if (today != null) data.append("\nToday: ").append(today);
+        if (!blank(l.role())) data.append("\nRole: ").append(l.role());
+        data.append("\n\n").append(memoryBlock(story.getId(), Reader.CHARACTER));
+        String deals = dealsForKeeper(l);
+        if (deals != null) data.append("\n\n# Open deals and promises\n").append(deals);
+        if (l.lost() != null && !l.lost().isEmpty()) data.append("\n\n# Lost\n- ").append(String.join("\n- ", l.lost()));
+        if (l.leads() != null && !l.leads().isEmpty()) data.append("\n\n# Leads\n- ").append(String.join("\n- ", l.leads()));
+        if (l.known() != null && !l.known().isEmpty()) data.append("\n\n# What they know of what is going on\n- ").append(String.join("\n- ", l.known()));
+        if (!topic.isEmpty()) {
+            String recalled = recallSection(story, all, topic, l, today, 0, "Archive records that match the request");
+            if (recalled != null) data.append("\n\n# ").append(recalled);
+        }
+        data.append("\n\n# The request\n").append(topic.isEmpty() ? "/stat: the whole status sheet" : "/stat " + topic);
+        GeminiClient.Streamed written = gemini.stream(story.getAiModel(), "story-stat", StoryPrompts.STAT,
+                List.of(new Turn("user", data.toString())), STAT_TOKENS, onDelta);
+        List<String> kept = latestSuggestions(all);
+        DtStoryMessage[] pair = new DtStoryMessage[2];
+        tx.executeWithoutResult(st -> {
+            DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, OOC, input);
+            player.setStateBefore(snapshot);
+            pair[0] = messages.save(player);
+            pair[1] = messages.save(narratorMessage(story, playerSeq + 1, OOC, written.text(), kept));
+        });
+        return new StoryTurn(List.of(toMessage(pair[0]), toMessage(pair[1])), kept);
+    }
+
     private StoryTurn spinTurn(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta,
                                List<DtStoryMessage> all, int playerSeq, String snapshot) {
         String[] parts = input.substring(1).split("\\s+", 2);
@@ -3078,7 +3353,7 @@ public class StoryServiceImpl implements StoryService {
     /** The retriever's pick, leaving out the last `seen` messages the reader already has in full; header null for the narrator's. */
     private String recallSection(DtStory story, List<DtStoryMessage> all, String input, Ledger ledger, String today, int seen,
                                  String header) {
-        List<DtStoryArchive> stored = archive.findByStoryIdOrderBySeqAscIdAsc(story.getId());
+        List<DtStoryArchive> stored = archive.findByStoryIdOrderBySeqAscIdAsc(story.getId()).stream().filter(a -> a.getRetractedSeq() == null).toList();
         if (stored.isEmpty()) return null;
         List<StoryRecall.Row> rows = stored.stream().map(a -> new StoryRecall.Row(a.getSeq(), a.getStoryDate(), a.getDayNumber(),
                 a.getSummary(), StoryRecall.split(a.getPeople()), StoryRecall.split(a.getPlaces()), StoryRecall.split(a.getThings()),
@@ -3223,10 +3498,19 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private List<Turn> history(DtStory story, List<DtStoryMessage> all) {
+        return history(story, all, false);
+    }
+
+    /**
+     * The story so far for the narrator. Out-of-story messages (/askai, /stat) are left out unless asked for, so they never
+     * change the story (the player, 2026-11-23: they are "a category out of the story response").
+     */
+    private List<Turn> history(DtStory story, List<DtStoryMessage> all, boolean withOutOfStory) {
         List<Turn> out = new ArrayList<>();
         int chars = 0;
         for (int i = all.size() - 1; i >= 0 && out.size() < HISTORY_MESSAGES; i--) {
             DtStoryMessage m = all.get(i);
+            if (!withOutOfStory && OOC.equals(m.getKind())) continue;
             String text = PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : stalePanelLines(m.getContent());
             chars += text.length();
             if (chars > HISTORY_CHARS && !out.isEmpty()) break;
@@ -4831,6 +5115,25 @@ public class StoryServiceImpl implements StoryService {
                     "explained", "records", "plotKnown", "role", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
+    private static final Map<String, Object> STRINGS = Map.of("type", "array", "items", Map.of("type", "string"));
+
+    /** /askai: the answer, and the corrections when the player asked for a fix. */
+    private static final Map<String, Object> ASKAI_SCHEMA = obj(ordered(
+            "answer", STRING,
+            "fixes", obj(ordered(
+                    "money", STRING, "power", STRING, "rank", STRING,
+                    "itemsAdd", STRINGS, "itemsRemove", STRINGS, "artsAdd", STRINGS, "artsRemove", STRINGS,
+                    "injuriesAdd", STRINGS, "injuriesRemove", STRINGS, "goal", STRING, "role", STRING,
+                    "people", Map.of("type", "array", "items", obj(ordered(
+                            "name", STRING, "feeling", STRING, "mood", STRING, "knowsAdd", STRINGS, "knowsRemove", STRINGS),
+                            List.of("name"))),
+                    "retractRecords", Map.of("type", "array", "items", Map.of("type", "integer")),
+                    "addRecords", MEMORY_SCHEMA_PROPERTIES.get("records"),
+                    "dealsEnded", MEMORY_SCHEMA_PROPERTIES.get("dealsEnded")),
+                    List.of()),
+            "rewriteLastReply", Map.of("type", "boolean"),
+            "rewriteHow", STRING),
+            List.of("answer", "fixes", "rewriteLastReply"));
 
     private static final Map<String, Object> ARC_SCHEMA = obj(ordered(
             "action", Map.of("type", "string", "enum", List.of("new", "keep", "advance", "replace", "park")),

@@ -546,6 +546,29 @@ public final class StoryDtos {
     }
 
     /**
+     * /askai's answer (the player, 2026-11-23: ask why, and have wrong memory fixed through the AI, not fix-deploy cycles):
+     * the answer shown, the corrections to apply (empty for a plain question), and whether the last scene is rewritten with
+     * a correction.
+     */
+    public record AskAiReply(String answer, AskAiFixes fixes, Boolean rewriteLastReply, String rewriteHow) {
+    }
+
+    /**
+     * Corrections to the saved state. money, power, rank, goal, role: the corrected value, or empty to leave it. Lists add or
+     * remove entries. people: corrections to someone's card (never their name or sex). retractRecords: archive record ids that
+     * are wrong; addRecords: corrected records. dealsEnded: by their number among the open deals.
+     */
+    public record AskAiFixes(String money, String power, String rank, List<String> itemsAdd, List<String> itemsRemove,
+                             List<String> artsAdd, List<String> artsRemove, List<String> injuriesAdd, List<String> injuriesRemove,
+                             String goal, String role, List<PersonFix> people, List<Long> retractRecords,
+                             List<ArchiveRecord> addRecords, List<DealEnd> dealsEnded) {
+    }
+
+    /** A correction to a person's card: how they feel, their mood, what they know or wrongly know. */
+    public record PersonFix(String name, String feeling, String mood, List<String> knowsAdd, List<String> knowsRemove) {
+    }
+
+    /**
      * One record for the story's archive, written by the memory step about the newest exchange: what happened in detail,
      * who was involved, where, the things in it (items, groups, techniques), plain words someone might later use for it,
      * a kind and an importance (1 small to 5 life-changing). See docs/games/story/03-archive.md.

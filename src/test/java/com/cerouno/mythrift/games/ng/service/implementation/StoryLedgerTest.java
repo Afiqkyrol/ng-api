@@ -680,6 +680,20 @@ class StoryLedgerTest {
         assertEquals("1st layer of Qi Condensation", StoryServiceImpl.withinMethodReach(33L, was, rose, "no such rule").rank());
     }
 
+    /** /stat and /askai (2026-11-23): what the command asks about, and fixes to a list said in lines. */
+    @Test
+    void statTopicsAndListFixes() {
+        assertEquals("", StoryServiceImpl.statTopic("/stat"));
+        assertEquals("items", StoryServiceImpl.statTopic("/stat items"));
+        assertEquals("Bai Wanqing", StoryServiceImpl.statTopic("/stat  Bai Wanqing "));
+        assertTrue(StoryServiceImpl.STAT_COMMANDS.contains("status"));
+        List<String> said = new java.util.ArrayList<>();
+        List<String> items = StoryServiceImpl.changeList(List.of("wooden token", "cheap whetstone", "spare shirt"),
+                List.of("bronze mirror", "spare shirt"), List.of("whetstone"), "items", said);
+        assertEquals(List.of("wooden token", "spare shirt", "bronze mirror"), items);
+        assertEquals(List.of("items: removed whetstone", "items: added bronze mirror"), said);
+    }
+
     /** Story 34: a spin's root upgrade was listed among the items. */
     @Test
     void anUpgradeIsNotAnItem() {
