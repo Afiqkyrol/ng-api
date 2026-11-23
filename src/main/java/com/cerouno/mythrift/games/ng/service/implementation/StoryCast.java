@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -265,13 +266,31 @@ final class StoryCast {
     static String hideName(Card c, String text) {
         // Only someone met or placed under a label: a name merely heard of stays ("Patriarch Wei")
         if (text == null || c.known() || blank(c.name) || blank(c.label)) return text;
-        String label = c.label;
-        String out = text.replaceAll("(?i)\\b" + Pattern.quote(c.name.trim()) + "\\b", label);
-        for (String part : c.name.trim().split("\\s+")) {
-            if (part.length() >= 3) out = out.replaceAll("\\b" + Pattern.quote(part) + "\\b", label);
-        }
-        return out;
+        // One pass, the whole name first, then its parts that are a person's own name. Story 30 (2026-11-23): "Hall Master
+        // Yan Kuo" hid every "Hall" and "Master" in the memory, and the label put in was scanned again, so "the Pill Hall"
+        // became "the Pill Enforcement Hall guard (heavy aura)" and fed back into every prompt.
+        List<String> parts = new ArrayList<>();
+        parts.add("(?i:" + Pattern.quote(c.name.trim()) + ")");
+        List<String> own = new ArrayList<>();
+        for (String part : c.name.trim().split("\\s+")) if (!TITLE_WORDS.contains(part.toLowerCase(Locale.ROOT))) own.add(part);
+        // The name without its title ("Yan Kuo") before its single parts, so it becomes one label, not two
+        if (own.size() > 1) parts.add(Pattern.quote(String.join(" ", own)));
+        for (String part : own) if (part.length() >= 3) parts.add(Pattern.quote(part));
+        return Pattern.compile("\\b(?:" + String.join("|", parts) + ")\\b").matcher(text).replaceAll(Matcher.quoteReplacement(c.label));
     }
+
+    static boolean isTitleWord(String word) {
+        return word != null && TITLE_WORDS.contains(word.toLowerCase(Locale.ROOT));
+    }
+
+    /** Words of a title or rank, never a person's own name: hiding them would hide them everywhere ("Hall Master Yan Kuo"). */
+    private static final Set<String> TITLE_WORDS = Set.of("hall", "master", "elder", "sect", "patriarch", "matriarch", "steward",
+            "senior", "junior", "brother", "sister", "lord", "lady", "young", "old", "madam", "sir", "captain", "lieutenant",
+            "sergeant", "commander", "general", "disciple", "guard", "clan", "pavilion", "peak", "head", "chief", "grand",
+            "great", "uncle", "aunt", "granny", "grandpa", "grandma", "teacher", "deacon", "deputy", "vice", "inner", "outer",
+            "core", "the", "of", "and", "prince", "princess", "king", "queen", "emperor", "empress", "duke", "marquis",
+            "official", "magistrate", "minister", "abbot", "nun", "monk", "priest", "doctor", "physician", "alchemist",
+            "enforcement", "pill", "valley", "mountain", "manor", "house", "family", "shop", "keeper", "boss", "fairy");
 
     /** Every unheard name among the cards hidden in a text meant for the narrator or the player. */
     static String hideNames(List<Card> cards, String text) {

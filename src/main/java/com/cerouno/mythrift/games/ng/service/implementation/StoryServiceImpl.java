@@ -3,6 +3,10 @@ package com.cerouno.mythrift.games.ng.service.implementation;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcBeat;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DirectorReply;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Deal;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealEnd;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealUpdate;
 import com.cerouno.mythrift.games.ng.entity.DtStoryCharacter;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Board;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
@@ -991,6 +995,9 @@ public class StoryServiceImpl implements StoryService {
         notes.add("No System panel in this reply: the player hasn't called it. Only short System notices of what changed.");
         String pace = paceNote(x.ledgerOrEmpty(), today);
         if (pace != null) notes.add(pace);
+        String deals = dealsNote(x.ledgerOrEmpty(), input);
+        if (deals != null) notes.add(deals);
+        notes.add(CAUSE_NOTE);
         String world = premiseOf(story);
         String passed = passedNote(world, panelDateBefore(all, today), today);
         if (passed != null) notes.add(passed);
@@ -1222,13 +1229,184 @@ public class StoryServiceImpl implements StoryService {
                     .append(". Never push one, remind them of it, or make one urgent; when they pursue one, play it, and when they "
                             + "drop it, it simply waits.");
         }
-        if (ledger != null && ledger.deals() != null && !ledger.deals().isEmpty()) {
-            out.append(" Deals in force, which hold: ").append(String.join("; ", ledger.deals()))
-                    .append(". Nobody breaks one without warning signs shown over several days first, never in the week it was made, "
-                            + "and a broken deal costs the one who breaks it.");
-        }
         return out.toString();
     }
+
+    private static final int MAX_OPEN_DEALS = 8;
+    private static final int MAX_ENDED_DEALS = 4;
+    private static final int MAX_LOOSE = 5;
+    static final String NEW_DEAL = "a new deal: ";
+    static final String NEW_LOOSE = "something unexplained: ";
+
+    private static String dealLine(Deal d) {
+        return (blank(d.by()) ? "" : d.by().trim() + ": ") + d.terms().trim() + (blank(d.due()) ? "" : " (due " + d.due().trim() + ")");
+    }
+
+    private static List<Deal> openDeals(Ledger ledger) {
+        return ledger == null ? List.of() : ledger.dealsNow().stream().filter(Deal::open).toList();
+    }
+
+    /**
+     * The memory step's deals: the listed ones it saw kept or broken (by their number among the open ones, as it was shown
+     * them), then the new ones. Every open deal stays until the story ends it; the last few ended ones stay so a broken one
+     * can still be asked about.
+     */
+    static Ledger withDealUpdates(Ledger ledger, List<DealUpdate> added, List<DealEnd> ended, String today) {
+        if ((added == null || added.isEmpty()) && (ended == null || ended.isEmpty())) return ledger;
+        List<Deal> all = new ArrayList<>(ledger.dealsNow());
+        List<Deal> open = openDeals(ledger);
+        if (ended != null) {
+            for (DealEnd e : ended) {
+                if (e == null || e.number() == null || e.number() < 1 || e.number() > open.size()) continue;
+                String outcome = "broken".equalsIgnoreCase(blank(e.outcome()) ? "" : e.outcome().trim()) ? Deal.BROKEN
+                        : "kept".equalsIgnoreCase(blank(e.outcome()) ? "" : e.outcome().trim()) ? Deal.KEPT : null;
+                if (outcome == null) continue;
+                Deal d = open.get(e.number() - 1);
+                int at = all.indexOf(d);
+                if (at >= 0) all.set(at, d.ended(outcome, blank(e.how()) ? null : cut(e.how().trim(), 250)));
+            }
+        }
+        if (added != null) {
+            for (DealUpdate u : added) {
+                if (u == null || blank(u.terms())) continue;
+                String terms = cut(u.terms().trim(), 300);
+                if (all.stream().anyMatch(d -> d.open() && terms.equalsIgnoreCase(d.terms()))) continue;
+                all.add(new Deal(blank(u.by()) ? null : cut(u.by().trim(), 80), terms, blank(u.due()) ? null : cut(u.due().trim(), 60),
+                        today, Deal.OPEN, null, null, null, null, null));
+            }
+        }
+        List<Deal> keptOpen = all.stream().filter(Deal::open).toList();
+        List<Deal> done = all.stream().filter(d -> !d.open()).toList();
+        List<Deal> out = new ArrayList<>(done.subList(Math.max(0, done.size() - MAX_ENDED_DEALS), done.size()));
+        out.addAll(keptOpen.subList(Math.max(0, keptOpen.size() - MAX_OPEN_DEALS), keptOpen.size()));
+        return ledger.withPacts(out);
+    }
+
+    /** The open deals, numbered, for the memory step to say which were kept or broken; no fates. */
+    static String dealsForKeeper(Ledger ledger) {
+        List<Deal> open = openDeals(ledger);
+        if (open.isEmpty()) return null;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < open.size(); i++) out.append(i + 1).append(". ").append(dealLine(open.get(i))).append("\n");
+        return out.toString().trim();
+    }
+
+    /** The deals for the director, numbered as the open ones, each with its fate or the word that it is undecided. */
+    static String dealsForDirector(Ledger ledger) {
+        List<Deal> open = openDeals(ledger);
+        List<Deal> done = ledger == null ? List.of() : ledger.dealsNow().stream().filter(d -> !d.open()).toList();
+        if (open.isEmpty() && done.isEmpty()) return null;
+        StringBuilder out = new StringBuilder("# Deals with the player\n");
+        for (int i = 0; i < open.size(); i++) {
+            Deal d = open.get(i);
+            out.append(i + 1).append(". ").append(dealLine(d)).append(blank(d.made()) ? "" : ", made " + d.made()).append(" — ")
+                    .append(blank(d.fate()) ? "fate UNDECIDED: decide it now in dealFates"
+                            : d.willBreak() ? "fate: break; why: " + d.why() + "; sign first: " + d.sign() + "; breaks: " + d.breaks()
+                            : "fate: kept").append("\n");
+        }
+        for (Deal d : done) out.append("- ").append(d.status()).append(": ").append(dealLine(d))
+                .append(blank(d.how()) ? "" : " (" + d.how() + ")").append("\n");
+        return out.toString().trim();
+    }
+
+    /** The director's fates for undecided open deals. A fate is decided once and never changed, so what comes after fits it. */
+    static Ledger withDealFates(Long storyId, Ledger ledger, List<DealFate> fates) {
+        if (fates == null || fates.isEmpty()) return ledger;
+        List<Deal> all = new ArrayList<>(ledger.dealsNow());
+        List<Deal> open = openDeals(ledger);
+        boolean changed = false;
+        for (DealFate f : fates) {
+            if (f == null || f.number() == null || f.number() < 1 || f.number() > open.size() || blank(f.fate())) continue;
+            Deal d = open.get(f.number() - 1);
+            if (!blank(d.fate())) continue;
+            String fate = f.fate().trim().toLowerCase(Locale.ROOT);
+            if (!fate.equals("keep") && !fate.equals("break")) continue;
+            // A break with no reason behind it is what this is here to stop
+            if (fate.equals("break") && (blank(f.why()) || blank(f.breaks()))) continue;
+            Deal decided = fate.equals("keep") ? d.withFate("keep", null, null, null)
+                    : d.withFate("break", cut(f.why().trim(), 300), blank(f.sign()) ? null : cut(f.sign().trim(), 250), cut(f.breaks().trim(), 250));
+            all.set(all.indexOf(d), decided);
+            open = open.stream().map(o -> o == d ? decided : o).toList();
+            changed = true;
+            if (storyId != null) log.info("Story {}: deal \"{}\" will be {}{}", storyId, d.terms(), fate.equals("keep") ? "kept" : "broken",
+                    fate.equals("break") ? " (" + decided.why() + ")" : "");
+        }
+        return changed ? ledger.withPacts(all) : ledger;
+    }
+
+    /**
+     * For the narrator: deals that hold are kept when due; one the director will break gets its sign and then a break the
+     * player can see, with the reason unsaid; a broken one's truth is given only when its breaker is asked (the player,
+     * 2026-11-23: Bai Wanqing's broken promise had no sign, and her reason was made up when he asked).
+     */
+    static String dealsNote(Ledger ledger, String input) {
+        List<Deal> open = openDeals(ledger);
+        List<Deal> broken = ledger == null ? List.of() : ledger.dealsNow().stream().filter(d -> Deal.BROKEN.equals(d.status())).toList();
+        List<String> parts = new ArrayList<>();
+        List<String> hold = open.stream().filter(d -> !d.willBreak()).map(StoryServiceImpl::dealLine).toList();
+        if (!hold.isEmpty()) {
+            parts.add("Deals in force, which hold: " + String.join("; ", hold) + ". When one comes due, show it kept plainly (what was "
+                    + "promised arrives or is done).");
+        }
+        for (Deal d : open) {
+            if (!d.willBreak()) continue;
+            parts.add("A deal that will not be kept: " + dealLine(d) + ". The player must see it coming and see it break: "
+                    + (blank(d.sign()) ? "" : "show this sign once, when it fits the scene: " + d.sign() + ". ")
+                    + "It breaks " + d.breaks() + ": then show plainly on screen who failed to do what, so the player knows the deal "
+                    + "was broken. Don't explain why.");
+        }
+        for (Deal d : broken) {
+            if (blank(d.why()) || !mentions(input, d.by())) continue;
+            parts.add("Broken deal: " + dealLine(d) + (blank(d.how()) ? "" : " (" + d.how() + ")") + ". The truth behind it, if "
+                    + d.by() + " is asked: " + d.why() + ". " + d.by() + " answers from this truth in their own way (honest, "
+                    + "evasive or lying as their nature leads), never with a new reason that contradicts it.");
+        }
+        return parts.isEmpty() ? null : String.join(" ", parts);
+    }
+
+    /** Whether the player's message names someone, by any part of the name that isn't a title. */
+    static boolean mentions(String input, String who) {
+        if (blank(input) || blank(who)) return false;
+        String said = input.toLowerCase(Locale.ROOT);
+        for (String w : who.replaceAll("\\(.*?\\)", " ").toLowerCase(Locale.ROOT).split("[^\\p{L}]+")) {
+            if (w.length() >= 3 && !StoryCast.isTitleWord(w) && Pattern.compile("\\b" + Pattern.quote(w) + "\\b").matcher(said).find()) return true;
+        }
+        return false;
+    }
+
+    /** The memory step's unexplained happenings: those it saw answered leave (by number), new ones join, the oldest go past five. */
+    static Ledger withLooseEnds(Ledger ledger, List<String> added, List<Integer> explained) {
+        if ((added == null || added.isEmpty()) && (explained == null || explained.isEmpty())) return ledger;
+        List<String> was = ledger.loose() == null ? List.of() : ledger.loose();
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < was.size(); i++) if (explained == null || !explained.contains(i + 1)) out.add(was.get(i));
+        if (added != null) {
+            for (String a : added) {
+                if (blank(a)) continue;
+                String line = cut(a.trim(), 250);
+                if (out.stream().noneMatch(o -> o.equalsIgnoreCase(line))) out.add(line);
+            }
+        }
+        while (out.size() > MAX_LOOSE) out.remove(0);
+        return ledger.withLoose(out);
+    }
+
+    /** The unexplained happenings, numbered, for the memory step and the director. */
+    static String looseList(Ledger ledger) {
+        if (ledger == null || ledger.loose() == null || ledger.loose().isEmpty()) return null;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < ledger.loose().size(); i++) out.append(i + 1).append(". ").append(ledger.loose().get(i)).append("\n");
+        return out.toString().trim();
+    }
+
+    /**
+     * Cause before effect (story 30, 2026-11-23: guards at his door spoke of "a patrol found with broken blades" he never
+     * saw or caused, and nobody ever said what it was).
+     */
+    static final String CAUSE_NOTE = "Cause before effect: nothing strikes the player from off screen without a cause the reader can "
+            + "follow. A death, accusation, order, summons or attack the reader didn't see happen is either the plot event you were "
+            + "given, or comes in the same scene with who did it, or who claims what and why they blame him, in words a reader "
+            + "hearing it for the first time understands.";
 
     private static final int MAX_LEADS = 3;
 
@@ -2656,7 +2834,8 @@ public class StoryServiceImpl implements StoryService {
         int since = seq - (arcSeq == null ? 0 : arcSeq);
         if (since >= ARC_EVERY_SEQ) return true;
         if (due == null) return false;
-        return due.startsWith(NEW_PERSON) || due.startsWith(NEW_ROLE) ? since >= 2 : since >= 8;
+        return due.startsWith(NEW_PERSON) || due.startsWith(NEW_ROLE) || due.startsWith(NEW_DEAL) || due.startsWith(NEW_LOOSE)
+                ? since >= 2 : since >= 8;
     }
 
     /** People seen in the last this many messages count as "around" the hero. */
@@ -2885,6 +3064,8 @@ public class StoryServiceImpl implements StoryService {
                 + (today == null ? "" : "\n\n# Today\n" + today)
                 + "\n\n# Their role now\n" + (blank(extrasOf(story).ledgerOrEmpty().role()) ? "none recorded yet" : extrasOf(story).ledgerOrEmpty().role())
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
+                + (dealsForKeeper(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Deals in force\n" + dealsForKeeper(extrasOf(story).ledgerOrEmpty()))
+                + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "");
         MemoryUpdate update = withSuggestions
@@ -3047,12 +3228,19 @@ public class StoryServiceImpl implements StoryService {
                 log.info("Story {}: protected until {} ({})", storyId, safe, update.safeWhy());
                 ledger = ledger.withSafe(safe, blank(update.safeWhy()) ? null : cut(update.safeWhy().trim(), 200));
             }
-            if (update.deals() != null && !update.deals().isEmpty()) {
-                List<String> deals = new ArrayList<>(ledger.deals() == null ? List.of() : ledger.deals());
-                for (String d : update.deals()) if (!blank(d) && deals.stream().noneMatch(o -> o.equalsIgnoreCase(d.trim()))) deals.add(cut(d.trim(), 300));
-                while (deals.size() > 10) deals.remove(0);
-                log.info("Story {}: deals in force: {}", storyId, deals);
-                ledger = ledger.withDeals(deals);
+            // Deals and their ends, so the director can decide each one's fate at once (the player, 2026-11-23)
+            boolean undecidedBefore = openDeals(ledger).stream().anyMatch(d -> blank(d.fate()));
+            ledger = withDealUpdates(ledger, update.deals(), update.dealsEnded(), later(listedOn, knownBefore));
+            if (update.dealsEnded() != null && !update.dealsEnded().isEmpty()) log.info("Story {}: deals ended: {}", storyId, update.dealsEnded());
+            if (!undecidedBefore && openDeals(ledger).stream().anyMatch(d -> blank(d.fate()))) {
+                log.info("Story {}: new deals: {}", storyId, update.deals());
+                if (ledger.directorDue() == null) ledger = ledger.withDirectorDue(NEW_DEAL + openDeals(ledger).get(openDeals(ledger).size() - 1).terms());
+            }
+            // Things that struck the player with no cause shown, for the director to answer (story 30: the broken blades)
+            ledger = withLooseEnds(ledger, update.unexplained(), update.explained());
+            if (update.unexplained() != null && update.unexplained().stream().anyMatch(u -> !blank(u))) {
+                log.info("Story {}: unexplained: {} (answered: {})", storyId, update.unexplained(), update.explained());
+                if (ledger.directorDue() == null) ledger = ledger.withDirectorDue(NEW_LOOSE + update.unexplained().stream().filter(u -> !blank(u)).findFirst().orElse(""));
             }
             if (!blank(update.role()) && !update.role().trim().equalsIgnoreCase(blank(ledger.role()) ? "" : ledger.role().trim())) {
                 log.info("Story {}: role now \"{}\" (was \"{}\")", storyId, update.role().trim(), ledger.role());
@@ -3705,6 +3893,14 @@ public class StoryServiceImpl implements StoryService {
             if (x.arc() != null && x.arc().ended()) {
                 user.append("\n\nThe current plot has ended: every beat has happened and its answer was shown. Plan the next one (action \"replace\").");
             }
+            String deals = dealsForDirector(x.ledgerOrEmpty());
+            if (deals != null) user.append("\n\n").append(deals);
+            String loose = looseList(x.ledgerOrEmpty());
+            if (loose != null) {
+                user.append("\n\n# Unexplained to the player so far\n").append(loose).append("\nAnswer each: decide its cause now, "
+                        + "fitting the plot, and have the coming beats' reveals or an event soon show it plainly (a witness, a confession, "
+                        + "evidence found), never left hanging.");
+            }
             List<String> openLeads = x.ledgerOrEmpty().leads();
             user.append("\n\nOpen leads now: ").append(openLeads == null || openLeads.isEmpty() ? "none yet" : String.join("; ", openLeads));
             if (hasCards) {
@@ -3729,7 +3925,8 @@ public class StoryServiceImpl implements StoryService {
                 }
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
-                        now.hiddenArc(), plan, seq, withParkedLead(leadsFrom(now.ledgerOrEmpty().withDirectorDue(null), reply.leads()), parkedLead))));
+                        now.hiddenArc(), plan, seq, withDealFates(storyId, withParkedLead(leadsFrom(now.ledgerOrEmpty().withDirectorDue(null),
+                        reply.leads()), parkedLead), reply.dealFates()))));
                 stories.save(s);
             }));
             log.info("Story {}: hidden arc {} at seq {}{}: \"{}\", beat {}", storyId, plan.action(), seq,
@@ -4150,13 +4347,21 @@ public class StoryServiceImpl implements StoryService {
             "today", Map.of("type", "string"),
             "safeUntil", Map.of("type", "string"),
             "safeWhy", Map.of("type", "string"),
-            "deals", Map.of("type", "array", "items", Map.of("type", "string")),
+            "deals", Map.of("type", "array", "items", obj(ordered(
+                    "by", Map.of("type", "string"), "terms", Map.of("type", "string"), "due", Map.of("type", "string")),
+                    List.of("by", "terms", "due"))),
+            "dealsEnded", Map.of("type", "array", "items", obj(ordered(
+                    "number", Map.of("type", "integer"), "outcome", Map.of("type", "string", "enum", List.of("kept", "broken")),
+                    "how", Map.of("type", "string")), List.of("number", "outcome", "how"))),
+            "unexplained", Map.of("type", "array", "items", Map.of("type", "string")),
+            "explained", Map.of("type", "array", "items", Map.of("type", "integer")),
             "plotKnown", Map.of("type", "array", "items", Map.of("type", "string")),
             "role", Map.of("type", "string"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown", "role"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "unexplained",
+                    "explained", "plotKnown", "role"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -4195,11 +4400,15 @@ public class StoryServiceImpl implements StoryService {
             "safeUntil", MEMORY_SCHEMA_PROPERTIES.get("safeUntil"),
             "safeWhy", MEMORY_SCHEMA_PROPERTIES.get("safeWhy"),
             "deals", MEMORY_SCHEMA_PROPERTIES.get("deals"),
+            "dealsEnded", MEMORY_SCHEMA_PROPERTIES.get("dealsEnded"),
+            "unexplained", MEMORY_SCHEMA_PROPERTIES.get("unexplained"),
+            "explained", MEMORY_SCHEMA_PROPERTIES.get("explained"),
             "plotKnown", MEMORY_SCHEMA_PROPERTIES.get("plotKnown"),
             "role", MEMORY_SCHEMA_PROPERTIES.get("role"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown", "role", "suggestions"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "unexplained",
+                    "explained", "plotKnown", "role", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
@@ -4230,9 +4439,12 @@ public class StoryServiceImpl implements StoryService {
                     "arts", Map.of("type", "array", "items", STRING)),
                     List.of("card"))),
             "leads", Map.of("type", "array", "items", STRING),
-            "parkedLead", STRING),
+            "parkedLead", STRING,
+            "dealFates", Map.of("type", "array", "items", obj(ordered(
+                    "number", Map.of("type", "integer"), "fate", Map.of("type", "string", "enum", List.of("keep", "break")),
+                    "why", STRING, "sign", STRING, "breaks", STRING), List.of("number", "fate", "why", "sign", "breaks")))),
             List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway",
-                    "mayReveal", "strangers", "spread", "people", "leads", "parkedLead"));
+                    "mayReveal", "strangers", "spread", "people", "leads", "parkedLead", "dealFates"));
 
     private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
             "available", Map.of("type", "boolean"),

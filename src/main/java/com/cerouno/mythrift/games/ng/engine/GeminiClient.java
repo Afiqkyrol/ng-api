@@ -12,6 +12,7 @@ import com.google.genai.types.Part;
 import com.google.genai.types.ThinkingConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -34,8 +35,10 @@ import java.util.function.Consumer;
  * Calls Gemini for story mode. Every call is recorded in the AI usage log with its token counts. A failed call throws a 503
  * BusinessException, so nothing is saved.
  * <p>
- * Each story picks one of {@link #MODELS}. When that model's free quota runs out, the call moves to the other one: for about a
- * minute after the per-minute limit, or until the daily reset (midnight Pacific) after the daily limit.
+ * Each story picks one of {@link #MODELS}. When a model's quota (or prepaid credit) runs out on one API key, the call moves on
+ * in this order: the story's model on key 1, the same model on key 2, then the other model on key 1 and on key 2 (the player
+ * set this, 2026-11-23). A route is blocked for about a minute after the per-minute limit, until the daily reset (midnight
+ * Pacific) after the daily limit, or for a while after the prepaid credit ran out.
  */
 @Component
 public class GeminiClient {
@@ -64,27 +67,43 @@ public class GeminiClient {
     private static final ZoneId PACIFIC = ZoneId.of("America/Los_Angeles");
 
     private final AiUsageTracker usageTracker;
-    private final String apiKey;
+    private final List<String> apiKeys;
     private final String defaultModel;
     private final Integer thinkingBudget;
-    private volatile Client client;
-    /** A model whose quota ran out, and when it can be tried again. */
-    private final Map<String, Blocked> blocked = new ConcurrentHashMap<>();
-    /** When each model was last called, to tell the per-minute limit from the daily one. */
-    private final Map<String, Deque<Long>> recent = new ConcurrentHashMap<>();
+    private final Map<Integer, Client> clients = new ConcurrentHashMap<>();
+    /** A route (model on a key) whose quota ran out, and when it can be tried again. */
+    private final Map<Route, Blocked> blocked = new ConcurrentHashMap<>();
+    /** When each route was last called, to tell the per-minute limit from the daily one. */
+    private final Map<Route, Deque<Long>> recent = new ConcurrentHashMap<>();
+
+    /** A model on one of the API keys (0 is app.gemini.api-key, 1 is app.gemini.api-key2). */
+    record Route(String model, int key) {
+        @Override
+        public String toString() {
+            return model + " (key " + (key + 1) + ")";
+        }
+    }
 
     private record Blocked(Instant until, boolean daily) {
     }
 
+    public GeminiClient(AiUsageTracker usageTracker, String apiKey, String model, Integer thinkingBudget) {
+        this(usageTracker, apiKey, null, model, thinkingBudget);
+    }
+
+    @Autowired
     public GeminiClient(AiUsageTracker usageTracker, @Value("${app.gemini.api-key:}") String apiKey,
+                        @Value("${app.gemini.api-key2:}") String apiKey2,
                         @Value("${app.gemini.model.story:gemini-3.5-flash-lite}") String model,
                         @Value("${app.gemini.thinking-budget:0}") Integer thinkingBudget) {
         this.usageTracker = usageTracker;
-        this.apiKey = apiKey;
+        List<String> keys = new ArrayList<>();
+        if (apiKey != null && !apiKey.isBlank()) keys.add(apiKey.trim());
+        if (apiKey2 != null && !apiKey2.isBlank() && !apiKey2.trim().equals(apiKey == null ? "" : apiKey.trim())) keys.add(apiKey2.trim());
+        this.apiKeys = List.copyOf(keys);
         this.defaultModel = MODELS.containsKey(model) ? model : MODELS.keySet().iterator().next();
         this.thinkingBudget = thinkingBudget;
-        log.info("Gemini story model {} (fallback {}): API key {}", defaultModel, others(defaultModel),
-                apiKey == null || apiKey.isBlank() ? "missing" : "configured");
+        log.info("Gemini story model {}: {} API key(s), fallback order {}", defaultModel, apiKeys.size(), routes(defaultModel));
     }
 
     public String defaultModel() {
@@ -122,11 +141,11 @@ public class GeminiClient {
         GenerateContentResponseUsageMetadata usage = null;
         long firstPieceMs = -1;
         String wanted = normalModel(preferred);
-        String model = pick(wanted);
-        if (!model.equals(wanted)) onDelta.accept(NOTICE + switchedMessage(wanted, model));
+        Route route = pick(wanted);
+        if (!route.model().equals(wanted)) onDelta.accept(NOTICE + switchedMessage(wanted, route.model()));
         for (int attempt = 1; ; attempt++) {
-            sent(model);
-            try (ResponseStream<GenerateContentResponse> stream = client().models.generateContentStream(model, contents, config)) {
+            sent(route);
+            try (ResponseStream<GenerateContentResponse> stream = client(route.key()).models.generateContentStream(route.model(), contents, config)) {
                 for (GenerateContentResponse chunk : stream) {
                     String piece = chunk.text();
                     if (piece != null && !piece.isEmpty()) {
@@ -144,14 +163,15 @@ public class GeminiClient {
             } catch (RuntimeException e) {
                 // Out of quota: the other model starts the reply again, if it has quota left.
                 if (isQuota(e)) {
-                    String next = onQuota(model, e);
+                    Route next = onQuota(route, wanted, e);
                     if (!text.isEmpty()) onDelta.accept(RESET);
-                    onDelta.accept(NOTICE + switchedMessage(model, next));
+                    // The same model on the other key reads the same, so the player is only told of a change of model
+                    if (!next.model().equals(route.model())) onDelta.accept(NOTICE + switchedMessage(route.model(), next.model()));
                     text.setLength(0);
                     cutOff = false;
                     usage = null;
                     firstPieceMs = -1;
-                    model = next;
+                    route = next;
                     attempt = 0;
                     continue;
                 }
@@ -171,10 +191,10 @@ public class GeminiClient {
             }
         }
         long totalMs = (System.nanoTime() - started) / 1_000_000;
-        log.info("Gemini {} stream ({}): first words after {} ms, finished after {} ms", role, model, firstPieceMs, totalMs);
-        if (usage != null) record(role, model, usage, totalMs);
+        log.info("Gemini {} stream ({}): first words after {} ms, finished after {} ms", role, route, firstPieceMs, totalMs);
+        if (usage != null) record(role, route.model(), usage, totalMs);
         if (text.toString().isBlank()) throw unavailable("The narrator returned nothing. Try again.");
-        return new Streamed(text.toString().trim(), cutOff, model);
+        return new Streamed(text.toString().trim(), cutOff, route.model());
     }
 
     /** A JSON object matching schema (a JSON Schema as nested maps), read into type. */
@@ -217,25 +237,29 @@ public class GeminiClient {
         List<Content> contents = contents(conversation);
         long started = System.nanoTime();
         GenerateContentResponse response;
-        String model = pick(normalModel(preferred));
+        String wanted = normalModel(preferred);
+        Route route = pick(wanted);
         for (int attempt = 1; ; attempt++) {
-            sent(model);
+            sent(route);
             try {
-                response = client().models.generateContent(model, contents, config);
+                response = client(route.key()).models.generateContent(route.model(), contents, config);
                 break;
             } catch (BusinessException e) {
                 throw e;
             } catch (RuntimeException e) {
                 if (isQuota(e)) {
-                    model = onQuota(model, e);
+                    route = onQuota(route, wanted, e);
                     attempt = 0;
                     continue;
                 }
                 if (attempt < RETRIES && isTransient(e)) {
-                    String other = switchWhenBusy ? others(model).stream().filter(this::available).findFirst().orElse(null) : null;
+                    // A busy model is busy on every key: the other model
+                    String model = route.model();
+                    Route other = switchWhenBusy ? routes(wanted).stream().filter(r -> !r.model().equals(model) && available(r))
+                            .findFirst().orElse(null) : null;
                     if (other != null) {
-                        log.info("Gemini {} busy on {} (attempt {}), trying {}: {}", role, model, attempt, other, e.getMessage());
-                        model = other;
+                        log.info("Gemini {} busy on {} (attempt {}), trying {}: {}", role, route, attempt, other, e.getMessage());
+                        route = other;
                         continue;
                     }
                     log.info("Gemini {} busy (attempt {}), retrying: {}", role, attempt, e.getMessage());
@@ -247,62 +271,79 @@ public class GeminiClient {
             }
         }
         long durationMs = (System.nanoTime() - started) / 1_000_000;
-        String used = model;
+        String used = route.model();
         response.usageMetadata().ifPresent(u -> record(role, used, u, durationMs));
         return response;
     }
 
     // ----- Choosing a model when quota runs out -----
 
-    /** The wanted model if its quota isn't known to be used up, else another that has some. Throws if none has. */
-    private String pick(String wanted) {
-        if (available(wanted)) return wanted;
-        for (String other : others(wanted)) if (available(other)) return other;
+    /** Every route for a story on this model, in the order they are tried: this model on each key, then the other models. */
+    List<Route> routes(String wanted) {
+        List<String> models = new ArrayList<>();
+        models.add(wanted);
+        for (String m : MODELS.keySet()) if (!m.equals(wanted)) models.add(m);
+        List<Route> out = new ArrayList<>();
+        int keys = Math.max(1, apiKeys.size());
+        for (String m : models) for (int k = 0; k < keys; k++) out.add(new Route(m, k));
+        return out;
+    }
+
+    /** The first route for this model whose quota isn't known to be used up. Throws if none has any. */
+    Route pick(String wanted) {
+        for (Route r : routes(wanted)) if (available(r)) return r;
         throw outOfQuota();
     }
 
-    /** Marks model as out of quota and returns the next model to try, or throws if none is left. */
-    private String onQuota(String model, RuntimeException e) {
-        // Google's message doesn't say which limit it hit. If we've been calling this model fast, it's the per-minute one.
-        boolean daily = callsLastMinute(model) < BUSY_MINUTE;
-        Instant until = daily ? nextDailyReset() : Instant.now().plusSeconds(65);
-        blocked.put(model, new Blocked(until, daily));
-        log.warn("Gemini {} out of {} quota until {}: {}", model, daily ? "daily" : "per-minute", until, e.getMessage());
-        for (String other : others(model)) {
-            if (available(other)) {
-                log.info("Gemini: moving from {} to {}", model, other);
-                return other;
+    /** Marks the route as out of quota and returns the next one to try, or throws if none is left. */
+    Route onQuota(Route route, String wanted, RuntimeException e) {
+        Instant until;
+        boolean daily;
+        boolean credit = isCredit(e);
+        if (credit) {
+            // Prepaid credit ran out (402): it comes back when someone tops it up, so it is tried again now and then
+            daily = true;
+            until = Instant.now().plusSeconds(CREDIT_RETRY_SECONDS);
+        } else {
+            // Google's message doesn't say which limit it hit. If we've been calling this route fast, it's the per-minute one.
+            daily = callsLastMinute(route) < BUSY_MINUTE;
+            until = daily ? nextDailyReset() : Instant.now().plusSeconds(65);
+        }
+        blocked.put(route, new Blocked(until, daily));
+        log.warn("Gemini {} out of {} until {}: {}", route, credit ? "prepaid credit" : daily ? "daily quota" : "per-minute quota",
+                until, e.getMessage());
+        for (Route next : routes(wanted)) {
+            if (available(next)) {
+                log.info("Gemini: moving from {} to {}", route, next);
+                return next;
             }
         }
         throw outOfQuota();
     }
 
-    private boolean available(String model) {
-        Blocked b = blocked.get(model);
+    /** How long a key whose prepaid credit ran out waits before it is tried again. */
+    private static final long CREDIT_RETRY_SECONDS = 15 * 60;
+
+    private boolean available(Route route) {
+        Blocked b = blocked.get(route);
         if (b == null) return true;
         if (Instant.now().isAfter(b.until())) {
-            blocked.remove(model, b);
+            blocked.remove(route, b);
             return true;
         }
         return false;
     }
 
-    private static List<String> others(String model) {
-        List<String> out = new ArrayList<>(MODELS.keySet());
-        out.remove(model);
-        return out;
-    }
-
-    private void sent(String model) {
-        Deque<Long> q = recent.computeIfAbsent(model, k -> new ArrayDeque<>());
+    void sent(Route route) {
+        Deque<Long> q = recent.computeIfAbsent(route, k -> new ArrayDeque<>());
         synchronized (q) {
             q.addLast(System.currentTimeMillis());
             while (q.size() > 50) q.removeFirst();
         }
     }
 
-    private int callsLastMinute(String model) {
-        Deque<Long> q = recent.get(model);
+    private int callsLastMinute(Route route) {
+        Deque<Long> q = recent.get(route);
         if (q == null) return 0;
         long since = System.currentTimeMillis() - 60_000;
         synchronized (q) {
@@ -315,22 +356,22 @@ public class GeminiClient {
         return LocalDate.now(PACIFIC).plusDays(1).atStartOfDay(PACIFIC).toInstant();
     }
 
-    /** Every model is out: for the day if all are out for the day, else a minute's wait will do. */
+    /** Every route is out: for the day if all are out for the day, else a minute's wait will do. */
     private BusinessException outOfQuota() {
-        boolean allDaily = MODELS.keySet().stream().allMatch(m -> {
-            Blocked b = blocked.get(m);
+        boolean allDaily = routes(defaultModel).stream().allMatch(r -> {
+            Blocked b = blocked.get(r);
             return b != null && b.daily();
         });
         if (allDaily) {
-            return new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "The free Gemini quota for today is used up on both models. "
-                    + "It resets at midnight Pacific time (4 pm in Malaysia), or use a paid API key.");
+            return new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "The Gemini quota for today is used up on both models and every "
+                    + "API key. It resets at midnight Pacific time (4 pm in Malaysia), or top up the AI credit.");
         }
         return new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "Too many requests in the last minute. Wait a minute and try again.");
     }
 
     private String switchedMessage(String from, String to) {
-        Blocked b = blocked.get(from);
-        String why = b != null && b.daily() ? "is out of free quota for today" : "has hit its per-minute limit";
+        boolean daily = blocked.entrySet().stream().anyMatch(en -> en.getKey().model().equals(from) && en.getValue().daily());
+        String why = daily ? "is out of quota for now" : "has hit its per-minute limit";
         return MODELS.get(from) + " " + why + ", so " + MODELS.get(to) + " is writing instead.";
     }
 
@@ -342,18 +383,11 @@ public class GeminiClient {
         usageTracker.record(role, model, Math.max(0, prompt - cached), output, cached, 0, durationMs);
     }
 
-    private Client client() {
-        if (apiKey == null || apiKey.isBlank()) {
+    private Client client(int key) {
+        if (apiKeys.isEmpty()) {
             throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "Story mode needs a Gemini API key: set app.gemini.api-key.");
         }
-        Client c = client;
-        if (c == null) {
-            synchronized (this) {
-                if (client == null) client = Client.builder().apiKey(apiKey).build();
-                c = client;
-            }
-        }
-        return c;
+        return clients.computeIfAbsent(Math.min(key, apiKeys.size() - 1), k -> Client.builder().apiKey(apiKeys.get(k)).build());
     }
 
     /** Up to 3 tries in all for a busy or rate-limited model. */
@@ -361,7 +395,13 @@ public class GeminiClient {
 
     /** A model's free quota (per minute or per day) is used up: retrying the same model at once won't help. */
     private static boolean isQuota(RuntimeException e) {
-        return String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT).contains("quota");
+        return String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT).contains("quota") || isCredit(e);
+    }
+
+    /** The key's prepaid credit is used up (402 "Your prepayment credits are depleted"): another key or model may still have some. */
+    private static boolean isCredit(RuntimeException e) {
+        String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+        return m.contains("prepayment") || m.contains("credits are depleted") || m.matches("(?s).*\\b402\\b.*");
     }
 
     /** What the player sees when a call fails for good. */

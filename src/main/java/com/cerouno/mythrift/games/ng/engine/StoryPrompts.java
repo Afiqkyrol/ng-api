@@ -317,9 +317,20 @@ public final class StoryPrompts {
             declared seclusion, rest or training of some days, or someone with the power to do so granting protection or free \
             time), the date it ends as "Day 12, Month 3, Year 1" and why in a few words ("a month of seclusion granted by Bai \
             Wanqing"); otherwise both empty.
-            deals: each new agreement made in the newest exchange, one line each: who, what each side promised, and from or \
-            until when ("Bai Wanqing: lifts the Deep Edge order and grants one month of free seclusion from Day 6; Su Qing \
-            serves the Pill Hall"); otherwise empty.
+            deals: each new promise or agreement someone made with the player's character in the newest exchange: by (who \
+            promised, by name or label), terms (what each side promised: "lifts the Deep Edge order by sunrise and grants one \
+            month of free seclusion; Su Qing serves the Pill Hall"), due (by when, as a date, or empty). Never one already \
+            under # Deals in force. Otherwise empty.
+            dealsEnded: for deals under # Deals in force (by their number) that the newest exchange showed kept or broken: \
+            outcome "kept" or "broken", and how in a few words ("the patrol order still stood on Day 13"). Kept only once \
+            everything promised has been done (the first of ten lessons is not yet kept). Otherwise empty.
+            unexplained: each thing in the newest exchange that struck or involved the player's character from off screen with \
+            no cause the story has shown (a death, an accusation, an order, an attack, a theft, a summons), one line saying \
+            what happened and what is still unanswered ("A patrol was found dead with broken blades and the Enforcement Hall \
+            blames Su Qing; who killed them is unknown"). Never the MEANWHILE scene, never one already under # Unexplained \
+            so far. Usually empty.
+            explained: the numbers of things under # Unexplained so far whose cause the newest exchange showed the player's \
+            character plainly; otherwise empty.
             role: the player's character's place in the world, when the newest exchange changed it or # Their role now says \
             none recorded yet; otherwise empty. One line: the position and the group or land, the superior if any, the \
             duties, and the pay and when it comes ("Outer disciple of the Azure Mist Sect, Seventh Dormitory; under Steward Qiu; \
@@ -651,9 +662,16 @@ public final class StoryPrompts {
             - This story is player-led. At most one threat is active at a time; after a beat of danger, the next is an \
             opportunity (a treasure or ruin worth seeking, a mystery, a person worth knowing, a contest to win, a teacher). \
             Beats come at least seven days of story time apart, and the player's own plans come first: plan no beat inside \
-            his protected time, and never one that breaks a deal in force (a deal can only fail after warning signs shown \
-            over several days, never in the week it was made, and it costs the one who breaks it). Fast growth draws curiosity, \
-            offers and tests far more often than hunters.
+            his protected time. Fast growth draws curiosity, offers and tests far more often than hunters.
+            - dealFates: for each deal under "# Deals with the player" whose fate is undecided, decide now, once, whether the \
+            one who promised keeps it, from who they are and what the plot needs (most people keep their word; a schemer, or \
+            someone overruled by a stronger hand, may not). For a break: why (the truth behind it, which decides what they say \
+            if asked later), sign (one small thing the player can notice first that doesn't give the reason away: the order \
+            still pinned to his door, her messenger avoiding him), and breaks (when, never in the week it was made, and what \
+            the player sees that shows it was broken and by whom). A broken deal costs the one who breaks it. A decided fate \
+            never changes, and no beat breaks a deal whose fate is keep. Empty when no deal is undecided.
+            - Nothing strikes the player from off screen without a cause you have decided. Anything under "# Unexplained to \
+            the player so far" gets its cause now, fitting the plot, and the coming beats' reveals or an event soon show it.
             - The starting place (his sect, town or guild) is where the story begins, not the whole story. Its schemes and \
             secrets are one thread among many, never every arc: an arc set inside it is followed by one that reaches the wider \
             world the creator's prompt names (other sects and clans, cities, regions, ruins, secret realms, markets and \

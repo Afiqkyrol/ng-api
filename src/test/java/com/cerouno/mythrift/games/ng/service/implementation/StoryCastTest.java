@@ -206,6 +206,98 @@ class StoryCastTest {
         assertEquals("Han Ba waits.", StoryCast.hideNames(cards, "Han Ba waits."));
     }
 
+    /** Story 30: "Hall Master Yan Kuo" turned every "Pill Hall" into "Pill Enforcement Hall guard (heavy aura)". */
+    @Test
+    void aTitleInAHiddenNameIsLeftAlone() {
+        StoryCast.Card yan = new StoryCast.Card();
+        yan.name = "Hall Master Yan Kuo";
+        yan.label = "Enforcement Hall guard (heavy aura)";
+        yan.nameKnown = false;
+        List<StoryCast.Card> cards = List.of(yan);
+        assertEquals("The Pill Hall wants him; the Enforcement Hall master waits.",
+                StoryCast.hideNames(cards, "The Pill Hall wants him; the Enforcement Hall master waits."));
+        assertEquals("Enforcement Hall guard (heavy aura) arrived. Enforcement Hall guard (heavy aura) nodded.",
+                StoryCast.hideNames(cards, "Hall Master Yan Kuo arrived. Yan Kuo nodded."));
+    }
+
+    /**
+     * The player (2026-11-23): Bai Wanqing's promise broke with no sign, and her reason was made up when asked. A deal's fate
+     * is decided once by the director, its sign and break are shown, and its truth is given only when its breaker is asked.
+     */
+    @Test
+    void aDealIsDecidedOnceAndBreaksInSight() {
+        var l = com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY;
+        l = StoryServiceImpl.withDealUpdates(l, List.of(
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealUpdate("Bai Wanqing",
+                        "erases the Deep Edge patrol order by sunrise and grants a month of seclusion; Su Qing serves the Pill Hall", "Day 13, Month 3, Year 1"),
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealUpdate("Chen", "pays 5 silver for the herbs", null)),
+                null, "Day 12, Month 3, Year 1");
+        assertEquals(2, l.pacts().size());
+        String forDirector = StoryServiceImpl.dealsForDirector(l);
+        assertTrue(forDirector.contains("1. Bai Wanqing: erases the Deep Edge patrol order"), forDirector);
+        assertTrue(forDirector.contains("fate UNDECIDED"), forDirector);
+        assertTrue(StoryServiceImpl.dealsForKeeper(l).startsWith("1. Bai Wanqing"));
+        assertFalse(StoryServiceImpl.dealsForKeeper(l).contains("fate"));
+        // A break with no reason is refused; a break with one is kept, and a second decision never changes it
+        var noReason = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(1, "break", "", "", "Day 14");
+        assertNull(StoryServiceImpl.withDealFates(null, l, List.of(noReason)).pacts().get(0).fate());
+        l = StoryServiceImpl.withDealFates(null, l, List.of(
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(1, "break",
+                        "Hall Master Yan Kuo overruled her to sacrifice the Seventh Dormitory", "the patrol notice is still pinned to his door",
+                        "Day 15: Enforcement Hall agents come to take him to the patrol"),
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(2, "keep", null, null, null)));
+        l = StoryServiceImpl.withDealFates(null, l, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(1, "keep", null, null, null)));
+        assertEquals("break", l.pacts().get(0).fate());
+        assertEquals("keep", l.pacts().get(1).fate());
+        // The narrator: the sign and a visible break, never the reason
+        String note = StoryServiceImpl.dealsNote(l, "I meditate");
+        assertTrue(note.contains("Deals in force, which hold: Chen: pays 5 silver"), note);
+        assertTrue(note.contains("the patrol notice is still pinned to his door"), note);
+        assertTrue(note.contains("Don't explain why"), note);
+        assertFalse(note.contains("overruled"), note);
+        // The memory step sees it broken; the truth comes only when she is asked
+        l = StoryServiceImpl.withDealUpdates(l, null, List.of(
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealEnd(1, "broken", "agents came for him on Day 15")), "Day 15, Month 3, Year 1");
+        assertEquals("broken", l.pacts().get(0).status());
+        assertTrue(StoryServiceImpl.dealsForKeeper(l).startsWith("1. Chen"));
+        assertFalse(String.valueOf(StoryServiceImpl.dealsNote(l, "I go back to my room")).contains("overruled"));
+        String asked = StoryServiceImpl.dealsNote(l, "*I grab Bai Wanqing's collar* Why did you not keep your word?");
+        assertTrue(asked.contains("Hall Master Yan Kuo overruled her"), asked);
+        assertFalse(StoryServiceImpl.mentions("the Hall is quiet", "Hall Master Yan Kuo"));
+    }
+
+    /** An old save's plain deal lines still read, as open deals with no fate yet. */
+    @Test
+    void oldDealLinesStillRead() {
+        var x = GameDefs.read("{\"ledger\":{\"deals\":[\"Bai Wanqing: a month of seclusion\"]}}",
+                com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryExtras.class);
+        var deals = x.ledgerOrEmpty().dealsNow();
+        assertEquals(1, deals.size());
+        assertTrue(deals.get(0).open());
+        assertTrue(StoryServiceImpl.dealsForDirector(x.ledgerOrEmpty()).contains("fate UNDECIDED"));
+        // Written back as deals with fates, the old lines go
+        var round = GameDefs.read(GameDefs.write(x.ledgerOrEmpty().withPacts(deals)),
+                com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.class);
+        assertNull(round.deals());
+        assertEquals("Bai Wanqing: a month of seclusion", round.pacts().get(0).terms());
+    }
+
+    /** Story 30's broken blades: what struck the player with no cause shown waits for the director to answer it. */
+    @Test
+    void unexplainedThingsWaitForAnAnswer() {
+        var l = com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY;
+        l = StoryServiceImpl.withLooseEnds(l, List.of("A patrol was found dead with broken blades; who killed them is unknown",
+                "Someone took his ration token"), null);
+        assertEquals("1. A patrol was found dead with broken blades; who killed them is unknown\n2. Someone took his ration token",
+                StoryServiceImpl.looseList(l));
+        l = StoryServiceImpl.withLooseEnds(l, null, List.of(1));
+        assertEquals(List.of("Someone took his ration token"), l.loose());
+        assertNull(StoryServiceImpl.looseList(StoryServiceImpl.withLooseEnds(l, null, List.of(1))));
+        var arc = GameDefs.read("{\"title\":\"x\"}", com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan.class);
+        assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 102, StoryServiceImpl.NEW_DEAL + "a month of seclusion"));
+        assertTrue(StoryServiceImpl.directorRunsNow(arc, 100, 102, StoryServiceImpl.NEW_LOOSE + "the broken blades"));
+    }
+
     /** The player asked (2026-11-22): levels grow by the calendar at the world's pace, and stop at the 9th layer. */
     @Test
     void theCalendarMovesCultivatorsOn() {
@@ -267,7 +359,8 @@ class StoryCastTest {
                 .withDeals(List.of("Bai Wanqing: lifts the Deep Edge order and grants a month of seclusion from Day 6"));
         String inside = StoryServiceImpl.paceNote(l, "Day 12, Month 3, Year 1");
         assertTrue(inside.contains("Protected until Day 30, Month 3, Year 1 (a month of seclusion granted by Bai Wanqing)"), inside);
-        assertTrue(inside.contains("Deals in force, which hold: Bai Wanqing: lifts the Deep Edge order"), inside);
+        // An old save's plain deal line holds for the narrator until the director decides it
+        assertTrue(StoryServiceImpl.dealsNote(l, null).contains("Deals in force, which hold: Bai Wanqing: lifts the Deep Edge order"));
         assertFalse(StoryServiceImpl.paceNote(l, "Day 1, Month 4, Year 1").contains("Protected until"));
         assertTrue(StoryServiceImpl.paceNote(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY, null).startsWith("Pace: this story is player-led"));
         // Leads: at most three, kept when the director gives none, listed by /leads, never pushed
