@@ -1,5 +1,6 @@
 package com.cerouno.mythrift.games.ng.service.implementation;
 
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PowerChange;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields;
@@ -421,6 +422,60 @@ class StoryLedgerTest {
         assertTrue(StoryServiceImpl.breakthroughNote("Qi Points 58; breakthrough needs 100", "*I attempt a breakthrough.*")
                 .contains("58 of the 100"));
         assertNull(StoryServiceImpl.breakthroughNote("none", "*I break through.*"));
+    }
+
+    private static StoryDtos.ArcBeat beat(String n) {
+        return new StoryDtos.ArcBeat("Day " + n, "clue " + n, "event " + n, "if " + n, "reveals " + n);
+    }
+
+    private static StoryDtos.ArcPlan plot(String action, String title, int at, Integer started) {
+        return new StoryDtos.ArcPlan(action, title, "truth of " + title, "foe", List.of(), List.of(beat("1"), beat("2"), beat("3")), at,
+                "twist", "off", null, "hint", started);
+    }
+
+    /** Story 30 had 12 plots in 88 turns, renamed under "advance" and dropped before any answer. */
+    @Test
+    void onePlotUntilItEnds() {
+        StoryDtos.ArcPlan old = plot("advance", "The Foundation Hunt", 2, 100);
+        // Renamed under advance: the title, truth and reveals stay, the beat moves one step
+        StoryDtos.ArcPlan renamed = StoryServiceImpl.lockedPlot(30L, old, plot("advance", "The Golden Core Rebellion", 5, null), "the current beat happened", null, 110);
+        assertEquals("The Foundation Hunt", renamed.title());
+        assertEquals("truth of The Foundation Hunt", renamed.secretTruth());
+        assertEquals(3, renamed.currentBeat());
+        assertEquals(100, renamed.startedSeq());
+        // Never back
+        assertEquals(2, StoryServiceImpl.lockedPlot(30L, old, plot("keep", "The Foundation Hunt", 1, null), null, null, 110).currentBeat());
+        // A replace before the end is refused
+        StoryDtos.ArcPlan refused = StoryServiceImpl.lockedPlot(30L, old, plot("replace", "Flight", 1, null), "a new person: x", null, 110);
+        assertEquals("The Foundation Hunt", refused.title());
+        assertEquals(2, refused.currentBeat());
+        // On the last beat, once it happened, or past it: the next plot starts
+        StoryDtos.ArcPlan last = plot("advance", "The Foundation Hunt", 3, 100);
+        StoryDtos.ArcPlan next = StoryServiceImpl.lockedPlot(30L, last, plot("replace", "Beyond the Sect", 1, null), "the current beat happened", null, 130);
+        assertEquals("Beyond the Sect", next.title());
+        assertEquals(130, next.startedSeq());
+        StoryDtos.ArcPlan over = StoryServiceImpl.lockedPlot(30L, last, plot("advance", "The Foundation Hunt", 4, null), "the current beat happened", null, 130);
+        assertTrue(over.ended());
+        // Parking needs a lead and some time in the plot
+        assertEquals("The Foundation Hunt", StoryServiceImpl.lockedPlot(30L, old, plot("park", "Away", 1, null), null, "lead", 110).title());
+        StoryDtos.ArcPlan parked = StoryServiceImpl.lockedPlot(30L, old, plot("park", "Away", 1, null), null, "The formation still feeds", 120);
+        assertEquals("Away", parked.title());
+        assertEquals("park", parked.action());
+        Ledger leads = StoryServiceImpl.withParkedLead(Ledger.EMPTY.withLeads(List.of("a", "b", "c")), "The formation still feeds");
+        assertEquals(List.of("The formation still feeds", "a", "b", "c"), leads.leads());
+    }
+
+    @Test
+    void whatYouKnowIsKeptAndShown() {
+        Ledger l = StoryServiceImpl.withKnownFacts(Ledger.EMPTY, List.of("The archivist says the tide is a cull", ""));
+        l = StoryServiceImpl.withKnownFacts(l, List.of("the archivist says the tide is a cull", "The formation runs to the sealed peak"));
+        assertEquals(2, l.known().size());
+        String panel = StoryServiceImpl.leadsPanel(List.of("A grave on Bamboo Ridge"), l.known());
+        assertTrue(panel.contains("WHAT YOU KNOW\n- The archivist says the tide is a cull"));
+        assertTrue(panel.contains("LEADS\n1. A grave on Bamboo Ridge"));
+        for (int i = 0; i < 12; i++) l = StoryServiceImpl.withKnownFacts(l, List.of("fact " + i));
+        assertEquals(10, l.known().size());
+        assertEquals("fact 11", l.known().get(9));
     }
 
     /** Story 30 broke through to Golden Core with a Profound method that stops at the 9th layer. */

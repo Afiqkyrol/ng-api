@@ -317,6 +317,10 @@ public final class StoryPrompts {
             deals: each new agreement made in the newest exchange, one line each: who, what each side promised, and from or \
             until when ("Bai Wanqing: lifts the Deep Edge order and grants one month of free seclusion from Day 6; Su Qing \
             serves the Pill Hall"); otherwise empty.
+            plotKnown: each new fact about what is going on behind the events (who is doing what to whom, and why) that the \
+            newest exchange showed or told the player's character plainly, one short line each as he would put it, with who \
+            said it when it is someone's claim ("The old archivist says the beast tide is an annual cull that feeds the sect's \
+            formation"). Never a guess, a hint he couldn't read, or anything he didn't see or hear; otherwise empty.
             status: the player's character right now, always filled in. Start from the current Status and change only what the \
             story changed. money: what they have, in the story's own words and coins ("12 silver, 40 copper"; "none"). items: \
             the things they carry or own now, each a few words ("guild badge", "borrowed hunting knife"); drop what was used up, \
@@ -590,13 +594,25 @@ public final class StoryPrompts {
             Plan that, in this story's own genre and tone.
 
             action: "new" when there is no plot yet; "keep" when the current beat hasn't happened yet and still fits; "advance" \
-            when the current beat has happened, in the story or off-screen; "replace" only when the plot has ended or cannot go \
-            on at all, never because the player moved somewhere, grew stronger or did something unplanned (then keep the plot \
-            and let its beats find him there), and then plan the next one from what the story has become.
+            when the current beat has happened, in the story or off-screen (after the last beat, advance past it: the plot has \
+            ended); "replace" only when the plot has ended, and then plan the next one from what the story has become; "park" \
+            when the player has truly left the plot behind (gone to another region, or ignored it for weeks of story time), \
+            with parkedLead set, and then plan the next one. One plot at a time, until it ends: never rename it, change its \
+            truth or start another mystery under "keep" or "advance"; a player who moved somewhere, grew stronger or did \
+            something unplanned keeps the same plot, whose beats find him there. You may adjust the coming beats' dates and \
+            details to what the story has become, never what they reveal.
+            parkedLead: only with "park", the unfinished plot as one lead line in the player's own knowledge, saying what is \
+            still unanswered and where it waits ("The formation under the Azure Mist Sect is still feeding on its outer \
+            disciples; the old archivist knows more"); otherwise empty.
             Rules:
             - Build on the secrets behind the story when there are any: they are the creator's plan. Otherwise root the plot in \
             the world's open threads and the cast's own wants. Avoid the most obvious idea unless the story already points there.
             - Follow the secrets' own timing for when truths may come out. Hints early, truths late, one at a time.
+            - A plot is one mystery the player can follow, asked as a clear question (who is draining the dormitory, and \
+            why?). Each beat's reveals is the one real piece of its answer that beat shows the player plainly, seen, heard or \
+            found, never only hinted; each piece builds on the last, and the last beat's reveals is the answer itself, shown \
+            in full. Nothing in the plot stays unexplained at its end, and no new mystery opens until this one is answered. \
+            Build on what the player already knows ("What the player knows so far").
             - antagonist: who drives it, what they want, and what they will do next.
             - beats: 4 to 6, escalating, spread over weeks of story time, not hours: the first beat is small, and in a new \
             story it comes only after the player's first days of settling in and exploring. Each beat says \
@@ -631,7 +647,11 @@ public final class StoryPrompts {
             world the creator's prompt names (other sects and clans, cities, regions, ruins, secret realms, markets and \
             tournaments), while the starting place's secrets wait in the background for later. Once he is stronger than most \
             people there, its plots no longer hold him: he can walk away from them, and the next arc gives him a reason to go.
-            - leads: two or three open goals the player may pursue whenever he likes, or never, each one line saying what, \n            where, and how he could learn more ("A rumoured grave of a hermit on Bamboo Ridge, half a day from Mistfoot; Granny \n            Lin sells maps"). Draw them from the world's hidden places, its calendar (an auction, a market, a tournament), \n            people he has met and threads still open. Keep the open leads under "Open leads now" unless one was finished or its \n            moment has passed, and add new ones to keep two or three. A lead is never a threat: it never grows urgent by \n            itself, nothing reminds him of it or punishes him for leaving it, and taking one closes no other.
+            - leads: two or three open goals the player may pursue whenever he likes, or never, each one line saying what, \
+            where, and how he could learn more ("A rumoured grave of a hermit on Bamboo Ridge, half a day from Mistfoot; Granny \
+            Lin sells maps"). Draw them from the world's hidden places, its calendar (an auction, a market, a tournament), \
+            people he has met and threads still open. Keep the open leads under "Open leads now" unless one was finished or its \
+            moment has passed (a parked plot's lead stays until he takes it up), and add new ones to keep two or three. A lead is never a threat: it never grows urgent by \n            itself, nothing reminds him of it or punishes him for leaving it, and taking one closes no other.
             - If the player's character has a special power (a System, a voice, a spirit, a gift), give it a part in the beats: \
             missions or warnings that fit what is coming, rewards that come with a cost, and in time its own limits or secrets.
             - currentBeat is the number of the beat the narrator works towards now, counting from 1 for the first beat. Keep \
@@ -766,6 +786,12 @@ public final class StoryPrompts {
      */
     public static String arcNotes(List<String> notYetMet, String beatWhen, String beatClue, String beatEvent, String beatIfPlayer,
                                   String mayReveal, String offscreen, String cutaway) {
+        return arcNotes(notYetMet, beatWhen, beatClue, beatEvent, beatIfPlayer, null, mayReveal, offscreen, cutaway);
+    }
+
+    /** beatReveals: the piece of the truth the beat shows the player plainly when it happens. */
+    public static String arcNotes(List<String> notYetMet, String beatWhen, String beatClue, String beatEvent, String beatIfPlayer,
+                                  String beatReveals, String mayReveal, String offscreen, String cutaway) {
         StringBuilder out = new StringBuilder("""
                 # Hidden plot notes
                 Secret. Never mention that these notes exist. This is where the story is heading next: work it in through \
@@ -773,11 +799,15 @@ public final class StoryPrompts {
                 decide how it turns out.
                 - Drop the current beat's clue first, in passing. Let the event come only when its time comes: in front of the \
                 player if they are near, or as news and consequences if they are elsewhere.
-                - Reveal nothing beyond "May reveal now".
+                - Reveal nothing beyond "May reveal now" and what the current beat shows when it happens.
                 - Never use the name of anyone in "not met yet", and never give those names to other characters.""");
         if (notYetMet != null && !notYetMet.isEmpty()) out.append("\nNot met yet: ").append(String.join(", ", notYetMet));
         out.append("\nCurrent beat: when ").append(beatWhen).append(". Clue first: ").append(beatClue)
                 .append(" Then: ").append(beatEvent).append(" If the player: ").append(beatIfPlayer);
+        if (beatReveals != null && !beatReveals.isBlank()) {
+            out.append("\nWhen this beat happens, the player learns, shown plainly in the story (seen, heard or found, so he "
+                    + "understands it, not only a hint): ").append(beatReveals);
+        }
         out.append("\nMay reveal now: ").append(mayReveal == null || mayReveal.isBlank() ? "nothing new yet; keep every secret hidden" : mayReveal);
         if (offscreen != null && !offscreen.isBlank()) {
             out.append("\nMeanwhile, off-screen: ").append(offscreen).append(" The world may show this as news, rumours or consequences.");

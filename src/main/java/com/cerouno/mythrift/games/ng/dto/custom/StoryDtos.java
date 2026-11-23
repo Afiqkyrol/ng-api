@@ -140,7 +140,11 @@ public final class StoryDtos {
     public record Board(boolean available, String place, String reason, List<Contract> contracts) {
     }
 
-    public record ArcBeat(String when, String clueFirst, String whatHappens, String ifPlayer) {
+    /** reveals: the piece of the plot's truth this beat shows the player plainly; the last beat's is the answer itself. */
+    public record ArcBeat(String when, String clueFirst, String whatHappens, String ifPlayer, String reveals) {
+        public ArcBeat(String when, String clueFirst, String whatHappens, String ifPlayer) {
+            this(when, clueFirst, whatHappens, ifPlayer, null);
+        }
     }
 
     /**
@@ -151,15 +155,25 @@ public final class StoryDtos {
      */
     public record ArcPlan(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
                           List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway,
-                          String mayReveal) {
+                          String mayReveal, Integer startedSeq) {
+        public ArcPlan(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
+                       List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway, String mayReveal) {
+            this(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, cutaway, mayReveal, null);
+        }
+
+        /** Every beat has happened: the plot has ended and the next may be planned. */
+        public boolean ended() {
+            return beats == null || beats.isEmpty() || currentBeat != null && currentBeat > beats.size();
+        }
+
         public ArcPlan withoutCutaway() {
-            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, null, mayReveal);
+            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, null, mayReveal, startedSeq);
         }
 
         /** Beats count from 1; a director that counted from 0 still means the first one. */
         public ArcPlan withBeatFromOne() {
             if (currentBeat != null && currentBeat >= 1) return this;
-            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, 1, twist, offscreen, cutaway, mayReveal);
+            return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, 1, twist, offscreen, cutaway, mayReveal, startedSeq);
         }
     }
 
@@ -190,58 +204,64 @@ public final class StoryDtos {
      */
     public record Ledger(String shop, String shopDate, String trainedOn, String roseTo, String roseOn, Boolean castSeeded,
                          String directorDue, Integer spins, String spinDay, Integer sinceRare, Integer sinceEpic,
-                         String today, String safeUntil, String safeWhy, List<String> deals, List<String> leads) {
-        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                         String today, String safeUntil, String safeWhy, List<String> deals, List<String> leads,
+                         List<String> known) {
+        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         public Ledger(String shop, String shopDate, String trainedOn) {
-            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         public Ledger withShop(String list, String date) {
-            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads);
+            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known);
         }
 
         public Ledger withTrainedOn(String date) {
-            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads);
+            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known);
         }
 
         public Ledger withRose(String rank, String date) {
-            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads);
+            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known);
         }
 
         /** The world's cast has been made into cards, so it isn't read again. */
         public Ledger withCastSeeded() {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known);
         }
 
         /** Why the director should run after this turn (a new person, a new day or place, a beat done), or null. */
         public Ledger withDirectorDue(String why) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known);
         }
 
         /** The daily spin (docs/games/story/02-daily-spin.md): spins saved, the day last counted, and the two pity counters. */
         public Ledger withSpins(Integer saved, String day, Integer rare, Integer epic) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today, safeUntil, safeWhy, deals, leads);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today, safeUntil, safeWhy, deals, leads, known);
         }
 
         /** The story's date as last known: a reply may move days on without writing the date line (story 30, Day 6 to 12). */
         public Ledger withToday(String date) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date, safeUntil, safeWhy, deals, leads);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date, safeUntil, safeWhy, deals, leads, known);
         }
 
         /** Time nothing new may threaten the player: a declared seclusion or rest, or protection someone granted. */
         public Ledger withSafe(String until, String why) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, until, why, deals, leads);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, until, why, deals, leads, known);
         }
 
         /** Agreements in force, so the plot keeps them (story 30: Bai Wanqing's free month, broken the next day). */
         public Ledger withDeals(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, list, leads);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, list, leads, known);
         }
 
         /** Open goals the player may pursue or ignore, kept by the director (the player asked, 2026-11-23). */
         public Ledger withLeads(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, list);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, list, known);
+        }
+
+        /** What the story has shown the player of what is going on behind the events (the player asked, 2026-11-23). */
+        public Ledger withKnown(List<String> list) {
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, list);
         }
 
         public int spinsSaved() {
@@ -380,7 +400,7 @@ public final class StoryDtos {
                                String goal, List<String> suggestions, StatusFields status, Boolean contractDone,
                                List<PowerChange> powerChanges, List<StoryCastPerson> people, Boolean movedPlace,
                                Boolean beatHappened, String upset, String today, String safeUntil, String safeWhy,
-                               List<String> deals) {
+                               List<String> deals, List<String> plotKnown) {
     }
 
     /** The memory step's answer for one person (docs/games/story/01-npc-registry.md); card is an id or "new". */
@@ -411,7 +431,7 @@ public final class StoryDtos {
     public record DirectorReply(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
                                 List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway,
                                 String mayReveal, List<StoryCastStranger> strangers, List<StoryCastSpread> spread,
-                                List<StoryCastNote> people, List<String> leads) {
+                                List<StoryCastNote> people, List<String> leads, String parkedLead) {
         public ArcPlan arc() {
             return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, cutaway, mayReveal);
         }

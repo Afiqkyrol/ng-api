@@ -1236,9 +1236,87 @@ public class StoryServiceImpl implements StoryService {
         return kept.isEmpty() ? ledger : ledger.withLeads(kept);
     }
 
-    /** /leads: the open goals, written by the code, no narrator and no time passing. */
+    private static final int PARK_AFTER_SEQ = 16;
+    private static final int MAX_KNOWN = 10;
+
+    /**
+     * One plot until it ends (the player, 2026-11-23: "even after playing for a while I still cannot shape what's going on";
+     * story 30 had 12 plots in 88 turns, renamed under "advance" and dropped before any answer). A new plot only when the
+     * last beat has happened, or when the player left the plot behind long enough to park it as a lead; otherwise the title,
+     * truth, twist and what each beat reveals stay, the beat moves on at most one step and never back, and the director may
+     * only adjust the coming beats' details.
+     */
+    static ArcPlan lockedPlot(Long storyId, ArcPlan old, ArcPlan plan, String why, String parkedLead, int seq) {
+        if (old == null || old.beats() == null || old.beats().isEmpty()) return started(plan, "new", seq);
+        String action = plan.action() == null ? "keep" : plan.action();
+        boolean fresh = "new".equals(action) || "replace".equals(action) || "park".equals(action);
+        int at = old.currentBeat() == null ? 1 : old.currentBeat();
+        if (fresh) {
+            boolean ended = old.ended() || at >= old.beats().size() && why != null && why.startsWith("the current beat happened");
+            boolean parks = "park".equals(action) && !blank(parkedLead) && (old.startedSeq() == null || seq - old.startedSeq() >= PARK_AFTER_SEQ);
+            if (ended || parks) return started(plan, ended ? "replace" : "park", seq);
+            log.info("Story {}: the director's {} of \"{}\" refused: the plot hasn't ended", storyId, action, old.title());
+        } else if (!blank(plan.title()) && !plan.title().equals(old.title())) {
+            log.info("Story {}: the director renamed \"{}\" to \"{}\" under {}: kept", storyId, old.title(), plan.title(), action);
+        }
+        int want = fresh || plan.currentBeat() == null ? at : plan.currentBeat();
+        int now = Math.max(at, Math.min(want, at + 1));
+        List<ArcBeat> beats = old.beats();
+        if (!fresh && plan.beats() != null && plan.beats().size() == beats.size()) {
+            List<ArcBeat> merged = new ArrayList<>();
+            for (int i = 0; i < beats.size(); i++) {
+                ArcBeat was = beats.get(i), next = plan.beats().get(i);
+                merged.add(i < at - 1 || next == null ? was : new ArcBeat(next.when(), next.clueFirst(), next.whatHappens(), next.ifPlayer(),
+                        blank(was.reveals()) ? next.reveals() : was.reveals()));
+            }
+            beats = merged;
+        }
+        return new ArcPlan(fresh ? "keep" : action, old.title(), old.secretTruth(), old.antagonist(),
+                plan.notYetMet() == null ? old.notYetMet() : plan.notYetMet(), beats, now, old.twist(),
+                fresh ? old.offscreen() : plan.offscreen(), fresh ? old.cutaway() : plan.cutaway(),
+                fresh ? old.mayReveal() : plan.mayReveal(), old.startedSeq());
+    }
+
+    private static ArcPlan started(ArcPlan p, String action, int seq) {
+        return new ArcPlan(action, p.title(), p.secretTruth(), p.antagonist(), p.notYetMet(), p.beats(),
+                p.currentBeat() == null ? 1 : p.currentBeat(), p.twist(), p.offscreen(), p.cutaway(), p.mayReveal(), seq);
+    }
+
+    /** A parked plot's lead goes first and is kept beside the director's own (up to one more than usual). */
+    static Ledger withParkedLead(Ledger ledger, String lead) {
+        if (blank(lead)) return ledger;
+        List<String> leads = new ArrayList<>();
+        leads.add(lead);
+        if (ledger.leads() != null) ledger.leads().stream().filter(l -> !l.equalsIgnoreCase(lead)).limit(MAX_LEADS).forEach(leads::add);
+        return ledger.withLeads(leads);
+    }
+
+    /** New facts the story showed the player of what is going on, added to the list (the oldest go past ten). */
+    static Ledger withKnownFacts(Ledger ledger, List<String> facts) {
+        if (facts == null || facts.isEmpty()) return ledger;
+        List<String> known = new ArrayList<>(ledger.known() == null ? List.of() : ledger.known());
+        for (String f : facts) {
+            if (blank(f)) continue;
+            String line = cut(f.trim(), 250);
+            if (known.stream().noneMatch(k -> k.equalsIgnoreCase(line))) known.add(line);
+        }
+        while (known.size() > MAX_KNOWN) known.remove(0);
+        return ledger.withKnown(known);
+    }
+
+    /** /leads: the open goals and what the player knows so far, written by the code, no narrator and no time passing. */
     static String leadsPanel(List<String> leads) {
-        StringBuilder out = new StringBuilder(StorySpin.BAR).append("\nLEADS");
+        return leadsPanel(leads, null);
+    }
+
+    static String leadsPanel(List<String> leads, List<String> known) {
+        StringBuilder out = new StringBuilder(StorySpin.BAR);
+        if (known != null && !known.isEmpty()) {
+            out.append("\nWHAT YOU KNOW");
+            for (String k : known) out.append("\n- ").append(k);
+            out.append("\n");
+        }
+        out.append("\nLEADS");
         if (leads == null || leads.isEmpty()) {
             out.append("\nNone yet. New ones come as the story moves.");
         } else {
@@ -1621,7 +1699,8 @@ public class StoryServiceImpl implements StoryService {
         }
         // /leads is written by the code from the director's list: no narrator, no time, no memory change
         if ("leads".equals(commandOf(input))) {
-            String text = leadsPanel(extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().leads());
+            Ledger shown = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty();
+            String text = leadsPanel(shown.leads(), shown.known());
             onDelta.accept(text);
             List<String> kept = latestSuggestions(all);
             DtStoryMessage[] pair = new DtStoryMessage[2];
@@ -2198,13 +2277,14 @@ public class StoryServiceImpl implements StoryService {
     private String arcNotes(DtStory story) {
         StoryExtras x = extrasOf(story);
         ArcPlan arc = x.arc();
-        if (!x.hiddenArc() || arc == null || arc.beats() == null || arc.beats().isEmpty()) return null;
+        if (!x.hiddenArc() || arc == null || arc.ended()) return null;
         int at = Math.max(1, Math.min(arc.currentBeat() == null ? 1 : arc.currentBeat(), arc.beats().size()));
         ArcBeat beat = arc.beats().get(at - 1);
         // Names of people not met yet never reach the narrator or the board, so they can't turn up early or on someone else.
         java.util.function.UnaryOperator<String> hide = text -> redactNames(text, arc.notYetMet());
         return StoryPrompts.arcNotes(List.of(), hide.apply(beat.when()), hide.apply(beat.clueFirst()), hide.apply(beat.whatHappens()),
-                hide.apply(beat.ifPlayer()), hide.apply(arc.mayReveal()), hide.apply(arc.offscreen()), hide.apply(arc.cutaway()));
+                hide.apply(beat.ifPlayer()), hide.apply(beat.reveals()), hide.apply(arc.mayReveal()), hide.apply(arc.offscreen()),
+                hide.apply(arc.cutaway()));
     }
 
     /** Replaces each name (and each part of it, such as "Vane" in "Baron Vane") with "someone not met yet". */
@@ -2534,7 +2614,7 @@ public class StoryServiceImpl implements StoryService {
     private String currentPlotEvent(DtStory story) {
         StoryExtras x = extrasOf(story);
         ArcPlan arc = x.arc();
-        if (!x.hiddenArc() || arc == null || arc.beats() == null || arc.beats().isEmpty()) return null;
+        if (!x.hiddenArc() || arc == null || arc.ended()) return null;
         int at = Math.max(1, Math.min(arc.currentBeat() == null ? 1 : arc.currentBeat(), arc.beats().size()));
         ArcBeat beat = arc.beats().get(at - 1);
         return redactNames(beat.whatHappens(), arc.notYetMet());
@@ -2888,6 +2968,10 @@ public class StoryServiceImpl implements StoryService {
                 while (deals.size() > 10) deals.remove(0);
                 log.info("Story {}: deals in force: {}", storyId, deals);
                 ledger = ledger.withDeals(deals);
+            }
+            if (update.plotKnown() != null && !update.plotKnown().isEmpty()) {
+                ledger = withKnownFacts(ledger, update.plotKnown());
+                log.info("Story {}: the player now knows: {}", storyId, update.plotKnown());
             }
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
                     x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
@@ -3436,7 +3520,8 @@ public class StoryServiceImpl implements StoryService {
      */
     private static final int ARC_FIRST_SEQ = 3;
     private static final int ARC_EVERY_SEQ = 12;
-    private static final int DIRECTOR_TOKENS = 4500;
+    // 4500 before each beat carried what it reveals (2026-11-23)
+    private static final int DIRECTOR_TOKENS = 6000;
 
     /** Plans the first arc, or reviews the current one, when the hidden arc is on and one is due. A failure never matters. */
     private void planArc(Long storyId, int seq) {
@@ -3468,6 +3553,12 @@ public class StoryServiceImpl implements StoryService {
             String knownToday = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), x.ledgerOrEmpty().today());
             if (knownToday != null) user.append("\n\nToday is ").append(knownToday).append(".");
             user.append("\n\n").append(paceNote(x.ledgerOrEmpty(), knownToday));
+            List<String> known = x.ledgerOrEmpty().known();
+            user.append("\n\nWhat the player knows so far of what is going on: ")
+                    .append(known == null || known.isEmpty() ? "nothing yet" : String.join("; ", known));
+            if (x.arc() != null && x.arc().ended()) {
+                user.append("\n\nThe current plot has ended: every beat has happened and its answer was shown. Plan the next one (action \"replace\").");
+            }
             List<String> openLeads = x.ledgerOrEmpty().leads();
             user.append("\n\nOpen leads now: ").append(openLeads == null || openLeads.isEmpty() ? "none yet" : String.join("; ", openLeads));
             if (hasCards) {
@@ -3480,7 +3571,10 @@ public class StoryServiceImpl implements StoryService {
             DirectorReply reply = gemini.json(story.getAiModel(), "story-director", directorPrompt, user.toString(), ARC_SCHEMA,
                     DirectorReply.class, DIRECTOR_TOKENS);
             if (reply == null || reply.beats() == null || reply.beats().isEmpty()) return;
-            ArcPlan plan = reply.arc().withBeatFromOne();
+            ArcPlan plan = lockedPlot(storyId, x.arc(), reply.arc().withBeatFromOne(), why, reply.parkedLead(), seq);
+            // A plot left unfinished waits as a lead, so it can come back
+            String parkedLead = x.arc() != null && !x.arc().ended() && "park".equals(plan.action()) ? cut(reply.parkedLead().trim(), 300) : null;
+            if (parkedLead != null) log.info("Story {}: \"{}\" parked as a lead: {}", storyId, x.arc().title(), parkedLead);
             tx.executeWithoutResult(status -> stories.findById(storyId).ifPresent(s -> {
                 if (hasCards) {
                     List<StoryCast.Card> cards = cardsOf(storyId);
@@ -3489,7 +3583,7 @@ public class StoryServiceImpl implements StoryService {
                 }
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
-                        now.hiddenArc(), plan, seq, leadsFrom(now.ledgerOrEmpty().withDirectorDue(null), reply.leads()))));
+                        now.hiddenArc(), plan, seq, withParkedLead(leadsFrom(now.ledgerOrEmpty().withDirectorDue(null), reply.leads()), parkedLead))));
                 stories.save(s);
             }));
             log.info("Story {}: hidden arc {} at seq {}{}: \"{}\", beat {}", storyId, plan.action(), seq,
@@ -3909,11 +4003,12 @@ public class StoryServiceImpl implements StoryService {
             "today", Map.of("type", "string"),
             "safeUntil", Map.of("type", "string"),
             "safeWhy", Map.of("type", "string"),
-            "deals", Map.of("type", "array", "items", Map.of("type", "string")));
+            "deals", Map.of("type", "array", "items", Map.of("type", "string")),
+            "plotKnown", Map.of("type", "array", "items", Map.of("type", "string")));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -3952,21 +4047,22 @@ public class StoryServiceImpl implements StoryService {
             "safeUntil", MEMORY_SCHEMA_PROPERTIES.get("safeUntil"),
             "safeWhy", MEMORY_SCHEMA_PROPERTIES.get("safeWhy"),
             "deals", MEMORY_SCHEMA_PROPERTIES.get("deals"),
+            "plotKnown", MEMORY_SCHEMA_PROPERTIES.get("plotKnown"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "suggestions"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
     private static final Map<String, Object> ARC_SCHEMA = obj(ordered(
-            "action", Map.of("type", "string", "enum", List.of("new", "keep", "advance", "replace")),
+            "action", Map.of("type", "string", "enum", List.of("new", "keep", "advance", "replace", "park")),
             "title", STRING,
             "secretTruth", STRING,
             "antagonist", STRING,
             "notYetMet", Map.of("type", "array", "items", STRING),
             "beats", Map.of("type", "array", "items", obj(ordered(
-                    "when", STRING, "clueFirst", STRING, "whatHappens", STRING, "ifPlayer", STRING),
-                    List.of("when", "clueFirst", "whatHappens", "ifPlayer"))),
+                    "when", STRING, "clueFirst", STRING, "whatHappens", STRING, "ifPlayer", STRING, "reveals", STRING),
+                    List.of("when", "clueFirst", "whatHappens", "ifPlayer", "reveals"))),
             "currentBeat", Map.of("type", "integer"),
             "twist", STRING,
             "offscreen", STRING,
@@ -3984,9 +4080,10 @@ public class StoryServiceImpl implements StoryService {
                     "fear", STRING, "secret", STRING, "tier", STRING, "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
                     "arts", Map.of("type", "array", "items", STRING)),
                     List.of("card"))),
-            "leads", Map.of("type", "array", "items", STRING)),
+            "leads", Map.of("type", "array", "items", STRING),
+            "parkedLead", STRING),
             List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway",
-                    "mayReveal", "strangers", "spread", "people", "leads"));
+                    "mayReveal", "strangers", "spread", "people", "leads", "parkedLead"));
 
     private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
             "available", Map.of("type", "boolean"),
