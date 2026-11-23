@@ -985,7 +985,7 @@ public class StoryServiceImpl implements StoryService {
             String power = powerNote(s.power());
             if (power != null) notes.add(power);
             String breakthrough = breakthroughNote(s.power(), input, s.rank(), s.arts(), x.ledgerOrEmpty().roseOn(),
-                    later(lastPanelDate(all), x.ledgerOrEmpty().today()));
+                    later(lastPanelDate(all), x.ledgerOrEmpty().today()), premiseOf(story));
             if (breakthrough != null) notes.add(breakthrough);
             String arts = artsNote(s.arts());
             if (arts != null) notes.add(arts);
@@ -1009,7 +1009,9 @@ public class StoryServiceImpl implements StoryService {
             notes.add(StorySpin.status(ready, spinLedger.sinceRare() == null ? 0 : spinLedger.sinceRare()));
             // A breakthrough's bonus spin is counted after the reply, so the reply making it is told the count after it
             if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
-                notes.add("If this reply makes the breakthrough, it also gives a bonus spin: " + (ready + 1) + " saved after it.");
+                // Story 33 (2026-11-23): told "1 saved after it", the narrator still wrote "total: 2"; the exact line is given
+                notes.add("If this reply makes the breakthrough, it also gives a bonus spin, and its System notice says exactly "
+                        + "\"Daily spin: +1 saved (total: " + (ready + 1) + ")\"");
             }
             // A world with its own shop rules keeps them (the player chose, 2026-11-22)
             if (input != null && SHOP_WORDS.matcher(input).find() && s != null && !blank(s.power())
@@ -3482,7 +3484,7 @@ public class StoryServiceImpl implements StoryService {
             String trainingDay = trainingDay(started, day, input);
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
             if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
-            card = withinMethodReach(storyId, x.status(), card);
+            card = withinMethodReach(storyId, x.status(), card, premiseOf(current));
             card = oncePerDay(storyId, x.status(), card, ledger.roseOn(), listedOn);
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
             // The shop stocks what suits the current stage, so a breakthrough restocks it (story 26 reached the 3rd layer,
@@ -3494,6 +3496,20 @@ public class StoryServiceImpl implements StoryService {
                 String lastSpinDay = ledger.spinDay() == null && ledger.spins() != null ? listedOn : ledger.spinDay();
                 int spins = StorySpin.accrue(ledger.spinsSaved(), lastSpinDay, listedOn, rose);
                 if (spins != ledger.spinsSaved()) log.info("Story {}: spins saved {} -> {}", storyId, ledger.spinsSaved(), spins);
+                // A reply that wrote another total is corrected to the count, so the story stays true when read back
+                String fixed = spinTotalFixed(scene, spins);
+                if (fixed != null) {
+                    int total = spins;
+                    messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() == seq && NARRATOR.equals(m.getRole()))
+                            .findFirst().ifPresent(m -> {
+                                String corrected = spinTotalFixed(m.getContent(), total);
+                                if (corrected != null) {
+                                    log.info("Story {}: the reply's spin total corrected to {}", storyId, total);
+                                    m.setContent(corrected);
+                                    messages.save(m);
+                                }
+                            });
+                }
                 ledger = ledger.withSpins(spins, listedOn != null ? listedOn : ledger.spinDay(), ledger.sinceRare(), ledger.sinceEpic());
             }
             card = countPower(powerBefore, card, changes, rose);
@@ -3936,16 +3952,24 @@ public class StoryServiceImpl implements StoryService {
      * six times on Day 12, once with hunters ramming the door.
      */
     static String breakthroughNote(String power, String input, String rank, List<String> arts, String roseOn, String today) {
+        return breakthroughNote(power, input, rank, arts, roseOn, today, null);
+    }
+
+    static String breakthroughNote(String power, String input, String rank, List<String> arts, String roseOn, String today,
+                                   String premise) {
         if (blank(power)) return null;
         Matcher was = MAIN_COUNT.matcher(power);
         Matcher needs = BREAKTHROUGH_NEEDS.matcher(power);
         if (!was.find() || !needs.find()) return null;
         int have = number(was.group(2)), cost = number(needs.group(1));
-        Integer at = StorySpin.position(rank), cap = usableMethodCap(arts);
+        Integer at = StorySpin.position(rank), cap = methodCapFor(arts, premise);
         boolean beyond = at != null && cap != null && at + 1 > cap;
         String reach = cap == null ? null : levelAt(cap);
         if (beyond) {
-            String why = "their learned cultivation method carries them no further than the " + reach
+            String why = cap == 0
+                    ? "they have no cultivation method yet (a method still being studied doesn't count), and in this world no "
+                    + "breakthrough can happen without one, whatever their Qi Points"
+                    : "their learned cultivation method carries them no further than the " + reach
                     + " (a method still being studied doesn't count yet), so no breakthrough can happen, whatever their Qi Points, "
                     + "until they have learned one that reaches further (" + StorySpin.methodPast(Math.max(cap, at)) + ")";
             if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
@@ -3987,6 +4011,40 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** How far the methods already learned carry the hero, as a position; one still being studied doesn't count yet. */
+    private static final Pattern SPIN_TOTAL = Pattern.compile("(?i)(Daily spins?:[^\\n]*?total:?\\s*)(\\d+)");
+
+    /** The reply with its spin total set to the count, or null when it has none or it is right already. */
+    static String spinTotalFixed(String reply, int total) {
+        if (reply == null) return null;
+        Matcher m = SPIN_TOTAL.matcher(reply);
+        boolean wrong = false;
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            if (Integer.parseInt(m.group(2)) != total) wrong = true;
+            m.appendReplacement(out, Matcher.quoteReplacement(m.group(1) + total));
+        }
+        m.appendTail(out);
+        return wrong ? out.toString() : null;
+    }
+
+    /** A world that allows no breakthrough without a cultivation method (Echoes: "With no method at all: ×0.5, and no breakthrough"). */
+    private static final Pattern NO_METHOD_NO_BREAKTHROUGH = Pattern.compile(
+            "(?i)(no method at all|without a (cultivation )?method)[^\\n]{0,40}no breakthrough|no breakthrough[^\\n]{0,40}without a (cultivation )?method");
+    private static final Pattern A_METHOD = Pattern.compile("(?i)\\b(cultivation method|breathing art|method|sutra|scripture|canon|manual)\\b");
+
+    /**
+     * How far the learned methods carry, where having none counts too: in a world with no breakthrough without a method,
+     * no method at all reaches only Mortal (story 33, 2026-11-23: Mortal to the 1st layer with "Method: none", because
+     * no method gave no limit to check).
+     */
+    static Integer methodCapFor(List<String> arts, String premise) {
+        Integer cap = usableMethodCap(arts);
+        if (cap != null || premise == null || !NO_METHOD_NO_BREAKTHROUGH.matcher(premise).find()) return cap;
+        boolean any = arts != null && arts.stream().anyMatch(a -> a != null && !STUDYING.matcher(a).find() && A_METHOD.matcher(a).find()
+                && !a.toLowerCase(Locale.ROOT).contains("body tempering"));
+        return any ? null : 0;
+    }
+
     static Integer usableMethodCap(List<String> arts) {
         if (arts == null) return null;
         return StorySpin.methodCap(arts.stream().filter(a -> a != null && !STUDYING.matcher(a).find()).toList());
@@ -4006,8 +4064,12 @@ public class StoryServiceImpl implements StoryService {
      * through to Golden Core with a Profound method). The note beside the message should stop the narrator first.
      */
     static StatusFields withinMethodReach(Long storyId, StatusFields was, StatusFields card) {
+        return withinMethodReach(storyId, was, card, null);
+    }
+
+    static StatusFields withinMethodReach(Long storyId, StatusFields was, StatusFields card, String premise) {
         if (was == null || card == null) return card;
-        Integer from = StorySpin.position(was.rank()), to = StorySpin.position(card.rank()), cap = usableMethodCap(was.arts());
+        Integer from = StorySpin.position(was.rank()), to = StorySpin.position(card.rank()), cap = methodCapFor(was.arts(), premise);
         if (from == null || to == null || cap == null || to <= from || to <= cap) return card;
         log.warn("Story {}: a rise to {} refused: the methods learned reach only the {}", storyId, card.rank(), levelAt(cap));
         return new StatusFields(card.money(), card.items(), card.injuries(), was.rank(), card.power(), card.arts(), card.places());

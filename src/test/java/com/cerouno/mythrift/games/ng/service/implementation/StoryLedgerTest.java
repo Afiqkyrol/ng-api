@@ -662,4 +662,31 @@ class StoryLedgerTest {
                 card("Qi Points 14; Contribution 30; Copper 9"), List.of(new PowerChange("Copper", -3, "bowl of noodles")));
         assertEquals("Qi Points 14; Contribution 30; Copper 6", counted.power());
     }
+
+    /** Story 33 (2026-11-23): Mortal to the 1st layer with "Method: none (×0.5)", in a world that allows no such thing. */
+    @Test
+    void noMethodNoBreakthroughWhereTheWorldSaysSo() {
+        String world = "With no method at all: ×0.5, and no breakthrough. A method at its limit still gathers Qi Points.";
+        List<String> arts = List.of("Copper Skin (body tempering: takes blows as if one layer higher)");
+        assertEquals(0, StoryServiceImpl.methodCapFor(arts, world));
+        assertNull(StoryServiceImpl.methodCapFor(arts, "Cultivators gather Qi as they please."));
+        assertEquals(3, StoryServiceImpl.methodCapFor(List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)"), world));
+        String note = StoryServiceImpl.breakthroughNote("Qi Points 100; breakthrough needs 100", "*i breakthrough silently*", "Mortal", arts,
+                null, "Day 3, Month 3, Year 1", world);
+        assertTrue(note.contains("no cultivation method yet") && note.contains("no Qi Points are spent"), note);
+        StatusFields was = new StatusFields("9 copper", List.of(), List.of(), "Mortal", "Qi Points 100", arts);
+        StatusFields rose = new StatusFields("9 copper", List.of(), List.of(), "1st layer of Qi Condensation", "Qi Points 0", arts);
+        assertEquals("Mortal", StoryServiceImpl.withinMethodReach(33L, was, rose, world).rank());
+        assertEquals("1st layer of Qi Condensation", StoryServiceImpl.withinMethodReach(33L, was, rose, "no such rule").rank());
+    }
+
+    /** Story 33: the narrator wrote "Daily spin: +1 saved (total: 2)" when the count was 1. */
+    @Test
+    void aWrongSpinTotalIsCorrected() {
+        String reply = "Breakthrough successful: Mortal -> 1st layer of Qi Condensation\nDaily spin: +1 saved (total: 2)\n";
+        assertEquals("Breakthrough successful: Mortal -> 1st layer of Qi Condensation\nDaily spin: +1 saved (total: 1)\n",
+                StoryServiceImpl.spinTotalFixed(reply, 1));
+        assertNull(StoryServiceImpl.spinTotalFixed(reply, 2));
+        assertNull(StoryServiceImpl.spinTotalFixed("No spin line here.", 1));
+    }
 }
