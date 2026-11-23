@@ -345,7 +345,8 @@ public final class StoryPrompts {
             promise, deal or debt; a gift, insult, threat or kindness; a fight and how it ended; a secret or clue learned; \
             something bought, found, lost or given; an injury; someone met, named or killed. Never routine work, training or \
             travel with nothing in it, never the MEANWHILE scene. summary: one or two concrete sentences as the player's \
-            character saw it, with full names and exactly what was said, given or promised ("Bai Wanqing swore to erase the \
+            character saw it, in the third person with his name, never "you", with full names and exactly what was said, \
+            given or promised ("Bai Wanqing swore to erase the \
             Deep Edge patrol order by sunrise and grant a month of seclusion; Su Qing agreed to serve the Pill Hall"). people: \
             everyone involved except the player's character, by full name or, unnamed, by label. places: where. things: items, \
             groups, techniques and treasures in it ("Pill Hall seal", "Pill Hall"). words: two to five plain words someone \
