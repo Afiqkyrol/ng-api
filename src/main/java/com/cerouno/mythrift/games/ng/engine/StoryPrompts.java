@@ -359,7 +359,7 @@ public final class StoryPrompts {
             arts: if their world has techniques, methods or skills, each one they know, a few words each: name first, then in \
             brackets its kind and rank as the story gave them, then its mastery and practice days ("Azure Mist Breathing \
             Art (cultivation method, Mortal high, ×1, up to the 3rd layer)", "Azure Mist Swordplay (Mortal high sword art): \
-            Minor, 14 practice days"). A multiplier only as the story stated it for that technique itself, never one \
+            Minor, 14 practice days"). What was learned stays known, even when its manual is handed back, sold or lost, or \n            he leaves the place that taught it; it goes only if the story takes it from him by force (crippled, sealed). A \n            multiplier only as the story stated it for that technique itself, never one \
             taken from the panel's line for having no method. Practice days only for combat arts, not cultivation \
             methods. Start from the current Status's Arts; add one only when the story shows them learning \
             it; change mastery only when the story shows it; keep practice days as listed (they are counted from \

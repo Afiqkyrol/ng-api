@@ -2621,6 +2621,7 @@ public class StoryServiceImpl implements StoryService {
     }
 
     static final String NEW_PERSON = "a new person: ";
+    static final String NEW_ROLE = "a new role: ";
 
     /**
      * Whether the director runs now: the first plan, the 6-turn fallback, or something that happened. A new person is
@@ -2632,7 +2633,7 @@ public class StoryServiceImpl implements StoryService {
         int since = seq - (arcSeq == null ? 0 : arcSeq);
         if (since >= ARC_EVERY_SEQ) return true;
         if (due == null) return false;
-        return due.startsWith(NEW_PERSON) ? since >= 2 : since >= 8;
+        return due.startsWith(NEW_PERSON) || due.startsWith(NEW_ROLE) ? since >= 2 : since >= 8;
     }
 
     /** People seen in the last this many messages count as "around" the hero. */
@@ -2939,6 +2940,9 @@ public class StoryServiceImpl implements StoryService {
             StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
             // A keeper that left the arts out hasn't lost them
             if (card != null && card.arts() == null && x.status() != null) card = card.withArts(x.status().arts());
+            // What was learned stays learned: a local play (2026-11-23) left the sect, the reply said "you leave the Breathing
+            // Art behind", and the method was dropped, halving every rate
+            if (card != null && x.status() != null) card = card.withArts(keepArts(x.status().arts(), card.arts()));
             // Places are never forgotten: anything the keeper left out stays on the list
             if (card != null && x.status() != null) card = card.withPlaces(keepPlaces(x.status().places(), card.places()));
             String powerBefore = x.status() == null ? null : x.status().power();
@@ -3029,6 +3033,9 @@ public class StoryServiceImpl implements StoryService {
             }
             if (!blank(update.role()) && !update.role().trim().equalsIgnoreCase(blank(ledger.role()) ? "" : ledger.role().trim())) {
                 log.info("Story {}: role now \"{}\" (was \"{}\")", storyId, update.role().trim(), ledger.role());
+                // A new place in the world brings new leads and plots that fit it (a local play left the sect and /leads
+                // still offered the sect's exchange hall)
+                if (!blank(ledger.role()) && ledger.directorDue() == null) ledger = ledger.withDirectorDue(NEW_ROLE + update.role().trim());
                 ledger = ledger.withRole(cut(update.role().trim(), 300));
             }
             if (update.plotKnown() != null && !update.plotKnown().isEmpty()) {
@@ -3148,9 +3155,13 @@ public class StoryServiceImpl implements StoryService {
             String why = c.why() == null ? "" : c.why().toLowerCase(Locale.ROOT);
             if (why.contains("needs") || why.contains("requirement")) continue;
             if (named.equals(main) || named.contains(main) || main.contains(named)) {
-                if (cost != null && c.change() < 0 && (why.contains("breakthrough") || why.contains("level up"))) {
-                    sums.put(label, sums.get(label) - cost);
-                    cost = null;
+                if (c.change() < 0 && (why.contains("breakthrough") || why.contains("level up"))) {
+                    // A breakthrough that didn't happen costs nothing: a local play (2026-11-23) tried a second one with
+                    // 113 of 200, the reply wrote "113 - 200 = -87 ... failed", and the count went to -87
+                    if (rose && cost != null) {
+                        sums.put(label, sums.get(label) - cost);
+                        cost = null;
+                    }
                 } else {
                     sums.put(label, sums.get(label) + c.change());
                 }
@@ -3162,6 +3173,7 @@ public class StoryServiceImpl implements StoryService {
             sums.put(other, sums.getOrDefault(other, last) + c.change());
         }
         if (rose && cost != null && sums.get(label) >= cost) sums.put(label, sums.get(label) - cost);
+        if (sums.get(label) < 0) sums.put(label, 0);
         String text = blank(card.power()) ? before.trim() : card.power();
         for (Map.Entry<String, Integer> e : sums.entrySet()) {
             Matcher now = countPattern(e.getKey()).matcher(text);
@@ -3294,6 +3306,19 @@ public class StoryServiceImpl implements StoryService {
     }
 
     /** The places list grows and never forgets: the keeper's entries, then any earlier place it left out. */
+    /** Arts and methods the keeper left out are still known; a body tempering stage is replaced by the next, so it isn't kept. */
+    static List<String> keepArts(List<String> before, List<String> now) {
+        if (before == null || before.isEmpty()) return now;
+        List<String> out = new ArrayList<>(now == null ? List.of() : now);
+        Set<String> named = new HashSet<>();
+        for (String a : out) named.add(artName(a).toLowerCase(Locale.ROOT));
+        for (String a : before) {
+            if (a == null || a.toLowerCase(Locale.ROOT).contains("body tempering")) continue;
+            if (named.add(artName(a).toLowerCase(Locale.ROOT))) out.add(a);
+        }
+        return out;
+    }
+
     static List<String> keepPlaces(List<String> before, List<String> now) {
         if (before == null || before.isEmpty()) return now;
         List<String> out = new ArrayList<>(now == null ? List.of() : now);

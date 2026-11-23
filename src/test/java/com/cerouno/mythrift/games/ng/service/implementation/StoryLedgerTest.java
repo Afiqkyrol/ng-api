@@ -479,6 +479,21 @@ class StoryLedgerTest {
         assertEquals("fact 11", l.known().get(9));
     }
 
+    /** A local play (2026-11-23): a failed second breakthrough cost 200 and left -87; leaving the sect dropped the method. */
+    @Test
+    void aFailedBreakthroughCostsNothingAndArtsStay() {
+        String before = "Qi Points 113; breakthrough needs 200";
+        StatusFields card = new StatusFields("9 copper", List.of(), List.of(), "1st layer of Qi Condensation", before);
+        List<PowerChange> failed = List.of(new PowerChange("Breakthrough: 113 - 200 = -87", "Qi Points", -200, "failed breakthrough"));
+        assertEquals("Qi Points 113; breakthrough needs 200", StoryServiceImpl.countPower(before, card, failed, false).power());
+        List<PowerChange> odd = List.of(new PowerChange("Fine", "Qi Points", -500, "a fine"));
+        assertEquals("Qi Points 0; breakthrough needs 200", StoryServiceImpl.countPower(before, card, odd, false).power());
+        List<String> was = List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)", "Copper Skin (body tempering, Initial)");
+        assertEquals(List.of("Iron Bones (body tempering, Initial)", "Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer)"),
+                StoryServiceImpl.keepArts(was, List.of("Iron Bones (body tempering, Initial)")));
+        assertEquals(1, StoryServiceImpl.keepArts(was.subList(0, 1), List.of("Azure Mist Breathing Art (cultivation method, Mortal high, ×1, up to the 3rd layer): mastered")).size());
+    }
+
     /** Story 30 broke through six times on Day 12, Mortal to late Foundation Establishment in 9 days, and nobody was shaken. */
     @Test
     void oneBreakthroughADayAndTheLeapIsSpelledOut() {

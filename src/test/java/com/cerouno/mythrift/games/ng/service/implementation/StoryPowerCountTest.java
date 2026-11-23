@@ -39,7 +39,7 @@ class StoryPowerCountTest {
         List<PowerChange> changes = List.of(new PowerChange("Qi Points", 8, "Guard's Patrol B"),
                 new PowerChange("Qi Points", -10, "breakthrough"));
         assertEquals("Qi Points 13; breakthrough needs 15",
-                StoryServiceImpl.countPower("Qi Points 15; breakthrough needs 10", card, changes).power());
+                StoryServiceImpl.countPower("Qi Points 15; breakthrough needs 10", card, changes, true).power());
     }
 
     @Test
@@ -49,7 +49,7 @@ class StoryPowerCountTest {
                 new PowerChange("Qi Points", -16, "breakthrough to the 1st layer"),
                 new PowerChange("Qi Points", 8, "breakthrough needs adjusted by system to 15"));
         assertEquals("Qi Points 13; breakthrough needs 15",
-                StoryServiceImpl.countPower("Qi Points 15; breakthrough needs 10", card, changes).power());
+                StoryServiceImpl.countPower("Qi Points 15; breakthrough needs 10", card, changes, true).power());
     }
 
     /** Story 21, the step outside: the keeper listed the two meditations before it again, and the count went 53 to 73. */
