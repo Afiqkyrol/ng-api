@@ -479,6 +479,36 @@ class StoryLedgerTest {
         assertEquals("fact 11", l.known().get(9));
     }
 
+    /** Story 30 broke through six times on Day 12, Mortal to late Foundation Establishment in 9 days, and nobody was shaken. */
+    @Test
+    void oneBreakthroughADayAndTheLeapIsSpelledOut() {
+        String power = "Qi Points 30000; breakthrough needs 25600";
+        List<String> arts = List.of("Profound manual (cultivation method, Profound low, ×2, up to the 9th layer of Qi Condensation)");
+        String day = "Day 12, Month 3, Year 1";
+        assertTrue(StoryServiceImpl.breakthroughNote(power, "I break through again", "8th layer of Qi Condensation", arts, day, day)
+                .contains("day of recovery"));
+        assertNull(StoryServiceImpl.breakthroughNote(power, "I train", "8th layer of Qi Condensation", arts, day, day));
+        String next = StoryServiceImpl.breakthroughNote(power, "I break through", "8th layer of Qi Condensation", arts, day, "Day 13, Month 3, Year 1");
+        assertTrue(next.contains("They choose to break through now") && next.contains("enemies present"));
+        StatusFields was = new StatusFields("9 copper", List.of(), List.of(), "8th layer of Qi Condensation", power, arts);
+        StatusFields wrote = new StatusFields("9 copper", List.of(), List.of(), "9th layer of Qi Condensation", power, arts);
+        assertEquals("8th layer of Qi Condensation", StoryServiceImpl.oncePerDay(30L, was, wrote, day, day).rank());
+        assertEquals("9th layer of Qi Condensation", StoryServiceImpl.oncePerDay(30L, was, wrote, day, "Day 13, Month 3, Year 1").rank());
+        Ledger rose = Ledger.EMPTY.withRose("late Foundation Establishment", day);
+        String shock = StoryServiceImpl.growthNote(rose, "Day 3, Month 3, Year 1", day, "Mortal");
+        assertTrue(shock.contains("From Mortal to late Foundation Establishment: 12 levels in 10 days"), shock);
+        assertTrue(shock.contains("unheard of"));
+        assertFalse(StoryServiceImpl.growthNote(Ledger.EMPTY.withRose("1st layer of Qi Condensation", day), "Day 3, Month 3, Year 1", day, "Mortal")
+                .contains("unheard of"));
+        DtStoryMessage panel = new DtStoryMessage();
+        panel.setRole("narrator");
+        panel.setContent("━━━━\nDate: Day 3, Month 3, Year 1\nName: Su Qing\nCultivation Level: Mortal\n━━━━");
+        assertEquals("Mortal", StoryServiceImpl.firstPanelLevel(List.of(panel)));
+        assertTrue(StoryServiceImpl.roleNote("Rogue cultivator; no sect, no pay").contains("Rogue cultivator; no sect, no pay"));
+        assertNull(StoryServiceImpl.roleNote(" "));
+        assertEquals("Royal Guardian", Ledger.EMPTY.withRole("Royal Guardian").withKnown(List.of("x")).withLeads(List.of()).role());
+    }
+
     /** Story 30 broke through to Golden Core with a Profound method that stops at the 9th layer. */
     @Test
     void noBreakthroughPastTheMethod() {

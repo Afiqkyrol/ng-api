@@ -944,9 +944,12 @@ public class StoryServiceImpl implements StoryService {
         if (s != null) {
             String rank = rankNote(s.rank());
             if (rank != null) notes.add(rank);
+            String role = roleNote(x.ledgerOrEmpty().role());
+            if (role != null) notes.add(role);
             String power = powerNote(s.power());
             if (power != null) notes.add(power);
-            String breakthrough = breakthroughNote(s.power(), input, s.rank(), s.arts());
+            String breakthrough = breakthroughNote(s.power(), input, s.rank(), s.arts(), x.ledgerOrEmpty().roseOn(),
+                    later(lastPanelDate(all), x.ledgerOrEmpty().today()));
             if (breakthrough != null) notes.add(breakthrough);
             String arts = artsNote(s.arts());
             if (arts != null) notes.add(arts);
@@ -997,7 +1000,7 @@ public class StoryServiceImpl implements StoryService {
         if (missions != null) notes.add(missions);
         String taken = spinWorld ? null : missionTakenNote(all, input);
         if (taken != null) notes.add(taken);
-        String growth = growthNote(x.ledgerOrEmpty(), firstPanelDate(all), today);
+        String growth = growthNote(x.ledgerOrEmpty(), firstPanelDate(all), today, firstPanelLevel(all));
         if (growth != null) notes.add(growth);
         String here = peopleHereNote(story, all, input);
         if (here != null) notes.add(here);
@@ -1394,18 +1397,66 @@ public class StoryServiceImpl implements StoryService {
      * recruit them, as their own interests lead.
      */
     static String growthNote(Ledger ledger, String firstDay, String today) {
+        return growthNote(ledger, firstDay, today, null);
+    }
+
+    /**
+     * firstLevel: the level the first panel showed, so the leap is spelled out in numbers. The player (2026-11-23): story 30
+     * went from Mortal to late Foundation Establishment in 9 days, broke through in front of an elder, "but the npc seem
+     * think thats too normal"; told only to weigh it against the world, the narrator never worked out that it was unheard of.
+     */
+    static String growthNote(Ledger ledger, String firstDay, String today, String firstLevel) {
         if (ledger == null || blank(ledger.roseTo()) || blank(ledger.roseOn())) return null;
         Integer rose = dayNumber(ledger.roseOn()), now = dayNumber(today), first = dayNumber(firstDay);
         if (rose == null || now == null || now - rose > 7) return null;
-        String since = first == null ? "" : ", " + (rose - first + 1) + " days after the story's first day";
-        return "They broke through to the " + ledger.roseTo() + " on " + ledger.roseOn() + since + ". Weigh that against how "
-                + "fast the world says people grow. Those who can know it (sensing their layer as the world's rules allow, "
-                + "seeing them fight, hearing a rumour, or knowing where they stood before) react as their own interests "
-                + "lead, each differently: most with curiosity, caution or an offer; someone with a use for talent (an elder, "
-                + "a recruiter, a faction) is interested and watches, tests or approaches them; a senior may suspect a secret; "
-                + "only someone with a real stake (a rival stuck below them) turns hostile; someone with no stake doesn't care. "
-                + "When such a person is in the scene, show their reaction; nobody who couldn't know learns of it, and none of "
-                + "it hunts or corners them.";
+        int days = first == null ? 0 : rose - first + 1;
+        String since = first == null ? "" : ", " + days + " days after the story's first day";
+        Integer from = StorySpin.position(firstLevel), to = StorySpin.position(ledger.roseTo());
+        int gained = from == null || to == null ? 0 : to - from;
+        StringBuilder out = new StringBuilder("They broke through to the ").append(ledger.roseTo()).append(" on ").append(ledger.roseOn())
+                .append(since).append(".");
+        if (gained > 0 && days > 0) {
+            out.append(" From ").append(firstLevel.trim()).append(" to ").append(ledger.roseTo()).append(": ").append(gained)
+                    .append(gained == 1 ? " level" : " levels").append(" in ").append(days).append(days == 1 ? " day" : " days").append(".");
+        }
+        // More than a level a month is beyond what the worlds' tables let anyone do (most take a year or more a layer)
+        boolean unheard = gained >= 2 && days > 0 && gained * 30 > days;
+        if (unheard) {
+            out.append(" In this world that is unheard of, faster than any genius or legend: most cultivators take years for "
+                    + "one layer and decades for a realm. Anyone who knows where they stood before, or senses their level now, is "
+                    + "shaken: disbelief, fear, awe, envy, or the suspicion of a demonic art, a stolen treasure or an old monster "
+                    + "wearing a young face. Rumours spread from those who saw. Never treat it as ordinary or let it pass unremarked.");
+        } else {
+            out.append(" Weigh that against how fast the world says people grow.");
+        }
+        return out.append(" Those who can know it (sensing their level as the world's rules allow, seeing them fight or break "
+                + "through, hearing a rumour, or knowing where they stood before) react as their own interests lead, each "
+                + "differently: someone with a use for talent (an elder, a recruiter, a faction) is interested and watches, tests or "
+                + "approaches them; a senior suspects a secret; only someone with a real stake (a rival left behind) turns hostile; "
+                + "someone with no stake is still startled. When such a person is in the scene, show their reaction in words and "
+                + "face; nobody who couldn't know learns of it, and shock alone hunts or corners no one.").toString();
+    }
+
+    /** A panel's level line: "Cultivation Level: Mortal". */
+    private static final Pattern PANEL_LEVEL = Pattern.compile("(?im)^[\\s*_]*(?:Cultivation Level|Cultivation|Level|Realm)[\\s*_]*:[\\s*_]*(.+?)[\\s*_]*$");
+
+    /** The level the story's first panel showed, or null. */
+    static String firstPanelLevel(List<DtStoryMessage> all) {
+        for (DtStoryMessage m : all) {
+            if (!NARRATOR.equals(m.getRole()) || m.getContent() == null) continue;
+            Matcher level = PANEL_LEVEL.matcher(m.getContent());
+            if (level.find() && StorySpin.position(level.group(1)) != null) return level.group(1).trim();
+        }
+        return null;
+    }
+
+    /** Their role in the world, beside every message, so people treat them by it and its pay and duties hold. */
+    static String roleNote(String role) {
+        if (blank(role)) return null;
+        return "Their role in the world now: " + role.trim() + ". People treat them by it (as a disciple, a guard, a rogue, "
+                + "an official); show its duties, authority, limits and pay as it sets them: a payday that comes is paid in a line "
+                + "(\"Salary: +20 silver\") and added to their money, and a role with no pay pays nothing. It changes only when the "
+                + "story changes it (joined, promoted, transferred, dismissed, left, exiled, hired).";
     }
 
     /** Words by which a message attacks or fights. */
@@ -2808,6 +2859,7 @@ public class StoryServiceImpl implements StoryService {
         String today = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), extrasOf(story).ledgerOrEmpty().today());
         String user = memoryBlock(storyId, Reader.KEEPER) + "\n\n# The player's character\n" + story.getAvatarName() + who
                 + (today == null ? "" : "\n\n# Today\n" + today)
+                + "\n\n# Their role now\n" + (blank(extrasOf(story).ledgerOrEmpty().role()) ? "none recorded yet" : extrasOf(story).ledgerOrEmpty().role())
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "");
@@ -2913,6 +2965,7 @@ public class StoryServiceImpl implements StoryService {
             changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
             if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
             card = withinMethodReach(storyId, x.status(), card);
+            card = oncePerDay(storyId, x.status(), card, ledger.roseOn(), listedOn);
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
             // The shop stocks what suits the current stage, so a breakthrough restocks it (story 26 reached the 3rd layer,
             // where its method stops, and was still offered the 1st layer's list with a manual that only reached the 2nd)
@@ -2973,6 +3026,10 @@ public class StoryServiceImpl implements StoryService {
                 while (deals.size() > 10) deals.remove(0);
                 log.info("Story {}: deals in force: {}", storyId, deals);
                 ledger = ledger.withDeals(deals);
+            }
+            if (!blank(update.role()) && !update.role().trim().equalsIgnoreCase(blank(ledger.role()) ? "" : ledger.role().trim())) {
+                log.info("Story {}: role now \"{}\" (was \"{}\")", storyId, update.role().trim(), ledger.role());
+                ledger = ledger.withRole(cut(update.role().trim(), 300));
             }
             if (update.plotKnown() != null && !update.plotKnown().isEmpty()) {
                 ledger = withKnownFacts(ledger, update.plotKnown());
@@ -3304,6 +3361,14 @@ public class StoryServiceImpl implements StoryService {
      * layer, 2026-11-23).
      */
     static String breakthroughNote(String power, String input, String rank, List<String> arts) {
+        return breakthroughNote(power, input, rank, arts, null, null);
+    }
+
+    /**
+     * roseOn and today: one breakthrough a day, as the world's rules say (drained for a day after); story 30 broke through
+     * six times on Day 12, once with hunters ramming the door.
+     */
+    static String breakthroughNote(String power, String input, String rank, List<String> arts, String roseOn, String today) {
         if (blank(power)) return null;
         Matcher was = MAIN_COUNT.matcher(power);
         Matcher needs = BREAKTHROUGH_NEEDS.matcher(power);
@@ -3324,6 +3389,16 @@ public class StoryServiceImpl implements StoryService {
             return "Their balance (" + have + ") has reached the " + cost + " the next breakthrough needs, but " + why
                     + ". A panel, when shown, says \"Breakthrough: needs a method that reaches further\" beside what it needs.";
         }
+        Integer roseDay = dayNumber(roseOn), todayNum = dayNumber(today);
+        if (roseDay != null && roseDay.equals(todayNum)) {
+            if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
+                return "They want to break through, but they already broke through today (" + roseOn + ") and are drained until "
+                        + "tomorrow, as the world's rules say: no breakthrough today, whatever their Qi Points. It fails before it "
+                        + "starts: no Qi Points are spent, the rank stays, and the System says so in one line (\"Breakthrough requires a "
+                        + "day of recovery.\").";
+            }
+            return null;
+        }
         if (input != null && BREAKTHROUGH_ASKED.matcher(input).find()) {
             if (have < cost) {
                 return "They want to break through, but have " + have + " of the " + cost + " needed: it cannot happen yet, "
@@ -3331,7 +3406,11 @@ public class StoryServiceImpl implements StoryService {
             }
             return "They choose to break through now: it costs exactly " + cost + " (" + have + " - " + cost + " = "
                     + (have - cost) + "), takes hours of undisturbed meditation, and the next row of numbers applies at once. "
-                    + "If it succeeds, its System block has a line \"Next breakthrough needs: N\", N as the world's rules set it.";
+                    + "If it succeeds, its System block has a line \"Next breakthrough needs: N\", N as the world's rules set it. "
+                    + "It needs a safe place: with enemies present or a fight under way it cannot be done (they strike before "
+                    + "anything starts: no Qi Points spent, the rank stays, and the System says so in one line). Anyone present "
+                    + "who cultivates feels it unmistakably, the surge of Qi pulling at the air, and reacts strongly. Afterwards "
+                    + "they are drained for the rest of the day.";
         }
         if (have < cost) return null;
         return "Their balance (" + have + ") has reached the " + cost + " the next breakthrough needs, but only the player "
@@ -3364,6 +3443,15 @@ public class StoryServiceImpl implements StoryService {
         Integer from = StorySpin.position(was.rank()), to = StorySpin.position(card.rank()), cap = usableMethodCap(was.arts());
         if (from == null || to == null || cap == null || to <= from || to <= cap) return card;
         log.warn("Story {}: a rise to {} refused: the methods learned reach only the {}", storyId, card.rank(), levelAt(cap));
+        return new StatusFields(card.money(), card.items(), card.injuries(), was.rank(), card.power(), card.arts(), card.places());
+    }
+
+    /** A second rise on the day of the last one is refused (drained for a day after, as the worlds' rules say). */
+    static StatusFields oncePerDay(Long storyId, StatusFields was, StatusFields card, String roseOn, String today) {
+        if (was == null || card == null) return card;
+        Integer from = StorySpin.position(was.rank()), to = StorySpin.position(card.rank()), rose = dayNumber(roseOn);
+        if (from == null || to == null || to <= from || rose == null || !rose.equals(dayNumber(today))) return card;
+        log.warn("Story {}: a second breakthrough on {} refused ({} to {})", storyId, today, was.rank(), card.rank());
         return new StatusFields(card.money(), card.items(), card.injuries(), was.rank(), card.power(), card.arts(), card.places());
     }
 
@@ -3558,6 +3646,7 @@ public class StoryServiceImpl implements StoryService {
             String knownToday = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), x.ledgerOrEmpty().today());
             if (knownToday != null) user.append("\n\nToday is ").append(knownToday).append(".");
             user.append("\n\n").append(paceNote(x.ledgerOrEmpty(), knownToday));
+            if (!blank(x.ledgerOrEmpty().role())) user.append("\n\nHis role now: ").append(x.ledgerOrEmpty().role()).append(".");
             List<String> known = x.ledgerOrEmpty().known();
             user.append("\n\nWhat the player knows so far of what is going on: ")
                     .append(known == null || known.isEmpty() ? "nothing yet" : String.join("; ", known));
@@ -3718,7 +3807,8 @@ public class StoryServiceImpl implements StoryService {
         String rankLabel = presetOf(story).map(Preset::rankLabel).filter(l -> !blank(l)).orElse("Rank");
         return new StoryStatus(s == null ? null : s.money(), s == null || s.items() == null ? List.of() : s.items(),
                 s == null || s.injuries() == null ? List.of() : s.injuries(), s == null ? null : s.rank(), x.contract(), x.contractsDone(),
-                hasGuildBoard(story), rankLabel, s == null || s.arts() == null ? List.of() : s.arts(), s == null ? null : s.power());
+                hasGuildBoard(story), rankLabel, s == null || s.arts() == null ? List.of() : s.arts(), s == null ? null : s.power(),
+                x.ledgerOrEmpty().role());
     }
 
     /** The scene pictures a story can show: tag key → picture URL. */
@@ -4009,11 +4099,12 @@ public class StoryServiceImpl implements StoryService {
             "safeUntil", Map.of("type", "string"),
             "safeWhy", Map.of("type", "string"),
             "deals", Map.of("type", "array", "items", Map.of("type", "string")),
-            "plotKnown", Map.of("type", "array", "items", Map.of("type", "string")));
+            "plotKnown", Map.of("type", "array", "items", Map.of("type", "string")),
+            "role", Map.of("type", "string"));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown", "role"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -4053,9 +4144,10 @@ public class StoryServiceImpl implements StoryService {
             "safeWhy", MEMORY_SCHEMA_PROPERTIES.get("safeWhy"),
             "deals", MEMORY_SCHEMA_PROPERTIES.get("deals"),
             "plotKnown", MEMORY_SCHEMA_PROPERTIES.get("plotKnown"),
+            "role", MEMORY_SCHEMA_PROPERTIES.get("role"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
-                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown", "suggestions"));
+                    "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "plotKnown", "role", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
 

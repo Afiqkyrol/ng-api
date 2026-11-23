@@ -317,6 +317,13 @@ public final class StoryPrompts {
             deals: each new agreement made in the newest exchange, one line each: who, what each side promised, and from or \
             until when ("Bai Wanqing: lifts the Deep Edge order and grants one month of free seclusion from Day 6; Su Qing \
             serves the Pill Hall"); otherwise empty.
+            role: the player's character's place in the world, when the newest exchange changed it or # Their role now says \
+            none recorded yet; otherwise empty. One line: the position and the group or land, the superior if any, the \
+            duties, and the pay and when it comes ("Outer disciple of the Azure Mist Sect, Seventh Dormitory; under Steward Qiu; \
+            4 hours of sect work a day; no pay, contribution points for work", "Rogue cultivator; no sect, no master, no pay", \
+            "Royal Guardian of the Kingdom of Liang, under Commander Shen; guards the palace's east gate; 20 silver a month, \
+            paid on the 1st"). It changes only when the story changes it: joined, promoted, transferred, hired, dismissed, \
+            expelled, left or fled (leaving a sect with no new place makes him a rogue cultivator with no pay).
             plotKnown: each new fact about what is going on behind the events (who is doing what to whom, and why) that the \
             newest exchange showed or told the player's character plainly, one short line each as he would put it, with who \
             said it when it is someone's claim ("The old archivist says the beast tide is an annual cull that feeds the sect's \
@@ -334,7 +341,7 @@ public final class StoryPrompts {
             layer), as the story gave it, or "none"; a cultivation level always in full with its realm ("3rd layer of Qi \
             Condensation", "early Foundation Establishment"), the same for the levels in relationships. In a cultivation \
             world, rank is only the cultivation level ("Mortal" before the 1st layer), never a sect standing such as \
-            "Novice Outer Disciple". \
+            "Novice Outer Disciple" (that is the role). \
             power: if their special power keeps numbers (points, a balance, a level, a requirement, timers), those numbers \
             now, in a few words, with any other counter their world keeps for them, such as contribution points, as \
             "Name number", their money's total in the world's smallest coin named after that coin ("Copper 109" for 1 \
@@ -649,11 +656,17 @@ public final class StoryPrompts {
             world the creator's prompt names (other sects and clans, cities, regions, ruins, secret realms, markets and \
             tournaments), while the starting place's secrets wait in the background for later. Once he is stronger than most \
             people there, its plots no longer hold him: he can walk away from them, and the next arc gives him a reason to go.
+            - Plots grow from his role ("His role now") as much as from the world: a pill hall disciple meets rival \
+            alchemists, a sabotaged batch, a rare recipe or a contest; an enforcer gets cases, corruption and manhunts he \
+            leads; a royal guard, court intrigue and threats to those he guards; a rogue cultivator, bounties, ruins, \
+            debts and chance meetings on the road. A role he chose is the life he wants to play: plots enrich it, never \
+            tear him out of it.
             - leads: two or three open goals the player may pursue whenever he likes, or never, each one line saying what, \
             where, and how he could learn more ("A rumoured grave of a hermit on Bamboo Ridge, half a day from Mistfoot; Granny \
             Lin sells maps"). Draw them from the world's hidden places, its calendar (an auction, a market, a tournament), \
             people he has met and threads still open. Keep the open leads under "Open leads now" unless one was finished or its \
-            moment has passed (a parked plot's lead stays until he takes it up), and add new ones to keep two or three. A lead is never a threat: it never grows urgent by \n            itself, nothing reminds him of it or punishes him for leaving it, and taking one closes no other.
+            moment has passed (a parked plot's lead stays until he takes it up), and add new ones to keep two or three. A lead is never a threat: it never grows urgent by \
+            itself, nothing reminds him of it or punishes him for leaving it, and taking one closes no other.
             - If the player's character has a special power (a System, a voice, a spirit, a gift), give it a part in the beats: \
             missions or warnings that fit what is coming, rewards that come with a cost, and in time its own limits or secrets.
             - currentBeat is the number of the beat the narrator works towards now, counting from 1 for the first beat. Keep \
