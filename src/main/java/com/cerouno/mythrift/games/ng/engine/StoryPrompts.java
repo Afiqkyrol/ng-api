@@ -341,6 +341,12 @@ public final class StoryPrompts {
             so far. Usually empty.
             explained: the numbers of things under # Unexplained so far whose cause the newest exchange showed the player's \
             character plainly; otherwise empty.
+            world: 0 to 2 facts about the world itself that the newest exchange established and a later scene must keep the \
+            same, which the story's world doesn't already say: how a place looks and is laid out, a group's ranks, rules or \
+            leaders, a custom, a price, a piece of history or lore. entry: the place, group or thing it belongs to, spelled as \
+            under # World entries so far when it is one of them (the fact is added to it); kind (place, group, custom, lore, \
+            item, creature); tags (the names and words a scene would touch it by); text: the facts, one to three sentences. \
+            Never the player's own doings (those are records), the plot's hidden truths or the MEANWHILE scene. Usually empty.
             records: 0 to 3 things from the newest exchange worth remembering many days later, for the story's archive: a \
             promise, deal or debt; a gift, insult, threat or kindness; a fight and how it ended; a secret or clue learned; \
             something bought, found, lost or given; an injury; someone met, named or killed. Never routine work, training or \
@@ -619,6 +625,18 @@ public final class StoryPrompts {
             simply things the character remembers. Write in English. Output only the thought.""";
 
     /** /askai: the narrator steps out of the story to answer the player. */
+    /** The world codex's one-time tagging of a story's world sections (docs/games/story/04-world-codex.md). */
+    public static final String CODEX_LABEL = """
+            You sort the sections of an interactive novel's world, as its creator wrote them, for a narrator who will get only \
+            what each scene needs. For each numbered section give: core, true when every scene needs it whatever happens (how \
+            to narrate and the story's style, the hero and his power, the rules of power and their numbers, how fights between \
+            levels go, how time, growth and money work), false when it matters only when a scene touches it: a place, a group \
+            or sect, people not met yet, the opening situation, and any mechanic used only now and then (a daily spin or \
+            other reward, pills, injuries and healing, a later realm's tribulations, a withdrawal or other procedure). Give \
+            those good tags instead, so the scenes that need them find them. tags: three to eight names or plain words a scene \
+            would touch it by (its places, groups, people, items, mechanics and situations: "Mistfoot", "market", "spin", \
+            "breakthrough", "pill", "injury", "tribulation", "outer disciple", "rogue").""";
+
     /** /stat: the player's status, written by the AI from the saved state, out of the story (the player, 2026-11-23). */
     public static final String STAT = """
             You write the player's status sheet for an interactive novel, out of the story: a reference card, never a scene. Use \
@@ -736,6 +754,11 @@ public final class StoryPrompts {
             secretary, subordinate or sworn follower) may change only on what the story showed since it was decided: to break \
             after a strain, back to keep after a mend; give its number and the new fate. No beat breaks a deal whose fate is \
             keep. Empty when there is nothing to decide.
+            - world: when the story is about to reach a place or group that matters (he is joining it, going there, or a \
+            beat happens there) and "# World entries so far" and the creator's world don't describe it fully, set it down once \
+            in full, so every later scene keeps it the same: for a sect or group its structure, leaders, ranks, rules, places \
+            within, customs and rivals; for a place its layout, people, prices and dangers. Build on the creator's world and \
+            keep its names; one or two entries at most, each under its own name, with tags. Empty when nothing is needed.
             - Nothing strikes the player from off screen without a cause you have decided. Anything under "# Unexplained to \
             the player so far" gets its cause now, fitting the plot, and the coming beats' reveals or an event soon show it.
             - The starting place (his sect, town or guild) is where the story begins, not the whole story. Its schemes and \

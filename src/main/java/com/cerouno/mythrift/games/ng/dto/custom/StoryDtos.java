@@ -542,7 +542,15 @@ public final class StoryDtos {
                                Boolean beatHappened, String upset, String today, String safeUntil, String safeWhy,
                                List<DealUpdate> deals, List<String> plotKnown, String role, List<DealEnd> dealsEnded,
                                List<String> unexplained, List<Integer> explained, List<DealEvent> dealEvents,
-                               List<ArchiveRecord> records) {
+                               List<ArchiveRecord> records, List<WorldEntry> world) {
+    }
+
+    /**
+     * A piece of the world the memory step or the director adds to the codex (docs/games/story/04-world-codex.md): its name
+     * ("Azure Mist Sect", "Mistfoot"), kind (place, group, custom, lore, item, creature...), tags to find it by, and the
+     * text: what it is, its structure and details, as the story established or the director set down.
+     */
+    public record WorldEntry(String entry, String kind, List<String> tags, String text) {
     }
 
     /**
@@ -605,7 +613,8 @@ public final class StoryDtos {
     public record DirectorReply(String action, String title, String secretTruth, String antagonist, List<String> notYetMet,
                                 List<ArcBeat> beats, Integer currentBeat, String twist, String offscreen, String cutaway,
                                 String mayReveal, List<StoryCastStranger> strangers, List<StoryCastSpread> spread,
-                                List<StoryCastNote> people, List<String> leads, String parkedLead, List<DealFate> dealFates) {
+                                List<StoryCastNote> people, List<String> leads, String parkedLead, List<DealFate> dealFates,
+                                List<WorldEntry> world) {
         public ArcPlan arc() {
             return new ArcPlan(action, title, secretTruth, antagonist, notYetMet, beats, currentBeat, twist, offscreen, cutaway, mayReveal);
         }

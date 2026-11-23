@@ -69,8 +69,11 @@ import com.cerouno.mythrift.games.ng.repository.DtStoryImageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryVideoRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMemoryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryArchiveRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryCodexRepository;
+import com.cerouno.mythrift.games.ng.entity.DtStoryCodex;
 import com.cerouno.mythrift.games.ng.entity.DtStoryArchive;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArchiveRecord;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.WorldEntry;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AskAiFixes;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AskAiReply;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonFix;
@@ -181,6 +184,7 @@ public class StoryServiceImpl implements StoryService {
     private final DtStoryCharacterRepository characters;
     private final DtStoryMemoryRepository memories;
     private final DtStoryArchiveRepository archive;
+    private final DtStoryCodexRepository codex;
     private final DtStoryEntryRepository entries;
     private final DtStoryAvatarRepository avatars;
     private final DtStoryThoughtRepository thoughts;
@@ -211,7 +215,7 @@ public class StoryServiceImpl implements StoryService {
                             DtStoryMemoryRepository memories, DtStoryEntryRepository entries, DtStoryAvatarRepository avatars,
                             DtStoryThoughtRepository thoughts, DtStoryImageRepository images, DtStoryVideoRepository videos, StoryPresetStore presetStore, GeminiClient gemini,
                             AiUsageTracker usageTracker, PlatformTransactionManager transactionManager, StoryPictureService lookKeeper,
-                            DtStoryArchiveRepository archive,
+                            DtStoryArchiveRepository archive, DtStoryCodexRepository codex,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
         this.lookKeeper = lookKeeper;
@@ -221,6 +225,7 @@ public class StoryServiceImpl implements StoryService {
         this.characters = characters;
         this.memories = memories;
         this.archive = archive;
+        this.codex = codex;
         this.entries = entries;
         this.avatars = avatars;
         this.thoughts = thoughts;
@@ -511,6 +516,21 @@ public class StoryServiceImpl implements StoryService {
                 c.setRetractedSeq(a.getRetractedSeq() != null && a.getRetractedSeq() <= cutoff ? a.getRetractedSeq() : null);
                 archive.save(c);
             }
+            // The world codex up to that point
+            for (DtStoryCodex w : codex.findByStoryIdOrderByPositionAscIdAsc(source.getId())) {
+                if (w.getSeq() > cutoff) continue;
+                DtStoryCodex c = new DtStoryCodex();
+                c.setStory(saved);
+                c.setSeq(w.getSeq());
+                c.setEntry(w.getEntry());
+                c.setKind(w.getKind());
+                c.setTags(w.getTags());
+                c.setBody(w.getBody());
+                c.setCore(w.getCore());
+                c.setPosition(w.getPosition());
+                c.setSource(w.getSource());
+                codex.save(c);
+            }
             // Relationships and goal as they were then.
             if (snap != null) {
                 if (snap.relationships() != null) for (RelationshipSnap r : snap.relationships()) saveRelationship(saved, r.name(), r.line());
@@ -698,6 +718,7 @@ public class StoryServiceImpl implements StoryService {
                 memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 archive.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 archive.unretractFrom(storyId, player.getSeq());
+                codex.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
                 messages.delete(last);
             });
@@ -731,6 +752,7 @@ public class StoryServiceImpl implements StoryService {
                 memories.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 archive.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 archive.unretractFrom(storyId, player.getSeq());
+                codex.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
                 messages.delete(last);
                 messages.delete(player);
@@ -2156,7 +2178,8 @@ public class StoryServiceImpl implements StoryService {
             if (counts != null) directive = (directive == null ? "" : directive + " ") + counts;
             String said = story.getAvatarName() + ": " + input + (directive == null ? "" : "\n(" + directive + ")");
             conversation.add(new Turn("user", said));
-            written = gemini.stream(story.getAiModel(), "story", system(story, null), merge(conversation), StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
+            written = gemini.stream(story.getAiModel(), "story", system(story, null, worldFor(story, input, all)), merge(conversation),
+                    StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
             // A cut-away (/meanwhile, /daydream, /reputation) isn't the player's own scene, so their last suggestions still
             // apply. Otherwise suggestFor writes new ones once the reply has been shown, so the player can type straight away.
             suggested = isCutaway(input) ? latestSuggestions(all) : List.of();
@@ -2917,9 +2940,14 @@ public class StoryServiceImpl implements StoryService {
 
     /** Platform rules, writing style, creator prompt, player, user note, memories and summary. The stable parts come first, for caching. */
     private String system(DtStory story, String extra) {
+        return system(story, extra, null);
+    }
+
+    /** world: the parts of the world this scene needs (the codex), or null for the whole world as the creator wrote it. */
+    private String system(DtStory story, String extra, String world) {
         StringBuilder out = new StringBuilder(StoryPrompts.NARRATOR);
         out.append("\n\nWriting style: ").append(StoryPrompts.styleGuide(story.getWritingStyle()));
-        out.append("\n\n# The story, as its creator wrote it\n").append(premiseOf(story));
+        out.append("\n\n# The story, as its creator wrote it\n").append(world != null ? world : premiseOf(story));
         // As ooc.ai sends the avatar: the name and the player's own details, word for word.
         out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
         if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
@@ -3200,6 +3228,111 @@ public class StoryServiceImpl implements StoryService {
      * Once per story: the world's cast made into cards, then the relationship lines from before cards bound to them or
      * kept as incidental cards. Runs on the memory step's thread, before the memory step, so its first turn has cards.
      */
+    private static final int CODEX_LABEL_TOKENS = 4000;
+    /** Added entries go after the creator's sections. */
+    private static final int ADDED_POSITION = 1000;
+
+    /**
+     * The world codex, once a story is under way (docs/games/story/04-world-codex.md): the creator's world split into its
+     * sections, each tagged by one small call as core (every scene needs it) or by the words a scene would touch it by. A
+     * world of one section stays whole. A failed tagging leaves every section core, which is the whole world as before.
+     */
+    private void seedCodex(DtStory story) {
+        if (codex.existsByStoryId(story.getId())) return;
+        List<StoryCodex.Section> sections = StoryCodex.split(premiseOf(story));
+        if (sections.size() < 2) return;
+        StringBuilder list = new StringBuilder();
+        for (StoryCodex.Section s : sections) {
+            list.append(s.position()).append(". ").append(s.title()).append(": ")
+                    .append(cut(s.body().replaceAll("\\s+", " "), 500)).append("\n\n");
+        }
+        Map<Integer, StoryCodex.Label> labels = new java.util.HashMap<>();
+        try {
+            StoryCodex.Labels reply = gemini.json(story.getAiModel(), "story-codex", StoryPrompts.CODEX_LABEL, list.toString().trim(),
+                    CODEX_LABEL_SCHEMA, StoryCodex.Labels.class, CODEX_LABEL_TOKENS);
+            if (reply != null && reply.sections() != null) {
+                for (StoryCodex.Label l : reply.sections()) if (l != null && l.index() != null) labels.put(l.index(), l);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Story {}: the world's sections weren't tagged, all kept: {}", story.getId(), e.getMessage());
+        }
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            if (codex.existsByStoryId(s.getId())) return;
+            for (StoryCodex.Section sec : sections) {
+                StoryCodex.Label l = labels.get(sec.position());
+                DtStoryCodex c = new DtStoryCodex();
+                c.setStory(s);
+                c.setSeq(0);
+                c.setEntry(cut(sec.title(), 150));
+                c.setKind("section");
+                c.setTags(l == null ? null : StoryRecall.join(l.tags(), 500));
+                c.setBody(sec.body());
+                c.setCore(l == null || !Boolean.FALSE.equals(l.core()));
+                c.setPosition(sec.position());
+                c.setSource("world");
+                codex.save(c);
+            }
+        }));
+        long core = sections.stream().filter(sec -> labels.get(sec.position()) == null || !Boolean.FALSE.equals(labels.get(sec.position()).core())).count();
+        log.info("Story {}: the world split into {} sections, {} always sent", story.getId(), sections.size(), core);
+    }
+
+    private List<StoryCodex.Piece> codexPieces(Long storyId) {
+        return codex.findByStoryIdOrderByPositionAscIdAsc(storyId).stream()
+                .map(c -> new StoryCodex.Piece(c.getEntry(), c.getKind(), StoryRecall.split(c.getTags()), c.getBody(),
+                        Boolean.TRUE.equals(c.getCore()), c.getPosition(), c.getSeq())).toList();
+    }
+
+    /**
+     * The world the narrator gets this turn: the core sections and what the moment touches, or null (the whole world) for a
+     * story with no codex yet.
+     */
+    private String worldFor(DtStory story, String input, List<DtStoryMessage> all) {
+        List<StoryCodex.Piece> pieces = codexPieces(story.getId());
+        if (pieces.isEmpty()) return null;
+        StoryExtras x = extrasOf(story);
+        DtStoryMessage lastReply = null;
+        for (DtStoryMessage m : all) if (NARRATOR.equals(m.getRole()) && STORY.equals(m.getKind())) lastReply = m;
+        List<String> places = x.status() == null || x.status().places() == null ? List.of() : x.status().places();
+        StoryCodex.Moment moment = new StoryCodex.Moment(input, lastReply == null ? null : withoutMeanwhile(lastReply.getContent()),
+                x.ledgerOrEmpty().role(), places.isEmpty() ? null : places.get(places.size() - 1));
+        String world = StoryCodex.select(pieces, moment);
+        log.info("Story {}: world sent {} of {} chars", story.getId(), world.length(), premiseOf(story).length());
+        return world;
+    }
+
+    /** The world entries added so far, by name and a line each, for the memory step and the director to add to, not repeat. */
+    private String worldEntriesNote(Long storyId) {
+        List<StoryCodex.Piece> added = StoryCodex.merged(codexPieces(storyId)).stream().filter(p -> !"section".equals(p.kind())).toList();
+        if (added.isEmpty()) return codex.existsByStoryId(storyId) ? "\n\n# World entries so far\n(none added yet)" : "";
+        StringBuilder out = new StringBuilder("\n\n# World entries so far");
+        for (StoryCodex.Piece p : added) out.append("\n- ").append(p.entry()).append(" (").append(p.kind()).append("): ")
+                .append(cut(p.body().replaceAll("\\s+", " "), 160));
+        return out.toString();
+    }
+
+    /** Entries the memory step or the director adds to the world, at this turn's seq so a rewind takes them back. */
+    private void saveWorld(DtStory story, int seq, List<WorldEntry> added, String source) {
+        if (added == null) return;
+        int saved = 0;
+        for (WorldEntry a : added) {
+            if (a == null || blank(a.entry()) || blank(a.text()) || saved >= 4) continue;
+            DtStoryCodex c = new DtStoryCodex();
+            c.setStory(story);
+            c.setSeq(seq);
+            c.setEntry(cut(a.entry().trim(), 150));
+            c.setKind(blank(a.kind()) ? "lore" : cut(a.kind().trim().toLowerCase(Locale.ROOT), 40));
+            c.setTags(StoryRecall.join(a.tags(), 500));
+            c.setBody(cut(a.text().trim(), 4000));
+            c.setCore(false);
+            c.setPosition(ADDED_POSITION);
+            c.setSource(source);
+            codex.save(c);
+            saved++;
+        }
+        if (saved > 0) log.info("Story {}: {} added {} world entr{} at seq {}", story.getId(), source, saved, saved == 1 ? "y" : "ies", seq);
+    }
+
     private void seedCast(DtStory story, int seq) {
         StoryExtras x = extrasOf(story);
         if (Boolean.TRUE.equals(x.ledgerOrEmpty().castSeeded())) return;
@@ -3576,6 +3709,7 @@ public class StoryServiceImpl implements StoryService {
             usageTracker.start();
             List<String> written = List.of();
             try {
+                stories.findById(storyId).ifPresent(this::seedCodex);
                 stories.findById(storyId).ifPresent(st -> seedCast(st, seq));
                 written = keepMemory(storyId, input, scene, seq, withSuggestions);
                 if (suggested != null) suggested.complete(written);
@@ -3662,6 +3796,7 @@ public class StoryServiceImpl implements StoryService {
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
                 + (dealsForKeeper(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Deals in force\n" + dealsForKeeper(extrasOf(story).ledgerOrEmpty()))
                 + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))
+                + worldEntriesNote(storyId)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "");
         MemoryUpdate update = withSuggestions
@@ -3872,6 +4007,7 @@ public class StoryServiceImpl implements StoryService {
                 ledger = ledger.withRole(cut(update.role().trim(), 300));
             }
             saveRecords(current, seq, later(listedOn, knownBefore), update.records());
+            saveWorld(current, seq, update.world(), "story");
             Ledger lostBefore = ledger;
             ledger = withLostItems(ledger, x.status() == null ? null : x.status().items(), card == null ? null : card.items(),
                     later(listedOn, knownBefore), update.records());
@@ -4574,6 +4710,7 @@ public class StoryServiceImpl implements StoryService {
             if (x.arc() != null && x.arc().ended()) {
                 user.append("\n\nThe current plot has ended: every beat has happened and its answer was shown. Plan the next one (action \"replace\").");
             }
+            user.append(worldEntriesNote(storyId));
             String deals = dealsForDirector(x.ledgerOrEmpty(), knownToday);
             if (deals != null) user.append("\n\n").append(deals);
             String loose = looseList(x.ledgerOrEmpty());
@@ -4611,6 +4748,7 @@ public class StoryServiceImpl implements StoryService {
                     List<StoryCast.Card> gone = StoryCast.applyDirector(storyId, cards, reply.strangers(), reply.spread(), reply.people());
                     saveCards(s, cards, gone);
                 }
+                saveWorld(s, seq, reply.world(), "director");
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
                         now.hiddenArc(), plan, seq, withDealFates(storyId, withParkedLead(leadsFrom(now.ledgerOrEmpty().withDirectorDue(null),
@@ -4979,6 +5117,20 @@ public class StoryServiceImpl implements StoryService {
     private static final Map<String, Object> SUGGESTIONS_SCHEMA = obj(Map.of(
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("suggestions"));
 
+    /** World entries the memory step or the director adds (docs/games/story/04-world-codex.md). */
+    private static final Map<String, Object> WORLD_ENTRIES = Map.of("type", "array", "items", obj(ordered(
+            "entry", Map.of("type", "string"), "kind", Map.of("type", "string"),
+            "tags", Map.of("type", "array", "items", Map.of("type", "string")), "text", Map.of("type", "string")),
+            List.of("entry", "kind", "tags", "text")));
+
+    /** The one-time tagging of the world's sections. */
+    private static final Map<String, Object> CODEX_LABEL_SCHEMA = obj(ordered(
+            "sections", Map.of("type", "array", "items", obj(ordered(
+                    "index", Map.of("type", "integer"), "core", Map.of("type", "boolean"),
+                    "tags", Map.of("type", "array", "items", Map.of("type", "string"))),
+                    List.of("index", "core", "tags")))),
+            List.of("sections"));
+
     private static final Map<String, Object> MEMORY_SCHEMA_PROPERTIES = ordered(
             "newTemporary", Map.of("type", "array", "items", obj(ordered(
                     "title", Map.of("type", "string"),
@@ -5043,6 +5195,7 @@ public class StoryServiceImpl implements StoryService {
                     "number", Map.of("type", "integer"), "outcome", Map.of("type", "string", "enum", List.of("kept", "broken")),
                     "how", Map.of("type", "string"), "failed", Map.of("type", "string", "enum", List.of("none", "them", "player"))),
                     List.of("number", "outcome", "how", "failed"))),
+            "world", WORLD_ENTRIES,
             "dealEvents", Map.of("type", "array", "items", obj(ordered(
                     "number", Map.of("type", "integer"), "kind", Map.of("type", "string", "enum", List.of("strain", "mend")),
                     "what", Map.of("type", "string")), List.of("number", "kind", "what"))),
@@ -5063,7 +5216,7 @@ public class StoryServiceImpl implements StoryService {
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
                     "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "dealEvents", "unexplained",
-                    "explained", "records", "plotKnown", "role"));
+                    "explained", "records", "world", "plotKnown", "role"));
 
     private static final Map<String, Object> BOND_SCHEMA = obj(ordered(
             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
@@ -5107,12 +5260,13 @@ public class StoryServiceImpl implements StoryService {
             "unexplained", MEMORY_SCHEMA_PROPERTIES.get("unexplained"),
             "explained", MEMORY_SCHEMA_PROPERTIES.get("explained"),
             "records", MEMORY_SCHEMA_PROPERTIES.get("records"),
+            "world", MEMORY_SCHEMA_PROPERTIES.get("world"),
             "plotKnown", MEMORY_SCHEMA_PROPERTIES.get("plotKnown"),
             "role", MEMORY_SCHEMA_PROPERTIES.get("role"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
                     "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "dealEvents", "unexplained",
-                    "explained", "records", "plotKnown", "role", "suggestions"));
+                    "explained", "records", "world", "plotKnown", "role", "suggestions"));
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
     private static final Map<String, Object> STRINGS = Map.of("type", "array", "items", Map.of("type", "string"));
@@ -5163,12 +5317,13 @@ public class StoryServiceImpl implements StoryService {
                     List.of("card"))),
             "leads", Map.of("type", "array", "items", STRING),
             "parkedLead", STRING,
+            "world", WORLD_ENTRIES,
             "dealFates", Map.of("type", "array", "items", obj(ordered(
                     "number", Map.of("type", "integer"), "fate", Map.of("type", "string", "enum", List.of("keep", "break")),
                     "cause", Map.of("type", "string", "enum", List.of("none", "want", "hand", "player", "offer")),
                     "why", STRING, "sign", STRING, "breaks", STRING), List.of("number", "fate", "cause", "why", "sign", "breaks")))),
             List.of("action", "title", "secretTruth", "antagonist", "notYetMet", "beats", "currentBeat", "twist", "offscreen", "cutaway",
-                    "mayReveal", "strangers", "spread", "people", "leads", "parkedLead", "dealFates"));
+                    "mayReveal", "strangers", "spread", "people", "leads", "parkedLead", "dealFates", "world"));
 
     private static final Map<String, Object> BOARD_SCHEMA = obj(ordered(
             "available", Map.of("type", "boolean"),
@@ -5265,6 +5420,7 @@ public class StoryServiceImpl implements StoryService {
         entries.deleteByStoryId(storyId);
         memories.deleteByStoryId(storyId);
         archive.deleteByStoryId(storyId);
+        codex.deleteByStoryId(storyId);
         characters.deleteByStoryId(storyId);
         messages.deleteByStoryId(storyId);
         stories.deleteById(storyId);

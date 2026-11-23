@@ -143,6 +143,7 @@ public class GeminiClient {
         String wanted = normalModel(preferred);
         Route route = pick(wanted);
         if (!route.model().equals(wanted)) onDelta.accept(NOTICE + switchedMessage(wanted, route.model()));
+        boolean movedForBusy = false;
         for (int attempt = 1; ; attempt++) {
             sent(route);
             try (ResponseStream<GenerateContentResponse> stream = client(route.key()).models.generateContentStream(route.model(), contents, config)) {
@@ -185,6 +186,26 @@ public class GeminiClient {
                     firstPieceMs = -1;
                     pause(attempt);
                     continue;
+                }
+                // Still busy after the tries: the other model writes it (a local play, 2026-11-23: 3.5 Flash-Lite was in
+                // "high demand" three times running and the turn failed while 3.1 was free)
+                if (isTransient(e) && !movedForBusy) {
+                    String busy = route.model();
+                    Route other = routes(wanted).stream().filter(r -> !r.model().equals(busy) && available(r)).findFirst().orElse(null);
+                    if (other != null) {
+                        log.info("Gemini {} still busy on {} after {} tries, moving to {}", role, route, attempt, other);
+                        if (!text.isEmpty()) onDelta.accept(RESET);
+                        onDelta.accept(NOTICE + MODELS.get(busy) + " is busy right now, so " + MODELS.get(other.model()) + " is writing instead.");
+                        text.setLength(0);
+                        cutOff = false;
+                        usage = null;
+                        firstPieceMs = -1;
+                        route = other;
+                        wanted = other.model();
+                        movedForBusy = true;
+                        attempt = 0;
+                        continue;
+                    }
                 }
                 log.warn("Gemini {} stream failed: {}", role, e.getMessage());
                 throw failure(e);
