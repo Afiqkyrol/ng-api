@@ -3353,7 +3353,10 @@ public class StoryServiceImpl implements StoryService {
                 }
             }
         } catch (RuntimeException e) {
-            log.warn("Story {}: cast not read from the world: {}", story.getId(), e.getMessage());
+            // Not marked done, so the next turn tries again (story 36, 2026-11-24: Gemini's high demand failed the call and
+            // the story was left with no cards for good)
+            log.warn("Story {}: cast not read from the world, trying again next turn: {}", story.getId(), e.getMessage());
+            return;
         }
         for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), RELATIONSHIP)) {
             if (cards.stream().anyMatch(c -> e.getName().equalsIgnoreCase(c.entryName))) continue;

@@ -143,7 +143,8 @@ public class GeminiClient {
         String wanted = normalModel(preferred);
         Route route = pick(wanted);
         if (!route.model().equals(wanted)) onDelta.accept(NOTICE + switchedMessage(wanted, route.model()));
-        boolean movedForBusy = false;
+        final String firstWanted = wanted;
+        java.util.Set<Route> triedBusy = new java.util.HashSet<>();
         for (int attempt = 1; ; attempt++) {
             sent(route);
             try (ResponseStream<GenerateContentResponse> stream = client(route.key()).models.generateContentStream(route.model(), contents, config)) {
@@ -187,22 +188,25 @@ public class GeminiClient {
                     pause(attempt);
                     continue;
                 }
-                // Still busy after the tries: the other model writes it (a local play, 2026-11-23: 3.5 Flash-Lite was in
-                // "high demand" three times running and the turn failed while 3.1 was free)
-                if (isTransient(e) && !movedForBusy) {
+                // Still busy after the tries: the next route not tried yet writes it, every key and model once (2026-11-23/24:
+                // in Gemini's high demand one key's 3.5 answered while the other's was busy, and the turn failed after
+                // trying only the other model)
+                if (isTransient(e)) {
+                    triedBusy.add(route);
                     String busy = route.model();
-                    Route other = routes(wanted).stream().filter(r -> !r.model().equals(busy) && available(r)).findFirst().orElse(null);
+                    Route other = routes(firstWanted).stream().filter(r -> !triedBusy.contains(r) && available(r)).findFirst().orElse(null);
                     if (other != null) {
                         log.info("Gemini {} still busy on {} after {} tries, moving to {}", role, route, attempt, other);
                         if (!text.isEmpty()) onDelta.accept(RESET);
-                        onDelta.accept(NOTICE + MODELS.get(busy) + " is busy right now, so " + MODELS.get(other.model()) + " is writing instead.");
+                        if (!other.model().equals(busy)) {
+                            onDelta.accept(NOTICE + MODELS.get(busy) + " is busy right now, so " + MODELS.get(other.model()) + " is writing instead.");
+                        }
                         text.setLength(0);
                         cutOff = false;
                         usage = null;
                         firstPieceMs = -1;
                         route = other;
                         wanted = other.model();
-                        movedForBusy = true;
                         attempt = 0;
                         continue;
                     }
@@ -259,6 +263,8 @@ public class GeminiClient {
         long started = System.nanoTime();
         GenerateContentResponse response;
         String wanted = normalModel(preferred);
+        final String firstWanted = wanted;
+        java.util.Set<Route> triedBusy = new java.util.HashSet<>();
         Route route = pick(wanted);
         for (int attempt = 1; ; attempt++) {
             sent(route);
@@ -286,6 +292,19 @@ public class GeminiClient {
                     log.info("Gemini {} busy (attempt {}), retrying: {}", role, attempt, e.getMessage());
                     pause(attempt);
                     continue;
+                }
+                // Still busy after the tries: every key and model once more before giving up (story 36, 2026-11-24: the
+                // cast setup failed in Gemini's high demand)
+                if (isTransient(e)) {
+                    triedBusy.add(route);
+                    Route next = routes(firstWanted).stream().filter(r -> !triedBusy.contains(r) && available(r)).findFirst().orElse(null);
+                    if (next != null) {
+                        log.info("Gemini {} still busy on {}, trying {}: {}", role, route, next, e.getMessage());
+                        route = next;
+                        attempt = 0;
+                        pause(1);
+                        continue;
+                    }
                 }
                 log.warn("Gemini {} call failed: {}", role, e.getMessage());
                 throw failure(e);
