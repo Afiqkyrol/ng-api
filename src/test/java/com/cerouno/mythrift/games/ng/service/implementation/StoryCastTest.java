@@ -153,6 +153,11 @@ class StoryCastTest {
         assertTrue(one.contains("1 layer above Su Qing: skill can win it"), one);
         han.level = "early Foundation Establishment";
         assertTrue(StoryCast.powerHere("Su Qing", "9th layer of Qi Condensation", List.of(), List.of(han), cards).contains("a whole realm above"));
+        // Someone who can feel he is stronger acts with sense (the player, 2026-11-23: "they should have brain")
+        String above = StoryCast.powerHere("Su Qing", "middle Foundation Establishment", List.of(), List.of(han), cards);
+        assertTrue(above.contains("can tell Su Qing is stronger than them"), above);
+        assertTrue(above.contains("People act with sense"));
+        assertFalse(StoryCast.powerHere("Su Qing", "early Foundation Establishment", List.of(), List.of(han), cards).contains("is stronger than them"));
         // An art shown in a fight replaces the role default
         StoryCast.addArt(han, "Mortal high whip art (Iron Lash), Major");
         StoryCast.addArt(han, "Mortal high whip art (Iron Lash), Perfection");

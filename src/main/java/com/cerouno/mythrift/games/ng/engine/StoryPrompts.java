@@ -261,6 +261,9 @@ public final class StoryPrompts {
             level (in full with its realm, fitting their role and the world), looks, personality, want and arts (what they \
             fight with, rank and mastery, fitting their level). A stranger who \
             matches a cast card's looks, dress and manner is that card unless the plot needs someone new, and then say why.
+            Anyone the plot sends against the player's character is chosen with sense: someone who knows his strength sends \
+            someone stronger, many, or a trap, a poison, a law or a hostage, never a weaker fighter to simply attack him; only \
+            someone who doesn't know what he is underestimates him.
             spread: knowledge that reaches someone off-screen because of what you planned (from, to: ids; fact; how: \
             who told whom, when). It is the only way a fact reaches someone who wasn't there.
             people: notes on cards that changed: purpose, offscreen (what they did since the player's character last saw \

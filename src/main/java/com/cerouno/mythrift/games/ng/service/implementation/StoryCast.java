@@ -385,11 +385,18 @@ final class StoryCast {
             if (theirs == null) continue;
             String with = fightsWith(c);
             String senses = "";
+            Integer seen = mine;
             if (conceal != null && conceal.worn()) {
-                senses = theirs <= concealLimit(conceal.rank())
+                boolean fooled = theirs <= concealLimit(conceal.rank());
+                senses = fooled
                         ? "; senses " + avatar + " only as " + shownLevel(conceal, playerRank) + " (the ring)"
                         : "; sees through " + avatar + "'s ring to his true level";
+                if (fooled) seen = StorySpin.position(shownLevel(conceal, playerRank));
             }
+            // What they make of him, so they act with sense (the player, 2026-11-23: people who knew he was higher still
+            // attacked him, "they should have brain")
+            if (seen != null && seen > theirs) senses += "; can tell " + avatar + " is stronger than them";
+            else if (seen != null && theirs < mine) senses += "; takes " + avatar + " for no stronger than themselves";
             lines.add("- " + display(c) + ": " + c.level + ", " + gapRule(mine, theirs, avatar)
                     + (with == null ? "" : "; fights with " + with) + senses);
         }
@@ -411,7 +418,12 @@ final class StoryCast {
         String head = "Power in this scene. Every contest here (a fight, a grapple, a chase, a test of strength or will) "
                 + "follows the world's rules: one layer can be crossed with skill, two only with a trick or preparation the "
                 + "story has set up, a whole realm never; a higher rank hits harder, and mastery closes part of a gap (an art "
-                + "at Perfection is about equal to one a rank higher at Initial).\n- " + avatar + ": " + playerRank.trim()
+                + "at Perfection is about equal to one a rank higher at Initial). People act with sense: anyone who can tell "
+                + avatar + " is stronger, or has seen what he can do, does not attack, challenge or provoke him unless the story "
+                + "gives them a real reason (cornered with no way out, ordered by someone they fear more, a trap, numbers, an ally "
+                + "or a treasure the story has set up, or a rage the story has shown building); instead they back down, bargain, "
+                + "flatter, stall, flee or send for someone stronger, each as their nature leads. Someone who misjudges him (fooled "
+                + "by concealment, or never saw him) may still try, and learns.\n- " + avatar + ": " + playerRank.trim()
                 + "; fights with " + (own.isEmpty() ? "no combat art, only their body and what they carry" : String.join("; ", own))
                 + (body == null ? "" : "; body tempered to " + body + ": blows land on " + avatar + " as if " + avatar
                 + " were one layer higher, so a hit from someone above hurts less, though " + avatar + "'s own blows and grip are unchanged");
