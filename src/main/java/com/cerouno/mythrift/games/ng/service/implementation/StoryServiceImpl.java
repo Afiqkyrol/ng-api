@@ -1063,6 +1063,12 @@ public class StoryServiceImpl implements StoryService {
             notes.add(StoryCast.hideNames(cards, fightNote(s == null ? null : s.rank(), known,
                     cards.isEmpty() ? castLevels(world) : Map.of(), input + "\n" + lastReply)));
         }
+        // Last, right beside the player's message: an item it uses that the character lost
+        String lost = lostNote(x.ledgerOrEmpty(), s == null ? null : s.items(), input, story.getAvatarName());
+        if (lost != null) {
+            log.info("Story {}: the message uses something lost: {}", story.getId(), lost);
+            notes.add(lost);
+        }
         return notes.isEmpty() ? null : String.join(" ", notes);
     }
 
@@ -3094,6 +3100,78 @@ public class StoryServiceImpl implements StoryService {
         return StoryCast.hideNames(cards, StoryRecall.section(story.getAvatarName(), picked, header));
     }
 
+    private static final int MAX_LOST = 12;
+
+    /** An item as listed, without its notes in brackets ("ring (worn)"). */
+    private static String itemName(String item) {
+        return item == null ? "" : item.replaceAll("\\(.*?\\)", " ").trim();
+    }
+
+    /** The item of a lost line ("whetstone — Day 10: ..."). */
+    private static String lostItem(String line) {
+        int at = line.indexOf(" — ");
+        return at < 0 ? line.trim() : line.substring(0, at).trim();
+    }
+
+    /** One item written two ways ("whetstone", "cheap whetstone"). */
+    static boolean sameItem(String a, String b) {
+        String x = itemName(a), y = itemName(b);
+        return !x.isEmpty() && !y.isEmpty() && (StoryRecall.named(x, y) || StoryRecall.named(y, x));
+    }
+
+    /**
+     * Items the turn dropped from the list join the lost list, with how from the turn's archive record that names them;
+     * items held again leave it (the player, 2026-11-23: a whetstone stolen on Day 10 was given away on Day 17).
+     */
+    static Ledger withLostItems(Ledger ledger, List<String> before, List<String> after, String date, List<ArchiveRecord> records) {
+        List<String> was = ledger.lost() == null ? List.of() : ledger.lost();
+        List<String> now = after == null ? List.of() : after;
+        List<String> out = new ArrayList<>();
+        for (String l : was) if (now.stream().noneMatch(i -> sameItem(i, lostItem(l)))) out.add(l);
+        if (before != null) {
+            for (String b : before) {
+                String item = itemName(b);
+                if (item.isEmpty() || now.stream().anyMatch(i -> sameItem(i, item))) continue;
+                String how = null;
+                if (records != null) {
+                    for (ArchiveRecord r : records) {
+                        if (r == null || blank(r.summary())) continue;
+                        boolean names = r.things() != null && r.things().stream().anyMatch(t -> sameItem(t, item))
+                                || StoryRecall.named(r.summary(), item);
+                        if (names) {
+                            how = r.summary().trim();
+                            break;
+                        }
+                    }
+                }
+                String when = date == null ? "" : date.replaceAll(",\\s*Year \\d+\\s*$", "") + ": ";
+                out.removeIf(l -> sameItem(lostItem(l), item));
+                out.add(cut(item + " — " + when + (how == null ? "it left their things" : how), 300));
+            }
+        }
+        while (out.size() > MAX_LOST) out.remove(0);
+        return out.equals(was) ? ledger : ledger.withLost(out);
+    }
+
+    /**
+     * For the narrator, right beside the player's message: an item the message uses that the character had and lost, with
+     * how, and what to do. The rule alone ("they can't use items they don't have") didn't stop Flash-Lite in story 66.
+     */
+    static String lostNote(Ledger ledger, List<String> items, String input, String avatar) {
+        if (ledger == null || ledger.lost() == null || ledger.lost().isEmpty() || blank(input)) return null;
+        List<String> held = items == null ? List.of() : items;
+        List<String> parts = new ArrayList<>();
+        for (String l : ledger.lost()) {
+            String item = lostItem(l);
+            if (!StoryRecall.named(input, item) || held.stream().anyMatch(i -> sameItem(i, item))) continue;
+            int at = l.indexOf(" — ");
+            String how = at < 0 ? "" : " (" + l.substring(at + 3).trim() + ")";
+            parts.add(avatar + " no longer has the " + item + how + ". " + avatar + " reaches for it and remembers it is gone; play "
+                    + "that moment, and the " + item + " does not appear.");
+        }
+        return parts.isEmpty() ? null : String.join(" ", parts);
+    }
+
     private static final int MAX_RECORDS_A_TURN = 3;
 
     /** The memory step's records for the archive, at most three a turn, each with the story's date. */
@@ -3494,6 +3572,10 @@ public class StoryServiceImpl implements StoryService {
                 ledger = ledger.withRole(cut(update.role().trim(), 300));
             }
             saveRecords(current, seq, later(listedOn, knownBefore), update.records());
+            Ledger lostBefore = ledger;
+            ledger = withLostItems(ledger, x.status() == null ? null : x.status().items(), card == null ? null : card.items(),
+                    later(listedOn, knownBefore), update.records());
+            if (ledger != lostBefore) log.info("Story {}: lost items now {}", storyId, ledger.lost());
             if (update.plotKnown() != null && !update.plotKnown().isEmpty()) {
                 ledger = withKnownFacts(ledger, update.plotKnown());
                 log.info("Story {}: the player now knows: {}", storyId, update.plotKnown());

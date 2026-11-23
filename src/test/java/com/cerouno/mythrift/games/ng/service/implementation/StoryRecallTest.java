@@ -93,6 +93,42 @@ class StoryRecallTest {
         assertTrue(StoryRecall.callsBy("Han Ba nods", "Han Ba (Outer disciple at the gate)"));
     }
 
+    /** Story 66: the whetstone stolen on Day 10 was given away on Day 17. */
+    @Test
+    void aLostItemIsAnsweredWithTheLoss() {
+        var robbery = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArchiveRecord(
+                "Lin Zhi assaulted Su Qing on the path to the mountain, breaking his shoulder and ribs and stealing all his belongings.",
+                List.of("Lin Zhi"), List.of(), List.of("6 copper", "whetstone"), List.of("theft"), "fight", 4);
+        var l = StoryServiceImpl.withLostItems(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY,
+                List.of("little wooden horse", "wooden token", "whetstone"), List.of("little wooden horse", "wooden token"),
+                "Day 10, Month 1, Year 1", List.of(robbery));
+        assertEquals(List.of("whetstone — Day 10, Month 1: Lin Zhi assaulted Su Qing on the path to the mountain, breaking his "
+                + "shoulder and ribs and stealing all his belongings."), l.lost());
+        String note = StoryServiceImpl.lostNote(l, List.of("little wooden horse", "wooden token"),
+                "*I sit with the thin boy at the evening meal and give him the whetstone I bought.*", "Su Qing");
+        assertTrue(note.startsWith("Su Qing no longer has the whetstone (Day 10, Month 1: Lin Zhi assaulted"), note);
+        assertTrue(note.contains("does not appear"), note);
+        // Not named, no note; another whetstone bought, no note and off the list
+        assertNull(StoryServiceImpl.lostNote(l, List.of(), "*I give Chen my bread.*", "Su Qing"));
+        assertNull(StoryServiceImpl.lostNote(l, List.of("cheap whetstone"), "*I give Chen the whetstone.*", "Su Qing"));
+        var again = StoryServiceImpl.withLostItems(l, List.of("wooden token"), List.of("wooden token", "cheap whetstone"), "Day 12, Month 1, Year 1", null);
+        assertTrue(again.lost().isEmpty(), String.valueOf(again.lost()));
+        // A renamed item isn't lost ("ring (worn)" to "concealment ring (worn)"), and an item gone with no record says so plainly
+        var renamed = StoryServiceImpl.withLostItems(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY,
+                List.of("ring (worn)", "bread"), List.of("concealment ring (worn)"), "Day 3, Month 1, Year 1", null);
+        assertEquals(List.of("bread — Day 3, Month 1: it left their things"), renamed.lost());
+    }
+
+    @Test
+    void aNamedThingComesBackEvenWhenRecent() {
+        var stolen = row(27, 10, "Lin Zhi stole all his belongings on the mountain path.", List.of("Lin Zhi"), List.of(), List.of("whetstone"),
+                List.of("theft"), 4);
+        var picked = StoryRecall.recall(List.of(stolen), moment("*I give the boy the whetstone I bought.*", List.of(), List.of()), 16);
+        assertEquals(1, picked.size(), "recent, but the message names a thing in it");
+        assertTrue(StoryRecall.recall(List.of(stolen), moment("*I think about Lin Zhi.*", List.of(), List.of()), 16).isEmpty(),
+                "recent and only a person: the history has it");
+    }
+
     @Test
     void plainWordsFindWhatNoNameDoes() {
         var picked = StoryRecall.recall(ARCHIVE, moment("I think about the woman who betrayed me.", List.of(), List.of()), 400);

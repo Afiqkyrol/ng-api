@@ -34,7 +34,11 @@ final class StoryRecall {
         }
     }
 
-    record Scored(Row row, int score, List<String> why) {
+    /** thing: the message named a thing in it (an item, a group, a treasure). */
+    record Scored(Row row, int score, List<String> why, boolean thing) {
+        Scored(Row row, int score, List<String> why) {
+            this(row, score, why, false);
+        }
     }
 
     static final int PERSON_NAMED = 10;
@@ -55,8 +59,10 @@ final class StoryRecall {
     static List<Scored> recall(List<Row> rows, Moment m, int skipFrom) {
         List<Scored> scored = new ArrayList<>();
         for (Row r : rows) {
-            if (r.seq() >= skipFrom) continue;
             Scored s = score(r, m);
+            // A recent record is in the history already, unless the message names a thing in it: then it is pointed at
+            // beside the message (story 66: a whetstone stolen 9 messages earlier was given away)
+            if (r.seq() >= skipFrom && !s.thing()) continue;
             if (s.score() >= MIN_SCORE) scored.add(s);
         }
         scored.sort(Comparator.comparingInt(Scored::score).reversed().thenComparing(s -> -s.row().seq()));
@@ -75,7 +81,7 @@ final class StoryRecall {
     static Scored score(Row r, Moment m) {
         int score = 0;
         // Only something of the moment itself (not a thing merely seen in the last scene) lets importance count
-        boolean real = false;
+        boolean real = false, thing = false;
         List<String> why = new ArrayList<>();
         String input = m.input() == null ? "" : m.input();
         String scene = m.scene() == null ? "" : m.scene();
@@ -105,6 +111,7 @@ final class StoryRecall {
             if (named(input, t)) {
                 score += THING_NAMED;
                 real = true;
+                thing = true;
                 why.add(t);
             } else if (named(scene, t)) {
                 score += THING_IN_SCENE;
@@ -131,7 +138,7 @@ final class StoryRecall {
             int age = (m.today() - r.day()) / 10;
             score = Math.max(score / 2, score - age);
         }
-        return new Scored(r, score, why);
+        return new Scored(r, score, why, thing);
     }
 
     private static final Set<String> STOP = Set.of("the", "and", "of", "a", "an", "to", "in", "on", "at", "for", "with", "his",
