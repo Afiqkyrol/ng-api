@@ -4207,8 +4207,15 @@ public class StoryServiceImpl implements StoryService {
         return out;
     }
 
-    private static StatusFields cleanStatus(StatusFields s) {
-        List<String> items = s.items() == null ? List.of() : s.items().stream().filter(x -> !blank(x)).map(String::trim).toList();
+    /**
+     * A change to the character himself, never a thing he carries (story 34, 2026-11-23: a spin's "spiritual root one step
+     * better (training and seclusion ×1.3)" was listed among the items; the root lives on the power line).
+     */
+    private static final Pattern NOT_AN_ITEM = Pattern.compile("(?i)spiritual root|\\broot one step|training and seclusion ×|\\bbody tempering\\b");
+
+    static StatusFields cleanStatus(StatusFields s) {
+        List<String> items = s.items() == null ? List.of() : s.items().stream().filter(x -> !blank(x) && !NOT_AN_ITEM.matcher(x).find())
+                .map(String::trim).toList();
         List<String> injuries = s.injuries() == null ? List.of() : s.injuries().stream().filter(x -> !blank(x)).map(String::trim).toList();
         String rank = blank(s.rank()) || "none".equalsIgnoreCase(s.rank().trim()) ? null : s.rank().trim();
         String power = blank(s.power()) || "none".equalsIgnoreCase(s.power().trim()) ? null : s.power().trim();

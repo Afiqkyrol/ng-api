@@ -680,6 +680,14 @@ class StoryLedgerTest {
         assertEquals("1st layer of Qi Condensation", StoryServiceImpl.withinMethodReach(33L, was, rose, "no such rule").rank());
     }
 
+    /** Story 34: a spin's root upgrade was listed among the items. */
+    @Test
+    void anUpgradeIsNotAnItem() {
+        StatusFields s = new StatusFields("9 copper", List.of("spare shirt", "spiritual root one step better (training and seclusion ×1.3)",
+                "Copper Skin (body tempering)", "wooden token"), List.of(), "Mortal", "root double ×1.3");
+        assertEquals(List.of("spare shirt", "wooden token"), StoryServiceImpl.cleanStatus(s).items());
+    }
+
     /** Story 33: the narrator wrote "Daily spin: +1 saved (total: 2)" when the count was 1. */
     @Test
     void aWrongSpinTotalIsCorrected() {
