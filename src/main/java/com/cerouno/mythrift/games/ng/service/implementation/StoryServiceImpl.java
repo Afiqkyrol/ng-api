@@ -3545,7 +3545,7 @@ public class StoryServiceImpl implements StoryService {
             if (x.arc() != null) {
                 user.append("\n\n# Current secret arc (planned ").append((seq - (x.arcSeq() == null ? 0 : x.arcSeq())) / 2)
                         .append(" turns ago)\n").append(GameDefs.write(x.arc()))
-                        .append("\n\nDecide: keep, advance or replace it, and return the whole arc.");
+                        .append("\n\nDecide: keep, advance, park or (only once it has ended) replace it, and return the whole arc.");
             } else {
                 user.append("\n\nThere is no arc yet. Plan one (action \"new\").");
             }
