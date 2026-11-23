@@ -35,7 +35,7 @@ public class DtStory {
     @Column(name = "avatar_power", columnDefinition = "TEXT")
     private String avatarPower;
 
-    @Column(name = "premise", nullable = false, columnDefinition = "TEXT")
+    @Column(name = "premise", nullable = false, columnDefinition = "MEDIUMTEXT")
     private String premise;
 
     @Column(name = "world_state", columnDefinition = "LONGTEXT")
