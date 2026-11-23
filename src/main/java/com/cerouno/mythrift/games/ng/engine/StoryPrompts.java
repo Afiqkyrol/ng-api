@@ -216,8 +216,12 @@ public final class StoryPrompts {
             ties to other people on this list (with: the other's name; bond: what it is and how they feel, such as \
             "cousin, resents her"; why: the reason when it isn't natural, else ""); arts: what they fight with as the world \
             gives it, each with its rank and mastery when given ("Mortal high whip art, Major", "a plain saber"), or an \
-            empty list when the world says nothing. Never invent a fact the world doesn't give, and keep every name, number \
-            and detail exactly as written.""";
+            empty list when the world says nothing. life: what makes them feel alive: sex, age (a number or "about \
+            thirty") and origin (where they come from), which never change once given; voice (how they talk: their words, \
+            rhythm, what they never say); two or three habits (small things they do: "taps her rings on the table when \
+            bored"); interests; likes and dislikes (specific people, things, foods, places). Take these from the world where \
+            it gives them; where it doesn't, invent them in keeping with the world and the person. Never write anything \
+            that contradicts the world, and keep every name, number and detail exactly as written.""";
 
     /** Added to the memory step when the story has cards: people are bound to cards, and knowledge is kept per person. */
     public static final String KEEPER_PEOPLE = """
@@ -240,7 +244,10 @@ public final class StoryPrompts {
             saw, overheard), with how ("he told her at the cistern, Day 25"); never something they weren't there for. \
             bonds: a tie between them and another person on the list that the story showed or changed (with, bond, why; \
             why empty when natural). arts: any fighting art, weapon skill or spell the story showed them using, with its rank \
-            and mastery when said ("Mortal high whip art, Major"); leave it out when none was shown.
+            and mastery when said ("Mortal high whip art, Major"); leave it out when none was shown. life: only what the \
+            newest exchange showed new about them: a like, dislike, interest or habit revealed or changed (a new like of \
+            something they disliked replaces it), and for someone new their sex, age and origin when shown or obvious; never \
+            a change of sex, age or origin. Leave it out when nothing new was shown.
             upset: one line when the newest exchange let the player's character win a contest (a fight, a grapple, a chase, \
             a test of strength) against someone two or more layers above them with no trick or preparation the story had set \
             up, saying who and how; otherwise empty.
@@ -258,8 +265,9 @@ public final class StoryPrompts {
             label (as on the card, or how they will first be seen), is (the id of the card they really are, from the \
             world's cast or earlier, or "new"), why (from the plot: why this person, why now; never someone who is there \
             for no reason), purpose (what they want from this scene or the player's character). For "new": name, role, \
-            level (in full with its realm, fitting their role and the world), looks, personality, want and arts (what they \
-            fight with, rank and mastery, fitting their level). A stranger who \
+            level (in full with its realm, fitting their role and the world), looks, personality, want, arts (what they \
+            fight with, rank and mastery, fitting their level) and life (sex, age and origin, which never change; voice: how \
+            they talk; two or three habits; interests; likes and dislikes, specific and in character). A stranger who \
             matches a cast card's looks, dress and manner is that card unless the plot needs someone new, and then say why.
             Anyone the plot sends against the player's character is chosen with sense: someone who knows his strength sends \
             someone stronger, many, or a trap, a poison, a law or a hostage, never a weaker fighter to simply attack him; only \
@@ -269,7 +277,9 @@ public final class StoryPrompts {
             people: notes on cards that changed: purpose, offscreen (what they did since the player's character last saw \
             them), want, fear, secret, tier (background, recurring or major), level with why (a breakthrough, or growth \
             past a bottleneck such as a Foundation Establishment Pill), bonds, arts (what they fight with, rank and mastery: \
-            give them for anyone important who may fight and has none on their card). Only what changed; leave the rest out.""";
+            give them for anyone important who may fight and has none on their card), life (for anyone who matters whose \
+            card has no voice, habits, likes or dislikes yet, give them in full; change how someone talks only after \
+            something that would change anyone). Only what changed; leave the rest out.""";
 
     /** Reads the newest exchange and returns the updated memory lists, like ooc.ai's Memories panel. */
     public static final String MEMORY_KEEPER = """

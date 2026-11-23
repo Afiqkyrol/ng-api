@@ -5117,6 +5117,16 @@ public class StoryServiceImpl implements StoryService {
     private static final Map<String, Object> SUGGESTIONS_SCHEMA = obj(Map.of(
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("suggestions"));
 
+    /** What makes someone feel alive (StoryDtos.PersonLife). Defined before the schemas that use it. */
+    private static final Map<String, Object> LIFE = obj(ordered(
+            "sex", Map.of("type", "string"), "age", Map.of("type", "string"), "origin", Map.of("type", "string"),
+            "voice", Map.of("type", "string"),
+            "habits", Map.of("type", "array", "items", Map.of("type", "string")),
+            "interests", Map.of("type", "array", "items", Map.of("type", "string")),
+            "likes", Map.of("type", "array", "items", Map.of("type", "string")),
+            "dislikes", Map.of("type", "array", "items", Map.of("type", "string"))),
+            List.of());
+
     /** World entries the memory step or the director adds (docs/games/story/04-world-codex.md). */
     private static final Map<String, Object> WORLD_ENTRIES = Map.of("type", "array", "items", obj(ordered(
             "entry", Map.of("type", "string"), "kind", Map.of("type", "string"),
@@ -5179,7 +5189,7 @@ public class StoryServiceImpl implements StoryService {
                     "bonds", Map.of("type", "array", "items", obj(ordered(
                             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
                             List.of("with", "bond", "why"))),
-                    "arts", Map.of("type", "array", "items", Map.of("type", "string"))),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE),
                     List.of("card", "label", "nameHeard", "feeling", "learned"))),
             "movedPlace", Map.of("type", "boolean"),
             "beatHappened", Map.of("type", "boolean"),
@@ -5234,8 +5244,8 @@ public class StoryServiceImpl implements StoryService {
                     "voice", Map.of("type", "string"),
                     "want", Map.of("type", "string"),
                     "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
-                    "arts", Map.of("type", "array", "items", Map.of("type", "string"))),
-                    List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts")))),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE),
+                    List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts", "life")))),
             List.of("people"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */
@@ -5306,14 +5316,14 @@ public class StoryServiceImpl implements StoryService {
             "strangers", Map.of("type", "array", "items", obj(ordered(
                     "label", STRING, "is", STRING, "why", STRING, "purpose", STRING, "name", STRING, "role", STRING,
                     "level", STRING, "looks", STRING, "personality", STRING, "want", STRING,
-                    "arts", Map.of("type", "array", "items", STRING)),
+                    "arts", Map.of("type", "array", "items", STRING), "life", LIFE),
                     List.of("label", "is", "why", "purpose"))),
             "spread", Map.of("type", "array", "items", obj(ordered(
                     "from", STRING, "to", STRING, "fact", STRING, "how", STRING), List.of("from", "to", "fact", "how"))),
             "people", Map.of("type", "array", "items", obj(ordered(
                     "card", STRING, "purpose", STRING, "offscreen", STRING, "level", STRING, "why", STRING, "want", STRING,
                     "fear", STRING, "secret", STRING, "tier", STRING, "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
-                    "arts", Map.of("type", "array", "items", STRING)),
+                    "arts", Map.of("type", "array", "items", STRING), "life", LIFE),
                     List.of("card"))),
             "leads", Map.of("type", "array", "items", STRING),
             "parkedLead", STRING,

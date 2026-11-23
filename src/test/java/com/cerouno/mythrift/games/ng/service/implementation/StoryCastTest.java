@@ -206,6 +206,39 @@ class StoryCastTest {
         assertEquals("Han Ba waits.", StoryCast.hideNames(cards, "Han Ba waits."));
     }
 
+    /**
+     * The player (2026-11-23): living people. Sex, age and origin are fixed once set; likes, dislikes, interests and habits
+     * grow and change, a new like of something disliked moving it across; the narrator sees it all.
+     */
+    @Test
+    void aCardLivesButItsFixedFactsNeverChange() {
+        StoryCast.Card bai = new StoryCast.Card();
+        bai.name = "Bai Wanqing";
+        bai.nameKnown = true;
+        var born = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife("female", "24", "Lotus Hollow, south of Mistfoot",
+                "clipped and polite, never raises her voice", List.of("taps her rings when bored"), List.of("rare herbs"),
+                List.of("bitter tea"), List.of("Su Qing", "crowds"));
+        StoryCast.applyLife(bai, born, true);
+        // The memory step tries to change her sex and origin, and shows she now likes Su Qing
+        var later = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife("male", "40", "the capital", "loud",
+                List.of("hums while sorting pills"), null, List.of("Su Qing"), null);
+        StoryCast.applyLife(bai, later, false);
+        assertEquals("female", bai.sex);
+        assertEquals("24", bai.age);
+        assertEquals("Lotus Hollow, south of Mistfoot", bai.origin);
+        assertEquals("clipped and polite, never raises her voice", bai.voice, "the memory step doesn't change how she talks");
+        assertEquals(List.of("bitter tea", "Su Qing"), bai.likes);
+        assertEquals(List.of("crowds"), bai.dislikes);
+        assertEquals(List.of("taps her rings when bored", "hums while sorting pills"), bai.habits);
+        String here = StoryCast.hereCard(bai, List.of(bai), "Su Qing");
+        assertTrue(here.contains("sex: female") && here.contains("from: Lotus Hollow") && here.contains("likes: bitter tea, Su Qing")
+                && here.contains("habits: taps her rings when bored"), here);
+        // An old card with none of it still reads
+        var old = GameDefs.read("{\"name\":\"Han Ba\",\"nameKnown\":true}", StoryCast.Card.class);
+        assertTrue(old.likes.isEmpty());
+        assertFalse(StoryCast.hereCard(old, List.of(old), "Su Qing").contains("likes"));
+    }
+
     /** Story 30: "Hall Master Yan Kuo" turned every "Pill Hall" into "Pill Enforcement Hall guard (heavy aura)". */
     @Test
     void aTitleInAHiddenNameIsLeftAlone() {

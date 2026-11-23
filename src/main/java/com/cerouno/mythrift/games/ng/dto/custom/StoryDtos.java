@@ -589,7 +589,22 @@ public final class StoryDtos {
     public record StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks,
                                   String level, String mood, String callsPlayer, String theory, String feeling, String seen,
                                   String whereabouts, Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds,
-                                  List<String> arts) {
+                                  List<String> arts, PersonLife life) {
+        public StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks, String level,
+                               String mood, String callsPlayer, String theory, String feeling, String seen, String whereabouts,
+                               Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds, List<String> arts) {
+            this(card, label, name, nameHeard, role, looks, level, mood, callsPlayer, theory, feeling, seen, whereabouts, died, learned,
+                    bonds, arts, null);
+        }
+    }
+
+    /**
+     * What makes someone feel alive (the player, 2026-11-23): sex, age and origin are fixed once set; voice is how they
+     * talk; habits, interests, likes and dislikes grow and change with the story (a new like replaces an old dislike of the
+     * same thing). Given in full for a new person; for someone known, only what a scene showed new.
+     */
+    public record PersonLife(String sex, String age, String origin, String voice, List<String> habits, List<String> interests,
+                             List<String> likes, List<String> dislikes) {
     }
 
     public record StoryCastKnow(String fact, String how) {
@@ -599,14 +614,22 @@ public final class StoryDtos {
     }
 
     public record StoryCastStranger(String label, String is, String why, String purpose, String name, String role,
-                                    String level, String looks, String personality, String want, List<String> arts) {
+                                    String level, String looks, String personality, String want, List<String> arts, PersonLife life) {
+        public StoryCastStranger(String label, String is, String why, String purpose, String name, String role, String level,
+                                 String looks, String personality, String want, List<String> arts) {
+            this(label, is, why, purpose, name, role, level, looks, personality, want, arts, null);
+        }
     }
 
     public record StoryCastSpread(String from, String to, String fact, String how) {
     }
 
     public record StoryCastNote(String card, String purpose, String offscreen, String level, String why, String want,
-                                String fear, String secret, String tier, List<StoryCastBond> bonds, List<String> arts) {
+                                String fear, String secret, String tier, List<StoryCastBond> bonds, List<String> arts, PersonLife life) {
+        public StoryCastNote(String card, String purpose, String offscreen, String level, String why, String want, String fear,
+                             String secret, String tier, List<StoryCastBond> bonds, List<String> arts) {
+            this(card, purpose, offscreen, level, why, want, fear, secret, tier, bonds, arts, null);
+        }
     }
 
     /** The director's whole answer: the arc, and with cards its strangers, spread knowledge and notes. */

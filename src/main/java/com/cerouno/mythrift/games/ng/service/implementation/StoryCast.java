@@ -96,6 +96,15 @@ final class StoryCast {
         public String looks;
         public String personality;
         public String voice;
+        /** Fixed once set (the player, 2026-11-23): the story can never change them. */
+        public String sex;
+        public String age;
+        public String origin;
+        /** What makes them feel alive; these grow and change with the story. */
+        public List<String> habits = new ArrayList<>();
+        public List<String> interests = new ArrayList<>();
+        public List<String> likes = new ArrayList<>();
+        public List<String> dislikes = new ArrayList<>();
         public String want;
         public String fear;
         public String secret;
@@ -142,10 +151,51 @@ final class StoryCast {
 
     /** One person the seeding call found in the world. monthsPerLayer is 0 when stuck or not stated. */
     public record SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
-                             String personality, String voice, String want, List<Bond> bonds, List<String> arts) {
+                             String personality, String voice, String want, List<Bond> bonds, List<String> arts,
+                             com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife life) {
+        public SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
+                          String personality, String voice, String want, List<Bond> bonds, List<String> arts) {
+            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, null);
+        }
     }
 
     public record SeedReply(List<SeedPerson> people) {
+    }
+
+    private static final int MAX_LIFE_LIST = 6;
+
+    /**
+     * A life block onto a card (the player, 2026-11-23: "some card info can be updated through action in the novel, like
+     * their interests, people they like or hate; some cannot be changed, like name and gender"). Sex, age and origin are set
+     * once and never changed. Voice is set when missing, or by the seed and the director (nature), never by the memory step.
+     * Habits, interests, likes and dislikes grow; a new like of something they disliked moves it across, and back.
+     */
+    static void applyLife(Card c, com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife l, boolean nature) {
+        if (c == null || l == null) return;
+        if (blank(c.sex) && !blank(l.sex())) c.sex = clean(l.sex());
+        if (blank(c.age) && !blank(l.age())) c.age = clean(l.age());
+        if (blank(c.origin) && !blank(l.origin())) c.origin = clean(l.origin());
+        if (!blank(l.voice()) && (blank(c.voice) || nature)) c.voice = clean(l.voice());
+        c.habits = grown(c.habits, l.habits(), null);
+        c.interests = grown(c.interests, l.interests(), null);
+        List<String> likes = c.likes == null ? new ArrayList<>() : new ArrayList<>(c.likes);
+        List<String> dislikes = c.dislikes == null ? new ArrayList<>() : new ArrayList<>(c.dislikes);
+        c.likes = grown(likes, l.likes(), dislikes);
+        c.dislikes = grown(dislikes, l.dislikes(), c.likes);
+    }
+
+    /** A list with new entries added (the oldest go past six); each new entry leaves the opposite list. */
+    private static List<String> grown(List<String> was, List<String> add, List<String> opposite) {
+        List<String> out = was == null ? new ArrayList<>() : new ArrayList<>(was);
+        if (add == null) return out;
+        for (String a : add) {
+            if (blank(a)) continue;
+            String x = clean(a);
+            if (opposite != null) opposite.removeIf(o -> o.equalsIgnoreCase(x) || StoryRecall.named(o, x) && StoryRecall.named(x, o));
+            if (out.stream().noneMatch(o -> o.equalsIgnoreCase(x))) out.add(x);
+        }
+        while (out.size() > MAX_LIFE_LIST) out.remove(0);
+        return out;
     }
 
     // ----- Seeding -----
@@ -168,6 +218,7 @@ final class StoryCast {
         c.want = clean(p.want());
         if (p.bonds() != null) for (Bond b : p.bonds()) if (b != null && !blank(b.with) && !blank(b.bond)) c.bonds.add(b);
         if (p.arts() != null) for (String a : p.arts()) addArt(c, a);
+        applyLife(c, p.life(), true);
         c.status = "alive";
         c.scenes = 0;
         c.reviewed = true;
@@ -319,15 +370,26 @@ final class StoryCast {
     // ----- How each reader sees them -----
 
     /** The narrator's full card for someone in the scene: everything but the secret, and the name only once heard. */
+    private static String listText(List<String> list) {
+        return list == null || list.isEmpty() ? null : String.join(", ", list);
+    }
+
     static String hereCard(Card c, List<Card> all, String avatar) {
         StringBuilder out = new StringBuilder("- ").append(display(c));
         if (!c.known() && !blank(c.name)) out.append(" (").append(avatar).append(" hasn't heard their name; never write it)");
         part(out, "role", c.role);
         part(out, "level", c.level);
         part(out, "fights with", fightsWith(c));
+        part(out, "sex", c.sex);
+        part(out, "age", c.age);
+        part(out, "from", c.origin);
         part(out, "looks", c.looks);
         part(out, "manner", c.personality);
         part(out, "voice", c.voice);
+        part(out, "habits", listText(c.habits));
+        part(out, "interests", listText(c.interests));
+        part(out, "likes", listText(c.likes));
+        part(out, "dislikes", listText(c.dislikes));
         part(out, "wants", c.want);
         part(out, "fears", c.fear);
         part(out, "here because", c.purpose);
@@ -685,6 +747,7 @@ final class StoryCast {
                 if (!blank(c.name)) c.nameKnown = true;
             }
             if (blank(c.looks) && !blank(u.looks())) c.looks = clean(u.looks());
+            applyLife(c, u.life(), false);
             if (!blank(u.level())) {
                 String level = StoryServiceImpl.levelIn(u.level());
                 String said = level != null ? level : u.level().trim();
@@ -781,6 +844,7 @@ final class StoryCast {
                     if (!blank(s.personality())) target.personality = s.personality().trim();
                     if (!blank(s.want())) target.want = s.want().trim();
                     if (s.arts() != null) for (String a : s.arts()) addArt(target, a);
+                    applyLife(target, s.life(), true);
                     if (target.tier == null || BACKGROUND.equals(target.tier)) target.tier = RECURRING;
                     log.info("Story {}: \"{}\" is someone new, {}: {}", storyId, s.label(), target.name, s.why());
                 } else if (!target.met()) {
@@ -825,6 +889,7 @@ final class StoryCast {
                 }
                 if (n.bonds() != null) for (StoryCastBond b : n.bonds()) if (b != null) bond(c, new Bond(b.with(), b.bond(), b.why()));
                 if (n.arts() != null) for (String a : n.arts()) addArt(c, a);
+                applyLife(c, n.life(), true);
             }
         }
         for (Card c : cards) c.reviewed = true;
