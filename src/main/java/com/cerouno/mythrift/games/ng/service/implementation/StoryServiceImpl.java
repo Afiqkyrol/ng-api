@@ -353,6 +353,7 @@ public class StoryServiceImpl implements StoryService {
         story.setAvatarPower(optional(request.power(), MAX_POWER, "The skill"));
         story.setPremise(preset != null ? preset.creatorPrompt()
                 : required(request.premise(), "The story needs a premise.", MAX_PREMISE, "The premise"));
+        story.setAiOnly(preset != null && presetStore.aiOnly(preset.key()));
         story.setWritingStyle(choice(request.writingStyle(), STYLES, "default", "writing style"));
         story.setReplyLength(StoryPrompts.normalLength(request.replyLength()));
         story.setWorldNotes(optional(request.worldNotes(), MAX_NOTE, "The user note"));
@@ -471,6 +472,7 @@ public class StoryServiceImpl implements StoryService {
             copy.setAvatarProfile(source.getAvatarProfile());
             copy.setAvatarPower(source.getAvatarPower());
             copy.setPremise(source.getPremise());
+            copy.setAiOnly(source.isAiOnly());
             copy.setWritingStyle(source.getWritingStyle());
             copy.setReplyLength(source.getReplyLength());
             copy.setWorldNotes(source.getWorldNotes());
@@ -1001,7 +1003,22 @@ public class StoryServiceImpl implements StoryService {
      * What rides beside the player's message so the narrator keeps the numbers the code keeps: the power's true counts,
      * the arts, the System shop as last listed (when the player asks for it), and the world's calendar around today.
      */
+    /**
+     * Beside the message in an AI-only story: only what the database holds for this moment, the people here and what is
+     * remembered. No code rules; the AI keeps the world's rules itself (StoryPrompts.NARRATOR_AI_ONLY).
+     */
+    private String aiOnlyNotes(DtStory story, List<DtStoryMessage> all, String input) {
+        StoryExtras x = extrasOf(stories.findById(story.getId()).orElse(story));
+        List<String> notes = new ArrayList<>();
+        String here = peopleHereNote(story, all, input);
+        if (here != null) notes.add(here);
+        String recalled = recallNote(story, all, input, x.ledgerOrEmpty(), x.ledgerOrEmpty().today());
+        if (recalled != null) notes.add(recalled);
+        return notes.isEmpty() ? null : String.join(" ", notes);
+    }
+
     private String turnNotes(DtStory story, List<DtStoryMessage> all, String input) {
+        if (story.isAiOnly()) return aiOnlyNotes(story, all, input);
         StoryExtras x = stories.findById(story.getId()).map(this::extrasOf).orElse(StoryExtras.empty());
         List<String> notes = new ArrayList<>();
         StatusFields s = x.status();
@@ -1436,9 +1453,12 @@ public class StoryServiceImpl implements StoryService {
         }
         for (Deal d : done) out.append("- ").append(d.status()).append(": ").append(dealLine(d))
                 .append(blank(d.how()) ? "" : " (" + d.how() + ")").append("\n");
-        String blocked = breakBlocked(ledger, null, today);
-        out.append(blocked == null ? "A break may be decided now, if its cause is real."
-                : "No deal may be decided to break now: " + blocked + ". Decide keep.");
+        // With no date (an AI-only story), no code limit is written: the director keeps the rules in its prompt
+        if (today != null) {
+            String blocked = breakBlocked(ledger, null, today);
+            out.append(blocked == null ? "A break may be decided now, if its cause is real."
+                    : "No deal may be decided to break now: " + blocked + ". Decide keep.");
+        }
         return out.toString().trim();
     }
 
@@ -1454,6 +1474,26 @@ public class StoryServiceImpl implements StoryService {
      * apart; a break refused on a first decision becomes keep. A one-off deal's fate never changes; a lasting deal's may, but
      * to break only after a strain and back to keep only after a mend, both shown since the last decision.
      */
+    /** asGiven (an AI-only story): the director's fates as it gave them, with none of the code checks below. */
+    static Ledger withDealFates(Long storyId, Ledger ledger, List<DealFate> fates, String today,
+                                java.util.function.Predicate<String> wantOnCard, boolean hand, boolean asGiven) {
+        if (!asGiven) return withDealFates(storyId, ledger, fates, today, wantOnCard, hand);
+        if (fates == null || fates.isEmpty()) return ledger;
+        List<Deal> all = new ArrayList<>(ledger.dealsNow());
+        List<Deal> open = openDeals(ledger);
+        for (DealFate f : fates) {
+            if (f == null || f.number() == null || f.number() < 1 || f.number() > open.size() || blank(f.fate())) continue;
+            Deal d = open.get(f.number() - 1);
+            String fate = f.fate().trim().toLowerCase(Locale.ROOT);
+            if (!fate.equals("keep") && !fate.equals("break")) continue;
+            Deal decided = d.withFate(fate, blank(f.cause()) ? null : f.cause().trim(), blank(f.why()) ? null : cut(f.why().trim(), 300),
+                    blank(f.sign()) ? null : cut(f.sign().trim(), 250), blank(f.breaks()) ? null : cut(f.breaks().trim(), 250), today);
+            int at = all.indexOf(d);
+            if (at >= 0) all.set(at, decided);
+        }
+        return ledger.withPacts(all);
+    }
+
     static Ledger withDealFates(Long storyId, Ledger ledger, List<DealFate> fates, String today,
                                 java.util.function.Predicate<String> wantOnCard, boolean hand) {
         if (fates == null || fates.isEmpty()) return ledger;
@@ -2151,7 +2191,7 @@ public class StoryServiceImpl implements StoryService {
             return new StoryTurn(List.of(toMessage(pair[0]), toMessage(pair[1])), kept);
         }
         // A daily spin is rolled and written by the code, with no narrator: always exactly what was rolled
-        if ("spin".equals(commandOf(input)) && StorySpin.spinWorld(premiseOf(story))) {
+        if ("spin".equals(commandOf(input)) && StorySpin.spinWorld(premiseOf(story)) && !story.isAiOnly()) {
             return spinTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
         }
         // /stat: the AI writes the player's status out of the story, from the saved state; nothing in the story changes
@@ -2244,6 +2284,13 @@ public class StoryServiceImpl implements StoryService {
                         + "party gets ready. Don't skip ahead to the job itself.", null);
             }
             case "spin" -> {
+                // AI-only: the AI rolls it by the world's own spin rules (the player chose fully AI, 2026-11-24)
+                if (story.isAiOnly()) {
+                    yield new Plan(STORY, "Don't continue the story, and let no time pass. The player takes their daily spin"
+                            + (arg.isEmpty() ? "" : " (" + arg + ")") + ": roll it yourself exactly as the world's rules for the spin say "
+                            + "(tiers, chances, prizes, how many are saved), honestly and at random, never favouring the player, and show "
+                            + "it as the world's System panel shows a spin, with every count that changes and its sum.", null);
+                }
                 if (!StorySpin.spinWorld(premiseOf(story))) {
                     yield new Plan(STORY, "The player typed /spin, but their power has no spin. Don't continue the story; say so "
                             + "in one short line out of the story.", null);
@@ -2971,6 +3018,7 @@ public class StoryServiceImpl implements StoryService {
             String arc = arcNotes(story);
             if (arc != null) out.append("\n\n").append(arc);
         }
+        if (story.isAiOnly()) out.append("\n\n").append(StoryPrompts.NARRATOR_AI_ONLY);
         if (extra != null) out.append("\n\n").append(extra);
         return out.toString();
     }
@@ -3096,7 +3144,9 @@ public class StoryServiceImpl implements StoryService {
             for (DtStoryMemory m : temporary) out.append("\n").append(blank(m.getTitle()) ? "" : m.getTitle() + ": ").append(m.getEntry());
         }
         // A name not heard yet never reaches the narrator or the player's own mind, wherever the memory wrote it
-        boolean hide = reader == Reader.NARRATOR || reader == Reader.CHARACTER;
+        // AI-only stories keep names by a rule the AI follows, not by code (the player chose, 2026-11-24)
+        boolean hide = (reader == Reader.NARRATOR || reader == Reader.CHARACTER)
+                && !stories.findById(storyId).map(DtStory::isAiOnly).orElse(false);
         return hide ? StoryCast.hideNames(cards, out.toString()) : out.toString();
     }
 
@@ -3510,7 +3560,8 @@ public class StoryServiceImpl implements StoryService {
         if (picked.isEmpty()) return null;
         log.info("Story {}: recalled {} of {}{}: {}", story.getId(), picked.size(), rows.size(), header == null ? "" : " for the inner mind",
                 StoryRecall.explain(picked));
-        return StoryCast.hideNames(cards, StoryRecall.section(story.getAvatarName(), picked, header));
+        String section = StoryRecall.section(story.getAvatarName(), picked, header);
+        return story.isAiOnly() ? section : StoryCast.hideNames(cards, section);
     }
 
     private static final int MAX_LOST = 12;
@@ -3618,7 +3669,7 @@ public class StoryServiceImpl implements StoryService {
         List<StoryCast.Card> here = StoryCast.present(cards, lastReply, input);
         if (here.isEmpty()) return null;
         StringBuilder out = new StringBuilder("People here, as their cards give them:");
-        for (StoryCast.Card c : here) out.append("\n").append(StoryCast.hereCard(c, cards, story.getAvatarName()));
+        for (StoryCast.Card c : here) out.append("\n").append(StoryCast.hereCard(c, cards, story.getAvatarName(), !story.isAiOnly()));
         return out.toString();
     }
 
@@ -3801,9 +3852,10 @@ public class StoryServiceImpl implements StoryService {
                 + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))
                 + worldEntriesNote(storyId)
                 + earlier + "\n\n# Newest exchange\n" + newest;
-        String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "");
+        String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY : "";
+        String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "") + aiOnlyRules;
         MemoryUpdate update = withSuggestions
-                ? keeperTwice(story, "story-keeper", StoryPrompts.KEEPER_WITH_SUGGESTIONS, user, MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
+                ? keeperTwice(story, "story-keeper", StoryPrompts.KEEPER_WITH_SUGGESTIONS + aiOnlyRules, user, MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
                 : keeperTwice(story, "story-memory", keeperPrompt, user, MEMORY_SCHEMA, KEEPER_TOKENS);
         if (update == null) return List.of();
         List<String> suggested = update.suggestions() == null ? List.of()
@@ -3875,16 +3927,18 @@ public class StoryServiceImpl implements StoryService {
             if (!blank(update.goal())) saveGoal(current, update.goal().trim());
             // The status card, and a finished contract leaves the active slot and counts towards the total.
             StoryExtras x = extrasOf(current);
+            // AI-only: the sheet is what the AI wrote by the world's rules; none of the code counts or guards below
+            boolean ai = current.isAiOnly();
             StatusFields card = update.status() != null ? cleanStatus(update.status()) : x.status();
             // A keeper that left the arts out hasn't lost them
             if (card != null && card.arts() == null && x.status() != null) card = card.withArts(x.status().arts());
             // What was learned stays learned: a local play (2026-11-23) left the sect, the reply said "you leave the Breathing
             // Art behind", and the method was dropped, halving every rate
-            if (card != null && x.status() != null) card = card.withArts(keepArts(x.status().arts(), card.arts()));
+            if (!ai && card != null && x.status() != null) card = card.withArts(keepArts(x.status().arts(), card.arts()));
             // Places are never forgotten: anything the keeper left out stays on the list
             if (card != null && x.status() != null) card = card.withPlaces(keepPlaces(x.status().places(), card.places()));
             String powerBefore = x.status() == null ? null : x.status().power();
-            card = withPanelBreakthrough(storyId, card, scene, input, powerBefore);
+            if (!ai) card = withPanelBreakthrough(storyId, card, scene, input, powerBefore);
             Ledger ledger = x.ledgerOrEmpty();
             String knownBefore = x.ledgerOrEmpty().today();
             String day = panelDate(scene);
@@ -3904,16 +3958,18 @@ public class StoryServiceImpl implements StoryService {
             List<PowerChange> changes = withoutPenaltyGains(storyId, newestOnly(storyId, update.powerChanges(), newest, earlier));
             String started = later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId).stream().filter(m -> m.getSeq() < seq).toList()), knownBefore);
             String trainingDay = trainingDay(started, day, input);
-            changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
-            if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
-            card = withinMethodReach(storyId, x.status(), card, premiseOf(current));
-            card = oncePerDay(storyId, x.status(), card, ledger.roseOn(), listedOn);
+            if (!ai) {
+                changes = trainingOncePerDay(storyId, changes, ledger.trainedOn(), started, trainingDay, powerBefore);
+                if (trainingDay != null && changes.stream().anyMatch(c -> isTraining(c, powerBefore))) ledger = ledger.withTrainedOn(trainingDay);
+                card = withinMethodReach(storyId, x.status(), card, premiseOf(current));
+                card = oncePerDay(storyId, x.status(), card, ledger.roseOn(), listedOn);
+            }
             boolean rose = x.status() != null && card != null && rankRose(x.status().rank(), card.rank());
             // The shop stocks what suits the current stage, so a breakthrough restocks it (story 26 reached the 3rd layer,
             // where its method stops, and was still offered the 1st layer's list with a manual that only reached the 2nd)
             if (rose) ledger = ledger.withShop(null, null).withRose(card.rank(), listedOn);
             // A daily-spin world: one spin for each new day the story reached and one for a breakthrough, saved with no cap
-            if (StorySpin.spinWorld(premiseOf(current))) {
+            if (!ai && StorySpin.spinWorld(premiseOf(current))) {
                 // A first spin taken before any date was shown already counted that day
                 String lastSpinDay = ledger.spinDay() == null && ledger.spins() != null ? listedOn : ledger.spinDay();
                 int spins = StorySpin.accrue(ledger.spinsSaved(), lastSpinDay, listedOn, rose);
@@ -3934,11 +3990,11 @@ public class StoryServiceImpl implements StoryService {
                 }
                 ledger = ledger.withSpins(spins, listedOn != null ? listedOn : ledger.spinDay(), ledger.sinceRare(), ledger.sinceEpic());
             }
-            card = countPower(powerBefore, card, changes, rose);
-            if (rose) card = nextRequirement(storyId, powerBefore, card, scene);
-            card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
+            if (!ai) card = countPower(powerBefore, card, changes, rose);
+            if (!ai && rose) card = nextRequirement(storyId, powerBefore, card, scene);
+            if (!ai) card = countPractice(x.status() == null ? null : x.status().arts(), card, changes);
             // A method's multiplier and the rates come from the world's tables, not from what a panel last said
-            if (card != null) {
+            if (!ai && card != null) {
                 card = card.withArts(fixedMethods(methodsFromItems(card.items(), card.arts(), premiseOf(current))));
                 card = card.withArts(studyDone(withStudy(x.status() == null ? null : x.status().arts(), card.arts(), listedOn), listedOn));
                 if (!rose) card = card.withPower(keepRequirement(powerBefore, card.power()));
@@ -3961,7 +4017,7 @@ public class StoryServiceImpl implements StoryService {
                 // The check after the reply (2026-11-23): a win the world's rules don't allow is logged, so how often the
                 // narrator hands one out is known, not guessed
                 if (!blank(update.upset())) log.warn("Story {}: an upset at seq {}: {}", storyId, seq, update.upset().trim());
-                StoryCast.grow(storyId, cards, listedOn);
+                if (!current.isAiOnly()) StoryCast.grow(storyId, cards, listedOn);
                 saveCards(current, cards, List.of());
                 String due = directorDue(cards, update, started, day);
                 if (due != null) {
@@ -4012,7 +4068,7 @@ public class StoryServiceImpl implements StoryService {
             saveRecords(current, seq, later(listedOn, knownBefore), update.records());
             saveWorld(current, seq, update.world(), "story");
             Ledger lostBefore = ledger;
-            ledger = withLostItems(ledger, x.status() == null ? null : x.status().items(), card == null ? null : card.items(),
+            if (!ai) ledger = withLostItems(ledger, x.status() == null ? null : x.status().items(), card == null ? null : card.items(),
                     later(listedOn, knownBefore), update.records());
             if (ledger != lostBefore) log.info("Story {}: lost items now {}", storyId, ledger.lost());
             if (update.plotKnown() != null && !update.plotKnown().isEmpty()) {
@@ -4714,7 +4770,7 @@ public class StoryServiceImpl implements StoryService {
                 user.append("\n\nThe current plot has ended: every beat has happened and its answer was shown. Plan the next one (action \"replace\").");
             }
             user.append(worldEntriesNote(storyId));
-            String deals = dealsForDirector(x.ledgerOrEmpty(), knownToday);
+            String deals = story.isAiOnly() ? dealsForDirector(x.ledgerOrEmpty(), null) : dealsForDirector(x.ledgerOrEmpty(), knownToday);
             if (deals != null) user.append("\n\n").append(deals);
             String loose = looseList(x.ledgerOrEmpty());
             if (loose != null) {
@@ -4734,7 +4790,11 @@ public class StoryServiceImpl implements StoryService {
             DirectorReply reply = gemini.json(story.getAiModel(), "story-director", directorPrompt, user.toString(), ARC_SCHEMA,
                     DirectorReply.class, DIRECTOR_TOKENS);
             if (reply == null || reply.beats() == null || reply.beats().isEmpty()) return;
-            ArcPlan plan = lockedPlot(storyId, x.arc(), reply.arc().withBeatFromOne(), why, reply.parkedLead(), seq);
+            // AI-only: the director's plot as it gave it, its own rules in its prompt; no code locking
+            ArcPlan plan = story.isAiOnly()
+                    ? started(reply.arc().withBeatFromOne(), reply.action() == null ? "keep" : reply.action(),
+                            x.arc() == null || x.arc().startedSeq() == null || !x.arc().title().equals(reply.title()) ? seq : x.arc().startedSeq())
+                    : lockedPlot(storyId, x.arc(), reply.arc().withBeatFromOne(), why, reply.parkedLead(), seq);
             // A break's cause must already be in the story: a want or secret on the person's card before this reply changed
             // anything, or someone stronger behind the plot
             java.util.function.Predicate<String> wantOnCard = by -> {
@@ -4755,7 +4815,7 @@ public class StoryServiceImpl implements StoryService {
                 StoryExtras now = extrasOf(s);
                 s.setExtras(GameDefs.write(new StoryExtras(now.status(), now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
                         now.hiddenArc(), plan, seq, withDealFates(storyId, withParkedLead(leadsFrom(now.ledgerOrEmpty().withDirectorDue(null),
-                        reply.leads()), parkedLead), reply.dealFates(), knownToday, wantOnCard, hand))));
+                        reply.leads()), parkedLead), reply.dealFates(), knownToday, wantOnCard, hand, s.isAiOnly()))));
                 stories.save(s);
             }));
             log.info("Story {}: hidden arc {} at seq {}{}: \"{}\", beat {}", storyId, plan.action(), seq,

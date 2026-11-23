@@ -635,6 +635,37 @@ public final class StoryPrompts {
             simply things the character remembers. Write in English. Output only the thought.""";
 
     /** /askai: the narrator steps out of the story to answer the player. */
+    /**
+     * An AI-only story's rules for the narrator (the player, 2026-11-24: "purely AI and DB with RAG", no code game rules).
+     * docs/games/story/05-ai-only.md.
+     */
+    public static final String NARRATOR_AI_ONLY = """
+            # How this story keeps its rules
+            No code checks this story: you keep its rules yourself, from the world above and the Status under Memories.
+            - Before writing, check what the message tries against what the player's character has and is (the Status: \
+            level, counts, money, items, arts, injuries, role) and the world's rules (costs and prices, what a method or \
+            level allows, what needs what first, how often something can happen, how long it takes). They can only use, \
+            spend, learn or reach what both allow. When they try more, it fails in the story and the reply shows why.
+            - Every count that changes (points, money, contribution, saved spins, anything the world counts) gets a short \
+            System line with its sum from the Status's last number ("Qi Points: 35 + 4 = 39"). Never a number from nowhere, \
+            never below zero.
+            - Keep the calendar: time passes only as the message says, and a reply that reaches a new day shows its date.
+            - People keep to their cards: their level, what they know, how they talk and what they like.
+            - A name marked as not heard yet is never written, in speech or narration: use how they look or what they do. \
+            The plot's secrets come out only as far as the plot notes allow.
+            - Show the System's full panel only when the player calls it.""";
+
+    /** The memory step's sheet-keeping in an AI-only story. */
+    public static final String KEEPER_AI_ONLY = """
+
+            No code checks this story: you keep the character's sheet by the world's rules. status: start from the current \
+            Status and change only what the newest exchange showed. status.power: every count the world keeps (points, \
+            money, contribution, saved spins...) with its new value: the last value plus each change the newest exchange \
+            showed, never below zero, never a change the scene didn't show. If the reply let the character spend more than \
+            they had or break one of the world's rules, keep the sheet true to the rules, not to the mistake, and add a \
+            record of kind "error" saying what went wrong. For each count that changed, add a record of kind "count" with \
+            its sum ("Qi Points 35 + 4 training = 39, Day 4").""";
+
     /** The world codex's one-time tagging of a story's world sections (docs/games/story/04-world-codex.md). */
     public static final String CODEX_LABEL = """
             You sort the sections of an interactive novel's world, as its creator wrote them, for a narrator who will get only \

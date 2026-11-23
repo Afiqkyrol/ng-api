@@ -56,8 +56,15 @@ public class GeminiClient {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite");
         m.put("gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite");
+        // Pricier models a story may choose (the model comparison, 2026-11-24); never a fallback for another model
+        m.put("gemini-3-flash-preview", "Gemini 3 Flash");
+        m.put("gemini-3.5-flash", "Gemini 3.5 Flash");
+        m.put("gemini-3.6-flash", "Gemini 3.6 Flash");
         MODELS = Collections.unmodifiableMap(m);
     }
+
+    /** The models a busy or used-up model falls back to, in order: the cheap ones only. */
+    static final List<String> FALLBACKS = List.of("gemini-3.5-flash-lite", "gemini-3.1-flash-lite");
 
     /** Handed to onDelta, followed by a message, when a reply moves to the other model. */
     public static final String NOTICE = "\u0000notice:";
@@ -322,7 +329,7 @@ public class GeminiClient {
     List<Route> routes(String wanted) {
         List<String> models = new ArrayList<>();
         models.add(wanted);
-        for (String m : MODELS.keySet()) if (!m.equals(wanted)) models.add(m);
+        for (String m : FALLBACKS) if (!m.equals(wanted)) models.add(m);
         List<Route> out = new ArrayList<>();
         int keys = Math.max(1, apiKeys.size());
         for (String m : models) for (int k = 0; k < keys; k++) out.add(new Route(m, k));

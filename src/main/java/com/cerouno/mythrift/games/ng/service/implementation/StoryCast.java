@@ -375,6 +375,11 @@ final class StoryCast {
     }
 
     static String hereCard(Card c, List<Card> all, String avatar) {
+        return hereCard(c, all, avatar, true);
+    }
+
+    /** hide: unheard names replaced by code; an AI-only story keeps them by the rule written beside the name instead. */
+    static String hereCard(Card c, List<Card> all, String avatar, boolean hide) {
         StringBuilder out = new StringBuilder("- ").append(display(c));
         if (!c.known() && !blank(c.name)) out.append(" (").append(avatar).append(" hasn't heard their name; never write it)");
         part(out, "role", c.role);
@@ -401,7 +406,7 @@ final class StoryCast {
         out.append("; knows about ").append(avatar).append(": ").append(c.knows.isEmpty() ? "nothing beyond what anyone could see" : knowsText(c));
         String bonds = bondsText(c, all);
         if (!bonds.isEmpty()) out.append("; bonds: ").append(bonds);
-        return hideNames(all, out.toString());
+        return hide ? hideNames(all, out.toString()) : out.toString();
     }
 
     /**

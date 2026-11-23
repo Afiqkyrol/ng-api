@@ -46,6 +46,22 @@ public class StoryPresetStore {
         return cache.computeIfAbsent(id, i -> presets.findById(i).map(p -> toPreset(i, draftOf(p))));
     }
 
+    /**
+     * Whether a custom story runs AI-only (its content has "aiOnly": true): the AI and the database keep the world's rules,
+     * with no code game rules (docs/games/story/05-ai-only.md). Built-in stories never do.
+     */
+    public boolean aiOnly(String key) {
+        Long id = customId(key);
+        if (id == null) return false;
+        return presets.findById(id).map(p -> {
+            try {
+                return GameDefs.read(p.getContent(), tools.jackson.databind.JsonNode.class).path("aiOnly").asBoolean(false);
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }).orElse(false);
+    }
+
     /** What the story list shows: the built-in stories, then the player's own, oldest first. */
     public record Listed(Preset preset, boolean custom) {
     }

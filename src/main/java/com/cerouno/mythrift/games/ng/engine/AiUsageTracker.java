@@ -66,6 +66,10 @@ public class AiUsageTracker {
         if (model != null && model.contains("gemini-3.8-flash") || model != null && model.contains("gemini-3.6-flash")) {
             return new Prices(0.75, 3.75, 0.075);
         }
+        // Listed 2026-05 (Simon Willison; Google Cloud's Vertex AI pricing), checked 2026-11-24 for the model comparison.
+        // After the Flash-Lite checks, which contain these names.
+        if (model != null && model.contains("gemini-3.5-flash")) return new Prices(1.50, 9.00, 0.15);
+        if (model != null && model.contains("gemini-3-flash")) return new Prices(0.50, 3.00, 0.05);
         return new Prices(0.10, 0.50, 0.01);
     }
 

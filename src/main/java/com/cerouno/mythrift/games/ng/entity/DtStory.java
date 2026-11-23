@@ -38,6 +38,10 @@ public class DtStory {
     @Column(name = "premise", nullable = false, columnDefinition = "MEDIUMTEXT")
     private String premise;
 
+    /** Run by the AI and the database only, with no code game rules (from the preset, docs/games/story/05-ai-only.md). */
+    @Column(name = "ai_only", nullable = false)
+    private Boolean aiOnly = false;
+
     @Column(name = "world_state", columnDefinition = "LONGTEXT")
     private String worldState;
 
@@ -143,6 +147,14 @@ public class DtStory {
 
     public void setAvatarPower(String avatarPower) {
         this.avatarPower = avatarPower;
+    }
+
+    public boolean isAiOnly() {
+        return Boolean.TRUE.equals(aiOnly);
+    }
+
+    public void setAiOnly(Boolean aiOnly) {
+        this.aiOnly = aiOnly;
     }
 
     public String getPremise() {
