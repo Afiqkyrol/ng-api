@@ -233,19 +233,20 @@ class StoryCastTest {
                 new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealUpdate("Chen", "pays 5 silver for the herbs", null)),
                 null, "Day 12, Month 3, Year 1");
         assertEquals(2, l.pacts().size());
-        String forDirector = StoryServiceImpl.dealsForDirector(l);
+        String forDirector = StoryServiceImpl.dealsForDirector(l, "Day 12, Month 3, Year 1");
         assertTrue(forDirector.contains("1. Bai Wanqing: erases the Deep Edge patrol order"), forDirector);
         assertTrue(forDirector.contains("fate UNDECIDED"), forDirector);
         assertTrue(StoryServiceImpl.dealsForKeeper(l).startsWith("1. Bai Wanqing"));
         assertFalse(StoryServiceImpl.dealsForKeeper(l).contains("fate"));
-        // A break with no reason is refused; a break with one is kept, and a second decision never changes it
+        // A break with no reason becomes keep; a break with a real cause holds, and a second decision never changes it
         var noReason = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(1, "break", "", "", "Day 14");
-        assertNull(StoryServiceImpl.withDealFates(null, l, List.of(noReason)).pacts().get(0).fate());
+        assertEquals("keep", StoryServiceImpl.withDealFates(null, l, List.of(noReason)).pacts().get(0).fate());
         l = StoryServiceImpl.withDealFates(null, l, List.of(
-                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(1, "break",
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(1, "break", "hand",
                         "Hall Master Yan Kuo overruled her to sacrifice the Seventh Dormitory", "the patrol notice is still pinned to his door",
                         "Day 15: Enforcement Hall agents come to take him to the patrol"),
-                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(2, "keep", null, null, null)));
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(2, "keep", null, null, null)),
+                "Day 12, Month 3, Year 1", by -> false, true);
         l = StoryServiceImpl.withDealFates(null, l, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(1, "keep", null, null, null)));
         assertEquals("break", l.pacts().get(0).fate());
         assertEquals("keep", l.pacts().get(1).fate());
@@ -266,6 +267,92 @@ class StoryCastTest {
         assertFalse(StoryServiceImpl.mentions("the Hall is quiet", "Hall Master Yan Kuo"));
     }
 
+    private static com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate fate(int n, String fate, String cause) {
+        return new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealFate(n, fate, cause, "the reason", "a sign", "Day 40: it shows");
+    }
+
+    private static com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealUpdate deal(String by, String terms, boolean lasting) {
+        return new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealUpdate(by, terms, null, lasting);
+    }
+
+    /** The player (2026-11-23): a break comes from the situation, never at random, and rarely. */
+    @Test
+    void aBreakNeedsARealCauseAndIsRare() {
+        String day = "Day 1, Month 4, Year 1";
+        var l = StoryServiceImpl.withDealUpdates(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY,
+                List.of(deal("Bai Wanqing", "gets him a seclusion permit", false), deal("Chen", "sells him a map", false),
+                        deal("Han Ba", "keeps quiet about the well", false)), null, day);
+        java.util.function.Predicate<String> baiHasAWant = by -> by.equals("Bai Wanqing");
+        // "want" only for someone whose card already has one; "player" only after a strain; "hand" only with someone behind the plot
+        assertEquals("keep", StoryServiceImpl.withDealFates(null, l, List.of(fate(2, "break", "want")), day, baiHasAWant, false).pacts().get(1).fate());
+        assertEquals("keep", StoryServiceImpl.withDealFates(null, l, List.of(fate(2, "break", "player")), day, baiHasAWant, true).pacts().get(1).fate());
+        assertEquals("keep", StoryServiceImpl.withDealFates(null, l, List.of(fate(2, "break", "hand")), day, baiHasAWant, false).pacts().get(1).fate());
+        assertEquals("keep", StoryServiceImpl.withDealFates(null, l, List.of(fate(2, "break", "none")), day, baiHasAWant, true).pacts().get(1).fate());
+        // A real cause holds, and then a second break at once is refused: one at a time
+        l = StoryServiceImpl.withDealFates(null, l, List.of(fate(1, "break", "want"), fate(2, "break", "hand")), day, baiHasAWant, true);
+        assertEquals("break", l.pacts().get(0).fate());
+        assertEquals("want", l.pacts().get(0).cause());
+        assertEquals("keep", l.pacts().get(1).fate());
+        assertTrue(StoryServiceImpl.dealsForDirector(l, day).contains("No deal may be decided to break now"));
+        // After it broke: still a month apart
+        l = StoryServiceImpl.withDealUpdates(l, null, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealEnd(1, "broken", "no permit")), "Day 10, Month 4, Year 1");
+        assertEquals("keep", StoryServiceImpl.withDealFates(null, l, List.of(fate(2, "break", "hand")), "Day 10, Month 4, Year 1", baiHasAWant, true).pacts().get(2).fate());
+        assertEquals("break", StoryServiceImpl.withDealFates(null, l, List.of(fate(2, "break", "hand")), "Day 5, Month 5, Year 1", baiHasAWant, true).pacts().get(2).fate());
+    }
+
+    /** A secretary or subordinate: never dropped, and turns only on what the story showed since the last decision. */
+    @Test
+    void aLastingDealTurnsOnlyOnWhatTheStoryShowed() {
+        String day = "Day 1, Month 4, Year 1";
+        var l = StoryServiceImpl.withDealUpdates(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY,
+                List.of(deal("Bai Wanqing", "serves as Su Qing's secretary from now on", true)), null, day);
+        assertTrue(StoryServiceImpl.dealsForKeeper(l).contains("(lasting)"));
+        l = StoryServiceImpl.withDealFates(null, l, List.of(fate(1, "keep", "none")), day, by -> true, true);
+        // Nine more one-off deals: the oldest one-offs go, the secretary stays
+        for (int i = 0; i < 9; i++) l = StoryServiceImpl.withDealUpdates(l, List.of(deal("Trader " + i, "sells item " + i, false)), null, day);
+        assertEquals(8, l.pacts().size());
+        assertEquals("Bai Wanqing", l.pacts().get(0).by());
+        // Asked to turn with nothing shown: stays loyal
+        l = StoryServiceImpl.withDealFates(null, l, List.of(fate(1, "break", "player")), "Day 20, Month 4, Year 1", by -> true, true);
+        assertEquals("keep", l.pacts().get(0).fate());
+        // He humiliates her on screen: now she may turn, for that cause
+        l = StoryServiceImpl.withDealUpdates(l, null, null, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealEvent(1, "strain",
+                "he struck her in front of the Pill Hall")), "Day 20, Month 4, Year 1");
+        assertEquals(1, l.pacts().get(0).strainsSince());
+        // The memory step calling his own broken promise "broken" only strains a lasting deal; it doesn't end it
+        var struck = StoryServiceImpl.withDealUpdates(l, null, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealEnd(1,
+                "broken", "he took back her pay", "player")), "Day 20, Month 4, Year 1");
+        assertTrue(struck.pacts().get(0).open());
+        assertEquals(2, struck.pacts().get(0).strainsSince());
+        l = StoryServiceImpl.withDealFates(null, l, List.of(fate(1, "break", "player")), "Day 20, Month 4, Year 1", by -> true, true);
+        assertEquals("break", l.pacts().get(0).fate());
+        assertEquals(0, l.pacts().get(0).strainsSince());
+        // For a week only the sign shows; she still serves and nobody calls it broken
+        String turning = StoryServiceImpl.dealsNote(l, "I call her over", "Day 22, Month 4, Year 1");
+        assertTrue(turning.contains("only show this sign") && turning.contains("until Day 27, Month 4, Year 1"), turning);
+        assertFalse(turning.contains("show plainly on screen who failed"), turning);
+        assertTrue(StoryServiceImpl.dealsNote(l, "I call her over", "Day 27, Month 4, Year 1").contains("show plainly on screen who failed"));
+        assertEquals("Day 30, Month 12, Year 1", StoryServiceImpl.dateOfDay(360));
+        // A moment that is past or under a week away is no moment
+        assertTrue(StoryServiceImpl.breaksTooSoon("The deal broke on Day 3, Month 2, Year 1, when he struck him", "Day 3, Month 2, Year 1"));
+        assertTrue(StoryServiceImpl.breaksTooSoon("Day 6, Month 2: he flees", "Day 3, Month 2, Year 1"));
+        assertFalse(StoryServiceImpl.breaksTooSoon("Day 10, Month 2, Year 1: he flees to Mistfoot", "Day 3, Month 2, Year 1"));
+        assertFalse(StoryServiceImpl.breaksTooSoon("the next time he is sent with a message", "Day 3, Month 2, Year 1"));
+        // Back to keep only after he wins her over
+        l = StoryServiceImpl.withDealFates(null, l, List.of(fate(1, "keep", "none")), "Day 25, Month 4, Year 1", by -> true, true);
+        assertEquals("break", l.pacts().get(0).fate());
+        l = StoryServiceImpl.withDealUpdates(l, null, null, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealEvent(1, "mend",
+                "he saved her from the Hall Master's men")), "Day 26, Month 4, Year 1");
+        l = StoryServiceImpl.withDealFates(null, l, List.of(fate(1, "keep", "none")), "Day 26, Month 4, Year 1", by -> true, true);
+        assertEquals("keep", l.pacts().get(0).fate());
+        // A one-off deal never changes, whatever is shown
+        var once = StoryServiceImpl.withDealUpdates(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.EMPTY,
+                List.of(deal("Chen", "sells him a map", false)), null, day);
+        once = StoryServiceImpl.withDealFates(null, once, List.of(fate(1, "keep", "none")), day, by -> true, true);
+        once = StoryServiceImpl.withDealUpdates(once, null, null, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DealEvent(1, "strain", "he insulted Chen")), day);
+        assertEquals("keep", StoryServiceImpl.withDealFates(null, once, List.of(fate(1, "break", "player")), "Day 9, Month 5, Year 1", by -> true, true).pacts().get(0).fate());
+    }
+
     /** An old save's plain deal lines still read, as open deals with no fate yet. */
     @Test
     void oldDealLinesStillRead() {
@@ -274,7 +361,7 @@ class StoryCastTest {
         var deals = x.ledgerOrEmpty().dealsNow();
         assertEquals(1, deals.size());
         assertTrue(deals.get(0).open());
-        assertTrue(StoryServiceImpl.dealsForDirector(x.ledgerOrEmpty()).contains("fate UNDECIDED"));
+        assertTrue(StoryServiceImpl.dealsForDirector(x.ledgerOrEmpty(), null).contains("fate UNDECIDED"));
         // Written back as deals with fates, the old lines go
         var round = GameDefs.read(GameDefs.write(x.ledgerOrEmpty().withPacts(deals)),
                 com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger.class);

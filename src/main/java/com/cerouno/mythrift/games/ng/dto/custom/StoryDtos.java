@@ -297,15 +297,25 @@ public final class StoryDtos {
 
     /**
      * A deal someone made with the player (the player, 2026-11-23: Bai Wanqing's promise was broken with no sign and no
-     * reason until asked). by: who promised; terms: what each side promised; due: by when; made: the date. status is open,
-     * kept or broken, with how it ended. The director decides at once whether it will be kept (fate keep or break), and for a
-     * break why (hidden, the truth behind it), the sign the player can catch first, and when and how the break shows.
+     * reason until asked). by: who promised; terms: what each side promised; due: by when; made: the date. lasting: service
+     * with no end ("serves as his secretary from now on"), which never drops off the list and ends only when the story ends
+     * it. status is open, kept or broken, with how it ended and when. The director decides whether it will be kept (fate keep
+     * or break, on decidedOn); a break names its cause (want, hand, player or offer), why (hidden, the truth behind it), the
+     * sign the player can catch first, and when and how the break shows. strains and mends count what the story has shown
+     * since that decision (the player broke his side or mistreated them, someone bribed or threatened them; or he won them
+     * over), the only grounds on which a lasting deal's fate may change; events keeps the last few in words.
      */
     public record Deal(String by, String terms, String due, String made, String status, String fate, String why,
-                       String sign, String breaks, String how) {
+                       String sign, String breaks, String how, Boolean lasting, String cause, String decidedOn,
+                       String endedOn, Integer strains, Integer mends, List<String> events) {
         public static final String OPEN = "open";
         public static final String KEPT = "kept";
         public static final String BROKEN = "broken";
+
+        public Deal(String by, String terms, String due, String made, String status, String fate, String why,
+                    String sign, String breaks, String how) {
+            this(by, terms, due, made, status, fate, why, sign, breaks, how, null, null, null, null, null, null, null);
+        }
 
         public boolean open() {
             return status == null || OPEN.equals(status);
@@ -315,26 +325,81 @@ public final class StoryDtos {
             return "break".equals(fate);
         }
 
+        public boolean lastingDeal() {
+            return Boolean.TRUE.equals(lasting);
+        }
+
+        public int strainsSince() {
+            return strains == null ? 0 : strains;
+        }
+
+        public int mendsSince() {
+            return mends == null ? 0 : mends;
+        }
+
+        /** A fate decided (or changed) on a date: what the story showed before it no longer counts towards changing it. */
+        public Deal withFate(String decided, String reasonCause, String reason, String first, String when, String on) {
+            return new Deal(by, terms, due, made, status, decided, reason, first, when, how, lasting, reasonCause, on, endedOn, 0, 0, events);
+        }
+
         public Deal withFate(String decided, String reason, String first, String when) {
-            return new Deal(by, terms, due, made, status, decided, reason, first, when, how);
+            return withFate(decided, null, reason, first, when, decidedOn);
+        }
+
+        public Deal ended(String outcome, String shown, String on) {
+            return new Deal(by, terms, due, made, outcome, fate, why, sign, breaks, shown, lasting, cause, decidedOn, on, strains, mends, events);
         }
 
         public Deal ended(String outcome, String shown) {
-            return new Deal(by, terms, due, made, outcome, fate, why, sign, breaks, shown);
+            return ended(outcome, shown, null);
+        }
+
+        /** Something the story showed that pulls the one who promised away from it ("strain") or back ("mend"). */
+        public Deal withEvent(boolean strain, String what) {
+            List<String> list = new java.util.ArrayList<>(events == null ? List.of() : events);
+            list.add((strain ? "strain: " : "mend: ") + what);
+            while (list.size() > 4) list.remove(0);
+            return new Deal(by, terms, due, made, status, fate, why, sign, breaks, how, lasting, cause, decidedOn, endedOn,
+                    strainsSince() + (strain ? 1 : 0), mendsSince() + (strain ? 0 : 1), list);
         }
     }
 
-    /** The memory step's new deal: who promised, the terms, and by when. */
-    public record DealUpdate(String by, String terms, String due) {
+    /** The memory step's new deal: who promised, the terms, by when, and whether it is lasting service with no end. */
+    public record DealUpdate(String by, String terms, String due, Boolean lasting) {
+        public DealUpdate(String by, String terms, String due) {
+            this(by, terms, due, null);
+        }
     }
 
-    /** The memory step's word that a listed deal (by its number) was kept or broken in the newest exchange, and how. */
-    public record DealEnd(Integer number, String outcome, String how) {
+    /**
+     * The memory step's word that a listed deal (by its number) was kept or broken in the newest exchange, and how. failed:
+     * for a break, who failed it, "them" (the one who promised) or "player" (he broke his own side).
+     */
+    public record DealEnd(Integer number, String outcome, String how, String failed) {
+        public DealEnd(Integer number, String outcome, String how) {
+            this(number, outcome, how, null);
+        }
     }
 
-    /** The director's decision for a listed deal (by its number): keep or break, and for a break why, the first sign and when. */
-    public record DealFate(Integer number, String fate, String why, String sign, String breaks) {
+    /**
+     * The memory step's word that the newest exchange showed something about a listed deal (by its number): kind "strain"
+     * (the player broke his side or mistreated the one who promised; someone bribed, threatened or pressured them) or
+     * "mend" (the player won them over: saved them, protected them, dealt with whoever pressured them).
+     */
+    public record DealEvent(Integer number, String kind, String what) {
     }
+
+    /**
+     * The director's decision for a listed deal (by its number): keep or break. A break names its cause, one of "want"
+     * (their own want or secret, on their card), "hand" (a stronger hand over them), "player" (he broke his side or
+     * mistreated them, as shown) or "offer" (a bribe or threat made to them, as shown), with why, the first sign and when.
+     */
+    public record DealFate(Integer number, String fate, String cause, String why, String sign, String breaks) {
+        public DealFate(Integer number, String fate, String why, String sign, String breaks) {
+            this(number, fate, null, why, sign, breaks);
+        }
+    }
+
 
     /**
      * The memory keeper's view of the status card. places: every place they have been to or learned the way to, with
@@ -468,7 +533,7 @@ public final class StoryDtos {
                                List<PowerChange> powerChanges, List<StoryCastPerson> people, Boolean movedPlace,
                                Boolean beatHappened, String upset, String today, String safeUntil, String safeWhy,
                                List<DealUpdate> deals, List<String> plotKnown, String role, List<DealEnd> dealsEnded,
-                               List<String> unexplained, List<Integer> explained) {
+                               List<String> unexplained, List<Integer> explained, List<DealEvent> dealEvents) {
     }
 
     /** The memory step's answer for one person (docs/games/story/01-npc-registry.md); card is an id or "new". */

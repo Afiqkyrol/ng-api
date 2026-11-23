@@ -319,11 +319,21 @@ public final class StoryPrompts {
             Wanqing"); otherwise both empty.
             deals: each new promise or agreement someone made with the player's character in the newest exchange: by (who \
             promised, by name or label), terms (what each side promised: "lifts the Deep Edge order by sunrise and grants one \
-            month of free seclusion; Su Qing serves the Pill Hall"), due (by when, as a date, or empty). Never one already \
-            under # Deals in force. Otherwise empty.
+            month of free seclusion; Su Qing serves the Pill Hall"), due (by when, as a date, or empty), lasting (true for \
+            service with no end: becoming his secretary, subordinate, servant or sworn follower "from now on"; otherwise \
+            false). Never one already under # Deals in force. Otherwise empty.
+            dealEvents: for deals under # Deals in force (by their number), anything the newest exchange showed that pulls \
+            the one who promised away from it, kind "strain" (the player broke his side, or treated them cruelly or \
+            humiliated them; someone bribed, threatened or pressured them to turn), or back to it, kind "mend" (the player \
+            saved or protected them, treated them well in a way that mattered, or dealt with whoever pressured them), with \
+            what in a few words. Only real moments shown on screen, not everyday orders or moods. Usually empty.
             dealsEnded: for deals under # Deals in force (by their number) that the newest exchange showed kept or broken: \
-            outcome "kept" or "broken", and how in a few words ("the patrol order still stood on Day 13"). Kept only once \
-            everything promised has been done (the first of ten lessons is not yet kept). Otherwise empty.
+            outcome "kept" or "broken", how in a few words ("the patrol order still stood on Day 13"), and failed: for a \
+            break, "them" when the one who promised failed or turned on him, "player" when he broke his own side; "none" \
+            when kept. Kept only once \
+            everything promised has been done (the first of ten lessons is not yet kept). Broken only when the one who \
+            promised failed or turned on him; the player breaking his own side is a strain under dealEvents, not broken. A \
+            lasting deal ends only when he releases them, they die, or they openly leave or turn on him. Otherwise empty.
             unexplained: each thing in the newest exchange that struck or involved the player's character from off screen with \
             no cause the story has shown (a death, an accusation, an order, an attack, a theft, a summons), one line saying \
             what happened and what is still unanswered ("A patrol was found dead with broken blades and the Enforcement Hall \
@@ -663,13 +673,20 @@ public final class StoryPrompts {
             opportunity (a treasure or ruin worth seeking, a mystery, a person worth knowing, a contest to win, a teacher). \
             Beats come at least seven days of story time apart, and the player's own plans come first: plan no beat inside \
             his protected time. Fast growth draws curiosity, offers and tests far more often than hunters.
-            - dealFates: for each deal under "# Deals with the player" whose fate is undecided, decide now, once, whether the \
-            one who promised keeps it, from who they are and what the plot needs (most people keep their word; a schemer, or \
-            someone overruled by a stronger hand, may not). For a break: why (the truth behind it, which decides what they say \
-            if asked later), sign (one small thing the player can notice first that doesn't give the reason away: the order \
-            still pinned to his door, her messenger avoiding him), and breaks (when, never in the week it was made, and what \
-            the player sees that shows it was broken and by whom). A broken deal costs the one who breaks it. A decided fate \
-            never changes, and no beat breaks a deal whose fate is keep. Empty when no deal is undecided.
+            - dealFates: for each deal under "# Deals with the player" whose fate is undecided, decide now whether the one who \
+            promised keeps it. Keep is the default: people keep their word. Break only for a cause the story already holds, \
+            named in cause: "want" (their own want or secret, already on their card, sets them against it), "hand" (someone \
+            stronger in the plot overrules or uses them), "player" (he broke his side or mistreated them, as shown) or \
+            "offer" (someone bribed or threatened them, as shown); never a reason invented for drama. For a break: why (the \
+            truth behind it, which decides what they say if asked later), sign (one small thing the player can notice first \
+            that doesn't give the reason away: the order still pinned to his door, her messenger avoiding him), and breaks \
+            (the coming moment they turn, as a date at least seven days after today, and what the player then sees them do \
+            that shows it was broken: they flee, refuse, sell his secret; never what already happened). A broken \
+            deal costs the one who breaks it. Betrayal is rare: at most one break at a time, a month apart; the list says \
+            when none may be decided now. A one-off deal's fate never changes. A lasting deal (marked "(lasting)": a \
+            secretary, subordinate or sworn follower) may change only on what the story showed since it was decided: to break \
+            after a strain, back to keep after a mend; give its number and the new fate. No beat breaks a deal whose fate is \
+            keep. Empty when there is nothing to decide.
             - Nothing strikes the player from off screen without a cause you have decided. Anything under "# Unexplained to \
             the player so far" gets its cause now, fitting the plot, and the coming beats' reveals or an event soon show it.
             - The starting place (his sect, town or guild) is where the story begins, not the whole story. Its schemes and \
