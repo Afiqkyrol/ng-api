@@ -354,6 +354,9 @@ public class StoryServiceImpl implements StoryService {
         story.setPremise(preset != null ? preset.creatorPrompt()
                 : required(request.premise(), "The story needs a premise.", MAX_PREMISE, "The premise"));
         story.setAiOnly(preset != null && presetStore.aiOnly(preset.key()));
+        // The preset may name the model its games start on (Echoes II: Gemini 3 Flash, the player chose 2026-11-24)
+        String presetModel = preset == null ? null : presetStore.model(preset.key());
+        if (presetModel != null && GeminiClient.MODELS.containsKey(presetModel)) story.setAiModel(presetModel);
         story.setWritingStyle(choice(request.writingStyle(), STYLES, "default", "writing style"));
         story.setReplyLength(StoryPrompts.normalLength(request.replyLength()));
         story.setWorldNotes(optional(request.worldNotes(), MAX_NOTE, "The user note"));

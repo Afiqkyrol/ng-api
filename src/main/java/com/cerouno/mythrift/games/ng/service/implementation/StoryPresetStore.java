@@ -62,6 +62,20 @@ public class StoryPresetStore {
         }).orElse(false);
     }
 
+    /** The model a custom story's games start on (its content's "model"), or null for the default. Data, not code. */
+    public String model(String key) {
+        Long id = customId(key);
+        if (id == null) return null;
+        return presets.findById(id).map(p -> {
+            try {
+                String m = GameDefs.read(p.getContent(), tools.jackson.databind.JsonNode.class).path("model").asText("");
+                return m.isBlank() ? null : m.trim();
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }).orElse(null);
+    }
+
     /** What the story list shows: the built-in stories, then the player's own, oldest first. */
     public record Listed(Preset preset, boolean custom) {
     }
