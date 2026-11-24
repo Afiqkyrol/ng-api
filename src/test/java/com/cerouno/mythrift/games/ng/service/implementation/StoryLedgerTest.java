@@ -711,4 +711,22 @@ class StoryLedgerTest {
         assertNull(StoryServiceImpl.spinTotalFixed(reply, 2));
         assertNull(StoryServiceImpl.spinTotalFixed("No spin line here.", 1));
     }
+
+    /** Story 48: an /askai fix to the spins was lost because the next turn never heard of it. */
+    @Test
+    void askAiFixesAfterTheLastReplyReachTheNextTurn() {
+        DtStoryMessage before = narrator("Earlier fix.\n\nFixed:\n- counts: old");
+        before.setKind("ooc");
+        DtStoryMessage reply = narrator("No saved spins remain.");
+        reply.setKind("story");
+        DtStoryMessage ask = player("/askai my spin");
+        ask.setKind("ooc");
+        DtStoryMessage fix = narrator("You were right.\n\nFixed:\n- counts: Saved Spins 0 → Saved Spins 1\n- items: none\n\nMore text");
+        fix.setKind("ooc");
+        assertEquals(List.of("counts: Saved Spins 0 → Saved Spins 1", "items: none"),
+                StoryServiceImpl.correctionsAfterLastReply(List.of(before, reply, ask, fix)));
+        DtStoryMessage next = narrator("The wheel turns.");
+        next.setKind("story");
+        assertTrue(StoryServiceImpl.correctionsAfterLastReply(List.of(before, reply, ask, fix, next)).isEmpty());
+    }
 }

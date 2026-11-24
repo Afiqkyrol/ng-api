@@ -473,7 +473,10 @@ public class StoryServiceImpl implements StoryService {
         String action = blank(request.action()) ? "save" : request.action().trim().toLowerCase(Locale.ROOT);
         Map<String, Object> data = request.data() == null ? Map.of() : request.data();
         tx.executeWithoutResult(st -> stories.findById(story.getId())
-                .ifPresent(s -> applyPanelEdit(s, section, request.id(), request.index(), action, data)));
+                .ifPresent(s -> {
+                    applyPanelEdit(s, section, request.id(), request.index(), action, data);
+                    notePanelEdit(s, section, action, data);
+                }));
         log.info("Story {}: the player edited the panel: {} {} {}", story.getId(), action, section,
                 request.id() != null ? "#" + request.id() : request.index() != null ? "[" + request.index() + "]" : "(new)");
         return panelOf(load(story.getId()));
@@ -1238,9 +1241,82 @@ public class StoryServiceImpl implements StoryService {
      * Beside the message in an AI-only story: only what the database holds for this moment, the people here and what is
      * remembered. No code rules; the AI keeps the world's rules itself (StoryPrompts.NARRATOR_AI_ONLY).
      */
+    /** A panel edit waiting to be told to the next story turn (a story entry of this kind, cleared once a turn used it). */
+    private static final String PANEL_NOTE = "panel-note";
+
+    /**
+     * The corrections the player made out of the story since the last story reply: /askai's "Fixed:" lines and the panel's
+     * edits. The narrator never sees /askai turns, so without this it trusted its own earlier reply over the corrected
+     * Status, and the memory step then wrote the mistake back (story 48, 2026-11-24: "Saved Spins 0 → 1" fixed, then /spin
+     * said none were left and the sheet went back to 0).
+     */
+    private String correctionsNote(DtStory story, List<DtStoryMessage> all) {
+        List<String> fixes = new ArrayList<>(correctionsAfterLastReply(all));
+        for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), PANEL_NOTE)) fixes.add(e.getBody());
+        if (fixes.isEmpty()) return null;
+        return "The player corrected the record out of the story: " + String.join("; ", fixes) + ". The Status, the cards and "
+                + "the memories are now right: follow them over anything said earlier in the story.";
+    }
+
+    /** The "Fixed:" lines of /askai answers since the last story reply. */
+    static List<String> correctionsAfterLastReply(List<DtStoryMessage> all) {
+        int last = -1;
+        for (int i = 0; i < all.size(); i++) {
+            DtStoryMessage m = all.get(i);
+            if (NARRATOR.equals(m.getRole()) && STORY.equals(m.getKind())) last = i;
+        }
+        List<String> out = new ArrayList<>();
+        for (int i = last + 1; i < all.size(); i++) {
+            DtStoryMessage m = all.get(i);
+            if (!NARRATOR.equals(m.getRole()) || !OOC.equals(m.getKind()) || m.getContent() == null) continue;
+            int at = m.getContent().indexOf("\nFixed:\n");
+            if (at < 0) continue;
+            for (String line : m.getContent().substring(at + 8).split("\n")) {
+                if (!line.startsWith("- ")) break;
+                out.add(cut(line.substring(2).trim(), 400));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * For the memory step: the corrections made before the newest exchange, so it keeps them instead of writing back what an
+     * earlier reply said.
+     */
+    private String keeperCorrections(DtStory story, int seq) {
+        List<DtStoryMessage> before = messages.findByStoryIdOrderBySeqAsc(story.getId()).stream().filter(m -> m.getSeq() < seq - 1).toList();
+        List<String> fixes = new ArrayList<>(correctionsAfterLastReply(before));
+        for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), PANEL_NOTE)) fixes.add(e.getBody());
+        if (fixes.isEmpty()) return "";
+        return "\n\n# Corrections the player made out of the story before the newest exchange (keep them)\n- " + String.join("\n- ", fixes);
+    }
+
+    /** A short line saying what the player changed in the panel, for the next story turn. */
+    private void notePanelEdit(DtStory s, String section, String action, Map<String, Object> data) {
+        StringBuilder what = new StringBuilder(section);
+        if (!"save".equals(action)) what.append(" (").append(action).append(")");
+        List<String> parts = new ArrayList<>();
+        data.forEach((k, v) -> {
+            if (v == null || "id".equals(k) || "index".equals(k)) return;
+            String text = v instanceof List<?> list ? String.join(", ", list.stream().map(String::valueOf).toList()) : String.valueOf(v);
+            if (!text.isBlank()) parts.add(k + " → " + cut(text, 120));
+        });
+        if (!parts.isEmpty()) what.append(": ").append(String.join(", ", parts));
+        DtStoryEntry e = new DtStoryEntry();
+        e.setStory(s);
+        e.setKind(PANEL_NOTE);
+        e.setName("Panel edit");
+        e.setStatus("open");
+        e.setBody(cut(what.toString(), 600));
+        e.setKnown(e.getBody());
+        entries.save(e);
+    }
+
     private String aiOnlyNotes(DtStory story, List<DtStoryMessage> all, String input) {
         StoryExtras x = extrasOf(stories.findById(story.getId()).orElse(story));
         List<String> notes = new ArrayList<>();
+        String corrected = correctionsNote(story, all);
+        if (corrected != null) notes.add(corrected);
         String here = peopleHereNote(story, all, input);
         if (here != null) notes.add(here);
         String recalled = recallNote(story, all, input, x.ledgerOrEmpty(), x.ledgerOrEmpty().today());
@@ -1252,6 +1328,8 @@ public class StoryServiceImpl implements StoryService {
         if (story.isAiOnly()) return aiOnlyNotes(story, all, input);
         StoryExtras x = stories.findById(story.getId()).map(this::extrasOf).orElse(StoryExtras.empty());
         List<String> notes = new ArrayList<>();
+        String corrected = correctionsNote(story, all);
+        if (corrected != null) notes.add(corrected);
         StatusFields s = x.status();
         if (s != null) {
             String rank = rankNote(s.rank());
@@ -4091,6 +4169,7 @@ public class StoryServiceImpl implements StoryService {
                 + (dealsForKeeper(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Deals in force\n" + dealsForKeeper(extrasOf(story).ledgerOrEmpty()))
                 + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))
                 + worldEntriesNote(storyId)
+                + keeperCorrections(story, seq)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY : "";
         String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "") + aiOnlyRules;
@@ -4307,6 +4386,8 @@ public class StoryServiceImpl implements StoryService {
             }
             saveRecords(current, seq, later(listedOn, knownBefore), update.records());
             saveWorld(current, seq, update.world(), "story");
+            // The panel's edits have now reached a story turn and its memory
+            entries.findByStoryIdAndKindOrderByIdAsc(storyId, PANEL_NOTE).forEach(entries::delete);
             Ledger lostBefore = ledger;
             if (!ai) ledger = withLostItems(ledger, x.status() == null ? null : x.status().items(), card == null ? null : card.items(),
                     later(listedOn, knownBefore), update.records());

@@ -50,3 +50,11 @@ sums, broken world rules, contradictions, leaked unheard names or secrets, faile
 Prices per million tokens (input / output): 3.5 Flash-Lite 0.30 / 2.50; 3 Flash 0.50 / 3.00; 3.5 Flash 1.50 / 9.00;
 3.6 Flash 0.75 / 3.75. The Flash models are never a fallback for another model; Flash-Lite stories fall back only to the
 other Flash-Lite.
+
+## Corrections reach the next turn
+
+`/askai` turns are left out of the narrator's history, so a fix it made (story 48: Saved Spins 0 → 1) was overruled on the
+next turn by the narrator's own earlier reply, and the memory step wrote the old number back. Now the next story turn
+tells both the narrator and the memory step what the player corrected: the "Fixed:" lines of `/askai` answers since the
+last story reply, and the edits made in the v2 panel (kept as `panel-note` entries until a memory step has run). It
+applies to code-mode stories as well.
