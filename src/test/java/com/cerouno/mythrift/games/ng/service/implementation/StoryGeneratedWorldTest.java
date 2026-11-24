@@ -70,6 +70,13 @@ class StoryGeneratedWorldTest {
     }
 
     @Test
+    void theChosenTextKeepsThePresetsOwnHeading() {
+        assertEquals("THE HERO'S GIFT", StoryPresetStore.extrasOf(CONTENT).choiceHeading());
+        assertEquals("THE SUMMONERS", StoryPresetStore.extrasOf("{\"choiceHeading\": \"THE SUMMONERS\"}").choiceHeading());
+        assertEquals("THE HERO'S GIFT", StoryPresetStore.Extras.NONE.choiceHeading());
+    }
+
+    @Test
     void eachWorldGetsDifferentInspirationWords() {
         java.util.List<String> a = StoryServiceImpl.inspiration(new java.util.Random(1), 6);
         java.util.List<String> b = StoryServiceImpl.inspiration(new java.util.Random(2), 6);

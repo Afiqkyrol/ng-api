@@ -51,10 +51,13 @@ public class StoryPresetStore {
      * What a custom story's content says beyond the story itself, all data, not code: aiOnly, run by the AI and the database
      * with no code game rules (docs/games/story/05-ai-only.md); model, the model its games start on; generate, the brief for
      * a world generated new for every game; choices, what the player picks on the new game screen (Her Only Disciple's five
-     * skills). Built-in stories have none of these.
+     * skills); choiceHeading, the heading the chosen text is kept under in the story's world (a gift, or The Immortal Beyond
+     * Nine's summoners). Built-in stories have none of these.
      */
-    public record Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson) {
-        public static final Extras NONE = new Extras(false, null, null, List.of(), false);
+    public record Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
+                         String choiceHeading) {
+        public static final String GIFT = "THE HERO'S GIFT";
+        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT);
 
         public boolean generates() {
             return generate != null && !generate.isBlank();
@@ -80,8 +83,10 @@ public class StoryPresetStore {
                 if (title.isEmpty()) continue;
                 choices.add(new PresetChoice(title, c.path("description").asText("").trim(), c.path("text").asText("").trim()));
             }
+            String heading = n.path("choiceHeading").asText("").trim();
             return new Extras(n.path("aiOnly").asBoolean(false), model.isEmpty() ? null : model, generate.isEmpty() ? null : generate,
-                    List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()));
+                    List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()),
+                    heading.isEmpty() ? Extras.GIFT : heading);
         } catch (RuntimeException e) {
             return Extras.NONE;
         }

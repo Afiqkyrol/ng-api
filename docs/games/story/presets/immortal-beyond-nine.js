@@ -51,10 +51,10 @@ Mortals use copper coins, silver taels (100 copper) and gold taels (10 silver). 
 
 THE PEOPLE AROUND THE SUMMONING
 
-Who summoned him, why and what they expected to get is this game's own (below, in this game's world). So are the people around them. Among them, in every game, is a woman who looks like a woman in her mid-thirties and is strikingly beautiful, with a full, voluptuous figure; she is famous for her beauty, with admirers, envious rivals and gossip following her wherever she goes. Her true age is far older. She may be the summoner herself or someone close to the summoner; her role, nature and past are this game's own. She has her own pride, troubles and wants, and owes the hero nothing.`;
+Who summoned him is of the kind the player chose (THE SUMMONERS, below); which of them, why and what they expected to get is this game's own (below, in this game's world). So are the people around them. Among them, in every game, is a woman who looks like a woman in her mid-thirties and is strikingly beautiful, with a full, voluptuous figure; she is famous for her beauty, with admirers, envious rivals and gossip following her wherever she goes. Her true age is far older. She may be the summoner herself or someone close to the summoner; her role, nature and past are this game's own. She has her own pride, troubles and wants, and owes the hero nothing.`;
 
 const generate = `Build this game's starting framework (as ooc.ai's creators do: a core scenario, a main threat, the starting people, the state of the world), new and different from any other game. No plot: what happens is left to the story and the player.
-- THE SUMMONING: who performed it (one person, or a group such as a failing sect, a clan, a city's lords, a band of rogue cultivators, a cult, or something less obvious), why, and what they expected to get (a guardian beast, a spirit servant, a legendary ancestor, a weapon against a foe, or something else). Why they needed it badly enough to risk a rare and costly art. Where it was done, what it cost them, and the state of the array now.
+- THE SUMMONING: who performed it (of the kind the player chose), why, and what they expected to get (a guardian beast, a spirit servant, a legendary ancestor, a weapon against a foe, or something else). Why they needed it badly enough to risk a rare and costly art. Where it was done, what it cost them, and the state of the array now.
 - THE SUMMONER AND THEIR CIRCLE: the summoner in full (name, realm, looks, personality, how they talk, past, what they want), and the three to six people around them, a few lines each (name, realm, role, personality, what they want, how they feel about the summoning). One of them, or the summoner, is the famous beauty of the seed: give her the most detail (name, true age, realm, looks in the seed's terms, personality, how she talks, her past as others know it, her admirers and rivals). Everyone else the story meets is made up as the story needs them.
 - THE PLACE: the summoner's home (a sect, a clan estate, a city, a hideout...), how it looks, how it is doing now, its money and standing, and the small everyday troubles it has now (no deadlines).
 - THE REGION: the nearby sects, clans, cities and kingdoms, who rules them and their strongest people with realms, the wilds, and who are rivals.
@@ -63,7 +63,41 @@ const generate = `Build this game's starting framework (as ooc.ai's creators do:
 In secrets: a hidden truth of the summoner or their circle (something they don't say about why they summoned, or about themselves); the truth behind the main threat; one or two other hidden truths of the region; and where a way between worlds might be found, if one can be, as a rumour-level truth, not a quest. Each with the small signs that could show it. No events, dates or timeline. Everything stays within classic xianxia: no modern or science-fiction ideas (machines, nanites, technology).
 The summoners' reason is their own, close-to-home trouble (a rival, a debt, a dying elder, a curse, a sect on its knees, ambition...); the main threat is a separate, distant matter they may barely have heard of.`;
 
-const prologue = "Open briefly in his own universe: the hero meditating in peaceful seclusion, the crack opening in space, his curiosity, and his step through as the crack closes behind him. Then he arrives in the middle of the summoning, in front of the people who performed it, and the scene shows them and their first reaction to a handsome young-looking man where they expected something else. End on the first moment he would speak or act.";
+// Who summoned him: the player picks the kind on the new game screen (2026-11-25); the rest of them is generated.
+const choices = [
+  {
+    title: "A Dying Small Sect",
+    description: "A weak, poor sect on the edge of ruin spends its last treasures on a summoning, as a final hope.",
+    text: "A small sect on the edge of ruin: few disciples, an empty treasury, its strongest no higher than Golden Core, pressed by richer rivals or by a trouble it cannot face alone. Its leaders spent their last treasures on the summoning as a final hope, hoping for a guardian to save the sect."
+  },
+  {
+    title: "A Lone Cultivator",
+    description: "One cultivator, alone, risks everything on a summoning for a reason of their own: revenge, a cure, a debt.",
+    text: "A lone cultivator who performed the summoning alone or with a mere helper or two, for a reason of their own (revenge, a cure for someone dying, a crushing debt, a promise, ambition), risking everything they own. Their circle is the few people in their life: family, a friend, a master, a creditor, an enemy close by."
+  },
+  {
+    title: "A Demonic Cult",
+    description: "A demonic sect wanted a monstrous servant or weapon, and got something they cannot control.",
+    text: "A demonic sect or cult that walks the demonic path: cruel by the world's measure, though its members are people with their own reasons. They meant to summon a monstrous servant, a weapon or a vessel for their own ends, and got something they cannot command, and that may not share their ways."
+  },
+  {
+    title: "A Great Power",
+    description: "A mighty sect, clan or empire summoned a weapon for its own ends, and expects obedience.",
+    text: "A great power: a major sect, an old clan or an imperial court with Nascent Soul or stronger elders, rich, proud and used to being obeyed. They summoned a weapon or guardian for their own ends (a war, a rival, a secret ambition) and expect whatever came through to serve them."
+  },
+  {
+    title: "A Noble Clan",
+    description: "A cultivating family torn by its own feuds summons in secret, to win a succession or save its name.",
+    text: "A cultivating noble clan of middling strength, torn inside by rivalries over succession, marriages and inheritance. One branch or heir performed the summoning in secret, to gain the upper hand or to save the clan's name, and the rest of the family will want to know what came through."
+  },
+  {
+    title: "Let Fate Decide",
+    description: "Anyone at all: the new game decides who summoned you and why.",
+    text: "Anyone at all, of the new game's own choosing: a sect, a clan, a cult, a court, a lone cultivator, a band of rogue cultivators, mortals who stumbled on an array, or something less obvious."
+  }
+];
+
+const prologue ="Open briefly in his own universe: the hero meditating in peaceful seclusion, the crack opening in space, his curiosity, and his step through as the crack closes behind him. Then he arrives in the middle of the summoning, in front of the people who performed it, and the scene shows them and their first reaction to a handsome young-looking man where they expected something else. End on the first moment he would speak or act.";
 
 const content = {
   title: "The Immortal Beyond Nine",
@@ -85,6 +119,7 @@ const content = {
   model: "gemini-3-flash-preview",
   narration: "third",
   generate,
-  choices: []
+  choiceHeading: "THE SUMMONERS",
+  choices
 };
 process.stdout.write(JSON.stringify(content));

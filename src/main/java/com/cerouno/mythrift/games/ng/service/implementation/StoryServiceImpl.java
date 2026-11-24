@@ -3737,7 +3737,7 @@ public class StoryServiceImpl implements StoryService {
                     GeneratedWorld.class, WORLD_GEN_TOKENS);
             if (w == null || blank(w.world())) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE,
                     "The world couldn't be made just now. Try New Play again.");
-            String gift = chosen == null || blank(chosen.text()) ? "" : "THE HERO'S GIFT\n\n" + chosen.text().trim() + "\n\n";
+            String gift = chosen == null || blank(chosen.text()) ? "" : extras.choiceHeading() + "\n\n" + chosen.text().trim() + "\n\n";
             saved.setPremise(gift + w.world().trim());
             saved.setWorldSecrets(blank(w.secrets()) ? null : w.secrets().trim());
             tx.executeWithoutResult(status -> stories.save(saved));
