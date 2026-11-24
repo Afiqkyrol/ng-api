@@ -52,3 +52,10 @@ tokens, 38% higher cost. Gemini 3.5 Flash-Lite rarely caches, so there the savin
 - Measure the cost on 3.1 with the core-first order once Gemini's high demand passes (2026-11-23 evening: both models
   returned 503 for minutes at a time).
 - The inner mind, /askai and the director still read the whole world.
+
+## The labeller sees every paragraph
+
+The labeller used to see only the first 500 characters of a section. In story 48 the System panel, shop and inventory
+rules sat under the TRIBULATIONS heading after a paragraph about lightning, so the section was marked "not core" and the
+narrator told the player there was no System shop. Now the labeller sees the start of every paragraph (about 180
+characters each, up to 1,500 per section). Sections already labelled stay as they were.

@@ -181,4 +181,20 @@ final class StoryCodex {
     static List<String> entryNames(List<Piece> pieces) {
         return merged(pieces).stream().filter(p -> !"section".equals(p.kind())).map(Piece::entry).toList();
     }
+
+    /**
+     * What the labeller sees of a section: the start of every paragraph, not only the first, so a rule that sits further down
+     * (story 48: the System panel, shop and inventory under TRIBULATIONS) still makes its section core.
+     */
+    static String gist(String body) {
+        StringBuilder out = new StringBuilder();
+        for (String para : body.split("\n\s*\n")) {
+            String p = para.replaceAll("\s+", " ").trim();
+            if (p.isEmpty() || BAR.matcher(p).matches()) continue;
+            if (out.length() > 0) out.append(" / ");
+            out.append(p.length() > 180 ? p.substring(0, 180) + "…" : p);
+            if (out.length() > 1500) break;
+        }
+        return out.toString();
+    }
 }

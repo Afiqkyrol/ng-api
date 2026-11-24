@@ -3603,7 +3603,7 @@ public class StoryServiceImpl implements StoryService {
         StringBuilder list = new StringBuilder();
         for (StoryCodex.Section s : sections) {
             list.append(s.position()).append(". ").append(s.title()).append(": ")
-                    .append(cut(s.body().replaceAll("\\s+", " "), 500)).append("\n\n");
+                    .append(StoryCodex.gist(s.body())).append("\n\n");
         }
         Map<Integer, StoryCodex.Label> labels = new java.util.HashMap<>();
         try {

@@ -96,4 +96,15 @@ class StoryCodexTest {
         String elsewhere = StoryCodex.select(pieces, new StoryCodex.Moment("*I go down to the market.*", null, null, null));
         assertFalse(elsewhere.contains("Side Courtyard"), elsewhere);
     }
+
+    /** Story 48: the shop rules sat in the third paragraph of TRIBULATIONS, past what the labeller used to see. */
+    @Test
+    void theLabellerSeesEveryParagraphStart() {
+        String body = "Entering Golden Core calls a heavenly tribulation. " + "x".repeat(600)
+                + "\n\n━━━━━━\n\nThe System panel always looks the same.\n\nThe System shop stocks four to six items.";
+        String gist = StoryCodex.gist(body);
+        assertTrue(gist.contains("The System shop stocks"), gist);
+        assertFalse(gist.contains("━"), gist);
+        assertTrue(gist.length() < 700, gist);
+    }
 }
