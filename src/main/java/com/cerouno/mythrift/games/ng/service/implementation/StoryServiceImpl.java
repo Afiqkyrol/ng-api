@@ -3683,11 +3683,17 @@ public class StoryServiceImpl implements StoryService {
             log.info("Story {}: world generated, {} chars, {} chars of secrets", saved.getId(), w.world().length(),
                     w.secrets() == null ? 0 : w.secrets().length());
             String brief = blank(preset.prologue()) ? "" : " " + preset.prologue().trim();
-            String scene = gemini.text(saved.getAiModel(), "story", system(saved, null),
+            // An opening sets the whole scene, so it gets twice a reply's room; one the cap still cuts is marked, so the page
+            // offers Continue generating as for any reply (story 49, 2026-11-24: cut mid-sentence with no way on)
+            GeminiClient.Streamed opening = gemini.stream(saved.getAiModel(), "story", system(saved, null),
                     List.of(new Turn("user", "(Begin the story. Write the opening scene." + brief + ")")),
-                    StoryPrompts.replyTokens(saved.getReplyLength()));
+                    StoryPrompts.replyTokens(saved.getReplyLength()) * 2, delta -> { });
+            String scene = opening.text();
+            if (blank(scene)) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "The opening couldn't be written just now. Try New Play again.");
             tx.executeWithoutResult(status -> {
-                messages.save(newMessage(saved, 1, NARRATOR, STORY, scene));
+                DtStoryMessage first = newMessage(saved, 1, NARRATOR, STORY, scene);
+                first.setCutOff(opening.cutOff());
+                messages.save(first);
                 saveGoal(saved, preset.goal());
                 for (var r : preset.relationships()) saveRelationship(saved, r.name(), r.line());
             });
