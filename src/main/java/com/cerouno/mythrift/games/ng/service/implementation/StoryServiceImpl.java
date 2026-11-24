@@ -1370,7 +1370,27 @@ public class StoryServiceImpl implements StoryService {
         if (here != null) notes.add(here);
         String recalled = recallNote(story, all, input, x.ledgerOrEmpty(), x.ledgerOrEmpty().today());
         if (recalled != null) notes.add(recalled);
+        notes.add(lengthNote(story.getAvatarName(), story.getReplyLength()));
         return notes.isEmpty() ? null : String.join(" ", notes);
+    }
+
+    /**
+     * The reply's length beside the message itself, where the model keeps to it: Her Only Disciple's replies ran past the cap
+     * nearly every turn with the rule only in the system prompt (2026-11-24).
+     */
+    static String lengthNote(String name, String replyLength) {
+        double f = StoryPrompts.LENGTHS.getOrDefault(StoryPrompts.normalLength(replyLength), 1.0);
+        return "Length: about " + Math.round(250 * f) + " to " + Math.round(450 * f) + " words, one scene beat. Routine steps the "
+                + "message lists get a line or two each; spend the words on the moment that matters, and stop at the first point "
+                + "where " + name + " would speak, act or decide.";
+    }
+
+    /** A cut reply up to its last whole paragraph, when that keeps at least half of it; otherwise as it is. */
+    static String toLastParagraph(String text) {
+        if (text == null) return null;
+        String t = text.trim();
+        int at = t.lastIndexOf("\n\n");
+        return at >= t.length() / 2 ? t.substring(0, at).trim() : t;
     }
 
     private String turnNotes(DtStory story, List<DtStoryMessage> all, String input) {
@@ -2588,7 +2608,10 @@ public class StoryServiceImpl implements StoryService {
             DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, plan.kind(), input);
             player.setStateBefore(snapshot);
             saved[0] = messages.save(player);
-            DtStoryMessage reply = narratorMessage(story, playerSeq + 1, plan.kind(), written.text(), suggested);
+            // An AI-only reply the cap cut ends at its last whole paragraph, so the player has a place to act; Continue
+            // still brings the rest (Her Only Disciple, 2026-11-24: replies cut mid-sentence again and again)
+            String text = story.isAiOnly() && written.cutOff() && STORY.equals(plan.kind()) ? toLastParagraph(written.text()) : written.text();
+            DtStoryMessage reply = narratorMessage(story, playerSeq + 1, plan.kind(), text, suggested);
             reply.setCutOff(written.cutOff());
             saved[1] = messages.save(reply);
         });

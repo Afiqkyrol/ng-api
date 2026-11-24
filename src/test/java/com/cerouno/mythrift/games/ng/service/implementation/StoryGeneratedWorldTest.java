@@ -78,4 +78,14 @@ class StoryGeneratedWorldTest {
         assertFalse(a.equals(b));
         assertTrue(StoryServiceImpl.INSPIRATION.containsAll(a));
     }
+
+    @Test
+    void aCutReplyEndsAtItsLastWholeParagraph() {
+        String cut = "First paragraph, long enough to matter here.\n\nSecond paragraph, also complete.\n\nThird one stops mid-sen";
+        assertEquals("First paragraph, long enough to matter here.\n\nSecond paragraph, also complete.", StoryServiceImpl.toLastParagraph(cut));
+        String early = "Short.\n\nA very long paragraph that goes on and on and on and on and on and on and is cut mid-sen";
+        assertEquals(early, StoryServiceImpl.toLastParagraph(early));
+        assertTrue(StoryServiceImpl.lengthNote("Su Qing", "1x").contains("250 to 450 words"));
+        assertTrue(StoryServiceImpl.lengthNote("Su Qing", "1.5x").contains("375 to 675 words"));
+    }
 }
