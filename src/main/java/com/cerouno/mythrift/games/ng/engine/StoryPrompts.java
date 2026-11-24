@@ -242,7 +242,9 @@ public final class StoryPrompts {
             new person: role and looks as the story shows them, and level only if the story states it. mood: their mood \
             now in a few words. callsPlayer: what they call the player's character, if they did. theory: what they now \
             seem to think the player's character is, if it changed. feeling: one sentence on who they are to the player's \
-            character and how they feel about them now; write about them by their label until their name is heard. seen: \
+            character and how they feel about them now, always with why, from what they have seen or heard of him ("deeply \
+            respects Su Qing because he protected Xiao Tao from the gate disciple"); write about them by their label until \
+            their name is heard. seen: \
             what the player's character has now seen of them (looks, role as far as shown, how strong they seem), in a \
             few words. whereabouts: where they are or went, if shown. died: true if they died. learned: each new thing \
             they learned about the player's character in this exchange that the story showed them learning (told, \
