@@ -1247,6 +1247,21 @@ public class StoryServiceImpl implements StoryService {
             + "notice and react to anything loud, strange or striking. Don't write that nobody comes, that it is quiet or that "
             + "they are free to choose: end on something concrete in the scene.";
 
+    /** The first reply of a story run by the AI alone: no status panel or mission unless the world has a System. */
+    static final String FIRST_REPLY_AI_ONLY = "This is the first reply after the opening. Pick up exactly where the opening ended, and "
+            + "deal with how it ended first, before anyone or anything else arrives: if it ended on something extraordinary "
+            + "happening to the player's character, stay with it for this reply, shown only through what happens and as the world "
+            + "describes it: no panel, mission or reward the world doesn't have.";
+
+    /** OWN_TIME for a story run by the AI alone: the world's own rules, not a System's missions and numbers. */
+    static final String OWN_TIME_AI_ONLY = "Pacing: do only what this message does; never train, work or act for them unasked. If it "
+            + "uses, trains with or explores their power, or rests, explores or shops, the plot's next trouble doesn't barge in "
+            + "during this reply. Everything keeps its price: tasks take the story time they need and tire the body, and their "
+            + "power keeps exactly the rules and limits the world gives it. Growth is slow: at most one small step at a time, a "
+            + "breakthrough needs hours, a calm place and rest afterwards, may fail or hurt, and something found never pours in "
+            + "several levels at once. People nearby still notice and react to anything loud, strange or striking. Don't write "
+            + "that nobody comes, that it is quiet or that they are free to choose: end on something concrete in the scene.";
+
     /**
      * The power's true numbers, beside the player's message. Story 20 showed 7 Qi Points where 15 + 8 - 10 made 13: the
      * narrator dropped a reward it never announced, though the right count sat in the memory far above.
@@ -2555,8 +2570,8 @@ public class StoryServiceImpl implements StoryService {
             suggested = latestSuggestions(all);
         } else {
             String directive = isFirstReply(all, playerSeq)
-                    ? (plan.directive() == null ? "" : plan.directive() + " ") + FIRST_REPLY : plan.directive();
-            if (directive == null && actsOnItsOwn(input)) directive = OWN_TIME;
+                    ? (plan.directive() == null ? "" : plan.directive() + " ") + (story.isAiOnly() ? FIRST_REPLY_AI_ONLY : FIRST_REPLY) : plan.directive();
+            if (directive == null && actsOnItsOwn(input)) directive = story.isAiOnly() ? OWN_TIME_AI_ONLY : OWN_TIME;
             String counts = turnNotes(story, all, input);
             if (counts != null) directive = (directive == null ? "" : directive + " ") + counts;
             String said = story.getAvatarName() + ": " + input + (directive == null ? "" : "\n(" + directive + ")");
@@ -2691,10 +2706,12 @@ public class StoryServiceImpl implements StoryService {
                         + "their name and the word daydream. Nothing changes in the scene.", null);
             }
             case "system" -> new Plan(STORY, "Don't continue the story, and let no time pass. The player calls their power: show "
-                    + "its full panel now, exactly as the world lays it out, with the true numbers given here."
+                    + "its full panel now, exactly as the world lays it out, with the true numbers given here. If the world gives "
+                    + "their power no panel, say so in one short line out of the story and invent none."
                     + (arg.isEmpty() ? "" : " They also ask: " + arg), null);
             case "shop" -> new Plan(STORY, "Don't continue the story, and let no time pass. The player opens their power's shop: "
-                    + "show it as the world lays it out, with its list, prices and stock." + (arg.isEmpty() ? "" : " Also: " + arg), null);
+                    + "show it as the world lays it out, with its list, prices and stock. If the world gives their power no shop, say "
+                    + "so in one short line out of the story and invent none." + (arg.isEmpty() ? "" : " Also: " + arg), null);
             case "map" -> new Plan(STORY, mapDirective(stories.findById(story.getId()).map(this::extrasOf)
                     .map(StoryExtras::status).orElse(null)), null);
             case "summary", "recap" -> new Plan(OOC, null, "Sum up for the player, out of character, where the story stands now: "
@@ -3335,7 +3352,7 @@ public class StoryServiceImpl implements StoryService {
 
     /** world: the parts of the world this scene needs (the codex), or null for the whole world as the creator wrote it. */
     private String system(DtStory story, String extra, String world) {
-        StringBuilder out = new StringBuilder(StoryPrompts.narrator(presetStore.extras(story.getPreset()).thirdPerson()));
+        StringBuilder out = new StringBuilder(StoryPrompts.narrator(presetStore.extras(story.getPreset()).thirdPerson(), story.isAiOnly()));
         out.append("\n\nWriting style: ").append(StoryPrompts.styleGuide(story.getWritingStyle()));
         out.append("\n\n# The story, as its creator wrote it\n").append(world != null ? world : premiseOf(story));
         // As ooc.ai sends the avatar: the name and the player's own details, word for word.
@@ -4293,7 +4310,7 @@ public class StoryServiceImpl implements StoryService {
                 + keeperCorrections(story, seq)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY : "";
-        String keeperPrompt = StoryPrompts.MEMORY_KEEPER + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "") + aiOnlyRules;
+        String keeperPrompt = StoryPrompts.memoryKeeper(story.isAiOnly()) + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "") + aiOnlyRules;
         MemoryUpdate update = withSuggestions
                 ? keeperTwice(story, "story-keeper", StoryPrompts.KEEPER_WITH_SUGGESTIONS + aiOnlyRules, user, MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
                 : keeperTwice(story, "story-memory", keeperPrompt, user, MEMORY_SCHEMA, KEEPER_TOKENS);

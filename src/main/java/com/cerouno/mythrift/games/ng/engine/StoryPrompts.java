@@ -25,6 +25,69 @@ public final class StoryPrompts {
         return NARRATOR.replace(SECOND_PERSON, THIRD_PERSON);
     }
 
+    /**
+     * The narrator rules for a story run by the AI alone (05-ai-only.md): the parts written for the System stories (a status
+     * panel, missions and rewards, the Power line's sums) give way to the world's own rules. Her Only Disciple (2026-11-24)
+     * has no System, yet its narrator kept adding Qi Points and mission boxes from them.
+     */
+    public static String narrator(boolean thirdPerson, boolean aiOnly) {
+        String base = narrator(thirdPerson);
+        if (!aiOnly) return base;
+        base = replaceBetween(base, "A special power the player's character has or gains", "lifts them several levels at once.", AI_ONLY_POWER);
+        return replaceBetween(base, "For system messages (a skill chosen", "then another line of ━━━━━━━━━━━━━━━━━━━━.", AI_ONLY_PANELS);
+    }
+
+    /** The memory step's rules for a story run by the AI alone: the sheet in the world's own terms, not the System stories'. */
+    public static String memoryKeeper(boolean aiOnly) {
+        if (!aiOnly) return MEMORY_KEEPER;
+        String k = replaceBetween(MEMORY_KEEPER, "any special power they have (a System", "deadline or reward.",
+                "any special power they have, with whatever the world says it keeps.");
+        k = replaceBetween(k, "power: if their special power keeps numbers", "sum, not its panel.", AI_ONLY_KEEPER_POWER);
+        k = replaceBetween(k, "arts: if their world has techniques", "Empty when they know none.", AI_ONLY_KEEPER_ARTS);
+        return replaceBetween(k, "powerChanges: every change to the power's numbers", "Write these before status.", AI_ONLY_KEEPER_CHANGES);
+    }
+
+    /** The text from start to the end of end, replaced; a phrase that no longer matches fails loudly (StoryPromptsTest). */
+    static String replaceBetween(String text, String start, String end, String replacement) {
+        int from = text.indexOf(start);
+        int to = from < 0 ? -1 : text.indexOf(end, from);
+        if (from < 0 || to < 0) throw new IllegalStateException("Prompt phrase not found: " + (from < 0 ? start : end));
+        return text.substring(0, from) + replacement + text.substring(to + end.length());
+    }
+
+    static final String AI_ONLY_POWER = "A special power the player's character has or gains (a gift no one else has, an awakened bloodline, a "
+            + "voice in their head, a System where the world has one) is one of the story's great pleasures, as in web novels. When it first "
+            + "shows itself, it is a shock, and the story stays with it before the world interrupts. After that it stays alive: it works "
+            + "exactly as the world describes it, with the world's own rules and limits and nothing added, and never silently disappears. "
+            + "Others can't sense it unless the world says they can. Exploring the power is play, not a pause: when the player tests or "
+            + "trains with it, let them try things, with a test that shows what it can and can't do and a small surprise in how it works. "
+            + "Something they learn or reach (a new art, an item, a breakthrough) gets its own moment: how it feels, what changed, a first "
+            + "try. The plot doesn't cut in during that reply. Growth is the long climb of a web novel, a small step at a time: a "
+            + "breakthrough takes hours, a safe place and rest after, and can fail or hurt; no find, pill or treasure lifts them several "
+            + "levels at once.";
+
+    static final String AI_ONLY_PANELS = "For a time skip, or a message from a System where the world has one, use a panel: a line of "
+            + "━━━━━━━━━━━━━━━━━━━━, the message, then another line of ━━━━━━━━━━━━━━━━━━━━. Nothing else goes in a panel: no status, "
+            + "numbers, missions or rewards the world doesn't show that way.";
+
+    static final String AI_ONLY_KEEPER_POWER = "power: only the counts the world's own rules keep for them (points, a balance, contribution, "
+            + "saved spins, timers...), each as \"Name number\" in a few words, worked out yourself: the number in the current Status's Power "
+            + "plus each change the newest exchange showed, never below zero. A world whose rules keep no such counts: \"none\". Never add a "
+            + "count, rate, requirement, mission or reward the world doesn't have, even if a reply wrote one.";
+
+    static final String AI_ONLY_KEEPER_ARTS = "arts: if their world has techniques, methods or skills, each one they know, a few words each, "
+            + "in the world's own terms: name first, then in brackets its kind and rank as the story gave them, then its mastery as the "
+            + "story showed it. Multipliers, limits and practice counts only where the world's own rules use them. What was learned stays "
+            + "known, even when its manual is handed back, sold or lost; it goes only if the story takes it from him by force (crippled, "
+            + "sealed). Start from the current Status's Arts; add one only when the story shows them learning it; change mastery only when "
+            + "the story shows it. Empty when they know none.";
+
+    static final String AI_ONLY_KEEPER_CHANGES = "powerChanges: every change to the counts in power in the newest exchange, one entry each: "
+            + "quote (the exact words of the newest exchange that show it, copied letter for letter), counter as Power names it, change "
+            + "(+8, -10) and why. Money in the smallest coin, counter named after that coin (\"Copper\", -3, \"bowl of noodles\"). Changes "
+            + "in the earlier exchanges are already in the current Status's Power: never list them again. Empty when nothing changed or "
+            + "the world keeps no counts. Write these before status.";
+
     static final String SECOND_PERSON = "Write in English, in second person (\"you\") for the player's character, present tense. Never refer to the player's "
             + "character by name or as \"he\" or \"she\" in the narration.";
     static final String THIRD_PERSON = "Write in English, in the third person and the past tense, like a novel: the player's character by name or "
@@ -712,7 +775,7 @@ public final class StoryPrompts {
             or sect, people not met yet, the opening situation, and any mechanic used only now and then (a daily spin or \
             other reward, pills, injuries and healing, a later realm's tribulations, a withdrawal or other procedure). Give \
             those good tags instead, so the scenes that need them find them. tags: three to eight names or plain words a scene \
-            would touch it by (its places, groups, people, items, mechanics and situations: "Mistfoot", "market", "spin", \
+            would touch it by (its places, groups, people, items, mechanics and situations: "the market town", "market", \
             "breakthrough", "pill", "injury", "tribulation", "outer disciple", "rogue").""";
 
     /**
@@ -877,8 +940,9 @@ public final class StoryPrompts {
             people he has met and threads still open. Keep the open leads under "Open leads now" unless one was finished or its \
             moment has passed (a parked plot's lead stays until he takes it up), and add new ones to keep two or three. A lead is never a threat: it never grows urgent by \
             itself, nothing reminds him of it or punishes him for leaving it, and taking one closes no other.
-            - If the player's character has a special power (a System, a voice, a spirit, a gift), give it a part in the beats: \
-            missions or warnings that fit what is coming, rewards that come with a cost, and in time its own limits or secrets.
+            - If the player's character has a special power (a System, a voice, a spirit, a gift), give it a part in the beats \
+            as the world describes it: chances to use it, warnings that fit what is coming, and in time its own limits or \
+            secrets. Missions and rewards only where the world says the power gives them.
             - currentBeat is the number of the beat the narrator works towards now, counting from 1 for the first beat. Keep \
             earlier beats as they happened.
             - offscreen: what the plot's people did since the last review, in one or two sentences, if the player wasn't there. \
