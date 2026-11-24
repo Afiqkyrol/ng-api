@@ -210,11 +210,29 @@ public class StoryWriterServiceImpl implements StoryWriterService {
         p.setTitle(d.title());
         p.setIdea(d.idea());
         // The id and idea live in their own columns; the answers stay with the story, so "write again" can reuse them
-        p.setContent(GameDefs.write(new StoryDraft(null, null, d.answers(), d.title(), d.description(), d.scenario(), d.characters(),
-                d.creatorPrompt(), d.prologue(), d.goal(), d.relationships(), d.motives(), d.secrets(), d.guildBoard(), d.rankLabel())));
+        String content = GameDefs.write(new StoryDraft(null, null, d.answers(), d.title(), d.description(), d.scenario(), d.characters(),
+                d.creatorPrompt(), d.prologue(), d.goal(), d.relationships(), d.motives(), d.secrets(), d.guildBoard(), d.rankLabel()));
+        p.setContent(keepExtras(p.getContent(), content));
         DtStoryPreset saved = presets.save(p);
         presetStore.evict(saved.getId());
         return StoryPresetStore.draftOf(saved);
+    }
+
+    /** What the writer's form doesn't edit: AI-only, the starting model, the world brief and the choices (StoryPresetStore.Extras). */
+    static final List<String> EXTRA_KEYS = List.of("aiOnly", "model", "generate", "choices", "narration");
+
+    /** The saved content with the old content's extra keys kept, so editing a story in the writer never drops them. */
+    @SuppressWarnings("unchecked")
+    static String keepExtras(String old, String content) {
+        if (old == null || old.isBlank()) return content;
+        try {
+            Map<String, Object> was = GameDefs.read(old, Map.class);
+            Map<String, Object> now = new java.util.LinkedHashMap<>(GameDefs.read(content, Map.class));
+            for (String k : EXTRA_KEYS) if (was.containsKey(k)) now.put(k, was.get(k));
+            return GameDefs.write(now);
+        } catch (RuntimeException e) {
+            return content;
+        }
     }
 
     @Override

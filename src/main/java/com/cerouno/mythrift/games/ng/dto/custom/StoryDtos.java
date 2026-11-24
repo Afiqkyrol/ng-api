@@ -19,11 +19,25 @@ public final class StoryDtos {
      * narrator writes the opening. worldNotes is the player's User Note.
      */
     public record CreateStoryRequest(String preset, String name, String sex, String profile, String power, String premise,
-                                     String writingStyle, String replyLength, String worldNotes) {
+                                     String writingStyle, String replyLength, String worldNotes, Integer choice) {
+        public CreateStoryRequest(String preset, String name, String sex, String profile, String power, String premise,
+                                  String writingStyle, String replyLength, String worldNotes) {
+            this(preset, name, sex, profile, power, premise, writingStyle, replyLength, worldNotes, null);
+        }
     }
 
-    /** New Play, as on ooc.ai: starts the ready-made story with the current avatar. No form, no AI call. */
-    public record NewPlayRequest(String preset) {
+    /**
+     * New Play, as on ooc.ai: starts the ready-made story with the current avatar. choice: the index of what the player picked
+     * on the new game screen, for a story that offers choices (Her Only Disciple's five skills).
+     */
+    public record NewPlayRequest(String preset, Integer choice) {
+        public NewPlayRequest(String preset) {
+            this(preset, null);
+        }
+    }
+
+    /** One thing a story offers to pick before it starts: its card's title and description, and what it adds to the world. */
+    public record PresetChoice(String title, String description, String text) {
     }
 
     /** Adds an avatar (no id) or edits one. */
@@ -64,7 +78,8 @@ public final class StoryDtos {
      */
     public record StoryPanel(Long storyId, PanelSheet sheet, List<Map<String, Object>> people, List<PanelWorld> world,
                              StoryRecords memories, List<PanelRecord> archive, List<Map<String, Object>> deals,
-                             List<String> leads, List<String> known, List<String> unexplained, ArcPlan plot) {
+                             List<String> leads, List<String> known, List<String> unexplained, ArcPlan plot,
+                             String worldSecrets) {
     }
 
     /** The character's sheet: free-form, as the AI keeps it. */
@@ -490,7 +505,8 @@ public final class StoryDtos {
     }
 
     /** custom: a story the player wrote with the story writer, which they can edit or delete. */
-    public record StoryPresetSummary(String key, String title, String description, boolean custom) {
+    /** aiOnly: run by the AI and the database only; these are listed in the OOC v2 section. */
+    public record StoryPresetSummary(String key, String title, String description, boolean custom, boolean aiOnly) {
     }
 
     // ----- The story writer: the player's own ready-made stories -----
@@ -535,8 +551,12 @@ public final class StoryDtos {
     }
 
     /** ooc.ai's story page: description, cast, starting scenario, prologue preview, and the latest play to continue. */
+    /**
+     * choices: what the player picks before starting (title and description only; what each adds stays hidden). generated:
+     * the world, its people and the opening are made new for every game, so there is no fixed prologue to preview.
+     */
     public record StoryPresetDetail(String key, String title, String description, List<CastCard> characters, String scenario,
-                                    String prologue, Long latestStoryId) {
+                                    String prologue, Long latestStoryId, List<PresetChoice> choices, boolean generated) {
     }
 
     public record StoryAvatar(Long avatarId, String name, String details, boolean current) {

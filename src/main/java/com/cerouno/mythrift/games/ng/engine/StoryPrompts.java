@@ -16,6 +16,20 @@ public final class StoryPrompts {
     /** OOC Basic caps a reply at 800 output tokens; the player can raise it in the length setting. */
     public static final int BASE_REPLY_TOKENS = 800;
 
+    /**
+     * The narrator rules for a story told in the third person, as a novel about the player's character by name (its content
+     * says "narration": "third"; Her Only Disciple, the player chose 2026-11-24).
+     */
+    public static String narrator(boolean thirdPerson) {
+        if (!thirdPerson) return NARRATOR;
+        return NARRATOR.replace(SECOND_PERSON, THIRD_PERSON);
+    }
+
+    static final String SECOND_PERSON = "Write in English, in second person (\"you\") for the player's character, present tense. Never refer to the player's "
+            + "character by name or as \"he\" or \"she\" in the narration.";
+    static final String THIRD_PERSON = "Write in English, in the third person and the past tense, like a novel: the player's character by name or "
+            + "as \"he\" or \"she\", never \"you\" in the narration.";
+
     /** The platform's narrator rules. Kept short on purpose: the creator prompt carries the story. */
     public static final String NARRATOR = """
             You are the narrator of an interactive story. The player plays one character. You write everything else: the world, \
@@ -654,14 +668,19 @@ public final class StoryPrompts {
             level, counts, money, items, arts, injuries, role) and the world's rules (costs and prices, what a method or \
             level allows, what needs what first, how often something can happen, how long it takes). They can only use, \
             spend, learn or reach what both allow. When they try more, it fails in the story and the reply shows why.
-            - Every count that changes (points, money, contribution, saved spins, anything the world counts) gets a short \
-            System line with its sum from the Status's last number ("Qi Points: 35 + 4 = 39"). Never a number from nowhere, \
-            never below zero.
+            - Every count that changes (points, money, contribution, saved spins, anything the world counts) follows from \
+            the Status's last number, shown the way the world shows numbers: a System line with its sum where the world has \
+            a System ("Qi Points: 35 + 4 = 39"), otherwise in the prose. Never a number from nowhere, never below zero.
             - Keep the calendar: time passes only as the message says, and a reply that reaches a new day shows its date.
             - People keep to their cards: their level, what they know, how they talk and what they like.
             - A name marked as not heard yet is never written, in speech or narration: use how they look or what they do. \
             The plot's secrets come out only as far as the plot notes allow.
-            - Show the System's full panel only when the player calls it.""";
+            - If the world has a System or a status panel, show it in full only when the player calls it. Never invent a \
+            System, panel, mission or reward the world doesn't have.
+            - The player leads the pace. When the message chooses something quiet (training, work, talk, rest, shopping, \
+            exploring their power), the scene stays with it and gives it room. A danger met earlier waits where it was: it \
+            doesn't follow them into every scene once they leave it or turn away, and shows again only through small signs \
+            or when they go back to it. New danger comes rarely, at the world's own pace or when they seek it out.""";
 
     /** The memory step's sheet-keeping in an AI-only story. */
     public static final String KEEPER_AI_ONLY = """
@@ -685,6 +704,28 @@ public final class StoryPrompts {
             those good tags instead, so the scenes that need them find them. tags: three to eight names or plain words a scene \
             would touch it by (its places, groups, people, items, mechanics and situations: "Mistfoot", "market", "spin", \
             "breakthrough", "pill", "injury", "tribulation", "outer disciple", "rogue").""";
+
+    /**
+     * The world of a game generated when it starts (the player, 2026-11-24: the starting point can stay the same, but the
+     * world, its people and its plots must be new every game).
+     */
+    public static final String WORLD_GEN = """
+            You build the world for a new game of an interactive novel. The creator wrote a fixed seed: the rules and what \
+            stays the same in every game. Everything the seed leaves open you invent now, new for this game, so that no two \
+            games share the same names, places, people or plots. Follow every fixed fact in the seed and the player's choice \
+            exactly, never contradict them, and build what the brief asks for. Pick fresh names that fit the world's culture; \
+            avoid the most common ones. For each thing you invent (a person's trouble, a motive, a scheme, a place), set aside \
+            the first idea that comes to mind and use a less obvious one, and let this game's inspiration words colour a few \
+            of your choices.
+            world: the world text the narrator will read, written as the creator would: sections, each starting with a \
+            heading in CAPITAL LETTERS on a line of its own (for example THE SECT, THE HALLS, PEOPLE, PLACES, THE TOWN), with \
+            plain, concrete prose under it: names, ranks and levels, looks, rules, prices and numbers where the seed uses \
+            them. Only what someone living there could come to know; no hidden truths here. For each person: name, sex, how \
+            old they look and how old they are, level, role, looks, personality (including how they tend to see others, \
+            only where it fits them), how they talk, what they want, and how they stand with the player's character at first.
+            secrets: what only the story's director may know: people's hidden aims and pasts, schemes under way, how and \
+            when each can come out, and the openings and dangers the brief asks for, with when they may arrive. Plain prose.
+            English. About 2,000 to 3,000 words for world and 400 to 800 for secrets.""";
 
     /** /stat: the player's status, written by the AI from the saved state, out of the story (the player, 2026-11-23). */
     public static final String STAT = """

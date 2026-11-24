@@ -20,6 +20,7 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryStatus;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AvatarSaveRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CastCard;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CreateStoryRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetChoice;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.InnerMindLine;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.InnerMindRequest;
 import com.cerouno.mythrift.games.ng.entity.DtStoryThought;
@@ -102,6 +103,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -247,15 +249,20 @@ public class StoryServiceImpl implements StoryService {
     @Override
     public List<StoryPresetSummary> presets() {
         return presetStore.listed().stream()
-                .map(l -> new StoryPresetSummary(l.preset().key(), l.preset().title(), l.preset().description(), l.custom())).toList();
+                .map(l -> new StoryPresetSummary(l.preset().key(), l.preset().title(), l.preset().description(), l.custom(),
+                        presetStore.aiOnly(l.preset().key()))).toList();
     }
 
     @Override
     public StoryPresetDetail preset(String key) {
         Preset p = presetStore.find(key).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "That story doesn't exist."));
         Long latest = stories.findFirstByPresetOrderByIdDesc(p.key()).map(DtStory::getId).orElse(null);
+        StoryPresetStore.Extras extras = presetStore.extras(p.key());
+        // What each choice adds to the world stays hidden: the card shows its title and description
+        List<PresetChoice> choices = extras.choices().stream().map(c -> new PresetChoice(c.title(), c.description(), null)).toList();
         return new StoryPresetDetail(p.key(), p.title(), p.description(),
-                p.characters().stream().map(c -> new CastCard(c.name(), c.role(), c.blurb())).toList(), p.scenario(), p.prologue(), latest);
+                p.characters().stream().map(c -> new CastCard(c.name(), c.role(), c.blurb())).toList(), p.scenario(),
+                extras.generates() ? null : p.prologue(), latest, choices, extras.generates());
     }
 
     @Override
@@ -264,7 +271,7 @@ public class StoryServiceImpl implements StoryService {
         DtStoryAvatar avatar = avatars.findFirstByCurrentTrue()
                 .orElseThrow(() -> bad("Create an avatar first, so the story knows who you are."));
         return create(new CreateStoryRequest(request.preset(), avatar.getName(), null, avatar.getDetails(), null, null,
-                null, null, null));
+                null, null, null, request.choice()));
     }
 
     @Override
@@ -358,7 +365,10 @@ public class StoryServiceImpl implements StoryService {
         story.setAvatarPower(optional(request.power(), MAX_POWER, "The skill"));
         story.setPremise(preset != null ? preset.creatorPrompt()
                 : required(request.premise(), "The story needs a premise.", MAX_PREMISE, "The premise"));
-        story.setAiOnly(preset != null && presetStore.aiOnly(preset.key()));
+        StoryPresetStore.Extras extras = preset == null ? StoryPresetStore.Extras.NONE : presetStore.extras(preset.key());
+        PresetChoice chosen = chosenOf(extras, request.choice());
+        if (chosen != null) story.setAvatarPower(cut(chosen.title(), MAX_POWER));
+        story.setAiOnly(extras.aiOnly());
         // The preset may name the model its games start on (Echoes II: Gemini 3 Flash, the player chose 2026-11-24)
         String presetModel = preset == null ? null : presetStore.model(preset.key());
         if (presetModel != null && GeminiClient.MODELS.containsKey(presetModel)) story.setAiModel(presetModel);
@@ -367,6 +377,7 @@ public class StoryServiceImpl implements StoryService {
         story.setWorldNotes(optional(request.worldNotes(), MAX_NOTE, "The user note"));
         DtStory saved = stories.save(story);
 
+        if (preset != null && extras.generates()) return startGenerated(saved, preset, extras, chosen);
         if (preset != null) {
             // A ready-made story opens with its creator's fixed text: no AI call and, as on ooc.ai, no suggestions.
             tx.executeWithoutResult(status -> {
@@ -461,7 +472,7 @@ public class StoryServiceImpl implements StoryService {
         }
         return new StoryPanel(id, sheet, people, world, records(id), records, deals,
                 l.leads() == null ? List.of() : l.leads(), l.known() == null ? List.of() : l.known(),
-                l.loose() == null ? List.of() : l.loose(), x.arc());
+                l.loose() == null ? List.of() : l.loose(), x.arc(), story.getWorldSecrets());
     }
 
     @Override
@@ -635,6 +646,8 @@ public class StoryServiceImpl implements StoryService {
                 data.forEach(m::put);
                 arc = GameDefs.read(GameDefs.write(m), ArcPlan.class);
             }
+            // What only the director knows of a world generated for this game
+            case "secrets" -> s.setWorldSecrets(delete || blank(panelText(data, "text")) ? null : panelText(data, "text"));
             default -> throw bad("Unknown part of the panel: " + section + ".");
         }
         s.setExtras(GameDefs.write(new StoryExtras(status, x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
@@ -648,7 +661,21 @@ public class StoryServiceImpl implements StoryService {
 
     /** A ready-made story reads its creator prompt as it is now, so improvements and edits reach stories already being played. */
     private String premiseOf(DtStory story) {
-        return presetOf(story).map(Preset::creatorPrompt).orElse(story.getPremise());
+        Optional<Preset> preset = presetOf(story);
+        if (preset.isEmpty()) return story.getPremise();
+        // A world generated when the game started: the creator's seed as it is now, then this game's own world
+        if (presetStore.extras(preset.get().key()).generates() && !blank(story.getPremise())) {
+            return preset.get().creatorPrompt() + "\n\n" + story.getPremise();
+        }
+        return preset.get().creatorPrompt();
+    }
+
+    /** The secrets behind the story: the creator's, then those of a world generated for this game. Only the director sees them. */
+    private String secretsOf(DtStory story) {
+        String creator = presetOf(story).map(Preset::secrets).orElse(null);
+        String own = story.getWorldSecrets();
+        if (blank(own)) return creator;
+        return blank(creator) ? own : creator + "\n\n" + own;
     }
 
     /** The guild board, /take and contracts. A custom story keeps them; a ready-made one has them only if it says so. */
@@ -1291,13 +1318,20 @@ public class StoryServiceImpl implements StoryService {
         return "\n\n# Corrections the player made out of the story before the newest exchange (keep them)\n- " + String.join("\n- ", fixes);
     }
 
+    static final Set<String> DIRECTOR_ONLY_SECTIONS = Set.of("plot", "secrets");
+    static final Set<String> DIRECTOR_ONLY_FIELDS = Set.of("name", "entryName", "secret", "purpose", "want", "fear", "offscreen",
+            "planned", "fate", "cause", "why", "sign", "breaks");
+
     /** A short line saying what the player changed in the panel, for the next story turn. */
     private void notePanelEdit(DtStory s, String section, String action, Map<String, Object> data) {
+        // The note reaches the narrator, which must never see what only the director knows: the plot, the world's secrets,
+        // people's hidden aims and unmet names, deals' fates
+        if (DIRECTOR_ONLY_SECTIONS.contains(section)) return;
         StringBuilder what = new StringBuilder(section);
         if (!"save".equals(action)) what.append(" (").append(action).append(")");
         List<String> parts = new ArrayList<>();
         data.forEach((k, v) -> {
-            if (v == null || "id".equals(k) || "index".equals(k)) return;
+            if (v == null || "id".equals(k) || "index".equals(k) || DIRECTOR_ONLY_FIELDS.contains(k)) return;
             String text = v instanceof List<?> list ? String.join(", ", list.stream().map(String::valueOf).toList()) : String.valueOf(v);
             if (!text.isBlank()) parts.add(k + " → " + cut(text, 120));
         });
@@ -3301,7 +3335,7 @@ public class StoryServiceImpl implements StoryService {
 
     /** world: the parts of the world this scene needs (the codex), or null for the whole world as the creator wrote it. */
     private String system(DtStory story, String extra, String world) {
-        StringBuilder out = new StringBuilder(StoryPrompts.NARRATOR);
+        StringBuilder out = new StringBuilder(StoryPrompts.narrator(presetStore.extras(story.getPreset()).thirdPerson()));
         out.append("\n\nWriting style: ").append(StoryPrompts.styleGuide(story.getWritingStyle()));
         out.append("\n\n# The story, as its creator wrote it\n").append(world != null ? world : premiseOf(story));
         // As ooc.ai sends the avatar: the name and the player's own details, word for word.
@@ -3590,6 +3624,87 @@ public class StoryServiceImpl implements StoryService {
     private static final int CODEX_LABEL_TOKENS = 4000;
     /** Added entries go after the creator's sections. */
     private static final int ADDED_POSITION = 1000;
+
+    /** The choice the player picked for a story that offers some; one is required then, and none is taken otherwise. */
+    static PresetChoice chosenOf(StoryPresetStore.Extras extras, Integer choice) {
+        if (extras.choices().isEmpty()) return null;
+        if (choice == null || choice < 0 || choice >= extras.choices().size()) throw bad("Choose one first.");
+        return extras.choices().get(choice);
+    }
+
+    public record GeneratedWorld(String world, String secrets) {
+    }
+
+    /**
+     * Plain words, nothing of any one story, drawn at random for each generated world: two worlds built from the same seed
+     * gave both elders the same hidden trouble (local test, 2026-11-24), so each game gets a few words to push it elsewhere.
+     */
+    static final List<String> INSPIRATION = List.of("salt", "debt", "lantern", "flood", "twin", "mirror", "orchard", "exile", "ledger",
+            "bell", "drought", "silk", "wager", "festival", "ash", "pilgrim", "ferry", "rumour", "bridge", "inheritance", "comet",
+            "kiln", "oath", "masquerade", "harvest", "map", "monsoon", "tea", "forgery", "lighthouse", "orphanage", "snow", "copper",
+            "chess", "tide", "betrothal", "plague", "music", "cave", "statue", "auction", "letter", "fox", "ink", "boat", "quarry",
+            "garden", "drum", "spice", "theatre", "well", "kite", "moth", "frost", "caravan", "dowry", "embroidery", "rival",
+            "apprentice", "funeral", "mountain pass", "riddle", "jade", "smuggler", "lotus", "wolf", "wine", "scholar", "fire",
+            "island", "loom", "candle", "border", "shrine", "rain", "pearl", "cooking", "tax", "mask", "river", "honey", "bone",
+            "scroll", "mist", "horse", "lute", "storm", "bamboo", "hunger", "pottery", "prophecy", "fishing", "ghost story", "game",
+            "clock", "feather", "marsh", "crane", "medicine", "lost child", "coin", "poem", "lightning", "ruins", "perfume");
+
+    static List<String> inspiration(java.util.Random random, int count) {
+        List<String> all = new ArrayList<>(INSPIRATION);
+        java.util.Collections.shuffle(all, random);
+        return all.subList(0, Math.min(count, all.size()));
+    }
+
+    private static final int WORLD_GEN_TOKENS = 12000;
+
+    /**
+     * A game whose world is generated (the player, 2026-11-24, Her Only Disciple: the starting point can stay the same, but
+     * the sect, its people and its plots must be new every game). One call writes this game's world from the creator's seed,
+     * the player's choice and the preset's brief; the world goes in premise (read after the seed by premiseOf, then split
+     * into the codex like any world) and the secrets to the director only. Then the narrator writes the opening.
+     */
+    private StoryView startGenerated(DtStory saved, Preset preset, StoryPresetStore.Extras extras, PresetChoice chosen) {
+        lock(saved.getId());
+        usageTracker.start();
+        try {
+            String user = "# The creator's seed (fixed in every game)\n" + preset.creatorPrompt()
+                    + (chosen == null ? "" : "\n\n# What the player chose for this game\n" + chosen.title() + ": " + chosen.text())
+                    + "\n\n# The player's character\n" + saved.getAvatarName()
+                    + "\n\n# What to build for this game\n" + extras.generate()
+                    + "\n\n# This game's inspiration words\n" + String.join(", ", inspiration(ThreadLocalRandom.current(), 6));
+            GeneratedWorld w = gemini.json(saved.getAiModel(), "story-world", StoryPrompts.WORLD_GEN, user, WORLD_GEN_SCHEMA,
+                    GeneratedWorld.class, WORLD_GEN_TOKENS);
+            if (w == null || blank(w.world())) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The world couldn't be made just now. Try New Play again.");
+            String gift = chosen == null || blank(chosen.text()) ? "" : "THE HERO'S GIFT\n\n" + chosen.text().trim() + "\n\n";
+            saved.setPremise(gift + w.world().trim());
+            saved.setWorldSecrets(blank(w.secrets()) ? null : w.secrets().trim());
+            tx.executeWithoutResult(status -> stories.save(saved));
+            log.info("Story {}: world generated, {} chars, {} chars of secrets", saved.getId(), w.world().length(),
+                    w.secrets() == null ? 0 : w.secrets().length());
+            String brief = blank(preset.prologue()) ? "" : " " + preset.prologue().trim();
+            String scene = gemini.text(saved.getAiModel(), "story", system(saved, null),
+                    List.of(new Turn("user", "(Begin the story. Write the opening scene." + brief + ")")),
+                    StoryPrompts.replyTokens(saved.getReplyLength()));
+            tx.executeWithoutResult(status -> {
+                messages.save(newMessage(saved, 1, NARRATOR, STORY, scene));
+                saveGoal(saved, preset.goal());
+                for (var r : preset.relationships()) saveRelationship(saved, r.name(), r.line());
+            });
+            keepMemoryLater(saved.getId(), "(The story begins.)", scene, 1, false);
+        } catch (RuntimeException e) {
+            // A game with no world or no opening is useless, so it goes rather than sitting empty in the list.
+            tx.executeWithoutResult(status -> deleteAll(saved.getId()));
+            throw e;
+        } finally {
+            usageTracker.finish(null, null);
+            busy.remove(saved.getId());
+        }
+        return view(saved.getId());
+    }
+
+    private static final Map<String, Object> WORLD_GEN_SCHEMA = obj(ordered(
+            "world", Map.of("type", "string"), "secrets", Map.of("type", "string")), List.of("world", "secrets"));
 
     /**
      * The world codex, once a story is under way (docs/games/story/04-world-codex.md): the creator's world split into its
@@ -5064,7 +5179,7 @@ public class StoryServiceImpl implements StoryService {
         List<StoryCast.Card> cardsBefore = hasCards ? cardsOf(storyId) : List.of();
         try {
             String motives = presetOf(story).map(Preset::motives).orElse(null);
-            String secrets = presetOf(story).map(Preset::secrets).orElse(null);
+            String secrets = secretsOf(story);
             StringBuilder user = new StringBuilder("# The world (creator's prompt)\n").append(premiseOf(story))
                     .append(blank(motives) ? "" : "\n\n# What the characters show of their secrets (the narrator knows only this)\n" + motives)
                     .append(blank(secrets) ? "" : "\n\n# Secrets behind the story (the creator's plan; only you know them)\n" + secrets)

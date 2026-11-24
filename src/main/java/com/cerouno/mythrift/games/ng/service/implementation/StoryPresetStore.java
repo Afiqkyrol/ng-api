@@ -1,6 +1,7 @@
 package com.cerouno.mythrift.games.ng.service.implementation;
 
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.CastCard;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetChoice;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PresetRelationship;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryDraft;
 import com.cerouno.mythrift.games.ng.engine.GameDefs;
@@ -47,33 +48,51 @@ public class StoryPresetStore {
     }
 
     /**
-     * Whether a custom story runs AI-only (its content has "aiOnly": true): the AI and the database keep the world's rules,
-     * with no code game rules (docs/games/story/05-ai-only.md). Built-in stories never do.
+     * What a custom story's content says beyond the story itself, all data, not code: aiOnly, run by the AI and the database
+     * with no code game rules (docs/games/story/05-ai-only.md); model, the model its games start on; generate, the brief for
+     * a world generated new for every game; choices, what the player picks on the new game screen (Her Only Disciple's five
+     * skills). Built-in stories have none of these.
      */
-    public boolean aiOnly(String key) {
-        Long id = customId(key);
-        if (id == null) return false;
-        return presets.findById(id).map(p -> {
-            try {
-                return GameDefs.read(p.getContent(), tools.jackson.databind.JsonNode.class).path("aiOnly").asBoolean(false);
-            } catch (RuntimeException e) {
-                return false;
-            }
-        }).orElse(false);
+    public record Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson) {
+        public static final Extras NONE = new Extras(false, null, null, List.of(), false);
+
+        public boolean generates() {
+            return generate != null && !generate.isBlank();
+        }
     }
 
-    /** The model a custom story's games start on (its content's "model"), or null for the default. Data, not code. */
-    public String model(String key) {
+    private final Map<Long, Extras> extras = new ConcurrentHashMap<>();
+
+    public Extras extras(String key) {
         Long id = customId(key);
-        if (id == null) return null;
-        return presets.findById(id).map(p -> {
-            try {
-                String m = GameDefs.read(p.getContent(), tools.jackson.databind.JsonNode.class).path("model").asText("");
-                return m.isBlank() ? null : m.trim();
-            } catch (RuntimeException e) {
-                return null;
+        if (id == null) return Extras.NONE;
+        return extras.computeIfAbsent(id, i -> presets.findById(i).map(p -> extrasOf(p.getContent())).orElse(Extras.NONE));
+    }
+
+    static Extras extrasOf(String content) {
+        try {
+            tools.jackson.databind.JsonNode n = GameDefs.read(content, tools.jackson.databind.JsonNode.class);
+            String model = n.path("model").asText("").trim();
+            String generate = n.path("generate").asText("").trim();
+            List<PresetChoice> choices = new ArrayList<>();
+            for (tools.jackson.databind.JsonNode c : n.path("choices")) {
+                String title = c.path("title").asText("").trim();
+                if (title.isEmpty()) continue;
+                choices.add(new PresetChoice(title, c.path("description").asText("").trim(), c.path("text").asText("").trim()));
             }
-        }).orElse(null);
+            return new Extras(n.path("aiOnly").asBoolean(false), model.isEmpty() ? null : model, generate.isEmpty() ? null : generate,
+                    List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()));
+        } catch (RuntimeException e) {
+            return Extras.NONE;
+        }
+    }
+
+    public boolean aiOnly(String key) {
+        return extras(key).aiOnly();
+    }
+
+    public String model(String key) {
+        return extras(key).model();
     }
 
     /** What the story list shows: the built-in stories, then the player's own, oldest first. */
@@ -89,6 +108,7 @@ public class StoryPresetStore {
 
     public void evict(Long id) {
         cache.remove(id);
+        extras.remove(id);
     }
 
     public static String keyOf(Long id) {

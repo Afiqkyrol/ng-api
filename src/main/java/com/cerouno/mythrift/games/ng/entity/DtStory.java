@@ -42,6 +42,10 @@ public class DtStory {
     @Column(name = "ai_only", nullable = false)
     private Boolean aiOnly = false;
 
+    /** What only the director may know of a world generated when the game started (people's hidden aims, schemes). */
+    @Column(name = "world_secrets", columnDefinition = "MEDIUMTEXT")
+    private String worldSecrets;
+
     @Column(name = "world_state", columnDefinition = "LONGTEXT")
     private String worldState;
 
@@ -155,6 +159,14 @@ public class DtStory {
 
     public void setAiOnly(Boolean aiOnly) {
         this.aiOnly = aiOnly;
+    }
+
+    public String getWorldSecrets() {
+        return worldSecrets;
+    }
+
+    public void setWorldSecrets(String worldSecrets) {
+        this.worldSecrets = worldSecrets;
     }
 
     public String getPremise() {
