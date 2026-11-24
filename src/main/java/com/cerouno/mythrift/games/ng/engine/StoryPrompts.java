@@ -34,7 +34,48 @@ public final class StoryPrompts {
         String base = narrator(thirdPerson);
         if (!aiOnly) return base;
         base = replaceBetween(base, "A special power the player's character has or gains", "lifts them several levels at once.", AI_ONLY_POWER);
+        // No director, so no plot notes, beats or MEANWHILE scenes: the story grows from the world, its people and the player
+        // (the player, 2026-11-24, after ooc.ai; docs/games/story/08-no-director.md)
+        base = replaceBetween(base, "(in their details, the premise, the memory or the plot notes)", "plot notes)",
+                "(in their details, the premise or the memory)");
+        base = replaceBetween(base, "A time in the plot notes", "one short step at a time. ", "");
+        base = replaceBetween(base, "come only when the hidden plot notes call for them", "clearly forces one,", AI_ONLY_BIG_TURNS);
+        base = replaceBetween(base, "A section that opens with a MEANWHILE panel", "until they find out in the story.\n", "");
+        base = replaceBetween(base, "The world has its own story and doesn't wait for the player.", "Plant small details that pay off later.",
+                AI_ONLY_WORLD_MOVES);
+        base = replaceBetween(base, "End at a natural break that pulls the reader on", "line as the last reply.", AI_ONLY_ENDING);
         return replaceBetween(base, "For system messages (a skill chosen", "then another line of ━━━━━━━━━━━━━━━━━━━━.", AI_ONLY_PANELS);
+    }
+
+    static final String AI_ONLY_BIG_TURNS = "come only from what the story has already built (the world, the hidden truths, what people want "
+            + "and have done), or when the player clearly forces one,";
+
+    /** As ooc.ai answered (2026-11-24): the world moves on its own, and pushes back only when the player stays passive. */
+    static final String AI_ONLY_WORLD_MOVES = "The world has its own story and doesn't wait for the player. Now and then something small "
+            + "moves without them, shown in passing: someone acts on what they want, news or a rumour from afar, an open thread "
+            + "from the memory comes back. Plot grows from what the player does and what it causes, from what people want, and "
+            + "from the state of the world. When the player has stayed passive or repeated the same thing for several replies, "
+            + "the world brings something to them: someone with a want of their own, news, a chance. Plant small details that "
+            + "pay off later.";
+
+    /** Story 51 (2026-11-24): eight replies in a row ended on a new threat, as "a hook" let them. */
+    static final String AI_ONLY_ENDING = "End where the player's character would act next: a question put to them, a choice in front "
+            + "of them, someone waiting for their answer, or, in a quiet stretch, a calm, concrete moment (a sight, a sound, someone's "
+            + "small act). End on a new danger only when one already on its way arrives, never to pull the reader on. Don't list "
+            + "options, and never end on the same kind of line as the last reply.";
+
+    /**
+     * The hidden truths of an AI-only story, for the narrator, which keeps them itself (the player chose, 2026-11-24: "narrator
+     * sees, reveals slowly"). A plan written for the old director (story 51's "Month 1" plots) reads as a possibility here.
+     */
+    public static String hiddenTruths(String secrets) {
+        return "# Hidden truths (only you know these; the player's character doesn't)\n" + secrets.trim() + "\n\n"
+                + "How to keep them: these are what lies behind the world, not a schedule. Let each one out only through small "
+                + "signs the player could notice (a look, a slip, a habit, an odd detail), more of them as the story gives cause, "
+                + "and the truth itself only when the player's character earns it: they dig, are trusted with it, or force it out. "
+                + "Never state one in the narration before then, never have someone confess it unprompted, and never let it set "
+                + "events moving on a timetable: an event or danger named here comes only when the story has built towards it, "
+                + "and at most one serious danger is under way at a time.";
     }
 
     /** The memory step's rules for a story run by the AI alone: the sheet in the world's own terms, not the System stories'. */
@@ -44,6 +85,8 @@ public final class StoryPrompts {
                 "any special power they have, with whatever the world says it keeps.");
         k = replaceBetween(k, "power: if their special power keeps numbers", "sum, not its panel.", AI_ONLY_KEEPER_POWER);
         k = replaceBetween(k, "arts: if their world has techniques", "Empty when they know none.", AI_ONLY_KEEPER_ARTS);
+        // No director, so no plot event is given to keep apart from what happened
+        k = replaceBetween(k, ", and never anything from the # Current plot event", "not what happened)", "");
         return replaceBetween(k, "powerChanges: every change to the power's numbers", "Write these before status.", AI_ONLY_KEEPER_CHANGES);
     }
 
@@ -338,6 +381,20 @@ public final class StoryPrompts {
             movedPlace: true when the newest exchange took the player's character to a different place.
             beatHappened: true when the newest exchange showed the plot event under # Current plot event happening.""";
 
+    /**
+     * The people rules for the memory step of an AI-only story: no plot event to watch for, and a newcomer's nature and want
+     * come from here, as no director gives them (2026-11-24).
+     */
+    public static String keeperPeople(boolean aiOnly) {
+        if (!aiOnly) return KEEPER_PEOPLE;
+        return replaceBetween(KEEPER_PEOPLE, "beatHappened: true when", "# Current plot event happening.", AI_ONLY_KEEPER_PEOPLE);
+    }
+
+    static final String AI_ONLY_KEEPER_PEOPLE = "personality: for someone new, how they behave and see others, in a few words, from the "
+            + "story or fitting their role and manner; for anyone else, leave it empty. want: what they want right now, one short "
+            + "line, from what the story showed (\"wants the hall's debts paid before the assembly\"); for someone known, only when "
+            + "the newest exchange showed it change; otherwise empty.";
+
     /** Added to the director when the story has cards. */
     public static final String DIRECTOR_PEOPLE = """
 
@@ -552,6 +609,9 @@ public final class StoryPrompts {
             asterisks* with "quoted speech" where it fits. The memory stays in third person with the character's name; only the \
             suggestions are in first person.""";
 
+    /** The suggestions part alone, to follow any story's own memory rules (an AI-only story's have no System examples). */
+    public static final String SUGGESTIONS_PART = KEEPER_WITH_SUGGESTIONS.substring(MEMORY_KEEPER.length());
+
     /** What both steps of the story writer share. Any genre; nothing here belongs to one world. */
     private static final String STORY_WRITER_BASE = """
             You help design a ready-made story for an interactive novel, which a narrator AI will play with the player for \
@@ -742,14 +802,27 @@ public final class StoryPrompts {
             in the same reply, and never choose, speak or act for them beyond what their message said.
             - Keep the calendar: time passes only as the message says, and a reply that reaches a new day shows its date.
             - People keep to their cards: their level, what they know, how they talk and what they like.
-            - A name marked as not heard yet is never written, in speech or narration: use how they look or what they do. \
-            The plot's secrets come out only as far as the plot notes allow.
+            - A name marked as not heard yet is never written, in speech or narration: use how they look or what they do.
             - If the world has a System or a status panel, show it in full only when the player calls it. Never invent a \
             System, panel, mission or reward the world doesn't have.
+            - The hero's special skill works exactly as the story describes it, every time. Never give it a cost, strain, \
+            pain, fatigue, bleeding, backlash or limit the description doesn't give it; a skill with no cost or limit has none, \
+            however much or however often it is used.
+            # How the story moves
+            There is no plan behind this story: no plot is written in advance. It starts from the world, its people and the \
+            player's goal, and grows from what the player does and what that causes, what each person wants and does about \
+            it, and the state of the world. The goal under Memories is the player's own: never set one for them.
             - The player leads the pace. When the message chooses something quiet (training, work, talk, rest, shopping, \
             exploring their power), the scene stays with it and gives it room. A danger met earlier waits where it was: it \
             doesn't follow them into every scene once they leave it or turn away, and shows again only through small signs \
-            or when they go back to it. New danger comes rarely, at the world's own pace or when they seek it out.""";
+            or when they go back to it.
+            - At most one danger or crisis is under way at a time. While one is open, nothing new threatens them; a new one \
+            comes only when the player's own action triggers it, or after the last one is settled and some quiet time has \
+            passed. After a crisis, the next stretch is calm: rest, rewards, talk, people reacting to what happened.
+            - Something new enters a reply only when the player's action causes it, someone acts on what they want, or the \
+            player has stayed passive for several replies. Otherwise the reply stays with what the player chose.
+            - Deadlines and events the world has set keep their dates; never bring one forward, and never invent a new \
+            deadline to press them.""";
 
     /** The memory step's sheet-keeping in an AI-only story. */
     public static final String KEEPER_AI_ONLY = """
@@ -764,7 +837,12 @@ public final class StoryPrompts {
             own rules use them; otherwise leave them out, whatever the examples above show. If the reply let the character spend more than \
             they had or break one of the world's rules, keep the sheet true to the rules, not to the mistake, and add a \
             record of kind "error" saying what went wrong. For each count that changed, add a record of kind "count" with \
-            its sum ("Spirit stones 12 - 3 = 9, Day 4").""";
+            its sum ("Spirit stones 12 - 3 = 9, Day 4").
+            goal: the player's own goal: only one the player's character chose for themselves, said in their words or \
+            plain from what they set out to do, kept until they reach it, drop it or choose another. Never a goal someone \
+            else set for them or one the story merely offers. Empty until they choose one. threads: the story's open \
+            threads (a promise, a rival's grudge, a rumour, a danger seen, a chance offered), kept short and current: \
+            mark one resolved when the story settles it.""";
 
     /** The world codex's one-time tagging of a story's world sections (docs/games/story/04-world-codex.md). */
     public static final String CODEX_LABEL = """
@@ -796,9 +874,16 @@ public final class StoryPrompts {
             them. Only what someone living there could come to know; no hidden truths here. For each person: name, sex, how \
             old they look and how old they are, level, role, looks, personality (including how they tend to see others, \
             only where it fits them), how they talk, what they want, and how they stand with the player's character at first.
-            secrets: what only the story's director may know: people's hidden aims and pasts, schemes under way, how and \
-            when each can come out, and the openings and dangers the brief asks for, with when they may arrive. Plain prose.
-            English. About 2,000 to 3,000 words for world and 400 to 800 for secrets.""";
+            This is the story's starting framework, not a plot: nobody plans what happens next; the story grows from this \
+            world, its people's wants and the player's choices. So write no timeline, no schedule of events and no list of \
+            plots to come. Where the brief asks for the state of the world or a main threat, give each its own section \
+            (THE WORLD NOW, THE MAIN THREAT): what is going on and what people know and say about it, as things stand on \
+            the first day.
+            secrets: the hidden truths behind this world, which the narrator keeps and lets out slowly: people's hidden \
+            aims and pasts, and the truth behind the main threat. For each, a short title line in CAPITAL LETTERS, the truth \
+            in plain prose, and two or three small signs that could show it before it comes out. No dates, no \
+            "month 1" plans and no list of events. Plain prose.
+            English. About 2,000 to 3,000 words for world and 300 to 600 for secrets.""";
 
     /** /stat: the player's status, written by the AI from the saved state, out of the story (the player, 2026-11-23). */
     public static final String STAT = """

@@ -470,9 +470,12 @@ public class StoryServiceImpl implements StoryService {
             m.put("index", i);
             deals.add(m);
         }
+        // AI-only: no director, so no plot, leads or unexplained list for it to answer; the leads are the open threads
+        boolean ai = story.isAiOnly();
+        List<String> leads = ai ? threadLeads(id) : l.leads() == null ? List.of() : l.leads();
         return new StoryPanel(id, sheet, people, world, records(id), records, deals,
-                l.leads() == null ? List.of() : l.leads(), l.known() == null ? List.of() : l.known(),
-                l.loose() == null ? List.of() : l.loose(), x.arc(), story.getWorldSecrets());
+                leads, l.known() == null ? List.of() : l.known(),
+                ai || l.loose() == null ? List.of() : l.loose(), ai ? null : x.arc(), story.getWorldSecrets());
     }
 
     @Override
@@ -670,7 +673,10 @@ public class StoryServiceImpl implements StoryService {
         return preset.get().creatorPrompt();
     }
 
-    /** The secrets behind the story: the creator's, then those of a world generated for this game. Only the director sees them. */
+    /**
+     * The secrets behind the story: the creator's, then those of a world generated for this game. The director sees them; in
+     * an AI-only story, which has none, the narrator does, under hiddenTruths' rule.
+     */
     private String secretsOf(DtStory story) {
         String creator = presetOf(story).map(Preset::secrets).orElse(null);
         String own = story.getWorldSecrets();
@@ -2112,6 +2118,16 @@ public class StoryServiceImpl implements StoryService {
         return ledger.withKnown(known);
     }
 
+    /** An AI-only story's leads: its open threads, newest last, without those the player's character never saw. */
+    private List<String> threadLeads(Long storyId) {
+        List<String> out = new ArrayList<>();
+        for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(storyId, THREAD)) {
+            if (e.getBody() == null || e.getBody().toLowerCase(Locale.ROOT).contains("(unseen)")) continue;
+            out.add(e.getName() + ": " + e.getBody());
+        }
+        return out.subList(Math.max(0, out.size() - MAX_THREADS_SHOWN), out.size());
+    }
+
     /** /leads: the open goals and what the player knows so far, written by the code, no narrator and no time passing. */
     static String leadsPanel(List<String> leads) {
         return leadsPanel(leads, null);
@@ -2556,7 +2572,8 @@ public class StoryServiceImpl implements StoryService {
         // /leads is written by the code from the director's list: no narrator, no time, no memory change
         if ("leads".equals(commandOf(input))) {
             Ledger shown = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty();
-            String text = leadsPanel(shown.leads(), shown.known());
+            // AI-only: no director writes leads, so they are the memory's open threads the player's character knows of
+            String text = story.isAiOnly() ? leadsPanel(threadLeads(story.getId()), shown.known()) : leadsPanel(shown.leads(), shown.known());
             onDelta.accept(text);
             List<String> kept = latestSuggestions(all);
             DtStoryMessage[] pair = new DtStoryMessage[2];
@@ -3400,6 +3417,10 @@ public class StoryServiceImpl implements StoryService {
             if (images != null) out.append("\n\n").append(images);
             String arc = arcNotes(story);
             if (arc != null) out.append("\n\n").append(arc);
+            // AI-only: no director holds the secrets, so the narrator keeps them and lets them out slowly, as ooc.ai does
+            // (the player chose, 2026-11-24). Never in an out-of-character answer, so /askai can't spoil them.
+            String secrets = story.isAiOnly() ? secretsOf(story) : null;
+            if (!blank(secrets)) out.append("\n\n").append(StoryPrompts.hiddenTruths(secrets));
         }
         if (story.isAiOnly()) out.append("\n\n").append(StoryPrompts.NARRATOR_AI_ONLY);
         if (extra != null) out.append("\n\n").append(extra);
@@ -3734,7 +3755,8 @@ public class StoryServiceImpl implements StoryService {
                 DtStoryMessage first = newMessage(saved, 1, NARRATOR, STORY, scene);
                 first.setCutOff(opening.cutOff());
                 messages.save(first);
-                saveGoal(saved, preset.goal());
+                // No starting goal means the player sets their own (Her Only Disciple, 2026-11-24)
+                if (!blank(preset.goal())) saveGoal(saved, preset.goal());
                 for (var r : preset.relationships()) saveRelationship(saved, r.name(), r.line());
             });
             keepMemoryLater(saved.getId(), "(The story begins.)", scene, 1, false);
@@ -4333,9 +4355,14 @@ public class StoryServiceImpl implements StoryService {
                 + keeperCorrections(story, seq)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY : "";
-        String keeperPrompt = StoryPrompts.memoryKeeper(story.isAiOnly()) + (hasCards ? StoryPrompts.KEEPER_PEOPLE : "") + aiOnlyRules;
+        String keeperPrompt = StoryPrompts.memoryKeeper(story.isAiOnly()) + (hasCards ? StoryPrompts.keeperPeople(story.isAiOnly()) : "") + aiOnlyRules;
+        // An AI-only story's own memory rules for the suggestions path too: KEEPER_WITH_SUGGESTIONS carries the System
+        // stories' examples (Qi Points, missions) that Her Only Disciple must never see
+        String suggestPrompt = story.isAiOnly()
+                ? StoryPrompts.memoryKeeper(true) + StoryPrompts.SUGGESTIONS_PART + aiOnlyRules
+                : StoryPrompts.KEEPER_WITH_SUGGESTIONS + aiOnlyRules;
         MemoryUpdate update = withSuggestions
-                ? keeperTwice(story, "story-keeper", StoryPrompts.KEEPER_WITH_SUGGESTIONS + aiOnlyRules, user, MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
+                ? keeperTwice(story, "story-keeper", suggestPrompt, user, MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
                 : keeperTwice(story, "story-memory", keeperPrompt, user, MEMORY_SCHEMA, KEEPER_TOKENS);
         if (update == null) return List.of();
         List<String> suggested = update.suggestions() == null ? List.of()
@@ -4499,7 +4526,7 @@ public class StoryServiceImpl implements StoryService {
                 if (!blank(update.upset())) log.warn("Story {}: an upset at seq {}: {}", storyId, seq, update.upset().trim());
                 if (!current.isAiOnly()) StoryCast.grow(storyId, cards, listedOn);
                 saveCards(current, cards, List.of());
-                String due = directorDue(cards, update, started, day);
+                String due = ai ? null : directorDue(cards, update, started, day);
                 if (due != null) {
                     log.info("Story {}: the director is due: {}", storyId, due);
                     ledger = ledger.withDirectorDue(due);
@@ -5216,7 +5243,7 @@ public class StoryServiceImpl implements StoryService {
     /** Plans the first arc, or reviews the current one, when the hidden arc is on and one is due. A failure never matters. */
     private void planArc(Long storyId, int seq) {
         DtStory story = stories.findById(storyId).orElse(null);
-        if (story == null) return;
+        if (story == null || story.isAiOnly()) return;
         StoryExtras x = extrasOf(story);
         if (!x.hiddenArc()) return;
         String why = x.ledgerOrEmpty().directorDue();
@@ -5410,11 +5437,23 @@ public class StoryServiceImpl implements StoryService {
 
     // ----- Extras: read and write -----
 
+    /**
+     * An AI-only story has no director, whatever its saved extras say (the player, 2026-11-24, after ooc.ai: "the director
+     * is becoming more problem than the story itself"). Every director path (planning, beats for the narrator, the plot
+     * event for the memory step, the settings switch) reads hiddenArc from here, so this one place turns them all off,
+     * story 51's saved plan included. docs/games/story/08-no-director.md.
+     */
+    static StoryExtras directorOff(DtStory story, StoryExtras x) {
+        if (story == null || !story.isAiOnly() || !x.hiddenArc()) return x;
+        return new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), false, x.arc(), x.arcSeq(), x.ledger());
+    }
+
     private StoryExtras extrasOf(DtStory story) {
-        if (story == null || blank(story.getExtras())) return StoryExtras.empty();
+        if (story == null) return StoryExtras.empty();
+        if (blank(story.getExtras())) return directorOff(story, StoryExtras.empty());
         try {
             StoryExtras x = GameDefs.read(story.getExtras(), StoryExtras.class);
-            return x == null ? StoryExtras.empty() : x;
+            return directorOff(story, x == null ? StoryExtras.empty() : x);
         } catch (RuntimeException e) {
             log.warn("Story {}: unreadable extras, starting fresh: {}", story.getId(), e.getMessage());
             return StoryExtras.empty();
@@ -5734,7 +5773,8 @@ public class StoryServiceImpl implements StoryService {
                     "bonds", Map.of("type", "array", "items", obj(ordered(
                             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
                             List.of("with", "bond", "why"))),
-                    "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE,
+                    "personality", Map.of("type", "string"), "want", Map.of("type", "string")),
                     List.of("card", "label", "nameHeard", "feeling", "learned"))),
             "movedPlace", Map.of("type", "boolean"),
             "beatHappened", Map.of("type", "boolean"),
@@ -5789,7 +5829,8 @@ public class StoryServiceImpl implements StoryService {
                     "voice", Map.of("type", "string"),
                     "want", Map.of("type", "string"),
                     "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
-                    "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE),
+                    "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE,
+                    "personality", Map.of("type", "string"), "want", Map.of("type", "string")),
                     List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts", "life")))),
             List.of("people"));
 

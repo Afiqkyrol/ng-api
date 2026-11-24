@@ -648,7 +648,15 @@ public final class StoryDtos {
     public record StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks,
                                   String level, String mood, String callsPlayer, String theory, String feeling, String seen,
                                   String whereabouts, Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds,
-                                  List<String> arts, PersonLife life) {
+                                  List<String> arts, PersonLife life, String personality, String want) {
+        /** personality and want: written by the memory step only in an AI-only story, which has no director to give them. */
+        public StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks, String level,
+                               String mood, String callsPlayer, String theory, String feeling, String seen, String whereabouts,
+                               Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds, List<String> arts, PersonLife life) {
+            this(card, label, name, nameHeard, role, looks, level, mood, callsPlayer, theory, feeling, seen, whereabouts, died, learned,
+                    bonds, arts, life, null, null);
+        }
+
         public StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks, String level,
                                String mood, String callsPlayer, String theory, String feeling, String seen, String whereabouts,
                                Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds, List<String> arts) {

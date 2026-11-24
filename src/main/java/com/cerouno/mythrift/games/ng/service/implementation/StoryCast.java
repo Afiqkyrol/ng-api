@@ -752,6 +752,10 @@ final class StoryCast {
                 if (!blank(c.name)) c.nameKnown = true;
             }
             if (blank(c.looks) && !blank(u.looks())) c.looks = clean(u.looks());
+            // An AI-only story's memory step gives a newcomer's nature and what they want, as the director did elsewhere;
+            // the nature is set once, the want follows the story
+            if (blank(c.personality) && !blank(u.personality())) c.personality = clean(u.personality());
+            if (!blank(u.want())) c.want = clean(u.want());
             applyLife(c, u.life(), false);
             if (!blank(u.level())) {
                 String level = StoryServiceImpl.levelIn(u.level());

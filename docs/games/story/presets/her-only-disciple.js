@@ -84,13 +84,14 @@ const choices = [
   }
 ];
 
-const generate = `Build this game's world, new and different from any other game:
-- THE SECT: its name, where it stands (mountains, a lake, a valley...) and how it looks; its history in brief and what it is known for; its sect master (Golden Core) and the elders who matter; its courts and ranks, rules for disciples, stipend and contribution, and the halls with what each does and how each is doing now. Give the elder's own hall (the one matching the player's choice) the most detail: its buildings, its few members and servants, its money and standing, and the small problems it has now.
-- THE ELDER: the woman elder who comes for the hero: her name, her true age, her realm (late Foundation Establishment or early Golden Core), her looks in the seed's terms, her personality, how she talks, her past, why she has never taken a disciple, her sincere reason for wanting one with this root, her admirers and rivals, and her one-use treasure.
-- PEOPLE: eight to ten other people with full detail: fellow disciples (one or two of them likely rivals or challengers, one or two who could become friends), other elders and the sect master, servants, people of the mortal town, and two or three people from the orphan's slum life (someone kind, someone cruel). A good mix of men and women, ages and natures; not everyone cares about talent, and each judges others in their own way.
+const generate = `Build this game's starting framework (as ooc.ai's creators do: a core scenario, a main threat, the starting people, the state of the world), new and different from any other game. No plot: what happens is left to the story and the player.
+- THE SECT: its name, where it stands (mountains, a lake, a valley...) and how it looks; its history in brief and what it is known for; its sect master (Golden Core) and the elders who lead the halls, a line each; its courts and ranks, rules for disciples, stipend and contribution, and the halls with what each does and how each is doing now. Give the elder's own hall (the one matching the player's choice) the most detail: its buildings, its money and standing, and the small everyday troubles it has now (no deadlines).
+- THE ELDER: the only person of the story set at the start, in full: the woman elder who comes for the hero: her name, her true age, her realm (late Foundation Establishment or early Golden Core), her looks in the seed's terms, her personality, how she talks, her past as the sect knows it, why she has never taken a disciple, her sincere reason for wanting one with this root, her admirers and rivals in a line, and her one-use treasure. Everyone else the story meets is made up as the story needs them.
 - THE TOWN: the mortal town where the orphan scavenges, its name, its rich and poor quarters, a few places with names, and how it relates to the sect.
-- THE REGION: the nearby sects and clans (bigger and smaller, some rivals), the wilds, the nearest city, and what people talk about.
-In secrets: people's hidden aims and pasts (no great evil inside the sect); three or four small sect plots that can unfold over the first months (a challenger, a hall that needs income, an internal tournament with its date, a petty scheme); and three or four bigger openings for later with rough timing (a tournament between sects, an outside threat building slowly, a hidden realm due to open, a chance out in the world). Keep the first weeks calm: nothing serious comes for him before he has settled in.`;
+- THE REGION: the nearby sects and clans (bigger and smaller, some rivals), the wilds, the nearest city.
+- THE WORLD NOW: the state of the region on the first day, in a few lines: what is changing, what people talk about, what is scarce or sought after.
+- THE MAIN THREAT: one great threat from outside the sect, new each game (a demonic sect, a rising clan with a Nascent Soul ancestor, a beast tide, a cursed hidden realm, a war between kingdoms, or something less obvious): who or what it is, what it wants, and how far off it is. On the first day it is far away, known only by distant news and rumour, and it grows only as the story gives it reason.
+In secrets: the elder's hidden past or burden (never a betrayal of him: she is sincere); the truth behind the main threat; and one or two other hidden truths of the sect or region (no great evil inside the sect). Each with the small signs that could show it. No events, dates or timeline.`;
 
 const prologue = "Open on one of the orphan's ordinary hard days in the slums of the town, ten days after the hero woke in this body, written to draw the reader in: his hunger, the streets, a glimpse of his secret gift used in a small way, and the people of the slum. Then the elder arrives, led by her treasure, and the scene ends with her offer to take him as her only disciple, waiting for his answer.";
 
@@ -107,7 +108,7 @@ const content = {
   ],
   creatorPrompt: seed,
   prologue,
-  goal: "Survive, and decide what to do with the elder's offer.",
+  goal: "",
   relationships: [],
   motives: "",
   secrets: "",
