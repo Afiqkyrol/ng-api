@@ -434,7 +434,9 @@ public final class StoryPrompts {
             arts: if their world has techniques, methods or skills, each one they know, a few words each: name first, then in \
             brackets its kind and rank as the story gave them, then its mastery and practice days ("Azure Mist Breathing \
             Art (cultivation method, Mortal high, ×1, up to the 3rd layer)", "Azure Mist Swordplay (Mortal high sword art): \
-            Minor, 14 practice days"). What was learned stays known, even when its manual is handed back, sold or lost, or \n            he leaves the place that taught it; it goes only if the story takes it from him by force (crippled, sealed). A \n            multiplier only as the story stated it for that technique itself, never one \
+            Minor, 14 practice days"). What was learned stays known, even when its manual is handed back, sold or lost, or \
+            he leaves the place that taught it; it goes only if the story takes it from him by force (crippled, sealed). A \
+            multiplier only as the story stated it for that technique itself, never one \
             taken from the panel's line for having no method. Practice days only for combat arts, not cultivation \
             methods. Start from the current Status's Arts; add one only when the story shows them learning \
             it; change mastery only when the story shows it; keep practice days as listed (they are counted from \
@@ -694,7 +696,9 @@ public final class StoryPrompts {
             keep, each with its new value: the last value plus each change the newest exchange showed, never below zero, \
             never a change the scene didn't show. A world whose rules keep no points, rates, missions or requirements has \
             none of them in status.power: never add a count, rate, mission or reward the world doesn't have, even if a \
-            reply wrote one. If the reply let the character spend more than \
+            reply wrote one. status.arts: each in the world's own terms: its name, kind and rank as the story gave them, \
+            and its mastery as the story showed it. Multipliers, layer limits and practice days only where the world's \
+            own rules use them; otherwise leave them out, whatever the examples above show. If the reply let the character spend more than \
             they had or break one of the world's rules, keep the sheet true to the rules, not to the mistake, and add a \
             record of kind "error" saying what went wrong. For each count that changed, add a record of kind "count" with \
             its sum ("Spirit stones 12 - 3 = 9, Day 4").""";

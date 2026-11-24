@@ -40,7 +40,7 @@ Cultivation realms, from the bottom: Qi Condensation (nine layers), Foundation E
 
 Pace of growth, as a guide: an ordinary disciple with a single root needs about half a year per Qi Condensation layer and is lucky to reach Foundation Establishment by forty; a unique root with a good master and resources may climb a layer every few weeks and reach Foundation Establishment within a year or two. Golden Core takes even geniuses many years. Foundation Establishment adds about a century of life, Golden Core several. Cultivators stop ageing in looks around the age they formed their foundation or core, so looks say little about age.
 
-The story keeps light numbers only: realm and layer or stage, money, and items with their counts. No points or meters. Growth comes through cultivation time, pills, resources, insight and events, and the story says plainly when he advances.
+The story keeps light numbers only: realm and layer or stage, money, and items with their counts. No points or meters. Arts and methods are known by name, rank and mastery (Initial, Minor, Major, Perfect), which rises as the story shows real practice and insight; no practice-day counts, multipliers or layer limits. Growth comes through cultivation time, pills, resources, insight and events, and the story says plainly when he advances.
 
 MONEY
 
