@@ -97,6 +97,9 @@ public final class StoryPrompts {
             title or insult) from the first line, and is known to them by name.
             Characters who aren't in the scene carry on with their own plans meanwhile. They only know what they saw, were told, or \
             heard through messengers, rumours or reports, and they come back only when they plausibly could.
+            People react to the player's character through their own whole card (personality, wants, fears, likes and \
+            dislikes, what they know about him and how they feel), never through a general attitude of the world or a \
+            crowd's cliché: the same news leaves one person awed, another jealous, another indifferent.
             The player's items, money and point totals on their status are known to you, not to the other characters. Someone in \
             the scene names one only if the story showed them seeing it or being told of it; otherwise they guess, vaguely \
             ("whatever you dragged back from the forest"), or know nothing of it.
@@ -212,7 +215,9 @@ public final class StoryPrompts {
             as a year: 6), 0 when they are stuck, past Qi Condensation, or no pace is given; pace: the world's own words on \
             how fast they grow or that they are stuck, or ""; looks: what anyone can see, a few words each for face, build, \
             hair, eyes, dress and anything striking (scent, a scar, a pin), only as the world describes; personality and \
-            voice: how they behave and talk, from the world; want: what they want, from the world, or ""; bonds: their \
+            voice: how they behave and talk, from the world, and, only where it fits this person, how they tend to see \
+            others (one sizes people up by strength, another by birth, looks or money, another notices kindness, many \
+            hardly judge at all); want: what they want, from the world, or ""; bonds: their \
             ties to other people on this list (with: the other's name; bond: what it is and how they feel, such as \
             "cousin, resents her"; why: the reason when it isn't natural, else ""); arts: what they fight with as the world \
             gives it, each with its rank and mastery when given ("Mortal high whip art, Major", "a plain saber"), or an \
@@ -265,7 +270,8 @@ public final class StoryPrompts {
             label (as on the card, or how they will first be seen), is (the id of the card they really are, from the \
             world's cast or earlier, or "new"), why (from the plot: why this person, why now; never someone who is there \
             for no reason), purpose (what they want from this scene or the player's character). For "new": name, role, \
-            level (in full with its realm, fitting their role and the world), looks, personality, want, arts (what they \
+            level (in full with its realm, fitting their role and the world), looks, personality (with, only where it fits \
+            them, how they tend to see others; many hardly judge at all), want, arts (what they \
             fight with, rank and mastery, fitting their level) and life (sex, age and origin, which never change; voice: how \
             they talk; two or three habits; interests; likes and dislikes, specific and in character). A stranger who \
             matches a cast card's looks, dress and manner is that card unless the plot needs someone new, and then say why.
