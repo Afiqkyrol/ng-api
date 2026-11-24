@@ -668,9 +668,13 @@ public final class StoryPrompts {
             level, counts, money, items, arts, injuries, role) and the world's rules (costs and prices, what a method or \
             level allows, what needs what first, how often something can happen, how long it takes). They can only use, \
             spend, learn or reach what both allow. When they try more, it fails in the story and the reply shows why.
-            - Every count that changes (points, money, contribution, saved spins, anything the world counts) follows from \
-            the Status's last number, shown the way the world shows numbers: a System line with its sum where the world has \
-            a System ("Qi Points: 35 + 4 = 39"), otherwise in the prose. Never a number from nowhere, never below zero.
+            - Keep only the counts the world's own rules keep: a world that keeps no points, rates or missions has none. \
+            Every count that changes follows from the Status's last number, shown the way the world shows numbers (a \
+            System line with its sum only where the world has a System, otherwise in the prose). Never a number from \
+            nowhere, never below zero.
+            - One scene beat per reply, within the length asked. Stop at the first moment the player's character would \
+            speak, act or decide: that next step is theirs. Never carry on into a second scene, a later hour or a new day \
+            in the same reply, and never choose, speak or act for them beyond what their message said.
             - Keep the calendar: time passes only as the message says, and a reply that reaches a new day shows its date.
             - People keep to their cards: their level, what they know, how they talk and what they like.
             - A name marked as not heard yet is never written, in speech or narration: use how they look or what they do. \
@@ -686,12 +690,14 @@ public final class StoryPrompts {
     public static final String KEEPER_AI_ONLY = """
 
             No code checks this story: you keep the character's sheet by the world's rules. status: start from the current \
-            Status and change only what the newest exchange showed. status.power: every count the world keeps (points, \
-            money, contribution, saved spins...) with its new value: the last value plus each change the newest exchange \
-            showed, never below zero, never a change the scene didn't show. If the reply let the character spend more than \
+            Status and change only what the newest exchange showed. status.power: only the counts the world's own rules \
+            keep, each with its new value: the last value plus each change the newest exchange showed, never below zero, \
+            never a change the scene didn't show. A world whose rules keep no points, rates, missions or requirements has \
+            none of them in status.power: never add a count, rate, mission or reward the world doesn't have, even if a \
+            reply wrote one. If the reply let the character spend more than \
             they had or break one of the world's rules, keep the sheet true to the rules, not to the mistake, and add a \
             record of kind "error" saying what went wrong. For each count that changed, add a record of kind "count" with \
-            its sum ("Qi Points 35 + 4 training = 39, Day 4").""";
+            its sum ("Spirit stones 12 - 3 = 9, Day 4").""";
 
     /** The world codex's one-time tagging of a story's world sections (docs/games/story/04-world-codex.md). */
     public static final String CODEX_LABEL = """
