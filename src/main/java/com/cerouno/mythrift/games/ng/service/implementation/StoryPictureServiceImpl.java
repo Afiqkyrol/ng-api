@@ -479,8 +479,22 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         DtStoryLook look = lookFor(lookRows(story), cardsOf(story.getId()), who.name());
         boolean adult = !Boolean.FALSE.equals(who.adult()) && (look == null || look.isAdult());
         boolean explicit = Boolean.TRUE.equals(moment.explicit()) && adult;
-        return composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
-                look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex());
+        return withNever(composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
+                look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex()),
+                look == null ? null : look.getNeverTags());
+    }
+
+    /**
+     * The player's own negative tags for a person (2026-11-26): added to the negative, and taken out of the positive so a
+     * tag the player never wants (earrings in the outfit, say) isn't asked for and kept out at once.
+     */
+    static Prompts withNever(Prompts prompts, String never) {
+        String n = tags(nonBlank(never));
+        if (n.isBlank()) return prompts;
+        Set<String> out = new LinkedHashSet<>(List.of(n.toLowerCase(Locale.ROOT).split(", ")));
+        String positive = String.join(", ", java.util.Arrays.stream(prompts.positive().split(",\\s*"))
+                .filter(t -> !out.contains(t.trim().toLowerCase(Locale.ROOT))).toList());
+        return new Prompts(positive, tags(prompts.negative() + ", " + n), prompts.mature(), prompts.allowMature());
     }
 
     static Prompts composeFor(String name, String sex, boolean adult, String body, String intimate, MomentPlan moment,
@@ -571,7 +585,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         String teeth = teethNegative(look.getBody());
         String negative = NEGATIVE + (teeth.isEmpty() ? "" : ", " + teeth) + ", " + NOT_EXPLICIT + ", " + NOT_REVEALING
                 + (look.isAdult() ? ", " + NOT_CHILDLIKE : "");
-        return new Prompts(tags(String.join(", ", positive)), tags(negative), false, look.isAdult());
+        return withNever(new Prompts(tags(String.join(", ", positive)), tags(negative), false, look.isAdult()), look.getNeverTags());
     }
 
     @Override

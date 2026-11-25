@@ -45,6 +45,10 @@ public class DtStoryLook {
     @Column(name = "first_outfit", columnDefinition = "TEXT")
     private String firstOutfit;
 
+    /** The player's own negative tags for this person: never drawn in their pictures. */
+    @Column(name = "never_tags", columnDefinition = "TEXT")
+    private String neverTags;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -138,5 +142,13 @@ public class DtStoryLook {
 
     public void setFirstOutfit(String firstOutfit) {
         this.firstOutfit = firstOutfit;
+    }
+
+    public String getNeverTags() {
+        return neverTags;
+    }
+
+    public void setNeverTags(String neverTags) {
+        this.neverTags = neverTags;
     }
 }

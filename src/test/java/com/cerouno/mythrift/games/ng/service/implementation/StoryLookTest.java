@@ -74,6 +74,27 @@ class StoryLookTest {
         assertTrue(inked.negative().contains("sharp teeth"));
     }
 
+    /** The player's own negative tags for a person (2026-11-26): kept out, and never asked for in the same picture. */
+    @Test
+    void aPersonsOwnNeverTagsGoInTheNegativeAndOutOfThePositive() {
+        Prompts p = StoryPictureServiceImpl.withNever(
+                new Prompts("1girl, silver earrings, violet robe", "lowres", false, true), " Silver Earrings, freckles ");
+        assertEquals("1girl, violet robe", p.positive());
+        assertEquals("lowres, silver earrings, freckles", p.negative());
+        assertTrue(p.allowMature());
+        Prompts same = new Prompts("a", "b", true, true);
+        assertSame(same, StoryPictureServiceImpl.withNever(same, " "));
+        DtStoryLook look = new DtStoryLook();
+        look.setSex("female");
+        look.setAdult(true);
+        look.setBody(BODY);
+        look.setFirstOutfit("deep indigo robe, jade hairpin");
+        look.setNeverTags("jade hairpin");
+        Prompts portrait = StoryPictureServiceImpl.portraitPrompts(look);
+        assertFalse(portrait.positive().contains("jade hairpin"));
+        assertTrue(portrait.negative().contains("jade hairpin"));
+    }
+
     /** The panel shows what is kept out of a person's pictures (the player, 2026-11-26). */
     @Test
     void thePanelShowsEachPersonsNegative() {

@@ -539,12 +539,13 @@ public class StoryServiceImpl implements StoryService {
         m.put("intimate", look.getIntimate());
         m.put("outfit", look.getOutfit());
         m.put("firstOutfit", look.getFirstOutfit());
+        m.put("never", look.getNeverTags());
         m.put("negative", StoryPictureServiceImpl.personNegative(look));
         m.put("portraitId", portraitId);
         return m;
     }
 
-    /** The player's edit of someone's picture tags: any of the four, as comma-separated tags. */
+    /** The player's edit of someone's picture tags: any of the five (never: their own negative tags), comma-separated. */
     private void editLook(Long storyId, Long id, Map<String, Object> data) {
         var look = id == null ? null : looks.findById(id).filter(l -> l.getStoryId().equals(storyId)).orElse(null);
         if (look == null) throw bad("That person has no picture tags yet.");
@@ -556,6 +557,7 @@ public class StoryServiceImpl implements StoryService {
         if (data.containsKey("intimate")) look.setIntimate(blank(panelText(data, "intimate")) ? null : cut(StoryPictureServiceImpl.tags(panelText(data, "intimate")), 1000));
         if (data.containsKey("outfit")) look.setOutfit(blank(panelText(data, "outfit")) ? null : cut(StoryPictureServiceImpl.tags(panelText(data, "outfit")), 1000));
         if (data.containsKey("firstOutfit")) look.setFirstOutfit(blank(panelText(data, "firstOutfit")) ? null : cut(StoryPictureServiceImpl.tags(panelText(data, "firstOutfit")), 1000));
+        if (data.containsKey("never")) look.setNeverTags(blank(panelText(data, "never")) ? null : cut(StoryPictureServiceImpl.tags(panelText(data, "never")), 1000));
         looks.save(look);
     }
 
@@ -878,6 +880,7 @@ public class StoryServiceImpl implements StoryService {
                 c.setIntimate(l.getIntimate());
                 c.setOutfit(l.getOutfit());
                 c.setFirstOutfit(l.getFirstOutfit());
+                c.setNeverTags(l.getNeverTags());
                 looks.save(c);
             }
             // The messages, with each snapshot pointing at the copied memories, so rewind works in the branch too.
