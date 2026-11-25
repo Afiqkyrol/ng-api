@@ -266,7 +266,7 @@ class StoryPictureTest {
         };
         Map<String, Object> safe = civitai.bodyOf(false);
         assertEquals(false, safe.get("allowMatureContent"));
-        assertEquals(List.of("blue", "green"), safe.get("currencies"));
+        assertEquals(List.of("blue", "green", "yellow"), safe.get("currencies"));
         assertEquals("manual", safe.get("upgradeMode"));
         Map<String, Object> input = (Map<String, Object>) ((Map<String, Object>) ((List<?>) safe.get("steps")).get(0)).get("input");
         assertEquals("urn:air:sdxl:checkpoint:civitai:1@2", input.get("model"));

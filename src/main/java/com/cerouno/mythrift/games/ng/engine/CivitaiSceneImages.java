@@ -137,8 +137,9 @@ public class CivitaiSceneImages implements SceneImages {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("steps", List.of(Map.of("$type", "imageGen", "input", input)));
         body.put("allowMatureContent", mature);
-        // Safe pictures spend the free Blue Buzz (or Green), so the player's crypto-bought Yellow is kept for explicit ones
-        body.put("currencies", mature ? List.of("yellow") : List.of("blue", "green"));
+        // Safe pictures spend the free Blue Buzz (or Green) first, then Yellow when those run out (the player, 2026-11-25:
+        // Yellow is for safe and explicit pictures alike)
+        body.put("currencies", mature ? List.of("yellow") : List.of("blue", "green", "yellow"));
         // A safe picture that comes out mature is withheld instead of charged in yellow
         body.put("upgradeMode", mature ? "automatic" : "manual");
         body.put("tags", List.of("mythrift-story"));

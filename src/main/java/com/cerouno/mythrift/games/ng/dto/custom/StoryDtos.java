@@ -142,7 +142,32 @@ public final class StoryDtos {
     }
 
     /** Asks for a picture of the scene in one narrator reply. */
-    public record PictureRequest(Long storyId, Long messageId) {
+    /**
+     * person and moment pick from the reply's picture menu (the moment's number, from 1); without them the menu's own
+     * best picture is drawn (Auto).
+     */
+    public record PictureRequest(Long storyId, Long messageId, String person, Integer moment) {
+        public PictureRequest(Long storyId, Long messageId) {
+            this(storyId, messageId, null, null);
+        }
+    }
+
+    /** A reply's picture menu: who is in it and, for each, the moments worth a picture; auto names the best one. */
+    public record PictureMenu(Long messageId, List<MenuPerson> people, String autoPerson, int autoMoment) {
+    }
+
+    public record MenuPerson(String name, List<MenuMoment> moments) {
+    }
+
+    /** number counts from 1; withPlayer: the player's character takes part (seen through their eyes). */
+    public record MenuMoment(int number, String label, boolean withPlayer, boolean explicit) {
+    }
+
+    /** Draws one person's portrait from their look. */
+    public record PortraitRequest(Long storyId, Long lookId) {
+    }
+
+    public record StoryPortrait(Long lookId, Long portraitId) {
     }
 
     public record StoryPicture(Long messageId, Long imageId) {

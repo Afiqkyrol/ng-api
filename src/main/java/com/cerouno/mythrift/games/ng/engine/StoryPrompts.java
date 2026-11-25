@@ -1122,6 +1122,91 @@ public final class StoryPrompts {
             legs spread and is being penetrated from the camera's side (the viewer is the man); "other sex" for any \
             other sex act or position (riding, from behind, oral, hands); "no sex" when nobody is having sex.""";
 
+    /**
+     * Each person's picture tags in three kinds (the player, 2026-11-25): body (fixed, every picture), intimate (fixed, only
+     * where that part is bare) and outfit (changed by the story). New people get all three; known people only a new outfit.
+     */
+    public static final String LOOK_TAGS = """
+            You keep the sheet an illustrator draws each person from, for an interactive novel, so everyone looks the same \
+            in every picture. Everything you write is lower-case Danbooru tags of one to three words, separated by commas, \
+            the words an anime illustration model knows ("mole under eye", "thick lips", "wide hips", "dark skin"), never \
+            sentences, numbers, ages in years, feelings or positions like "left" and "right".
+
+            people: one entry for each person you set or change. Never the player's character.
+            - Everyone under People to set (they have no sheet yet) gets one now, from their card and the story: name \
+            exactly as listed, sex, adult, body, intimate and outfit.
+            - Anyone new in the scene who isn't listed anywhere, named or clearly coming back (a short fixed label like \
+            "old gatekeeper" if unnamed), gets one too. Leave out crowds and passers-by.
+            - Someone under Sheets already set appears only if the scene changes what they wear, or their sheet says a \
+            part is not set yet: then give their name, the new or missing outfit, and the intimate tags only when marked \
+            not set yet (body always empty; it never changes). Undressing counts: "nude" or "open robe, topless". When they \
+            dress again, the outfit is what they put on; if the scene shows them dressed without saying what, give back \
+            their usual outfit.
+
+            body: 10 to 16 tags, what shows in every picture, never clothes: age group (young woman, mature female, \
+            middle-aged man, old man), hair colour and length (long black hair, short brown hair), eye colour and shape \
+            (brown eyes, narrow eyes), face (beautiful, sharp jaw, freckles, mole under eye, thick lips, scar across cheek), \
+            skin (pale skin, tan skin, dark skin), height and build (tall, petite, slender, muscular, curvy, hourglass \
+            figure), for women chest, hips and rear (small breasts, large breasts, wide hips, thick thighs, large ass), for \
+            men facial hair and build (stubble, beard, broad shoulders), and anything lasting (tattoo, burn scar, glasses, \
+            pointy ears, fangs only if they truly have them). Take what the story says first; fill the rest to fit their \
+            role, the world and how attractive the story makes them, and make each person distinctive.
+            intimate: 2 to 6 tags only seen when they are naked there: for women nipples (pink nipples, puffy nipples, dark \
+            nipples), pubic hair (female pubic hair, shaved pussy), for men (male pubic hair, large penis), and marks there \
+            (navel piercing, tattoo on stomach). Empty for anyone not an adult.
+            outfit: what they wear now, 3 to 8 tags with colours (blue hanfu, white sash, jade hairpin, yellow earrings; \
+            grey rags, straw sandals), including the hairstyle when it is a style rather than their hair itself (ponytail, \
+            hair bun, braid).
+            adult: false for anyone under eighteen or described as a child or young teen, otherwise true. Ages come from the \
+            world and the cards when the scene doesn't say. Anyone not an adult starts body with "child" and gets no chest, \
+            hips, figure or other adult-body tags, and no intimate tags.""";
+
+    /**
+     * The picture menu of one reply (the player, 2026-11-25): who is in it and, for each, the moments worth a picture, so
+     * the player picks one person and one moment. Each picture shows one person, with the player's character only as their
+     * own eyes see the moment.
+     */
+    public static final String PICTURE_MENU = """
+            You offer pictures of one scene of an interactive novel, drawn by an anime illustration model that understands \
+            Danbooru tags. You read the world, the player's character, each person's sheet (body and current outfit), what \
+            happened just before, and the scene. Keep what still holds from just before unless the scene changes it: \
+            someone who undressed earlier is still undressed, a wound is still there.
+
+            people: everyone who appears in the scene and could be pictured, most important first, never the player's \
+            character. name exactly as on their sheet, or a short label if they have none ("old guard"). For each, 2 to 4 \
+            moments of this scene worth a picture, each a different beat, most striking first. Each picture shows this one \
+            person only, seen through the player's character's eyes.
+            A moment:
+              label: a short plain English line for the player to pick from (\"draws her sword at the gate\").
+              withPlayer: true when the player's character takes part in it (touched, spoken to face to face, in an embrace \
+            or sex with them); false when this person is on their own in it.
+              clothing: what they wear in this moment, 2 to 8 tags: their sheet's outfit unless the scene changes it \
+            (open robe, topless, nude, wet clothes).
+              undressed: true only when their chest or groin is bare in this moment.
+              action: 3 to 8 tags of pose and expression in this moment (kneeling, holding sword, arms crossed, looking back, \
+            light smile). Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
+            eat; never "fangs" or "sharp teeth" unless their body has them.
+              scene: 8 to 16 tags for place, time, light, mood and framing from the player's eyes (stone courtyard, night, \
+            lantern light, looking at viewer, from above, cowboy shot, close-up).
+              explicit: true only when the moment shows nudity or sex and this person is an adult.
+
+            The picture is always strictly first-person, what the player's character sees: never a third-person camera, \
+            even in an embrace or sex. Frame from where they are: "looking at viewer" when facing them, "from above" when \
+            looking down at someone, "from below" looking up, "close-up" when very near. Their own body shows only as their \
+            eyes would see it: "pov hands" when their hands matter; in sex with them "pov crotch" and "faceless male" (or \
+            "faceless female"). Never "invisible man", "from side", "side view" or "wide shot".
+
+            In an explicit moment say plainly what is bare and what happens, in the Danbooru tags the model knows (nude, \
+            topless, breasts out, nipples, pussy, penis, sex, missionary, cowgirl position, fellatio, paizuri). Never soften \
+            it: a soft word draws a clothed picture. For sex, action has "sex", one exact position tag (missionary, \
+            doggystyle, cowgirl position, reverse cowgirl position, mating press, standing sex, spooning) and what goes \
+            where, and nothing that contradicts the position. Give posture in tags the model knows ("upright straddle", \
+            "leaning forward", "arched back", "hands on own thighs", "legs up", "spread legs"). Read the story's euphemisms \
+            literally: "his length", "member" or "manhood" is a penis; "her core", "folds" or "entrance" is a pussy; "he \
+            filled her" or "took her" is sex.
+
+            auto: the name and the moment's number (1 for the first) of the single best picture of the scene.""";
+
     /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */
     public static final String LOOK_KEEPER = """
             You keep the character sheet an illustrator draws from, for an interactive novel, so each person looks the same \

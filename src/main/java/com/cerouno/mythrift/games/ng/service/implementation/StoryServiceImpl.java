@@ -189,6 +189,8 @@ public class StoryServiceImpl implements StoryService {
     private final DtStoryRepository stories;
     private final DtStoryMessageRepository messages;
     private final DtStoryCharacterRepository characters;
+    private final com.cerouno.mythrift.games.ng.repository.DtStoryLookRepository looks;
+    private final com.cerouno.mythrift.games.ng.repository.DtStoryPortraitRepository portraits;
     private final DtStoryMemoryRepository memories;
     private final DtStoryArchiveRepository archive;
     private final DtStoryCodexRepository codex;
@@ -223,6 +225,8 @@ public class StoryServiceImpl implements StoryService {
                             DtStoryThoughtRepository thoughts, DtStoryImageRepository images, DtStoryVideoRepository videos, StoryPresetStore presetStore, GeminiClient gemini,
                             AiUsageTracker usageTracker, PlatformTransactionManager transactionManager, StoryPictureService lookKeeper,
                             DtStoryArchiveRepository archive, DtStoryCodexRepository codex,
+                            com.cerouno.mythrift.games.ng.repository.DtStoryLookRepository looks,
+                            com.cerouno.mythrift.games.ng.repository.DtStoryPortraitRepository portraits,
                             @org.springframework.beans.factory.annotation.Value("${app.story.keeper-suggestions:true}") boolean keeperSuggestions) {
         this.keeperSuggestions = keeperSuggestions;
         this.lookKeeper = lookKeeper;
@@ -230,6 +234,8 @@ public class StoryServiceImpl implements StoryService {
         this.stories = stories;
         this.messages = messages;
         this.characters = characters;
+        this.looks = looks;
+        this.portraits = portraits;
         this.memories = memories;
         this.archive = archive;
         this.codex = codex;
@@ -451,9 +457,16 @@ public class StoryServiceImpl implements StoryService {
                 s == null || s.injuries() == null ? List.of() : s.injuries(), s == null || s.places() == null ? List.of() : s.places(),
                 l.role(), goalOf(id));
         List<Map<String, Object>> people = new ArrayList<>();
-        for (StoryCast.Card c : cardsOf(id)) {
+        List<StoryCast.Card> cards = cardsOf(id);
+        List<com.cerouno.mythrift.games.ng.entity.DtStoryLook> lookRows = looks.findByStoryIdOrderByIdAsc(id);
+        Map<Long, Long> portraitOf = new java.util.HashMap<>();
+        for (Object[] row : portraits.idsByLook(id)) portraitOf.put((Long) row[0], (Long) row[1]);
+        for (StoryCast.Card c : cards) {
             Map<String, Object> m = asMap(c);
             m.put("id", c.id);
+            // The picture tags and portrait (the player, 2026-11-25), edited as their own section
+            var look = StoryPictureServiceImpl.lookFor(lookRows, cards, c);
+            if (look != null) m.put("look", lookView(look, portraitOf.get(look.getId())));
             people.add(m);
         }
         List<PanelWorld> world = codex.findByStoryIdOrderByPositionAscIdAsc(id).stream()
@@ -518,6 +531,33 @@ public class StoryServiceImpl implements StoryService {
      * The player's edit, by section. Player edits are permanent: new rows carry seq 0, so rewinding a turn never takes them
      * back. Fixed facts (name, sex, age, origin) are locked against the AI only; the player may change them.
      */
+    /** A person's picture tags as the panel shows them. */
+    private static Map<String, Object> lookView(com.cerouno.mythrift.games.ng.entity.DtStoryLook look, Long portraitId) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", look.getId());
+        m.put("body", look.getBody());
+        m.put("intimate", look.getIntimate());
+        m.put("outfit", look.getOutfit());
+        m.put("firstOutfit", look.getFirstOutfit());
+        m.put("portraitId", portraitId);
+        return m;
+    }
+
+    /** The player's edit of someone's picture tags: any of the four, as comma-separated tags. */
+    private void editLook(Long storyId, Long id, Map<String, Object> data) {
+        var look = id == null ? null : looks.findById(id).filter(l -> l.getStoryId().equals(storyId)).orElse(null);
+        if (look == null) throw bad("That person has no picture tags yet.");
+        if (data.containsKey("body")) {
+            String body = StoryPictureServiceImpl.tags(panelText(data, "body"));
+            if (body.isBlank()) throw bad("The body tags can't be empty.");
+            look.setBody(cut(body, 2000));
+        }
+        if (data.containsKey("intimate")) look.setIntimate(blank(panelText(data, "intimate")) ? null : cut(StoryPictureServiceImpl.tags(panelText(data, "intimate")), 1000));
+        if (data.containsKey("outfit")) look.setOutfit(blank(panelText(data, "outfit")) ? null : cut(StoryPictureServiceImpl.tags(panelText(data, "outfit")), 1000));
+        if (data.containsKey("firstOutfit")) look.setFirstOutfit(blank(panelText(data, "firstOutfit")) ? null : cut(StoryPictureServiceImpl.tags(panelText(data, "firstOutfit")), 1000));
+        looks.save(look);
+    }
+
     private void applyPanelEdit(DtStory s, String section, Long id, Integer index, String action, Map<String, Object> data) {
         StoryExtras x = extrasOf(s);
         StatusFields status = x.status();
@@ -534,6 +574,7 @@ public class StoryServiceImpl implements StoryService {
                 if (data.containsKey("role")) ledger = ledger.withRole(blank(panelText(data, "role")) ? null : cut(panelText(data, "role"), 300));
                 if (data.containsKey("goal") && !blank(panelText(data, "goal"))) saveGoal(s, cut(panelText(data, "goal"), 500));
             }
+            case "look" -> editLook(s.getId(), id, data);
             case "person" -> {
                 List<StoryCast.Card> cards = cardsOf(s.getId());
                 StoryCast.Card base = id == null ? null : cards.stream().filter(c -> id.equals(c.id)).findFirst().orElse(null);
@@ -821,6 +862,22 @@ public class StoryServiceImpl implements StoryService {
             } else {
                 putCards(saved, characters.findByStoryIdOrderByIdAsc(source.getId()).stream()
                         .map(e -> new RelationshipSnap(e.getName(), e.getCard())).toList());
+            }
+            // Everyone keeps their face in the branch: their picture tags, tied to the branch's own cards
+            List<StoryCast.Card> branchCards = cardsOf(saved.getId());
+            for (var l : looks.findByStoryIdOrderByIdAsc(source.getId())) {
+                var c = new com.cerouno.mythrift.games.ng.entity.DtStoryLook();
+                c.setStoryId(saved.getId());
+                StoryCast.Card card = StoryPictureServiceImpl.cardNamed(branchCards, l.getName());
+                c.setCharacterId(card == null ? null : card.id);
+                c.setName(l.getName());
+                c.setSex(l.getSex());
+                c.setAdult(l.isAdult());
+                c.setBody(l.getBody());
+                c.setIntimate(l.getIntimate());
+                c.setOutfit(l.getOutfit());
+                c.setFirstOutfit(l.getFirstOutfit());
+                looks.save(c);
             }
             // The messages, with each snapshot pointing at the copied memories, so rewind works in the branch too.
             for (DtStoryMessage m : all) {
@@ -4423,8 +4480,8 @@ public class StoryServiceImpl implements StoryService {
             usageTracker.start();
             try {
                 lookKeeper.recordLooks(storyId, scene);
-            } catch (RuntimeException e) {
-                log.warn("Story {}: looks not recorded: {}", storyId, e.getMessage());
+            } catch (RuntimeException | Error e) {
+                log.warn("Story {}: looks not recorded: {}", storyId, e.toString());
             } finally {
                 usageTracker.finish(null, null);
             }

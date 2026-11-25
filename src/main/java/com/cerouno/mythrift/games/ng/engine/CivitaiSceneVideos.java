@@ -169,7 +169,7 @@ public class CivitaiSceneVideos implements SceneVideos {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("steps", List.of(step));
         body.put("allowMatureContent", mature);
-        body.put("currencies", mature ? List.of("yellow") : List.of("blue", "green"));
+        body.put("currencies", mature ? List.of("yellow") : List.of("blue", "green", "yellow"));
         body.put("upgradeMode", "manual");
         body.put("tags", List.of("mythrift-story"));
         return body;

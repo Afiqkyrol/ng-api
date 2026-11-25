@@ -54,7 +54,7 @@ class SceneVideosTest {
         CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", 720, 25, 5, true);
         Map<String, Object> safe = civitai.body("u", "she smiles", "n", false, 3, Act.NO_SEX);
         assertEquals(false, safe.get("allowMatureContent"));
-        assertEquals(List.of("blue", "green"), safe.get("currencies"));
+        assertEquals(List.of("blue", "green", "yellow"), safe.get("currencies"));
         assertEquals("she smiles", input(safe).get("prompt"));
         assertEquals(List.of(), input(safe).get("loras"));
         assertEquals(3, input(safe).get("duration"));

@@ -3,8 +3,20 @@ package com.cerouno.mythrift.games.ng.service.implementation;
 import com.cerouno.mythrift.core.exception.BusinessException;
 import com.cerouno.mythrift.core.utility.DateTimeHelper;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.GalleryPicture;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.MenuMoment;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.MenuPerson;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureMenu;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PictureRequest;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PortraitRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPicture;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPortrait;
+import com.cerouno.mythrift.games.ng.engine.GameDefs;
+import com.cerouno.mythrift.games.ng.entity.DtStoryCharacter;
+import com.cerouno.mythrift.games.ng.entity.DtStoryLook;
+import com.cerouno.mythrift.games.ng.entity.DtStoryPortrait;
+import com.cerouno.mythrift.games.ng.repository.DtStoryCharacterRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryLookRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryPortraitRepository;
 import com.cerouno.mythrift.games.ng.engine.AiUsageTracker;
 import com.cerouno.mythrift.games.ng.engine.GeminiClient;
 import com.cerouno.mythrift.games.ng.engine.SceneImages;
@@ -51,7 +63,6 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     static final String LOOK = "look";
     private static final String NARRATOR = "narrator";
     private static final String STORY = "story";
-    private static final int PICTURE_TOKENS = 1500;
     private static final int MAX_PEOPLE = 3;
     private static final int WORLD_CHARS = 6000;
     /** The player's line and the reply before it, with one more for a state set two turns back. */
@@ -113,6 +124,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     private final DtStoryMessageRepository messages;
     private final DtStoryEntryRepository entries;
     private final DtStoryImageRepository images;
+    private final DtStoryLookRepository looks;
+    private final DtStoryPortraitRepository portraits;
+    private final DtStoryCharacterRepository characters;
     private final StoryPresetStore presetStore;
     private final GeminiClient gemini;
     private final AiUsageTracker usageTracker;
@@ -120,12 +134,16 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     private final TransactionTemplate tx;
 
     public StoryPictureServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryEntryRepository entries,
-                                   DtStoryImageRepository images, StoryPresetStore presetStore, GeminiClient gemini,
+                                   DtStoryImageRepository images, DtStoryLookRepository looks, DtStoryPortraitRepository portraits,
+                                   DtStoryCharacterRepository characters, StoryPresetStore presetStore, GeminiClient gemini,
                                    AiUsageTracker usageTracker, SceneImages drawer, PlatformTransactionManager transactionManager) {
         this.stories = stories;
         this.messages = messages;
         this.entries = entries;
         this.images = images;
+        this.looks = looks;
+        this.portraits = portraits;
+        this.characters = characters;
         this.presetStore = presetStore;
         this.gemini = gemini;
         this.usageTracker = usageTracker;
@@ -134,34 +152,98 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         log.info("Story pictures drawn by: {}", drawer.name());
     }
 
+    // ----- The picture menu (the player, 2026-11-25) -----
+    // One quick call per reply lists who is in it and the moments worth a picture of each; the player picks one person
+    // and one moment (or Auto), and each picture shows that one person, with the player's character only as their own
+    // eyes see it. The menu is kept for the reply's current text, so opening it again costs nothing.
+
+    record MenuPlan(List<MenuPersonPlan> people, String scenery, String autoName, Integer autoMoment) {
+    }
+
+    record MenuPersonPlan(String name, String sex, Boolean adult, List<MomentPlan> moments) {
+    }
+
+    record MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
+                      Boolean explicit) {
+    }
+
+    static final Map<String, Object> MENU_SCHEMA = obj(ordered(
+            "people", Map.of("type", "array", "items", obj(ordered(
+                    "name", STRING,
+                    "sex", Map.of("type", "string", "enum", List.of("female", "male")),
+                    "adult", Map.of("type", "boolean"),
+                    "moments", Map.of("type", "array", "items", obj(ordered(
+                            "label", STRING,
+                            "withPlayer", Map.of("type", "boolean"),
+                            "clothing", STRING,
+                            "undressed", Map.of("type", "boolean"),
+                            "action", STRING,
+                            "scene", STRING,
+                            "explicit", Map.of("type", "boolean")),
+                            List.of("label", "withPlayer", "clothing", "undressed", "action", "scene", "explicit")))),
+                    List.of("name", "sex", "adult", "moments"))),
+            "scenery", STRING,
+            "autoName", STRING,
+            "autoMoment", Map.of("type", "integer")),
+            List.of("people", "scenery", "autoName", "autoMoment"));
+    private static final int MENU_TOKENS = 4000;
+    private static final int MENU_PEOPLE = 6;
+    private static final int MENU_MOMENTS = 4;
+    private static final int MENUS_KEPT = 300;
+
+    private record KeptMenu(int textHash, MenuPlan plan) {
+    }
+
+    private final Map<Long, KeptMenu> menus = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, KeptMenu> eldest) {
+            return size() > MENUS_KEPT;
+        }
+    });
+
+    @Override
+    public PictureMenu menu(Long storyId, Long messageId) {
+        DtStory story = stories.findById(storyId == null ? -1L : storyId).orElseThrow(StoryPictureServiceImpl::notFound);
+        DtStoryMessage reply = replyOf(story, messageId);
+        MenuPlan plan = menuPlan(story, reply);
+        List<MenuPerson> people = new ArrayList<>();
+        for (MenuPersonPlan p : plan.people()) {
+            List<MenuMoment> moments = new ArrayList<>();
+            for (int i = 0; i < p.moments().size(); i++) {
+                MomentPlan m = p.moments().get(i);
+                moments.add(new MenuMoment(i + 1, nonBlank(m.label()), Boolean.TRUE.equals(m.withPlayer()),
+                        Boolean.TRUE.equals(m.explicit()) && !Boolean.FALSE.equals(p.adult())));
+            }
+            people.add(new MenuPerson(p.name(), moments));
+        }
+        String auto = autoPerson(plan) == null ? null : autoPerson(plan).name();
+        return new PictureMenu(reply.getId(), people, auto, autoMoment(plan));
+    }
+
     @Override
     public StoryPicture picture(PictureRequest request) {
         if (request == null || request.storyId() == null || request.messageId() == null) throw bad("Which reply is this for?");
         DtStory story = stories.findById(request.storyId()).orElseThrow(StoryPictureServiceImpl::notFound);
-        DtStoryMessage reply = messages.findById(request.messageId())
-                .filter(m -> m.getStory().getId().equals(story.getId()))
-                .orElseThrow(StoryPictureServiceImpl::notFound);
-        if (!NARRATOR.equals(reply.getRole()) || !STORY.equals(reply.getKind())) throw bad("Only a scene of the story can be pictured.");
+        DtStoryMessage reply = replyOf(story, request.messageId());
+        MenuPlan plan = menuPlan(story, reply);
 
-        Map<String, String> looks = looksOf(story.getId());
-        ScenePlan written;
-        usageTracker.start();
-        try {
-            written = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.SCENE_PICTURE,
-                    brief(story, looks, earlier(story.getId(), reply), reply.getContent()), SCHEMA, ScenePlan.class, PICTURE_TOKENS);
-        } finally {
-            usageTracker.finish(null, null);
+        MenuPersonPlan who = blank(request.person()) ? autoPerson(plan) : plan.people().stream()
+                .filter(p -> p.name().equalsIgnoreCase(request.person().trim())).findFirst()
+                .orElseThrow(() -> bad("That person isn't in this scene's pictures. Open the menu again."));
+        Prompts prompts;
+        if (who == null) {
+            // Nobody to show: the place itself
+            prompts = compose(new ScenePlan(List.of(), nonBlank(plan.scenery()), false), Map.of(), story.getAvatarSex());
+        } else {
+            int number = request.moment() != null ? request.moment() : (blank(request.person()) ? autoMoment(plan) : 1);
+            if (number < 1 || number > who.moments().size()) throw bad("That moment isn't on the menu. Open the menu again.");
+            prompts = promptsFor(story, who, who.moments().get(number - 1));
         }
-        if (written == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
-        ScenePlan plan = withoutPlayer(written, story.getAvatarName());
-
-        Prompts prompts = compose(plan, looks, story.getAvatarSex());
-        log.info("Picturing story {} reply {} ({}): {} | negative: {}", story.getId(), reply.getId(),
-                prompts.mature() ? "explicit" : "safe", prompts.positive(), prompts.negative());
+        log.info("Picturing story {} reply {} ({}, {}): {} | negative: {}", story.getId(), reply.getId(),
+                prompts.mature() ? "explicit" : "safe", who == null ? "scenery" : who.name(), prompts.positive(), prompts.negative());
         Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.mature());
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
-            saveNewLooks(story, plan, looks);
             images.deleteByMessageId(reply.getId());
             DtStoryImage image = new DtStoryImage();
             image.setStoryId(story.getId());
@@ -201,11 +283,15 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return out;
     }
 
-    /** What the look keeper returns: anyone new in the scene, with a detailed look. */
+    // ----- Picture tags (the player, 2026-11-25) -----
+    // body: fixed, in every picture; intimate: fixed, only where that part of them is bare; outfit: what they wear now,
+    // changed by the story; firstOutfit: what they were first seen in, for their portrait. Set for everyone on a card,
+    // even before their first picture, and for anyone new in a scene.
+
     record LookList(List<SeenLook> people) {
     }
 
-    record SeenLook(String name, String sex, Boolean adult, String look) {
+    record SeenLook(String name, String sex, Boolean adult, String body, String intimate, String outfit) {
     }
 
     static final Map<String, Object> LOOK_SCHEMA = obj(ordered(
@@ -213,51 +299,362 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                     "name", STRING,
                     "sex", Map.of("type", "string", "enum", List.of("female", "male")),
                     "adult", Map.of("type", "boolean"),
-                    "look", STRING), List.of("name", "sex", "adult", "look")))),
+                    "body", STRING,
+                    "intimate", STRING,
+                    "outfit", STRING), List.of("name", "sex", "adult", "body", "intimate", "outfit")))),
             List.of("people"));
-    private static final int LOOK_TOKENS = 1500;
+    private static final int LOOK_TOKENS = 3000;
+    /** People set in one call, so the reply stays well inside its room. */
+    private static final int LOOKS_PER_CALL = 8;
 
     @Override
     public void recordLooks(Long storyId, String scene) {
-        if (storyId == null || blank(scene)) return;
+        if (storyId == null) return;
         DtStory story = stories.findById(storyId).orElse(null);
         if (story == null) return;
-        Map<String, String> looks = looksOf(storyId);
+        String player = story.getAvatarName() == null ? "" : story.getAvatarName().trim();
+        List<DtStoryLook> rows = lookRows(story);
+        List<StoryCast.Card> cards = cardsOf(storyId);
+        List<StoryCast.Card> toSet = cards.stream()
+                .filter(c -> !blank(nameOf(c)) && !isPlayer(nameOf(c), player) && lookFor(rows, cards, c) == null)
+                .sorted(java.util.Comparator.comparingInt((StoryCast.Card c) -> c.scenes == null ? 0 : c.scenes).reversed())
+                .limit(LOOKS_PER_CALL).toList();
+        if (toSet.isEmpty() && blank(scene)) return;
+        log.info("Story {}: picture tags: {} to set ({}), {} sheets", storyId, toSet.size(),
+                String.join(", ", toSet.stream().map(StoryPictureServiceImpl::nameOf).toList()), rows.size());
         // The world and cast too: a scene rarely says how old someone is, and without the premise the keeper drew the
         // twelve-year-old kitchen girl of story 9 as a young woman (2026-11-20)
         String world = presetStore.find(story.getPreset()).map(Preset::creatorPrompt).orElse(story.getPremise());
         StringBuilder user = new StringBuilder("# The world and its people (for who is who, and how old they are)\n")
                 .append(cut(world, WORLD_CHARS));
-        user.append("\n\n# The player's character (never record them)\n").append(story.getAvatarName());
-        user.append("\n\n# Looks already set (don't record these again)\n");
-        if (looks.isEmpty()) user.append("(none yet)");
-        else looks.keySet().forEach(name -> user.append("- ").append(name).append('\n'));
-        user.append("\n\n# The scene\n").append(StoryServiceImpl.withoutMeanwhile(scene));
-        LookList found = gemini.json(story.getAiModel(), "story-looks", StoryPrompts.LOOK_KEEPER, user.toString(), LOOK_SCHEMA,
+        user.append("\n\n# The player's character (never record them)\n").append(player);
+        user.append("\n\n# People to set (no sheet yet)\n");
+        if (toSet.isEmpty()) user.append("(none)");
+        for (StoryCast.Card c : toSet) user.append("- ").append(cardLine(c)).append('\n');
+        user.append("\n\n# Sheets already set (only their outfit may change)\n");
+        if (rows.isEmpty()) user.append("(none yet)");
+        for (DtStoryLook r : rows) {
+            user.append("- ").append(r.getName()).append(": outfit ").append(blank(r.getOutfit()) ? "(not set yet: give it)" : r.getOutfit())
+                    .append(blank(r.getFirstOutfit()) ? "" : "; usual outfit " + r.getFirstOutfit())
+                    // Looks kept the old way had body tags only (before 2026-11-25)
+                    .append(r.isAdult() && blank(r.getIntimate()) ? "; intimate not set yet: give it (body " + r.getBody() + ")" : "")
+                    .append('\n');
+        }
+        user.append("\n\n# The scene\n").append(blank(scene) ? "(none)" : StoryServiceImpl.withoutMeanwhile(scene));
+        LookList found = gemini.json(story.getAiModel(), "story-looks", StoryPrompts.LOOK_TAGS, user.toString(), LOOK_SCHEMA,
                 LookList.class, LOOK_TOKENS);
         if (found == null || found.people() == null || found.people().isEmpty()) return;
-        String player = story.getAvatarName() == null ? "" : story.getAvatarName().trim();
         tx.executeWithoutResult(status -> {
-            Map<String, String> current = looksOf(storyId);
+            List<DtStoryLook> current = new ArrayList<>(looks.findByStoryIdOrderByIdAsc(storyId));
             for (SeenLook s : found.people()) {
-                if (s == null || blank(s.name()) || s.name().trim().equalsIgnoreCase(player) || savedLook(current, s.name()) != null) {
+                if (s == null || blank(s.name()) || isPlayer(s.name(), player)) continue;
+                StoryCast.Card card = cardNamed(cards, s.name());
+                DtStoryLook row = card != null ? lookFor(current, cards, card) : lookNamed(current, s.name());
+                String outfit = outfitTags(s.outfit());
+                if (row != null) {
+                    // Body and intimate never change once set; only what they wear does. A look kept the old way gets its
+                    // intimate tags once.
+                    String intimate = tags(nonBlank(s.intimate()));
+                    if (row.isAdult() && blank(row.getIntimate()) && !intimate.isBlank()) {
+                        row.setIntimate(intimate);
+                        looks.save(row);
+                    }
+                    if (!outfit.isBlank() && !outfit.equals(row.getOutfit())) {
+                        row.setOutfit(outfit);
+                        if (blank(row.getFirstOutfit())) row.setFirstOutfit(outfit);
+                        looks.save(row);
+                        log.info("Story {}: outfit now for {}: {}", storyId, row.getName(), outfit);
+                    }
                     continue;
                 }
-                String look = bodyOnly(s.look());
-                if (Boolean.FALSE.equals(s.adult())) look = childLook(look);
-                if (look.isBlank()) continue;
-                DtStoryEntry e = new DtStoryEntry();
-                e.setStory(story);
-                e.setKind(LOOK);
-                e.setName(cut(s.name().trim(), 200));
-                e.setBody(look);
-                e.setKnown(look);
-                e.setStatus("set");
-                entries.save(e);
-                current.put(e.getName(), look);
-                log.info("Story {}: look recorded for {}: {}", storyId, e.getName(), look);
+                boolean adult = !Boolean.FALSE.equals(s.adult()) && (card == null || !childAge(card.age));
+                String body = bodyOnly(s.body());
+                if (!adult) body = childLook(body);
+                if (body.isBlank()) continue;
+                DtStoryLook made = new DtStoryLook();
+                made.setStoryId(storyId);
+                made.setCharacterId(card == null ? null : card.id);
+                made.setName(cut(card != null ? nameOf(card) : s.name().trim(), 200));
+                made.setSex(card != null ? sexOf(card.sex, s.sex()) : s.sex());
+                made.setAdult(adult);
+                made.setBody(body);
+                made.setIntimate(adult ? blankToNull(tags(nonBlank(s.intimate()))) : null);
+                made.setOutfit(blankToNull(outfit));
+                made.setFirstOutfit(blankToNull(outfit));
+                current.add(looks.save(made));
+                log.info("Story {}: look set for {}: {} | intimate: {} | outfit: {}", storyId, made.getName(), body,
+                        made.getIntimate(), outfit);
             }
         });
+    }
+
+    /** The menu for a reply's current text: kept, or made now. */
+    private MenuPlan menuPlan(DtStory story, DtStoryMessage reply) {
+        int hash = Objects.hashCode(reply.getContent());
+        KeptMenu kept = menus.get(reply.getId());
+        if (kept != null && kept.textHash() == hash) return kept.plan();
+        List<DtStoryLook> rows = lookRows(story);
+        MenuPlan written;
+        usageTracker.start();
+        try {
+            written = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.PICTURE_MENU,
+                    brief(story, rows, earlier(story.getId(), reply), reply.getContent()), MENU_SCHEMA, MenuPlan.class, MENU_TOKENS);
+        } finally {
+            usageTracker.finish(null, null);
+        }
+        if (written == null) throw new BusinessException(HttpStatus.BAD_GATEWAY, "The scene couldn't be pictured. Try again.");
+        MenuPlan plan = cleanMenu(written, story.getAvatarName());
+        menus.put(reply.getId(), new KeptMenu(hash, plan));
+        return plan;
+    }
+
+    /** The menu without the player's character, empty people or moments, and within its limits. */
+    static MenuPlan cleanMenu(MenuPlan plan, String avatarName) {
+        String player = avatarName == null ? "" : avatarName.trim();
+        List<MenuPersonPlan> people = new ArrayList<>();
+        Set<String> seen = new java.util.HashSet<>();
+        for (MenuPersonPlan p : plan.people() == null ? List.<MenuPersonPlan>of() : plan.people()) {
+            if (p == null || blank(p.name()) || isPlayer(p.name(), player) || !seen.add(p.name().trim().toLowerCase(Locale.ROOT))) continue;
+            List<MomentPlan> moments = p.moments() == null ? List.of() : p.moments().stream().filter(Objects::nonNull)
+                    .filter(m -> !blank(m.label()) && !blank(m.action())).limit(MENU_MOMENTS).toList();
+            if (moments.isEmpty()) continue;
+            people.add(new MenuPersonPlan(p.name().trim(), p.sex(), p.adult(), moments));
+            if (people.size() == MENU_PEOPLE) break;
+        }
+        return new MenuPlan(people, plan.scenery(), plan.autoName(), plan.autoMoment());
+    }
+
+    /** The menu's best picture: its auto pick, or the first person. Null when nobody is in the scene. */
+    static MenuPersonPlan autoPerson(MenuPlan plan) {
+        if (plan.people().isEmpty()) return null;
+        return plan.people().stream().filter(p -> plan.autoName() != null && p.name().equalsIgnoreCase(plan.autoName().trim()))
+                .findFirst().orElse(plan.people().get(0));
+    }
+
+    static int autoMoment(MenuPlan plan) {
+        MenuPersonPlan p = autoPerson(plan);
+        if (p == null) return 1;
+        boolean named = plan.autoName() != null && p.name().equalsIgnoreCase(plan.autoName().trim());
+        int n = named && plan.autoMoment() != null ? plan.autoMoment() : 1;
+        return n < 1 || n > p.moments().size() ? 1 : n;
+    }
+
+    /**
+     * One person in one moment: their fixed body, their intimate tags only when that part of them is bare in an explicit
+     * moment, what they wear in it, and the moment's pose and place.
+     */
+    private Prompts promptsFor(DtStory story, MenuPersonPlan who, MomentPlan moment) {
+        DtStoryLook look = lookFor(lookRows(story), cardsOf(story.getId()), who.name());
+        boolean adult = !Boolean.FALSE.equals(who.adult()) && (look == null || look.isAdult());
+        boolean explicit = Boolean.TRUE.equals(moment.explicit()) && adult;
+        return composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
+                look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex());
+    }
+
+    static Prompts composeFor(String name, String sex, boolean adult, String body, String intimate, MomentPlan moment,
+                              boolean explicit, String playerSex) {
+        String look = nonBlank(body);
+        if (explicit && Boolean.TRUE.equals(moment.undressed()) && !blank(intimate)) look = look + ", " + intimate;
+        Person person = new Person(name, sex, adult, look, nonBlank(moment.clothing()), nonBlank(moment.action()));
+        return compose(new ScenePlan(List.of(person), nonBlank(moment.scene()), explicit, name),
+                blank(look) ? Map.of() : Map.of(name, look), playerSex);
+    }
+
+    // ----- Portraits (the player, 2026-11-25) -----
+
+    /** A portrait: facing the viewer, upper body, plain background; always a safe picture. */
+    static final String PORTRAIT = "solo, portrait, upper body, looking at viewer, light smile, closed mouth, simple background";
+
+    @Override
+    public StoryPortrait portrait(PortraitRequest request) {
+        if (request == null || request.storyId() == null || request.lookId() == null) throw bad("Whose portrait is this?");
+        DtStory story = stories.findById(request.storyId()).orElseThrow(StoryPictureServiceImpl::notFound);
+        DtStoryLook look = looks.findById(request.lookId()).filter(l -> l.getStoryId().equals(story.getId()))
+                .orElseThrow(() -> bad("That person has no picture tags yet."));
+        Prompts prompts = portraitPrompts(look);
+        log.info("Portrait for story {} {}: {} | negative: {}", story.getId(), look.getName(), prompts.positive(), prompts.negative());
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), false);
+        Long[] saved = new Long[1];
+        tx.executeWithoutResult(status -> {
+            portraits.deleteByLookId(look.getId());
+            DtStoryPortrait p = new DtStoryPortrait();
+            p.setStoryId(story.getId());
+            p.setLookId(look.getId());
+            p.setPrompt(prompts.positive() + "\n\nNegative: " + prompts.negative());
+            p.setContentType(drawn.contentType());
+            p.setData(drawn.data());
+            saved[0] = portraits.save(p).getId();
+        });
+        return new StoryPortrait(look.getId(), saved[0]);
+    }
+
+    /** Their fixed body and the outfit they were first seen in, never their intimate tags. */
+    static Prompts portraitPrompts(DtStoryLook look) {
+        boolean female = "female".equalsIgnoreCase(look.getSex());
+        List<String> positive = new ArrayList<>(List.of(QUALITY, female ? "1girl" : "1boy"));
+        if (!female) positive.add("male focus");
+        if (look.isAdult()) positive.add("adult");
+        positive.add(bodyOnly(look.getBody()));
+        // Someone whose outfit isn't known yet is still drawn dressed: without one, Lei Jing's portrait came out
+        // bare-shouldered (local test, 2026-11-25)
+        String outfit = nonBlank(look.getFirstOutfit(), look.getOutfit());
+        positive.add(blank(outfit) || outfit.contains("nude") ? "fully clothed, hanfu" : outfit);
+        positive.add(PORTRAIT);
+        positive.add(SKIN);
+        positive.add("sfw");
+        String teeth = teethNegative(look.getBody());
+        String negative = NEGATIVE + (teeth.isEmpty() ? "" : ", " + teeth) + ", " + NOT_EXPLICIT
+                + (look.isAdult() ? ", " + NOT_CHILDLIKE : "");
+        return new Prompts(tags(String.join(", ", positive)), tags(negative), false);
+    }
+
+    @Override
+    public Picture portraitImage(Long portraitId) {
+        if (portraitId == null) throw notFound();
+        return tx.execute(status -> portraits.findById(portraitId)
+                .map(p -> new Picture(p.getContentType(), p.getData()))
+                .orElseThrow(StoryPictureServiceImpl::notFound));
+    }
+
+    // ----- Looks and cards -----
+
+    private DtStoryMessage replyOf(DtStory story, Long messageId) {
+        DtStoryMessage reply = messages.findById(messageId == null ? -1L : messageId)
+                .filter(m -> m.getStory().getId().equals(story.getId()))
+                .orElseThrow(StoryPictureServiceImpl::notFound);
+        if (!NARRATOR.equals(reply.getRole()) || !STORY.equals(reply.getKind())) throw bad("Only a scene of the story can be pictured.");
+        return reply;
+    }
+
+    /**
+     * A story's looks. Looks saved the old way (one "look" entry of body tags per name, before 2026-11-25) become rows the
+     * first time they are read, so nobody already pictured changes face.
+     */
+    private List<DtStoryLook> lookRows(DtStory story) {
+        List<DtStoryLook> rows = new ArrayList<>(looks.findByStoryIdOrderByIdAsc(story.getId()));
+        List<DtStoryEntry> old = entries.findByStoryIdAndKindOrderByIdAsc(story.getId(), LOOK).stream()
+                .filter(e -> lookNamed(rows, e.getName()) == null && !blank(e.getBody())).toList();
+        if (old.isEmpty()) return rows;
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        tx.executeWithoutResult(status -> {
+            for (DtStoryEntry e : old) {
+                StoryCast.Card card = cardNamed(cards, e.getName());
+                DtStoryLook r = new DtStoryLook();
+                r.setStoryId(story.getId());
+                r.setCharacterId(card == null ? null : card.id);
+                r.setName(cut(e.getName(), 200));
+                r.setSex(card == null ? null : sexOf(card.sex, null));
+                r.setAdult(!isChildLook(e.getBody()));
+                r.setBody(bodyOnly(e.getBody()));
+                rows.add(looks.save(r));
+            }
+        });
+        return rows;
+    }
+
+    private List<StoryCast.Card> cardsOf(Long storyId) {
+        List<StoryCast.Card> out = new ArrayList<>();
+        for (DtStoryCharacter e : characters.findByStoryIdOrderByIdAsc(storyId)) {
+            StoryCast.Card c = GameDefs.read(e.getCard(), StoryCast.Card.class);
+            if (c == null) continue;
+            c.id = e.getId();
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** A card's look: by its row, or by its name or label. */
+    static DtStoryLook lookFor(List<DtStoryLook> rows, List<StoryCast.Card> cards, StoryCast.Card c) {
+        for (DtStoryLook r : rows) if (c.id != null && c.id.equals(r.getCharacterId())) return r;
+        DtStoryLook byName = lookNamed(rows, c.name);
+        return byName != null ? byName : lookNamed(rows, c.label);
+    }
+
+    /** Someone's look by the name a scene calls them: their row, or their card's. */
+    static DtStoryLook lookFor(List<DtStoryLook> rows, List<StoryCast.Card> cards, String name) {
+        DtStoryLook r = lookNamed(rows, name);
+        if (r != null) return r;
+        StoryCast.Card c = cardNamed(cards, name);
+        return c == null ? null : lookFor(rows, cards, c);
+    }
+
+    static DtStoryLook lookNamed(List<DtStoryLook> rows, String name) {
+        if (blank(name)) return null;
+        return rows.stream().filter(r -> r.getName().equalsIgnoreCase(name.trim())).findFirst().orElse(null);
+    }
+
+    static StoryCast.Card cardNamed(List<StoryCast.Card> cards, String name) {
+        if (blank(name)) return null;
+        String key = name.trim();
+        return cards.stream().filter(c -> (c.name != null && c.name.trim().equalsIgnoreCase(key))
+                || (c.label != null && c.label.trim().equalsIgnoreCase(key))).findFirst().orElse(null);
+    }
+
+    private static String nameOf(StoryCast.Card c) {
+        return !blank(c.name) ? c.name.trim() : nonBlank(c.label).trim();
+    }
+
+    private static String cardLine(StoryCast.Card c) {
+        StringBuilder out = new StringBuilder(nameOf(c));
+        if (!blank(c.label) && !blank(c.name)) out.append(" (called \"").append(c.label).append("\")");
+        String[][] parts = {{"sex", c.sex}, {"age", c.age}, {"role", c.role}, {"level", c.level}, {"looks", c.looks},
+                {"origin", c.origin}};
+        for (String[] part : parts) if (!blank(part[1])) out.append("; ").append(part[0]).append(": ").append(part[1].trim());
+        return out.toString();
+    }
+
+    private static boolean isPlayer(String name, String player) {
+        if (blank(name)) return false;
+        String n = name.trim().toLowerCase(Locale.ROOT);
+        return n.equals(player.toLowerCase(Locale.ROOT)) || n.equals("you") || n.equals("player") || n.startsWith("the player");
+    }
+
+    private static final Pattern LEADING_AGE = Pattern.compile("^\\s*(\\d{1,2})\\b");
+    private static final Pattern CHILD_WORDS = Pattern.compile("(?i)\\b(child|kid|girl of|boy of|young teen|toddler)\\b");
+
+    /** A card's age that says they are under eighteen. */
+    static boolean childAge(String age) {
+        if (blank(age)) return false;
+        java.util.regex.Matcher m = LEADING_AGE.matcher(age);
+        if (m.find()) return Integer.parseInt(m.group(1)) < 18;
+        return CHILD_WORDS.matcher(age).find();
+    }
+
+    private static String sexOf(String cardSex, String said) {
+        String s = nonBlank(cardSex).trim().toLowerCase(Locale.ROOT);
+        if (s.startsWith("f") || s.startsWith("w")) return "female";
+        if (s.startsWith("m")) return "male";
+        return said;
+    }
+
+    /** An outfit's tags: clothes and hairstyle, no numbers or long phrases. */
+    static String outfitTags(String outfit) {
+        if (blank(outfit)) return "";
+        List<String> kept = new ArrayList<>();
+        for (String t : tags(outfit).split(", ")) {
+            if (t.isEmpty() || t.matches(".*\\d.*") || t.split(" ").length > 4) continue;
+            kept.add(t);
+        }
+        return String.join(", ", kept);
+    }
+
+    /**
+     * Prefect draws an open mouth with fangs or a jagged shark's mouth (the player, 2026-11-25), so they are kept out of
+     * every picture, unless the person's own body has them.
+     */
+    static final String TEETH = "sharp teeth, fangs, fang, skin fang, shark teeth";
+
+    static String teethNegative(String body) {
+        String b = nonBlank(body).toLowerCase(Locale.ROOT);
+        return b.contains("fang") || b.contains("sharp teeth") ? "" : TEETH;
+    }
+
+    private static String blankToNull(String s) {
+        return blank(s) ? null : s;
+    }
+
+    private static String nonBlank(String s, String otherwise) {
+        return blank(s) ? nonBlank(otherwise) : s;
     }
 
     /**
@@ -276,16 +673,19 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return out.toString().trim();
     }
 
-    /** What the tag writer reads: the world, the player's character, the looks already set, and the scene. */
-    private String brief(DtStory story, Map<String, String> looks, String earlier, String scene) {
+    /** What the menu writer reads: the world, the player's character, each person's sheet, and the scene. */
+    private String brief(DtStory story, List<DtStoryLook> rows, String earlier, String scene) {
         String world = presetStore.find(story.getPreset()).map(Preset::creatorPrompt).orElse(story.getPremise());
         StringBuilder out = new StringBuilder("# The world\n").append(cut(world, WORLD_CHARS));
         out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
         if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
         if (!blank(story.getAvatarProfile())) out.append("\nNotes: ").append(story.getAvatarProfile());
-        out.append("\n\n# Looks already set\n");
-        if (looks.isEmpty()) out.append("(none yet)");
-        else looks.forEach((name, look) -> out.append("- ").append(name).append(": ").append(look).append('\n'));
+        out.append("\n\n# People's sheets\n");
+        if (rows.isEmpty()) out.append("(none yet)");
+        for (DtStoryLook r : rows) {
+            out.append("- ").append(r.getName()).append(r.isAdult() ? "" : " (a child)").append(": body ").append(r.getBody())
+                    .append("; outfit now ").append(blank(r.getOutfit()) ? "(not set)" : r.getOutfit()).append('\n');
+        }
         if (!earlier.isBlank()) {
             out.append("\n\n# Just before (only for what still holds: who is undressed, hurt, holding what, where they are)\n")
                     .append(earlier);
@@ -358,7 +758,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (!explicit) positive.add("sfw");
 
         String positiveText = normalized(tags(String.join(", ", positive)));
-        StringBuilder negative = new StringBuilder(NEGATIVE + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT)
+        String allLooks = String.join(", ", people.stream().map(p -> nonBlank(savedLook(looks, p.name())) + ", " + nonBlank(p.look())).toList());
+        String teeth = teethNegative(allLooks);
+        StringBuilder negative = new StringBuilder(NEGATIVE + (teeth.isEmpty() ? "" : ", " + teeth) + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT)
                 + (adultsOnly ? ", " + NOT_CHILDLIKE : "") + (explicit && menInPicture > 0 ? ", " + NOT_BOYISH : ""));
         if (explicit) positiveText = riderPosture(positiveText);
         // Keep the other positions out, so the one asked for isn't swapped for a more common one
@@ -537,30 +939,6 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 .findFirst().orElse(null);
     }
 
-    private Map<String, String> looksOf(Long storyId) {
-        Map<String, String> out = new LinkedHashMap<>();
-        for (DtStoryEntry e : entries.findByStoryIdAndKindOrderByIdAsc(storyId, LOOK)) out.put(e.getName(), e.getBody());
-        return out;
-    }
-
-    /** The first look someone is pictured with becomes theirs for every later picture. */
-    private void saveNewLooks(DtStory story, ScenePlan plan, Map<String, String> looks) {
-        if (plan.people() == null) return;
-        for (Person p : plan.people()) {
-            if (p == null || blank(p.name()) || blank(p.look()) || savedLook(looks, p.name()) != null) continue;
-            DtStoryEntry e = new DtStoryEntry();
-            e.setStory(story);
-            e.setKind(LOOK);
-            e.setName(cut(p.name().trim(), 200));
-            String look = bodyOnly(p.look());
-            if (look.isBlank()) continue;
-            e.setBody(look);
-            e.setKnown(look);
-            e.setStatus("set");
-            entries.save(e);
-            looks.put(e.getName(), look);
-        }
-    }
 
     private static String nonBlank(String s) {
         return s == null ? "" : s;

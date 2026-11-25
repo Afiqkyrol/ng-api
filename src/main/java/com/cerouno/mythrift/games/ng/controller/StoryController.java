@@ -284,6 +284,28 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyPictures.picture(GameController.bodyOf(request)));
     }
 
+    /** A reply's picture menu: who is in it and the moments worth a picture of each. */
+    @GetMapping("/picture/menu")
+    public ResponseEntity<?> pictureMenu(@RequestParam Long storyId, @RequestParam Long messageId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyPictures.menu(storyId, messageId));
+    }
+
+    /** Draws a person's portrait from their picture tags. */
+    @PostMapping("/portrait")
+    public ResponseEntity<?> portrait(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PortraitRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyPictures.portrait(GameController.bodyOf(request)));
+    }
+
+    /** A portrait itself; a new one gets a new id, so it can be cached for good. */
+    @GetMapping("/portrait/image")
+    public ResponseEntity<byte[]> portraitImage(@RequestParam Long id) {
+        Picture picture = storyPictures.portraitImage(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(picture.contentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                .body(picture.data());
+    }
+
     /** Every story's pictures, newest first, for the gallery. */
     @GetMapping("/gallery")
     public ResponseEntity<?> gallery() {
