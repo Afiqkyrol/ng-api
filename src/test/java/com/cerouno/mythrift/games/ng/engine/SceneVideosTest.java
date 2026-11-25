@@ -21,7 +21,7 @@ class SceneVideosTest {
     @Test
     @SuppressWarnings("unchecked")
     void civitaiAsksForThePickedSetup() {
-        CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", 720, 25, 5, true);
+        CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", "wan", 720, 25, 5, true);
         Map<String, Object> explicit = civitai.body("https://blob/pic.jpg", "a man is thrusting", "blurry", true, 5, Act.POV_MISSIONARY);
         List<Map<String, Object>> steps = (List<Map<String, Object>>) explicit.get("steps");
         assertEquals(1, steps.size());
@@ -43,6 +43,46 @@ class SceneVideosTest {
         assertEquals(List.of("yellow"), explicit.get("currencies"));
     }
 
+    /** The H3 setup the player passed (2026-11-26): cowgirl at 672, NSFW Unlocked 1, DR34ML4Y 0.6 by trigger, bounce 0.4. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void h3IsTheDefaultInTheTestedSetup() {
+        CivitaiSceneVideos h3 = new CivitaiSceneVideos("t", "h3", 720, 25, 5, true);
+        assertFalse(h3.usesLoraAuthorsWording());
+        Map<String, Object> explicit = h3.body("https://blob/pic.jpg", "She rides him.", "blurry", true, 5, Act.COWGIRL);
+        Map<String, Object> in = input(explicit);
+        assertEquals("minimax-h3-comfy", in.get("engine"));
+        assertEquals("imageToVideo", in.get("operation"));
+        assertEquals("https://blob/pic.jpg", in.get("firstFrame"));
+        assertEquals(672, in.get("width"));
+        assertEquals(672, in.get("height"));
+        assertEquals(5, in.get("duration"));
+        assertEquals("c0wg1rl. She rides him.", in.get("prompt"));
+        assertFalse(in.containsKey("negativePrompt"));
+        assertEquals(Map.of(CivitaiSceneVideos.H3_UNLOCKED, 1.0, CivitaiSceneVideos.H3_POSES, 0.6, CivitaiSceneVideos.H3_BOUNCE, 0.4),
+                in.get("loras"));
+        assertEquals(List.of("yellow"), explicit.get("currencies"));
+        assertFalse(((List<Map<String, Object>>) explicit.get("steps")).get(0).containsKey("priority"));
+    }
+
+    @Test
+    void h3TriggersAPoseOnlyForThatPoseAndNothingOnASafeClip() {
+        CivitaiSceneVideos h3 = new CivitaiSceneVideos("t", "h3", 720, 25, 5, true);
+        assertEquals("m15510n4ry. p", input(h3.body("u", "p", "n", true, 5, Act.POV_MISSIONARY)).get("prompt"));
+        assertEquals("p", input(h3.body("u", "p", "n", true, 5, Act.OTHER_SEX)).get("prompt"));
+        assertEquals(Map.of(CivitaiSceneVideos.H3_UNLOCKED, 1.0, CivitaiSceneVideos.H3_BOUNCE, 0.4),
+                CivitaiSceneVideos.h3Loras(true, Act.OTHER_SEX));
+        assertEquals(Map.of(CivitaiSceneVideos.H3_UNLOCKED, 1.0, CivitaiSceneVideos.H3_POSES, 0.6),
+                CivitaiSceneVideos.h3Loras(true, Act.ORAL), "no bounce on oral");
+        assertEquals(Map.of(CivitaiSceneVideos.H3_UNLOCKED, 1.0), CivitaiSceneVideos.h3Loras(true, Act.NO_SEX));
+        Map<String, Object> safe = h3.body("u", "she smiles", "n", false, 3, Act.NO_SEX);
+        assertEquals("she smiles", input(safe).get("prompt"));
+        assertFalse(input(safe).containsKey("loras"));
+        assertEquals(4, input(safe).get("duration"));
+        assertEquals(false, safe.get("allowMatureContent"));
+        assertTrue(new CivitaiSceneVideos("t", "wan", 720, 25, 5, true).usesLoraAuthorsWording());
+    }
+
     @Test
     void thePovLoraIsOnlyForPovMissionary() {
         assertEquals(List.of(Map.of("air", CivitaiSceneVideos.GENERAL_NSFW, "strength", 0.8)), CivitaiSceneVideos.loras(true, Act.OTHER_SEX));
@@ -51,7 +91,7 @@ class SceneVideosTest {
 
     @Test
     void aSafeClipHasNoLorasNoTriggerAndSafeBuzz() {
-        CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", 720, 25, 5, true);
+        CivitaiSceneVideos civitai = new CivitaiSceneVideos("t", "wan", 720, 25, 5, true);
         Map<String, Object> safe = civitai.body("u", "she smiles", "n", false, 3, Act.NO_SEX);
         assertEquals(false, safe.get("allowMatureContent"));
         assertEquals(List.of("blue", "green", "yellow"), safe.get("currencies"));
@@ -63,7 +103,7 @@ class SceneVideosTest {
 
     @Test
     void smoothingIsItsOwnJobToFortyEightFps() {
-        Map<String, Object> s = new CivitaiSceneVideos("t", 720, 25, 5, true).smoothing("https://clip.mp4", true);
+        Map<String, Object> s = new CivitaiSceneVideos("t", "wan", 720, 25, 5, true).smoothing("https://clip.mp4", true);
         assertEquals("videoEnhancement", ((List<Map<String, Object>>) s.get("steps")).get(0).get("$type"));
         assertEquals(Map.of("sourceUrl", "https://clip.mp4", "interpolation", Map.of("multiplier", 3)), input(s));
         assertEquals(List.of("yellow"), s.get("currencies"));

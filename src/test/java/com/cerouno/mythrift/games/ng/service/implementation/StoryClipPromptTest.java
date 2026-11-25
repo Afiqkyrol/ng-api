@@ -4,6 +4,7 @@ import com.cerouno.mythrift.games.ng.engine.SceneVideos.Act;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The clip prompt the player picked, and which scenes get the POV missionary LoRA. */
@@ -38,6 +39,32 @@ class StoryClipPromptTest {
         assertEquals(Act.OTHER_SEX, StoryVideoServiceImpl.actOf("pov missionary", true, riding));
         assertTrue(StoryVideoServiceImpl.NEGATIVE.contains("zoom in"));
         assertTrue(StoryVideoServiceImpl.STILL_CAMERA.contains("no zoom"));
+    }
+
+    /** H3's pose trigger words (2026-11-26): only when Gemini names the pose and the picture's tags show it alone. */
+    @Test
+    void aPoseNeedsGeminiAndThePicturesOwnTagsToAgree() {
+        String cowgirl = "1girl, 1boy, nude, sex, cowgirl position, straddling, pov, hands on own thighs";
+        assertEquals(Act.COWGIRL, StoryVideoServiceImpl.actOf("cowgirl", true, cowgirl));
+        assertEquals(Act.OTHER_SEX, StoryVideoServiceImpl.actOf("doggy style", true, cowgirl));
+        assertEquals(Act.OTHER_SEX, StoryVideoServiceImpl.actOf("cowgirl", true, "1girl, 1boy, sex, reverse cowgirl position"));
+        assertEquals(Act.DOGGY, StoryVideoServiceImpl.actOf("doggy style", true, "1girl, 1boy, sex, doggystyle, all fours"));
+        assertEquals(Act.ORAL, StoryVideoServiceImpl.actOf("oral", true, "1girl, 1boy, fellatio, pov, kneeling"));
+        assertEquals(Act.OTHER_SEX, StoryVideoServiceImpl.actOf("oral", true, "1girl, 1boy, fellatio, cowgirl position"),
+                "two poses in the tags: no trigger");
+        assertEquals(Act.NO_SEX, StoryVideoServiceImpl.actOf("cowgirl", false, cowgirl));
+    }
+
+    @Test
+    void h3ClipsKeepTheTestedPaceAndWanKeepsTheLoraAuthorsWording() {
+        String h3 = StoryVideoServiceImpl.promptOf("She rides him.", Act.COWGIRL, "1girl, cowgirl position", false);
+        assertEquals("She rides him." + StoryVideoServiceImpl.STEADY_PACE + StoryVideoServiceImpl.GENTLE_SWAY
+                + StoryVideoServiceImpl.STILL_CAMERA, h3);
+        assertTrue(h3.contains("never speeding up"));
+        assertFalse(StoryVideoServiceImpl.promptOf("She sucks.", Act.ORAL, "", false).contains("breasts"));
+        assertEquals("She smiles." + StoryVideoServiceImpl.STILL_CAMERA,
+                StoryVideoServiceImpl.promptOf("She smiles.", Act.NO_SEX, "", false));
+        assertTrue(StoryVideoServiceImpl.promptOf("x", Act.POV_MISSIONARY, "large breasts", true).startsWith("A woman lies on her back"));
     }
 
     /** Story 1, seq 181: a picture of three women became a chaotic clip. Only one person besides the player. */

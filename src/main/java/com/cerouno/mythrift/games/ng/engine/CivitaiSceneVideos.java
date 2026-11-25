@@ -25,11 +25,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Clips from Civitai's Orchestration API, in the setup the player picked after a day of paid tests (2026-11-20, the clip
- * "pov-720-48fps"): Wan 2.1 image to video at 720x720 on Civitai's own workers, 25 steps, cfg 5, with motion LoRAs on
- * explicit clips, then a second job that smooths 16fps to 48. Wan 2.2 with LoRAs sat unstarted in the queue for 40
- * minutes and more, and fal refused every LoRA. A safe clip pays in blue or green Buzz with mature output withheld; an
- * explicit one pays in yellow. About 305 Buzz for an explicit 3s clip and 365 for 5s, with the smoothing.
+ * Clips from Civitai's Orchestration API. The default engine is MiniMax H3 (the player, 2026-11-26, after Wan 2.1's
+ * clips were "all chaos" and H3 tests held the people, the room and the camera steady): image to video at 672x672,
+ * 24fps with no smoothing job, with the NSFW Unlocked, DR34ML4Y (pose by trigger word) and Bouncing LoRAs on explicit
+ * clips. About 68 Buzz a second plus about 40 per LoRA: 465 for an explicit 5s clip with three, 340 for a safe one.
+ * engine=wan keeps the earlier setup (2026-11-20, "pov-720-48fps"): Wan 2.1 at 720x720, 25 steps, cfg 5, smoothed from
+ * 16fps to 48 by a second job, about 365 Buzz for 5s. A safe clip pays in blue, green or yellow Buzz with mature output
+ * withheld; an explicit one pays in yellow.
  */
 @Component
 @ConditionalOnProperty(name = "app.story.videos.provider", havingValue = "civitai")
@@ -54,6 +56,18 @@ public class CivitaiSceneVideos implements SceneVideos {
     /** Wan makes 16 frames a second; the enhancement step (its own job; chained in one workflow it failed) makes it 48. */
     static final int SMOOTH_MULTIPLIER = 3;
 
+    /** MiniMax H3 on Civitai's ComfyUI workers; sides must be multiples of 32. */
+    static final String H3_ENGINE = "minimax-h3-comfy";
+    static final int H3_SIZE = 672;
+    /** "NSFW Unlocked" for H3: lets it draw nudity and sex at all. */
+    static final String H3_UNLOCKED = "urn:air:minimaxh3:lora:civitai:2925727@3478361";
+    /** "DR34ML4Y" for H3: sex positions, each called by its trigger word; 0.6 kept the pace even in the tests. */
+    static final String H3_POSES = "urn:air:minimaxh3:lora:civitai:1811313@3405852";
+    /** "Bouncing Boobs" for H3; at 0.4 they sway with the strokes, at more it looked like hard pounding (the player). */
+    static final String H3_BOUNCE = "urn:air:minimaxh3:lora:civitai:1343431@3258590";
+    static final Map<Act, String> H3_TRIGGERS = Map.of(Act.POV_MISSIONARY, "m15510n4ry", Act.COWGIRL, "c0wg1rl",
+            Act.DOGGY, "d0gg1e", Act.ORAL, "bl0wj0b");
+
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
     private final HttpClient noRedirects = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
@@ -63,24 +77,33 @@ public class CivitaiSceneVideos implements SceneVideos {
     private final int steps;
     private final double cfgScale;
     private final boolean smooth;
+    private final boolean h3;
 
     public CivitaiSceneVideos(@Value("${app.story.images.civitai.token:}") String token,
+                              @Value("${app.story.videos.civitai.engine:h3}") String engine,
                               @Value("${app.story.videos.civitai.size:720}") int size,
                               @Value("${app.story.videos.civitai.steps:25}") int steps,
                               @Value("${app.story.videos.civitai.cfg-scale:5}") double cfgScale,
                               @Value("${app.story.videos.civitai.smooth:true}") boolean smooth) {
         this.token = token;
+        this.h3 = !"wan".equalsIgnoreCase(engine.trim());
         this.size = size == 480 ? 480 : 720;
         this.steps = steps;
         this.cfgScale = cfgScale;
-        this.smooth = smooth;
+        this.smooth = smooth && !h3;
         if (token.isBlank()) log.warn("Civitai clips: the token is missing, so clips will fail");
     }
 
     @Override
     public String name() {
+        if (h3) return "civitai minimax h3 " + H3_SIZE + "p, 24fps, nsfw unlocked + dr34ml4y 0.6 + bouncing 0.4 loras";
         return "civitai wan v2.1 " + size + "p, " + steps + " steps, cfg " + cfgScale + ", pov missionary + general nsfw loras, priority "
                 + PRIORITY + (smooth ? ", smoothed to " + 16 * SMOOTH_MULTIPLIER + "fps" : "");
+    }
+
+    @Override
+    public boolean usesLoraAuthorsWording() {
+        return !h3;
     }
 
     @Override
@@ -136,11 +159,25 @@ public class CivitaiSceneVideos implements SceneVideos {
         if (act == Act.POV_MISSIONARY) {
             return List.of(Map.of("air", POV_MISSIONARY, "strength", 1.0), Map.of("air", GENERAL_NSFW, "strength", 0.6));
         }
-        return List.of(Map.of("air", GENERAL_NSFW, "strength", act == Act.OTHER_SEX ? 0.8 : 0.6));
+        return List.of(Map.of("air", GENERAL_NSFW, "strength", act == Act.NO_SEX ? 0.6 : 0.8));
+    }
+
+    /**
+     * H3's LoRAs for what the picture shows: none on a safe clip; NSFW Unlocked on every explicit one; the pose LoRA only
+     * with its trigger word; the bounce wherever bodies move with strokes (not oral, not without sex).
+     */
+    static Map<String, Double> h3Loras(boolean mature, Act act) {
+        Map<String, Double> loras = new LinkedHashMap<>();
+        if (!mature) return loras;
+        loras.put(H3_UNLOCKED, 1.0);
+        if (H3_TRIGGERS.containsKey(act)) loras.put(H3_POSES, 0.6);
+        if (act != Act.NO_SEX && act != Act.ORAL) loras.put(H3_BOUNCE, 0.4);
+        return loras;
     }
 
     /** seconds: 3 or 5, as the player picked; anything else gets 5. */
     Map<String, Object> body(String source, String prompt, String negative, boolean mature, int seconds, Act act) {
+        if (h3) return h3Body(source, prompt, mature, seconds, act);
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("engine", "wan");
         input.put("version", "v2.1");
@@ -157,6 +194,26 @@ public class CivitaiSceneVideos implements SceneVideos {
         input.put("cfgScale", cfgScale);
         input.put("loras", loras(mature, act));
         return workflow(Map.of("$type", "videoGen", "priority", PRIORITY, "input", input), mature);
+    }
+
+    /**
+     * MiniMax H3 as tested (2026-11-26): the pose's trigger word leads an explicit prompt. No negative prompt (the tests
+     * had none and the clips were clean; the prompt itself holds the camera still) and no priority (the queue was quick).
+     */
+    Map<String, Object> h3Body(String source, String prompt, boolean mature, int seconds, Act act) {
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("engine", H3_ENGINE);
+        input.put("operation", "imageToVideo");
+        input.put("firstFrame", source);
+        // H3 takes 4 to 15 seconds (a 3s request is refused), so the short clip is 4s here (403 Buzz explicit, 465 for 5s)
+        input.put("duration", seconds == 3 ? 4 : 5);
+        input.put("width", H3_SIZE);
+        input.put("height", H3_SIZE);
+        String trigger = mature ? H3_TRIGGERS.get(act) : null;
+        input.put("prompt", trigger == null ? prompt : trigger + ". " + prompt);
+        Map<String, Double> loras = h3Loras(mature, act);
+        if (!loras.isEmpty()) input.put("loras", loras);
+        return workflow(Map.of("$type", "videoGen", "input", input), mature);
     }
 
     /** The second job: the finished clip, smoothed from 16 to 48 frames a second (about 100 Buzz). */

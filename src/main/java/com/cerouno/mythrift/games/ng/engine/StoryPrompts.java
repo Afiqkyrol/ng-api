@@ -1111,20 +1111,21 @@ public final class StoryPrompts {
             motion: one or two short plain English sentences, in the third person ("she", "he", "the man"), never \
             "you". The video model breaks apart on anything big, so describe ONE main movement that stays in place and \
             repeats (hips rocking, a slow thrust, a hand stroking, chest rising with breath), plus at most one tiny one \
-            (a blink, hair swaying, breasts bouncing with the rhythm). Never two separate actions of the hands or body at \
+            (a blink, hair swaying, breasts swaying gently). Never two separate actions of the hands or body at \
             once ("fondles her breast and rubs herself": pick one), never anything that moves her head or body toward or \
-            away from the camera (bobbing her head, leaning in, sitting up), never a change of pose. Speed: slowly, gently \
-            or steadily, never fast. Nothing that needs a change of shape or new \
+            away from the camera (leaning in, sitting up), except her head moving slowly up and down in oral, never a \
+            change of pose. Speed: slow, gentle and deep, never fast or hard. Nothing that needs a change of shape or new \
             things: no liquids, sweat, milk, tears, spraying, undressing, new clothes or objects, no feelings or story \
             words. Keep everyone and everything as the picture shows them, the camera still: nobody new, no cut, no jump \
             in place or time. When the picture is explicit, say plainly what the bodies do ("the man thrusts into her \
-            pussy steadily, her hips rock and her breasts bounce"; "she strokes his cock slowly"), never a soft word. \
-            Nobody in it is under eighteen.
+            pussy slowly and deeply, her hips rock with each thrust"; "she rides him with slow deep strokes"; "she strokes \
+            his cock slowly"), never a soft word. Nobody in it is under eighteen.
 
-            act: what the picture shows. "pov missionary" only when the picture's own tags say missionary and she lies on \
-            her back facing the camera with her legs spread, being penetrated from the camera's side (the viewer is the \
-            man); a close-up, riding, kneeling or anything else is "other sex"; "other sex" for any \
-            other sex act or position (riding, from behind, oral, hands); "no sex" when nobody is having sex.""";
+            act: what the picture shows, from its own tags. "pov missionary" only when she lies on her back facing the \
+            camera with her legs spread, being penetrated from the camera's side (the viewer is the man); "cowgirl" when \
+            she sits astride him facing the camera, riding him (not reverse cowgirl); "doggy style" when he takes her from \
+            behind while she is on all fours or bent over; "oral" when she sucks his cock; "other sex" for any other sex \
+            act or position, a close-up, or a picture where you are unsure; "no sex" when nobody is having sex.""";
 
     /**
      * Each person's picture tags in three kinds (the player, 2026-11-25): body (fixed, every picture), intimate (fixed, only

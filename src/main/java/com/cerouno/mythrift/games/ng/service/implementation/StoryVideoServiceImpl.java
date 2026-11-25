@@ -58,6 +58,13 @@ public class StoryVideoServiceImpl implements StoryVideoService {
      */
     static final String STILL_CAMERA = " The camera stays perfectly still with the same framing the whole time: no zoom, no pan, "
             + "no cut. Smooth natural motion.";
+    /**
+     * Said with every sex clip on H3, as in the tests the player passed (2026-11-26): without it the strokes sped up and
+     * slowed unevenly in the first seconds, and the breasts bounced so hard it looked like pounding.
+     */
+    static final String STEADY_PACE = " The pace is slow, gentle and even, about one stroke per second, from the very first "
+            + "moment and never speeding up.";
+    static final String GENTLE_SWAY = " Her breasts sway gently with each stroke.";
     /** Also kept out of a clip of a safe picture. */
     static final String NOT_EXPLICIT = "nudity, nude, nsfw, sex";
 
@@ -66,7 +73,8 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     }
 
     private static final Map<String, Object> MOTION_SCHEMA = Map.of("type", "object",
-            "properties", Map.of("act", Map.of("type", "string", "enum", List.of("pov missionary", "other sex", "no sex")),
+            "properties", Map.of("act", Map.of("type", "string", "enum",
+                            List.of("pov missionary", "cowgirl", "doggy style", "oral", "other sex", "no sex")),
                     "motion", Map.of("type", "string")),
             "required", List.of("act", "motion"));
 
@@ -84,11 +92,36 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             "\\b(lying on back|on back|spread legs|legs up|spreading legs)\\b");
     private static final java.util.regex.Pattern OTHER_POSE = java.util.regex.Pattern.compile(
             "\\b(cowgirl|straddling|girl on top|doggystyle|from behind|all fours|fellatio|paizuri|kneeling|standing sex|spooning)\\b");
+    /** Riding him face to face; reverse cowgirl is another pose the cowgirl trigger would turn around. */
+    private static final java.util.regex.Pattern COWGIRL = java.util.regex.Pattern.compile(
+            "(?<!reverse )\\b(cowgirl position|cowgirl|girl on top|straddling)\\b");
+    private static final java.util.regex.Pattern DOGGY = java.util.regex.Pattern.compile(
+            "\\b(doggystyle|doggy style|sex from behind|from behind|all fours|prone bone)\\b");
+    private static final java.util.regex.Pattern ORAL = java.util.regex.Pattern.compile(
+            "\\b(fellatio|blowjob|oral|deepthroat|irrumatio)\\b");
+
+    private static String positiveTags(String imagePrompt) {
+        return imagePrompt.split("\n\nNegative:")[0].toLowerCase(java.util.Locale.ROOT);
+    }
 
     /** A picture of her on her back, legs spread, taken in missionary through the player's eyes. */
     static boolean povMissionaryPicture(String imagePrompt) {
-        String tags = imagePrompt.split("\n\nNegative:")[0].toLowerCase(java.util.Locale.ROOT);
+        String tags = positiveTags(imagePrompt);
         return tags.contains("missionary") && ON_BACK.matcher(tags).find() && !OTHER_POSE.matcher(tags).find();
+    }
+
+    /**
+     * The one pose a picture's own tags show, or null when they show none or several: each pose's trigger word forces
+     * that pose, so on a picture of another it would turn the clip into a different picture (story 56, clip 7).
+     */
+    static SceneVideos.Act poseOf(String imagePrompt) {
+        String tags = positiveTags(imagePrompt);
+        List<SceneVideos.Act> shown = new java.util.ArrayList<>();
+        if (povMissionaryPicture(imagePrompt)) shown.add(SceneVideos.Act.POV_MISSIONARY);
+        if (COWGIRL.matcher(tags).find()) shown.add(SceneVideos.Act.COWGIRL);
+        if (DOGGY.matcher(tags).find()) shown.add(SceneVideos.Act.DOGGY);
+        if (ORAL.matcher(tags).find()) shown.add(SceneVideos.Act.ORAL);
+        return shown.size() == 1 ? shown.get(0) : null;
     }
 
     static String breastSize(String imagePrompt) {
@@ -125,17 +158,32 @@ public class StoryVideoServiceImpl implements StoryVideoService {
         return actOf(act, mature, null);
     }
 
+    private static final Map<String, SceneVideos.Act> POSES = Map.of("pov missionary", SceneVideos.Act.POV_MISSIONARY,
+            "cowgirl", SceneVideos.Act.COWGIRL, "doggy style", SceneVideos.Act.DOGGY, "oral", SceneVideos.Act.ORAL);
+
     /**
-     * The POV missionary LoRA only for a picture that already shows that pose, from its own tags: forced onto a close-up of
-     * her leaning over him (story 56, clip 7), it turned the clip halfway into a different picture.
+     * A pose's LoRA only when Gemini names it and the picture's own tags show that pose and no other: the POV missionary
+     * LoRA forced onto a close-up of her leaning over him (story 56, clip 7) turned the clip halfway into a different
+     * picture.
      */
     static SceneVideos.Act actOf(String act, boolean mature, String imagePrompt) {
         if (!mature) return SceneVideos.Act.NO_SEX;
-        if ("pov missionary".equals(act)) {
-            return imagePrompt == null || povMissionaryPicture(imagePrompt) ? SceneVideos.Act.POV_MISSIONARY : SceneVideos.Act.OTHER_SEX;
-        }
+        SceneVideos.Act pose = act == null ? null : POSES.get(act);
+        if (pose != null) return imagePrompt == null || poseOf(imagePrompt) == pose ? pose : SceneVideos.Act.OTHER_SEX;
         if ("no sex".equals(act)) return SceneVideos.Act.NO_SEX;
         return SceneVideos.Act.OTHER_SEX;
+    }
+
+    /**
+     * The clip's prompt: on Wan, a POV missionary clip in the LoRA author's wording; otherwise the written motion, with
+     * the steady pace on sex (and the gentle sway where bodies rock), and the camera held still.
+     */
+    static String promptOf(String motion, SceneVideos.Act act, String imagePrompt, boolean loraAuthorsWording) {
+        if (loraAuthorsWording) {
+            return (act == SceneVideos.Act.POV_MISSIONARY ? povMissionaryPrompt(imagePrompt) : motion) + STILL_CAMERA;
+        }
+        if (act == SceneVideos.Act.NO_SEX) return motion + STILL_CAMERA;
+        return motion + STEADY_PACE + (act == SceneVideos.Act.ORAL ? "" : GENTLE_SWAY) + STILL_CAMERA;
     }
 
     private final DtStoryRepository stories;
@@ -223,8 +271,7 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             boolean mature = imagePrompt.contains(", nsfw, mature");
             Motion written = motionFor(story, imagePrompt, reply.getContent(), mature);
             SceneVideos.Act act = actOf(written.act(), mature, imagePrompt);
-            String motion = act == SceneVideos.Act.POV_MISSIONARY ? povMissionaryPrompt(imagePrompt) : written.motion();
-            String prompt = motion + STILL_CAMERA;
+            String prompt = promptOf(written.motion(), act, imagePrompt, animator.usesLoraAuthorsWording());
             String negative = NEGATIVE + (mature ? ", slow motion" + ("large".equals(breastSize(imagePrompt)) ? ", small breasts" : "")
                     : ", " + NOT_EXPLICIT);
             log.info("Animating story {} reply {} ({}, {}, {}s): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", act, seconds, prompt);
@@ -266,7 +313,7 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             log.info("Story {}: motion not written ({}), using a plain one", story.getId(), e.getMessage());
         }
         return mature
-                ? new Motion("The man thrusts steadily, her hips rock and her breasts bounce with the rhythm.", "other sex")
+                ? new Motion("The man thrusts into her slowly and deeply, and her hips rock with each thrust.", "other sex")
                 : new Motion("Everyone breathes slowly and blinks, hair stirring slightly.", "no sex");
     }
 

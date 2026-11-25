@@ -12,10 +12,10 @@ public interface SceneVideos {
     }
 
     /**
-     * What the picture shows, so the motion LoRAs fit it: a missionary scene seen from the man's eyes (the POV missionary
-     * LoRA forces that pose, so it is used for nothing else), other sex, or no sex.
+     * What the picture shows, so the motion LoRAs fit it: a missionary scene seen from the man's eyes, cowgirl, doggy
+     * style or oral (each pose's LoRA or trigger word forces that pose, so it is used for nothing else), other sex, or no sex.
      */
-    enum Act { POV_MISSIONARY, OTHER_SEX, NO_SEX }
+    enum Act { POV_MISSIONARY, COWGIRL, DOGGY, ORAL, OTHER_SEX, NO_SEX }
 
     /**
      * prompt describes the motion in plain sentences; negative is what to keep out. mature is true only for a clip of
@@ -31,6 +31,14 @@ public interface SceneVideos {
     /** A clip of the default length. */
     default Clip animate(Still still, String prompt, String negative, boolean mature) {
         return animate(still, prompt, negative, mature, 5);
+    }
+
+    /**
+     * True when a POV missionary clip should use the Wan LoRA author's own wording (Wan 2.1); false when every clip follows
+     * the written motion with a steady pace (MiniMax H3).
+     */
+    default boolean usesLoraAuthorsWording() {
+        return false;
     }
 
     /** The name of what makes the clips, for the logs. */
