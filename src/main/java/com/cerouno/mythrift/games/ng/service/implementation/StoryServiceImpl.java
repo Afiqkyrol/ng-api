@@ -1091,6 +1091,8 @@ public class StoryServiceImpl implements StoryService {
         // After a cut-away there is nothing new to suggest for the player's own scene.
         DtStoryMessage asked = all.size() > 1 ? all.get(all.size() - 2) : null;
         if (asked != null && PLAYER.equals(asked.getRole()) && isCutaway(asked.getContent())) return List.of();
+        // Nor while the player watches someone else's story (/changepov)
+        if (povBefore(all, Integer.MAX_VALUE, null, last.getStory().getAvatarName()) != null) return List.of();
         usageTracker.start();
         try {
             List<String> suggested = suggest(last.getStory(), last.getContent());
@@ -1202,11 +1204,15 @@ public class StoryServiceImpl implements StoryService {
     private String knownScenes(DtStory story) {
         List<String> lived = new ArrayList<>();
         boolean skipReply = false;
-        for (DtStoryMessage m : messages.findByStoryIdOrderBySeqAsc(story.getId())) {
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(story.getId());
+        String[] pov = povTrack(all, story.getAvatarName());
+        for (int i = 0; i < all.size(); i++) {
+            DtStoryMessage m = all.get(i);
             if (OOC.equals(m.getKind())) continue;
             if (PLAYER.equals(m.getRole())) {
-                // /meanwhile, /daydream and /reputation show what the character can't see or know.
-                skipReply = isCutaway(m.getContent());
+                // /meanwhile, /daydream and /reputation show what the character can't see or know, and so does a scene
+                // told from someone else's point of view (/changepov)
+                skipReply = isCutaway(m.getContent()) || pov[i] != null;
                 if (!skipReply && !m.getContent().startsWith("/")) lived.add(story.getAvatarName() + ": " + m.getContent());
                 continue;
             }
@@ -1376,7 +1382,8 @@ public class StoryServiceImpl implements StoryService {
         if (here != null) notes.add(here);
         String recalled = recallNote(story, all, input, x.ledgerOrEmpty(), x.ledgerOrEmpty().today());
         if (recalled != null) notes.add(recalled);
-        notes.add(lengthNote(story.getAvatarName(), story.getReplyLength()));
+        notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
+                povBefore(all, Integer.MAX_VALUE, input, story.getAvatarName()) != null));
         return notes.isEmpty() ? null : String.join(" ", notes);
     }
 
@@ -1385,10 +1392,16 @@ public class StoryServiceImpl implements StoryService {
      * nearly every turn with the rule only in the system prompt (2026-11-24).
      */
     static String lengthNote(String name, String replyLength) {
+        return lengthNote(name, replyLength, false);
+    }
+
+    /** watching: the story follows someone else (/changepov), whom the narrator plays in full, so it ends at a pause instead. */
+    static String lengthNote(String name, String replyLength, boolean watching) {
         double f = StoryPrompts.LENGTHS.getOrDefault(StoryPrompts.normalLength(replyLength), 1.0);
         return "Length: about " + Math.round(250 * f) + " to " + Math.round(450 * f) + " words, one scene beat. Routine steps the "
-                + "message lists get a line or two each; spend the words on the moment that matters, and stop at the first point "
-                + "where " + name + " would speak, act or decide.";
+                + "message lists get a line or two each; spend the words on the moment that matters, and "
+                + (watching ? "stop at a natural pause in the followed person's scene."
+                : "stop at the first point where " + name + " would speak, act or decide.");
     }
 
     /** A cut reply up to its last whole paragraph, when that keeps at least half of it; otherwise as it is. */
@@ -2611,7 +2624,9 @@ public class StoryServiceImpl implements StoryService {
             if (directive == null && actsOnItsOwn(input)) directive = story.isAiOnly() ? OWN_TIME_AI_ONLY : OWN_TIME;
             String counts = turnNotes(story, all, input);
             if (counts != null) directive = (directive == null ? "" : directive + " ") + counts;
-            String said = story.getAvatarName() + ": " + input + (directive == null ? "" : "\n(" + directive + ")");
+            PovPerson pov = povPersonOf(story.getId(), povBefore(all, playerSeq, input, story.getAvatarName()));
+            if (pov != null) directive = (directive == null ? "" : directive + " ") + povNote(pov.name(), story.getAvatarName(), pov.card());
+            String said = playerLine(story.getAvatarName(), pov == null ? null : pov.name(), input) + (directive == null ? "" : "\n(" + directive + ")");
             conversation.add(new Turn("user", said));
             written = gemini.stream(story.getAiModel(), "story", system(story, null, worldFor(story, input, all)), merge(conversation),
                     StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
@@ -2635,7 +2650,9 @@ public class StoryServiceImpl implements StoryService {
         // /reputation and /daydream don't move the story, so the memory stays as it is.
         // A cut-away keeps the player's last suggestions, so its memory keeper writes none.
         if (STORY.equals(plan.kind()) && !isPanelOnly(input)) {
-            keepMemoryLater(story.getId(), input, written.text(), playerSeq + 1, keeperSuggestions && !isCutaway(input));
+            // While the player watches someone else's story, there is nothing for their own character to choose
+            boolean watching = povBefore(all, playerSeq, input, story.getAvatarName()) != null;
+            keepMemoryLater(story.getId(), input, written.text(), playerSeq + 1, keeperSuggestions && !isCutaway(input) && !watching);
         }
         return new StoryTurn(List.of(toMessage(saved[0]), toMessage(saved[1])), suggested);
     }
@@ -2656,6 +2673,104 @@ public class StoryServiceImpl implements StoryService {
 
     private static boolean isPanelOnly(String input) {
         return PANEL_ONLY.contains(commandOf(input));
+    }
+
+    // ----- Point of view (/changepov, the player 2026-11-25) -----
+    // The story can follow someone else until /changepov names the player's character again. The player watches: the
+    // narrator plays that person in full, their secrets included, and the player's messages are directions. Nothing is
+    // stored: the point of view is the last /changepov in the messages, so a rewind undoes a switch with the message.
+
+    static final Set<String> POV_COMMANDS = Set.of("changepov", "pov");
+
+    /** The name the story follows after this message, from the one before: null is the player's own character. */
+    static String povStep(String pov, String content, String avatar) {
+        if (content == null || !POV_COMMANDS.contains(commandOf(content))) return pov;
+        String[] parts = content.trim().substring(1).split("\\s+", 2);
+        String arg = parts.length > 1 ? parts[1].trim() : "";
+        if (arg.isEmpty()) return pov;
+        return avatar != null && arg.equalsIgnoreCase(avatar.trim()) ? null : arg;
+    }
+
+    /** Whom the story follows after the player's messages before seq, then input when given. */
+    static String povBefore(List<DtStoryMessage> all, int seq, String input, String avatar) {
+        String pov = null;
+        for (DtStoryMessage m : all) {
+            if (m.getSeq() >= seq) break;
+            if (PLAYER.equals(m.getRole())) pov = povStep(pov, m.getContent(), avatar);
+        }
+        return input == null ? pov : povStep(pov, input, avatar);
+    }
+
+    /** Whom the story followed at each message, in order: a reply carries its player message's. */
+    static String[] povTrack(List<DtStoryMessage> all, String avatar) {
+        String[] out = new String[all.size()];
+        String pov = null;
+        for (int i = 0; i < all.size(); i++) {
+            DtStoryMessage m = all.get(i);
+            if (PLAYER.equals(m.getRole())) pov = povStep(pov, m.getContent(), avatar);
+            out[i] = pov;
+        }
+        return out;
+    }
+
+    /** A player's message as the narrator and the memory read it: their character's words, or directions while watching. */
+    static String playerLine(String avatar, String pov, String content) {
+        return pov == null ? avatar + ": " + content : "The player (watching " + pov + "'s story, directing): " + content;
+    }
+
+    /** The narrator's rules while the story follows someone else; card is their whole card, secret included, if they have one. */
+    static String povNote(String pov, String avatar, String card) {
+        return "Point of view: the story now follows " + pov + ", not " + avatar + " (the player switched it with /changepov). "
+                + "Tell it in the third person from " + pov + "'s point of view: what they see, do, think and feel, with their "
+                + "private thoughts, plans, past and secrets shown openly whenever the scene touches them, and what they know of "
+                + "the hidden truths too. The player only watches: you play " + pov + " in full, real choices and decisions "
+                + "included, by their nature, wants and what they know. The player's message is a direction or a wish for what "
+                + "happens next in " + pov + "'s story: follow it as far as " + pov + " would plausibly go; a bare continue means "
+                + "move their story on by their own wants. " + avatar + ", if he is in the scene, does only small, obvious things "
+                + "in character (talking, reacting) and makes no real decision; " + pov + " knows of him only what they know, "
+                + "and the narration uses the names " + pov + " knows. End at a natural pause in " + pov + "'s scene."
+                + (card == null ? "" : " Who " + pov + " is (their whole card): " + card);
+    }
+
+    /** The memory step's rule for an exchange told from someone else's point of view. */
+    static String povKeeperNote(String pov, String avatar) {
+        return "(Point of view: this exchange was told from " + pov + "'s point of view, while the player watched; the player's "
+                + "line is a direction, not " + avatar + "'s words. " + avatar + " sees and learns only what happens in front of "
+                + "him: never record what only " + pov + " saw, thought, planned or hid as known to him, and change his status, "
+                + "goal and threads only for what happened to him. What " + pov + " did, learned and now wants goes on "
+                + pov + "'s card.)";
+    }
+
+    /**
+     * The same rule for the memories: the local test (2026-11-25) wrote a Temporary memory after the switch back saying
+     * Lei Jing's secret curse "may provide an opening for a deal", as if the player's character knew of it.
+     */
+    static String povMemoriesNote(String avatar) {
+        return "(Exchanges marked as told from someone's point of view were only watched by the player. " + avatar + " doesn't "
+                + "know what only that person saw, thought, planned or hid: in every memory, Temporary or long, write it as theirs "
+                + "alone (\"unknown to " + avatar + "\"), never as something he knows, suspects or can use.)";
+    }
+
+    /** The person the story follows: their name as the cards have it, and their whole card (null without one). */
+    record PovPerson(String name, String card) {
+    }
+
+    private PovPerson povPersonOf(Long storyId, String pov) {
+        if (pov == null) return null;
+        List<StoryCast.Card> cards = cardsOf(storyId);
+        StoryCast.Card c = povPerson(cards, pov);
+        if (c == null) return new PovPerson(pov, null);
+        return new PovPerson(blank(c.name) ? c.label : c.name, StoryCast.directorLine(c, cards));
+    }
+
+    /** Someone a /changepov names: their name or label, or the one card whose name holds it. */
+    static StoryCast.Card povPerson(List<StoryCast.Card> cards, String who) {
+        StoryCast.Card c = StoryCast.find(cards, who);
+        if (c != null || blank(who)) return c;
+        String key = who.trim().toLowerCase(Locale.ROOT);
+        List<StoryCast.Card> holding = cards.stream().filter(k -> (k.name != null && k.name.toLowerCase(Locale.ROOT).contains(key))
+                || (k.label != null && k.label.toLowerCase(Locale.ROOT).contains(key))).toList();
+        return holding.size() == 1 ? holding.get(0) : null;
     }
 
     /** Joins a cut-off reply and its continuation, with a space only where one is missing. */
@@ -2702,7 +2817,10 @@ public class StoryServiceImpl implements StoryService {
             // The Continue button: the player lets the story run, so for this reply the narrator plays their character too.
             // The Continue button: the player reads along like a novel and steps in only now and then, so the narrator plays
             // their character too, decisions included. The pacing rules still hold.
-            case "continue" -> new Plan(STORY, "The player is reading along and lets the story go on by itself. Move the story: other "
+            case "continue" -> povBefore(messages.findByStoryIdOrderBySeqAsc(story.getId()), Integer.MAX_VALUE, null, story.getAvatarName()) != null
+                    ? new Plan(STORY, "The player lets this story go on by itself: move it on by the followed person's own wants "
+                    + "and plans, one scene's worth, with something new happening before any pause." + (arg.isEmpty() ? "" : " Also: " + arg), null)
+                    : new Plan(STORY, "The player is reading along and lets the story go on by itself. Move the story: other "
                     + "characters act, speak and follow their own plans, and the world moves. The player's character does only small, "
                     + "obvious things, the way their details and personality say they would: walking on, working, reacting, a short "
                     + "reply in passing. They make no real choice: no decision, promise, attack, confession or answer that matters. "
@@ -2759,6 +2877,27 @@ public class StoryServiceImpl implements StoryService {
                     + "matter to them and how things stand with each, the open threads and dangers, and the plot so far in a few "
                     + "short paragraphs. Use only what their character has seen or learned; never the plot notes, secrets or "
                     + "anything they don't know." + (arg.isEmpty() ? "" : " Focus on: " + arg));
+            case "changepov", "pov" -> {
+                String avatar = story.getAvatarName();
+                if (arg.isEmpty()) throw bad("Add whose story to follow, such as /changepov Lei Jing, or /changepov " + avatar + " to come back.");
+                List<DtStoryMessage> before = messages.findByStoryIdOrderBySeqAsc(story.getId());
+                String now = povBefore(before, Integer.MAX_VALUE, null, avatar);
+                if (arg.equalsIgnoreCase(avatar.trim())) {
+                    if (now == null) throw bad("The story already follows " + avatar + ".");
+                    yield new Plan(STORY, "Change the point of view back to " + avatar + ": from this reply the story follows him "
+                            + "again. Open with a panel titled POV: " + avatar + " and the place, pick up where he is at this same "
+                            + "moment, and tell in a line or two what he did meanwhile (small, ordinary things only). He knows "
+                            + "nothing of what only " + now + " saw, thought or kept secret. Stop at the first point where he would "
+                            + "speak, act or decide.", null);
+                }
+                StoryCast.Card who = povPerson(cardsOf(story.getId()), arg);
+                if (who == null) throw bad("No one called \"" + arg + "\" in this story yet. Use a name from the People tab.");
+                String name = blank(who.name) ? who.label : who.name;
+                if (name.equalsIgnoreCase(now == null ? "" : now)) throw bad("The story already follows " + name + ".");
+                yield new Plan(STORY, "Change the point of view: from this reply the story follows " + name + " instead of "
+                        + (now == null ? avatar : now) + ". Open with a panel titled POV: " + name + " and the place, show where "
+                        + name + " is and what they are doing at this same moment in the story, and go on from there.", null);
+            }
             default -> new Plan(STORY, "The player typed the command \"" + input + "\". Follow what it clearly intends.", null);
         };
     }
@@ -4196,10 +4335,11 @@ public class StoryServiceImpl implements StoryService {
     private List<Turn> history(DtStory story, List<DtStoryMessage> all, boolean withOutOfStory) {
         List<Turn> out = new ArrayList<>();
         int chars = 0;
+        String[] pov = povTrack(all, story.getAvatarName());
         for (int i = all.size() - 1; i >= 0 && out.size() < HISTORY_MESSAGES; i--) {
             DtStoryMessage m = all.get(i);
             if (!withOutOfStory && OOC.equals(m.getKind())) continue;
-            String text = PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : stalePanelLines(m.getContent());
+            String text = PLAYER.equals(m.getRole()) ? playerLine(story.getAvatarName(), pov[i], m.getContent()) : stalePanelLines(m.getContent());
             chars += text.length();
             if (chars > HISTORY_CHARS && !out.isEmpty()) break;
             out.add(0, new Turn(PLAYER.equals(m.getRole()) ? "user" : "model", text));
@@ -4323,13 +4463,19 @@ public class StoryServiceImpl implements StoryService {
         int lastBatchSeq = memories.findByStoryIdOrderBySeqAscIdAsc(story.getId()).stream()
                 .filter(m -> TEMP.equals(m.getKind())).mapToInt(DtStoryMemory::getSeq).max().orElse(0);
         List<String> lines = new ArrayList<>();
-        for (DtStoryMessage m : messages.findByStoryIdOrderBySeqAsc(story.getId())) {
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(story.getId());
+        String[] pov = povTrack(all, story.getAvatarName());
+        for (int i = 0; i < all.size(); i++) {
+            DtStoryMessage m = all.get(i);
             if (m.getSeq() <= lastBatchSeq || m.getSeq() >= seq - 1 || OOC.equals(m.getKind())) continue;
-            lines.add(PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " + m.getContent() : "Narrator:\n" + withoutMeanwhile(m.getContent()));
+            lines.add(PLAYER.equals(m.getRole()) ? playerLine(story.getAvatarName(), pov[i], m.getContent())
+                    : (pov[i] == null ? "Narrator:\n" : "Narrator (from " + pov[i] + "'s point of view):\n") + withoutMeanwhile(m.getContent()));
         }
         if (lines.isEmpty()) return "";
         List<String> recent = lines.subList(Math.max(0, lines.size() - KEEPER_EARLIER_MESSAGES), lines.size());
-        return "\n\n# Earlier exchanges since the current Temporary memories (not in the memory yet)\n" + String.join("\n\n", recent);
+        boolean watched = recent.stream().anyMatch(l -> l.startsWith("Narrator (from "));
+        return "\n\n# Earlier exchanges since the current Temporary memories (not in the memory yet)\n" + String.join("\n\n", recent)
+                + (watched ? "\n" + povMemoriesNote(story.getAvatarName()) : "");
     }
 
     /** Updates the memory from the newest exchange. Returns the suggestions it wrote (withSuggestions), else an empty list. */
@@ -4340,7 +4486,10 @@ public class StoryServiceImpl implements StoryService {
         String earlier = sinceLastBatch(story, seq);
         // Without the MEANWHILE scene, which only the reader saw: a local play (2026-11-23) had the memory step record a
         // secret formation shown there as something the player knew
-        String newest = story.getAvatarName() + ": " + input + "\n\nNarrator:\n" + withoutMeanwhile(scene);
+        // While the story follows someone else (/changepov), what only they saw, thought or hid isn't the player's character's
+        String pov = povBefore(messages.findByStoryIdOrderBySeqAsc(storyId), seq, null, story.getAvatarName());
+        String newest = playerLine(story.getAvatarName(), pov, input) + "\n\nNarrator:\n" + withoutMeanwhile(scene)
+                + (pov == null ? "" : "\n\n" + povKeeperNote(pov, story.getAvatarName()) + "\n" + povMemoriesNote(story.getAvatarName()));
         boolean hasCards = !characters.findByStoryIdOrderByIdAsc(storyId).isEmpty();
         String event = currentPlotEvent(story);
         // The date, so what someone learns says when ("he told her at the cistern, Day 25", not "Day 2")
@@ -5337,9 +5486,14 @@ public class StoryServiceImpl implements StoryService {
     /** The last few messages as plain text, the player's prefixed with their character's name. */
     private String recentText(DtStory story, int count) {
         List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(story.getId());
-        return all.subList(Math.max(0, all.size() - count), all.size()).stream()
-                .map(m -> (PLAYER.equals(m.getRole()) ? story.getAvatarName() + ": " : "Narrator: ") + m.getContent())
-                .reduce((a, b) -> a + "\n\n" + b).orElse("");
+        String[] pov = povTrack(all, story.getAvatarName());
+        List<String> lines = new ArrayList<>();
+        for (int i = Math.max(0, all.size() - count); i < all.size(); i++) {
+            DtStoryMessage m = all.get(i);
+            lines.add(PLAYER.equals(m.getRole()) ? playerLine(story.getAvatarName(), pov[i], m.getContent())
+                    : (pov[i] == null ? "Narrator: " : "Narrator (from " + pov[i] + "'s point of view): ") + m.getContent());
+        }
+        return String.join("\n\n", lines);
     }
 
     // ----- The guild board -----
