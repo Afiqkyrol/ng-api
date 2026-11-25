@@ -74,6 +74,18 @@ class StoryLookTest {
         assertTrue(inked.negative().contains("sharp teeth"));
     }
 
+    /** The panel shows what is kept out of a person's pictures (the player, 2026-11-26). */
+    @Test
+    void thePanelShowsEachPersonsNegative() {
+        DtStoryLook look = new DtStoryLook();
+        look.setBody(BODY + ", fangs");
+        look.setIntimate("pink nipples, navel piercing");
+        String negative = StoryPictureServiceImpl.personNegative(look);
+        assertFalse(negative.contains("fangs"));
+        assertFalse(negative.contains("navel piercing"));
+        assertTrue(negative.contains("womb tattoo"));
+    }
+
     @Test
     void aPortraitShowsTheFirstOutfitAndNeverTheIntimateTags() {
         DtStoryLook look = new DtStoryLook();

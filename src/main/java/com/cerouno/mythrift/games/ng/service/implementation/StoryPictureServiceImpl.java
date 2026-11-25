@@ -725,6 +725,14 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             + "eyebrow piercing, body piercing";
     static final String TATTOOS = "tattoo, tattoos, body markings, womb tattoo, pubic tattoo, arm tattoo, back tattoo";
 
+    /**
+     * What is kept out of this person's pictures because of who they are (teeth, piercings, tattoos they don't have),
+     * for the panel (the player, 2026-11-26); every picture also has NEGATIVE and the safety tags.
+     */
+    static String personNegative(DtStoryLook look) {
+        return teethNegative(nonBlank(look.getBody()) + ", " + nonBlank(look.getIntimate()));
+    }
+
     static String marksNegative(String looks) {
         String l = nonBlank(looks).toLowerCase(Locale.ROOT);
         List<String> out = new ArrayList<>();

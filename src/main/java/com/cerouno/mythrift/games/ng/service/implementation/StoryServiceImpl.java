@@ -539,6 +539,7 @@ public class StoryServiceImpl implements StoryService {
         m.put("intimate", look.getIntimate());
         m.put("outfit", look.getOutfit());
         m.put("firstOutfit", look.getFirstOutfit());
+        m.put("negative", StoryPictureServiceImpl.personNegative(look));
         m.put("portraitId", portraitId);
         return m;
     }
