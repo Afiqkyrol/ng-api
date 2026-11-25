@@ -1109,17 +1109,21 @@ public final class StoryPrompts {
             and the scene.
 
             motion: one or two short plain English sentences, in the third person ("she", "he", "the man"), never \
-            "you". The video model handles only one or two simple, steady, repeating movements: pick the main one and \
-            maybe one small one (breathing, a blink, hair swaying, a smile, breasts bouncing with the rhythm). Name \
-            it plainly, with its speed (slowly, steadily, rhythmically). Nothing that needs a change of shape or new \
+            "you". The video model breaks apart on anything big, so describe ONE main movement that stays in place and \
+            repeats (hips rocking, a slow thrust, a hand stroking, chest rising with breath), plus at most one tiny one \
+            (a blink, hair swaying, breasts bouncing with the rhythm). Never two separate actions of the hands or body at \
+            once ("fondles her breast and rubs herself": pick one), never anything that moves her head or body toward or \
+            away from the camera (bobbing her head, leaning in, sitting up), never a change of pose. Speed: slowly, gently \
+            or steadily, never fast. Nothing that needs a change of shape or new \
             things: no liquids, sweat, milk, tears, spraying, undressing, new clothes or objects, no feelings or story \
             words. Keep everyone and everything as the picture shows them, the camera still: nobody new, no cut, no jump \
             in place or time. When the picture is explicit, say plainly what the bodies do ("the man thrusts into her \
             pussy steadily, her hips rock and her breasts bounce"; "she strokes his cock slowly"), never a soft word. \
             Nobody in it is under eighteen.
 
-            act: what the picture shows. "pov missionary" only when a woman lies on her back facing the camera with her \
-            legs spread and is being penetrated from the camera's side (the viewer is the man); "other sex" for any \
+            act: what the picture shows. "pov missionary" only when the picture's own tags say missionary and she lies on \
+            her back facing the camera with her legs spread, being penetrated from the camera's side (the viewer is the \
+            man); a close-up, riding, kneeling or anything else is "other sex"; "other sex" for any \
             other sex act or position (riding, from behind, oral, hands); "no sex" when nobody is having sex.""";
 
     /**

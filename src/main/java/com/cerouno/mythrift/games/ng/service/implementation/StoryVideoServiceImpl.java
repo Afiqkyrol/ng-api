@@ -50,7 +50,14 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     /** Kept out of every clip. */
     static final String NEGATIVE = "blurry, distorted, deformed, extra limbs, extra fingers, morphing, melting, smeared, liquid, "
             + "photorealistic, style change, camera shake, flickering, static image, "
-            + "text, watermark, child, loli, shota, underage";
+            + "text, watermark, child, loli, shota, underage, zoom in, zoom out, camera movement, camera pan, scene change, cut, "
+            + "transition, new person";
+    /**
+     * Said with every clip (the player, 2026-11-26: "all chaos"): story 56's oral clip zoomed in and out until her face left
+     * the frame, so the camera and framing are held still in words, not only in the negative.
+     */
+    static final String STILL_CAMERA = " The camera stays perfectly still with the same framing the whole time: no zoom, no pan, "
+            + "no cut. Smooth natural motion.";
     /** Also kept out of a clip of a safe picture. */
     static final String NOT_EXPLICIT = "nudity, nude, nsfw, sex";
 
@@ -69,8 +76,19 @@ public class StoryVideoServiceImpl implements StoryVideoService {
      */
     static String povMissionaryPrompt(String imagePrompt) {
         return "A woman lies on her back with her legs spread having sex with a man. A man is thrusting his penis back and forth "
-                + "inside her vagina at the bottom of the screen. Movement is fast with bouncing breasts. Her breasts are "
+                + "inside her vagina at the bottom of the screen. Movement is steady with bouncing breasts. Her breasts are "
                 + breastSize(imagePrompt) + ".";
+    }
+
+    private static final java.util.regex.Pattern ON_BACK = java.util.regex.Pattern.compile(
+            "\\b(lying on back|on back|spread legs|legs up|spreading legs)\\b");
+    private static final java.util.regex.Pattern OTHER_POSE = java.util.regex.Pattern.compile(
+            "\\b(cowgirl|straddling|girl on top|doggystyle|from behind|all fours|fellatio|paizuri|kneeling|standing sex|spooning)\\b");
+
+    /** A picture of her on her back, legs spread, taken in missionary through the player's eyes. */
+    static boolean povMissionaryPicture(String imagePrompt) {
+        String tags = imagePrompt.split("\n\nNegative:")[0].toLowerCase(java.util.Locale.ROOT);
+        return tags.contains("missionary") && ON_BACK.matcher(tags).find() && !OTHER_POSE.matcher(tags).find();
     }
 
     static String breastSize(String imagePrompt) {
@@ -104,8 +122,18 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     }
 
     static SceneVideos.Act actOf(String act, boolean mature) {
+        return actOf(act, mature, null);
+    }
+
+    /**
+     * The POV missionary LoRA only for a picture that already shows that pose, from its own tags: forced onto a close-up of
+     * her leaning over him (story 56, clip 7), it turned the clip halfway into a different picture.
+     */
+    static SceneVideos.Act actOf(String act, boolean mature, String imagePrompt) {
         if (!mature) return SceneVideos.Act.NO_SEX;
-        if ("pov missionary".equals(act)) return SceneVideos.Act.POV_MISSIONARY;
+        if ("pov missionary".equals(act)) {
+            return imagePrompt == null || povMissionaryPicture(imagePrompt) ? SceneVideos.Act.POV_MISSIONARY : SceneVideos.Act.OTHER_SEX;
+        }
         if ("no sex".equals(act)) return SceneVideos.Act.NO_SEX;
         return SceneVideos.Act.OTHER_SEX;
     }
@@ -194,9 +222,9 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             String imagePrompt = image.getPrompt() == null ? "" : image.getPrompt();
             boolean mature = imagePrompt.contains(", nsfw, mature");
             Motion written = motionFor(story, imagePrompt, reply.getContent(), mature);
-            SceneVideos.Act act = actOf(written.act(), mature);
+            SceneVideos.Act act = actOf(written.act(), mature, imagePrompt);
             String motion = act == SceneVideos.Act.POV_MISSIONARY ? povMissionaryPrompt(imagePrompt) : written.motion();
-            String prompt = motion + " Static first-person camera, smooth natural motion.";
+            String prompt = motion + STILL_CAMERA;
             String negative = NEGATIVE + (mature ? ", slow motion" + ("large".equals(breastSize(imagePrompt)) ? ", small breasts" : "")
                     : ", " + NOT_EXPLICIT);
             log.info("Animating story {} reply {} ({}, {}, {}s): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", act, seconds, prompt);
