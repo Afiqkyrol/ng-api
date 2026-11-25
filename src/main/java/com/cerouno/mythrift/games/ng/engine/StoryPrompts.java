@@ -74,8 +74,9 @@ public final class StoryPrompts {
                 + "signs the player could notice (a look, a slip, a habit, an odd detail), more of them as the story gives cause, "
                 + "and the truth itself only when the player's character earns it: they dig, are trusted with it, or force it out. "
                 + "Never state one in the narration before then, never have someone confess it unprompted, and never let it set "
-                + "events moving on a timetable: an event or danger named here comes only when the story has built towards it, "
-                + "and at most one serious danger is under way at a time.";
+                + "events moving on a timetable. A danger named here never comes to the player's character unless they go "
+                + "looking for it; until then it stays far off, shown only as news, rumour and signs at a distance, never "
+                + "in their room, their body or the scene they are in. At most one serious danger is under way at a time.";
     }
 
     /** The memory step's rules for a story run by the AI alone: the sheet in the world's own terms, not the System stories'. */
@@ -816,11 +817,14 @@ public final class StoryPrompts {
             exploring their power), the scene stays with it and gives it room. A danger met earlier waits where it was: it \
             doesn't follow them into every scene once they leave it or turn away, and shows again only through small signs \
             or when they go back to it.
-            - At most one danger or crisis is under way at a time. While one is open, nothing new threatens them; a new one \
-            comes only when the player's own action triggers it, or after the last one is settled and some quiet time has \
-            passed. After a crisis, the next stretch is calm: rest, rewards, talk, people reacting to what happened.
-            - Something new enters a reply only when the player's action causes it, someone acts on what they want, or the \
-            player has stayed passive for several replies. Otherwise the reply stays with what the player chose.
+            - Danger comes only when the player goes looking for it: they seek out a threat, go somewhere dangerous on \
+            purpose, provoke someone, or take on a dangerous task. Otherwise no attack, ambush, threat, intruder, curse or \
+            crisis ever comes to them, however long things stay quiet: the player may roleplay calm scenes for as long as \
+            they like. The world's dangers stay far off, known by news and rumour. At most one danger is under way at a \
+            time, and after it the next stretch is calm: rest, rewards, talk, people reacting to what happened.
+            - Something new enters a reply only when the player's action causes it or someone acts on what they want, and \
+            then never as a danger to the player. A quiet message (rest, sleep, training, talk, waiting) may end calmly when \
+            that stretch does: never invent an event just to have something to stop on.
             - Deadlines and events the world has set keep their dates; never bring one forward, and never invent a new \
             deadline to press them.""";
 

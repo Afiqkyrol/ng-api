@@ -49,7 +49,7 @@ class StoryNoDirectorTest {
         assertFalse(narrator.contains("MEANWHILE panel"));
         assertFalse(narrator.contains("pulls the reader on"), "replies end where the player acts, not on a hook");
         assertTrue(narrator.contains("End where the player's character would act next"));
-        assertTrue(narrator.contains("At most one danger or crisis is under way at a time"));
+        assertTrue(narrator.contains("At most one danger is under way at a time"));
         assertTrue(narrator.contains("Never give it a cost, strain"));
         assertTrue(keeper.contains("want: what they want right now"));
         assertEquals(StoryPrompts.KEEPER_PEOPLE, StoryPrompts.keeperPeople(false));
@@ -68,7 +68,7 @@ class StoryNoDirectorTest {
         String h = StoryPrompts.hiddenTruths("SECT PLOTS: 1. THE SILENT AUCTION (Month 1)");
         assertTrue(h.contains("THE SILENT AUCTION"));
         assertTrue(h.contains("not a schedule"));
-        assertTrue(h.contains("at most one serious danger"));
+        assertTrue(h.contains("At most one serious danger"));
     }
 
     @Test

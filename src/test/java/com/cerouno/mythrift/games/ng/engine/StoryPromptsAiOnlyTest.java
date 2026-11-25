@@ -45,4 +45,18 @@ class StoryPromptsAiOnlyTest {
             assertFalse(d.contains("System's missions"), d);
         }
     }
+
+    /**
+     * The player, 2026-11-26: danger only when they go looking for it, so calm roleplay is never interrupted. Story 56's
+     * Mirror-Image came on a rest turn after "the player has stayed passive for several replies".
+     */
+    @Test
+    void dangerComesOnlyWhenThePlayerSeeksIt() {
+        String n = StoryPrompts.NARRATOR_AI_ONLY;
+        assertTrue(n.contains("Danger comes only when the player goes looking for it"));
+        assertTrue(n.contains("never invent an event just to have something to stop on"));
+        assertFalse(n.contains("stayed passive"));
+        assertFalse(n.contains("some quiet time has"));
+        assertTrue(StoryPrompts.hiddenTruths("x").contains("never comes to the player's character unless they go looking for it"));
+    }
 }
