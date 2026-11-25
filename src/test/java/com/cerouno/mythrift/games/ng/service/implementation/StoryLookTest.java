@@ -81,6 +81,42 @@ class StoryLookTest {
     }
 
     @Test
+    void aSafePictureOfAdultsIsModestButNeverWithheldAndAChildsStaysStrict() {
+        Prompts adult = StoryPictureServiceImpl.composeFor("Lei Jing", "female", true, BODY, null, moment(false, false), false, "male");
+        assertTrue(adult.positive().contains("modest clothing"));
+        assertTrue(adult.negative().contains("cleavage"));
+        assertFalse(adult.mature(), "still a safe picture");
+        assertTrue(adult.allowMature(), "an R-rated slip comes back instead of being withheld");
+        Prompts child = StoryPictureServiceImpl.composeFor("Zhuo Feng", "male", false, "child, black hair", null, moment(false, false), false, "male");
+        assertFalse(child.allowMature(), "a picture with a child stays strict");
+        assertTrue(StoryPictureServiceImpl.composeFor("Lei Jing", "female", true, BODY, INTIMATE, moment(true, true), true, "male").allowMature());
+        assertFalse(StoryPictureServiceImpl.composeFor("Lei Jing", "female", true, BODY, INTIMATE, moment(true, true), true, "male")
+                .positive().contains("modest clothing"), "an explicit picture isn't made modest");
+        DtStoryLook kid = new DtStoryLook();
+        kid.setName("Zhuo Feng");
+        kid.setSex("male");
+        kid.setAdult(false);
+        kid.setBody("child, black hair");
+        assertFalse(StoryPictureServiceImpl.portraitPrompts(kid).allowMature());
+    }
+
+    @Test
+    void theLivingAreDrawnAliveAndTheUnnaturalStaySo() {
+        Prompts p = StoryPictureServiceImpl.composeFor("Lin Yue", "female", true,
+                "young woman, black eyes, pale skin, curvy", null, new MomentPlan("she glares", true, "green robes", false,
+                        "glaring, flushed face", "hall", false), false, "male");
+        assertTrue(p.positive().contains("fair skin"));
+        assertTrue(p.positive().contains("dark brown eyes"));
+        assertTrue(p.positive().contains("blush"));
+        assertTrue(p.positive().contains("detailed eyes"));
+        assertFalse(p.positive().contains("pale skin"));
+        assertFalse(p.positive().contains("black eyes"));
+        assertEquals("child, pale skin, black eyes, monochromatic skin",
+                StoryPictureServiceImpl.lifelike("child, pale skin, black eyes, monochromatic skin", "child, pale skin, black eyes, monochromatic skin"),
+                "a reflection keeps its unnatural look");
+    }
+
+    @Test
     void theMenuDropsThePlayerAndKeepsItsLimits() {
         List<MomentPlan> six = new ArrayList<>();
         for (int i = 0; i < 6; i++) six.add(moment(false, false));

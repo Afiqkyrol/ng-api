@@ -116,9 +116,41 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     record Person(String name, String sex, Boolean adult, String look, String clothing, String action) {
     }
 
-    /** The prompts for the image model; mature only for an explicit picture of adults. */
-    record Prompts(String positive, String negative, boolean mature) {
+    /**
+     * The prompts for the image model; mature only for an explicit picture of adults. allowMature: the request takes back
+     * whatever the picture is rated. The player chose (2026-11-25) to send a safe picture of adults that way too: one in
+     * five came back rated R (a robe drawn open) and was withheld, though paid for. A picture with a child in it never is.
+     */
+    record Prompts(String positive, String negative, boolean mature, boolean allowMature) {
+        Prompts(String positive, String negative, boolean mature) {
+            this(positive, negative, mature, mature);
+        }
     }
+
+    /**
+     * Tags that draw a living person dead (the player, 2026-11-25: Lin Yue came out "pale like a corpse, no blood", her face
+     * bland): "pale skin" is paper white, "black eyes" solid black with no iris. Swapped for what was meant, unless the person
+     * truly is unnatural (a reflection, a silver-skinned spirit).
+     */
+    static final Map<String, String> LIFELIKE = Map.of("pale skin", "fair skin", "black eyes", "dark brown eyes",
+            "flushed face", "blush", "flushed", "blush");
+    private static final Pattern UNNATURAL = Pattern.compile("monochrom|silver skin|silvered skin|porcelain|ghost|undead|corpse|"
+            + "vampire|reflection|obsidian eyes|void eyes|empty eyes|hollow eyes|glowing eyes|no pulse|grey skin|gray skin");
+
+    /** A person's tags with the lifeless ones swapped, unless their own look says they are unnatural. */
+    static String lifelike(String tagList, String look) {
+        if (blank(tagList) || UNNATURAL.matcher(nonBlank(look).toLowerCase(Locale.ROOT)).find()) return nonBlank(tagList);
+        List<String> out = new ArrayList<>();
+        for (String t : tags(tagList).split(", ")) out.add(LIFELIKE.getOrDefault(t, t));
+        return tags(String.join(", ", out));
+    }
+
+    /** In every picture of a person, so the eyes have irises and light. */
+    static final String DETAILED_EYES = "detailed eyes";
+
+    /** In a safe picture, so the model draws it modest (it draws a curvy woman's robe open unless told). */
+    static final String MODEST = "modest clothing";
+    static final String NOT_REVEALING = "cleavage, revealing clothes, open clothes, bare shoulders, underboob, sideboob, midriff";
 
     private final DtStoryRepository stories;
     private final DtStoryMessageRepository messages;
@@ -241,7 +273,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         }
         log.info("Picturing story {} reply {} ({}, {}): {} | negative: {}", story.getId(), reply.getId(),
                 prompts.mature() ? "explicit" : "safe", who == null ? "scenery" : who.name(), prompts.positive(), prompts.negative());
-        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.mature());
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature());
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
             images.deleteByMessageId(reply.getId());
@@ -473,7 +505,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 .orElseThrow(() -> bad("That person has no picture tags yet."));
         Prompts prompts = portraitPrompts(look);
         log.info("Portrait for story {} {}: {} | negative: {}", story.getId(), look.getName(), prompts.positive(), prompts.negative());
-        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), false);
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature());
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
             portraits.deleteByLookId(look.getId());
@@ -494,18 +526,20 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         List<String> positive = new ArrayList<>(List.of(QUALITY, female ? "1girl" : "1boy"));
         if (!female) positive.add("male focus");
         if (look.isAdult()) positive.add("adult");
-        positive.add(bodyOnly(look.getBody()));
+        positive.add(lifelike(bodyOnly(look.getBody()), look.getBody()));
+        positive.add(DETAILED_EYES);
         // Someone whose outfit isn't known yet is still drawn dressed: without one, Lei Jing's portrait came out
         // bare-shouldered (local test, 2026-11-25)
         String outfit = nonBlank(look.getFirstOutfit(), look.getOutfit());
         positive.add(blank(outfit) || outfit.contains("nude") ? "fully clothed, hanfu" : outfit);
         positive.add(PORTRAIT);
         positive.add(SKIN);
+        positive.add(MODEST);
         positive.add("sfw");
         String teeth = teethNegative(look.getBody());
-        String negative = NEGATIVE + (teeth.isEmpty() ? "" : ", " + teeth) + ", " + NOT_EXPLICIT
+        String negative = NEGATIVE + (teeth.isEmpty() ? "" : ", " + teeth) + ", " + NOT_EXPLICIT + ", " + NOT_REVEALING
                 + (look.isAdult() ? ", " + NOT_CHILDLIKE : "");
-        return new Prompts(tags(String.join(", ", positive)), tags(negative), false);
+        return new Prompts(tags(String.join(", ", positive)), tags(negative), false, look.isAdult());
     }
 
     @Override
@@ -741,26 +775,31 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (explicit && menInPicture > 0) positive.add(GROWN_MAN);
         for (Person p : people) {
             String saved = savedLook(looks, p.name());
-            String look = bodyOnly(saved != null ? saved : p.look());
+            String raw = bodyOnly(saved != null ? saved : p.look());
+            String look = lifelike(raw, raw);
+            String action = lifelike(nonBlank(p.action()), raw);
             // In an explicit picture what is bare and what is happening come first, so they outweigh the look
             if (explicit) {
                 positive.add(nonBlank(p.clothing()));
-                positive.add(nonBlank(p.action()));
+                positive.add(action);
                 positive.add(look);
             } else {
                 positive.add(look);
                 positive.add(nonBlank(p.clothing()));
-                positive.add(nonBlank(p.action()));
+                positive.add(action);
             }
         }
-        if (!people.isEmpty()) positive.add(SKIN);
+        if (!people.isEmpty()) positive.add(DETAILED_EYES + ", " + SKIN);
         positive.add(firstPersonOnly(plan.scene()));
+        boolean modest = !explicit && !people.isEmpty();
+        if (modest) positive.add(MODEST);
         if (!explicit) positive.add("sfw");
 
         String positiveText = normalized(tags(String.join(", ", positive)));
         String allLooks = String.join(", ", people.stream().map(p -> nonBlank(savedLook(looks, p.name())) + ", " + nonBlank(p.look())).toList());
         String teeth = teethNegative(allLooks);
         StringBuilder negative = new StringBuilder(NEGATIVE + (teeth.isEmpty() ? "" : ", " + teeth) + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT)
+                + (modest ? ", " + NOT_REVEALING : "")
                 + (adultsOnly ? ", " + NOT_CHILDLIKE : "") + (explicit && menInPicture > 0 ? ", " + NOT_BOYISH : ""));
         if (explicit) positiveText = riderPosture(positiveText);
         // Keep the other positions out, so the one asked for isn't swapped for a more common one
@@ -771,7 +810,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             });
             if (asked.contains("upright straddle")) negative.append(", ").append(NOT_LEANING);
         }
-        return new Prompts(positiveText, tags(negative.toString()), explicit);
+        // A child anywhere in the moment keeps the request strict, whatever it shows
+        return new Prompts(positiveText, tags(negative.toString()), explicit, explicit || allAdults);
     }
 
     /**

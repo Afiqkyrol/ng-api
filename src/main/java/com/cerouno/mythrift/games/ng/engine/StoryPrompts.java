@@ -1150,7 +1150,10 @@ public final class StoryPrompts {
             figure), for women chest, hips and rear (small breasts, large breasts, wide hips, thick thighs, large ass), for \
             men facial hair and build (stubble, beard, broad shoulders), and anything lasting (tattoo, burn scar, glasses, \
             pointy ears, fangs only if they truly have them). Take what the story says first; fill the rest to fit their \
-            role, the world and how attractive the story makes them, and make each person distinctive.
+            role, the world and how attractive the story makes them, and make each person distinctive. Draw the living \
+            alive: "fair skin" or "light skin" for pale people, never "pale skin" (it draws a corpse's white); a real eye \
+            colour ("dark brown eyes", "grey eyes"), never "black eyes" (it draws solid black with no iris); "soft face" for \
+            a gentle woman rather than "sharp jawline". Those only for someone truly unnatural (a ghost, a reflection).
             intimate: 2 to 6 tags only seen when they are naked there: for women nipples (pink nipples, puffy nipples, dark \
             nipples), pubic hair (female pubic hair, shaved pussy), for men (male pubic hair, large penis), and marks there \
             (navel piercing, tattoo on stomach). Empty for anyone not an adult.
@@ -1185,7 +1188,8 @@ public final class StoryPrompts {
               undressed: true only when their chest or groin is bare in this moment.
               action: 3 to 8 tags of pose and expression in this moment (kneeling, holding sword, arms crossed, looking back, \
             light smile). Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
-            eat; never "fangs" or "sharp teeth" unless their body has them.
+            eat; never "fangs" or "sharp teeth" unless their body has them. Give the face life in tags the model knows: \
+            "blush" (not "flushed face"), "half-closed eyes", "head tilted back", "sweat", "teary eyes", "smirk".
               scene: 8 to 16 tags for place, time, light, mood and framing from the player's eyes (stone courtyard, night, \
             lantern light, looking at viewer, from above, cowboy shot, close-up).
               explicit: true only when the moment shows nudity or sex and this person is an adult.
