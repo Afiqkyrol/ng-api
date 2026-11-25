@@ -118,6 +118,8 @@ const content = {
   model: "gemini-3-flash-preview",
   narration: "third",
   generate,
+  // Every picture of this story is drawn with Tang Dynasty Hanfu (the player, 2026-11-25: authentic period clothes, tested on Lin Yue)
+  pictureLoras: [{ air: "urn:air:sdxl:lora:civitai:1754907@1986072", weight: 0.7, trigger: "hanfu, chinese clothes, wide sleeves" }],
   choices
 };
 process.stdout.write(JSON.stringify(content));

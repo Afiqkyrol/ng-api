@@ -20,6 +20,11 @@ public interface SceneImages {
      */
     Picture draw(String positive, String negative, boolean mature);
 
+    /** The same, with a story's own LoRAs (AIR to strength), such as the xianxia stories' Tang hanfu. */
+    default Picture draw(String positive, String negative, boolean mature, java.util.Map<String, Double> loras) {
+        return draw(positive, negative, mature);
+    }
+
     /** The name of what draws the pictures, for the logs. */
     String name();
 }

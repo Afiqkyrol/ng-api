@@ -91,12 +91,17 @@ public class CivitaiSceneImages implements SceneImages {
 
     @Override
     public Picture draw(String positive, String negative, boolean mature) {
+        return draw(positive, negative, mature, Map.of());
+    }
+
+    @Override
+    public Picture draw(String positive, String negative, boolean mature, Map<String, Double> loras) {
         if (token.isBlank() || checkpoint.isBlank()) throw unavailable("Pictures aren't set up yet.");
         Instant deadline = Instant.now().plus(DEADLINE);
         JsonNode workflow = send(HttpRequest.newBuilder(URI.create(BASE + "?wait=60"))
                 .timeout(Duration.ofSeconds(70))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body(positive, negative, mature)))));
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body(positive, negative, mature, loras)))));
         while (!DONE.contains(workflow.path("status").asString()) && Instant.now().isBefore(deadline)) {
             long left = Math.max(1, Duration.between(Instant.now(), deadline).toSeconds());
             workflow = send(HttpRequest.newBuilder(URI.create(BASE + "/" + workflow.path("id").asString() + "?wait=" + Math.min(30, left)))
@@ -116,6 +121,11 @@ public class CivitaiSceneImages implements SceneImages {
 
     /** The workflow for one picture. */
     protected Map<String, Object> body(String positive, String negative, boolean mature) {
+        return body(positive, negative, mature, Map.of());
+    }
+
+    /** loras: the story's own, added to the configured one. */
+    protected Map<String, Object> body(String positive, String negative, boolean mature, Map<String, Double> loras) {
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("engine", engine);
         input.put("ecosystem", ecosystem);
@@ -132,7 +142,10 @@ public class CivitaiSceneImages implements SceneImages {
         // Anime checkpoints are trained for CLIP skip 2; civitai.red's generator uses it, and without it the style drifts
         if (clipSkip > 0) input.put("clipSkip", clipSkip);
         input.put("quantity", 1);
-        if (!lora.isBlank()) input.put("loras", Map.of(lora, loraStrength));
+        Map<String, Double> all = new LinkedHashMap<>();
+        if (!lora.isBlank()) all.put(lora, loraStrength);
+        if (loras != null) all.putAll(loras);
+        if (!all.isEmpty()) input.put("loras", all);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("steps", List.of(Map.of("$type", "imageGen", "input", input)));

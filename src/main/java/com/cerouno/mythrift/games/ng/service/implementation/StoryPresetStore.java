@@ -55,13 +55,24 @@ public class StoryPresetStore {
      * Nine's summoners). Built-in stories have none of these.
      */
     public record Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
-                         String choiceHeading) {
+                         String choiceHeading, List<PictureLora> pictureLoras) {
         public static final String GIFT = "THE HERO'S GIFT";
-        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT);
+        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT, List.of());
+
+        public Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson, String choiceHeading) {
+            this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, List.of());
+        }
 
         public boolean generates() {
             return generate != null && !generate.isBlank();
         }
+    }
+
+    /**
+     * A LoRA every picture of the story is drawn with (the player, 2026-11-25: Tang Dynasty Hanfu for the xianxia stories):
+     * air is Civitai's id for it, weight its strength, trigger the words added where someone is dressed.
+     */
+    public record PictureLora(String air, double weight, String trigger) {
     }
 
     private final Map<Long, Extras> extras = new ConcurrentHashMap<>();
@@ -84,9 +95,15 @@ public class StoryPresetStore {
                 choices.add(new PresetChoice(title, c.path("description").asText("").trim(), c.path("text").asText("").trim()));
             }
             String heading = n.path("choiceHeading").asText("").trim();
+            List<PictureLora> loras = new ArrayList<>();
+            for (tools.jackson.databind.JsonNode l : n.path("pictureLoras")) {
+                String air = l.path("air").asText("").trim();
+                double weight = l.path("weight").asDouble(0);
+                if (air.startsWith("urn:air:") && weight > 0 && weight <= 2) loras.add(new PictureLora(air, weight, l.path("trigger").asText("").trim()));
+            }
             return new Extras(n.path("aiOnly").asBoolean(false), model.isEmpty() ? null : model, generate.isEmpty() ? null : generate,
                     List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()),
-                    heading.isEmpty() ? Extras.GIFT : heading);
+                    heading.isEmpty() ? Extras.GIFT : heading, List.copyOf(loras));
         } catch (RuntimeException e) {
             return Extras.NONE;
         }
