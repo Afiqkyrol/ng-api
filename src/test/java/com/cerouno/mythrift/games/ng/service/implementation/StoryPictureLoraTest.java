@@ -42,6 +42,23 @@ class StoryPictureLoraTest {
         assertEquals(Map.of(TANG.air(), 0.7), StoryPictureServiceImpl.loraWeights(List.of(TANG)));
     }
 
+    /** Elder Yan's portrait (2026-11-26): the women's Tang Hanfu LoRA put him in a chest-high skirt, earrings and a hairpin. */
+    @Test
+    void aWomensLoraIsLeftOffMenAndTheyGetPlainWords() {
+        StoryPresetStore.Extras x = StoryPresetStore.extrasOf("{\"pictureLoras\": [{\"air\": \"urn:air:sdxl:lora:civitai:1754907@1986072\","
+                + " \"weight\": 0.7, \"trigger\": \"hanfu, wide sleeves\", \"sex\": \"female\", \"otherTrigger\": \"chinese clothes, male clothes\"}]}");
+        List<PictureLora> loras = x.pictureLoras();
+        assertEquals("female", loras.get(0).sex());
+        assertEquals(Map.of(TANG.air(), 0.7), StoryPictureServiceImpl.loraWeights(StoryPictureServiceImpl.lorasFor(loras, "female")));
+        assertTrue(StoryPictureServiceImpl.lorasFor(loras, "male").isEmpty());
+        assertTrue(StoryPictureServiceImpl.lorasFor(loras, null).isEmpty(), "a picture of a place has nobody to dress");
+        assertEquals("hanfu, wide sleeves", StoryPictureServiceImpl.clothesWords(loras, "Female"));
+        assertEquals("chinese clothes, male clothes", StoryPictureServiceImpl.clothesWords(loras, "male"));
+        MomentPlan robed = new MomentPlan("he bows", false, "crimson robes", false, "bowing", "hall", false);
+        assertTrue(StoryPictureServiceImpl.dressedFor(robed, loras, "male").clothing().endsWith("male clothes"));
+        assertTrue(StoryPictureServiceImpl.lorasFor(List.of(TANG), "male").size() == 1, "a LoRA for anyone stays on everyone");
+    }
+
     @Test
     void aPortraitWearsTheStorysClothes() {
         DtStoryLook look = new DtStoryLook();

@@ -70,9 +70,19 @@ public class StoryPresetStore {
 
     /**
      * A LoRA every picture of the story is drawn with (the player, 2026-11-25: Tang Dynasty Hanfu for the xianxia stories):
-     * air is Civitai's id for it, weight its strength, trigger the words added where someone is dressed.
+     * air is Civitai's id for it, weight its strength, trigger the words added where someone is dressed. sex, when set,
+     * is who it is for ("female": the Tang Hanfu LoRA dressed Elder Yan in a woman's chest-high skirt, earrings and
+     * hairpin, 2026-11-26); everyone else is drawn without it, with otherTrigger as their clothes words instead.
      */
-    public record PictureLora(String air, double weight, String trigger) {
+    public record PictureLora(String air, double weight, String trigger, String sex, String otherTrigger) {
+        public PictureLora(String air, double weight, String trigger) {
+            this(air, weight, trigger, null, null);
+        }
+
+        /** Whether this LoRA draws a person of that sex (null: nobody in particular, as in a picture of a place). */
+        public boolean fits(String personSex) {
+            return sex == null || sex.equalsIgnoreCase(personSex == null ? "" : personSex.trim());
+        }
     }
 
     private final Map<Long, Extras> extras = new ConcurrentHashMap<>();
@@ -99,7 +109,10 @@ public class StoryPresetStore {
             for (tools.jackson.databind.JsonNode l : n.path("pictureLoras")) {
                 String air = l.path("air").asText("").trim();
                 double weight = l.path("weight").asDouble(0);
-                if (air.startsWith("urn:air:") && weight > 0 && weight <= 2) loras.add(new PictureLora(air, weight, l.path("trigger").asText("").trim()));
+                String sex = l.path("sex").asText("").trim();
+                String other = l.path("otherTrigger").asText("").trim();
+                if (air.startsWith("urn:air:") && weight > 0 && weight <= 2) loras.add(new PictureLora(air, weight,
+                        l.path("trigger").asText("").trim(), sex.isEmpty() ? null : sex, other.isEmpty() ? null : other));
             }
             return new Extras(n.path("aiOnly").asBoolean(false), model.isEmpty() ? null : model, generate.isEmpty() ? null : generate,
                     List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()),

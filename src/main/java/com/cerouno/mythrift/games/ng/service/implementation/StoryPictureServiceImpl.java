@@ -263,17 +263,19 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 .filter(p -> p.name().equalsIgnoreCase(request.person().trim())).findFirst()
                 .orElseThrow(() -> bad("That person isn't in this scene's pictures. Open the menu again."));
         Prompts prompts;
+        String sex = sexOf(story, who);
         if (who == null) {
             // Nobody to show: the place itself
             prompts = compose(new ScenePlan(List.of(), nonBlank(plan.scenery()), false), Map.of(), story.getAvatarSex());
         } else {
             int number = request.moment() != null ? request.moment() : (blank(request.person()) ? autoMoment(plan) : 1);
             if (number < 1 || number > who.moments().size()) throw bad("That moment isn't on the menu. Open the menu again.");
-            prompts = promptsFor(story, who, dressedFor(who.moments().get(number - 1), storyLoras(story)));
+            prompts = promptsFor(story, who, dressedFor(who.moments().get(number - 1), storyLoras(story), sex));
         }
         log.info("Picturing story {} reply {} ({}, {}): {} | negative: {}", story.getId(), reply.getId(),
                 prompts.mature() ? "explicit" : "safe", who == null ? "scenery" : who.name(), prompts.positive(), prompts.negative());
-        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(), loraWeights(storyLoras(story)));
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(),
+                loraWeights(lorasFor(storyLoras(story), sex)));
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
             images.deleteByMessageId(reply.getId());
@@ -522,11 +524,38 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return tags(String.join(", ", loras.stream().map(StoryPresetStore.PictureLora::trigger).filter(t -> !blank(t)).toList()));
     }
 
+    /** The story's LoRAs that draw a person of this sex (null: a picture of a place, only LoRAs for anyone). */
+    static List<StoryPresetStore.PictureLora> lorasFor(List<StoryPresetStore.PictureLora> loras, String sex) {
+        return loras.stream().filter(l -> l.fits(sex)).toList();
+    }
+
+    /** The clothes words for a person: the triggers of the LoRAs drawing them, the stand-in words of those that don't. */
+    static String clothesWords(List<StoryPresetStore.PictureLora> loras, String sex) {
+        List<String> words = new ArrayList<>();
+        for (StoryPresetStore.PictureLora l : loras) words.add(nonBlank(l.fits(sex) ? l.trigger() : l.otherTrigger()));
+        return tags(String.join(", ", words));
+    }
+
+    /** A person's sex as their picture tags or the menu have it. */
+    private String sexOf(DtStory story, MenuPersonPlan who) {
+        if (who == null) return null;
+        DtStoryLook look = lookFor(lookRows(story), cardsOf(story.getId()), who.name());
+        return look == null || blank(look.getSex()) ? who.sex() : look.getSex();
+    }
+
     private static final Pattern UNDRESSED = Pattern.compile("^(completely nude|nude|naked|fully nude)$");
 
     /** A moment with the story's clothes words added, unless the person wears nothing at all in it. */
     static MomentPlan dressedFor(MomentPlan m, List<StoryPresetStore.PictureLora> loras) {
-        String words = triggers(loras);
+        return dressedFor(m, loras, null, true);
+    }
+
+    static MomentPlan dressedFor(MomentPlan m, List<StoryPresetStore.PictureLora> loras, String sex) {
+        return dressedFor(m, loras, sex, false);
+    }
+
+    private static MomentPlan dressedFor(MomentPlan m, List<StoryPresetStore.PictureLora> loras, String sex, boolean anyone) {
+        String words = anyone ? triggers(loras) : clothesWords(loras, sex);
         String clothing = nonBlank(m.clothing()).trim().toLowerCase(Locale.ROOT);
         if (words.isBlank() || clothing.isBlank() || UNDRESSED.matcher(clothing).matches()) return m;
         return new MomentPlan(m.label(), m.withPlayer(), m.clothing() + ", " + words, m.undressed(), m.action(), m.scene(), m.explicit());
@@ -543,9 +572,10 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         DtStory story = stories.findById(request.storyId()).orElseThrow(StoryPictureServiceImpl::notFound);
         DtStoryLook look = looks.findById(request.lookId()).filter(l -> l.getStoryId().equals(story.getId()))
                 .orElseThrow(() -> bad("That person has no picture tags yet."));
-        Prompts prompts = portraitPrompts(look, triggers(storyLoras(story)));
+        Prompts prompts = portraitPrompts(look, clothesWords(storyLoras(story), look.getSex()));
         log.info("Portrait for story {} {}: {} | negative: {}", story.getId(), look.getName(), prompts.positive(), prompts.negative());
-        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(), loraWeights(storyLoras(story)));
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(),
+                loraWeights(lorasFor(storyLoras(story), look.getSex())));
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
             portraits.deleteByLookId(look.getId());

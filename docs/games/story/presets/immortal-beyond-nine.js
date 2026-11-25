@@ -120,7 +120,9 @@ const content = {
   narration: "third",
   generate,
   // Every picture of this story is drawn with Tang Dynasty Hanfu (the player, 2026-11-25: authentic period clothes, tested on Lin Yue)
-  pictureLoras: [{ air: "urn:air:sdxl:lora:civitai:1754907@1986072", weight: 0.7, trigger: "hanfu, chinese clothes, wide sleeves" }],
+  // Women only: on a man it drew a woman's chest-high skirt, earrings and hairpin (Elder Yan, 2026-11-26); men get plain words
+  pictureLoras: [{ air: "urn:air:sdxl:lora:civitai:1754907@1986072", weight: 0.7, trigger: "hanfu, chinese clothes, wide sleeves",
+    sex: "female", otherTrigger: "chinese clothes, male clothes" }],
   choiceHeading: "THE SUMMONERS",
   choices
 };
