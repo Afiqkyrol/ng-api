@@ -712,7 +712,25 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     static String teethNegative(String body) {
         String b = nonBlank(body).toLowerCase(Locale.ROOT);
-        return b.contains("fang") || b.contains("sharp teeth") ? "" : TEETH;
+        String marks = marksNegative(b);
+        String teeth = b.contains("fang") || b.contains("sharp teeth") ? "" : TEETH;
+        return teeth.isEmpty() ? marks : marks.isEmpty() ? teeth : teeth + ", " + marks;
+    }
+
+    /**
+     * Prefect adds piercings and tattoos nobody asked for (the player, 2026-11-26), so they are kept out of every picture,
+     * each kind unless the person's own tags have one. Earrings are jewellery, not kept out.
+     */
+    static final String PIERCINGS = "piercing, navel piercing, nipple piercing, nose piercing, lip piercing, tongue piercing, "
+            + "eyebrow piercing, body piercing";
+    static final String TATTOOS = "tattoo, tattoos, body markings, womb tattoo, pubic tattoo, arm tattoo, back tattoo";
+
+    static String marksNegative(String looks) {
+        String l = nonBlank(looks).toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        if (!l.contains("piercing")) out.add(PIERCINGS);
+        if (!l.contains("tattoo")) out.add(TATTOOS);
+        return String.join(", ", out);
     }
 
     private static String blankToNull(String s) {

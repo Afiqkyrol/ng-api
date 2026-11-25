@@ -58,6 +58,22 @@ class StoryLookTest {
                 .negative().contains("shark teeth"));
     }
 
+    /** The player, 2026-11-26: pictures added piercings and tattoos nobody had. */
+    @Test
+    void noPictureGetsPiercingsOrTattoosThePersonDoesntHave() {
+        Prompts plain = StoryPictureServiceImpl.composeFor("Lei Jing", "female", true, BODY, INTIMATE, moment(true, true), true, "male");
+        assertTrue(plain.negative().contains("navel piercing"));
+        assertTrue(plain.negative().contains("womb tattoo"));
+        assertFalse(plain.negative().contains("earrings"), "earrings are jewellery");
+        Prompts pierced = StoryPictureServiceImpl.composeFor("Hong Yan", "female", true, BODY, "pink nipples, navel piercing",
+                moment(true, true), true, "male");
+        assertFalse(pierced.negative().contains("navel piercing"), "her own piercing stays");
+        assertTrue(pierced.negative().contains("tattoo"));
+        Prompts inked = StoryPictureServiceImpl.composeFor("Hu Li", "female", true, BODY + ", dragon tattoo", null, moment(false, false), false, "male");
+        assertFalse(inked.negative().contains("tattoo"));
+        assertTrue(inked.negative().contains("sharp teeth"));
+    }
+
     @Test
     void aPortraitShowsTheFirstOutfitAndNeverTheIntimateTags() {
         DtStoryLook look = new DtStoryLook();

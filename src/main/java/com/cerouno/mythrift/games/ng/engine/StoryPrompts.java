@@ -1153,15 +1153,15 @@ public final class StoryPrompts {
             (brown eyes, narrow eyes), face (beautiful, sharp jaw, freckles, mole under eye, thick lips, scar across cheek), \
             skin (pale skin, tan skin, dark skin), height and build (tall, petite, slender, muscular, curvy, hourglass \
             figure), for women chest, hips and rear (small breasts, large breasts, wide hips, thick thighs, large ass), for \
-            men facial hair and build (stubble, beard, broad shoulders), and anything lasting (tattoo, burn scar, glasses, \
-            pointy ears, fangs only if they truly have them). Take what the story says first; fill the rest to fit their \
+            men facial hair and build (stubble, beard, broad shoulders), and anything lasting (burn scar, glasses, \
+            pointy ears; tattoos, piercings and fangs only if the story gives them). Take what the story says first; fill the rest to fit their \
             role, the world and how attractive the story makes them, and make each person distinctive. Draw the living \
             alive: "fair skin" or "light skin" for pale people, never "pale skin" (it draws a corpse's white); a real eye \
             colour ("dark brown eyes", "grey eyes"), never "black eyes" (it draws solid black with no iris); "soft face" for \
             a gentle woman rather than "sharp jawline". Those only for someone truly unnatural (a ghost, a reflection).
             intimate: 2 to 6 tags only seen when they are naked there: for women nipples (pink nipples, puffy nipples, dark \
             nipples), pubic hair (female pubic hair, shaved pussy), for men (male pubic hair, large penis), and marks there \
-            (navel piercing, tattoo on stomach). Empty for anyone not an adult.
+            (a tattoo or piercing) only if the story gives them. Empty for anyone not an adult.
             outfit: what they wear now, 3 to 8 tags with colours (blue hanfu, white sash, jade hairpin, yellow earrings; \
             grey rags, straw sandals), including the hairstyle when it is a style rather than their hair itself (ponytail, \
             hair bun, braid).
@@ -1229,8 +1229,9 @@ public final class StoryPrompts {
             braid), eye colour and shape (red eyes, narrow eyes, droopy eyes), face (beautiful, sharp jaw, soft face, \
             freckles, mole under eye, scar across cheek), skin tone (pale skin, tan skin, dark skin), height and build \
             (tall, petite, slender, muscular, plump, curvy), for women chest and hips (small breasts, large breasts, wide \
-            hips), for men facial hair and build (stubble, beard, broad shoulders), and anything lasting (tattoo, burn scar, \
-            glasses, hair ornament, earrings, pointy ears). Take what the story says first; fill what it doesn't with \
+            hips), for men facial hair and build (stubble, beard, broad shoulders), and anything lasting (burn scar, \
+            glasses, hair ornament, earrings, pointy ears; tattoos and piercings only if the story gives them). Take what \
+            the story says first; fill what it doesn't with \
             details that fit their role, the world and how attractive the story makes them, and make them distinctive so \
             two people never look alike. No numbers, no ages in years, no feelings, no clothes.
             adult: false for anyone under eighteen or described as a child or young teen, otherwise true. Ages come from \
