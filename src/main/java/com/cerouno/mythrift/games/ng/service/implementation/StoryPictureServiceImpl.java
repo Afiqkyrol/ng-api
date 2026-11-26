@@ -565,8 +565,14 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             if (!lower.contains("hand on bed") && (lower.contains("on bed") || lower.contains("doggystyle") || lower.contains("on all fours"))) {
                 pos.add(at + 1, "hand on bed");
             }
+            // Someone holds it: the player, seen as their own hand. Without a holder (2026-11-26, a moment with "1girl" and
+            // no "1boy") the model has her hold her own arms back, so both go behind her.
+            if (!lower.contains("holding another's arm")) pos.add(at + 1, "holding another's arm");
+            if (!lower.contains("1boy") && !lower.contains("pov hands")) pos.add(at + 1, "pov hands");
             negative = tags(negative + ", arms held back, arms behind back, both arms held, bound wrists, bound arms");
         }
+        // The framing tag is "cowboy shot"; the menu writer once wrote "cowgirl shot", which reads as a sex position
+        pos.replaceAll(t -> t.equalsIgnoreCase("cowgirl shot") ? "cowboy shot" : t);
         boolean fromBehind = lower.contains("from behind") || lower.contains("doggystyle") || lower.contains("bent over");
         if (fromBehind && !lower.contains("looking back")) pos.removeIf(t -> t.equalsIgnoreCase("looking at viewer"));
         return new Prompts(String.join(", ", pos), negative, prompts.mature(), prompts.allowMature());

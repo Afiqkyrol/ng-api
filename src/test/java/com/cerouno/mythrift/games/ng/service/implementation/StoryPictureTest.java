@@ -319,7 +319,9 @@ class StoryPictureTest {
     void oneArmHeldKeepsTheOtherFreeAndABackDoesNotLookAtTheViewer() {
         Prompts p = StoryPictureServiceImpl.withPoseSense(new Prompts(
                 "1girl, doggystyle, on bed, arm held back, wrist held, hands on bed, from behind, looking at viewer", "lowres", true, true));
-        assertTrue(p.positive().contains("(arm held back:1.2), one arm free, hand on bed"), p.positive());
+        assertTrue(p.positive().contains("(arm held back:1.2), one arm free, pov hands, holding another's arm, hand on bed"), p.positive());
+        assertTrue(StoryPictureServiceImpl.withPoseSense(new Prompts("1girl, 1boy, arm held back, cowgirl shot", "x", true, true)).positive()
+                .equals("1girl, 1boy, (arm held back:1.2), one arm free, holding another's arm, cowboy shot"));
         assertFalse(p.positive().contains("hands on bed"));
         assertFalse(p.positive().contains("looking at viewer"));
         assertTrue(p.negative().contains("arms held back"));
