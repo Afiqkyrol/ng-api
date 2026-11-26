@@ -253,6 +253,33 @@
       "usualOutfit": "(the LoRA adds her gold headpiece and dark-green robe)",
       "source": "https://civitai.red/models/2012903?modelVersionId=2278183",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (head of the Curatorium of Secrets)"
+    },
+    {
+      "name": "Rover (female)",
+      "series": "Wuthering Waves",
+      "air": "urn:air:sdxl:lora:civitai:942026@1054608",
+      "weight": 1,
+      "trigger": "femr0ver",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, long hair, black hair, hair ornament, hairclip, yellow eyes, large breasts, triangle earrings",
+      "usualOutfit": "black sleeveless dress, sideboob, pelvic curtain, elbow pads, black gloves, black thighhighs (revealing: name modest clothes in safe pictures)",
+      "source": "https://civitai.red/models/942026?modelVersionId=1054608",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a coat and turtleneck, 5 Buzz"
+    },
+    {
+      "name": "Arcana",
+      "series": "Goddess of Victory: NIKKE",
+      "air": "urn:air:sdxl:lora:civitai:1591403@2926596",
+      "weight": 1,
+      "trigger": "arc4na",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, large breasts, blue eyes, blue hair, blunt bangs, hair intakes, single sidelock, very long hair, hair ornament, one side up",
+      "usualOutfit": "white shawl, white long tight dress, chest belt, bracelet. Never her second outfit (Fortune Mate sailor school uniform)",
+      "neverOutfit": "school uniform, serafuku, sailor collar",
+      "source": "https://civitai.red/models/1591403?modelVersionId=2926596",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
     }
   ]
 }
