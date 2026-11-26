@@ -575,6 +575,21 @@
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. Two different LoRAs drew the same soft face, so it is her manhwa face; the face is gentler than the game characters'",
       "beauty": false,
       "nonHuman": false
+    },
+    {
+      "name": "Trina",
+      "series": "Goddess of Victory: NIKKE",
+      "air": "urn:air:sdxl:lora:civitai:1350512@1525437",
+      "weight": 1,
+      "trigger": "trna",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, closed eyes, colored eyelashes, mole under mouth, white hair, very long hair, wavy hair, leaf hair ornament, large breasts",
+      "usualOutfit": "cow print virgin killer sweater (too revealing for safe pictures: name a sweater and skirt)",
+      "source": "https://civitai.red/models/1350512?modelVersionId=1525437",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Her eyes are always closed",
+      "beauty": false,
+      "nonHuman": false
     }
   ]
 }
