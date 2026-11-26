@@ -5,7 +5,7 @@
       "name": "Mitsuki Bakugo",
       "series": "My Hero Academia",
       "air": "urn:air:sdxl:lora:civitai:1193885@2569034",
-      "weight": 1.0,
+      "weight": 1,
       "trigger": "m1tsuk1b&kug0",
       "sex": "female",
       "ageBand": "mature",
@@ -18,7 +18,7 @@
       "name": "Evelyn Chevalier",
       "series": "Zenless Zone Zero",
       "air": "urn:air:sdxl:lora:civitai:1080122@1824084",
-      "weight": 1.0,
+      "weight": 1,
       "trigger": "ch3v4l13r",
       "sex": "female",
       "ageBand": "young woman",
@@ -26,6 +26,58 @@
       "usualOutfit": "black jacket on shoulders, white sleeveless collared shirt, yellow necktie, chest harness, black high-waist pants, black choker, single elbow glove",
       "source": "https://civitai.red/models/1080122?modelVersionId=1824084",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness (braided bun, mole, harness), 6 Buzz"
+    },
+    {
+      "name": "Mount Lady (Yu Takeyama)",
+      "series": "My Hero Academia",
+      "air": "urn:air:sdxl:lora:civitai:1193885@2321146",
+      "weight": 1,
+      "trigger": "m0untlady",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, long hair, blonde hair, drill hair, purple eyes, medium breasts",
+      "usualOutfit": "hero outfit: mt0utfit, domino mask, bodysuit, purple gloves, purple thighhighs, purple horns",
+      "source": "https://civitai.red/models/1193885?modelVersionId=2321146",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in everyday clothes, 5 Buzz. Her skin-tight hero bodysuit got a safe picture withheld as mature: keep it out of safe pictures"
+    },
+    {
+      "name": "Jane Doe",
+      "series": "Zenless Zone Zero",
+      "air": "urn:air:sdxl:lora:civitai:687440@2954009",
+      "weight": 1,
+      "trigger": "jane doe (zenless zone zero)",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, black hair, red hair tips, multicolored hair, blunt bangs, aqua eyes, mouse ears, tail",
+      "usualOutfit": "two-tone necktie, fur-trimmed cropped jacket, black crop top, black fingerless gloves, black high-waist shorts, single garter strap, black single thighhigh, platform boots",
+      "source": "https://civitai.red/models/687440?modelVersionId=2954009",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness (red tips, mouse ears, tail), 5 Buzz. A non-human trait: mouse ears and tail come with her"
+    },
+    {
+      "name": "2B (YoRHa No.2 Type B)",
+      "series": "NieR: Automata",
+      "air": "urn:air:sdxl:lora:civitai:1287303@1452469",
+      "weight": 1,
+      "trigger": "tw0B",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, mole under mouth, white hair, short hair, hair over one eye, black hairband, blue eyes",
+      "usualOutfit": "black blindfold, turtleneck, black dress, puffy long sleeves, feather-trimmed sleeves, elbow gloves, black thigh boots",
+      "source": "https://civitai.red/models/1287303?modelVersionId=1452469",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a very clear likeness, 5 Buzz. The blindfold is part of her outfit tags: leave it out to show her eyes"
+    },
+    {
+      "name": "Yor Forger",
+      "series": "Spy x Family",
+      "air": "urn:air:sdxl:lora:civitai:1439010@2650972",
+      "weight": 1,
+      "trigger": "",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, black hair, long hair, sidelocks, red eyes, white hairband, gold earrings",
+      "usualOutfit": "R3DSW3473RDR355: red sweater, black pantyhose (one of 29 tagged outfits)",
+      "source": "https://civitai.red/models/1439010?modelVersionId=2650972",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. No general trigger word: her looks tags call her up"
     }
   ]
 }
