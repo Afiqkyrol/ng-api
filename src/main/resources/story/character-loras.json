@@ -412,6 +412,23 @@
       "usualOutfit": "labcoat, white shirt, black necktie, chest strap, black pencil skirt, pantyhose, black belts",
       "source": "https://civitai.red/models/1157695?modelVersionId=1302129",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+    },
+    {
+      "name": "Joka",
+      "series": "The Apothecary Diaries",
+      "air": "urn:air:sdxl:lora:civitai:1013239@2156895",
+      "weight": 1,
+      "trigger": "KJOjoka",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, purple hair, parted bangs, orange eyes, red lipstick, half updo, hair rings, hair ornament, long hair, purple forehead marks",
+      "usualOutfit": "red off-shoulder hanfu, wide sleeves, yellow sash (fits the xianxia stories)",
+      "source": "https://civitai.red/models/1013239?modelVersionId=2156895",
+      "lookAlike": [
+        "Psylocke",
+        "Komaki Chisako"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. A courtesan of the Verdigris House"
     }
   ]
 }
