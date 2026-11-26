@@ -1209,7 +1209,7 @@ public final class StoryPrompts {
               undressed: true only when their chest or groin is bare in this moment.
               action: 4 to 12 tags of pose and expression in this moment (kneeling, holding sword, arms crossed, looking back, \
             light smile), with a tag for every specific the label names (arm held back, arm grab, hair pull, hands on \
-            bed, wrists held, leg lift, on bed, standing, bent over, head down). Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
+            bed, wrists held, leg lift, on bed, standing, bent over, head down). In a moment that isn't explicit, prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
             eat; never "fangs" or "sharp teeth" unless their body has them. Give the face life in tags the model knows: \
             "blush" (not "flushed face"), "half-closed eyes", "head tilted back", "sweat", "teary eyes", "smirk".
               scene: 8 to 16 tags for place, time, light, mood and framing (stone courtyard, night, lantern light, from side, \
@@ -1237,7 +1237,9 @@ public final class StoryPrompts {
             pose and hold: for an explicit moment with sex, oral, foreplay or the moments after, pose is the id of the \
             position below closest to what the scene shows, and hold the id of its closest hold (what the hands and bodies \
             do: hips, hair pull, breast grab, holding hands, a leg lifted). Pick only what the scene shows; when nothing \
-            below fits, leave both empty. For any other moment leave both empty. The positions:""";
+            below fits, leave both empty. For any other moment leave both empty. heat, for an explicit moment only: how her \
+            face shows it, from what the scene says: aroused (teasing, foreplay, slow and tender), moaning (sex in full, she \
+            moans or cries out), ecstasy (climax, losing herself, wild). The positions:""";
 
     /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */
     public static final String LOOK_KEEPER = """

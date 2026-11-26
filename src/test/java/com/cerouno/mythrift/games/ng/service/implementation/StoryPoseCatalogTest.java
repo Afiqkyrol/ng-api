@@ -58,6 +58,23 @@ class StoryPoseCatalogTest {
         assertTrue(out.contains("1girl, 1boy, faceless male, hetero, mature male"), out);
     }
 
+    /** The player, 2026-11-27: explicit faces were too bland. */
+    @Test
+    void anExplicitFaceTakesItsHeatLevelInPlaceOfTheWritersCalmFace() {
+        Prompts calm = new Prompts(StoryPictureServiceImpl.QUALITY + ", 1girl, nsfw, eyes closed, parted lips, light smile, pink hair", "x", true, true);
+        Prompts moan = StoryPictureServiceImpl.withHeat(calm, "moaning", false);
+        assertTrue(moan.positive().startsWith(StoryPictureServiceImpl.QUALITY + ", (moaning:1.3), open mouth"), moan.positive());
+        assertFalse(moan.positive().contains("parted lips") || moan.positive().contains("light smile") || moan.positive().contains("eyes closed"));
+        assertTrue(moan.negative().contains("spoken heart"), "hearts only at ecstasy on the anime base");
+        assertFalse(StoryPictureServiceImpl.withHeat(calm, "ecstasy", false).negative().contains("spoken heart"));
+        Prompts real = StoryPictureServiceImpl.withHeat(calm, "ecstasy", true);
+        assertFalse(real.positive().contains("heart-shaped pupils"));
+        assertTrue(real.negative().contains("motion lines"));
+        assertEquals("aroused", StoryPictureServiceImpl.heatOf(null, CATALOG.pose("foreplay")));
+        assertEquals("moaning", StoryPictureServiceImpl.heatOf("nonsense", CATALOG.pose("doggy")));
+        assertEquals("ecstasy", StoryPictureServiceImpl.heatOf("Ecstasy", null));
+    }
+
     @Test
     void oralPositionsDropTheWritersSexTags() {
         StoryPoseCatalog.Pose f = CATALOG.pose("fellatio");

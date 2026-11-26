@@ -218,10 +218,15 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     /** pose, hold: the catalog's position and variant for an explicit moment (StoryPoseCatalog), or null. */
     record MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
-                      Boolean explicit, String pose, String hold) {
+                      Boolean explicit, String pose, String hold, String heat) {
         MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
                    Boolean explicit) {
-            this(label, withPlayer, clothing, undressed, action, scene, explicit, null, null);
+            this(label, withPlayer, clothing, undressed, action, scene, explicit, null, null, null);
+        }
+
+        MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
+                   Boolean explicit, String pose, String hold) {
+            this(label, withPlayer, clothing, undressed, action, scene, explicit, pose, hold, null);
         }
     }
 
@@ -239,7 +244,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                             "scene", STRING,
                             "explicit", Map.of("type", "boolean"),
                             "pose", STRING,
-                            "hold", STRING),
+                            "hold", STRING,
+                            "heat", Map.of("type", "string", "enum", List.of("aroused", "moaning", "ecstasy"))),
                             List.of("label", "withPlayer", "clothing", "undressed", "action", "scene", "explicit")))),
                     List.of("name", "sex", "adult", "moments"))),
             "scenery", STRING,
@@ -578,9 +584,54 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex()),
                 look == null ? null : look.getNeverTags());
         StoryPoseCatalog.Pose pose = explicit ? poses.pose(moment.pose()) : null;
-        if (pose == null) return withPoseSense(composed);
-        log.info("Story {}: {} in {} ({})", story.getId(), who.name(), pose.id(), pose.variant(moment.hold()).id());
-        return withCatalogPose(composed, pose, pose.variant(moment.hold()), VIEW_TURN.getAndIncrement(), poses.positionWords());
+        if (!explicit) return withPoseSense(composed);
+        String heat = heatOf(moment.heat(), pose);
+        if (pose == null) return withHeat(withPoseSense(composed), heat, false);
+        log.info("Story {}: {} in {} ({}), {}", story.getId(), who.name(), pose.id(), pose.variant(moment.hold()).id(), heat);
+        return withHeat(withCatalogPose(composed, pose, pose.variant(moment.hold()), VIEW_TURN.getAndIncrement(),
+                poses.positionWords()), heat, false);
+    }
+
+    /**
+     * Her face in an explicit picture, by how hot the moment is (the player, 2026-11-27: "most of the picture have face too
+     * bland"; tested on Prefect and Diving Real-Asian). Weighted, and placed right after the quality tags so they come
+     * just after her LoRA trigger and beat the character's usual calm face.
+     */
+    static final Map<String, String> HEAT = Map.of(
+            "aroused", "(blush:1.2), half-closed eyes, (open mouth:1.2), heavy breathing, sweat",
+            "moaning", "(moaning:1.3), open mouth, (blush:1.3), teary eyes, furrowed brow, drooling, sweat",
+            "ecstasy", "(ahegao:1.2), rolling eyes, tongue out, drooling, (heart-shaped pupils:1.1), trembling, (blush:1.3), sweat");
+    /** The menu writer's own face tags, taken out so the level alone sets her face. */
+    private static final Set<String> FACE_WORDS = Set.of("closed mouth", "parted lips", "light smile", "smile", "gentle smile",
+            "calm", "expressionless", "eyes closed", "closed eyes", "half-closed eyes", "open mouth", "blush", "flush",
+            "flushed", "moaning", "teary eyes", "tears", "drooling", "saliva", "tongue out", "ahegao", "rolling eyes",
+            "heavy breathing", "furrowed brow", "trembling", "sweat", "heart-shaped pupils", "seductive smile", "smirk");
+
+    /** The level the menu chose, or one that fits the position: aroused for foreplay and afterglow, moaning otherwise. */
+    static String heatOf(String chosen, StoryPoseCatalog.Pose pose) {
+        if (chosen != null && HEAT.containsKey(chosen.trim().toLowerCase(Locale.ROOT))) return chosen.trim().toLowerCase(Locale.ROOT);
+        return pose != null && (pose.id().equals("foreplay") || pose.id().equals("after")) ? "aroused" : "moaning";
+    }
+
+    /**
+     * Her face at this level. realistic: a photographic base, where floating hearts and effect marks look out of place
+     * (tested 2026-11-27), so those are kept out; on the anime base only ecstasy has hearts.
+     */
+    static Prompts withHeat(Prompts prompts, String heat, boolean realistic) {
+        String level = HEAT.get(heat);
+        if (level == null) return prompts;
+        if (realistic) level = level.replace(", (heart-shaped pupils:1.1)", "");
+        List<String> pos = new ArrayList<>();
+        for (String t : prompts.positive().split(",\\s*")) {
+            String w = StoryPoseCatalog.bare(t);
+            if (!w.isEmpty() && !FACE_WORDS.contains(w)) pos.add(t.trim());
+        }
+        String p = String.join(", ", pos);
+        p = p.startsWith(QUALITY) ? QUALITY + ", " + level + p.substring(QUALITY.length()) : level + ", " + p;
+        boolean noHearts = realistic || !heat.equals("ecstasy");
+        String negative = prompts.negative() + (noHearts ? ", heart, spoken heart, heart-shaped pupils" : "")
+                + (realistic ? ", motion lines, emphasis lines, speech bubble" : "");
+        return new Prompts(tags(p), tags(negative), prompts.mature(), prompts.allowMature());
     }
 
     /** Tags a person may have written for their own pose, kept out when the catalog's position replaces them. */
@@ -801,7 +852,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         String clothing = nonBlank(m.clothing()).trim().toLowerCase(Locale.ROOT);
         if (words.isBlank() || clothing.isBlank() || UNDRESSED.matcher(clothing).matches()) return m;
         return new MomentPlan(m.label(), m.withPlayer(), m.clothing() + ", " + words, m.undressed(), m.action(), m.scene(), m.explicit(),
-                m.pose(), m.hold());
+                m.pose(), m.hold(), m.heat());
     }
 
     // ----- Portraits (the player, 2026-11-25) -----
