@@ -722,6 +722,14 @@ final class StoryCast {
      * director reviews. A level the narrator gave a cast or director card is ignored: the card wins.
      */
     static void applyPeople(Long storyId, List<Card> cards, List<StoryCastPerson> people, int seq) {
+        applyPeople(storyId, cards, people, seq, false);
+    }
+
+    /**
+     * noDirector: an AI-only story, where nobody else moves anyone's level, so the level the story shows is taken for
+     * every card (the player, 2026-11-26: Lu Qingyin reached the 5th layer in story 58 and her card stayed at the 4th).
+     */
+    static void applyPeople(Long storyId, List<Card> cards, List<StoryCastPerson> people, int seq, boolean noDirector) {
         if (people == null) return;
         for (StoryCastPerson u : people) {
             if (u == null) continue;
@@ -762,6 +770,10 @@ final class StoryCast {
                 String said = level != null ? level : u.level().trim();
                 if (blank(c.level)) {
                     c.level = said;
+                } else if (noDirector && !said.equalsIgnoreCase(c.level)) {
+                    log.info("Story {}: {} is now \"{}\" (was \"{}\")", storyId, display(c), said, c.level);
+                    c.level = said;
+                    c.levelAsOf = null;
                 } else if (!said.equalsIgnoreCase(c.level) && !INCIDENTAL.equals(c.source)) {
                     log.info("Story {}: the story gave {} the level \"{}\"; the card keeps \"{}\"", storyId, display(c), said, c.level);
                 }

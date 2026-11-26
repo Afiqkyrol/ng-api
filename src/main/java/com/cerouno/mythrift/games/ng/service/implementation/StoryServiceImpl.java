@@ -4730,7 +4730,7 @@ public class StoryServiceImpl implements StoryService {
                     ? x.arc().withoutCutaway() : x.arc();
             // The people: bound to their cards, what they learned, and the calendar moving cultivators on
             if (!cards.isEmpty()) {
-                StoryCast.applyPeople(storyId, cards, update.people(), seq);
+                StoryCast.applyPeople(storyId, cards, update.people(), seq, current.isAiOnly());
                 // The check after the reply (2026-11-23): a win the world's rules don't allow is logged, so how often the
                 // narrator hands one out is known, not guessed
                 if (!blank(update.upset())) log.warn("Story {}: an upset at seq {}: {}", storyId, seq, update.upset().trim());

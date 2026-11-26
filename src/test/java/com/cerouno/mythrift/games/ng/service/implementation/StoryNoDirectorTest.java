@@ -11,6 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -85,5 +86,24 @@ class StoryNoDirectorTest {
                 null, null, null, null, null, null, null, null, null, null, null, null, null, "cheerful", "wants to retire")), 5);
         assertEquals("fussy, counts every copper", cards.get(0).personality);
         assertEquals("wants to retire", cards.get(0).want);
+    }
+
+    /** Story 58 (2026-11-26): Lu Qingyin reached the 5th layer and her cast card stayed at the 4th; no director moves it. */
+    @Test
+    void withoutADirectorTheLevelTheStoryShowsReachesTheCard() {
+        StoryCast.Card qingyin = new StoryCast.Card();
+        qingyin.name = "Lu Qingyin";
+        qingyin.nameKnown = true;
+        qingyin.source = "cast";
+        qingyin.level = "4th layer of Qi Condensation";
+        qingyin.levelAsOf = "Day 3, Month 3, Year 1";
+        List<StoryCast.Card> cards = new ArrayList<>(List.of(qingyin));
+        StoryCastPerson fifth = new StoryCastPerson("Lu Qingyin", null, "Lu Qingyin", true, null, null,
+                "5th layer of Qi Condensation", null, null, null, null, null, null, null, null, null, null, null, null, null);
+        StoryCast.applyPeople(58L, cards, List.of(fifth), 89);
+        assertEquals("4th layer of Qi Condensation", qingyin.level, "with a director, the card wins");
+        StoryCast.applyPeople(58L, cards, List.of(fifth), 89, true);
+        assertEquals("5th layer of Qi Condensation", qingyin.level);
+        assertNull(qingyin.levelAsOf);
     }
 }
