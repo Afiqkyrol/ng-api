@@ -540,9 +540,36 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         DtStoryLook look = lookFor(lookRows(story), cardsOf(story.getId()), who.name());
         boolean adult = !Boolean.FALSE.equals(who.adult()) && (look == null || look.isAdult());
         boolean explicit = Boolean.TRUE.equals(moment.explicit()) && adult;
-        return withNever(composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
+        return withPoseSense(withNever(composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
                 look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex()),
-                look == null ? null : look.getNeverTags());
+                look == null ? null : look.getNeverTags()));
+    }
+
+    /**
+     * Tags that fight the pose. The System's Last Offer (2026-11-26): "arm held back" for one arm pulled behind Chiyo drew
+     * both arms pinned, and "looking at viewer" sat beside "from behind". One arm held keeps the other free (the free hand
+     * on the bed, both-arms tags kept out); someone seen from behind looks at the viewer only by looking back.
+     */
+    static Prompts withPoseSense(Prompts prompts) {
+        List<String> pos = new ArrayList<>(java.util.Arrays.stream(prompts.positive().split(",\\s*")).map(String::trim).toList());
+        Set<String> lower = new LinkedHashSet<>(pos.stream().map(t -> t.toLowerCase(Locale.ROOT)).toList());
+        String negative = prompts.negative();
+        boolean oneArm = (lower.contains("arm held back") || lower.contains("arm behind back") || lower.contains("wrist held")
+                || lower.contains("arm grab")) && !lower.contains("arms held back") && !lower.contains("arms behind back");
+        if (oneArm) {
+            pos.removeIf(t -> t.equalsIgnoreCase("hands on bed"));
+            int at = pos.stream().map(t -> t.toLowerCase(Locale.ROOT)).toList().indexOf(
+                    lower.contains("arm held back") ? "arm held back" : lower.contains("arm behind back") ? "arm behind back"
+                            : lower.contains("wrist held") ? "wrist held" : "arm grab");
+            pos.set(at, "(" + pos.get(at) + ":1.2), one arm free");
+            if (!lower.contains("hand on bed") && (lower.contains("on bed") || lower.contains("doggystyle") || lower.contains("on all fours"))) {
+                pos.add(at + 1, "hand on bed");
+            }
+            negative = tags(negative + ", arms held back, arms behind back, both arms held, bound wrists, bound arms");
+        }
+        boolean fromBehind = lower.contains("from behind") || lower.contains("doggystyle") || lower.contains("bent over");
+        if (fromBehind && !lower.contains("looking back")) pos.removeIf(t -> t.equalsIgnoreCase("looking at viewer"));
+        return new Prompts(String.join(", ", pos), negative, prompts.mature(), prompts.allowMature());
     }
 
     /**

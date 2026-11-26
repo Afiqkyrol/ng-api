@@ -313,4 +313,18 @@ class StoryPictureTest {
         assertTrue(menu.contains("10 to 25 words"));
         assertTrue(menu.contains("never \"looking at viewer\" then"));
     }
+
+    /** The System's Last Offer (2026-11-26): one arm pulled back came out as both, and she looked at the viewer from behind. */
+    @Test
+    void oneArmHeldKeepsTheOtherFreeAndABackDoesNotLookAtTheViewer() {
+        Prompts p = StoryPictureServiceImpl.withPoseSense(new Prompts(
+                "1girl, doggystyle, on bed, arm held back, wrist held, hands on bed, from behind, looking at viewer", "lowres", true, true));
+        assertTrue(p.positive().contains("(arm held back:1.2), one arm free, hand on bed"), p.positive());
+        assertFalse(p.positive().contains("hands on bed"));
+        assertFalse(p.positive().contains("looking at viewer"));
+        assertTrue(p.negative().contains("arms held back"));
+        Prompts both = StoryPictureServiceImpl.withPoseSense(new Prompts("1girl, arms held back, from behind, looking back, looking at viewer", "x", true, true));
+        assertEquals("1girl, arms held back, from behind, looking back, looking at viewer", both.positive());
+        assertEquals("x", both.negative());
+    }
 }

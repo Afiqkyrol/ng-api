@@ -1207,7 +1207,8 @@ public final class StoryPrompts {
               undressed: true only when their chest or groin is bare in this moment.
               action: 4 to 12 tags of pose and expression in this moment (kneeling, holding sword, arms crossed, looking back, \
             light smile), with a tag for every specific the label names (arm held back, arm grab, hair pull, hands on \
-            bed, wrists held, leg lift, on bed, standing, bent over, head down). Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
+            bed, wrists held, leg lift, on bed, standing, bent over, head down). Count limbs as the text does: one arm \
+            held is "arm held back" and where the free hand is ("hand on bed"), never "arms held back" or "hands on bed". Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
             eat; never "fangs" or "sharp teeth" unless their body has them. Give the face life in tags the model knows: \
             "blush" (not "flushed face"), "half-closed eyes", "head tilted back", "sweat", "teary eyes", "smirk".
               scene: 8 to 16 tags for place, time, light, mood and framing from the player's eyes (stone courtyard, night, \
