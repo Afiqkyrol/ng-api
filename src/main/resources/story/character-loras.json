@@ -13,6 +13,19 @@
       "usualOutfit": "purple cardigan, black pencil skirt",
       "source": "https://civitai.red/models/1193885?modelVersionId=2569034",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 6 Buzz"
+    },
+    {
+      "name": "Evelyn Chevalier",
+      "series": "Zenless Zone Zero",
+      "air": "urn:air:sdxl:lora:civitai:1080122@1824084",
+      "weight": 1.0,
+      "trigger": "ch3v4l13r",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, large breasts, purple eyes, mole under eye, blonde hair, long hair, sidelocks, asymmetrical bangs, braided bun",
+      "usualOutfit": "black jacket on shoulders, white sleeveless collared shirt, yellow necktie, chest harness, black high-waist pants, black choker, single elbow glove",
+      "source": "https://civitai.red/models/1080122?modelVersionId=1824084",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness (braided bun, mole, harness), 6 Buzz"
     }
   ]
 }
