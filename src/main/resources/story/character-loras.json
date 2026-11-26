@@ -78,6 +78,32 @@
       "usualOutfit": "R3DSW3473RDR355: red sweater, black pantyhose (one of 29 tagged outfits)",
       "source": "https://civitai.red/models/1439010?modelVersionId=2650972",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. No general trigger word: her looks tags call her up"
+    },
+    {
+      "name": "Astra Yao",
+      "series": "Zenless Zone Zero",
+      "air": "urn:air:sdxl:lora:civitai:1097018@1824490",
+      "weight": 1,
+      "trigger": "4str4",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, large breasts, red eyes, black hair, long hair, blunt bangs, hair intakes, white hairband, earrings",
+      "usualOutfit": "red bow choker, bead necklace, red shrug, frilled long sleeves, two-tone white and black dress, star ornament, bracelet",
+      "source": "https://civitai.red/models/1097018?modelVersionId=1824490",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the black hair came out a dark teal-black"
+    },
+    {
+      "name": "Mavuika",
+      "series": "Genshin Impact",
+      "air": "urn:air:sdxl:lora:civitai:697481@1231603",
+      "weight": 1,
+      "trigger": "mavuika",
+      "sex": "female",
+      "ageBand": "mature",
+      "looks": "mature female, very long hair, multicolored hair, red hair, orange eyes, tinted eyewear, earrings, large breasts",
+      "usualOutfit": "black bodysuit, black cropped jacket, black gloves, choker",
+      "source": "https://civitai.red/models/697481?modelVersionId=1231603",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a turtleneck and coat, 5 Buzz. The LoRA pulls in her low-cut bodysuit: a safe picture without clothes named came out withheld as mature, so safe pictures must name modest clothes"
     }
   ]
 }
