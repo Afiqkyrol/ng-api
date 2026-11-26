@@ -462,6 +462,23 @@
       "usualOutfit": "garrison cap, blue necktie, white collared shirt, detached sleeves, capelet, blue skirt, black gloves, pantyhose",
       "source": "https://civitai.red/models/1357745?modelVersionId=1533751",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+    },
+    {
+      "name": "Fiona Arente",
+      "series": "Milf Hunting in Another World (webtoon)",
+      "air": "urn:air:sdxl:lora:civitai:559399@1962310",
+      "weight": 1,
+      "trigger": "fiona arente",
+      "sex": "female",
+      "ageBand": "mature",
+      "looks": "mature female, blue hair, hair between eyes, blue eyes, sidelocks, long hair, low ponytail, large breasts",
+      "usualOutfit": "turtleneck, white shrug, black trim, brown gloves, black leggings (sports bra and midriff in the LoRA: name a turtleneck in safe pictures)",
+      "source": "https://civitai.red/models/559399?modelVersionId=1962310",
+      "lookAlike": [
+        "Arcana",
+        "Iuno"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. An outfit LoRA: hair and clothes are clearly her, the face is softer and less her own"
     }
   ]
 }
