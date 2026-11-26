@@ -145,7 +145,10 @@
       "looks": "young woman, purple eyes, purple hair, high ponytail",
       "usualOutfit": "ninja: kimono, red scarf, sash, obi, elbow gloves, fingerless gloves, sheath (second outfit: black hair, leotard)",
       "source": "https://civitai.red/models/1077054?modelVersionId=1339562",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "lookAlike": [
+        "Komaki Chisako"
+      ]
     },
     {
       "name": "Gyaru Mom",
@@ -379,6 +382,35 @@
       "lookAlike": [
         "Princess Peach"
       ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+    },
+    {
+      "name": "Komaki Chisako",
+      "series": "Shidare Sakura ha Kuroku Hanameku (Takeda Hiromitsu)",
+      "air": "urn:air:sdxl:lora:civitai:1305356@1473042",
+      "weight": 1,
+      "trigger": "chisako",
+      "sex": "female",
+      "ageBand": "mature",
+      "looks": "mature female, purple hair, purple eyes, long hair, low ponytail, mole below mouth, large breasts",
+      "usualOutfit": "(none: the story picks)",
+      "source": "https://civitai.red/models/1305356?modelVersionId=1473042",
+      "lookAlike": [
+        "Psylocke"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+    },
+    {
+      "name": "Mana",
+      "series": "Goddess of Victory: NIKKE",
+      "air": "urn:air:sdxl:lora:civitai:1157695@1302129",
+      "weight": 1,
+      "trigger": "mnnk",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, blue eyes, glasses, under-rim eyewear, black-framed eyewear, black hair, short hair, bob cut, bangs, large breasts",
+      "usualOutfit": "labcoat, white shirt, black necktie, chest strap, black pencil skirt, pantyhose, black belts",
+      "source": "https://civitai.red/models/1157695?modelVersionId=1302129",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
     }
   ]
