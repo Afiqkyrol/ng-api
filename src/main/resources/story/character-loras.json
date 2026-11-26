@@ -220,7 +220,26 @@
       "looks": "young woman, yellow eyes, white hair, very long hair, hairpin, hair intakes, ahoge",
       "usualOutfit": "yellow jacket, black shorts, single elbow glove, single thighhigh",
       "source": "https://civitai.red/models/1666146?modelVersionId=1885879",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the LoRA adds a neckline even in a safe picture (not withheld)"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the LoRA adds a neckline even in a safe picture (not withheld)",
+      "lookAlike": [
+        "Scarlet"
+      ]
+    },
+    {
+      "name": "Scarlet",
+      "series": "Goddess of Victory: NIKKE",
+      "air": "urn:air:sdxl:lora:civitai:1416345@1600882",
+      "weight": 1,
+      "trigger": "scrltdf",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, brown eyes, grey hair, long hair, hair between eyes, sidelocks, hair ornament, large breasts",
+      "usualOutfit": "white leotard, white japanese armor, jingasa (too revealing for safe pictures); scrltkm: white kimono, red sash",
+      "source": "https://civitai.red/models/1416345?modelVersionId=1600882",
+      "lookAlike": [
+        "Yi Xuan"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a kimono, 5 Buzz. Close to Yi Xuan (pale long hair, yellow-brown eyes): never both in one story"
     }
   ]
 }
