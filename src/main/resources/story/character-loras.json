@@ -45,7 +45,7 @@
       "series": "Zenless Zone Zero",
       "air": "urn:air:sdxl:lora:civitai:687440@2954009",
       "weight": 1,
-      "trigger": "jane doe (zenless zone zero)",
+      "trigger": "jane doe \\(zenless zone zero\\)",
       "sex": "female",
       "ageBand": "young woman",
       "looks": "young woman, black hair, red hair tips, multicolored hair, blunt bangs, aqua eyes, mouse ears, tail",
