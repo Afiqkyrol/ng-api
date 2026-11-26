@@ -348,7 +348,8 @@
       "source": "https://civitai.red/models/1997586?modelVersionId=2715789",
       "lookAlike": [
         "Gyokuyou",
-        "Yanagi Tsukishiro"
+        "Yanagi Tsukishiro",
+        "Aphrodite"
       ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a turtleneck and skirt, 5 Buzz",
       "beauty": true,
@@ -588,6 +589,24 @@
       "usualOutfit": "cow print virgin killer sweater (too revealing for safe pictures: name a sweater and skirt)",
       "source": "https://civitai.red/models/1350512?modelVersionId=1525437",
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Her eyes are always closed",
+      "beauty": false,
+      "nonHuman": false
+    },
+    {
+      "name": "Aphrodite",
+      "series": "Hades II",
+      "air": "urn:air:sdxl:lora:civitai:585144@1287796",
+      "weight": 1,
+      "trigger": "aphroditehades2",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, pink hair, very long hair, hair ornament, hair flower, pink eyes",
+      "usualOutfit": "(nude in her game, hair censor: safe pictures must name fully covering clothes, like a long robe with long sleeves)",
+      "source": "https://civitai.red/models/585144?modelVersionId=1287796",
+      "lookAlike": [
+        "Velvet"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a long-sleeved robe, 5 Buzz. In a Greek dress a safe picture was withheld as mature",
       "beauty": false,
       "nonHuman": false
     }
