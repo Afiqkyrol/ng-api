@@ -360,7 +360,26 @@
       "looks": "young woman, long hair, blonde hair, blue eyes, earrings",
       "usualOutfit": "crown, pink dress, puffy short sleeves, white elbow gloves, jewelry",
       "source": "https://civitai.red/models/1932679?modelVersionId=2187444",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a very clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a very clear likeness, 5 Buzz",
+      "lookAlike": [
+        "Kurashiki Reika"
+      ]
+    },
+    {
+      "name": "Kurashiki Reika",
+      "series": "Saimin Seishidou",
+      "air": "urn:air:sdxl:lora:civitai:606543@1604718",
+      "weight": 1,
+      "trigger": "Reika",
+      "sex": "female",
+      "ageBand": "mature",
+      "looks": "mature female, long hair, blonde hair, blue eyes, earrings, lipstick, large breasts",
+      "usualOutfit": "red skirt suit, white collared shirt, black pantyhose",
+      "source": "https://civitai.red/models/606543?modelVersionId=1604718",
+      "lookAlike": [
+        "Princess Peach"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
     }
   ]
 }
