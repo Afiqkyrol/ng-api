@@ -501,4 +501,17 @@ class StoryCastTest {
         assertEquals(2, here.size());
         assertFalse(here.contains(StoryCast.find(cards, "Lu Qingyin")));
     }
+
+    /** Campus Days (2026-11-26): the hero's own family was marked as names not heard yet. */
+    @Test
+    void someoneTheHeroAlreadyKnowsStartsWithTheirNameKnown() {
+        StoryCast.Card ayah = StoryCast.fromSeed(new StoryCast.SeedPerson("Hamzah bin Yusof", "his father", "", 0, "", "", "", "", "",
+                List.of(), List.of(), null, true), "Day 1");
+        assertTrue(ayah.nameKnown);
+        StoryCast.Card stranger = StoryCast.fromSeed(new StoryCast.SeedPerson("Sanjit Singh", "roommate", "", 0, "", "", "", "", "",
+                List.of(), List.of(), null, false), "Day 1");
+        assertFalse(stranger.nameKnown);
+        assertFalse(StoryCast.fromSeed(new StoryCast.SeedPerson("Elder Mu", "elder", "", 0, "", "", "", "", "", List.of(), List.of()),
+                "Day 1").nameKnown, "not said: a stranger, as before");
+    }
 }

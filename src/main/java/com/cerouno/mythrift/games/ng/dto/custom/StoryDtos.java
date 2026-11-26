@@ -585,7 +585,8 @@ public final class StoryDtos {
      * the world, its people and the opening are made new for every game, so there is no fixed prologue to preview.
      */
     public record StoryPresetDetail(String key, String title, String description, List<CastCard> characters, String scenario,
-                                    String prologue, Long latestStoryId, List<PresetChoice> choices, boolean generated) {
+                                    String prologue, Long latestStoryId, List<PresetChoice> choices, boolean generated,
+                                    String hero) {
     }
 
     public record StoryAvatar(Long avatarId, String name, String details, boolean current) {

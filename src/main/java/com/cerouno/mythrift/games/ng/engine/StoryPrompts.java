@@ -346,8 +346,11 @@ public final class StoryPrompts {
             thirty") and origin (where they come from), which never change once given; voice (how they talk: their words, \
             rhythm, what they never say); two or three habits (small things they do: "taps her rings on the table when \
             bored"); interests; likes and dislikes (specific people, things, foods, places). Take these from the world where \
-            it gives them; where it doesn't, invent them in keeping with the world and the person. Never write anything \
-            that contradicts the world, and keep every name, number and detail exactly as written.""";
+            it gives them; where it doesn't, invent them in keeping with the world and the person. knownToHero: true only \
+            when the world says the player's character already knows this person by name when the story starts (their own \
+            family, old friends, a master they already serve); false for everyone they have yet to meet or learn the name \
+            of. Never write anything that contradicts the world, and keep every name, number and detail exactly as \
+            written.""";
 
     /** Added to the memory step when the story has cards: people are bound to cards, and knowledge is kept per person. */
     public static final String KEEPER_PEOPLE = """

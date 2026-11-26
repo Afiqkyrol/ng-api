@@ -55,12 +55,17 @@ public class StoryPresetStore {
      * Nine's summoners). Built-in stories have none of these.
      */
     public record Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
-                         String choiceHeading, List<PictureLora> pictureLoras) {
+                         String choiceHeading, List<PictureLora> pictureLoras, Hero hero) {
         public static final String GIFT = "THE HERO'S GIFT";
-        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT, List.of());
+        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT, List.of(), null);
 
         public Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson, String choiceHeading) {
-            this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, List.of());
+            this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, List.of(), null);
+        }
+
+        public Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
+                      String choiceHeading, List<PictureLora> pictureLoras) {
+            this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, pictureLoras, null);
         }
 
         public boolean generates() {
@@ -74,6 +79,13 @@ public class StoryPresetStore {
      * is who it is for ("female": the Tang Hanfu LoRA dressed Elder Yan in a woman's chest-high skirt, earrings and
      * hairpin, 2026-11-26); everyone else is drawn without it, with otherTrigger as their clothes words instead.
      */
+    /**
+     * A story whose hero is fixed (Campus Days, 2026-11-26: Afiq bin Hamzah): every game starts as him, with this name and
+     * sex, and the player's avatar and its details are never used; the story's own text describes him.
+     */
+    public record Hero(String name, String sex) {
+    }
+
     public record PictureLora(String air, double weight, String trigger, String sex, String otherTrigger) {
         public PictureLora(String air, double weight, String trigger) {
             this(air, weight, trigger, null, null);
@@ -114,9 +126,13 @@ public class StoryPresetStore {
                 if (air.startsWith("urn:air:") && weight > 0 && weight <= 2) loras.add(new PictureLora(air, weight,
                         l.path("trigger").asText("").trim(), sex.isEmpty() ? null : sex, other.isEmpty() ? null : other));
             }
+            String heroName = n.path("hero").path("name").asText("").trim();
+            String heroSex = n.path("hero").path("sex").asText("").trim().toLowerCase(java.util.Locale.ROOT);
+            Hero hero = heroName.isEmpty() ? null
+                    : new Hero(heroName, heroSex.equals("male") || heroSex.equals("female") ? heroSex : "");
             return new Extras(n.path("aiOnly").asBoolean(false), model.isEmpty() ? null : model, generate.isEmpty() ? null : generate,
                     List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()),
-                    heading.isEmpty() ? Extras.GIFT : heading, List.copyOf(loras));
+                    heading.isEmpty() ? Extras.GIFT : heading, List.copyOf(loras), hero);
         } catch (RuntimeException e) {
             return Extras.NONE;
         }

@@ -268,12 +268,19 @@ public class StoryServiceImpl implements StoryService {
         List<PresetChoice> choices = extras.choices().stream().map(c -> new PresetChoice(c.title(), c.description(), null)).toList();
         return new StoryPresetDetail(p.key(), p.title(), p.description(),
                 p.characters().stream().map(c -> new CastCard(c.name(), c.role(), c.blurb())).toList(), p.scenario(),
-                extras.generates() ? null : p.prologue(), latest, choices, extras.generates());
+                extras.generates() ? null : p.prologue(), latest, choices, extras.generates(),
+                extras.hero() == null ? null : extras.hero().name());
     }
 
     @Override
     public StoryView newPlay(NewPlayRequest request) {
         if (request == null || blank(request.preset())) throw bad("Which story is this for?");
+        // A story with its own fixed hero starts as him: the avatar and its details are never used (the player, 2026-11-26)
+        StoryPresetStore.Hero hero = presetStore.find(request.preset()).map(p -> presetStore.extras(p.key()).hero()).orElse(null);
+        if (hero != null) {
+            return create(new CreateStoryRequest(request.preset(), hero.name(), blank(hero.sex()) ? null : hero.sex(), null, null,
+                    null, null, null, null, request.choice()));
+        }
         DtStoryAvatar avatar = avatars.findFirstByCurrentTrue()
                 .orElseThrow(() -> bad("Create an avatar first, so the story knows who you are."));
         return create(new CreateStoryRequest(request.preset(), avatar.getName(), null, avatar.getDetails(), null, null,
@@ -5989,7 +5996,8 @@ public class StoryServiceImpl implements StoryService {
                             "with", Map.of("type", "string"), "bond", Map.of("type", "string"), "why", Map.of("type", "string")),
                             List.of("with", "bond", "why"))),
                     "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE,
-                    "personality", Map.of("type", "string"), "want", Map.of("type", "string")),
+                    "personality", Map.of("type", "string"), "want", Map.of("type", "string"),
+                    "knownToHero", Map.of("type", "boolean")),
                     List.of("card", "label", "nameHeard", "feeling", "learned"))),
             "movedPlace", Map.of("type", "boolean"),
             "beatHappened", Map.of("type", "boolean"),
@@ -6045,8 +6053,10 @@ public class StoryServiceImpl implements StoryService {
                     "want", Map.of("type", "string"),
                     "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
                     "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE,
-                    "personality", Map.of("type", "string"), "want", Map.of("type", "string")),
-                    List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts", "life")))),
+                    "personality", Map.of("type", "string"), "want", Map.of("type", "string"),
+                    "knownToHero", Map.of("type", "boolean")),
+                    List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts", "life",
+                            "knownToHero")))),
             List.of("people"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */

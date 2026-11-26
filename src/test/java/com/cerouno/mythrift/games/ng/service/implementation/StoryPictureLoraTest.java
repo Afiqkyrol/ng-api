@@ -69,4 +69,14 @@ class StoryPictureLoraTest {
         look.setFirstOutfit("white inner robes, silver sash");
         assertTrue(StoryPictureServiceImpl.portraitPrompts(look, StoryPictureServiceImpl.triggers(List.of(TANG))).positive().contains("wide sleeves"));
     }
+
+    /** Campus Days (2026-11-26): a story with its own fixed hero is played as him, never as the player's avatar. */
+    @Test
+    void aPresetCanFixItsHero() {
+        StoryPresetStore.Extras x = StoryPresetStore.extrasOf("{\"hero\": {\"name\": \"Afiq\", \"sex\": \"Male\"}}");
+        assertEquals("Afiq", x.hero().name());
+        assertEquals("male", x.hero().sex());
+        assertEquals(null, StoryPresetStore.extrasOf("{}").hero());
+        assertEquals("", StoryPresetStore.extrasOf("{\"hero\": {\"name\": \"Sam\", \"sex\": \"robot\"}}").hero().sex());
+    }
 }
