@@ -84,7 +84,7 @@ class StoryPictureTest {
                         "tall woman, large breasts", "nude, skin exposed",
                         "missionary position, lying on back, spreading legs, arching back")),
                 "bedroom, from above, pov crotch, intimate", true), Map.of(), "male");
-        assertTrue(p.positive().contains("1girl, 1boy, hetero, penis, sex"));
+        assertTrue(p.positive().contains("1girl, 1boy, faceless male, hetero, penis, sex"), p.positive());
         assertTrue(p.positive().contains("missionary"));
         assertFalse(p.positive().contains("missionary position"));
         assertFalse(p.positive().contains("skin exposed"));
@@ -99,17 +99,27 @@ class StoryPictureTest {
     }
 
     @Test
-    void picturesAreSeenFromOutsideWithThePlayerDrawnAsThemselves() {
-        // The player, 2026-11-26: no longer through the player's character's eyes; the man in a sex scene is them
+    void picturesAreSeenFromOutsideWithThePlayerFaceless() {
+        // The player, 2026-11-26: no longer through the player's character's eyes; the man in a sex scene stays faceless
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
                 new Person("Mei", "female", true, "tall woman", "nude", "missionary position, lying on back, pov crotch")),
-                "bedroom, cowboy shot, invisible man, from side, pov", true), Map.of(), "male", "young man, short black hair, handsome");
-        assertFalse(p.positive().contains("pov") || p.positive().contains("first-person") || p.positive().contains("faceless"), p.positive());
+                "bedroom, cowboy shot, invisible man, from side, pov", true), Map.of(), "male");
+        assertFalse(p.positive().contains("pov") || p.positive().contains("first-person"), p.positive());
+        assertTrue(p.positive().contains("faceless male"));
         assertFalse(p.positive().contains("invisible man"));
         assertTrue(p.positive().contains("from side") && p.positive().contains("cowboy shot"));
-        assertTrue(p.positive().contains("young man, short black hair, handsome"));
-        assertFalse(p.positive().contains("mature male"), "his own look says how old he looks");
         assertFalse(StoryPictureServiceImpl.compose(new ScenePlan(null, "mountain", false), Map.of()).positive().contains("pov"));
+    }
+
+    /** Character LoRAs (2026-11-26): the trigger right after the quality tags; none for a person without one. */
+    @Test
+    void aFaceLorasTriggerFollowsTheQualityTags() {
+        StoryLoraPool.Entry face = new StoryLoraPool.Entry("Mana", "urn:air:sdxl:lora:civitai:1@2", 1.0, "mnnk", "female", "young woman",
+                "young woman, black hair", List.of(), false, false);
+        Prompts p = StoryPictureServiceImpl.withFace(new Prompts(StoryPictureServiceImpl.QUALITY + ", 1girl, solo", "x", false, true), face);
+        assertEquals(StoryPictureServiceImpl.QUALITY + ", mnnk, 1girl, solo", p.positive());
+        Prompts none = new Prompts("1girl", "x", false, true);
+        assertSame(none, StoryPictureServiceImpl.withFace(none, null));
     }
 
     @Test
@@ -168,7 +178,7 @@ class StoryPictureTest {
                 new Person("Kaede", "female", true, "sharp grey eyes, pale scar on chin", "nude", "kneeling, kissing neck")),
                 "camp, night", true, "Hina"), Map.of(), "");
         assertTrue(p.mature());
-        assertTrue(p.positive().contains("1girl, 1boy, hetero"));
+        assertTrue(p.positive().contains("1girl, 1boy, faceless male"));
         assertTrue(p.positive().contains("freckles") && p.positive().contains("cowgirl position"));
         assertFalse(p.positive().contains("3girls") || p.positive().contains("missionary")
                 || p.positive().contains("grey eyes") || p.positive().contains("warm brown eyes"));

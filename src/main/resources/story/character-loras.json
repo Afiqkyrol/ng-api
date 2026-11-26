@@ -1,5 +1,5 @@
 {
-  "_about": "Character LoRAs that give a story's people a consistent face (the player's idea, 2026-11-26). A new person with a card gets an unused one matching their sex and age band; their permanent look tags are taken from 'looks' so the tags never fight the LoRA. Adults in their own series only: never a character who is a minor. Illustrious LoRAs, tested on Prefect Illustrious v8 with the game's settings.",
+  "_about": "Character LoRAs that give a story's people a consistent face (the player's idea, 2026-11-26). A new person with a card gets an unused one matching their sex and age band; their permanent look tags are taken from 'looks' so the tags never fight the LoRA. Adults in their own series only: never a character who is a minor. Illustrious LoRAs, tested on Prefect Illustrious v8 with the game's settings. beauty: the player picked these 16 (2026-11-26) for a story's exceptionally beautiful woman. nonHuman: animal ears, a tail or the like that always come with the LoRA; only for a story that allows it (preset key loraNonHuman).",
   "loras": [
     {
       "name": "Mitsuki Bakugo",
@@ -12,7 +12,9 @@
       "looks": "mature female, spiked hair, short hair, blonde hair, red eyes",
       "usualOutfit": "purple cardigan, black pencil skirt",
       "source": "https://civitai.red/models/1193885?modelVersionId=2569034",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 6 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 6 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Evelyn Chevalier",
@@ -25,7 +27,9 @@
       "looks": "young woman, large breasts, purple eyes, mole under eye, blonde hair, long hair, sidelocks, asymmetrical bangs, braided bun",
       "usualOutfit": "black jacket on shoulders, white sleeveless collared shirt, yellow necktie, chest harness, black high-waist pants, black choker, single elbow glove",
       "source": "https://civitai.red/models/1080122?modelVersionId=1824084",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness (braided bun, mole, harness), 6 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness (braided bun, mole, harness), 6 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Mount Lady (Yu Takeyama)",
@@ -38,7 +42,9 @@
       "looks": "young woman, long hair, blonde hair, drill hair, purple eyes, medium breasts",
       "usualOutfit": "hero outfit: mt0utfit, domino mask, bodysuit, purple gloves, purple thighhighs, purple horns",
       "source": "https://civitai.red/models/1193885?modelVersionId=2321146",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in everyday clothes, 5 Buzz. Her skin-tight hero bodysuit got a safe picture withheld as mature: keep it out of safe pictures"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in everyday clothes, 5 Buzz. Her skin-tight hero bodysuit got a safe picture withheld as mature: keep it out of safe pictures",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Jane Doe",
@@ -51,7 +57,9 @@
       "looks": "young woman, black hair, red hair tips, multicolored hair, blunt bangs, aqua eyes, mouse ears, tail",
       "usualOutfit": "two-tone necktie, fur-trimmed cropped jacket, black crop top, black fingerless gloves, black high-waist shorts, single garter strap, black single thighhigh, platform boots",
       "source": "https://civitai.red/models/687440?modelVersionId=2954009",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness (red tips, mouse ears, tail), 5 Buzz. A non-human trait: mouse ears and tail come with her"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness (red tips, mouse ears, tail), 5 Buzz. A non-human trait: mouse ears and tail come with her",
+      "beauty": true,
+      "nonHuman": true
     },
     {
       "name": "2B (YoRHa No.2 Type B)",
@@ -64,7 +72,9 @@
       "looks": "young woman, mole under mouth, white hair, short hair, hair over one eye, black hairband, blue eyes",
       "usualOutfit": "black blindfold, turtleneck, black dress, puffy long sleeves, feather-trimmed sleeves, elbow gloves, black thigh boots",
       "source": "https://civitai.red/models/1287303?modelVersionId=1452469",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a very clear likeness, 5 Buzz. The blindfold is part of her outfit tags: leave it out to show her eyes"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a very clear likeness, 5 Buzz. The blindfold is part of her outfit tags: leave it out to show her eyes",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Yor Forger",
@@ -77,7 +87,9 @@
       "looks": "young woman, black hair, long hair, sidelocks, red eyes, white hairband, gold earrings",
       "usualOutfit": "R3DSW3473RDR355: red sweater, black pantyhose (one of 29 tagged outfits)",
       "source": "https://civitai.red/models/1439010?modelVersionId=2650972",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. No general trigger word: her looks tags call her up"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. No general trigger word: her looks tags call her up",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Astra Yao",
@@ -90,7 +102,9 @@
       "looks": "young woman, large breasts, red eyes, black hair, long hair, blunt bangs, hair intakes, white hairband, earrings",
       "usualOutfit": "red bow choker, bead necklace, red shrug, frilled long sleeves, two-tone white and black dress, star ornament, bracelet",
       "source": "https://civitai.red/models/1097018?modelVersionId=1824490",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the black hair came out a dark teal-black"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the black hair came out a dark teal-black",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Mavuika",
@@ -103,7 +117,9 @@
       "looks": "mature female, very long hair, multicolored hair, red hair, orange eyes, tinted eyewear, earrings, large breasts",
       "usualOutfit": "black bodysuit, black cropped jacket, black gloves, choker",
       "source": "https://civitai.red/models/697481?modelVersionId=1231603",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a turtleneck and coat, 5 Buzz. The LoRA pulls in her low-cut bodysuit: a safe picture without clothes named came out withheld as mature, so safe pictures must name modest clothes"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a turtleneck and coat, 5 Buzz. The LoRA pulls in her low-cut bodysuit: a safe picture without clothes named came out withheld as mature, so safe pictures must name modest clothes",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Yanagi Tsukishiro",
@@ -119,7 +135,9 @@
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the braid and her glasses didn't show",
       "lookAlike": [
         "Velvet"
-      ]
+      ],
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Bay",
@@ -132,7 +150,9 @@
       "looks": "young woman, brown eyes, dark-skinned female, tan, black hair, streaked hair, red hair, very long hair, ponytail, hair intakes, hairband, mole, large breasts",
       "usualOutfit": "cheerleader outfit (red crop top, red microskirt): too revealing for safe pictures",
       "source": "https://civitai.red/models/1105386?modelVersionId=2212595",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a red hoodie, 5 Buzz. Her own outfit is underboob and panties: safe pictures must name modest clothes"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a red hoodie, 5 Buzz. Her own outfit is underboob and panties: safe pictures must name modest clothes",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Psylocke",
@@ -148,7 +168,9 @@
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
       "lookAlike": [
         "Komaki Chisako"
-      ]
+      ],
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Gyaru Mom",
@@ -161,7 +183,9 @@
       "looks": "mature female, blonde hair, long hair, ringed eyes, grey eyes, dark-skinned female, hair between eyes",
       "usualOutfit": "(none: the story picks)",
       "source": "https://civitai.red/models/1139515?modelVersionId=1281480",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the LoRA pushes a deep neckline even with cleavage in the safe negative (not withheld)"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the LoRA pushes a deep neckline even with cleavage in the safe negative (not withheld)",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Pyra",
@@ -177,7 +201,9 @@
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a blouse and skirt, 5 Buzz; prrnd is her look without her outfit",
       "lookAlike": [
         "Pneuma"
-      ]
+      ],
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Vivian Banshee",
@@ -190,7 +216,9 @@
       "looks": "young woman, pointy ears, red eyes, mole under eye, multicolored hair, purple hair, white hair, streaked hair, ahoge, swept bangs, drill hair, drill sidelocks, long hair",
       "usualOutfit": "two-tone hairband, purple hair bow, black shoulder cape, purple bowtie, frilled ascot, white frilled dress",
       "source": "https://civitai.red/models/1360827?modelVersionId=1537305",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Her face comes out youthful: her pictures must always keep the adult tags"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Her face comes out youthful: her pictures must always keep the adult tags",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Seiko Ayase",
@@ -203,7 +231,9 @@
       "looks": "mature female, white hair, hair up, hair bun, single hair bun, red ornament, glasses, red-framed eyewear, hoop earrings, large breasts",
       "usualOutfit": "letterman jacket, yellow sweater (or white tank top, grey shorts, haramaki)",
       "source": "https://civitai.red/models/831426?modelVersionId=1914522",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Chizuru Ichinose",
@@ -216,7 +246,9 @@
       "looks": "young woman, brown hair, brown eyes, long hair, half updo, one side up",
       "usualOutfit": "(none: the story picks)",
       "source": "https://civitai.red/models/1584531?modelVersionId=2157342",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the trigger with other hair styles (ponytail, braids, bun) also works"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the trigger with other hair styles (ponytail, braids, bun) also works",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Yi Xuan",
@@ -232,7 +264,9 @@
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the LoRA adds a neckline even in a safe picture (not withheld)",
       "lookAlike": [
         "Scarlet"
-      ]
+      ],
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Scarlet",
@@ -248,7 +282,9 @@
       "lookAlike": [
         "Yi Xuan"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a kimono, 5 Buzz. Close to Yi Xuan (pale long hair, yellow-brown eyes): never both in one story"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a kimono, 5 Buzz. Close to Yi Xuan (pale long hair, yellow-brown eyes): never both in one story",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Nefer",
@@ -261,7 +297,9 @@
       "looks": "young woman, green eyes, green hair, short hair, large breasts",
       "usualOutfit": "(the LoRA adds her gold headpiece and dark-green robe)",
       "source": "https://civitai.red/models/2012903?modelVersionId=2278183",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (head of the Curatorium of Secrets)"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (head of the Curatorium of Secrets)",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Rover (female)",
@@ -274,7 +312,9 @@
       "looks": "young woman, long hair, black hair, hair ornament, hairclip, yellow eyes, large breasts, triangle earrings",
       "usualOutfit": "black sleeveless dress, sideboob, pelvic curtain, elbow pads, black gloves, black thighhighs (revealing: name modest clothes in safe pictures)",
       "source": "https://civitai.red/models/942026?modelVersionId=1054608",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a coat and turtleneck, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a coat and turtleneck, 5 Buzz",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Arcana",
@@ -291,7 +331,9 @@
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
       "lookAlike": [
         "Iuno"
-      ]
+      ],
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Velvet",
@@ -308,7 +350,9 @@
         "Gyokuyou",
         "Yanagi Tsukishiro"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a turtleneck and skirt, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a turtleneck and skirt, 5 Buzz",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Hysilens",
@@ -321,7 +365,9 @@
       "looks": "young woman, black hair, blue eyes, x hair ornament, hair ornament, long hair, earrings",
       "usualOutfit": "black and blue dress, mismatched gloves, black thighhighs",
       "source": "https://civitai.red/models/1690532?modelVersionId=2093457",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Gyokuyou",
@@ -337,7 +383,9 @@
       "lookAlike": [
         "Velvet"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Iuno",
@@ -353,7 +401,9 @@
       "lookAlike": [
         "Arcana"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (a senior Septimont priestess)"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (a senior Septimont priestess)",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Princess Peach",
@@ -369,7 +419,9 @@
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a very clear likeness, 5 Buzz",
       "lookAlike": [
         "Kurashiki Reika"
-      ]
+      ],
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Kurashiki Reika",
@@ -385,7 +437,9 @@
       "lookAlike": [
         "Princess Peach"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Komaki Chisako",
@@ -401,7 +455,9 @@
       "lookAlike": [
         "Psylocke"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Mana",
@@ -414,7 +470,9 @@
       "looks": "young woman, blue eyes, glasses, under-rim eyewear, black-framed eyewear, black hair, short hair, bob cut, bangs, large breasts",
       "usualOutfit": "labcoat, white shirt, black necktie, chest strap, black pencil skirt, pantyhose, black belts",
       "source": "https://civitai.red/models/1157695?modelVersionId=1302129",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Joka",
@@ -431,7 +489,9 @@
         "Psylocke",
         "Komaki Chisako"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. A courtesan of the Verdigris House"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. A courtesan of the Verdigris House",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Pneuma",
@@ -448,7 +508,9 @@
         "Pyra",
         "Nefer"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Shares Pyra's face"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Shares Pyra's face",
+      "beauty": true,
+      "nonHuman": false
     },
     {
       "name": "Marian",
@@ -461,7 +523,9 @@
       "looks": "young woman, blue eyes, brown hair, long hair, bangs, large breasts, blue hair ribbon",
       "usualOutfit": "garrison cap, blue necktie, white collared shirt, detached sleeves, capelet, blue skirt, black gloves, pantyhose",
       "source": "https://civitai.red/models/1357745?modelVersionId=1533751",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Fiona Arente",
@@ -478,7 +542,9 @@
         "Arcana",
         "Iuno"
       ],
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. An outfit LoRA: hair and clothes are clearly her, the face is softer and less her own"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. An outfit LoRA: hair and clothes are clearly her, the face is softer and less her own",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Yumiko Kimura",
@@ -491,7 +557,9 @@
       "looks": "mature female, long hair, brown hair, ponytail, hair over shoulder, brown eyes, mole, mole under mouth, large breasts",
       "usualOutfit": "white shirt, pink apron, blue skirt",
       "source": "https://civitai.red/models/1438672?modelVersionId=1626284",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a buttoned cardigan, 8 Buzz (the LoRA has a fee). In her apron outfit a safe picture was withheld as mature: safe pictures must name covering clothes"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a buttoned cardigan, 8 Buzz (the LoRA has a fee). In her apron outfit a safe picture was withheld as mature: safe pictures must name covering clothes",
+      "beauty": false,
+      "nonHuman": false
     },
     {
       "name": "Cha Mia",
@@ -504,7 +572,9 @@
       "looks": "young woman, long hair, blonde hair, center part, brown eyes, large breasts",
       "usualOutfit": "(none: the story picks)",
       "source": "https://civitai.red/models/2258022?modelVersionId=2541817",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. Two different LoRAs drew the same soft face, so it is her manhwa face; the face is gentler than the game characters'"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. Two different LoRAs drew the same soft face, so it is her manhwa face; the face is gentler than the game characters'",
+      "beauty": false,
+      "nonHuman": false
     }
   ]
 }

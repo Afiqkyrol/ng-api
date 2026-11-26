@@ -166,12 +166,26 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     private final AiUsageTracker usageTracker;
     private final SceneImages drawer;
     private final TransactionTemplate tx;
+    /** Character LoRAs for women's faces in new games (2026-11-26). */
+    private final StoryLoraPool faces;
 
     public StoryPictureServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryEntryRepository entries,
                                    DtStoryImageRepository images, DtStoryLookRepository looks, DtStoryPortraitRepository portraits,
                                    DtStoryVideoRepository videos,
                                    DtStoryCharacterRepository characters, StoryPresetStore presetStore, GeminiClient gemini,
                                    AiUsageTracker usageTracker, SceneImages drawer, PlatformTransactionManager transactionManager) {
+        this(stories, messages, entries, images, looks, portraits, videos, characters, presetStore, gemini, usageTracker, drawer,
+                transactionManager, new StoryLoraPool(List.of()));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public StoryPictureServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryEntryRepository entries,
+                                   DtStoryImageRepository images, DtStoryLookRepository looks, DtStoryPortraitRepository portraits,
+                                   DtStoryVideoRepository videos,
+                                   DtStoryCharacterRepository characters, StoryPresetStore presetStore, GeminiClient gemini,
+                                   AiUsageTracker usageTracker, SceneImages drawer, PlatformTransactionManager transactionManager,
+                                   StoryLoraPool faces) {
+        this.faces = faces;
         this.stories = stories;
         this.messages = messages;
         this.entries = entries;
@@ -268,18 +282,18 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 .orElseThrow(() -> bad("That person isn't in this scene's pictures. Open the menu again."));
         Prompts prompts;
         String sex = sexOf(story, who);
+        StoryLoraPool.Entry face = who == null ? null : faceOf(lookFor(lookRows(story), cardsOf(story.getId()), who.name()));
         if (who == null) {
             // Nobody to show: the place itself
             prompts = compose(new ScenePlan(List.of(), nonBlank(plan.scenery()), false), Map.of(), story.getAvatarSex());
         } else {
             int number = request.moment() != null ? request.moment() : (blank(request.person()) ? autoMoment(plan) : 1);
             if (number < 1 || number > who.moments().size()) throw bad("That moment isn't on the menu. Open the menu again.");
-            prompts = promptsFor(story, who, dressedFor(who.moments().get(number - 1), storyLoras(story), sex));
+            prompts = withFace(promptsFor(story, who, dressedFor(who.moments().get(number - 1), storyLoras(story), sex)), face);
         }
         log.info("Picturing story {} reply {} ({}, {}): {} | negative: {}", story.getId(), reply.getId(),
                 prompts.mature() ? "explicit" : "safe", who == null ? "scenery" : who.name(), prompts.positive(), prompts.negative());
-        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(),
-                loraWeights(lorasFor(storyLoras(story), sex)));
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(), lorasWith(story, sex, face));
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
             images.deleteByMessageId(reply.getId());
@@ -473,6 +487,14 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 made.setIntimate(adult ? blankToNull(tags(nonBlank(s.intimate()))) : null);
                 made.setOutfit(blankToNull(outfit));
                 made.setFirstOutfit(blankToNull(outfit));
+                StoryLoraPool.Entry face = faceFor(story, card, made, current);
+                if (face != null) {
+                    // Her permanent look is the LoRA's own, so the tags never fight it; her card says the same for the story
+                    made.setLoraName(face.name());
+                    made.setBody(bodyOnly(face.looks()));
+                    if (card != null) cardLooks(card, face);
+                    log.info("Story {}: {} takes the face of {}{}", storyId, made.getName(), face.name(), face.beauty() ? " (a beauty)" : "");
+                }
                 current.add(looks.save(made));
                 log.info("Story {}: look set for {}: {} | intimate: {} | outfit: {}", storyId, made.getName(), body,
                         made.getIntimate(), outfit);
@@ -541,8 +563,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         boolean adult = !Boolean.FALSE.equals(who.adult()) && (look == null || look.isAdult());
         boolean explicit = Boolean.TRUE.equals(moment.explicit()) && adult;
         return withPoseSense(withNever(composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
-                look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex(),
-                explicit ? playerLook(story) : null),
+                look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex()),
                 look == null ? null : look.getNeverTags()));
     }
 
@@ -596,43 +617,49 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
 
     /**
-     * The player's character's own picture tags, so they are drawn as themselves (the player, 2026-11-26: pictures are no
-     * longer through their eyes, and the man in them is them). Set once from the avatar's details and kept as a look row
-     * under their name, which the panel can edit like anyone's. Null when it can't be set.
+     * A character LoRA for a new woman in a game that gives them out, or null. Never one another person in the story has,
+     * nor a look-alike of one; the story's exceptionally beautiful woman takes one of the player's beauties.
      */
-    private String playerLook(DtStory story) {
-        String player = story.getAvatarName() == null ? "" : story.getAvatarName().trim();
-        if (player.isEmpty()) return null;
-        DtStoryLook row = lookNamed(looks.findByStoryIdOrderByIdAsc(story.getId()), player);
-        if (row != null) return row.getBody();
-        String user = "# The world (for who is who)\n" + cut(presetStore.find(story.getPreset()).map(Preset::creatorPrompt)
-                .orElse(story.getPremise()), WORLD_CHARS)
-                + "\n\n# The player's character (never record them)\n(nobody: this time record the person below)"
-                + "\n\n# People to set (no sheet yet)\n- " + player + "; sex: " + nonBlank(story.getAvatarSex(), "male")
-                + (blank(story.getAvatarProfile()) ? "" : "; " + story.getAvatarProfile())
-                + "\n\n# Sheets already set (only their outfit may change)\n(none)\n\n# The scene\n(none)";
-        LookList found;
-        try {
-            found = gemini.json(story.getAiModel(), "story-looks", StoryPrompts.LOOK_TAGS, user, LOOK_SCHEMA, LookList.class, LOOK_TOKENS);
-        } catch (RuntimeException e) {
-            log.warn("Story {}: the player's look couldn't be set: {}", story.getId(), e.getMessage());
-            return null;
-        }
-        SeenLook s = found == null || found.people() == null ? null
-                : found.people().stream().filter(Objects::nonNull).findFirst().orElse(null);
-        String body = s == null ? "" : bodyOnly(s.body());
-        if (body.isBlank()) return null;
-        DtStoryLook made = new DtStoryLook();
-        made.setStoryId(story.getId());
-        made.setName(cut(player, 200));
-        made.setSex(nonBlank(story.getAvatarSex(), s.sex()));
-        made.setAdult(true);
-        made.setBody(body);
-        made.setIntimate(blankToNull(tags(nonBlank(s.intimate()))));
-        tx.executeWithoutResult(status -> looks.save(made));
-        log.info("Story {}: look set for the player {}: {}", story.getId(), player, body);
-        return body;
+    private StoryLoraPool.Entry faceFor(DtStory story, StoryCast.Card card, DtStoryLook made, List<DtStoryLook> current) {
+        if (!story.isLoraFaces() || made.getLoraName() != null) return null;
+        if (!StoryLoraPool.takesFace(made.getSex(), made.isAdult(), card == null ? null : card.age, card == null ? null : card.looks)) return null;
+        List<String> used = current.stream().map(DtStoryLook::getLoraName).filter(Objects::nonNull).toList();
+        boolean nonHumanOk = story.getPreset() != null && presetStore.extras(story.getPreset()).loraNonHuman();
+        return faces.pick(card != null && Boolean.TRUE.equals(card.beauty), nonHumanOk, used);
     }
+
+    /** Her card's looks follow her LoRA, so the narrator describes the face the pictures show. */
+    private void cardLooks(StoryCast.Card card, StoryLoraPool.Entry face) {
+        if (card.id == null) return;
+        characters.findById(card.id).ifPresent(row -> {
+            StoryCast.Card saved = GameDefs.read(row.getCard(), StoryCast.Card.class);
+            if (saved == null) return;
+            saved.looks = face.looks();
+            row.setCard(GameDefs.write(saved));
+            characters.save(row);
+        });
+    }
+
+    /** The LoRA a person's look carries, or null. */
+    private StoryLoraPool.Entry faceOf(DtStoryLook look) {
+        return look == null || look.getLoraName() == null ? null : faces.named(look.getLoraName());
+    }
+
+    /** The story's LoRAs for this sex, plus the person's own face LoRA. */
+    private Map<String, Double> lorasWith(DtStory story, String sex, StoryLoraPool.Entry face) {
+        Map<String, Double> out = new LinkedHashMap<>(loraWeights(lorasFor(storyLoras(story), sex)));
+        if (face != null) out.put(face.air(), face.weight());
+        return out;
+    }
+
+    /** The face LoRA's trigger word right after the quality tags, where a LoRA's trigger is read best. */
+    static Prompts withFace(Prompts prompts, StoryLoraPool.Entry face) {
+        if (face == null || blank(face.trigger())) return prompts;
+        String p = prompts.positive();
+        String positive = p.startsWith(QUALITY) ? QUALITY + ", " + face.trigger() + p.substring(QUALITY.length()) : face.trigger() + ", " + p;
+        return new Prompts(positive, prompts.negative(), prompts.mature(), prompts.allowMature());
+    }
+
     /**
      * The player's own negative tags for a person (2026-11-26): added to the negative, and taken out of the positive so a
      * tag the player never wants (earrings in the outfit, say) isn't asked for and kept out at once.
@@ -724,10 +751,10 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         DtStory story = stories.findById(request.storyId()).orElseThrow(StoryPictureServiceImpl::notFound);
         DtStoryLook look = looks.findById(request.lookId()).filter(l -> l.getStoryId().equals(story.getId()))
                 .orElseThrow(() -> bad("That person has no picture tags yet."));
-        Prompts prompts = portraitPrompts(look, clothesWords(storyLoras(story), look.getSex()));
+        Prompts prompts = withFace(portraitPrompts(look, clothesWords(storyLoras(story), look.getSex())), faceOf(look));
         log.info("Portrait for story {} {}: {} | negative: {}", story.getId(), look.getName(), prompts.positive(), prompts.negative());
         Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(),
-                loraWeights(lorasFor(storyLoras(story), look.getSex())));
+                lorasWith(story, look.getSex(), faceOf(look)));
         Long[] saved = new Long[1];
         tx.executeWithoutResult(status -> {
             portraits.deleteByLookId(look.getId());
@@ -1162,8 +1189,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     }
 
     /** The player's character's own part of a sex act, as their eyes see it. */
-    static final String PLAYER_IN_ACT_MALE = "hetero, penis, sex";
-    static final String PLAYER_IN_ACT_FEMALE = "sex";
+    static final String PLAYER_IN_ACT_MALE = "faceless male, hetero, penis, sex";
+    static final String PLAYER_IN_ACT_FEMALE = "faceless female, sex";
     /** Tags that mean a sex act is happening (after normalizing), so the player's character is part of it. */
     private static final Set<String> SEX_ACTS = Set.of("sex", "vaginal", "anal", "missionary", "doggystyle", "sex from behind",
             "cowgirl position", "reverse cowgirl position", "mating press", "standing sex", "spooning", "fellatio",
@@ -1199,7 +1226,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     /** Tags that put the camera in the player's character's eyes, which pictures no longer do (2026-11-26). */
     private static final Set<String> POV_TAGS = Set.of("pov", "first-person view", "pov crotch", "pov hands", "pov hand",
-            "invisible man", "invisible woman", "faceless male", "faceless female", "male pov", "female pov");
+            "invisible man", "invisible woman", "male pov", "female pov");
 
     /** The tags without any that put the camera in the player's character's eyes. */
     static String withoutPov(String tagList) {

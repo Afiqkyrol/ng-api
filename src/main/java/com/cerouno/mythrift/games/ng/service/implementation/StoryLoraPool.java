@@ -1,0 +1,136 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Character LoRAs that give a story's women a consistent face (the player, 2026-11-26). Each woman in a new game gets one
+ * at random and keeps it; no two people in a story share one, nor two look-alikes. The story's exceptionally beautiful
+ * woman gets one of the beauties the player picked. Read from resources/story/character-loras.json, which holds only
+ * characters who are adults in their own series.
+ */
+@Component
+public class StoryLoraPool {
+
+    private static final Logger log = LoggerFactory.getLogger(StoryLoraPool.class);
+
+    static final String FILE = "story/character-loras.json";
+
+    /** One LoRA: looks are the permanent body tags the person takes, so the tags never fight the LoRA. */
+    public record Entry(String name, String air, double weight, String trigger, String sex, String ageBand, String looks,
+                        List<String> lookAlike, boolean beauty, boolean nonHuman) {
+    }
+
+    private final List<Entry> entries;
+    private final Random random = new Random();
+
+    public StoryLoraPool() {
+        this(read());
+    }
+
+    StoryLoraPool(List<Entry> entries) {
+        this.entries = List.copyOf(entries);
+    }
+
+    public List<Entry> entries() {
+        return entries;
+    }
+
+    public Entry named(String name) {
+        if (name == null) return null;
+        return entries.stream().filter(e -> e.name().equalsIgnoreCase(name.trim())).findFirst().orElse(null);
+    }
+
+    /** A LoRA for a new woman in a story, or null when none fits. used: the names already taken in this story. */
+    public Entry pick(boolean beauty, boolean nonHumanOk, Collection<String> used) {
+        return pick(entries, beauty, nonHumanOk, used, random);
+    }
+
+    /**
+     * Women only. The beauty takes one of the beauties if any is free, else any; everyone else takes one that isn't a
+     * beauty if any is free, so the beauties stay for the women the story calls beautiful, else any. Never one already
+     * used, nor a look-alike of one used, nor one with animal parts unless the story allows them.
+     */
+    static Entry pick(List<Entry> pool, boolean beauty, boolean nonHumanOk, Collection<String> used, Random random) {
+        Set<String> taken = new HashSet<>();
+        for (String u : used == null ? List.<String>of() : used) if (u != null) taken.add(u.trim().toLowerCase(Locale.ROOT));
+        List<Entry> free = new ArrayList<>();
+        for (Entry e : pool) {
+            if (!"female".equalsIgnoreCase(e.sex())) continue;
+            if (e.nonHuman() && !nonHumanOk) continue;
+            if (taken.contains(e.name().toLowerCase(Locale.ROOT))) continue;
+            boolean alike = e.lookAlike().stream().anyMatch(a -> taken.contains(a.toLowerCase(Locale.ROOT)))
+                    || pool.stream().anyMatch(o -> taken.contains(o.name().toLowerCase(Locale.ROOT))
+                    && o.lookAlike().stream().anyMatch(a -> a.equalsIgnoreCase(e.name())));
+            if (!alike) free.add(e);
+        }
+        List<Entry> preferred = free.stream().filter(e -> e.beauty() == beauty).toList();
+        List<Entry> from = preferred.isEmpty() ? free : preferred;
+        return from.isEmpty() ? null : from.get(random.nextInt(from.size()));
+    }
+
+    private static final Pattern YEARS = Pattern.compile("(\\d{2,3})");
+    private static final Pattern OLD_WORDS = Pattern.compile(
+            "(?i)\\b(old woman|elderly|elder woman|grandmother|granny|aged|in her (fifties|sixties|seventies|eighties)|"
+                    + "(fifty|sixty|seventy|eighty)[- ]something|crone|wrinkled)\\b");
+
+    /**
+     * Whether a person may take a LoRA face: an adult woman who doesn't read as old (the pool has only young and
+     * mature women; an old woman keeps her own tags). A child never takes one.
+     */
+    static boolean takesFace(String sex, boolean adult, String age, String looks) {
+        if (!adult || !"female".equalsIgnoreCase(sex == null ? "" : sex.trim())) return false;
+        String text = (age == null ? "" : age) + " " + (looks == null ? "" : looks);
+        if (OLD_WORDS.matcher(text).find()) return false;
+        Matcher m = YEARS.matcher(age == null ? "" : age);
+        // An immortal who "looks thirty" at three hundred keeps a face; only a stated look or plain age over fifty doesn't
+        if (m.find() && !text.toLowerCase(Locale.ROOT).contains("looks")) {
+            int years = Integer.parseInt(m.group(1));
+            if (years >= 50 && years < 120) return false;
+        }
+        return true;
+    }
+
+    private static List<Entry> read() {
+        try (InputStream in = StoryLoraPool.class.getClassLoader().getResourceAsStream(FILE)) {
+            if (in == null) {
+                log.warn("Character LoRA pool {} not found: women keep tag-only faces", FILE);
+                return List.of();
+            }
+            return parse(JsonMapper.builder().build().readTree(in));
+        } catch (Exception e) {
+            log.warn("Character LoRA pool {} unreadable: {}", FILE, e.getMessage());
+            return List.of();
+        }
+    }
+
+    static List<Entry> parse(JsonNode root) {
+        List<Entry> out = new ArrayList<>();
+        for (JsonNode n : root.path("loras")) {
+            String name = n.path("name").asText("").trim();
+            String air = n.path("air").asText("").trim();
+            if (name.isEmpty() || !air.startsWith("urn:air:")) continue;
+            List<String> alike = new ArrayList<>();
+            for (JsonNode a : n.path("lookAlike")) if (!a.asText("").isBlank()) alike.add(a.asText().trim());
+            out.add(new Entry(name, air, n.path("weight").asDouble(1.0), n.path("trigger").asText("").trim(),
+                    n.path("sex").asText("").trim().toLowerCase(Locale.ROOT), n.path("ageBand").asText("").trim(),
+                    n.path("looks").asText("").trim(), List.copyOf(alike), n.path("beauty").asBoolean(false),
+                    n.path("nonHuman").asBoolean(false)));
+        }
+        return out;
+    }
+}

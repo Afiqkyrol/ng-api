@@ -54,10 +54,16 @@ public class StoryPresetStore {
      * skills); choiceHeading, the heading the chosen text is kept under in the story's world (a gift, or The Immortal Beyond
      * Nine's summoners). Built-in stories have none of these.
      */
+    /** loraNonHuman: the story's women may get a character LoRA that comes with animal ears or a tail (Jane Doe). */
     public record Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
-                         String choiceHeading, List<PictureLora> pictureLoras, Hero hero) {
+                         String choiceHeading, List<PictureLora> pictureLoras, Hero hero, boolean loraNonHuman) {
         public static final String GIFT = "THE HERO'S GIFT";
-        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT, List.of(), null);
+        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT, List.of(), null, false);
+
+        public Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
+                      String choiceHeading, List<PictureLora> pictureLoras, Hero hero) {
+            this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, pictureLoras, hero, false);
+        }
 
         public Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson, String choiceHeading) {
             this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, List.of(), null);
@@ -132,7 +138,7 @@ public class StoryPresetStore {
                     : new Hero(heroName, heroSex.equals("male") || heroSex.equals("female") ? heroSex : "");
             return new Extras(n.path("aiOnly").asBoolean(false), model.isEmpty() ? null : model, generate.isEmpty() ? null : generate,
                     List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()),
-                    heading.isEmpty() ? Extras.GIFT : heading, List.copyOf(loras), hero);
+                    heading.isEmpty() ? Extras.GIFT : heading, List.copyOf(loras), hero, n.path("loraNonHuman").asBoolean(false));
         } catch (RuntimeException e) {
             return Extras.NONE;
         }

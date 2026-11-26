@@ -48,7 +48,7 @@ After graduation, a fresh graduate's monthly pay in the Klang Valley: computer s
 
 THE STRIKING WOMAN
 
-In every game there is a woman in her mid-thirties who is strikingly beautiful, with a full, voluptuous figure; she is known for her beauty, with admirers, gossip and envy following her. Who she is (a lecturer, the college's fellow, a cafe owner near campus, a neighbour back in Shah Alam, a relative of someone he knows, or something else), her name, background, situation and nature are this game's own. She has her own life, pride and troubles, and owes the hero nothing.`;
+In every game there is a grown woman who is exceptionally beautiful (mark her beauty: true); she is known for her beauty, with admirers, gossip and envy following her. Who she is (a lecturer, the college's fellow, a cafe owner near campus, a neighbour back in Shah Alam, a relative of someone he knows, or something else), her name, background, situation and nature are this game's own. She has her own life, pride and troubles, and owes the hero nothing.`;
 
 const generate = `Build this game's starting framework (as ooc.ai's creators do: the starting people, the places, the state of his world), new and different from any other game. No plot and no threat: what happens is left to the story and the player.
 - HIS COURSE: from THE COURSE the player chose, his faculty at UM, the degree's name and length, the first semester's subjects (four to six, with their real-sounding names and codes), when and where his classes are, and one or two lecturers he will meet in the first weeks (name, looks, how they teach and talk).
@@ -107,7 +107,7 @@ const content = {
   characters: [
     { name: "Afiq's Family", role: "Ayah, Mak, Kak Aisyah and Danish", blurb: "A warm, modest family in Shah Alam, always a WhatsApp message away." },
     { name: "The Roommate", role: "Shares his college room", blurb: "Who he is, and what he doesn't say, is new each game." },
-    { name: "The Striking Woman", role: "Somewhere in his world", blurb: "A woman in her thirties known for her beauty. Who she is to him is new each game." }
+    { name: "The Striking Woman", role: "Somewhere in his world", blurb: "A grown woman known for her beauty. Who she is to him is new each game." }
   ],
   creatorPrompt: seed,
   prologue,

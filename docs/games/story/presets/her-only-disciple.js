@@ -30,7 +30,7 @@ The story opens on one of his ordinary hard days in the slums. That day a woman 
 
 THE ELDER
 
-She is an elder of the sect who leads one of its halls (the hall that matches the hero's gift). She looks like a woman in her mid-thirties and is stunningly beautiful, with a full, voluptuous figure; she is the most admired woman in the sect, with admirers, envious rivals and gossip following her wherever she goes. Her true age is far older. She has never taken a personal disciple before. Her wish to teach him is sincere: whatever her reasons, she means him no harm and will not use or betray him. She has her own past, troubles, pride and weaknesses.
+She is an elder of the sect who leads one of its halls (the hall that matches the hero's gift). She is exceptionally beautiful (mark her beauty: true); she is the most admired woman in the sect, with admirers, envious rivals and gossip following her wherever she goes. Her true age is far older. She has never taken a personal disciple before. Her wish to teach him is sincere: whatever her reasons, she means him no harm and will not use or betray him. She has her own past, troubles, pride and weaknesses.
 
 A master and her disciple falling in love is a scandal in the sect: not forbidden by any written rule, but the talk, the jealousy and the elders' disapproval would be real.
 

@@ -49,6 +49,10 @@ public class DtStoryLook {
     @Column(name = "never_tags", columnDefinition = "TEXT")
     private String neverTags;
 
+    /** The character LoRA giving this person their face (a name in the pool), kept for good. Null: tags only. */
+    @Column(name = "lora_name", length = 100)
+    private String loraName;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -150,5 +154,13 @@ public class DtStoryLook {
 
     public void setNeverTags(String neverTags) {
         this.neverTags = neverTags;
+    }
+
+    public String getLoraName() {
+        return loraName;
+    }
+
+    public void setLoraName(String loraName) {
+        this.loraName = loraName;
     }
 }

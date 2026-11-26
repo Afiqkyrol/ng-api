@@ -42,6 +42,10 @@ public class DtStory {
     @Column(name = "ai_only", nullable = false)
     private Boolean aiOnly = false;
 
+    /** True for games started after character LoRAs came in (2026-11-26): their women get a fixed LoRA face. */
+    @Column(name = "lora_faces", nullable = false)
+    private Boolean loraFaces = false;
+
     /** What only the director may know of a world generated when the game started (people's hidden aims, schemes). */
     @Column(name = "world_secrets", columnDefinition = "MEDIUMTEXT")
     private String worldSecrets;
@@ -159,6 +163,14 @@ public class DtStory {
 
     public void setAiOnly(Boolean aiOnly) {
         this.aiOnly = aiOnly;
+    }
+
+    public boolean isLoraFaces() {
+        return Boolean.TRUE.equals(loraFaces);
+    }
+
+    public void setLoraFaces(Boolean loraFaces) {
+        this.loraFaces = loraFaces;
     }
 
     public String getWorldSecrets() {

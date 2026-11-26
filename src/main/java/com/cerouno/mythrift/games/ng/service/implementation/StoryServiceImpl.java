@@ -382,6 +382,8 @@ public class StoryServiceImpl implements StoryService {
         PresetChoice chosen = chosenOf(extras, request.choice());
         if (chosen != null) story.setAvatarPower(cut(chosen.title(), MAX_POWER));
         story.setAiOnly(extras.aiOnly());
+        // Games started from now on give their women a fixed character LoRA face (the player, 2026-11-26)
+        story.setLoraFaces(true);
         // The preset may name the model its games start on (Echoes II: Gemini 3 Flash, the player chose 2026-11-24)
         String presetModel = preset == null ? null : presetStore.model(preset.key());
         if (presetModel != null && GeminiClient.MODELS.containsKey(presetModel)) story.setAiModel(presetModel);
@@ -791,6 +793,7 @@ public class StoryServiceImpl implements StoryService {
             copy.setAvatarPower(source.getAvatarPower());
             copy.setPremise(source.getPremise());
             copy.setAiOnly(source.isAiOnly());
+            copy.setLoraFaces(source.isLoraFaces());
             copy.setWritingStyle(source.getWritingStyle());
             copy.setReplyLength(source.getReplyLength());
             copy.setWorldNotes(source.getWorldNotes());
@@ -888,6 +891,7 @@ public class StoryServiceImpl implements StoryService {
                 c.setOutfit(l.getOutfit());
                 c.setFirstOutfit(l.getFirstOutfit());
                 c.setNeverTags(l.getNeverTags());
+                c.setLoraName(l.getLoraName());
                 looks.save(c);
             }
             // The messages, with each snapshot pointing at the copied memories, so rewind works in the branch too.
@@ -6054,9 +6058,9 @@ public class StoryServiceImpl implements StoryService {
                     "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
                     "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE,
                     "personality", Map.of("type", "string"), "want", Map.of("type", "string"),
-                    "knownToHero", Map.of("type", "boolean")),
+                    "knownToHero", Map.of("type", "boolean"), "beauty", Map.of("type", "boolean")),
                     List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts", "life",
-                            "knownToHero")))),
+                            "knownToHero", "beauty")))),
             List.of("people"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */
