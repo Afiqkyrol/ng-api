@@ -1,5 +1,5 @@
 {
-  "_about": "Realistic character LoRAs (the player, 2026-11-27) for stories drawn on Diving-Illustrious Real-Asian: one fictional adult woman per LoRA (original characters and game characters), never a real person. Same rules as character-loras.json: random, kept, never shared in a story; beauty marks the player's picks for exceptionally beautiful women. Kept unique (the player, 2026-11-27): a LoRA whose face is too close to another's is left out; Tina and Otoka are marked look-alikes. Rejected by the player 2026-11-27 (faces too alike and a bit cartoon): Silencio, Quimera, Pulso, Nova, Fantasma, Eco.",
+  "_about": "Realistic character LoRAs (the player, 2026-11-27) for stories drawn on Diving-Illustrious Real-Asian: one fictional adult woman per LoRA (original characters and game characters), never a real person. Same rules as character-loras.json: random, kept, never shared in a story; beauty marks the player's picks for exceptionally beautiful women. Kept unique (the player, 2026-11-27): a LoRA whose face is too close to another's is left out; Tina and Otoka are marked look-alikes. Rejected by the player 2026-11-27 (faces too alike and a bit cartoon): Silencio, Quimera, Pulso, Nova, Fantasma, Eco. Also rejected 2026-11-27 (look cartoon): Brooklyn, Cenit.",
   "loras": [
     {
       "name": "Pelir",
@@ -74,21 +74,6 @@
       "beauty": true,
       "nonHuman": false,
       "source": "https://civitai.red/models/2788532?modelVersionId=3142160",
-      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
-    },
-    {
-      "name": "Cenit",
-      "series": "OC by Mikur79",
-      "air": "urn:air:sdxl:lora:civitai:2721755@3058749",
-      "weight": 0.9,
-      "trigger": "cenit",
-      "sex": "female",
-      "ageBand": "young woman",
-      "looks": "young woman, voluminous ginger curls, coppery red ringlets, heavy freckles, blue-green eyes, large full lips, glasses",
-      "ethnicity": "western",
-      "beauty": true,
-      "nonHuman": false,
-      "source": "https://civitai.red/models/2721755?modelVersionId=3058749",
       "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
     },
     {
@@ -185,21 +170,6 @@
       "beauty": true,
       "nonHuman": false,
       "source": "https://civitai.red/models/2724415?modelVersionId=3062053",
-      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
-    },
-    {
-      "name": "Brooklyn",
-      "series": "OC by Mikur79",
-      "air": "urn:air:sdxl:lora:civitai:2721725@3058713",
-      "weight": 0.9,
-      "trigger": "brooklyn",
-      "sex": "female",
-      "ageBand": "young woman",
-      "looks": "young woman, long hair, wavy brown hair, two high pigtails, light blue eyes, tanned skin, athletic body",
-      "ethnicity": "western",
-      "beauty": false,
-      "nonHuman": false,
-      "source": "https://civitai.red/models/2721725?modelVersionId=3058713",
       "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
     },
     {
