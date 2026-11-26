@@ -622,6 +622,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
      */
     private StoryLoraPool.Entry faceFor(DtStory story, StoryCast.Card card, DtStoryLook made, List<DtStoryLook> current) {
         if (!story.isLoraFaces() || made.getLoraName() != null) return null;
+        // The hero's own family keep their own faces (the player, 2026-11-26)
+        if (card != null && Boolean.TRUE.equals(card.family)) return null;
         if (!StoryLoraPool.takesFace(made.getSex(), made.isAdult(), card == null ? null : card.age, card == null ? null : card.looks)) return null;
         List<String> used = current.stream().map(DtStoryLook::getLoraName).filter(Objects::nonNull).toList();
         boolean nonHumanOk = story.getPreset() != null && presetStore.extras(story.getPreset()).loraNonHuman();

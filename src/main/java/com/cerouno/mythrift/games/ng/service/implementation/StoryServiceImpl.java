@@ -6058,9 +6058,10 @@ public class StoryServiceImpl implements StoryService {
                     "bonds", Map.of("type", "array", "items", BOND_SCHEMA),
                     "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE,
                     "personality", Map.of("type", "string"), "want", Map.of("type", "string"),
-                    "knownToHero", Map.of("type", "boolean"), "beauty", Map.of("type", "boolean")),
+                    "knownToHero", Map.of("type", "boolean"), "beauty", Map.of("type", "boolean"),
+                    "family", Map.of("type", "boolean")),
                     List.of("name", "role", "level", "monthsPerLayer", "pace", "looks", "personality", "voice", "want", "bonds", "arts", "life",
-                            "knownToHero", "beauty")))),
+                            "knownToHero", "beauty", "family")))),
             List.of("people"));
 
     /** The memory, then the suggestions, so the suggestions are written knowing the updated memory. */

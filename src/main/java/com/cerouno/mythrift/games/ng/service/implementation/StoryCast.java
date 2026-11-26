@@ -133,6 +133,8 @@ final class StoryCast {
         public Boolean dismissed;
         /** The story calls her exceptionally beautiful: she takes one of the player's beauty LoRAs (2026-11-26). */
         public Boolean beauty;
+        /** The player's character's own family: drawn from their own tags, never a character LoRA (2026-11-26). */
+        public Boolean family;
 
         boolean known() {
             return Boolean.TRUE.equals(nameKnown) && !blank(name);
@@ -159,22 +161,22 @@ final class StoryCast {
     public record SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
                              String personality, String voice, String want, List<Bond> bonds, List<String> arts,
                              com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife life, Boolean knownToHero,
-                             Boolean beauty) {
+                             Boolean beauty, Boolean family) {
         public SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
                           String personality, String voice, String want, List<Bond> bonds, List<String> arts,
                           com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife life, Boolean knownToHero) {
-            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, life, knownToHero, null);
+            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, life, knownToHero, null, null);
         }
 
         public SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
                           String personality, String voice, String want, List<Bond> bonds, List<String> arts,
                           com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife life) {
-            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, life, null, null);
+            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, life, null, null, null);
         }
 
         public SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
                           String personality, String voice, String want, List<Bond> bonds, List<String> arts) {
-            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, null, null, null);
+            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, null, null, null, null);
         }
     }
 
@@ -224,6 +226,7 @@ final class StoryCast {
         c.name = clean(p.name());
         c.nameKnown = Boolean.TRUE.equals(p.knownToHero());
         c.beauty = Boolean.TRUE.equals(p.beauty()) ? Boolean.TRUE : null;
+        c.family = Boolean.TRUE.equals(p.family()) ? Boolean.TRUE : null;
         c.source = CAST;
         c.tier = RECURRING;
         c.role = clean(p.role());

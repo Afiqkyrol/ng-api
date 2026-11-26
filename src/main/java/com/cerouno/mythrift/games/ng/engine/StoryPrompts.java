@@ -350,7 +350,8 @@ public final class StoryPrompts {
             when the world says the player's character already knows this person by name when the story starts (their own \
             family, old friends, a master they already serve); false for everyone they have yet to meet or learn the name \
             of. beauty: true only for the woman the world calls exceptionally beautiful (at most one), false for everyone \
-            else. Never write anything that contradicts the world, and keep every name, number and detail exactly as \
+            else. family: true only for the player's character's own family (parents, siblings, grandparents, their \
+            children, aunts, uncles, cousins), false for everyone else. Never write anything that contradicts the world, and keep every name, number and detail exactly as \
             written.""";
 
     /** Added to the memory step when the story has cards: people are bound to cards, and knowledge is kept per person. */
