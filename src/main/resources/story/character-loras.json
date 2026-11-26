@@ -1,0 +1,18 @@
+{
+  "_about": "Character LoRAs that give a story's people a consistent face (the player's idea, 2026-11-26). A new person with a card gets an unused one matching their sex and age band; their permanent look tags are taken from 'looks' so the tags never fight the LoRA. Adults in their own series only: never a character who is a minor. Illustrious LoRAs, tested on Prefect Illustrious v8 with the game's settings.",
+  "loras": [
+    {
+      "name": "Mitsuki Bakugo",
+      "series": "My Hero Academia",
+      "air": "urn:air:sdxl:lora:civitai:1193885@2569034",
+      "weight": 1.0,
+      "trigger": "m1tsuk1b&kug0",
+      "sex": "female",
+      "ageBand": "mature",
+      "looks": "mature female, spiked hair, short hair, blonde hair, red eyes",
+      "usualOutfit": "purple cardigan, black pencil skirt",
+      "source": "https://civitai.red/models/1193885?modelVersionId=2569034",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 6 Buzz"
+    }
+  ]
+}
