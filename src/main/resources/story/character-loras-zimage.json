@@ -1,0 +1,162 @@
+{
+  "_about": "Realistic character LoRAs on Z-Image Turbo (the player, 2026-11-27): one fictional adult woman per LoRA, never a real person, never two people on one LoRA. Explicit pictures add NSFW MASTER (urn:air:zimageturbo:lora:civitai:667086@2904324) at 0.6; 11 steps, CFG 1, 1024x1024, 11 Buzz. Left out as reading too young: Chloe, Farrah, Jada, Asha, Khaira, Shiloh, Sloan.",
+  "explicitLora": {
+    "air": "urn:air:zimageturbo:lora:civitai:667086@2904324",
+    "weight": 0.6
+  },
+  "loras": [
+    {
+      "name": "Irena",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2548498@2999810",
+      "weight": 1,
+      "trigger": "rlyirena",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [
+        "Marley",
+        "Solana"
+      ],
+      "source": "https://civitai.red/models/2548498?modelVersionId=2999810",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Marley",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2588941@2948217",
+      "weight": 1,
+      "trigger": "rlymarley",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [
+        "Irena",
+        "Solana"
+      ],
+      "source": "https://civitai.red/models/2588941?modelVersionId=2948217",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Solana",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2586453@2957480",
+      "weight": 1,
+      "trigger": "rlysolana",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [
+        "Irena",
+        "Marley"
+      ],
+      "source": "https://civitai.red/models/2586453?modelVersionId=2957480",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Esha",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2682990@3012616",
+      "weight": 1,
+      "trigger": "rlyesha",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": false,
+      "nonHuman": false,
+      "lookAlike": [],
+      "source": "https://civitai.red/models/2682990?modelVersionId=3012616",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Paige",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2703286@3035739",
+      "weight": 1,
+      "trigger": "rlypaige",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": false,
+      "nonHuman": false,
+      "lookAlike": [],
+      "source": "https://civitai.red/models/2703286?modelVersionId=3035739",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Carolina",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2582391@2943275",
+      "weight": 1,
+      "trigger": "rlycarolina",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [],
+      "source": "https://civitai.red/models/2582391?modelVersionId=2943275",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Charlie",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2911264@3326636",
+      "weight": 1,
+      "trigger": "rlycharlie",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [
+        "Helga"
+      ],
+      "source": "https://civitai.red/models/2911264?modelVersionId=3326636",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Helga",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2641178@2965600",
+      "weight": 1,
+      "trigger": "rlyhelga",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [
+        "Charlie"
+      ],
+      "source": "https://civitai.red/models/2641178?modelVersionId=2965600",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Nell",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2942290@3391247",
+      "weight": 1,
+      "trigger": "rlynell",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [],
+      "source": "https://civitai.red/models/2942290?modelVersionId=3391247",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    },
+    {
+      "name": "Soleil",
+      "series": "RLY Thot Shots (RaymondLuxuryYacht), stated fictional",
+      "air": "urn:air:zimageturbo:lora:civitai:2597889@2944553",
+      "weight": 1,
+      "trigger": "rlysoleil",
+      "sex": "female",
+      "ageBand": "young woman",
+      "beauty": true,
+      "nonHuman": false,
+      "lookAlike": [],
+      "source": "https://civitai.red/models/2597889?modelVersionId=2944553",
+      "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
+    }
+  ]
+}
