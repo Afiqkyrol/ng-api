@@ -608,6 +608,12 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (variant.pov()) add.add("(pov:1.2), first-person view, pov hands");
         else if (!pose.views().isEmpty()) add.add(pose.views().get(Math.floorMod(turn, pose.views().size())));
         boolean outOfFrame = !variant.pov() && "outOfFrame".equals(pose.face());
+        // Every catalog position has the player in it: the menu's own tags may not have said so (story 60, 2026-11-27: a
+        // paizuri and a spooning picture went out as "1girl" alone)
+        if (!pos.contains("1boy")) {
+            int girl = pos.indexOf("1girl");
+            pos.add(girl < 0 ? 0 : girl + 1, variant.pov() ? "1boy, hetero" : "1boy, faceless male, hetero, " + GROWN_MAN);
+        }
         if (outOfFrame) add.add("(head out of frame:1.3)");
         int at = Math.max(pos.indexOf("broad shoulders"), Math.max(pos.indexOf("mature"), pos.indexOf("nsfw")));
         pos.addAll(at < 0 ? pos.size() : at + 1, add);

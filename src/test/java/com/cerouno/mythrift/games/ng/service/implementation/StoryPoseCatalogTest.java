@@ -51,6 +51,14 @@ class StoryPoseCatalogTest {
     }
 
     @Test
+    void thePlayerIsAlwaysInACatalogPosition() {
+        StoryPoseCatalog.Pose p = CATALOG.pose("paizuri");
+        Prompts alone = new Prompts(StoryPictureServiceImpl.QUALITY + ", vlvt, 1girl, adult, nsfw, mature, nude, paizuri, pink hair", "x", true, true);
+        String out = StoryPictureServiceImpl.withCatalogPose(alone, p, p.variant("lick"), 0, CATALOG.positionWords()).positive();
+        assertTrue(out.contains("1girl, 1boy, faceless male, hetero, mature male"), out);
+    }
+
+    @Test
     void oralPositionsDropTheWritersSexTags() {
         StoryPoseCatalog.Pose f = CATALOG.pose("fellatio");
         Prompts p = StoryPictureServiceImpl.withCatalogPose(explicit("cowgirl position, vaginal"), f, f.variant("kneel"), 0,

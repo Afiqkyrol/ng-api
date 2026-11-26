@@ -198,30 +198,43 @@ public class CivitaiSceneImages implements SceneImages {
      * redirects to a blurred copy instead, which is refused here rather than saved.
      */
     private Picture download(String url) {
-        try {
-            HttpResponse<Void> hop = noRedirects.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build(),
+        // The picture is made and paid for by now: a slow file host (Campus Days, 2026-11-27: three of six downloads timed
+        // out at 30 s, then took 2 s) gets more time and two more tries instead of losing it
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return downloadOnce(url);
+            } catch (IOException e) {
+                log.warn("Civitai picture download failed (try {} of {}): {}", attempt, DOWNLOAD_TRIES, e.toString());
+                if (attempt >= DOWNLOAD_TRIES) throw unavailable("The picture couldn't be fetched. Try again.");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw unavailable("The picture was interrupted.");
+            }
+        }
+    }
+
+    private static final int DOWNLOAD_TRIES = 3;
+    private static final Duration DOWNLOAD_WAIT = Duration.ofSeconds(60);
+
+    private Picture downloadOnce(String url) throws IOException, InterruptedException {
+        {
+            HttpResponse<Void> hop = noRedirects.send(HttpRequest.newBuilder(URI.create(url)).timeout(DOWNLOAD_WAIT).GET().build(),
                     HttpResponse.BodyHandlers.discarding());
             String location = hop.headers().firstValue("location").orElse("");
             if (isBlurred(location)) {
                 log.info("Civitai blurred a picture rated {}", hop.headers().firstValue("x-nsfw-level").orElse("?"));
                 throw unavailable("That picture came out too revealing for this scene. Try again.");
             }
-            HttpResponse<byte[]> response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build(),
+            HttpResponse<byte[]> response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(DOWNLOAD_WAIT).GET().build(),
                     HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() == 401 || response.statusCode() == 403) {
-                response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30))
+                response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(DOWNLOAD_WAIT)
                         .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
             }
             if (response.statusCode() >= 400) throw unavailable("The picture couldn't be fetched. Try again.");
             String type = response.headers().firstValue("Content-Type").orElse("image/jpeg");
             if (!type.startsWith("image/")) type = "image/jpeg";
             return new Picture(type.split(";")[0].trim(), response.body(), url);
-        } catch (IOException e) {
-            log.warn("Civitai picture download failed: {}", e.toString());
-            throw unavailable("The picture couldn't be fetched. Try again.");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw unavailable("The picture was interrupted.");
         }
     }
 
