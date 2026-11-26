@@ -479,6 +479,32 @@
         "Iuno"
       ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. An outfit LoRA: hair and clothes are clearly her, the face is softer and less her own"
+    },
+    {
+      "name": "Yumiko Kimura",
+      "series": "Tsuma ni Damatte Sokubaikai ni Ikun ja Nakatta (OVA)",
+      "air": "urn:air:sdxl:lora:civitai:1438672@1626284",
+      "weight": 1,
+      "trigger": "yumiko kimura",
+      "sex": "female",
+      "ageBand": "mature",
+      "looks": "mature female, long hair, brown hair, ponytail, hair over shoulder, brown eyes, mole, mole under mouth, large breasts",
+      "usualOutfit": "white shirt, pink apron, blue skirt",
+      "source": "https://civitai.red/models/1438672?modelVersionId=1626284",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a buttoned cardigan, 8 Buzz (the LoRA has a fee). In her apron outfit a safe picture was withheld as mature: safe pictures must name covering clothes"
+    },
+    {
+      "name": "Cha Mia",
+      "series": "Secret Class (webtoon)",
+      "air": "urn:air:sdxl:lora:civitai:2258022@2541817",
+      "weight": 1,
+      "trigger": "Mia Cha",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, long hair, blonde hair, center part, brown eyes, large breasts",
+      "usualOutfit": "(none: the story picks)",
+      "source": "https://civitai.red/models/2258022?modelVersionId=2541817",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a fair likeness, 5 Buzz. Two different LoRAs drew the same soft face, so it is her manhwa face; the face is gentler than the game characters'"
     }
   ]
 }
