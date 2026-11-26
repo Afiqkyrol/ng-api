@@ -15,10 +15,7 @@
       "ageBand": "young woman",
       "beauty": true,
       "nonHuman": false,
-      "lookAlike": [
-        "Marley",
-        "Solana"
-      ],
+      "lookAlike": [],
       "source": "https://civitai.red/models/2548498?modelVersionId=2999810",
       "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
     },
@@ -32,10 +29,7 @@
       "ageBand": "young woman",
       "beauty": true,
       "nonHuman": false,
-      "lookAlike": [
-        "Irena",
-        "Solana"
-      ],
+      "lookAlike": [],
       "source": "https://civitai.red/models/2588941?modelVersionId=2948217",
       "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
     },
@@ -49,10 +43,7 @@
       "ageBand": "young woman",
       "beauty": true,
       "nonHuman": false,
-      "lookAlike": [
-        "Irena",
-        "Marley"
-      ],
+      "lookAlike": [],
       "source": "https://civitai.red/models/2586453?modelVersionId=2957480",
       "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
     },
@@ -108,9 +99,7 @@
       "ageBand": "young woman",
       "beauty": true,
       "nonHuman": false,
-      "lookAlike": [
-        "Helga"
-      ],
+      "lookAlike": [],
       "source": "https://civitai.red/models/2911264?modelVersionId=3326636",
       "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
     },
@@ -124,9 +113,7 @@
       "ageBand": "young woman",
       "beauty": true,
       "nonHuman": false,
-      "lookAlike": [
-        "Charlie"
-      ],
+      "lookAlike": [],
       "source": "https://civitai.red/models/2641178?modelVersionId=2965600",
       "tested": "2026-11-27: Z-Image Turbo, 11 steps, 1024, CFG 1, 11 Buzz: the same clearly adult face safe and explicit; explicit with NSFW MASTER 0.6 kept her face"
     },
