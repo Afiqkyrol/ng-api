@@ -297,4 +297,20 @@ class StoryPictureTest {
         assertEquals("image/svg+xml", p.contentType());
         assertTrue(svg.contains("a &lt;b&gt; &amp; &quot;c&quot;"));
     }
+
+    /** The System's Last Offer (2026-11-26): the menu missed the arm pulled behind her back that the player asked for. */
+    @Test
+    void theMenuReadsWhatThePlayerAskedAndKeepsTheScenesDetails() {
+        com.cerouno.mythrift.games.ng.entity.DtStory story = new com.cerouno.mythrift.games.ng.entity.DtStory();
+        story.setAvatarName("Afiq");
+        String brief = StoryPictureServiceImpl.brief(story, List.of(), "", "turn around, I pull one of your arms behind you",
+                "She turns on all fours.", "a world");
+        assertTrue(brief.contains("# What the player asked for"));
+        assertTrue(brief.indexOf("pull one of your arms") < brief.indexOf("# The scene"));
+        assertFalse(StoryPictureServiceImpl.brief(story, List.of(), "", null, "x", "w").contains("asked for"));
+        String menu = com.cerouno.mythrift.games.ng.engine.StoryPrompts.PICTURE_MENU;
+        assertTrue(menu.contains("is wrong"));
+        assertTrue(menu.contains("10 to 25 words"));
+        assertTrue(menu.contains("never \"looking at viewer\" then"));
+    }
 }

@@ -1191,15 +1191,23 @@ public final class StoryPrompts {
             character. name exactly as on their sheet, or a short label if they have none ("old guard"). For each, 2 to 4 \
             moments of this scene worth a picture, each a different beat, most striking first. Each picture shows this one \
             person only, seen through the player's character's eyes.
+            Every moment is something the scene itself writes, never one you make up. The first moment of the most \
+            important person is the scene's main act as the player asked for it and the narrator wrote it: the same pose, \
+            the same hold, the same place. Keep every specific the text gives: which way they face, what they kneel or lie \
+            on, who holds which hand, arm or hair, what is pinned, bound, lifted or spread, where each hand is. A moment \
+            that drops one of these is wrong.
             A moment:
-              label: a short plain English line for the player to pick from (\"draws her sword at the gate\").
+              label: one plain English sentence of 10 to 25 words for the player to pick from, naming the pose and the \
+            scene's own details ("on all fours on the bed, her back arched while you take her from behind and hold one \
+            arm pinned behind her back"), never a vague line like "being taken from behind".
               withPlayer: true when the player's character takes part in it (touched, spoken to face to face, in an embrace \
             or sex with them); false when this person is on their own in it.
               clothing: what they wear in this moment, 2 to 8 tags: their sheet's outfit unless the scene changes it \
             (open robe, topless, nude, wet clothes).
               undressed: true only when their chest or groin is bare in this moment.
-              action: 3 to 8 tags of pose and expression in this moment (kneeling, holding sword, arms crossed, looking back, \
-            light smile). Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
+              action: 4 to 12 tags of pose and expression in this moment (kneeling, holding sword, arms crossed, looking back, \
+            light smile), with a tag for every specific the label names (arm held back, arm grab, hair pull, hands on \
+            bed, wrists held, leg lift, on bed, standing, bent over, head down). Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
             eat; never "fangs" or "sharp teeth" unless their body has them. Give the face life in tags the model knows: \
             "blush" (not "flushed face"), "half-closed eyes", "head tilted back", "sweat", "teary eyes", "smirk".
               scene: 8 to 16 tags for place, time, light, mood and framing from the player's eyes (stone courtyard, night, \
@@ -1210,7 +1218,9 @@ public final class StoryPrompts {
             even in an embrace or sex. Frame from where they are: "looking at viewer" when facing them, "from above" when \
             looking down at someone, "from below" looking up, "close-up" when very near. Their own body shows only as their \
             eyes would see it: "pov hands" when their hands matter; in sex with them "pov crotch" and "faceless male" (or \
-            "faceless female"). Never "invisible man", "from side", "side view" or "wide shot".
+            "faceless female"). Never "invisible man", "from side", "side view" or "wide shot". Keep framing true to who \
+            faces where: when their back is to the player (doggystyle, bent over, walking away) use "from behind", "back", \
+            "ass" and "looking back" only if the scene says they look back; never "looking at viewer" then.
 
             In an explicit moment say plainly what is bare and what happens, in the Danbooru tags the model knows (nude, \
             topless, breasts out, nipples, pussy, penis, sex, missionary, cowgirl position, fellatio, paizuri). Never soften \

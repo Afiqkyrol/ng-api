@@ -490,7 +490,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         usageTracker.start();
         try {
             written = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.PICTURE_MENU,
-                    brief(story, rows, earlier(story.getId(), reply), reply.getContent()), MENU_SCHEMA, MenuPlan.class, MENU_TOKENS);
+                    brief(story, rows, earlier(story.getId(), reply), playerAsked(story.getId(), reply), reply.getContent()),
+                    MENU_SCHEMA, MenuPlan.class, MENU_TOKENS);
         } finally {
             usageTracker.finish(null, null);
         }
@@ -867,9 +868,26 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return out.toString().trim();
     }
 
-    /** What the menu writer reads: the world, the player's character, each person's sheet, and the scene. */
-    private String brief(DtStory story, List<DtStoryLook> rows, String earlier, String scene) {
+    /**
+     * The player's message this reply answers, or null. The System's Last Offer (2026-11-26): the narrator wrote the
+     * player's doggy-with-her-arm-pulled-back exactly, but the menu, reading that message only as "just before", offered
+     * a generic doggystyle with her looking at the viewer and left the arm out.
+     */
+    private String playerAsked(Long storyId, DtStoryMessage reply) {
+        return messages.findByStoryIdOrderBySeqAsc(storyId).stream()
+                .filter(m -> m.getSeq() < reply.getSeq())
+                .reduce((a, b) -> b)
+                .filter(m -> !NARRATOR.equals(m.getRole()))
+                .map(DtStoryMessage::getContent).filter(t -> !blank(t)).orElse(null);
+    }
+
+    private String brief(DtStory story, List<DtStoryLook> rows, String earlier, String asked, String scene) {
         String world = presetStore.find(story.getPreset()).map(Preset::creatorPrompt).orElse(story.getPremise());
+        return brief(story, rows, earlier, asked, scene, world);
+    }
+
+    /** What the menu writer reads: the world, the player's character, each person's sheet, what the player asked, the scene. */
+    static String brief(DtStory story, List<DtStoryLook> rows, String earlier, String asked, String scene, String world) {
         StringBuilder out = new StringBuilder("# The world\n").append(cut(world, WORLD_CHARS));
         out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
         if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
@@ -883,6 +901,10 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (!earlier.isBlank()) {
             out.append("\n\n# Just before (only for what still holds: who is undressed, hurt, holding what, where they are)\n")
                     .append(earlier);
+        }
+        if (!blank(asked)) {
+            out.append("\n\n# What the player asked for (the scene answers it: picture it as they meant it, where the scene agrees)\n")
+                    .append(cut(asked, EARLIER_CHARS));
         }
         out.append("\n\n# The scene\n").append(StoryServiceImpl.withoutMeanwhile(scene));
         return out.toString();
