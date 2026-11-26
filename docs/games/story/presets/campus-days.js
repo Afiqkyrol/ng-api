@@ -15,7 +15,7 @@ The world is real modern-day Japan: real places, food, prices, seasons and festi
 
 The story keeps a few numbers, always in the prose, never as status boxes or game screens: his money in yen (cash and bank), his grades and GPA, and his football and other skills as plain progress in words (no points). People's closeness to him lives on their cards in words, not numbers. There is no System, no points, no missions, no rewards. The player sees the whole sheet with /stat.
 
-Romance is between a man and a woman, and grows slowly and has to be earned through what he does and the time spent together: friendship and trust first, then warmth, then more; it can fail, and people can say no. Nobody falls for him at first sight, however handsome he is. Every person in a romantic or sexual scene is an adult (eighteen or older); anyone younger (his brother Sota, cousins, schoolchildren) is a child and never in one.
+Romance is between a man and a woman, and grows slowly and has to be earned through what he does and the time spent together: friendship and trust first, then warmth, then more; it can fail, and people can say no. Nobody falls for him at first sight, however handsome he is. His girlfriend (below) is already his when the story starts; what they have still has to be kept up, and it can grow deeper or fall apart through what he does. Every person in a romantic or sexual scene is an adult (eighteen or older); anyone younger (his brother Sota, cousins, schoolchildren) is a child and never in one.
 
 THE HERO
 
@@ -47,6 +47,10 @@ Prices: an onigiri 150 to 200 yen, a konbini bento 500 to 700 yen, a university 
 Part-time work: konbini, cafe and izakaya jobs pay about 1,250 to 1,400 yen an hour in Tokyo; tutoring and cram school teaching pay 2,000 to 3,000 yen an hour; event jobs pay about 10,000 yen a day.
 After graduation, a new graduate's monthly pay in Tokyo is about 230,000 to 280,000 yen, more at big trading houses, consultancies and tech firms; it rises with experience.
 
+THE GIRLFRIEND
+
+In every game Ren already has a girlfriend when he starts university: a woman of eighteen or nineteen who is exceptionally beautiful (mark her beauty: true). They have been together for some months; how they met (high school in Hamamatsu, a summer job, a friend's introduction, or something else), whether she studies at Waseda, another Tokyo university or works, where she lives, her name, family, personality, dreams and the small habits of their relationship are this game's own. She is warm towards him and has her own life, friends and plans; their relationship has its own small strains (time, distance, jealousy, money, what each expects) that are real but never a tragedy. She is someone he can call, meet, date and fight with, never a prize or a background figure.
+
 THE STRIKING WOMAN
 
 In every game there is a grown woman who is exceptionally beautiful (mark her beauty: true); she is known for her beauty, with admirers, gossip and envy following her. Who she is (a lecturer, the dorm manager, a cafe owner near campus, an older woman in his part-time job, a neighbour back in Hamamatsu, a relative of someone he knows, or something else), her name, background, situation and nature are this game's own. She has her own life, pride and troubles, and owes the hero nothing.`;
@@ -55,10 +59,11 @@ const generate = `Build this game's starting framework (as ooc.ai's creators do:
 - HIS COURSE: from THE COURSE the player chose, his school (faculty) at Waseda, the degree's name and length, the first semester's classes (four to six, with real-sounding names), when and where his classes are, and one or two professors he will meet in the first weeks (name, looks, how they teach and talk).
 - HIS DORMITORY: the private student dormitory near Waseda where he lives (its name, how it looks, its meals, its rules), its manager (name, personality) and what goes on there.
 - THE ROOMMATE: the student sharing Ren's room, in full: name, age (eighteen or nineteen), where in Japan (or abroad) he is from, his course, looks, personality, how he talks, habits, what he wants, and something about him Ren will only learn with time. A man, as rooms are shared with the same sex.
+- THE GIRLFRIEND of the seed, in full: name, age (eighteen or nineteen), how and when they got together, where she studies or works and lives, looks in the seed's terms, personality, how she talks, her family, what she wants, how she feels about Ren and about the new distance or closeness university brings, and the little habits of their relationship.
 - THE STRIKING WOMAN of the seed, in full: name, age (a grown woman), who she is in his world and where he will come across her, looks in the seed's terms, personality, how she talks, her situation (work, family, single, married or divorced), her past as others know it, and her admirers and the gossip about her.
 - A FEW OTHERS: two to four people Ren may meet in his first weeks (classmates, a senior from a circle, a football player, someone at the dorm), a few lines each; all of them eighteen or older. Everyone else the story meets is made up as the story needs them.
 - THE STATE OF HIS WORLD: what is going on in his family right now (small everyday matters), what people on campus talk about, the circles recruiting new students in April, the football circle or team he might join and when it plays, and the small everyday troubles of the first week (no deadlines beyond the real calendar).
-His family (Tou-san, Kaa-san, Misaki and Sota) are marked family: true. In secrets: something the roommate doesn't say; something about the striking woman's life that she hides; one small family matter at home that his parents haven't told him (never a tragedy: a worry, a plan, a surprise); and one or two small campus truths. Each with the small signs that could show it. No events, dates or timeline. Everything stays realistic, modern-day Japan: no powers, no crime plots, no thrillers, and no ghosts, curses, legends or mysteries; secrets are the everyday kind people keep.`;
+His family (Tou-san, Kaa-san, Misaki and Sota) are marked family: true. In secrets: something the roommate doesn't say; something the girlfriend hasn't told Ren (never cheating or a tragedy: a worry, a plan, a feeling); something about the striking woman's life that she hides; one small family matter at home that his parents haven't told him (never a tragedy: a worry, a plan, a surprise); and one or two small campus truths. Each with the small signs that could show it. No events, dates or timeline. Everything stays realistic, modern-day Japan: no powers, no crime plots, no thrillers, and no ghosts, curses, legends or mysteries; secrets are the everyday kind people keep.`;
 
 // His course: the player picks it on the new game screen (2026-11-26); everything else about it is generated.
 const choices = [
@@ -103,10 +108,11 @@ const prologue = "Open on move-in day in early April 2026, a few days before Was
 
 const content = {
   title: "Campus Days",
-  description: "Ren, eighteen, a footballer from Hamamatsu, starts his first year at Waseda University in Tokyo. No quest and no goal: studies, friends, family, football, work and love, a whole life to live as you like. New roommate, new people and new chances every game.",
+  description: "Ren, eighteen, a footballer from Hamamatsu with a girlfriend he adores, starts his first year at Waseda University in Tokyo. No quest and no goal: studies, friends, family, football, work and love, a whole life to live as you like. New roommate, new people and new chances every game.",
   scenario: "The First Day at Waseda",
   characters: [
     { name: "Ren's Family", role: "Tou-san, Kaa-san, Misaki and Sota", blurb: "A warm, modest family in Hamamatsu, always a LINE message away." },
+    { name: "The Girlfriend", role: "Already his when the story starts", blurb: "An exceptionally beautiful girl of eighteen or nineteen. Who she is, and what they have, is new each game." },
     { name: "The Roommate", role: "Shares his dorm room", blurb: "Who he is, and what he doesn't say, is new each game." },
     { name: "The Striking Woman", role: "Somewhere in his world", blurb: "A grown woman known for her beauty. Who she is to him is new each game." }
   ],
