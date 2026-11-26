@@ -197,4 +197,21 @@ class StoryLookTest {
         assertEquals("blue hanfu, yellow diamond earrings, ponytail",
                 StoryPictureServiceImpl.outfitTags("Blue hanfu, yellow diamond earrings, ponytail, robe stitched with silver cranes on the hem, 3 rings"));
     }
+
+    /** The gallery's character filter (2026-11-26): an older picture is matched to the person whose body tags it carries. */
+    @Test
+    void anOlderPictureIsMatchedToThePersonItShows() {
+        DtStoryLook lei = new DtStoryLook();
+        lei.setName("Lei Jing");
+        lei.setBody("young woman, long black hair, brown eyes, pale skin, slender");
+        DtStoryLook old = new DtStoryLook();
+        old.setName("Elder Yan");
+        old.setBody("middle-aged man, grey hair, goatee, yellow eyes");
+        List<DtStoryLook> looks = List.of(lei, old);
+        assertEquals("Lei Jing", StoryPictureServiceImpl.personIn(
+                "masterpiece, 1girl, young woman, long black hair, brown eyes, fair skin, slender, blue hanfu\n\nNegative: grey hair", looks),
+                "pale skin was drawn as fair skin; the negative doesn't count");
+        assertNull(StoryPictureServiceImpl.personIn("masterpiece, no humans, mountain, grey hair", looks));
+        assertNull(StoryPictureServiceImpl.personIn(null, looks));
+    }
 }

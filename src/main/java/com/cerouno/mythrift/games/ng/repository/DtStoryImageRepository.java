@@ -17,11 +17,12 @@ public interface DtStoryImageRepository extends JpaRepository<DtStoryImage, Long
     List<Object[]> latestByMessage(@Param("storyId") Long storyId);
 
     /**
-     * Every picture, newest first, as [id, storyId, messageId, createdAt, explicit] rows without loading the pictures.
+     * Every picture, newest first, as [id, storyId, messageId, createdAt, explicit, person, prompt] rows without loading
+     * the pictures (the prompt finds who an older picture shows).
      * Only an explicit picture's prompt has ", nsfw, mature" (StoryPictureTest checks this stays true).
      */
     @Query("select i.id, i.storyId, i.messageId, i.createdAt, "
-            + "case when locate(', nsfw, mature', i.prompt) > 0 then true else false end "
+            + "case when locate(', nsfw, mature', i.prompt) > 0 then true else false end, i.person, i.prompt "
             + "from DtStoryImage i order by i.id desc")
     List<Object[]> galleryRows();
 

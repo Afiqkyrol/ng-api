@@ -22,6 +22,10 @@ public class DtStoryImage {
     private Long messageId;
 
     /** What the image model was asked for. */
+    /** Who the picture shows, by name; null for a place, or a picture drawn before 2026-11-26. */
+    @Column(name = "person", length = 200)
+    private String person;
+
     @Column(name = "prompt", nullable = false, columnDefinition = "TEXT")
     private String prompt;
 
@@ -102,5 +106,13 @@ public class DtStoryImage {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getPerson() {
+        return person;
+    }
+
+    public void setPerson(String person) {
+        this.person = person;
     }
 }

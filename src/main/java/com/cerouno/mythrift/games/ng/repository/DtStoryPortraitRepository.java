@@ -16,6 +16,10 @@ public interface DtStoryPortraitRepository extends JpaRepository<DtStoryPortrait
     @Query("select p.lookId, p.id from DtStoryPortrait p where p.storyId = :storyId")
     List<Object[]> idsByLook(@Param("storyId") Long storyId);
 
+    /** Every portrait, as [id, storyId, lookId, createdAt] rows without loading the pictures. */
+    @Query("select p.id, p.storyId, p.lookId, p.createdAt from DtStoryPortrait p order by p.id desc")
+    List<Object[]> galleryRows();
+
     @Modifying
     @Query("delete from DtStoryPortrait p where p.lookId = :lookId")
     void deleteByLookId(@Param("lookId") Long lookId);

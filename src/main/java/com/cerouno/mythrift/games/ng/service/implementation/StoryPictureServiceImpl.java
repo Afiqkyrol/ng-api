@@ -31,6 +31,7 @@ import com.cerouno.mythrift.games.ng.repository.DtStoryEntryRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryImageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryMessageRepository;
 import com.cerouno.mythrift.games.ng.repository.DtStoryRepository;
+import com.cerouno.mythrift.games.ng.repository.DtStoryVideoRepository;
 import com.cerouno.mythrift.games.ng.service.StoryPictureService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -158,6 +159,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     private final DtStoryImageRepository images;
     private final DtStoryLookRepository looks;
     private final DtStoryPortraitRepository portraits;
+    private final DtStoryVideoRepository videos;
     private final DtStoryCharacterRepository characters;
     private final StoryPresetStore presetStore;
     private final GeminiClient gemini;
@@ -167,6 +169,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     public StoryPictureServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryEntryRepository entries,
                                    DtStoryImageRepository images, DtStoryLookRepository looks, DtStoryPortraitRepository portraits,
+                                   DtStoryVideoRepository videos,
                                    DtStoryCharacterRepository characters, StoryPresetStore presetStore, GeminiClient gemini,
                                    AiUsageTracker usageTracker, SceneImages drawer, PlatformTransactionManager transactionManager) {
         this.stories = stories;
@@ -175,6 +178,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         this.images = images;
         this.looks = looks;
         this.portraits = portraits;
+        this.videos = videos;
         this.characters = characters;
         this.presetStore = presetStore;
         this.gemini = gemini;
@@ -282,6 +286,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             DtStoryImage image = new DtStoryImage();
             image.setStoryId(story.getId());
             image.setMessageId(reply.getId());
+            image.setPerson(who == null ? null : cut(who.name(), 200));
             image.setPrompt(prompts.positive() + "\n\nNegative: " + prompts.negative());
             image.setContentType(drawn.contentType());
             image.setData(drawn.data());
@@ -301,20 +306,73 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     @Override
     public List<GalleryPicture> gallery() {
-        List<Object[]> rows = images.galleryRows();
+        // Pictures, clips and portraits (the player, 2026-11-26), each with who it shows, for the gallery's filters
+        List<Object[]> pictureRows = images.galleryRows();
+        List<Object[]> clipRows = videos.galleryRows();
+        List<Object[]> portraitRows = portraits.galleryRows();
         Set<Long> storyIds = new LinkedHashSet<>();
-        for (Object[] row : rows) storyIds.add((Long) row[1]);
+        for (Object[] row : pictureRows) storyIds.add((Long) row[1]);
+        for (Object[] row : clipRows) storyIds.add((Long) row[1]);
+        for (Object[] row : portraitRows) storyIds.add((Long) row[1]);
         Map<Long, String> titles = new HashMap<>();
         for (DtStory s : stories.findAllById(storyIds)) {
             titles.put(s.getId(), !blank(s.getTitle()) ? s.getTitle() : s.getAvatarName() + "'s story");
         }
-        List<GalleryPicture> out = new ArrayList<>();
-        for (Object[] row : rows) {
-            Long storyId = (Long) row[1];
-            out.add(new GalleryPicture((Long) row[0], storyId, titles.getOrDefault(storyId, "A story"), (Long) row[2],
-                    Boolean.TRUE.equals(row[4]), DateTimeHelper.toCurrentTimeZone((LocalDateTime) row[3])));
+        Map<Long, List<DtStoryLook>> looksOf = new HashMap<>();
+        Map<Long, String> lookNames = new HashMap<>();
+        for (DtStoryLook l : looks.findAll()) {
+            looksOf.computeIfAbsent(l.getStoryId(), k -> new ArrayList<>()).add(l);
+            lookNames.put(l.getId(), l.getName());
         }
+
+        List<GalleryPicture> out = new ArrayList<>();
+        Map<Long, String> personOfImage = new HashMap<>();
+        for (Object[] row : pictureRows) {
+            Long id = (Long) row[0], storyId = (Long) row[1];
+            String person = !blank((String) row[5]) ? (String) row[5]
+                    : personIn((String) row[6], looksOf.getOrDefault(storyId, List.of()));
+            personOfImage.put(id, person);
+            out.add(new GalleryPicture("picture", id, id, storyId, titles.getOrDefault(storyId, "A story"), (Long) row[2],
+                    person, Boolean.TRUE.equals(row[4]), DateTimeHelper.toCurrentTimeZone((LocalDateTime) row[3])));
+        }
+        for (Object[] row : clipRows) {
+            Long storyId = (Long) row[1], imageId = (Long) row[3];
+            boolean pictureKept = imageId != null && personOfImage.containsKey(imageId);
+            out.add(new GalleryPicture("clip", (Long) row[0], pictureKept ? imageId : null, storyId,
+                    titles.getOrDefault(storyId, "A story"), (Long) row[2], pictureKept ? personOfImage.get(imageId) : null,
+                    Boolean.TRUE.equals(row[5]), DateTimeHelper.toCurrentTimeZone((LocalDateTime) row[4])));
+        }
+        for (Object[] row : portraitRows) {
+            Long storyId = (Long) row[1];
+            out.add(new GalleryPicture("portrait", (Long) row[0], null, storyId, titles.getOrDefault(storyId, "A story"), null,
+                    lookNames.get((Long) row[2]), false, DateTimeHelper.toCurrentTimeZone((LocalDateTime) row[3])));
+        }
+        out.sort(java.util.Comparator.comparing(GalleryPicture::createdAt, java.util.Comparator.nullsLast(
+                java.util.Comparator.reverseOrder())));
         return out;
+    }
+
+    /**
+     * Who an older picture shows (drawn before pictures kept the name): the person whose body tags it carries most, when
+     * most of them are there. Their tags go in as written, but for the lifelike swaps ("pale skin" drawn as "fair skin").
+     */
+    static String personIn(String prompt, List<DtStoryLook> storyLooks) {
+        if (blank(prompt) || storyLooks.isEmpty()) return null;
+        Set<String> drawn = new java.util.HashSet<>(List.of(tags(prompt.split("\n\nNegative:")[0]).split(", ")));
+        String best = null;
+        double bestShare = 0;
+        for (DtStoryLook l : storyLooks) {
+            String[] body = tags(nonBlank(l.getBody())).split(", ");
+            if (body.length < 3) continue;
+            int found = 0;
+            for (String t : body) if (drawn.contains(t) || drawn.contains(LIFELIKE.getOrDefault(t, t))) found++;
+            double share = (double) found / body.length;
+            if (found >= 3 && share >= 0.6 && share > bestShare) {
+                best = l.getName();
+                bestShare = share;
+            }
+        }
+        return best;
     }
 
     // ----- Picture tags (the player, 2026-11-25) -----

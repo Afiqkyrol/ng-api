@@ -173,9 +173,13 @@ public final class StoryDtos {
     public record StoryPicture(Long messageId, Long imageId) {
     }
 
-    /** One picture in the gallery of every story's pictures, newest first. */
-    public record GalleryPicture(Long imageId, Long storyId, String storyTitle, Long messageId, boolean explicit,
-                                 LocalDateTime createdAt) {
+    /**
+     * One thing in the gallery of every story, newest first: a scene picture, a clip or a portrait (kind). id is its own
+     * id; imageId is the scene picture (a clip's is the picture it was made from, its thumbnail, null once that picture
+     * was redrawn); person is who it shows, or null for a place or someone not known.
+     */
+    public record GalleryPicture(String kind, Long id, Long imageId, Long storyId, String storyTitle, Long messageId,
+                                 String person, boolean explicit, LocalDateTime createdAt) {
     }
 
     /** model is the story's Gemini model; models lists the choices, in fallback order. hiddenArc: the hidden director is on. */

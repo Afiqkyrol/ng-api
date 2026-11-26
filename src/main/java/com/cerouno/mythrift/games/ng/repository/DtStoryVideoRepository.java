@@ -16,6 +16,15 @@ public interface DtStoryVideoRepository extends JpaRepository<DtStoryVideo, Long
     @Query("select v.messageId, max(v.id) from DtStoryVideo v where v.storyId = :storyId group by v.messageId")
     List<Object[]> latestByMessage(@Param("storyId") Long storyId);
 
+    /**
+     * Every clip, newest first, as [id, storyId, messageId, imageId, createdAt, explicit] rows without loading the clips.
+     * An explicit clip's negative has ", slow motion"; a safe one's ends with the not-explicit tags.
+     */
+    @Query("select v.id, v.storyId, v.messageId, v.imageId, v.createdAt, "
+            + "case when locate(', slow motion', v.prompt) > 0 then true else false end "
+            + "from DtStoryVideo v order by v.id desc")
+    List<Object[]> galleryRows();
+
     @Modifying
     @Query("delete from DtStoryVideo v where v.messageId = :messageId")
     void deleteByMessageId(@Param("messageId") Long messageId);
