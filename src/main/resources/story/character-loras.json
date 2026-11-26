@@ -240,6 +240,19 @@
         "Yi Xuan"
       ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a kimono, 5 Buzz. Close to Yi Xuan (pale long hair, yellow-brown eyes): never both in one story"
+    },
+    {
+      "name": "Nefer",
+      "series": "Genshin Impact",
+      "air": "urn:air:sdxl:lora:civitai:2012903@2278183",
+      "weight": 1,
+      "trigger": "nefer \\(genshin impact\\)",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, green eyes, green hair, short hair, large breasts",
+      "usualOutfit": "(the LoRA adds her gold headpiece and dark-green robe)",
+      "source": "https://civitai.red/models/2012903?modelVersionId=2278183",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (head of the Curatorium of Secrets)"
     }
   ]
 }
