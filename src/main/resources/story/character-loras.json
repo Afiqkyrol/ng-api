@@ -116,7 +116,10 @@
       "looks": "young woman, large breasts, pink eyes, pink hair, long hair, hair between eyes, sidelocks, braided ponytail, hair ring, green hair ribbon, earrings",
       "usualOutfit": "black neck ribbon, white dress shirt, frilled sleeves, black belt, high-waist black skirt, id card, black gloves",
       "source": "https://civitai.red/models/1013016?modelVersionId=1135626",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the braid and her glasses didn't show"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz; the braid and her glasses didn't show",
+      "lookAlike": [
+        "Velvet"
+      ]
     },
     {
       "name": "Bay",
@@ -279,6 +282,52 @@
       "usualOutfit": "white shawl, white long tight dress, chest belt, bracelet. Never her second outfit (Fortune Mate sailor school uniform)",
       "neverOutfit": "school uniform, serafuku, sailor collar",
       "source": "https://civitai.red/models/1591403?modelVersionId=2926596",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+    },
+    {
+      "name": "Velvet",
+      "series": "Goddess of Victory: NIKKE",
+      "air": "urn:air:sdxl:lora:civitai:1997586@2715789",
+      "weight": 1,
+      "trigger": "vlvt",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, huge breasts, mole under eye, green eyes, pink hair, hair between eyes, hair intakes, very long hair, heart earrings",
+      "usualOutfit": "pasties and apron dress, or bunny leotard: far too revealing for safe pictures, always name clothes",
+      "source": "https://civitai.red/models/1997586?modelVersionId=2715789",
+      "lookAlike": [
+        "Gyokuyou",
+        "Yanagi Tsukishiro"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a turtleneck and skirt, 5 Buzz"
+    },
+    {
+      "name": "Hysilens",
+      "series": "Honkai: Star Rail",
+      "air": "urn:air:sdxl:lora:civitai:1690532@2093457",
+      "weight": 1,
+      "trigger": "hysilens \\(honkai star rail\\)",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, black hair, blue eyes, x hair ornament, hair ornament, long hair, earrings",
+      "usualOutfit": "black and blue dress, mismatched gloves, black thighhighs",
+      "source": "https://civitai.red/models/1690532?modelVersionId=2093457",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+    },
+    {
+      "name": "Gyokuyou",
+      "series": "The Apothecary Diaries",
+      "air": "urn:air:sdxl:lora:civitai:1077504@1209622",
+      "weight": 1,
+      "trigger": "KJOgyokuyou",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, pink hair, green eyes, half updo, hair bun, single sidelock, pink lips, hair flower, hair ornament",
+      "usualOutfit": "red hanfu, wide sleeves (an imperial consort: fits the xianxia stories)",
+      "source": "https://civitai.red/models/1077504?modelVersionId=1209622",
+      "lookAlike": [
+        "Velvet"
+      ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
     }
   ]
