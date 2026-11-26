@@ -126,4 +126,14 @@ class SceneVideosTest {
         assertTrue(svg.contains("animateTransform"));
         assertTrue(svg.contains("a &lt;b&gt; &amp; c"));
     }
+
+    /** 2026-11-26: a 402 "budgetExceeded" said "Not enough Buzz" while the account had 1.7k; it is the key's spending limit. */
+    @Test
+    void aKeysSpendingLimitIsNotCalledALackOfBuzz() {
+        String limit = CivitaiSceneImages.refusal(402, "{\"status\":402,\"detail\":\"budgetExceeded\"}", "make this clip", "clip");
+        assertTrue(limit.contains("spending limit"));
+        assertFalse(limit.contains("Not enough Buzz"));
+        assertTrue(CivitaiSceneImages.refusal(400, "{\"insufficientBuzz\":true}", "draw this picture", "picture").startsWith("Not enough Buzz"));
+        assertEquals("The clip service refused the request. Try again.", CivitaiSceneImages.refusal(500, "oops", "make this clip", "clip"));
+    }
 }

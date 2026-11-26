@@ -253,11 +253,7 @@ public class CivitaiSceneVideos implements SceneVideos {
                     HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 400) {
                 log.warn("Civitai answered {}: {}", response.statusCode(), cut(response.body()));
-                // Civitai says so with a 400 and "insufficientBuzz" in the body (2026-11-20), not only 402/403
-                throw unavailable(response.statusCode() == 402 || response.statusCode() == 403
-                        || (response.body() != null && response.body().contains("insufficientBuzz"))
-                        ? "Not enough Buzz on the Civitai account to make this clip."
-                        : "The clip service refused the request. Try again.");
+                throw unavailable(CivitaiSceneImages.refusal(response.statusCode(), response.body(), "make this clip", "clip"));
             }
             return JSON.readTree(response.body());
         } catch (IOException e) {

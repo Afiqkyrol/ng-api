@@ -159,17 +159,29 @@ public class CivitaiSceneImages implements SceneImages {
         return body;
     }
 
+    /**
+     * What to tell the player when Civitai refuses. "budgetExceeded" (402, 2026-11-26) is the API key's own spending limit,
+     * not the account's Buzz: the account had 1.7k. "insufficientBuzz" comes with a 400 (2026-11-20) as well as 402/403.
+     */
+    static String refusal(int status, String body, String doThis, String service) {
+        String b = body == null ? "" : body;
+        if (b.contains("budgetExceeded")) {
+            return "The Civitai API key's spending limit is reached, so it can't " + doThis + ". Raise or reset the key's "
+                    + "budget in Civitai's API key settings.";
+        }
+        if (status == 402 || status == 403 || b.contains("insufficientBuzz")) {
+            return "Not enough Buzz on the Civitai account to " + doThis + ".";
+        }
+        return "The " + service + " service refused the request. Try again.";
+    }
+
     private JsonNode send(HttpRequest.Builder request) {
         try {
             HttpResponse<String> response = http.send(request.header("Authorization", "Bearer " + token).build(),
                     HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 400) {
                 log.warn("Civitai answered {}: {}", response.statusCode(), cut(response.body()));
-                // Civitai says so with a 400 and "insufficientBuzz" in the body (2026-11-20), not only 402/403
-                throw unavailable(response.statusCode() == 402 || response.statusCode() == 403
-                        || (response.body() != null && response.body().contains("insufficientBuzz"))
-                        ? "Not enough Buzz on the Civitai account to draw this picture."
-                        : "The picture service refused the request. Try again.");
+                throw unavailable(refusal(response.statusCode(), response.body(), "draw this picture", "picture"));
             }
             return JSON.readTree(response.body());
         } catch (IOException e) {
