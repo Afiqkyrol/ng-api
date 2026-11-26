@@ -348,6 +348,19 @@
         "Arcana"
       ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (a senior Septimont priestess)"
+    },
+    {
+      "name": "Princess Peach",
+      "series": "Super Mario",
+      "air": "urn:air:sdxl:lora:civitai:1932679@2187444",
+      "weight": 1,
+      "trigger": "peachxd",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, long hair, blonde hair, blue eyes, earrings",
+      "usualOutfit": "crown, pink dress, puffy short sleeves, white elbow gloves, jewelry",
+      "source": "https://civitai.red/models/1932679?modelVersionId=2187444",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a very clear likeness, 5 Buzz"
     }
   ]
 }
