@@ -282,7 +282,10 @@
       "usualOutfit": "white shawl, white long tight dress, chest belt, bracelet. Never her second outfit (Fortune Mate sailor school uniform)",
       "neverOutfit": "school uniform, serafuku, sailor collar",
       "source": "https://civitai.red/models/1591403?modelVersionId=2926596",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz",
+      "lookAlike": [
+        "Iuno"
+      ]
     },
     {
       "name": "Velvet",
@@ -329,6 +332,22 @@
         "Velvet"
       ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
+    },
+    {
+      "name": "Iuno",
+      "series": "Wuthering Waves",
+      "air": "urn:air:sdxl:lora:civitai:1726519@1953899",
+      "weight": 1,
+      "trigger": "iuno \\(wuthering waves\\)",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, blue hair, very long hair, twintails, blue eyes, head wreath, laurel crown",
+      "usualOutfit": "white and gold priestess robes (the LoRA adds a gold top with cleavage: name modest clothes in safe pictures)",
+      "source": "https://civitai.red/models/1726519?modelVersionId=1953899",
+      "lookAlike": [
+        "Arcana"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. An adult by role (a senior Septimont priestess)"
     }
   ]
 }
