@@ -227,9 +227,11 @@ public class StoryVideoServiceImpl implements StoryVideoService {
         Long imageId = latestImageOf(story.getId(), reply.getId());
         if (imageId == null) throw bad("Picture this scene first, then animate it.");
         String imagePrompt = tx.execute(status -> images.findById(imageId).map(DtStoryImage::getPrompt).orElse(""));
+        // Wan 2.1 turned a picture of three women into chaos (story 1, 2026-11-21), so such pictures were refused; on H3 the
+        // player wants them animated anyway (2026-11-26), so it is only noted
         if (othersIn(imagePrompt) > 1) {
-            throw bad("This picture has more than one person besides you, and a clip can only move one. "
-                    + "Picture the scene again (new pictures show one), then animate it.");
+            log.info("Story {} reply {}: animating a picture of {} people besides the player", story.getId(), reply.getId(),
+                    othersIn(imagePrompt));
         }
 
         StoryAnimation working = new StoryAnimation(reply.getId(), "working", null, null);
