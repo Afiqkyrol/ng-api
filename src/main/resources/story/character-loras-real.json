@@ -1,5 +1,5 @@
 {
-  "_about": "Realistic character LoRAs (the player, 2026-11-27) for stories drawn on Diving-Illustrious Real-Asian: one fictional adult woman per LoRA (original characters and game characters), never a real person. Same rules as character-loras.json: random, kept, never shared in a story; beauty marks the player's picks for exceptionally beautiful women.",
+  "_about": "Realistic character LoRAs (the player, 2026-11-27) for stories drawn on Diving-Illustrious Real-Asian: one fictional adult woman per LoRA (original characters and game characters), never a real person. Same rules as character-loras.json: random, kept, never shared in a story; beauty marks the player's picks for exceptionally beautiful women. Kept unique (the player, 2026-11-27): a LoRA whose face is too close to another's is left out; Tina and Otoka are marked look-alikes.",
   "loras": [
     {
       "name": "Pelir",
@@ -149,7 +149,10 @@
       "beauty": true,
       "nonHuman": false,
       "source": "https://civitai.red/models/1414401?modelVersionId=3017746",
-      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
+      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face",
+      "lookAlike": [
+        "Otoka"
+      ]
     },
     {
       "name": "Christie",
@@ -179,7 +182,10 @@
       "beauty": true,
       "nonHuman": false,
       "source": "https://civitai.red/models/2703685?modelVersionId=3036195",
-      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
+      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face",
+      "lookAlike": [
+        "Tina Armstrong"
+      ]
     },
     {
       "name": "Valkyria",
@@ -239,6 +245,66 @@
       "beauty": false,
       "nonHuman": false,
       "source": "https://civitai.red/models/2721725?modelVersionId=3058713",
+      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
+    },
+    {
+      "name": "Calathiel",
+      "series": "OC by Mikur79",
+      "air": "urn:air:sdxl:lora:civitai:3062359@3485643",
+      "weight": 0.9,
+      "trigger": "calathiel",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, tan skin, pale violet eyes, tareme, silver hair, long hair, curvy body, large breasts",
+      "ethnicity": "western",
+      "beauty": true,
+      "nonHuman": false,
+      "source": "https://civitai.red/models/3062359?modelVersionId=3485643",
+      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
+    },
+    {
+      "name": "Pulso",
+      "series": "OC by Mikur79",
+      "air": "urn:air:sdxl:lora:civitai:2716201@3051959",
+      "weight": 0.9,
+      "trigger": "pulso",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, long hair, flowing white hair, red eyes, pale skin, curvy",
+      "ethnicity": "western",
+      "beauty": true,
+      "nonHuman": false,
+      "source": "https://civitai.red/models/2716201?modelVersionId=3051959",
+      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
+    },
+    {
+      "name": "Nova",
+      "series": "OC by Mikur79",
+      "air": "urn:air:sdxl:lora:civitai:2706031@3039217",
+      "weight": 0.9,
+      "trigger": "nova",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, dark skin, short hair, platinum hair, neon-cyan highlights, undercut, heterochromia eyes",
+      "ethnicity": "other",
+      "beauty": true,
+      "nonHuman": false,
+      "source": "https://civitai.red/models/2706031?modelVersionId=3039217",
+      "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
+    },
+    {
+      "name": "Quimera",
+      "series": "OC by Mikur79",
+      "air": "urn:air:sdxl:lora:civitai:2711040@3045542",
+      "weight": 0.9,
+      "trigger": "quimera",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, long hair, flowing red hair, bright green eyes, full lips, large breasts, curvy body",
+      "ethnicity": "western",
+      "beauty": true,
+      "nonHuman": false,
+      "source": "https://civitai.red/models/2711040?modelVersionId=3045542",
       "tested": "2026-11-27: safe, Diving-Illustrious Real-Asian v7, CFG 5, 30 steps, clip skip 2, weight 0.9: a distinct, photographic face"
     }
   ]
