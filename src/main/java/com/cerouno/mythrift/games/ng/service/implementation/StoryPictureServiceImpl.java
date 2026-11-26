@@ -541,43 +541,98 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         boolean adult = !Boolean.FALSE.equals(who.adult()) && (look == null || look.isAdult());
         boolean explicit = Boolean.TRUE.equals(moment.explicit()) && adult;
         return withPoseSense(withNever(composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
-                look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex()),
+                look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex(),
+                explicit ? playerLook(story) : null),
                 look == null ? null : look.getNeverTags()));
     }
 
     /**
-     * Tags that fight the pose. The System's Last Offer (2026-11-26): "arm held back" for one arm pulled behind Chiyo drew
-     * both arms pinned, and "looking at viewer" sat beside "from behind". One arm held keeps the other free (the free hand
-     * on the bed, both-arms tags kept out); someone seen from behind looks at the viewer only by looking back.
+     * Doggystyle on a bed, seen from outside (the player, 2026-11-26, from Civitai tests on the same seed): side, from
+     * above with his hand on her hip, and from the front with her looking at the viewer. Each picture takes the next.
      */
+    static final List<String> DOGGY_VIEWS = List.of(
+            "(on all fours:1.3), from side, full body, arched back, hanging breasts",
+            "(on all fours:1.3), from above, arched back, grabbing another's hip",
+            "(on all fours:1.3), from front, looking at viewer, hanging breasts, man behind her");
+    /** Standing doggystyle: the four of the five tested views that came out right (the leg lift didn't). */
+    static final List<String> STANDING_DOGGY_VIEWS = List.of(
+            "bent over, from side, full body, hands on own knees, arched back, hanging breasts",
+            "bent over, hands on table, from side, arched back, hanging breasts, grabbing another's hip",
+            "bent over, hands on wall, against wall, from side, arched back",
+            "bent over, from front, looking at viewer, hanging breasts, hands on own knees, man behind her");
+    /** Framing the tag writer may have chosen, replaced by the view a doggystyle picture takes. */
+    private static final Set<String> FRAMING = Set.of("from behind", "from above", "from below", "from side", "from front",
+            "side view", "close-up", "cowboy shot", "upper body", "full body", "looking at viewer", "looking back", "medium shot",
+            "on all fours", "bent over", "ass focus", "pov crotch", "pov hands", "looking down");
+    private static final java.util.concurrent.atomic.AtomicInteger VIEW_TURN = new java.util.concurrent.atomic.AtomicInteger();
+
     static Prompts withPoseSense(Prompts prompts) {
-        List<String> pos = new ArrayList<>(java.util.Arrays.stream(prompts.positive().split(",\\s*")).map(String::trim).toList());
-        Set<String> lower = new LinkedHashSet<>(pos.stream().map(t -> t.toLowerCase(Locale.ROOT)).toList());
-        String negative = prompts.negative();
-        boolean oneArm = (lower.contains("arm held back") || lower.contains("arm behind back") || lower.contains("wrist held")
-                || lower.contains("arm grab")) && !lower.contains("arms held back") && !lower.contains("arms behind back");
-        if (oneArm) {
-            pos.removeIf(t -> t.equalsIgnoreCase("hands on bed"));
-            int at = pos.stream().map(t -> t.toLowerCase(Locale.ROOT)).toList().indexOf(
-                    lower.contains("arm held back") ? "arm held back" : lower.contains("arm behind back") ? "arm behind back"
-                            : lower.contains("wrist held") ? "wrist held" : "arm grab");
-            pos.set(at, "(" + pos.get(at) + ":1.2), one arm free");
-            if (!lower.contains("hand on bed") && (lower.contains("on bed") || lower.contains("doggystyle") || lower.contains("on all fours"))) {
-                pos.add(at + 1, "hand on bed");
-            }
-            // Someone holds it: the player, seen as their own hand. Without a holder (2026-11-26, a moment with "1girl" and
-            // no "1boy") the model has her hold her own arms back, so both go behind her.
-            if (!lower.contains("holding another's arm")) pos.add(at + 1, "holding another's arm");
-            if (!lower.contains("1boy") && !lower.contains("pov hands")) pos.add(at + 1, "pov hands");
-            negative = tags(negative + ", arms held back, arms behind back, both arms held, bound wrists, bound arms");
-        }
-        // The framing tag is "cowboy shot"; the menu writer once wrote "cowgirl shot", which reads as a sex position
-        pos.replaceAll(t -> t.equalsIgnoreCase("cowgirl shot") ? "cowboy shot" : t);
-        boolean fromBehind = lower.contains("from behind") || lower.contains("doggystyle") || lower.contains("bent over");
-        if (fromBehind && !lower.contains("looking back")) pos.removeIf(t -> t.equalsIgnoreCase("looking at viewer"));
-        return new Prompts(String.join(", ", pos), negative, prompts.mature(), prompts.allowMature());
+        return withPoseSense(prompts, VIEW_TURN.getAndIncrement());
     }
 
+    /** Tags that fight the pose, and the view a doggystyle picture takes (turn picks it). */
+    static Prompts withPoseSense(Prompts prompts, int turn) {
+        List<String> pos = new ArrayList<>(java.util.Arrays.stream(prompts.positive().split(",\s*")).map(String::trim)
+                .filter(t -> !t.isEmpty()).toList());
+        Set<String> lower = new LinkedHashSet<>(pos.stream().map(t -> t.toLowerCase(Locale.ROOT)).toList());
+        String negative = prompts.negative();
+        // The framing tag is "cowboy shot"; the menu writer once wrote "cowgirl shot", which reads as a sex position
+        pos.replaceAll(t -> t.equalsIgnoreCase("cowgirl shot") ? "cowboy shot" : t);
+        if (lower.contains("doggystyle")) {
+            boolean standing = lower.contains("standing") || lower.contains("standing sex");
+            List<String> views = standing ? STANDING_DOGGY_VIEWS : DOGGY_VIEWS;
+            String view = views.get(Math.floorMod(turn, views.size()));
+            pos.removeIf(t -> FRAMING.contains(t.toLowerCase(Locale.ROOT)));
+            int at = pos.indexOf("doggystyle");
+            pos.set(at, standing ? "(standing sex:1.2), (doggystyle:1.1), standing, sex from behind, " + view
+                    : "(doggystyle:1.2), sex from behind, " + view);
+            pos.removeIf(t -> t.equalsIgnoreCase("standing sex") || t.equalsIgnoreCase("standing") || t.equalsIgnoreCase("sex from behind"));
+            // Without these she came out upright like reverse cowgirl, or kneeling on the bed when standing
+            negative = tags(negative + ", reverse cowgirl position, girl on top, straddling, pov, first-person view"
+                    + (standing ? ", on all fours, kneeling, lying" : ", upright, sitting"));
+        }
+        return new Prompts(tags(String.join(", ", pos)), negative, prompts.mature(), prompts.allowMature());
+    }
+
+
+    /**
+     * The player's character's own picture tags, so they are drawn as themselves (the player, 2026-11-26: pictures are no
+     * longer through their eyes, and the man in them is them). Set once from the avatar's details and kept as a look row
+     * under their name, which the panel can edit like anyone's. Null when it can't be set.
+     */
+    private String playerLook(DtStory story) {
+        String player = story.getAvatarName() == null ? "" : story.getAvatarName().trim();
+        if (player.isEmpty()) return null;
+        DtStoryLook row = lookNamed(looks.findByStoryIdOrderByIdAsc(story.getId()), player);
+        if (row != null) return row.getBody();
+        String user = "# The world (for who is who)\n" + cut(presetStore.find(story.getPreset()).map(Preset::creatorPrompt)
+                .orElse(story.getPremise()), WORLD_CHARS)
+                + "\n\n# The player's character (never record them)\n(nobody: this time record the person below)"
+                + "\n\n# People to set (no sheet yet)\n- " + player + "; sex: " + nonBlank(story.getAvatarSex(), "male")
+                + (blank(story.getAvatarProfile()) ? "" : "; " + story.getAvatarProfile())
+                + "\n\n# Sheets already set (only their outfit may change)\n(none)\n\n# The scene\n(none)";
+        LookList found;
+        try {
+            found = gemini.json(story.getAiModel(), "story-looks", StoryPrompts.LOOK_TAGS, user, LOOK_SCHEMA, LookList.class, LOOK_TOKENS);
+        } catch (RuntimeException e) {
+            log.warn("Story {}: the player's look couldn't be set: {}", story.getId(), e.getMessage());
+            return null;
+        }
+        SeenLook s = found == null || found.people() == null ? null
+                : found.people().stream().filter(Objects::nonNull).findFirst().orElse(null);
+        String body = s == null ? "" : bodyOnly(s.body());
+        if (body.isBlank()) return null;
+        DtStoryLook made = new DtStoryLook();
+        made.setStoryId(story.getId());
+        made.setName(cut(player, 200));
+        made.setSex(nonBlank(story.getAvatarSex(), s.sex()));
+        made.setAdult(true);
+        made.setBody(body);
+        made.setIntimate(blankToNull(tags(nonBlank(s.intimate()))));
+        tx.executeWithoutResult(status -> looks.save(made));
+        log.info("Story {}: look set for the player {}: {}", story.getId(), player, body);
+        return body;
+    }
     /**
      * The player's own negative tags for a person (2026-11-26): added to the negative, and taken out of the positive so a
      * tag the player never wants (earrings in the outfit, say) isn't asked for and kept out at once.
@@ -593,11 +648,16 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     static Prompts composeFor(String name, String sex, boolean adult, String body, String intimate, MomentPlan moment,
                               boolean explicit, String playerSex) {
+        return composeFor(name, sex, adult, body, intimate, moment, explicit, playerSex, null);
+    }
+
+    static Prompts composeFor(String name, String sex, boolean adult, String body, String intimate, MomentPlan moment,
+                              boolean explicit, String playerSex, String playerLook) {
         String look = nonBlank(body);
         if (explicit && Boolean.TRUE.equals(moment.undressed()) && !blank(intimate)) look = look + ", " + intimate;
         Person person = new Person(name, sex, adult, look, nonBlank(moment.clothing()), nonBlank(moment.action()));
         return compose(new ScenePlan(List.of(person), nonBlank(moment.scene()), explicit, name),
-                blank(look) ? Map.of() : Map.of(name, look), playerSex);
+                blank(look) ? Map.of() : Map.of(name, look), playerSex, playerLook);
     }
 
     // ----- A story's own LoRAs (the player, 2026-11-25: Tang Dynasty Hanfu for the xianxia stories) -----
@@ -951,8 +1011,15 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return compose(plan, looks, null);
     }
 
-    /** playerSex: the player's character's sex, for their own part of a sex act seen through their eyes. */
     static Prompts compose(ScenePlan plan, Map<String, String> looks, String playerSex) {
+        return compose(plan, looks, playerSex, null);
+    }
+
+    /**
+     * playerSex: the player's character's sex, for their part of a sex act. playerLook: their own body tags, so in a sex act
+     * they are drawn as themselves.
+     */
+    static Prompts compose(ScenePlan plan, Map<String, String> looks, String playerSex, String playerLook) {
         List<Person> people = plan.people() == null ? List.of()
                 : plan.people().stream().filter(Objects::nonNull).filter(p -> !blank(p.look()) || !blank(p.action()))
                 .limit(MAX_PEOPLE).toList();
@@ -971,23 +1038,23 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         List<String> positive = new ArrayList<>(List.of(QUALITY));
         long women = people.stream().filter(p -> "female".equalsIgnoreCase(p.sex())).count();
         long men = people.size() - women;
-        // The player's character isn't drawn, but in a sex scene through their eyes their part of it is: without it
-        // the model sees one woman alone and picks a pose itself (it drew doggystyle for missionary on 2026-11-20)
+        // In a sex scene the player's character is in the picture: without them the model sees one woman alone and picks a
+        // pose itself (it drew doggystyle for missionary on 2026-11-20)
         boolean playerFemale = "female".equalsIgnoreCase(playerSex);
         long womenInPicture = women + (playerInAct && playerFemale ? 1 : 0);
         long menInPicture = men + (playerInAct && !playerFemale ? 1 : 0);
         if (womenInPicture > 0) positive.add(womenInPicture == 1 ? "1girl" : womenInPicture + "girls");
         if (menInPicture > 0) positive.add(menInPicture == 1 ? "1boy" : menInPicture + "boys");
+        String playerBody = playerInAct ? bodyOnly(nonBlank(playerLook)) : "";
         if (playerInAct) positive.add(playerFemale ? PLAYER_IN_ACT_FEMALE : PLAYER_IN_ACT_MALE);
         // Prefect leans to drawing girls; with only men shown it needs telling
         if (men > 0 && women == 0) positive.add("male focus");
         if (people.isEmpty()) positive.add("no humans, scenery");
-        // Strictly the player's own eyes (the player asked on 2026-11-20), whatever framing the tag writer chose
-        positive.add(POV);
         boolean adultsOnly = !people.isEmpty() && allAdults;
         if (adultsOnly) positive.add("adult");
         if (explicit) positive.add("nsfw, mature");
-        if (explicit && menInPicture > 0) positive.add(GROWN_MAN);
+        // A grown man, so nobody comes out boyish; the player's own look says how old he looks when there is one
+        if (explicit && menInPicture > 0) positive.add(playerBody.isBlank() || men > 0 ? GROWN_MAN : "adult male");
         for (Person p : people) {
             String saved = savedLook(looks, p.name());
             String raw = bodyOnly(saved != null ? saved : p.look());
@@ -1004,13 +1071,16 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 positive.add(action);
             }
         }
+        // The player's look after hers, so the picture is about her and he is still himself
+        if (!playerBody.isBlank()) positive.add(playerBody);
         if (!people.isEmpty()) positive.add(DETAILED_EYES + ", " + SKIN);
-        positive.add(firstPersonOnly(plan.scene()));
+        positive.add(plan.scene());
         boolean modest = !explicit && !people.isEmpty();
         if (modest) positive.add(MODEST);
         if (!explicit) positive.add("sfw");
 
-        String positiveText = normalized(tags(String.join(", ", positive)));
+        // Seen from outside now (the player, 2026-11-26), not through the player's character's eyes
+        String positiveText = withoutPov(normalized(tags(String.join(", ", positive))));
         String allLooks = String.join(", ", people.stream().map(p -> nonBlank(savedLook(looks, p.name())) + ", " + nonBlank(p.look())).toList());
         String teeth = teethNegative(allLooks);
         StringBuilder negative = new StringBuilder(NEGATIVE + (teeth.isEmpty() ? "" : ", " + teeth) + ", " + (explicit ? NOT_CENSORED : NOT_EXPLICIT)
@@ -1092,8 +1162,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     }
 
     /** The player's character's own part of a sex act, as their eyes see it. */
-    static final String PLAYER_IN_ACT_MALE = "faceless male, penis, sex";
-    static final String PLAYER_IN_ACT_FEMALE = "faceless female, sex";
+    static final String PLAYER_IN_ACT_MALE = "hetero, penis, sex";
+    static final String PLAYER_IN_ACT_FEMALE = "sex";
     /** Tags that mean a sex act is happening (after normalizing), so the player's character is part of it. */
     private static final Set<String> SEX_ACTS = Set.of("sex", "vaginal", "anal", "missionary", "doggystyle", "sex from behind",
             "cowgirl position", "reverse cowgirl position", "mating press", "standing sex", "spooning", "fellatio",
@@ -1127,17 +1197,15 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return tags(String.join(", ", out));
     }
 
-    /** Every picture is seen through the player's character's own eyes. */
-    static final String POV = "pov, first-person view";
-    /** Framing tags that put the camera outside the player's character. */
-    private static final Set<String> THIRD_PERSON = Set.of("invisible man", "invisible woman", "from side", "side view",
-            "wide shot", "third-person view", "third person", "full body shot");
+    /** Tags that put the camera in the player's character's eyes, which pictures no longer do (2026-11-26). */
+    private static final Set<String> POV_TAGS = Set.of("pov", "first-person view", "pov crotch", "pov hands", "pov hand",
+            "invisible man", "invisible woman", "faceless male", "faceless female", "male pov", "female pov");
 
-    /** The scene's tags without any that would move the camera out of the player's eyes. */
-    static String firstPersonOnly(String scene) {
-        if (blank(scene)) return "";
+    /** The tags without any that put the camera in the player's character's eyes. */
+    static String withoutPov(String tagList) {
+        if (blank(tagList)) return "";
         List<String> kept = new ArrayList<>();
-        for (String t : tags(scene).split(", ")) if (!t.isEmpty() && !THIRD_PERSON.contains(t)) kept.add(t);
+        for (String t : tags(tagList).split(", ")) if (!t.isEmpty() && !POV_TAGS.contains(t.toLowerCase(Locale.ROOT))) kept.add(t);
         return String.join(", ", kept);
     }
 

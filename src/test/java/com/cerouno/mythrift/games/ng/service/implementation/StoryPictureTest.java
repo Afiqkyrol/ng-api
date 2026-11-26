@@ -84,7 +84,7 @@ class StoryPictureTest {
                         "tall woman, large breasts", "nude, skin exposed",
                         "missionary position, lying on back, spreading legs, arching back")),
                 "bedroom, from above, pov crotch, intimate", true), Map.of(), "male");
-        assertTrue(p.positive().contains("1girl, 1boy, faceless male, penis, sex, pov"));
+        assertTrue(p.positive().contains("1girl, 1boy, hetero, penis, sex"));
         assertTrue(p.positive().contains("missionary"));
         assertFalse(p.positive().contains("missionary position"));
         assertFalse(p.positive().contains("skin exposed"));
@@ -99,16 +99,17 @@ class StoryPictureTest {
     }
 
     @Test
-    void everyPictureIsThePlayersOwnEyes() {
-        // The tag writer chose a third-person shot for a sex scene on 2026-11-20; the player wants strictly first-person
+    void picturesAreSeenFromOutsideWithThePlayerDrawnAsThemselves() {
+        // The player, 2026-11-26: no longer through the player's character's eyes; the man in a sex scene is them
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
-                new Person("Mei", "female", true, "tall woman", "nude", "missionary position, lying on back")),
-                "bedroom, cowboy shot, invisible man, from side", true), Map.of());
-        assertTrue(p.positive().contains("pov, first-person view"));
-        assertTrue(p.positive().contains("cowboy shot"));
+                new Person("Mei", "female", true, "tall woman", "nude", "missionary position, lying on back, pov crotch")),
+                "bedroom, cowboy shot, invisible man, from side, pov", true), Map.of(), "male", "young man, short black hair, handsome");
+        assertFalse(p.positive().contains("pov") || p.positive().contains("first-person") || p.positive().contains("faceless"), p.positive());
         assertFalse(p.positive().contains("invisible man"));
-        assertFalse(p.positive().contains("from side"));
-        assertTrue(StoryPictureServiceImpl.compose(new ScenePlan(null, "mountain", false), Map.of()).positive().contains("pov"));
+        assertTrue(p.positive().contains("from side") && p.positive().contains("cowboy shot"));
+        assertTrue(p.positive().contains("young man, short black hair, handsome"));
+        assertFalse(p.positive().contains("mature male"), "his own look says how old he looks");
+        assertFalse(StoryPictureServiceImpl.compose(new ScenePlan(null, "mountain", false), Map.of()).positive().contains("pov"));
     }
 
     @Test
@@ -148,7 +149,7 @@ class StoryPictureTest {
                 "simple travel clothes", "stumbling back, terrified expression");
         Prompts p = StoryPictureServiceImpl.compose(new ScenePlan(List.of(chiyo, knight), "mire road, morning", false,
                 "Northern Knight"), Map.of());
-        assertTrue(p.positive().contains("1boy, male focus, pov"));
+        assertTrue(p.positive().contains("1boy, male focus"));
         assertTrue(p.positive().contains("scarred face") && p.positive().contains("greatsword"));
         assertFalse(p.positive().contains("1girl") || p.positive().contains("soft face") || p.positive().contains("terrified"));
 
@@ -167,7 +168,7 @@ class StoryPictureTest {
                 new Person("Kaede", "female", true, "sharp grey eyes, pale scar on chin", "nude", "kneeling, kissing neck")),
                 "camp, night", true, "Hina"), Map.of(), "");
         assertTrue(p.mature());
-        assertTrue(p.positive().contains("1girl, 1boy, faceless male"));
+        assertTrue(p.positive().contains("1girl, 1boy, hetero"));
         assertTrue(p.positive().contains("freckles") && p.positive().contains("cowgirl position"));
         assertFalse(p.positive().contains("3girls") || p.positive().contains("missionary")
                 || p.positive().contains("grey eyes") || p.positive().contains("warm brown eyes"));
@@ -195,7 +196,7 @@ class StoryPictureTest {
         Prompts men = StoryPictureServiceImpl.compose(new ScenePlan(List.of(
                 new Person("Chen", "male", true, "young man, tall", "outer disciple robes", "arms crossed"),
                 new Person("Afiq", "male", true, "young man", "grey rags", "huddled, blanket")), "courtyard", false), Map.of());
-        assertTrue(men.positive().contains("1boy, male focus, pov"));
+        assertTrue(men.positive().contains("1boy, male focus"));
         assertTrue(men.positive().contains(", adult,"));
         assertTrue(men.negative().contains("loli"));
         assertTrue(men.negative().contains("nude"));
@@ -311,22 +312,26 @@ class StoryPictureTest {
         String menu = com.cerouno.mythrift.games.ng.engine.StoryPrompts.PICTURE_MENU;
         assertTrue(menu.contains("is wrong"));
         assertTrue(menu.contains("10 to 25 words"));
-        assertTrue(menu.contains("never \"looking at viewer\" then"));
+        assertTrue(menu.contains("never through the player's character's eyes"));
     }
 
-    /** The System's Last Offer (2026-11-26): one arm pulled back came out as both, and she looked at the viewer from behind. */
+
+    /** Civitai tests (2026-11-26, same seed): the views the player picked, one after another, for doggystyle on a bed and standing. */
     @Test
-    void oneArmHeldKeepsTheOtherFreeAndABackDoesNotLookAtTheViewer() {
-        Prompts p = StoryPictureServiceImpl.withPoseSense(new Prompts(
-                "1girl, doggystyle, on bed, arm held back, wrist held, hands on bed, from behind, looking at viewer", "lowres", true, true));
-        assertTrue(p.positive().contains("(arm held back:1.2), one arm free, pov hands, holding another's arm, hand on bed"), p.positive());
-        assertTrue(StoryPictureServiceImpl.withPoseSense(new Prompts("1girl, 1boy, arm held back, cowgirl shot", "x", true, true)).positive()
-                .equals("1girl, 1boy, (arm held back:1.2), one arm free, holding another's arm, cowboy shot"));
-        assertFalse(p.positive().contains("hands on bed"));
-        assertFalse(p.positive().contains("looking at viewer"));
-        assertTrue(p.negative().contains("arms held back"));
-        Prompts both = StoryPictureServiceImpl.withPoseSense(new Prompts("1girl, arms held back, from behind, looking back, looking at viewer", "x", true, true));
-        assertEquals("1girl, arms held back, from behind, looking back, looking at viewer", both.positive());
-        assertEquals("x", both.negative());
+    void doggystyleTakesThePickedViewsInTurn() {
+        Prompts bed = new Prompts("1girl, 1boy, sex, doggystyle, arched back, from behind, close-up, looking at viewer", "x", true, true);
+        Prompts first = StoryPictureServiceImpl.withPoseSense(bed, 0);
+        assertTrue(first.positive().contains("(doggystyle:1.2), sex from behind, (on all fours:1.3), from side, full body"), first.positive());
+        assertFalse(first.positive().contains("close-up") || first.positive().contains("looking at viewer")
+                || List.of(first.positive().split(", ")).contains("from behind"));
+        assertTrue(first.negative().contains("reverse cowgirl position"));
+        assertTrue(StoryPictureServiceImpl.withPoseSense(bed, 1).positive().contains("from above"));
+        assertTrue(StoryPictureServiceImpl.withPoseSense(bed, 2).positive().contains("from front, looking at viewer"));
+        assertTrue(StoryPictureServiceImpl.withPoseSense(bed, 3).positive().contains("from side, full body"), "round again");
+        Prompts standing = StoryPictureServiceImpl.withPoseSense(new Prompts("1girl, doggystyle, standing, bent over", "x", true, true), 1);
+        assertTrue(standing.positive().contains("(standing sex:1.2), (doggystyle:1.1), standing, sex from behind, bent over, hands on table"),
+                standing.positive());
+        assertTrue(standing.negative().contains("on all fours"));
+        assertEquals("1girl, kneeling", StoryPictureServiceImpl.withPoseSense(new Prompts("1girl, kneeling", "x", false, true), 0).positive());
     }
 }

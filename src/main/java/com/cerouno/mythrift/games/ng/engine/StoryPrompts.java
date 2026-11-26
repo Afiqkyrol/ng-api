@@ -1190,7 +1190,8 @@ public final class StoryPrompts {
             people: everyone who appears in the scene and could be pictured, most important first, never the player's \
             character. name exactly as on their sheet, or a short label if they have none ("old guard"). For each, 2 to 4 \
             moments of this scene worth a picture, each a different beat, most striking first. Each picture shows this one \
-            person only, seen through the player's character's eyes.
+            person, with the player's character beside them when they take part (drawn from their own sheet: never \
+            describe the player's character in a moment).
             Every moment is something the scene itself writes, never one you make up. The first moment of the most \
             important person is the scene's main act as the player asked for it and the narrator wrote it: the same pose, \
             the same hold, the same place. Keep every specific the text gives: which way they face, what they kneel or lie \
@@ -1207,21 +1208,17 @@ public final class StoryPrompts {
               undressed: true only when their chest or groin is bare in this moment.
               action: 4 to 12 tags of pose and expression in this moment (kneeling, holding sword, arms crossed, looking back, \
             light smile), with a tag for every specific the label names (arm held back, arm grab, hair pull, hands on \
-            bed, wrists held, leg lift, on bed, standing, bent over, head down). Count limbs as the text does: one arm \
-            held is "arm held back" and where the free hand is ("hand on bed"), never "arms held back" or "hands on bed". Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
+            bed, wrists held, leg lift, on bed, standing, bent over, head down). Prefer "closed mouth", "parted lips" or "light smile" to "open mouth" unless they shout, moan or \
             eat; never "fangs" or "sharp teeth" unless their body has them. Give the face life in tags the model knows: \
             "blush" (not "flushed face"), "half-closed eyes", "head tilted back", "sweat", "teary eyes", "smirk".
-              scene: 8 to 16 tags for place, time, light, mood and framing from the player's eyes (stone courtyard, night, \
-            lantern light, looking at viewer, from above, cowboy shot, close-up).
+              scene: 8 to 16 tags for place, time, light, mood and framing (stone courtyard, night, lantern light, from side, \
+            from above, cowboy shot, full body).
               explicit: true only when the moment shows nudity or sex and this person is an adult.
 
-            The picture is always strictly first-person, what the player's character sees: never a third-person camera, \
-            even in an embrace or sex. Frame from where they are: "looking at viewer" when facing them, "from above" when \
-            looking down at someone, "from below" looking up, "close-up" when very near. Their own body shows only as their \
-            eyes would see it: "pov hands" when their hands matter; in sex with them "pov crotch" and "faceless male" (or \
-            "faceless female"). Never "invisible man", "from side", "side view" or "wide shot". Keep framing true to who \
-            faces where: when their back is to the player (doggystyle, bent over, walking away) use "from behind", "back", \
-            "ass" and "looking back" only if the scene says they look back; never "looking at viewer" then.
+            The picture is seen from outside, like an illustration of the scene, never through the player's character's \
+            eyes: never "pov", "first-person view", "pov hands", "pov crotch" or "faceless male". Frame it so the moment \
+            reads clearly ("from side", "from above", "from front", "full body", "cowboy shot", "close-up"), true to who \
+            faces where: "looking at viewer" only when they face the camera, "looking back" only if the scene says so.
 
             In an explicit moment say plainly what is bare and what happens, in the Danbooru tags the model knows (nude, \
             topless, breasts out, nipples, pussy, penis, sex, missionary, cowgirl position, fellatio, paizuri). Never soften \
