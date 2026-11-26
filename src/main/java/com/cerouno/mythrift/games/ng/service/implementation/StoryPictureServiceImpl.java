@@ -168,6 +168,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     private final TransactionTemplate tx;
     /** Character LoRAs for women's faces in new games (2026-11-26). */
     private final StoryLoraPool faces;
+    /** Tested explicit positions and their variants (2026-11-26). */
+    private final StoryPoseCatalog poses;
 
     public StoryPictureServiceImpl(DtStoryRepository stories, DtStoryMessageRepository messages, DtStoryEntryRepository entries,
                                    DtStoryImageRepository images, DtStoryLookRepository looks, DtStoryPortraitRepository portraits,
@@ -175,7 +177,7 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                                    DtStoryCharacterRepository characters, StoryPresetStore presetStore, GeminiClient gemini,
                                    AiUsageTracker usageTracker, SceneImages drawer, PlatformTransactionManager transactionManager) {
         this(stories, messages, entries, images, looks, portraits, videos, characters, presetStore, gemini, usageTracker, drawer,
-                transactionManager, new StoryLoraPool(List.of()));
+                transactionManager, new StoryLoraPool(List.of()), new StoryPoseCatalog(List.of()));
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -184,8 +186,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                                    DtStoryVideoRepository videos,
                                    DtStoryCharacterRepository characters, StoryPresetStore presetStore, GeminiClient gemini,
                                    AiUsageTracker usageTracker, SceneImages drawer, PlatformTransactionManager transactionManager,
-                                   StoryLoraPool faces) {
+                                   StoryLoraPool faces, StoryPoseCatalog poses) {
         this.faces = faces;
+        this.poses = poses;
         this.stories = stories;
         this.messages = messages;
         this.entries = entries;
@@ -213,8 +216,13 @@ public class StoryPictureServiceImpl implements StoryPictureService {
     record MenuPersonPlan(String name, String sex, Boolean adult, List<MomentPlan> moments) {
     }
 
+    /** pose, hold: the catalog's position and variant for an explicit moment (StoryPoseCatalog), or null. */
     record MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
-                      Boolean explicit) {
+                      Boolean explicit, String pose, String hold) {
+        MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
+                   Boolean explicit) {
+            this(label, withPlayer, clothing, undressed, action, scene, explicit, null, null);
+        }
     }
 
     static final Map<String, Object> MENU_SCHEMA = obj(ordered(
@@ -229,7 +237,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                             "undressed", Map.of("type", "boolean"),
                             "action", STRING,
                             "scene", STRING,
-                            "explicit", Map.of("type", "boolean")),
+                            "explicit", Map.of("type", "boolean"),
+                            "pose", STRING,
+                            "hold", STRING),
                             List.of("label", "withPlayer", "clothing", "undressed", "action", "scene", "explicit")))),
                     List.of("name", "sex", "adult", "moments"))),
             "scenery", STRING,
@@ -511,7 +521,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         MenuPlan written;
         usageTracker.start();
         try {
-            written = gemini.json(gemini.defaultModel(), "story-picture", StoryPrompts.PICTURE_MENU,
+            String menuPrompt = poses.poses().isEmpty() ? StoryPrompts.PICTURE_MENU
+                    : StoryPrompts.PICTURE_MENU + "\n\n" + StoryPrompts.PICTURE_POSES + "\n" + poses.menuList();
+            written = gemini.json(gemini.defaultModel(), "story-picture", menuPrompt,
                     brief(story, rows, earlier(story.getId(), reply), playerAsked(story.getId(), reply), reply.getContent()),
                     MENU_SCHEMA, MenuPlan.class, MENU_TOKENS);
         } finally {
@@ -562,10 +574,53 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         DtStoryLook look = lookFor(lookRows(story), cardsOf(story.getId()), who.name());
         boolean adult = !Boolean.FALSE.equals(who.adult()) && (look == null || look.isAdult());
         boolean explicit = Boolean.TRUE.equals(moment.explicit()) && adult;
-        return withPoseSense(withNever(composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
+        Prompts composed = withNever(composeFor(who.name(), look == null ? who.sex() : nonBlank(look.getSex(), who.sex()), adult,
                 look == null ? null : look.getBody(), look == null ? null : look.getIntimate(), moment, explicit, story.getAvatarSex()),
-                look == null ? null : look.getNeverTags()));
+                look == null ? null : look.getNeverTags());
+        StoryPoseCatalog.Pose pose = explicit ? poses.pose(moment.pose()) : null;
+        if (pose == null) return withPoseSense(composed);
+        log.info("Story {}: {} in {} ({})", story.getId(), who.name(), pose.id(), pose.variant(moment.hold()).id());
+        return withCatalogPose(composed, pose, pose.variant(moment.hold()), VIEW_TURN.getAndIncrement(), poses.positionWords());
     }
+
+    /** Tags a person may have written for their own pose, kept out when the catalog's position replaces them. */
+    private static final Set<String> SEX_WORDS = Set.of("sex", "penis", "vaginal", "pussy", "nipples", "hetero", "faceless male");
+
+    /**
+     * The catalog's tested position in place of the menu writer's: its base, the variant's tags and a view (turn picks it),
+     * the player's head out of frame where that worked, or the player's own eyes for a pov variant (the player, 2026-11-26:
+     * face to face with both hands on her breasts drew her leg up from outside, and right through his eyes).
+     */
+    static Prompts withCatalogPose(Prompts prompts, StoryPoseCatalog.Pose pose, StoryPoseCatalog.Variant variant, int turn,
+                                   Set<String> positionWords) {
+        List<String> pos = new ArrayList<>();
+        for (String t : prompts.positive().split(",\\s*")) {
+            String w = StoryPoseCatalog.bare(t);
+            if (w.isEmpty() || positionWords.contains(w) || FRAMING.contains(w) || POSITION_NAMES.contains(w)) continue;
+            if (variant.pov() && w.equals("faceless male")) continue;
+            if (!blank(pose.sex()) && SEX_WORDS.contains(w) && !w.equals("hetero") && !w.equals("faceless male")) continue;
+            pos.add(t.trim());
+        }
+        List<String> add = new ArrayList<>();
+        if (!blank(pose.sex())) add.add(pose.sex());
+        add.add(pose.base());
+        if (!blank(variant.tags())) add.add(variant.tags());
+        if (variant.pov()) add.add("(pov:1.2), first-person view, pov hands");
+        else if (!pose.views().isEmpty()) add.add(pose.views().get(Math.floorMod(turn, pose.views().size())));
+        boolean outOfFrame = !variant.pov() && "outOfFrame".equals(pose.face());
+        if (outOfFrame) add.add("(head out of frame:1.3)");
+        int at = Math.max(pos.indexOf("broad shoulders"), Math.max(pos.indexOf("mature"), pos.indexOf("nsfw")));
+        pos.addAll(at < 0 ? pos.size() : at + 1, add);
+        String negative = prompts.negative() + ", " + pose.neg()
+                + (outOfFrame ? ", male face, man's face, beard, facial hair, mustache" : "")
+                + (variant.pov() ? ", male face, from side" : ", pov, first-person view");
+        return new Prompts(tags(String.join(", ", pos)), tags(negative), prompts.mature(), prompts.allowMature());
+    }
+
+    /** Position names the menu writer may use, taken out when the catalog's position replaces them. */
+    private static final Set<String> POSITION_NAMES = Set.of("doggystyle", "sex from behind", "missionary", "cowgirl position",
+            "reverse cowgirl position", "mating press", "standing sex", "spooning", "prone bone", "girl on top", "straddling",
+            "fellatio", "paizuri", "handjob", "cunnilingus", "69", "lying on back", "lying on stomach", "standing", "kneeling");
 
     /**
      * Doggystyle on a bed, seen from outside (the player, 2026-11-26, from Civitai tests on the same seed): side, from
@@ -739,7 +794,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         String words = anyone ? triggers(loras) : clothesWords(loras, sex);
         String clothing = nonBlank(m.clothing()).trim().toLowerCase(Locale.ROOT);
         if (words.isBlank() || clothing.isBlank() || UNDRESSED.matcher(clothing).matches()) return m;
-        return new MomentPlan(m.label(), m.withPlayer(), m.clothing() + ", " + words, m.undressed(), m.action(), m.scene(), m.explicit());
+        return new MomentPlan(m.label(), m.withPlayer(), m.clothing() + ", " + words, m.undressed(), m.action(), m.scene(), m.explicit(),
+                m.pose(), m.hold());
     }
 
     // ----- Portraits (the player, 2026-11-25) -----

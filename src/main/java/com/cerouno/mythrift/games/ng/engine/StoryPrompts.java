@@ -1233,6 +1233,13 @@ public final class StoryPrompts {
 
             auto: the name and the moment's number (1 for the first) of the single best picture of the scene.""";
 
+    /** Added to PICTURE_MENU with the pose catalog's list (StoryPoseCatalog, the player's tested positions, 2026-11-26). */
+    public static final String PICTURE_POSES = """
+            pose and hold: for an explicit moment with sex, oral, foreplay or the moments after, pose is the id of the \
+            position below closest to what the scene shows, and hold the id of its closest hold (what the hands and bodies \
+            do: hips, hair pull, breast grab, holding hands, a leg lifted). Pick only what the scene shows; when nothing \
+            below fits, leave both empty. For any other moment leave both empty. The positions:""";
+
     /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */
     public static final String LOOK_KEEPER = """
             You keep the character sheet an illustrator draws from, for an interactive novel, so each person looks the same \

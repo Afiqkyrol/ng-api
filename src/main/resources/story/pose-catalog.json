@@ -1,0 +1,530 @@
+{
+  "_about": "Explicit positions (the player, 2026-11-26), tested on Prefect v8 with character LoRAs: base tags, the closest variant's tags and a view replace whatever position the menu writer wrote. face: outOfFrame puts the player's head out of frame (worked only for these). A pov variant is seen through the player's eyes.",
+  "positions": [
+    {
+      "id": "doggy",
+      "group": "A",
+      "name": "Doggystyle, on all fours",
+      "base": "(doggystyle:1.2), sex from behind, (on all fours:1.3), on bed",
+      "neg": "missionary, lying on back, upright, sitting, reverse cowgirl position, girl on top, straddling",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from side, full body, arched back, hanging breasts",
+        "from above, arched back",
+        "from front, looking at viewer, hanging breasts, man behind her"
+      ],
+      "face": "outOfFrame",
+      "variants": {
+        "base": {
+          "tags": ""
+        },
+        "hips": {
+          "tags": "grabbing another's hip, hands on hips"
+        },
+        "hair": {
+          "tags": "hair pull, head back, grabbing another's hair"
+        },
+        "arm1": {
+          "tags": "arm held back, arm grab"
+        },
+        "arms2": {
+          "tags": "arms held back, wrist grab"
+        },
+        "breast": {
+          "tags": "grabbing another's breast from behind, groping, breast grab"
+        },
+        "ass": {
+          "tags": "ass grab, grabbing another's ass"
+        },
+        "spank": {
+          "tags": "spanking, red ass, hand on ass"
+        },
+        "faceDown": {
+          "tags": "top-down bottom-up, face down, ass up, face in pillow"
+        }
+      }
+    },
+    {
+      "id": "bent",
+      "group": "A",
+      "name": "Standing doggy, bent over",
+      "base": "(standing sex:1.2), (doggystyle:1.1), sex from behind, bent over, standing",
+      "neg": "on all fours, kneeling, lying, missionary, girl on top",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from side, full body, arched back",
+        "from front, looking at viewer, hanging breasts, man behind her"
+      ],
+      "face": "outOfFrame",
+      "variants": {
+        "base": {
+          "tags": ""
+        },
+        "table": {
+          "tags": "hands on table, bent over table"
+        },
+        "wall": {
+          "tags": "hands on wall, against wall"
+        },
+        "bed": {
+          "tags": "bent over bed, hands on bed"
+        },
+        "knees": {
+          "tags": "hands on own knees"
+        },
+        "hips": {
+          "tags": "grabbing another's hip, hands on hips"
+        },
+        "hair": {
+          "tags": "hair pull, head back, grabbing another's hair"
+        },
+        "arms2": {
+          "tags": "arms held back, wrist grab"
+        },
+        "ass": {
+          "tags": "ass grab, grabbing another's ass"
+        }
+      }
+    },
+    {
+      "id": "upright",
+      "group": "A",
+      "name": "Standing upright from behind",
+      "base": "(standing sex:1.3), sex from behind, standing, (upright:1.2), (straight back:1.2)",
+      "neg": "bent over, on all fours, kneeling, lying, leaning forward, girl on top",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from front, cowboy shot, man behind her"
+      ],
+      "face": "none",
+      "variants": {
+        "base": {
+          "tags": ""
+        },
+        "hug": {
+          "tags": "hug from behind, arms around waist"
+        },
+        "breast": {
+          "tags": "grabbing another's breast from behind, groping, breast grab"
+        },
+        "behindHead": {
+          "tags": "arms up, hands behind head"
+        },
+        "neck": {
+          "tags": "arm around neck, reaching back"
+        },
+        "legLift": {
+          "tags": "leg lift, leg held up"
+        },
+        "window": {
+          "tags": "hands on window, against glass, upright"
+        }
+      }
+    },
+    {
+      "id": "prone",
+      "group": "A",
+      "name": "Prone bone",
+      "base": "(prone bone:1.2), lying on stomach, sex from behind, on bed",
+      "neg": "on all fours, kneeling, standing, missionary, lying on back, girl on top",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from side"
+      ],
+      "face": "outOfFrame",
+      "variants": {
+        "base": {
+          "tags": ""
+        },
+        "hair": {
+          "tags": "hair pull, head back, grabbing another's hair"
+        },
+        "legsTogether": {
+          "tags": "legs together"
+        }
+      }
+    },
+    {
+      "id": "spoon",
+      "group": "A",
+      "name": "Spooning",
+      "base": "(spooning:1.2), lying on side, sex from behind, on bed",
+      "neg": "on all fours, standing, missionary, girl on top",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from front, cowboy shot"
+      ],
+      "face": "none",
+      "variants": {
+        "base": {
+          "tags": ""
+        },
+        "legLift": {
+          "tags": "leg lift, leg held up"
+        },
+        "breast": {
+          "tags": "grabbing another's breast from behind, groping, breast grab"
+        },
+        "kiss": {
+          "tags": "kiss, looking back"
+        }
+      }
+    },
+    {
+      "id": "missionary",
+      "group": "B",
+      "name": "Missionary",
+      "base": "(missionary:1.2), lying on back, spread legs, on bed",
+      "neg": "doggystyle, sex from behind, on all fours, girl on top, standing",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from above"
+      ],
+      "face": "outOfFrame",
+      "variants": {
+        "base": {
+          "tags": ""
+        },
+        "shoulders": {
+          "tags": "legs on shoulders, legs up"
+        },
+        "legLock": {
+          "tags": "leg lock, legs wrapped around another"
+        },
+        "hands": {
+          "tags": "holding hands, interlocked fingers"
+        },
+        "pinned": {
+          "tags": "pinned, wrists held, arms above head"
+        },
+        "kiss": {
+          "tags": "kiss, french kiss"
+        },
+        "breast": {
+          "tags": "breast grab, groping"
+        }
+      }
+    },
+    {
+      "id": "mating",
+      "group": "B",
+      "name": "Mating press",
+      "base": "(mating press:1.2), legs up, lying on back, on bed",
+      "neg": "doggystyle, on all fours, girl on top, standing",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from side"
+      ],
+      "face": "outOfFrame",
+      "variants": {
+        "base": {
+          "tags": ""
+        },
+        "hands": {
+          "tags": "holding hands, interlocked fingers"
+        },
+        "legsHeld": {
+          "tags": "holding another's legs, legs held back"
+        }
+      }
+    },
+    {
+      "id": "standF2F",
+      "group": "B",
+      "name": "Standing face to face",
+      "base": "(standing sex:1.2), face to face, standing",
+      "neg": "lying, on all fours, kneeling, sex from behind",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from side, full body"
+      ],
+      "face": "none",
+      "variants": {
+        "legLift": {
+          "tags": "leg lift, leg held up"
+        },
+        "wall": {
+          "tags": "against wall, leg lift"
+        },
+        "carried": {
+          "tags": "carrying, legs around waist, suspended congress"
+        },
+        "breasts": {
+          "tags": "(grabbing another's breast:1.3), both hands on breasts, groping, looking at viewer",
+          "pov": true
+        }
+      }
+    },
+    {
+      "id": "lotus",
+      "group": "B",
+      "name": "Sitting on lap, facing",
+      "base": "(sitting on lap:1.2), straddling, face to face, sitting",
+      "neg": "lying, on all fours, standing, sex from behind",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from side"
+      ],
+      "face": "none",
+      "variants": {
+        "hug": {
+          "tags": "hug, arms around another's neck"
+        },
+        "kiss": {
+          "tags": "kiss, french kiss"
+        },
+        "shoulders": {
+          "tags": "hands on another's shoulders"
+        }
+      }
+    },
+    {
+      "id": "cowgirl",
+      "group": "C",
+      "name": "Cowgirl",
+      "base": "(cowgirl position:1.2), girl on top, straddling, man lying on back",
+      "neg": "missionary, doggystyle, on all fours, standing, reverse cowgirl position",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from below"
+      ],
+      "face": "none",
+      "variants": {
+        "upright": {
+          "tags": "upright straddle, straight back"
+        },
+        "forward": {
+          "tags": "leaning forward, hands on another's chest"
+        },
+        "hands": {
+          "tags": "holding hands, interlocked fingers"
+        },
+        "squat": {
+          "tags": "squatting cowgirl position, squatting"
+        },
+        "bounce": {
+          "tags": "breasts bounce, motion lines"
+        },
+        "ownBreasts": {
+          "tags": "hands on own breasts, grabbing own breast"
+        }
+      }
+    },
+    {
+      "id": "reverse",
+      "group": "C",
+      "name": "Reverse cowgirl",
+      "base": "(reverse cowgirl position:1.2), girl on top, straddling, from behind, man lying on back",
+      "neg": "missionary, doggystyle, on all fours, standing, cowgirl position",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from behind"
+      ],
+      "face": "none",
+      "variants": {
+        "upright": {
+          "tags": "upright straddle, straight back"
+        },
+        "back": {
+          "tags": "leaning back, hands behind back, arched back"
+        },
+        "knees": {
+          "tags": "leaning forward, hands on own knees"
+        },
+        "squat": {
+          "tags": "squatting"
+        },
+        "lookBack": {
+          "tags": "looking back"
+        }
+      }
+    },
+    {
+      "id": "lapAway",
+      "group": "C",
+      "name": "Sitting on lap, facing away",
+      "base": "(sitting on lap:1.2), reverse upright straddle, sex from behind, sitting",
+      "neg": "lying, on all fours, standing, missionary",
+      "sex": "penis, sex, vaginal, pussy, nipples",
+      "views": [
+        "from front"
+      ],
+      "face": "none",
+      "variants": {
+        "breast": {
+          "tags": "grabbing another's breast from behind, groping, breast grab"
+        },
+        "legsHeld": {
+          "tags": "spread legs, holding another's legs"
+        }
+      }
+    },
+    {
+      "id": "fellatio",
+      "group": "D",
+      "name": "Fellatio",
+      "base": "(fellatio:1.2), oral, penis",
+      "neg": "vaginal, sex from behind, missionary, girl on top",
+      "sex": "penis, nipples",
+      "views": [
+        "from side"
+      ],
+      "face": "none",
+      "variants": {
+        "kneel": {
+          "tags": "kneeling"
+        },
+        "stomach": {
+          "tags": "lying on stomach, on bed"
+        },
+        "edge": {
+          "tags": "kneeling, man sitting on bed"
+        },
+        "hand": {
+          "tags": "handjob, hand on penis"
+        },
+        "up": {
+          "tags": "looking up, looking at viewer, from above"
+        },
+        "deep": {
+          "tags": "deepthroat"
+        }
+      }
+    },
+    {
+      "id": "paizuri",
+      "group": "D",
+      "name": "Paizuri",
+      "base": "(paizuri:1.2), breasts, penis between breasts",
+      "neg": "vaginal, sex from behind, missionary, girl on top",
+      "sex": "penis, nipples",
+      "views": [
+        "from above"
+      ],
+      "face": "none",
+      "variants": {
+        "kneel": {
+          "tags": "kneeling"
+        },
+        "lying": {
+          "tags": "lying on back"
+        },
+        "lick": {
+          "tags": "licking penis, tongue out"
+        }
+      }
+    },
+    {
+      "id": "handjob",
+      "group": "D",
+      "name": "Handjob",
+      "base": "(handjob:1.2), hand on penis",
+      "neg": "vaginal, sex, fellatio",
+      "sex": "penis, nipples",
+      "views": [
+        "from side"
+      ],
+      "face": "none",
+      "variants": {
+        "kneel": {
+          "tags": "kneeling"
+        },
+        "lying": {
+          "tags": "lying on side, lying next to another"
+        },
+        "both": {
+          "tags": "two-handed handjob, both hands"
+        }
+      }
+    },
+    {
+      "id": "cunni",
+      "group": "D",
+      "name": "Cunnilingus",
+      "base": "(cunnilingus:1.2), spread legs, licking pussy",
+      "neg": "penis, vaginal, fellatio",
+      "sex": "pussy, nipples",
+      "views": [
+        "from above"
+      ],
+      "face": "none",
+      "variants": {
+        "back": {
+          "tags": "lying on back, on bed"
+        },
+        "edge": {
+          "tags": "sitting on edge of bed"
+        },
+        "face": {
+          "tags": "sitting on face, facesitting, squatting"
+        }
+      }
+    },
+    {
+      "id": "sixtynine",
+      "group": "D",
+      "name": "69",
+      "base": "(69:1.2), mutual oral, fellatio, cunnilingus",
+      "neg": "vaginal, missionary, standing",
+      "sex": "penis, pussy, nipples",
+      "views": [
+        "from side"
+      ],
+      "face": "none",
+      "variants": {
+        "top": {
+          "tags": "girl on top"
+        },
+        "side": {
+          "tags": "lying on side"
+        }
+      }
+    },
+    {
+      "id": "foreplay",
+      "group": "D",
+      "name": "Foreplay",
+      "base": "nude, foreplay",
+      "neg": "penis, vaginal, sex",
+      "sex": "nipples",
+      "views": [
+        "from side, cowboy shot"
+      ],
+      "face": "none",
+      "variants": {
+        "kiss": {
+          "tags": "kiss, french kiss, embrace"
+        },
+        "fondle": {
+          "tags": "breast grab, groping, fondling"
+        },
+        "finger": {
+          "tags": "fingering, hand between legs, pussy"
+        },
+        "undress": {
+          "tags": "undressing another, partially undressed, clothes pull"
+        }
+      }
+    },
+    {
+      "id": "after",
+      "group": "D",
+      "name": "Afterglow",
+      "base": "after sex, lying, on bed, nude",
+      "neg": "vaginal, fellatio",
+      "sex": "nipples",
+      "views": [
+        "from above"
+      ],
+      "face": "none",
+      "variants": {
+        "cuddle": {
+          "tags": "cuddling, hug, lying together"
+        },
+        "cum": {
+          "tags": "cum on body, cum on breasts, cum on stomach"
+        }
+      }
+    }
+  ]
+}
