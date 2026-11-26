@@ -449,6 +449,19 @@
         "Nefer"
       ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Shares Pyra's face"
+    },
+    {
+      "name": "Marian",
+      "series": "Goddess of Victory: NIKKE",
+      "air": "urn:air:sdxl:lora:civitai:1357745@1533751",
+      "weight": 1,
+      "trigger": "mrnnkk",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, blue eyes, brown hair, long hair, bangs, large breasts, blue hair ribbon",
+      "usualOutfit": "garrison cap, blue necktie, white collared shirt, detached sleeves, capelet, blue skirt, black gloves, pantyhose",
+      "source": "https://civitai.red/models/1357745?modelVersionId=1533751",
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz"
     }
   ]
 }
