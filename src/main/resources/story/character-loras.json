@@ -174,7 +174,10 @@
       "looks": "young woman, red eyes, red hair, short hair, tiara, earrings, large breasts",
       "usualOutfit": "prdef: impossible clothes, fingerless gloves, red shorts, thighhighs (tight: name modest clothes in safe pictures)",
       "source": "https://civitai.red/models/1017066?modelVersionId=1140380",
-      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a blouse and skirt, 5 Buzz; prrnd is her look without her outfit"
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness in a blouse and skirt, 5 Buzz; prrnd is her look without her outfit",
+      "lookAlike": [
+        "Pneuma"
+      ]
     },
     {
       "name": "Vivian Banshee",
@@ -429,6 +432,23 @@
         "Komaki Chisako"
       ],
       "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. A courtesan of the Verdigris House"
+    },
+    {
+      "name": "Pneuma",
+      "series": "Xenoblade Chronicles 2",
+      "air": "urn:air:sdxl:lora:civitai:1017068@1140382",
+      "weight": 1,
+      "trigger": "pnmrnd",
+      "sex": "female",
+      "ageBand": "young woman",
+      "looks": "young woman, aqua eyes, aqua hair, long hair, ponytail, tiara, large breasts",
+      "usualOutfit": "pnmdef: armor, gloves",
+      "source": "https://civitai.red/models/1017068?modelVersionId=1140382",
+      "lookAlike": [
+        "Pyra",
+        "Nefer"
+      ],
+      "tested": "2026-11-26: safe, Prefect v8, CFG 5, 30 steps, clip skip 2: a clear likeness, 5 Buzz. Shares Pyra's face"
     }
   ]
 }
