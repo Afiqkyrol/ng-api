@@ -60,6 +60,22 @@ final class StoryCast {
         }
     }
 
+    /** A change in who someone is, with the event behind it (the player, 2026-11-27): nothing about them changes for no reason. */
+    public static final class Change {
+        public Integer seq;
+        public String what;
+        public String why;
+
+        public Change() {
+        }
+
+        Change(Integer seq, String what, String why) {
+            this.seq = seq;
+            this.what = what;
+            this.why = why;
+        }
+    }
+
     /** A bond to another person: who, what it is, and why when it isn't natural ("sisters" has no why). */
     public static final class Bond {
         public String with;
@@ -135,6 +151,10 @@ final class StoryCast {
         public Boolean beauty;
         /** The player's character's own family: drawn from their own tags, never a character LoRA (2026-11-26). */
         public Boolean family;
+        /** What changed in who they are, each with its cause, newest last (2026-11-27). */
+        public List<Change> changes = new ArrayList<>();
+        /** When their off-screen beat was written, so an old one lapses. */
+        public Integer awaySeq;
 
         boolean known() {
             return Boolean.TRUE.equals(nameKnown) && !blank(name);
@@ -192,7 +212,17 @@ final class StoryCast {
      * Habits, interests, likes and dislikes grow; a new like of something they disliked moves it across, and back.
      */
     static void applyLife(Card c, com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife l, boolean nature) {
+        applyLife(c, l, nature, null);
+    }
+
+    /**
+     * seq: the exchange, for the change log. From the memory step (not nature), a like or dislike that turns one they
+     * already had around is a change, made only with the event behind it (the player, 2026-11-27); one newly revealed
+     * needs none.
+     */
+    static void applyLife(Card c, com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife l, boolean nature, Integer seq) {
         if (c == null || l == null) return;
+        if (!nature) l = withCausedTurns(c, l, seq);
         if (blank(c.sex) && !blank(l.sex())) c.sex = clean(l.sex());
         if (blank(c.age) && !blank(l.age())) c.age = clean(l.age());
         if (blank(c.origin) && !blank(l.origin())) c.origin = clean(l.origin());
@@ -203,6 +233,48 @@ final class StoryCast {
         List<String> dislikes = c.dislikes == null ? new ArrayList<>() : new ArrayList<>(c.dislikes);
         c.likes = grown(likes, l.likes(), dislikes);
         c.dislikes = grown(dislikes, l.dislikes(), c.likes);
+    }
+
+    private static final int MAX_CHANGES = 12;
+
+    /** The life with any turned-around like or dislike kept only when it has a cause, and each kept one logged. */
+    private static com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife withCausedTurns(Card c,
+            com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife l, Integer seq) {
+        String why = blank(l.why()) ? null : l.why().trim();
+        List<String> likes = turned(c, l.likes(), c.dislikes, why, seq, "now likes", "disliked");
+        List<String> dislikes = turned(c, l.dislikes(), c.likes, why, seq, "now dislikes", "liked");
+        return new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife(l.sex(), l.age(), l.origin(), l.voice(), l.habits(),
+                l.interests(), likes, dislikes, l.why());
+    }
+
+    private static List<String> turned(Card c, List<String> add, List<String> opposite, String why, Integer seq, String now, String was) {
+        if (add == null) return null;
+        List<String> out = new ArrayList<>();
+        for (String a : add) {
+            if (blank(a)) continue;
+            String x = clean(a);
+            boolean turns = opposite != null && opposite.stream().anyMatch(o -> o.equalsIgnoreCase(x) || StoryRecall.named(o, x) && StoryRecall.named(x, o));
+            if (!turns) {
+                out.add(a);
+            } else if (why == null) {
+                log.info("{}: \"{} {}\" not made: no event behind it", display(c), now, x);
+            } else {
+                out.add(a);
+                logChange(c, seq, now + " " + x + " (" + was + " before)", why);
+            }
+        }
+        return out;
+    }
+
+    static void logChange(Card c, Integer seq, String what, String why) {
+        if (c.changes == null) c.changes = new ArrayList<>();
+        c.changes.add(new Change(seq, cut(what, 200), cut(why, 200)));
+        while (c.changes.size() > MAX_CHANGES) c.changes.remove(0);
+    }
+
+    private static String cut(String s, int max) {
+        String t = s == null ? "" : s.trim();
+        return t.length() <= max ? t : t.substring(0, max).trim();
     }
 
     /** A list with new entries added (the oldest go past six); each new entry leaves the opposite list. */
@@ -426,6 +498,7 @@ final class StoryCast {
         part(out, "thinks " + avatar + " is", c.theory);
         part(out, "feels", c.feeling);
         part(out, "since " + avatar + " last saw them", c.offscreen);
+        part(out, "lately changed", changesText(c));
         out.append("; knows about ").append(avatar).append(": ").append(c.knows.isEmpty() ? "nothing beyond what anyone could see" : knowsText(c));
         String bonds = bondsText(c, all);
         if (!bonds.isEmpty()) out.append("; bonds: ").append(bonds);
@@ -786,8 +859,23 @@ final class StoryCast {
             // An AI-only story's memory step gives a newcomer's nature and what they want, as the director did elsewhere;
             // the nature is set once, the want follows the story
             if (blank(c.personality) && !blank(u.personality())) c.personality = clean(u.personality());
+            // Who they are changes only for something big the story showed, and the change keeps its cause (2026-11-27)
+            if (!blank(c.personality) && !blank(u.nature()) && !clean(u.nature()).equalsIgnoreCase(c.personality)) {
+                if (blank(u.natureWhy())) {
+                    log.info("Story {}: {}'s manner not changed to \"{}\": no event behind it", storyId, display(c), clean(u.nature()));
+                } else {
+                    logChange(c, seq, "manner was: " + c.personality, u.natureWhy());
+                    log.info("Story {}: {}'s manner is now \"{}\" ({})", storyId, display(c), clean(u.nature()), u.natureWhy().trim());
+                    c.personality = clean(u.nature());
+                }
+            }
             if (!blank(u.want())) c.want = clean(u.want());
-            applyLife(c, u.life(), false);
+            applyLife(c, u.life(), false, seq);
+            // An AI-only story's off-screen beat has reached the scene once they are in it
+            if (noDirector && c.awaySeq != null) {
+                c.offscreen = null;
+                c.awaySeq = null;
+            }
             if (!blank(u.level())) {
                 String level = StoryServiceImpl.levelIn(u.level());
                 String said = level != null ? level : u.level().trim();
@@ -817,6 +905,78 @@ final class StoryCast {
             c.dismissed = false;
             if (BACKGROUND.equals(c.tier) && c.sceneCount() >= RECURRING_AFTER_SCENES) c.tier = RECURRING;
         }
+    }
+
+    /** The last two changes in who they are, with why, so the narrator plays them as they now are. */
+    static String changesText(Card c) {
+        if (c.changes == null || c.changes.isEmpty()) return null;
+        List<String> out = new ArrayList<>();
+        for (Change ch : c.changes.subList(Math.max(0, c.changes.size() - 2), c.changes.size())) {
+            if (ch != null && !blank(ch.what)) out.add(ch.what + (blank(ch.why) ? "" : ", because " + ch.why));
+        }
+        return out.isEmpty() ? null : String.join("; ", out);
+    }
+
+    // ----- Off-screen life in an AI-only story (the player, 2026-11-27) -----
+
+    /** At least this many messages (four exchanges) since they were last in the scene. */
+    static final int AWAY_AFTER_SEQ = 8;
+    /** An off-screen beat nobody brought in lapses after this many messages. */
+    static final int AWAY_LASTS_SEQ = 20;
+    private static final int AWAY_LISTED = 4;
+
+    /** The people close to the player's character who have been away a while and have nothing pending. */
+    static List<Card> awayCandidates(List<Card> cards, int seq) {
+        return cards.stream()
+                .filter(c -> !DEAD.equals(c.status) && !Boolean.TRUE.equals(c.dismissed) && !blank(c.feeling) && c.id != null)
+                .filter(c -> c.lastSeq != null && seq - c.lastSeq >= AWAY_AFTER_SEQ)
+                .filter(c -> blank(c.offscreen) || c.awaySeq == null || seq - c.awaySeq > AWAY_LASTS_SEQ)
+                .sorted((a, b) -> Integer.compare(b.sceneCount(), a.sceneCount()))
+                .limit(AWAY_LISTED).toList();
+    }
+
+    /** The memory step's list of who may do something off-screen, or null when nobody may. */
+    static String awayList(List<Card> cards, int seq) {
+        List<Card> away = awayCandidates(cards, seq);
+        if (away.isEmpty()) return null;
+        StringBuilder out = new StringBuilder();
+        for (Card c : away) {
+            out.append("\n- ").append(c.id).append(": ").append(display(c))
+                    .append(blank(c.personality) ? "" : "; manner " + c.personality)
+                    .append(blank(c.want) ? "" : "; wants " + c.want)
+                    .append(c.likes == null || c.likes.isEmpty() ? "" : "; likes " + String.join(", ", c.likes))
+                    .append("; feels ").append(c.feeling)
+                    .append(blank(c.whereabouts) ? "" : "; last at " + c.whereabouts)
+                    .append("; last with him ").append((seq - c.lastSeq) / 2).append(" exchanges ago");
+        }
+        return out.toString();
+    }
+
+    /** Takes the memory step's off-screen beats, only for someone it was offered, one each. */
+    static void applyAway(Long storyId, List<Card> cards, List<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.AwayBeat> away, int seq) {
+        if (away == null || away.isEmpty()) return;
+        List<Card> may = awayCandidates(cards, seq);
+        for (var a : away) {
+            if (a == null || blank(a.did())) continue;
+            Card c = byId(may, a.card());
+            if (c == null) continue;
+            c.offscreen = cut(a.did(), 300);
+            c.awaySeq = seq;
+            log.info("Story {}: off-screen, {}: {}", storyId, display(c), c.offscreen);
+        }
+    }
+
+    /** The narrator's note of what close people did away from the scene, or null when nothing is pending. */
+    static String awayNote(List<Card> cards, int seq) {
+        List<String> beats = new ArrayList<>();
+        for (Card c : cards) {
+            if (DEAD.equals(c.status) || blank(c.offscreen) || c.awaySeq == null || seq - c.awaySeq > AWAY_LASTS_SEQ) continue;
+            beats.add(display(c) + ": " + c.offscreen);
+        }
+        if (beats.isEmpty()) return null;
+        return "Away from the scene, " + String.join("; ", beats) + ". Bring one in only where it fits on its own (a message "
+                + "arriving, a call, them turning up, something they mention), never into an intimate, tense or private moment, "
+                + "and never more than one a reply; otherwise leave it for later.";
     }
 
     static void learn(Card c, Know k) {

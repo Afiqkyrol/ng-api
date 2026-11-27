@@ -379,7 +379,9 @@ public final class StoryPrompts {
             and mastery when said ("Mortal high whip art, Major"); leave it out when none was shown. life: only what the \
             newest exchange showed new about them: a like, dislike, interest or habit revealed or changed (a new like of \
             something they disliked replaces it), and for someone new their sex, age and origin when shown or obvious; never \
-            a change of sex, age or origin. Leave it out when nothing new was shown.
+            a change of sex, age or origin. life.why: when a like or dislike turns one they already had around, the event \
+            in this exchange that turned it ("he stood up for her at the market"); a turn with no event behind it is not \
+            made, so leave it out. Leave life out when nothing new was shown.
             upset: one line when the newest exchange let the player's character win a contest (a fight, a grapple, a chase, \
             a test of strength) against someone two or more layers above them with no trick or preparation the story had set \
             up, saying who and how; otherwise empty.
@@ -398,7 +400,15 @@ public final class StoryPrompts {
     static final String AI_ONLY_KEEPER_PEOPLE = "personality: for someone new, how they behave and see others, in a few words, from the "
             + "story or fitting their role and manner; for anyone else, leave it empty. want: what they want right now, one short "
             + "line, from what the story showed (\"wants the hall's debts paid before the assembly\"); for someone known, only when "
-            + "the newest exchange showed it change; otherwise empty.";
+            + "the newest exchange showed it change; otherwise empty. nature and natureWhy: only for someone known, and only when the "
+            + "newest exchange showed something big enough to change who they are (a betrayal, a loss, a confession, a long "
+            + "trust finally given): their whole manner as it is now, and the event that changed it; a mood, a bad day or one "
+            + "kind word is not a change of nature, so leave both empty. away: only for people listed under # Close people "
+            + "away from the scene, at most one, and only when story time has moved on since they were last with him (hours or "
+            + "days, not minutes): one small, calm thing they did or are about to do that can reach him, in character from "
+            + "their card (a message, a call, something left for him, turning up where he'll be, something they'll mention "
+            + "when they meet), card as its id. Never danger, a threat, an accident or a fight; never a secret given away; "
+            + "never something that pulls him out of what he is doing. Leave it empty most turns: about once a story day at most.";
 
     /** Added to the director when the story has cards. */
     public static final String DIRECTOR_PEOPLE = """
@@ -1239,7 +1249,10 @@ public final class StoryPrompts {
             do: hips, hair pull, breast grab, holding hands, a leg lifted). Pick only what the scene shows; when nothing \
             below fits, leave both empty. For any other moment leave both empty. heat, for an explicit moment only: how her \
             face shows it, from what the scene says: aroused (teasing, foreplay, slow and tender), moaning (sex in full, she \
-            moans or cries out), ecstasy (climax, losing herself, wild). The positions:""";
+            moans or cries out), ecstasy (climax, losing herself, wild). face, for an explicit moment only: how she \
+            shows it, from her manner and her mood now on her sheet, as this scene shows her: shy (bashful, embarrassed, \
+            new to it), tender (loving, soft, close), playful (teasing, mischievous), bold (eager, confident, seductive) or \
+            dominant (in control, looking down on him); a usually bold woman who is nervous tonight is shy. The positions:""";
 
     /** Records how anyone new in a scene looks, in detail, so every picture of them is drawn the same. */
     public static final String LOOK_KEEPER = """

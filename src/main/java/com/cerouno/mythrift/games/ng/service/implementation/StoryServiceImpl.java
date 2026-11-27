@@ -1452,6 +1452,12 @@ public class StoryServiceImpl implements StoryService {
         if (corrected != null) notes.add(corrected);
         String here = peopleHereNote(story, all, input);
         if (here != null) notes.add(here);
+        // Close people live on while away (2026-11-27): what one did, for the narrator to bring in where it fits
+        if (!characters.findByStoryIdOrderByIdAsc(story.getId()).isEmpty()) {
+            int seq = all.isEmpty() ? 0 : all.get(all.size() - 1).getSeq();
+            String away = StoryCast.awayNote(cardsOf(story.getId()), seq);
+            if (away != null) notes.add(away);
+        }
         String recalled = recallNote(story, all, input, x.ledgerOrEmpty(), x.ledgerOrEmpty().today());
         if (recalled != null) notes.add(recalled);
         notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
@@ -4550,6 +4556,13 @@ public class StoryServiceImpl implements StoryService {
                 + (watched ? "\n" + povMemoriesNote(story.getAvatarName()) : "");
     }
 
+    /** An AI-only story's close people who may do something off-screen, for the memory step (2026-11-27); else empty. */
+    private String awayForKeeper(DtStory story, int seq) {
+        if (!story.isAiOnly() || characters.findByStoryIdOrderByIdAsc(story.getId()).isEmpty()) return "";
+        String list = StoryCast.awayList(cardsOf(story.getId()), seq);
+        return list == null ? "" : "\n\n# Close people away from the scene" + list;
+    }
+
     /** Updates the memory from the newest exchange. Returns the suggestions it wrote (withSuggestions), else an empty list. */
     private List<String> keepMemory(Long storyId, String input, String scene, int seq, boolean withSuggestions) {
         DtStory story = stories.findById(storyId).orElse(null);
@@ -4573,7 +4586,7 @@ public class StoryServiceImpl implements StoryService {
                 + (dealsForKeeper(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Deals in force\n" + dealsForKeeper(extrasOf(story).ledgerOrEmpty()))
                 + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))
                 + worldEntriesNote(storyId)
-                + keeperCorrections(story, seq)
+                + keeperCorrections(story, seq) + awayForKeeper(story, seq)
                 + earlier + "\n\n# Newest exchange\n" + newest;
         String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY : "";
         String keeperPrompt = StoryPrompts.memoryKeeper(story.isAiOnly()) + (hasCards ? StoryPrompts.keeperPeople(story.isAiOnly()) : "") + aiOnlyRules;
@@ -4742,6 +4755,7 @@ public class StoryServiceImpl implements StoryService {
             // The people: bound to their cards, what they learned, and the calendar moving cultivators on
             if (!cards.isEmpty()) {
                 StoryCast.applyPeople(storyId, cards, update.people(), seq, current.isAiOnly());
+                if (current.isAiOnly()) StoryCast.applyAway(storyId, cards, update.away(), seq);
                 // The check after the reply (2026-11-23): a win the world's rules don't allow is logged, so how often the
                 // narrator hands one out is known, not guessed
                 if (!blank(update.upset())) log.warn("Story {}: an upset at seq {}: {}", storyId, seq, update.upset().trim());
@@ -5934,7 +5948,8 @@ public class StoryServiceImpl implements StoryService {
             "habits", Map.of("type", "array", "items", Map.of("type", "string")),
             "interests", Map.of("type", "array", "items", Map.of("type", "string")),
             "likes", Map.of("type", "array", "items", Map.of("type", "string")),
-            "dislikes", Map.of("type", "array", "items", Map.of("type", "string"))),
+            "dislikes", Map.of("type", "array", "items", Map.of("type", "string")),
+            "why", Map.of("type", "string")),
             List.of());
 
     /** World entries the memory step or the director adds (docs/games/story/04-world-codex.md). */
@@ -6001,6 +6016,7 @@ public class StoryServiceImpl implements StoryService {
                             List.of("with", "bond", "why"))),
                     "arts", Map.of("type", "array", "items", Map.of("type", "string")), "life", LIFE,
                     "personality", Map.of("type", "string"), "want", Map.of("type", "string"),
+                    "nature", Map.of("type", "string"), "natureWhy", Map.of("type", "string"),
                     "knownToHero", Map.of("type", "boolean")),
                     List.of("card", "label", "nameHeard", "feeling", "learned"))),
             "movedPlace", Map.of("type", "boolean"),
@@ -6033,7 +6049,9 @@ public class StoryServiceImpl implements StoryService {
                     "importance", Map.of("type", "integer")),
                     List.of("summary", "people", "places", "things", "words", "kind", "importance"))),
             "plotKnown", Map.of("type", "array", "items", Map.of("type", "string")),
-            "role", Map.of("type", "string"));
+            "role", Map.of("type", "string"),
+            "away", Map.of("type", "array", "items", obj(ordered(
+                    "card", Map.of("type", "string"), "did", Map.of("type", "string")), List.of("card", "did"))));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
@@ -6089,6 +6107,7 @@ public class StoryServiceImpl implements StoryService {
             "world", MEMORY_SCHEMA_PROPERTIES.get("world"),
             "plotKnown", MEMORY_SCHEMA_PROPERTIES.get("plotKnown"),
             "role", MEMORY_SCHEMA_PROPERTIES.get("role"),
+            "away", MEMORY_SCHEMA_PROPERTIES.get("away"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
                     "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "dealEvents", "unexplained",

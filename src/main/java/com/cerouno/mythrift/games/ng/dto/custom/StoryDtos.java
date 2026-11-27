@@ -631,7 +631,7 @@ public final class StoryDtos {
                                Boolean beatHappened, String upset, String today, String safeUntil, String safeWhy,
                                List<DealUpdate> deals, List<String> plotKnown, String role, List<DealEnd> dealsEnded,
                                List<String> unexplained, List<Integer> explained, List<DealEvent> dealEvents,
-                               List<ArchiveRecord> records, List<WorldEntry> world) {
+                               List<ArchiveRecord> records, List<WorldEntry> world, List<AwayBeat> away) {
     }
 
     /**
@@ -678,8 +678,21 @@ public final class StoryDtos {
     public record StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks,
                                   String level, String mood, String callsPlayer, String theory, String feeling, String seen,
                                   String whereabouts, Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds,
-                                  List<String> arts, PersonLife life, String personality, String want) {
-        /** personality and want: written by the memory step only in an AI-only story, which has no director to give them. */
+                                  List<String> arts, PersonLife life, String personality, String want, String nature,
+                                  String natureWhy) {
+        /**
+         * personality and want: written by the memory step only in an AI-only story, which has no director to give them.
+         * nature and natureWhy: a known person's manner changed by something big the story showed, and that event; a
+         * change without one isn't made (the player, 2026-11-27).
+         */
+        public StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks, String level,
+                               String mood, String callsPlayer, String theory, String feeling, String seen, String whereabouts,
+                               Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds, List<String> arts, PersonLife life,
+                               String personality, String want) {
+            this(card, label, name, nameHeard, role, looks, level, mood, callsPlayer, theory, feeling, seen, whereabouts, died, learned,
+                    bonds, arts, life, personality, want, null, null);
+        }
+
         public StoryCastPerson(String card, String label, String name, Boolean nameHeard, String role, String looks, String level,
                                String mood, String callsPlayer, String theory, String feeling, String seen, String whereabouts,
                                Boolean died, List<StoryCastKnow> learned, List<StoryCastBond> bonds, List<String> arts, PersonLife life) {
@@ -701,7 +714,16 @@ public final class StoryDtos {
      * same thing). Given in full for a new person; for someone known, only what a scene showed new.
      */
     public record PersonLife(String sex, String age, String origin, String voice, List<String> habits, List<String> interests,
-                             List<String> likes, List<String> dislikes) {
+                             List<String> likes, List<String> dislikes, String why) {
+        /** why: the event behind a change of something they had (a dislike turned to a like); none, and it isn't made. */
+        public PersonLife(String sex, String age, String origin, String voice, List<String> habits, List<String> interests,
+                          List<String> likes, List<String> dislikes) {
+            this(sex, age, origin, voice, habits, interests, likes, dislikes, null);
+        }
+    }
+
+    /** Something a close person did while away from the scene, for the narrator to bring in when it fits (2026-11-27). */
+    public record AwayBeat(String card, String did) {
     }
 
     public record StoryCastKnow(String fact, String how) {

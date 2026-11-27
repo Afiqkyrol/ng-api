@@ -218,15 +218,20 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     /** pose, hold: the catalog's position and variant for an explicit moment (StoryPoseCatalog), or null. */
     record MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
-                      Boolean explicit, String pose, String hold, String heat) {
+                      Boolean explicit, String pose, String hold, String heat, String face) {
         MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
                    Boolean explicit) {
-            this(label, withPlayer, clothing, undressed, action, scene, explicit, null, null, null);
+            this(label, withPlayer, clothing, undressed, action, scene, explicit, null, null, null, null);
         }
 
         MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
                    Boolean explicit, String pose, String hold) {
-            this(label, withPlayer, clothing, undressed, action, scene, explicit, pose, hold, null);
+            this(label, withPlayer, clothing, undressed, action, scene, explicit, pose, hold, null, null);
+        }
+
+        MomentPlan(String label, Boolean withPlayer, String clothing, Boolean undressed, String action, String scene,
+                   Boolean explicit, String pose, String hold, String heat) {
+            this(label, withPlayer, clothing, undressed, action, scene, explicit, pose, hold, heat, null);
         }
     }
 
@@ -245,7 +250,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                             "explicit", Map.of("type", "boolean"),
                             "pose", STRING,
                             "hold", STRING,
-                            "heat", Map.of("type", "string", "enum", List.of("aroused", "moaning", "ecstasy"))),
+                            "heat", Map.of("type", "string", "enum", List.of("aroused", "moaning", "ecstasy")),
+                            "face", Map.of("type", "string", "enum", List.of("shy", "tender", "playful", "bold", "dominant"))),
                             List.of("label", "withPlayer", "clothing", "undressed", "action", "scene", "explicit")))),
                     List.of("name", "sex", "adult", "moments"))),
             "scenery", STRING,
@@ -586,10 +592,12 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         StoryPoseCatalog.Pose pose = explicit ? poses.pose(moment.pose()) : null;
         if (!explicit) return withPoseSense(composed);
         String heat = heatOf(moment.heat(), pose);
-        if (pose == null) return withHeat(withPoseSense(composed), heat, false);
-        log.info("Story {}: {} in {} ({}), {}", story.getId(), who.name(), pose.id(), pose.variant(moment.hold()).id(), heat);
+        String face = faceOf(moment.face());
+        if (pose == null) return withHeat(withPoseSense(composed), heat, face, false);
+        log.info("Story {}: {} in {} ({}), {}{}", story.getId(), who.name(), pose.id(), pose.variant(moment.hold()).id(), heat,
+                face == null ? "" : ", " + face);
         return withHeat(withCatalogPose(composed, pose, pose.variant(moment.hold()), VIEW_TURN.getAndIncrement(),
-                poses.positionWords()), heat, false);
+                poses.positionWords()), heat, face, false);
     }
 
     /**
@@ -601,6 +609,24 @@ public class StoryPictureServiceImpl implements StoryPictureService {
             "aroused", "(blush:1.2), half-closed eyes, (open mouth:1.2), heavy breathing, sweat",
             "moaning", "(moaning:1.3), open mouth, (blush:1.3), teary eyes, furrowed brow, drooling, sweat",
             "ecstasy", "(ahegao:1.2), rolling eyes, tongue out, drooling, (heart-shaped pupils:1.1), trembling, (blush:1.3), sweat");
+    /**
+     * How she shows it, from her manner and mood (the player, 2026-11-27: a shy woman and a bold one got the same face).
+     * Added beside the heat level, a little lighter, so the level still leads.
+     */
+    static final Map<String, String> FACES = Map.of(
+            "shy", "(embarrassed:1.1), shy, looking away, nervous",
+            "tender", "loving gaze, (soft expression:1.1), affectionate",
+            "playful", "(teasing:1.1), playful, naughty face",
+            "bold", "(seductive:1.1), confident, lustful eyes, looking at viewer",
+            "dominant", "(smug:1.1), dominant, half-lidded eyes, looking down");
+
+    /** The menu's face style, or null when it gave none or one we don't draw. */
+    static String faceOf(String chosen) {
+        if (chosen == null) return null;
+        String f = chosen.trim().toLowerCase(Locale.ROOT);
+        return FACES.containsKey(f) ? f : null;
+    }
+
     /** The menu writer's own face tags, taken out so the level alone sets her face. */
     private static final Set<String> FACE_WORDS = Set.of("closed mouth", "parted lips", "light smile", "smile", "gentle smile",
             "calm", "expressionless", "eyes closed", "closed eyes", "half-closed eyes", "open mouth", "blush", "flush",
@@ -618,8 +644,14 @@ public class StoryPictureServiceImpl implements StoryPictureService {
      * (tested 2026-11-27), so those are kept out; on the anime base only ecstasy has hearts.
      */
     static Prompts withHeat(Prompts prompts, String heat, boolean realistic) {
+        return withHeat(prompts, heat, null, realistic);
+    }
+
+    /** The same, with her face style (shy, tender, playful, bold, dominant) after the level. */
+    static Prompts withHeat(Prompts prompts, String heat, String face, boolean realistic) {
         String level = HEAT.get(heat);
         if (level == null) return prompts;
+        if (face != null && FACES.containsKey(face)) level = level + ", " + FACES.get(face);
         if (realistic) level = level.replace(", (heart-shaped pupils:1.1)", "");
         List<String> pos = new ArrayList<>();
         for (String t : prompts.positive().split(",\\s*")) {
@@ -1120,11 +1152,33 @@ public class StoryPictureServiceImpl implements StoryPictureService {
 
     private String brief(DtStory story, List<DtStoryLook> rows, String earlier, String asked, String scene) {
         String world = presetStore.find(story.getPreset()).map(Preset::creatorPrompt).orElse(story.getPremise());
-        return brief(story, rows, earlier, asked, scene, world);
+        Map<String, String> natures = new LinkedHashMap<>();
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        for (DtStoryLook r : rows) {
+            StoryCast.Card c = StoryCast.find(cards, r.getName());
+            if (c == null) continue;
+            String n = nature(c.personality, c.mood);
+            if (n != null) natures.put(r.getName(), n);
+        }
+        return brief(story, rows, earlier, asked, scene, world, natures);
+    }
+
+    /** Her manner and mood now, for the sheet the menu writer reads; null when the card has neither. */
+    static String nature(String personality, String mood) {
+        List<String> parts = new ArrayList<>();
+        if (!blank(personality)) parts.add("manner " + cut(personality.trim(), 200));
+        if (!blank(mood)) parts.add("mood now " + cut(mood.trim(), 100));
+        return parts.isEmpty() ? null : String.join("; ", parts);
     }
 
     /** What the menu writer reads: the world, the player's character, each person's sheet, what the player asked, the scene. */
     static String brief(DtStory story, List<DtStoryLook> rows, String earlier, String asked, String scene, String world) {
+        return brief(story, rows, earlier, asked, scene, world, Map.of());
+    }
+
+    /** natures: each person's manner and mood now by name, so her face in a picture is hers. */
+    static String brief(DtStory story, List<DtStoryLook> rows, String earlier, String asked, String scene, String world,
+                        Map<String, String> natures) {
         StringBuilder out = new StringBuilder("# The world\n").append(cut(world, WORLD_CHARS));
         out.append("\n\n# The player's character\nName: ").append(story.getAvatarName());
         if (!blank(story.getAvatarSex())) out.append("\nSex: ").append(story.getAvatarSex());
@@ -1133,7 +1187,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (rows.isEmpty()) out.append("(none yet)");
         for (DtStoryLook r : rows) {
             out.append("- ").append(r.getName()).append(r.isAdult() ? "" : " (a child)").append(": body ").append(r.getBody())
-                    .append("; outfit now ").append(blank(r.getOutfit()) ? "(not set)" : r.getOutfit()).append('\n');
+                    .append("; outfit now ").append(blank(r.getOutfit()) ? "(not set)" : r.getOutfit())
+                    .append(natures.containsKey(r.getName()) ? "; " + natures.get(r.getName()) : "").append('\n');
         }
         if (!earlier.isBlank()) {
             out.append("\n\n# Just before (only for what still holds: who is undressed, hurt, holding what, where they are)\n")

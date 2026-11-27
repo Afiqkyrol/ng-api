@@ -221,7 +221,7 @@ class StoryCastTest {
         StoryCast.applyLife(bai, born, true);
         // The memory step tries to change her sex and origin, and shows she now likes Su Qing
         var later = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife("male", "40", "the capital", "loud",
-                List.of("hums while sorting pills"), null, List.of("Su Qing"), null);
+                List.of("hums while sorting pills"), null, List.of("Su Qing"), null, "he saved her brother at the gate");
         StoryCast.applyLife(bai, later, false);
         assertEquals("female", bai.sex);
         assertEquals("24", bai.age);
