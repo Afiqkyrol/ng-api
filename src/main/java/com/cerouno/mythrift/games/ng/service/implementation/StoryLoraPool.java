@@ -57,15 +57,31 @@ public class StoryLoraPool {
 
     /** A LoRA for a new woman in a story, or null when none fits. used: the names already taken in this story. */
     public Entry pick(boolean beauty, boolean nonHumanOk, Collection<String> used) {
-        return pick(entries, beauty, nonHumanOk, used, random);
+        return pick(entries, beauty, null, nonHumanOk, used, random);
+    }
+
+    /** The same, from her age band (thirties takes a "mature" LoRA, twenties a "young woman" one). */
+    public Entry pick(boolean beauty, boolean thirties, boolean nonHumanOk, Collection<String> used) {
+        return pick(entries, beauty, thirties, nonHumanOk, used, random);
+    }
+
+    static Entry pick(List<Entry> pool, boolean beauty, boolean nonHumanOk, Collection<String> used, Random random) {
+        return pick(pool, beauty, null, nonHumanOk, used, random);
+    }
+
+    /** Whether a LoRA is one of the thirties faces (the player, 2026-11-27): the pool's "mature" band. */
+    static boolean thirties(Entry e) {
+        return e.ageBand() != null && e.ageBand().toLowerCase(Locale.ROOT).contains("mature");
     }
 
     /**
      * Women only. The beauty takes one of the beauties if any is free, else any; everyone else takes one that isn't a
      * beauty if any is free, so the beauties stay for the women the story calls beautiful, else any. Never one already
-     * used, nor a look-alike of one used, nor one with animal parts unless the story allows them.
+     * used, nor a look-alike of one used, nor one with animal parts unless the story allows them. Her age band comes
+     * first (the player, 2026-11-27): a woman in her thirties takes a thirties face, one in her twenties a twenties face,
+     * and only when her band has none free does she take one from the other. thirties null: any band.
      */
-    static Entry pick(List<Entry> pool, boolean beauty, boolean nonHumanOk, Collection<String> used, Random random) {
+    static Entry pick(List<Entry> pool, boolean beauty, Boolean thirties, boolean nonHumanOk, Collection<String> used, Random random) {
         Set<String> taken = new HashSet<>();
         for (String u : used == null ? List.<String>of() : used) if (u != null) taken.add(u.trim().toLowerCase(Locale.ROOT));
         List<Entry> free = new ArrayList<>();
@@ -78,8 +94,10 @@ public class StoryLoraPool {
                     && o.lookAlike().stream().anyMatch(a -> a.equalsIgnoreCase(e.name())));
             if (!alike) free.add(e);
         }
-        List<Entry> preferred = free.stream().filter(e -> e.beauty() == beauty).toList();
-        List<Entry> from = preferred.isEmpty() ? free : preferred;
+        List<Entry> band = thirties == null ? free : free.stream().filter(e -> thirties(e) == thirties).toList();
+        List<Entry> within = band.isEmpty() ? free : band;
+        List<Entry> preferred = within.stream().filter(e -> e.beauty() == beauty).toList();
+        List<Entry> from = preferred.isEmpty() ? within : preferred;
         return from.isEmpty() ? null : from.get(random.nextInt(from.size()));
     }
 
@@ -103,6 +121,27 @@ public class StoryLoraPool {
             if (years >= 50 && years < 120) return false;
         }
         return true;
+    }
+
+    private static final Pattern THIRTIES_WORDS = Pattern.compile(
+            "(?i)\\b(thirt(y|ies)|fort(y|ies)|mid-?thirties|middle[- ]aged|mature|mother of|in her (thirties|forties))\\b");
+    private static final Pattern LOOKS_YEARS = Pattern.compile("(?i)looks?(?: like)?(?: about| around| roughly)?(?: in her)? (\\d{2})");
+
+    /**
+     * Whether a woman reads as thirties or older from her card's age (the player, 2026-11-27): a stated look wins
+     * ("looks 32" at three hundred), else her plain age, else words like "thirties" or "middle-aged". Anything else,
+     * or nothing, is twenties.
+     */
+    static boolean inThirties(String age) {
+        String a = age == null ? "" : age;
+        Matcher look = LOOKS_YEARS.matcher(a);
+        if (look.find()) return Integer.parseInt(look.group(1)) >= 30;
+        Matcher m = YEARS.matcher(a);
+        if (m.find()) {
+            int years = Integer.parseInt(m.group(1));
+            if (years < 120) return years >= 30;
+        }
+        return THIRTIES_WORDS.matcher(a).find();
     }
 
     private static List<Entry> read() {

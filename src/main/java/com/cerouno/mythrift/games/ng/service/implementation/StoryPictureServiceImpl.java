@@ -739,7 +739,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (!StoryLoraPool.takesFace(made.getSex(), made.isAdult(), card == null ? null : card.age, card == null ? null : card.looks)) return null;
         List<String> used = current.stream().map(DtStoryLook::getLoraName).filter(Objects::nonNull).toList();
         boolean nonHumanOk = story.getPreset() != null && presetStore.extras(story.getPreset()).loraNonHuman();
-        return faces.pick(card != null && Boolean.TRUE.equals(card.beauty), nonHumanOk, used);
+        // Her age band picks the LoRA's band: thirties or twenties (the player, 2026-11-27)
+        boolean thirties = StoryLoraPool.inThirties(card == null ? null : card.age);
+        return faces.pick(card != null && Boolean.TRUE.equals(card.beauty), thirties, nonHumanOk, used);
     }
 
     /** Her card's looks follow her LoRA, so the narrator describes the face the pictures show. */

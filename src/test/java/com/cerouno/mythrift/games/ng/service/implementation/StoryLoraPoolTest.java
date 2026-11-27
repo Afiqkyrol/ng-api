@@ -74,4 +74,48 @@ class StoryLoraPoolTest {
         assertFalse(StoryLoraPool.takesFace("female", true, null, "old woman, grey hair"));
         assertFalse(StoryLoraPool.takesFace("female", true, "a grandmother", null));
     }
+
+    private static Entry aged(String name, boolean beauty, String band) {
+        return new Entry(name, "urn:air:sdxl:lora:civitai:2@" + Math.abs(name.hashCode()), 1.0, name.toLowerCase(), "female",
+                band, band, List.of(), beauty, false);
+    }
+
+    @Test
+    void herAgeBandPicksTheLorasBand() {
+        // The player, 2026-11-27: the "mature" LoRAs are the thirties faces, the rest the twenties
+        List<Entry> pool = List.of(aged("Mavuika", true, "mature"), aged("Seiko", false, "mature"),
+                aged("Yi Xuan", true, "young woman"), aged("Mana", false, "young woman"));
+        Random r = new Random(3);
+        for (int i = 0; i < 30; i++) {
+            assertEquals("Mavuika", StoryLoraPool.pick(pool, true, true, false, List.of(), r).name());
+            assertEquals("Seiko", StoryLoraPool.pick(pool, false, true, false, List.of(), r).name());
+            assertEquals("Yi Xuan", StoryLoraPool.pick(pool, true, false, false, List.of(), r).name());
+            assertEquals("Mana", StoryLoraPool.pick(pool, false, false, false, List.of(), r).name());
+        }
+        // Her band first, even over the beauty: a thirties beauty takes the plain thirties face before a twenties beauty
+        assertEquals("Seiko", StoryLoraPool.pick(pool, true, true, false, List.of("Mavuika"), r).name());
+        // Only when her band is used up does she cross over
+        assertTrue(List.of("Yi Xuan", "Mana").contains(StoryLoraPool.pick(pool, true, true, false, List.of("Mavuika", "Seiko"), r).name()));
+    }
+
+    @Test
+    void readsThirtiesFromTheCardsAge() {
+        assertTrue(StoryLoraPool.inThirties("34"));
+        assertTrue(StoryLoraPool.inThirties("mid-thirties"));
+        assertTrue(StoryLoraPool.inThirties("early forties"));
+        assertTrue(StoryLoraPool.inThirties("a middle-aged widow"));
+        assertTrue(StoryLoraPool.inThirties("300, looks 32"));
+        assertFalse(StoryLoraPool.inThirties("300, looks 25"));
+        assertFalse(StoryLoraPool.inThirties("21"));
+        assertFalse(StoryLoraPool.inThirties("late twenties"));
+        assertFalse(StoryLoraPool.inThirties(null));
+        assertFalse(StoryLoraPool.inThirties("young"));
+    }
+
+    @Test
+    void theRealPoolHasEightThirtiesFaces() {
+        List<String> thirties = new StoryLoraPool().entries().stream().filter(StoryLoraPool::thirties).map(Entry::name).toList();
+        assertEquals(8, thirties.size(), thirties.toString());
+        assertTrue(thirties.containsAll(List.of("Mavuika", "Gyaru Mom", "Mitsuki Bakugo")));
+    }
 }
