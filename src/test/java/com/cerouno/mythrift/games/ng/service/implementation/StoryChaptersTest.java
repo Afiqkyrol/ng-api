@@ -144,9 +144,13 @@ class StoryChaptersTest {
         assertTrue(StoryChapters.wantsOpenings(Chapters.EMPTY, StoryChapters.FIRST_AT_SEQ));
         assertFalse(StoryChapters.wantsOpenings(with(arc(HERBS)), 100));
         Chapters three = StoryChapters.withOpenings(Chapters.EMPTY, List.of(TOURNEY, HERBS,
-                new Opening("A Third", "x", "", "y", null, null), new Opening("A Fourth", "x", "", "y", null, null)), 6);
+                new Opening("A Third", "x", "", "y", null, null), new Opening("A Fourth", "x", "", "y", null, null)), DAY_10, 6);
         assertEquals(3, three.openingsOrEmpty().size());
         assertFalse(three.openingsOrEmpty().get(0).toldNow(), "a new opening is untold");
+        Chapters soon = StoryChapters.withOpenings(Chapters.EMPTY, List.of(
+                new Opening("Trials This Weekend", "x", "Day 14, Month 3, Year 1", "y", null, null), HERBS), DAY_10, 6);
+        assertEquals(List.of("Old Fen's Lost Herbs"), soon.openingsOrEmpty().stream().map(Opening::title).toList(),
+                "a dated opening four days off leaves no time for the acts before its day");
     }
 
     @Test
@@ -155,5 +159,10 @@ class StoryChaptersTest {
         assertTrue(StoryPrompts.OPENINGS_WRITER.contains("never something that comes after him"));
         assertTrue(StoryPrompts.CHAPTER_WRITER.contains("never the truth itself before act 4"));
         assertTrue(StoryPrompts.KEEPER_CHAPTERS.contains("hearing of one, asking about it or saying maybe is not taking it"));
+        // The 29 Nov Campus test: the climax waited on "Afiq ... scores a stunning goal", which the player never did
+        assertTrue(StoryPrompts.CHAPTER_WRITER.contains("never what he does, says or chooses, nor whether he wins or fails"));
+        assertTrue(StoryPrompts.CHAPTER_WRITER.contains("never an act or a success of his"));
+        assertTrue(StoryPrompts.KEEPER_CHAPTERS.contains("plainly passed in the story however it went"));
+        assertTrue(StoryPrompts.OPENINGS_WRITER.contains("never \"this weekend\""));
     }
 }

@@ -4910,7 +4910,7 @@ public class StoryServiceImpl implements StoryService {
                 StoryExtras x = extrasOf(current);
                 Chapters now = x.ledgerOrEmpty().chaptersOrEmpty();
                 if (made != null && now.active() == null) now = StoryChapters.started(now, made);
-                if (offered != null) now = StoryChapters.withOpenings(now, offered, seq);
+                if (offered != null) now = StoryChapters.withOpenings(now, offered, dayNumber(x.ledgerOrEmpty().today()), seq);
                 current.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(),
                         x.hiddenArc(), x.arc(), x.arcSeq(), x.ledgerOrEmpty().withChapters(now))));
                 stories.save(current);
@@ -4929,7 +4929,11 @@ public class StoryServiceImpl implements StoryService {
         StatusFields s = x.status();
         if (s != null && !blank(s.rank())) user.append("\nRank: ").append(s.rank());
         if (!blank(x.ledgerOrEmpty().role())) user.append("\nRole: ").append(x.ledgerOrEmpty().role());
-        if (!blank(x.ledgerOrEmpty().today())) user.append("\n\n# Today\n").append(x.ledgerOrEmpty().today());
+        if (!blank(x.ledgerOrEmpty().today())) {
+            user.append("\n\n# Today\n").append(x.ledgerOrEmpty().today());
+            Integer today = dayNumber(x.ledgerOrEmpty().today());
+            if (today != null) user.append("\nThe earliest date an opening may have: ").append(dateOfDay(today + 10));
+        }
         List<String> threads = threadLeads(story.getId());
         if (!threads.isEmpty()) user.append("\n\n# Open threads\n- ").append(String.join("\n- ", threads));
         List<StoryCast.Card> cards = cardsOf(story.getId());

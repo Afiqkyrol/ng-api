@@ -31,6 +31,11 @@ final class StoryChapters {
     static final int CLIMAX = 4;
     /** Days after a dated chapter's day before it counts as missed, for an event that lasts some days. */
     static final int GRACE_DAYS = 2;
+    /**
+     * A dated opening comes at least this many days ahead, so acts 1 to 3 have time to happen before its day (the 29 Nov
+     * Campus test: trials four days off sent the chapter from its build-up straight to the climax). The writer is asked for ten.
+     */
+    static final int MIN_DAYS_AHEAD = 7;
     /** Openings kept on offer at once, and the fewest before more are written. */
     static final int OPENINGS_MAX = 3;
     static final int OPENINGS_MIN = 2;
@@ -54,13 +59,18 @@ final class StoryChapters {
     }
 
     /** The chapters with new openings added, each cut to size, those too thin to use or already on offer left out. */
-    static Chapters withOpenings(Chapters c, List<Opening> fresh, int seq) {
+    static Chapters withOpenings(Chapters c, List<Opening> fresh, Integer today, int seq) {
         List<Opening> all = new ArrayList<>(c.openingsOrEmpty());
         if (fresh != null) {
             for (Opening o : fresh) {
                 if (all.size() >= OPENINGS_MAX) break;
                 if (o == null || blank(o.title()) || blank(o.hook())) continue;
                 if (all.stream().anyMatch(a -> same(a.title(), o.title()))) continue;
+                Integer day = blank(o.date()) ? null : StoryServiceImpl.dayNumber(o.date());
+                if (day != null && today != null && day < today + MIN_DAYS_AHEAD) {
+                    log.info("Opening \"{}\" dropped: its day {} is too close", o.title(), o.date());
+                    continue;
+                }
                 all.add(new Opening(cut(o.title().trim(), 100), cut(o.hook().trim(), 400), blank(o.date()) ? null : o.date().trim(),
                         blank(o.ifIgnored()) ? null : cut(o.ifIgnored().trim(), 300), false, seq));
             }

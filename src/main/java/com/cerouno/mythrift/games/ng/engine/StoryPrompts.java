@@ -869,9 +869,11 @@ public final class StoryPrompts {
             openings the newest reply let the player's character hear of. took: only when no chapter is under way, the title \
             of an opening the character committed to in the newest exchange, in their words or by plain action (signed up, \
             accepted the request, set out for it); hearing of one, asking about it or saying maybe is not taking it. worked: \
-            true when the newest exchange had the character spend time or effort on the chapter he took (went after it, \
-            prepared for it, met its people about it); false when he did something else. actDone: true only when the newest \
-            exchange reached what closes the act in play. dropped: true only when he plainly gave the chapter up.""";
+            true when the player's newest message had the character spend time or effort on the chapter he took (went after \
+            it, prepared for it, met its people about it), judged by what he asked to do, not by what the reply added; false \
+            when he did something else. actDone: true when the newest exchange reached what closes the act in play, or the \
+            act's moment has plainly passed in the story however it went. dropped: true only when he plainly gave the chapter \
+            up.""";
 
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """
@@ -885,8 +887,9 @@ public final class StoryPrompts {
             wider and higher (rivals' groups, other places, stronger people), never beyond what the world allows yet. Never \
             about his hidden power or secret, never something that comes after him, and never the world's great threat \
             before the third chapter. title: a short name. hook: one or two sentences of how he would hear of it, public \
-            knowledge only, no secret behind it. date: the story date it happens on when it is an event with a day, as "Day \
-            30, Month 3, Year 1", at least ten days after today and within two months; empty for one with no fixed day. \
+            knowledge only, no secret behind it, naming its day by the date itself, never "this weekend", "tomorrow" or "in \
+            a few days". date: the story date it happens on when it is an event with a day, as "Day 30, Month 3, Year 1", \
+            no earlier than the earliest date given and within two months; empty for one with no fixed day. \
             ifIgnored: one sentence of how it ends without him (who won, what came of it), in news he might hear.""";
 
     /** Writes the chapter the player took, once, in five acts (2026-11-29). */
@@ -896,9 +899,12 @@ public final class StoryPrompts {
             (he gets into it, meets its people, sees what's at stake), 2 Complication (it gets harder: a rival, an obstacle, \
             a cost), 3 Turn (something isn't what it seemed: signs of the hidden truth), 4 Climax (the decisive moment, where \
             the truth comes out), 5 Aftermath (rewards, people reacting, what changed, threads it leaves for later). For each \
-            act: name; about, two or three sentences of what happens in it and who is involved, open enough for his choices to \
-            shape it; reveal, what may come to light in it (a sign of the truth, never the truth itself before act 4); \
-            endsWhen, one plain line of the moment that closes it. truth: the hidden turn behind the chapter, one or two \
+            act: name; about, two or three sentences of what the world and its people do in it and the situation he faces, \
+            never what he does, says or chooses, nor whether he wins or fails: that is the player's; reveal, what may come \
+            to light in it (a sign of the truth, never the truth itself before act 4); endsWhen, one plain line of a point \
+            the situation reaches whatever he does (the final whistle, the result posted, the guest leaving), never an act \
+            or a success of his. The aftermath follows however the climax went, so write it open to winning or losing. \
+            truth: the hidden turn behind the chapter, one or two \
             sentences, surprising but fair, grown from the people's own wants. When the opening has a date, act 4 takes \
             place on that date and acts 1 to 3 are before it. Keep to the world's rules and his real strength: danger and \
             rivals fit the chapter's stakes, his gifts work exactly as the story describes them, and the reward is real. title: the chapter's \
