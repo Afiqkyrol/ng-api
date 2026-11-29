@@ -13,6 +13,10 @@ import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Board;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.BranchRequest;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Contract;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Ledger;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Chapters;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterArc;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Opening;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Act;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PowerChange;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryExtras;
@@ -497,7 +501,8 @@ public class StoryServiceImpl implements StoryService {
         List<String> leads = ai ? threadLeads(id) : l.leads() == null ? List.of() : l.leads();
         return new StoryPanel(id, sheet, people, world, records(id), records, deals,
                 leads, l.known() == null ? List.of() : l.known(),
-                ai || l.loose() == null ? List.of() : l.loose(), ai ? null : x.arc(), story.getWorldSecrets());
+                ai || l.loose() == null ? List.of() : l.loose(), ai ? null : x.arc(), story.getWorldSecrets(),
+                ai ? l.chaptersOrEmpty() : null);
     }
 
     @Override
@@ -1460,6 +1465,14 @@ public class StoryServiceImpl implements StoryService {
         }
         String recalled = recallNote(story, all, input, x.ledgerOrEmpty(), x.ledgerOrEmpty().today());
         if (recalled != null) notes.add(recalled);
+        // Chapters he chose (2026-11-29): an opening to hear of, news of one that passed, the act in play when he's at it
+        int lastReply = all.stream().filter(m -> NARRATOR.equals(m.getRole())).mapToInt(DtStoryMessage::getSeq).max().orElse(0);
+        String chapter = input != null && input.startsWith("/") ? null
+                : StoryChapters.note(x.ledgerOrEmpty().chaptersOrEmpty(), input, lastReply, dayNumber(x.ledgerOrEmpty().today()), story.getAvatarName());
+        if (chapter != null) {
+            log.info("Story {}: chapter note: {}", story.getId(), cut(chapter, 300));
+            notes.add(chapter);
+        }
         notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
                 povBefore(all, Integer.MAX_VALUE, input, story.getAvatarName()) != null));
         return notes.isEmpty() ? null : String.join(" ", notes);
@@ -4587,8 +4600,9 @@ public class StoryServiceImpl implements StoryService {
                 + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))
                 + worldEntriesNote(storyId)
                 + keeperCorrections(story, seq) + awayForKeeper(story, seq)
+                + (story.isAiOnly() ? StoryChapters.forKeeper(extrasOf(story).ledgerOrEmpty().chaptersOrEmpty()) : "")
                 + earlier + "\n\n# Newest exchange\n" + newest;
-        String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY : "";
+        String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY + StoryPrompts.KEEPER_CHAPTERS : "";
         String keeperPrompt = StoryPrompts.memoryKeeper(story.isAiOnly()) + (hasCards ? StoryPrompts.keeperPeople(story.isAiOnly()) : "") + aiOnlyRules;
         // An AI-only story's own memory rules for the suggestions path too: KEEPER_WITH_SUGGESTIONS carries the System
         // stories' examples (Qi Points, missions) that Her Only Disciple must never see
@@ -4596,9 +4610,11 @@ public class StoryServiceImpl implements StoryService {
                 ? StoryPrompts.memoryKeeper(true) + StoryPrompts.SUGGESTIONS_PART + aiOnlyRules
                 : StoryPrompts.KEEPER_WITH_SUGGESTIONS + aiOnlyRules;
         MemoryUpdate update = withSuggestions
-                ? keeperTwice(story, "story-keeper", suggestPrompt, user, MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
-                : keeperTwice(story, "story-memory", keeperPrompt, user, MEMORY_SCHEMA, KEEPER_TOKENS);
+                ? keeperTwice(story, "story-keeper", suggestPrompt, user,
+                        story.isAiOnly() ? MEMORY_WITH_SUGGESTIONS_SCHEMA_AI : MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
+                : keeperTwice(story, "story-memory", keeperPrompt, user, story.isAiOnly() ? MEMORY_SCHEMA_AI : MEMORY_SCHEMA, KEEPER_TOKENS);
         if (update == null) return List.of();
+        Opening[] taken = {null};
         List<String> suggested = update.suggestions() == null ? List.of()
                 : update.suggestions().stream().filter(x -> !blank(x)).map(String::trim).limit(3).toList();
         tx.executeWithoutResult(status -> {
@@ -4819,11 +4835,120 @@ public class StoryServiceImpl implements StoryService {
                 ledger = withKnownFacts(ledger, update.plotKnown());
                 log.info("Story {}: the player now knows: {}", storyId, update.plotKnown());
             }
+            // Chapters he chose move only on what he spends on them; a dated one keeps its day (2026-11-29)
+            if (ai) {
+                StoryChapters.After moved = StoryChapters.after(storyId, ledger.chaptersOrEmpty(), update.chapter(),
+                        dayNumber(later(listedOn, knownBefore)), seq);
+                ledger = ledger.withChapters(moved.chapters());
+                taken[0] = moved.taken();
+            }
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
                     x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
             stories.save(current);
         });
+        if (story.isAiOnly()) writeChapters(storyId, seq, taken[0]);
         return suggested;
+    }
+
+    // ----- Chapters the player chooses (docs/games/story/09-chosen-chapters.md) -----
+
+    private static final int OPENINGS_TOKENS = 1500;
+    private static final int CHAPTER_TOKENS = 2500;
+
+    record OpeningsReply(List<Opening> openings) {
+    }
+
+    record ChapterReply(String title, String truth, List<Act> acts) {
+    }
+
+    private static final Map<String, Object> OPENINGS_SCHEMA = obj(ordered(
+            "openings", Map.of("type", "array", "items", obj(ordered(
+                    "title", Map.of("type", "string"), "hook", Map.of("type", "string"), "date", Map.of("type", "string"),
+                    "ifIgnored", Map.of("type", "string")), List.of("title", "hook", "date", "ifIgnored")))), List.of("openings"));
+
+    private static final Map<String, Object> CHAPTER_SCHEMA = obj(ordered(
+            "title", Map.of("type", "string"), "truth", Map.of("type", "string"),
+            "acts", Map.of("type", "array", "items", obj(ordered(
+                    "name", Map.of("type", "string"), "about", Map.of("type", "string"), "reveal", Map.of("type", "string"),
+                    "endsWhen", Map.of("type", "string")), List.of("name", "about", "reveal", "endsWhen")))),
+            List.of("title", "truth", "acts"));
+
+    /**
+     * After the memory step of an AI-only story: the chapter for an opening he took, written once, and new openings when
+     * none is under way and few are on offer. A failed call only waits for the next exchange.
+     */
+    private void writeChapters(Long storyId, int seq, Opening taken) {
+        try {
+            DtStory story = stories.findById(storyId).orElse(null);
+            if (story == null) return;
+            Chapters c = extrasOf(story).ledgerOrEmpty().chaptersOrEmpty();
+            ChapterArc arc = null;
+            if (taken != null && c.active() == null) {
+                ChapterReply r = gemini.json(story.getAiModel(), "story-chapter", StoryPrompts.CHAPTER_WRITER,
+                        chapterBrief(story, c) + "\n\n# The opening he took\n" + taken.title() + ": " + taken.hook()
+                                + (blank(taken.date()) ? "" : "\nIt happens on " + taken.date()),
+                        CHAPTER_SCHEMA, ChapterReply.class, CHAPTER_TOKENS);
+                arc = r == null ? null : StoryChapters.written(taken, r.title(), r.truth(), r.acts(), c.number(), seq);
+                if (arc == null) log.warn("Story {}: the chapter for \"{}\" couldn't be written", storyId, taken.title());
+                else log.info("Story {}: chapter {} \"{}\" written: {} acts, truth: {}", storyId, arc.number(), arc.title(), arc.size(), arc.truth());
+            }
+            Chapters base = arc == null ? c : StoryChapters.started(c, arc);
+            List<Opening> fresh = null;
+            if (StoryChapters.wantsOpenings(base, seq)) {
+                OpeningsReply r = gemini.json(story.getAiModel(), "story-openings", StoryPrompts.OPENINGS_WRITER,
+                        chapterBrief(story, base) + "\n\n# How many to write\n" + StoryChapters.openingsWanted(base),
+                        OPENINGS_SCHEMA, OpeningsReply.class, OPENINGS_TOKENS);
+                fresh = r == null ? null : r.openings();
+                if (fresh != null) log.info("Story {}: openings written: {}", storyId, fresh.stream().map(Opening::title).toList());
+            }
+            if (arc == null && fresh == null) return;
+            ChapterArc made = arc;
+            List<Opening> offered = fresh;
+            tx.executeWithoutResult(st -> {
+                DtStory current = stories.findById(storyId).orElse(null);
+                if (current == null) return;
+                StoryExtras x = extrasOf(current);
+                Chapters now = x.ledgerOrEmpty().chaptersOrEmpty();
+                if (made != null && now.active() == null) now = StoryChapters.started(now, made);
+                if (offered != null) now = StoryChapters.withOpenings(now, offered, seq);
+                current.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(),
+                        x.hiddenArc(), x.arc(), x.arcSeq(), x.ledgerOrEmpty().withChapters(now))));
+                stories.save(current);
+            });
+        } catch (RuntimeException e) {
+            log.warn("Story {}: chapters not written: {}", storyId, e.getMessage());
+        }
+    }
+
+    /** What the chapter and openings writers know: the world, the character now, the people, the threads and past chapters. */
+    private String chapterBrief(DtStory story, Chapters c) {
+        StoryExtras x = extrasOf(story);
+        StringBuilder user = new StringBuilder("# The story's world\n").append(cut(nonNull(premiseOf(story)), 8000))
+                .append("\n\n# The player's character\n").append(story.getAvatarName());
+        if (!blank(story.getAvatarProfile())) user.append("\nDetails: ").append(story.getAvatarProfile());
+        StatusFields s = x.status();
+        if (s != null && !blank(s.rank())) user.append("\nRank: ").append(s.rank());
+        if (!blank(x.ledgerOrEmpty().role())) user.append("\nRole: ").append(x.ledgerOrEmpty().role());
+        if (!blank(x.ledgerOrEmpty().today())) user.append("\n\n# Today\n").append(x.ledgerOrEmpty().today());
+        List<String> threads = threadLeads(story.getId());
+        if (!threads.isEmpty()) user.append("\n\n# Open threads\n- ").append(String.join("\n- ", threads));
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        if (!cards.isEmpty()) {
+            user.append("\n\n# People");
+            for (StoryCast.Card p : cards) {
+                if (StoryCast.DEAD.equals(p.status)) continue;
+                user.append("\n- ").append(StoryCast.display(p)).append(blank(p.role) ? "" : "; " + p.role)
+                        .append(blank(p.level) ? "" : "; " + p.level).append(blank(p.want) ? "" : "; wants " + p.want)
+                        .append(blank(p.feeling) ? "" : "; feels " + p.feeling);
+            }
+        }
+        user.append("\n\n# Chapter number\n").append(c.number());
+        if (!c.pastOrEmpty().isEmpty()) user.append("\n\n# Past chapters\n- ").append(String.join("\n- ", c.pastOrEmpty()));
+        if (!c.openingsOrEmpty().isEmpty()) {
+            user.append("\n\n# Already on offer (write different ones)\n- ")
+                    .append(String.join("\n- ", c.openingsOrEmpty().stream().map(Opening::title).toList()));
+        }
+        return user.toString();
     }
 
     /**
@@ -6051,7 +6176,11 @@ public class StoryServiceImpl implements StoryService {
             "plotKnown", Map.of("type", "array", "items", Map.of("type", "string")),
             "role", Map.of("type", "string"),
             "away", Map.of("type", "array", "items", obj(ordered(
-                    "card", Map.of("type", "string"), "did", Map.of("type", "string")), List.of("card", "did"))));
+                    "card", Map.of("type", "string"), "did", Map.of("type", "string")), List.of("card", "did"))),
+            "chapter", obj(ordered(
+                    "heard", Map.of("type", "array", "items", Map.of("type", "string")), "took", Map.of("type", "string"),
+                    "worked", Map.of("type", "boolean"), "actDone", Map.of("type", "boolean"), "dropped", Map.of("type", "boolean")),
+                    List.of("heard", "took", "worked", "actDone", "dropped")));
 
     private static final Map<String, Object> MEMORY_SCHEMA = obj(MEMORY_SCHEMA_PROPERTIES,
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
@@ -6108,10 +6237,22 @@ public class StoryServiceImpl implements StoryService {
             "plotKnown", MEMORY_SCHEMA_PROPERTIES.get("plotKnown"),
             "role", MEMORY_SCHEMA_PROPERTIES.get("role"),
             "away", MEMORY_SCHEMA_PROPERTIES.get("away"),
+            "chapter", MEMORY_SCHEMA_PROPERTIES.get("chapter"),
             "suggestions", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("newTemporary", "relationships", "threads", "goal", "powerChanges", "status", "contractDone", "people",
                     "movedPlace", "beatHappened", "upset", "today", "safeUntil", "safeWhy", "deals", "dealsEnded", "dealEvents", "unexplained",
                     "explained", "records", "world", "plotKnown", "role", "suggestions"));
+
+    /** An AI-only story's memory step must say what the exchange did with the chapters. */
+    private static final Map<String, Object> MEMORY_SCHEMA_AI = requiring(MEMORY_SCHEMA, "chapter");
+    private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA_AI = requiring(MEMORY_WITH_SUGGESTIONS_SCHEMA, "chapter");
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> requiring(Map<String, Object> schema, String field) {
+        List<String> required = new ArrayList<>((List<String>) schema.get("required"));
+        required.add(field);
+        return obj((Map<String, Object>) schema.get("properties"), required);
+    }
 
     private static final Map<String, Object> STRING = Map.of("type", "string");
     private static final Map<String, Object> STRINGS = Map.of("type", "array", "items", Map.of("type", "string"));

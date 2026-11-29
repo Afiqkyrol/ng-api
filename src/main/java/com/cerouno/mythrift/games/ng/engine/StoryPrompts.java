@@ -862,6 +862,48 @@ public final class StoryPrompts {
             threads (a promise, a rival's grudge, a rumour, a danger seen, a chance offered), kept short and current: \
             mark one resolved when the story settles it.""";
 
+    /** The memory step's view of the chapters the player may take (docs/games/story/09-chosen-chapters.md, 2026-11-29). */
+    public static final String KEEPER_CHAPTERS = """
+
+            chapter: what the newest exchange did with the openings and the chapter listed above. heard: the titles of \
+            openings the newest reply let the player's character hear of. took: only when no chapter is under way, the title \
+            of an opening the character committed to in the newest exchange, in their words or by plain action (signed up, \
+            accepted the request, set out for it); hearing of one, asking about it or saying maybe is not taking it. worked: \
+            true when the newest exchange had the character spend time or effort on the chapter he took (went after it, \
+            prepared for it, met its people about it); false when he did something else. actDone: true only when the newest \
+            exchange reached what closes the act in play. dropped: true only when he plainly gave the chapter up.""";
+
+    /** Writes the openings an AI-only story's world offers (2026-11-29). */
+    public static final String OPENINGS_WRITER = """
+            You write what the world of an interactive novel offers its player's character right now: openings, each one a \
+            chapter he may choose to take up or ignore. Each is an invitation, never a threat: a contest or tournament, a \
+            chance (a hidden place opening, a rare sale, a teacher taking students), someone's request for help, a mystery \
+            someone wants solved, a matter of the heart or of standing, a trade or a venture. Make them different kinds from \
+            each other and from the past chapters, each with real stakes and a reward worth having, fitting who and where he is \
+            now (his rank, role and the people around him) and the world's rules and tone. Use the story's own people and \
+            places where they fit. The first chapters stay close to where he is and small; each later chapter reaches a little \
+            wider and higher (rivals' groups, other places, stronger people), never beyond what the world allows yet. Never \
+            about his hidden power or secret, never something that comes after him, and never the world's great threat \
+            before the third chapter. title: a short name. hook: one or two sentences of how he would hear of it, public \
+            knowledge only, no secret behind it. date: the story date it happens on when it is an event with a day, as "Day \
+            30, Month 3, Year 1", at least ten days after today and within two months; empty for one with no fixed day. \
+            ifIgnored: one sentence of how it ends without him (who won, what came of it), in news he might hear.""";
+
+    /** Writes the chapter the player took, once, in five acts (2026-11-29). */
+    public static final String CHAPTER_WRITER = """
+            You write one chapter of an interactive novel: the opening its player's character chose to take up, as five acts \
+            the story will play out with him, one act at a time and only while he works on it. The acts in order: 1 Build-up \
+            (he gets into it, meets its people, sees what's at stake), 2 Complication (it gets harder: a rival, an obstacle, \
+            a cost), 3 Turn (something isn't what it seemed: signs of the hidden truth), 4 Climax (the decisive moment, where \
+            the truth comes out), 5 Aftermath (rewards, people reacting, what changed, threads it leaves for later). For each \
+            act: name; about, two or three sentences of what happens in it and who is involved, open enough for his choices to \
+            shape it; reveal, what may come to light in it (a sign of the truth, never the truth itself before act 4); \
+            endsWhen, one plain line of the moment that closes it. truth: the hidden turn behind the chapter, one or two \
+            sentences, surprising but fair, grown from the people's own wants. When the opening has a date, act 4 takes \
+            place on that date and acts 1 to 3 are before it. Keep to the world's rules and his real strength: danger and \
+            rivals fit the chapter's stakes, his gifts work exactly as the story describes them, and the reward is real. title: the chapter's \
+            name.""";
+
     /** The world codex's one-time tagging of a story's world sections (docs/games/story/04-world-codex.md). */
     public static final String CODEX_LABEL = """
             You sort the sections of an interactive novel's world, as its creator wrote them, for a narrator who will get only \

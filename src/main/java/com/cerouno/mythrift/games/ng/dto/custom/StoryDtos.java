@@ -79,7 +79,7 @@ public final class StoryDtos {
     public record StoryPanel(Long storyId, PanelSheet sheet, List<Map<String, Object>> people, List<PanelWorld> world,
                              StoryRecords memories, List<PanelRecord> archive, List<Map<String, Object>> deals,
                              List<String> leads, List<String> known, List<String> unexplained, ArcPlan plot,
-                             String worldSecrets) {
+                             String worldSecrets, Chapters chapters) {
     }
 
     /** The character's sheet: free-form, as the AI keeps it. */
@@ -289,63 +289,63 @@ public final class StoryDtos {
     public record Ledger(String shop, String shopDate, String trainedOn, String roseTo, String roseOn, Boolean castSeeded,
                          String directorDue, Integer spins, String spinDay, Integer sinceRare, Integer sinceEpic,
                          String today, String safeUntil, String safeWhy, List<String> deals, List<String> leads,
-                         List<String> known, String role, List<Deal> pacts, List<String> loose, List<String> lost) {
-        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                         List<String> known, String role, List<Deal> pacts, List<String> loose, List<String> lost, Chapters chapters) {
+        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         public Ledger(String shop, String shopDate, String trainedOn) {
-            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         public Ledger withShop(String list, String date) {
-            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         public Ledger withTrainedOn(String date) {
-            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         public Ledger withRose(String rank, String date) {
-            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         /** The world's cast has been made into cards, so it isn't read again. */
         public Ledger withCastSeeded() {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         /** Why the director should run after this turn (a new person, a new day or place, a beat done), or null. */
         public Ledger withDirectorDue(String why) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         /** The daily spin (docs/games/story/02-daily-spin.md): spins saved, the day last counted, and the two pity counters. */
         public Ledger withSpins(Integer saved, String day, Integer rare, Integer epic) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         /** The story's date as last known: a reply may move days on without writing the date line (story 30, Day 6 to 12). */
         public Ledger withToday(String date) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         /** Time nothing new may threaten the player: a declared seclusion or rest, or protection someone granted. */
         public Ledger withSafe(String until, String why) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, until, why, deals, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, until, why, deals, leads, known, role, pacts, loose, lost, chapters);
         }
 
         /** Agreements in force, so the plot keeps them (story 30: Bai Wanqing's free month, broken the next day). */
         public Ledger withDeals(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, list, leads, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, list, leads, known, role, pacts, loose, lost, chapters);
         }
 
         /** Open goals the player may pursue or ignore, kept by the director (the player asked, 2026-11-23). */
         public Ledger withLeads(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, list, known, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, list, known, role, pacts, loose, lost, chapters);
         }
 
         /** What the story has shown the player of what is going on behind the events (the player asked, 2026-11-23). */
         public Ledger withKnown(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, list, role, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, list, role, pacts, loose, lost, chapters);
         }
 
         /**
@@ -353,17 +353,17 @@ public final class StoryDtos {
          * 4 hours of sect work a day; no pay", "Rogue cultivator; no sect, no pay"). The player asked (2026-11-23).
          */
         public Ledger withRole(String now) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, now, pacts, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, now, pacts, loose, lost, chapters);
         }
 
         /** Deals with the player: the terms, and the director's hidden decision whether each is kept (2026-11-23). */
         public Ledger withPacts(List<Deal> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, null, leads, known, role, list, loose, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, null, leads, known, role, list, loose, lost, chapters);
         }
 
         /** Things that struck the player with no cause shown yet, for the director to answer (story 30: the broken blades). */
         public Ledger withLoose(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, list, lost);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, list, lost, chapters);
         }
 
         /** The deals, with old saves' plain lines read as open deals with no fate yet. */
@@ -378,12 +378,92 @@ public final class StoryDtos {
          * given away a week later), so a message that uses one is answered with the loss.
          */
         public Ledger withLost(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, list);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, list, chapters);
+        }
+
+        /** The chapters the player may take and the one they took (docs/games/story/09-chosen-chapters.md). */
+        public Ledger withChapters(Chapters c) {
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, c);
+        }
+
+        public Chapters chaptersOrEmpty() {
+            return chapters == null ? Chapters.EMPTY : chapters;
         }
 
         public int spinsSaved() {
             return spins == null ? 0 : spins;
         }
+    }
+
+    /**
+     * An AI-only story's chapters (the player, 2026-11-29: excited "arc by arc", but never a plot that rushes in). openings:
+     * what the world offers, which the player may take or leave. active: the chapter they took, which moves only on exchanges
+     * they spend on it. news: one-time news of openings that passed without them. past: chapters closed, one line each.
+     * chapter: the number of the next or current chapter. madeSeq: the exchange openings were last written at.
+     */
+    public record Chapters(List<Opening> openings, ChapterArc active, List<String> news, List<String> past, Integer chapter,
+                           Integer madeSeq) {
+        public static final Chapters EMPTY = new Chapters(List.of(), null, List.of(), List.of(), 1, null);
+
+        public List<Opening> openingsOrEmpty() {
+            return openings == null ? List.of() : openings;
+        }
+
+        public List<String> newsOrEmpty() {
+            return news == null ? List.of() : news;
+        }
+
+        public List<String> pastOrEmpty() {
+            return past == null ? List.of() : past;
+        }
+
+        public int number() {
+            return chapter == null || chapter < 1 ? 1 : chapter;
+        }
+    }
+
+    /**
+     * Something the world offers: title; hook, how the player would hear of it (public knowledge only); date, the story date
+     * it happens on when it has one ("Day 30, Month 3, Year 1"), else empty; ifIgnored, how it ends without them; told,
+     * whether the story has let them hear of it.
+     */
+    public record Opening(String title, String hook, String date, String ifIgnored, Boolean told, Integer madeSeq) {
+        public boolean toldNow() {
+            return Boolean.TRUE.equals(told);
+        }
+    }
+
+    /**
+     * The chapter the player took, written once when they took it. truth: the hidden turn behind it, never shown to the
+     * narrator before the climax. acts: in order (build-up, complication, turn, climax, aftermath). act: the one in play
+     * (1-based). worked: exchanges spent on it in this act. lastSeq: the last exchange spent on it. dayCame: whether its
+     * date has come.
+     */
+    public record ChapterArc(String title, String hook, String date, String ifIgnored, String truth, List<Act> acts, Integer act,
+                             Integer worked, Integer number, Integer startedSeq, Integer lastSeq, Boolean dayCame) {
+        public int actNow() {
+            return act == null || act < 1 ? 1 : act;
+        }
+
+        public int workedNow() {
+            return worked == null ? 0 : worked;
+        }
+
+        public int size() {
+            return acts == null ? 0 : acts.size();
+        }
+
+        public Act current() {
+            return acts == null || acts.isEmpty() ? null : acts.get(Math.min(actNow(), acts.size()) - 1);
+        }
+    }
+
+    /** One act of a chapter: its name, what happens in it, what may come out in it, and what closes it. */
+    public record Act(String name, String about, String reveal, String endsWhen) {
+    }
+
+    /** What the memory step saw of the chapters in the newest exchange. */
+    public record ChapterUpdate(List<String> heard, String took, Boolean worked, Boolean actDone, Boolean dropped) {
     }
 
     /**
@@ -631,7 +711,8 @@ public final class StoryDtos {
                                Boolean beatHappened, String upset, String today, String safeUntil, String safeWhy,
                                List<DealUpdate> deals, List<String> plotKnown, String role, List<DealEnd> dealsEnded,
                                List<String> unexplained, List<Integer> explained, List<DealEvent> dealEvents,
-                               List<ArchiveRecord> records, List<WorldEntry> world, List<AwayBeat> away) {
+                               List<ArchiveRecord> records, List<WorldEntry> world, List<AwayBeat> away,
+                               ChapterUpdate chapter) {
     }
 
     /**
