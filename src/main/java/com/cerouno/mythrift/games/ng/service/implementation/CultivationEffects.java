@@ -745,7 +745,9 @@ final class CultivationEffects {
 
     /** The net: kept as a story fact, logged as unhandled so the commonest get rules next. */
     static CultState fact(CultState c, Effect e, Integer today, List<String> lines) {
-        String what = (e.type() == null ? "" : e.type() + ": ") + (e.what() == null ? "" : e.what()) + (e.from() == null ? "" : " (" + e.from() + ")");
+        // A type of its own (an unknown one) leads the line; "fact" itself doesn't ("Story fact: fact: ..." in the 30 Nov playtest)
+        String type = e.type() == null || e.type().equalsIgnoreCase("fact") ? "" : e.type() + ": ";
+        String what = type + (e.what() == null ? "" : e.what()) + (e.from() == null ? "" : " (" + e.from() + ")");
         if (what.isBlank()) return c;
         log.info("Unhandled story effect, kept as a fact: {} | {}", what, e);
         Fx fx = c.fxOrEmpty();

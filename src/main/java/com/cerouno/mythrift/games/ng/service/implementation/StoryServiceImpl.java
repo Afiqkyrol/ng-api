@@ -1709,6 +1709,9 @@ public class StoryServiceImpl implements StoryService {
                     input, nextSeq(all) + 1);
             log.info("Story {}: cultivation note: {}", story.getId(), cut(c, 400));
             notes.add(c);
+            // Who his parents are, as the space matched them, so the story and the screen agree (30 Nov playtest)
+            String family = CultivationSpace.familyLine(known, cards);
+            if (family != null) notes.add(family);
         }
         notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
                 povBefore(all, Integer.MAX_VALUE, input, story.getAvatarName()) != null));
@@ -3140,7 +3143,8 @@ public class StoryServiceImpl implements StoryService {
             }
             if (command.equals("home")) {
                 if (inside) throw bad("He is already in his space.");
-                return new Plan(STORY, CultivationSpace.homeNote(cultNow, story.getAvatarName()), null);
+                Integer today = dayNumber(extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().today());
+                return new Plan(STORY, CultivationSpace.homeNote(cultNow, story.getAvatarName(), today), null);
             }
         }
         return switch (command) {

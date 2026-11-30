@@ -342,6 +342,8 @@ final class Cultivation {
         if (h.realmNow() >= 1 || h.progressNow() > 0) n.append(" (").append(round1(h.progressNow())).append("% of the way to the next)");
         n.append(", battle prowess ").append(Math.round(bp)).append(", age ").append(ageText(age)).append(". Time now: ")
                 .append(clockText(c.minuteNow())).append(".");
+        String body = body(age);
+        if (body != null) n.append(" His body: ").append(body).append(".");
         n.append(" Wound: ").append(round1(h.woundNow())).append(" (").append(CultivationRules.woundLevel(h.woundNow())).append(")");
         String limits = limits(h);
         n.append(limits.isEmpty() ? "." : "; " + limits + ".");
@@ -1380,6 +1382,20 @@ final class Cultivation {
                 || k.startsWith("gear") || k.startsWith("material");
         return (i.countNow() > 1 ? i.countNow() + " × " : "") + i.name()
                 + (graded ? " (" + CultivationRules.gradeName(i.stepNow()) + " " + k + ")" : "");
+    }
+
+    /**
+     * What a young body can do, for the narrator (the 30 Nov playtest: a newborn "stepped out into the courtyard" on his
+     * own feet and staggered toward the market). Null from 6.
+     */
+    static String body(double years) {
+        if (years < 1) return "a baby: he can't stand, walk, crawl far or talk; he lies, cries, grips, turns his head and watches. "
+                + "His adult mind thinks, but his body can't act on it. Wherever he goes, someone carries him; what he tries "
+                + "beyond that fails as a baby's would, and the story plays the failure, not the deed";
+        if (years < 3) return "a toddler: he totters a few steps, falls often, says single words; he is never let out alone and is "
+                + "carried anywhere far";
+        if (years < 6) return "a small child: he walks and talks like one, tires fast, and is kept close to home by the adults";
+        return null;
     }
 
     static String ageText(double years) {

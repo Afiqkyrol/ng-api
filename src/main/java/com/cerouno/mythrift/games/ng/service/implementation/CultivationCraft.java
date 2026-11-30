@@ -239,13 +239,18 @@ final class CultivationCraft {
         int norm = CultivationRules.normStep(realm, stage);
         List<Offer> out = new ArrayList<>();
         int lo = Math.max(0, norm - 1), hi = Math.min(15, norm + 1);
+        // The 30 Nov playtest: steps 0 and 1 are both Mortal grade, so its materials came twice; each grade once
+        java.util.Set<Integer> grades = new java.util.HashSet<>();
         for (int step = lo; step <= hi; step++) {
             int g = step / 4;
             double f = 0.8 + 0.4 * rnd.nextDouble();
-            out.add(new Offer(HERB[g], "material", g * 4, round(CultivationRules.price(g * 4, "material") * f), 5 + rnd.nextInt(16)));
-            out.add(new Offer(ORE[g], "material", g * 4, round(CultivationRules.price(g * 4, "material") * f), 5 + rnd.nextInt(16)));
-            out.add(new Offer(PAPER[g], "material", g * 4, round(CultivationRules.price(g * 4, "material") * f), 5 + rnd.nextInt(11)));
-            out.add(new Offer(CORE[g], "material", g * 4, round(CultivationRules.price(g * 4 + 2, "material") * f), 1 + rnd.nextInt(4)));
+            boolean materials = grades.add(g);
+            if (materials) {
+                out.add(new Offer(HERB[g], "material", g * 4, round(CultivationRules.price(g * 4, "material") * f), 5 + rnd.nextInt(16)));
+                out.add(new Offer(ORE[g], "material", g * 4, round(CultivationRules.price(g * 4, "material") * f), 5 + rnd.nextInt(16)));
+                out.add(new Offer(PAPER[g], "material", g * 4, round(CultivationRules.price(g * 4, "material") * f), 5 + rnd.nextInt(11)));
+                out.add(new Offer(CORE[g], "material", g * 4, round(CultivationRules.price(g * 4 + 2, "material") * f), 1 + rnd.nextInt(4)));
+            }
         }
         List<Recipe> pool = new ArrayList<>(RECIPES.stream().filter(r -> r.step() >= lo && r.step() <= hi && !r.kind().startsWith("facility")).toList());
         Collections.shuffle(pool, rnd);

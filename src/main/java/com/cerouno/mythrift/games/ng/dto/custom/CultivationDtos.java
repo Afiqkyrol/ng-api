@@ -239,7 +239,8 @@ public final class CultivationDtos {
                             int craftBonus, double healingFactor, Map<String, Integer> facilities, int rooms, boolean inside,
                             List<SpacePerson> people, List<String> actions, List<String> blocked, List<String> upcoming,
                             List<String> visit, String warning, List<RecipeView> recipes, List<BuildView> builds,
-                            Map<String, String> crafts, List<InboxItem> inbox, Map<String, Boolean> settings, InboxItem door) {
+                            Map<String, String> crafts, List<InboxItem> inbox, Map<String, Boolean> settings, InboxItem door,
+                            boolean carried) {
     }
 
     /** A recipe he holds, as the craft screen shows it: what it takes, his chance and whether he can make it now. */

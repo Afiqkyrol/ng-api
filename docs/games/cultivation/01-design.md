@@ -686,3 +686,14 @@ The player suggested writing the memory step's cultivation rules as numbered ste
   - The same thing came in gained and as an effect, and the dedupe dropped the copy that carried the signature. Copies are now merged field by field, effects first.
   - An art came in learned and as an effect, so learned added it first and skipped the teaching cap, element and signature. A new art now always goes through the art effect.
   - A harm came with neither days nor cure. It now wears off in 7 days.
+
+### Browser playtest fixes (30 Nov, story 61)
+
+- **First panel:** a new story's first panel can time out while the opening's memory is kept. The page now retries every 4 s, up to 12 times, until the space screen shows.
+- **Visitors:** someone at the door stops an action at 08:00 on their day. Before, the clock stopped wherever his waking hours ran out, once at 02:15.
+- **Age limits:**
+  - The narrator note carries what his body can do: under 1 a baby who can't stand, walk or talk; 1–3 a toddler; 3–6 a small child.
+  - Under 3, `/leave` and `/home` have him carried by someone of the household, and the button reads "Be carried out".
+- **The market:** each grade's materials are listed once. Steps 0 and 1 are both Mortal, so they had come twice.
+- **His parents:** the space's family match ("his father", "his mother") is shown on the screen and told to the narrator. The world had written the mother's role as "Household manager", and the opening made her his mother anyway.
+- **Story facts:** the log reads "Story fact: …", without "fact:" a second time.

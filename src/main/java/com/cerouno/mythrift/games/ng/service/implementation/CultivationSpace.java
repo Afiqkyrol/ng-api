@@ -150,6 +150,23 @@ final class CultivationSpace {
         return cards.stream().filter(c -> Boolean.TRUE.equals(c.family) && !StoryCast.DEAD.equals(c.status)).toList();
     }
 
+    /**
+     * What each of the home's family residents is to him ("his father", "his mother"), as the code matched them. The 30 Nov
+     * playtest: the world wrote Wei Ruo's role as "Household manager", the opening made her his mother, and the screen
+     * still called her household manager. The screen and the narrator now both use this one match.
+     */
+    static Map<Long, String> familyRoles(Space s, List<StoryCast.Card> cards) {
+        Map<Long, String> out = new LinkedHashMap<>();
+        if (s == null || s.residentRoles() == null || cards == null) return out;
+        for (String role : s.residentRoles()) {
+            StoryCast.Card c = byRole(cards, role);
+            if (c == null) c = familyMember(cards, role);
+            String r = role.trim().toLowerCase(Locale.ROOT);
+            if (c != null && c.id != null && !out.containsKey(c.id)) out.put(c.id, r.startsWith("his ") ? r : "his " + r);
+        }
+        return out;
+    }
+
     /** One of his family by what they are to him: the role or bonds name it, else a spouse, else by sex. */
     static StoryCast.Card familyMember(List<StoryCast.Card> cards, String role) {
         if (role == null) return null;
@@ -283,6 +300,7 @@ final class CultivationSpace {
         double busyCap = a.equals("rest") ? 24 : cap;
         // The world reaching him (step 5): the first visitor or death in the time it would take stops it there
         Interrupt stop = null;
+        double wallToStop = -1;
         List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> quiet = new ArrayList<>();
         if (cards != null) {
             double wall = wallHours(want, busyCap);
@@ -290,6 +308,7 @@ final class CultivationSpace {
             stop = firstInterrupt(storyId, c, cards, s, day, lastDay, quiet);
             if (stop != null) {
                 double wallTo = Math.max(0, (stop.day() - day) * 24.0 + 8 - minute / 60.0);
+                wallToStop = wallTo;
                 want = Math.min(want, busyWithin(wallTo, busyCap));
                 if (want < 0.25) {
                     CultState now = c.withInbox(withItems(c.inboxOrEmpty(), quiet, stop.item()));
@@ -298,6 +317,9 @@ final class CultivationSpace {
             }
         }
         double elapsed = wallHours(want, busyCap);
+        // The 30 Nov playtest: a visitor knocked at 02:15 while the house slept. Stopped by someone at the door, he is
+        // done when they come, at 08:00 on their day (the hours between are sleep)
+        if (stop != null && wallToStop >= elapsed) elapsed = wallToStop;
         int endDay = day + (int) ((minute + Math.round(elapsed * 60)) / Cultivation.DAY_MINUTES);
         if (!confirm) {
             String passing = passes(chapters, day, endDay);
@@ -823,7 +845,20 @@ final class CultivationSpace {
     static String leaveNote(CultState c, String hero, String with, Integer today, List<StoryCast.Card> cards) {
         Space s = c.here() != null ? c.here() : c.space();
         StringBuilder n = new StringBuilder("Don't replay his time inside: it is done and counted. " + hero + " comes out of " + s.name());
-        n.append(with == null || with.isBlank() ? ", alone" : ", with " + with).append(". ");
+        double age = Cultivation.ageYears(c.hero(), today, c);
+        if (age < 3) {
+            // The 30 Nov playtest: a newborn walked out alone. Under 3 he is carried, by someone of the house
+            List<String> carriers = new ArrayList<>();
+            for (Long id : s.residentsOrEmpty()) {
+                StoryCast.Card k = cardOf(cards, id);
+                if (k != null) carriers.add(StoryCast.display(k));
+            }
+            n.append(": he can't walk out on his own (").append(Cultivation.ageText(age)).append(" old), so ")
+                    .append(carriers.isEmpty() ? "someone of the household" : "one of " + String.join(", ", carriers))
+                    .append(" carries him").append(with == null || with.isBlank() ? "" : ", with " + with).append(". ");
+        } else {
+            n.append(with == null || with.isBlank() ? ", alone" : ", with " + with).append(". ");
+        }
         List<String> visit = s.visitOrEmpty();
         if (!visit.isEmpty()) n.append("While inside he: ").append(String.join("; ", visit)).append(". ");
         int days = s.enteredDay() == null || today == null ? 0 : today - s.enteredDay();
@@ -844,10 +879,31 @@ final class CultivationSpace {
     }
 
     /** /home: the way home, played only when he isn't there already. */
-    static String homeNote(CultState c, String hero) {
+    static String homeNote(CultState c, String hero, Integer today) {
         Space s = c.space();
-        return hero + " goes home to " + s.name() + ". If he isn't there already, play the way back (time passes as the journey "
-                + "takes, the world goes on around him); end the reply as he steps inside, before he does anything there.";
+        double age = Cultivation.ageYears(c.hero(), today, c);
+        return hero + " goes home to " + s.name() + (age < 3 ? ", carried by whoever has him (he can't walk there himself)" : "")
+                + ". If he isn't there already, play the way back (time passes as the journey "
+                + "takes, the world goes on around him); end the reply as " + (age < 3 ? "he is brought inside" : "he steps inside")
+                + ", before he does anything there.";
+    }
+
+    /** "His family: Lin Haoran is his father; Wei Ruo is his mother (keep to this)." for the narrator, or null. */
+    static String familyLine(CultState c, List<StoryCast.Card> cards) {
+        if (c == null || c.space() == null || cards == null) return null;
+        Map<Long, String> kin = familyRoles(withCards(c.space(), cards), cards);
+        List<String> parts = new ArrayList<>();
+        for (var e : kin.entrySet()) {
+            StoryCast.Card k = cardOf(cards, e.getKey());
+            if (k != null) parts.add(StoryCast.display(k) + " is " + e.getValue());
+        }
+        return parts.isEmpty() ? null : "His family, as the game keeps it: " + String.join("; ", parts) + " (keep to this).";
+    }
+
+    private static String kinRole(Map<Long, String> kin, StoryCast.Card c) {
+        String k = kin.get(c.id);
+        if (k == null) return c.role;
+        return k + (c.role == null || c.role.isBlank() ? "" : " · " + c.role);
     }
 
     // ----- The screen -----
@@ -858,19 +914,20 @@ final class CultivationSpace {
         Space k = withCards(s, cards);
         Sheet h = c.hero();
         double age = Cultivation.ageYears(h, today, c);
+        Map<Long, String> kin = familyRoles(k, cards);
         List<SpacePerson> people = new ArrayList<>();
         java.util.Set<Long> seen = new java.util.HashSet<>();
         if (k.ownerCardId() != null && k.residentsOrEmpty().contains(k.ownerCardId())) {
             StoryCast.Card o = cardOf(cards, k.ownerCardId());
             if (o != null) {
-                people.add(new SpacePerson(o.id, StoryCast.display(o), o.role, "owner", doing(c.minuteNow())));
+                people.add(new SpacePerson(o.id, StoryCast.display(o), kinRole(kin, o), "owner", doing(c.minuteNow())));
                 seen.add(o.id);
             }
         }
         for (Long id : k.residentsOrEmpty()) {
             if (!seen.add(id)) continue;
             StoryCast.Card r = cardOf(cards, id);
-            if (r != null) people.add(new SpacePerson(r.id, StoryCast.display(r), r.role, "resident", doing(c.minuteNow())));
+            if (r != null) people.add(new SpacePerson(r.id, StoryCast.display(r), kinRole(kin, r), "resident", doing(c.minuteNow())));
         }
         for (Long id : k.guestsOrEmpty()) {
             if (!seen.add(id)) continue;
@@ -889,7 +946,7 @@ final class CultivationSpace {
                 healingFactor(k), k.facilitiesOrEmpty(), k.rooms() == null ? 1 : k.rooms(), k.insideNow(), people, can, blocked,
                 upcoming(chapters, today), k.visitOrEmpty(), warning, recipeViews(h, k, age), buildViews(h, k), craftLevels(h),
                 tail(c.inboxOrEmpty(), 15), Map.of("visitors", c.interrupts("visitors"), "deaths", c.interrupts("deaths")),
-                c.inboxOrEmpty().stream().filter(i -> i.openNow() && "door".equals(i.kind())).reduce((x, y) -> y).orElse(null));
+                c.inboxOrEmpty().stream().filter(i -> i.openNow() && "door".equals(i.kind())).reduce((x, y) -> y).orElse(null), age < 3);
     }
 
     private static Map<String, String> craftLevels(Sheet h) {
