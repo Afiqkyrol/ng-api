@@ -231,6 +231,11 @@ public class StoryController {
 
     /** An edit from the v2 panel; answers with the panel as it now is. */
     /** Cultivation Life: meditate, rest, study or practise in his personal space; answers with the panel as it now is. */
+    @PostMapping("/property")
+    public ResponseEntity<?> property(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.PropertyRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.property(GameController.bodyOf(request)));
+    }
+
     @PostMapping("/space/store")
     public ResponseEntity<?> spaceStore(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.StoreRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceStore(GameController.bodyOf(request)));

@@ -38,7 +38,7 @@ final class CultivationStanding {
         String key = CultivationSystem.regionKey(region);
         if (key.length() < 3) return st;
         String home = st.home() == null ? key : st.home();
-        return new Standing(st.fame(), home, key, st.contribution(), st.auction(), st.fameDay(), st.events(), st.store());
+        return new Standing(st.fame(), home, key, st.contribution(), st.auction(), st.fameDay(), st.events(), st.store(), st.properties());
     }
 
     // ----- Fame (§12): 0–100 by land, raised by deeds -----
@@ -71,7 +71,7 @@ final class CultivationStanding {
         Map<String, Integer> when = new LinkedHashMap<>(s.fameDayOrEmpty());
         if (today != null && gained > 0) when.put(land, today);
         lines.add("Fame in " + land + ": " + now + " (" + (gained > 0 ? "+" : "") + gained + ")");
-        return new Standing(fame, s.home(), s.here(), s.contribution(), s.auction(), when, s.events(), s.store());
+        return new Standing(fame, s.home(), s.here(), s.contribution(), s.auction(), when, s.events(), s.store(), s.properties());
     }
 
     static Standing famed(Standing s, List<Effect> effects, List<String> lines) {
@@ -97,7 +97,7 @@ final class CultivationStanding {
             when.put(e.getKey(), last + years * 360);
             changed = true;
         }
-        return changed ? new Standing(fame, s.home(), s.here(), s.contribution(), s.auction(), when, s.events(), s.store()) : s;
+        return changed ? new Standing(fame, s.home(), s.here(), s.contribution(), s.auction(), when, s.events(), s.store(), s.properties()) : s;
     }
 
     static String fameWord(int fame) {
@@ -129,7 +129,7 @@ final class CultivationStanding {
         if (got == 0) return s;
         int now = Math.max(0, s.contributionNow() + got);
         lines.add("Sect contribution: " + now + " (" + (got > 0 ? "+" : "") + got + ")");
-        return new Standing(s.fame(), s.home(), s.here(), now, s.auction(), s.fameDay(), s.events(), s.store());
+        return new Standing(s.fame(), s.home(), s.here(), now, s.auction(), s.fameDay(), s.events(), s.store(), s.properties());
     }
 
     private static final List<String> RANKS = List.of("outer", "inner", "core", "elder");
@@ -179,7 +179,7 @@ final class CultivationStanding {
         }
         String title = name == null || name.isBlank() ? "the auction" : name.trim();
         lines.add("Auction: " + title + " (" + lots.size() + " lots)");
-        return new Standing(st.fame(), st.home(), st.here(), st.contribution(), new Auction(title, day, lots, true, List.of()), st.fameDay(), st.events(), st.store());
+        return new Standing(st.fame(), st.home(), st.here(), st.contribution(), new Auction(title, day, lots, true, List.of()), st.fameDay(), st.events(), st.store(), st.properties());
     }
 
     static double step(Lot l) {
@@ -221,7 +221,7 @@ final class CultivationStanding {
         List<String> results = new ArrayList<>(a.results());
         results.add(line);
         Auction after = new Auction(a.name(), a.day(), lots, true, results);
-        return new Bid(new Standing(s.fame(), s.home(), s.here(), s.contribution(), after, s.fameDay(), s.events(), s.store()), line, null);
+        return new Bid(new Standing(s.fame(), s.home(), s.here(), s.contribution(), after, s.fameDay(), s.events(), s.store(), s.properties()), line, null);
     }
 
     /** What he has promised on the other lots he leads. */
@@ -258,7 +258,7 @@ final class CultivationStanding {
         }
         Sheet after = Cultivation.withMoney(Cultivation.withItems(h, items), money);
         Auction done = new Auction(a.name(), a.day(), a.lots(), false, lines);
-        return new Closed(c.withHero(after), new Standing(s.fame(), s.home(), s.here(), s.contribution(), done, s.fameDay(), s.events(), s.store()), lines);
+        return new Closed(c.withHero(after), new Standing(s.fame(), s.home(), s.here(), s.contribution(), done, s.fameDay(), s.events(), s.store(), s.properties()), lines);
     }
 
     static AuctionView auctionView(Standing s) {
@@ -344,7 +344,7 @@ final class CultivationStanding {
     }
 
     static Standing withStore(Standing s, List<Item> store) {
-        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), s.events(), List.copyOf(store));
+        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), s.events(), List.copyOf(store), s.properties());
     }
 
     /**
@@ -530,7 +530,7 @@ final class CultivationStanding {
             events.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event(kind, title, host, land, day));
             lines.add("📜 An invitation: " + title + ", on " + StoryServiceImpl.dateOfDay(day));
         }
-        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store(), s.properties());
     }
 
     /** The invitation an auction he attends answers (the next auction event within a few days), or null. */
@@ -543,7 +543,7 @@ final class CultivationStanding {
     static Standing without(Standing s, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event e) {
         List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event> events = new ArrayList<>(s.eventsOrEmpty());
         events.remove(e);
-        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store(), s.properties());
     }
 
     /**
@@ -561,7 +561,7 @@ final class CultivationStanding {
             if (CultivationRules.seeded(storyId * 59L + d * 17L).nextDouble() >= chance) continue;
             List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event> events = new ArrayList<>(s.eventsOrEmpty());
             events.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event("ambush", "robbers who heard of his wealth", null, land, to));
-            return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+            return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store(), s.properties());
         }
         return s;
     }
@@ -575,7 +575,7 @@ final class CultivationStanding {
             events.add(e);
         }
         return events.size() == s.eventsOrEmpty().size() ? s
-                : new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+                : new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store(), s.properties());
     }
 
     static boolean ambushing(Standing s) {
@@ -628,10 +628,10 @@ final class CultivationStanding {
     // ----- The panel and the narrator -----
 
     static StandingView view(Standing s, Sheet h) {
-        return view(s, h, null);
+        return view(s, h, null, null);
     }
 
-    static StandingView view(Standing s, Sheet h, Space home) {
+    static StandingView view(Standing s, Sheet h, Space home, CultState c) {
         Standing st = s == null ? Standing.EMPTY : s;
         int here = st.fameAt(st.here() != null ? st.here() : st.home());
         List<String> events = new ArrayList<>();
@@ -644,7 +644,7 @@ final class CultivationStanding {
                 h.itemsOrEmpty().size(), capacity(h),
                 st.storeOrEmpty().stream().map(i -> (i.countNow() > 1 ? i.countNow() + " × " : "") + i.name() + " ("
                         + CultivationRules.gradeName(i.stepNow()) + " " + (i.kind() == null ? "thing" : i.kind()) + ")").toList(),
-                homeCapacity(home));
+                homeCapacity(home), c == null ? List.of() : CultivationProperty.views(c, st));
     }
 
     static String noteLine(Standing s, Sheet h) {

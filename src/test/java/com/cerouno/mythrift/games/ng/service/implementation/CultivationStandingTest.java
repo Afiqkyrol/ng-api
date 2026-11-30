@@ -177,7 +177,7 @@ class CultivationStandingTest {
         assertEquals(15, CultivationStanding.faded(s, 300).fameAt("jinghe"), "under a year: nothing fades");
         assertEquals(5, CultivationStanding.faded(s, 100 + 720).fameAt("jinghe"), "two quiet years: −10");
         // A famous man is invited, within the month ahead, at most three waiting
-        Standing famous = new Standing(Map.of("jinghe", 90), "jinghe", "jinghe", 0, null, Map.of("jinghe", 100), List.of(), List.of());
+        Standing famous = new Standing(Map.of("jinghe", 90), "jinghe", "jinghe", 0, null, Map.of("jinghe", 100), List.of(), List.of(), List.of());
         List<String> lines = new ArrayList<>();
         Standing invited = CultivationStanding.invitations(1L, famous, 100, 460, false, lines);
         assertTrue(invited.eventsOrEmpty().size() >= 1 && invited.eventsOrEmpty().size() <= 3, "events: " + invited.eventsOrEmpty().size());

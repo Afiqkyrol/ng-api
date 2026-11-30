@@ -878,3 +878,25 @@ All of it is `CultivationStanding`, with the numbers in `Ledger.standing`, so a 
 - At a realm gate, the space shows **⚡ Attempt the breakthrough**: the same code roll and tribulation as `/breakthrough`.
 - The result goes to the log and the stay the narrator hears of on `/leave`.
 - Milestones, heart-demon marks and promotion follow as after any action.
+
+### His places (30 Nov, the player's ask)
+
+**A new place is another of his.** A house, cave abode or lodging the story gives him while he has a home is kept as one of his places (`Standing.properties`, `CultivationProperty.adopted`); it doesn't replace the home. One place is his **home**: where `/home` goes and where raids are rolled.
+
+**Each place keeps its own** buildings, storage (`Property.store`; the home's is `Standing.store`) and residents.
+
+**Using them:** when the story has him at one of his places (by its name, or its owner's card as host), the Enter button goes in (`atOne`, `entered`).
+- Inside, it's his with its own holding: he meditates, builds, uses its storage and chats with whoever lives there.
+- What changes there is saved back to it after every action, chat and `/leave` (`synced`).
+- Raids at home aren't rolled while he's in another place.
+
+**🏠 His places** (Stats tab, `POST /story/property`):
+- **Make home:** the old home becomes one of his places, with its store, buildings and residents. Nobody moves.
+- **Sell:** owned places only. The price is 300 × 3^tier plus half of what its buildings cost. People must have moved out first, and what's stored there comes home if it fits.
+- **Leave it, or end the lease:** the same checks, without money.
+- If the story takes his home away, his next place becomes home.
+
+**Moving people:**
+- In a place, tick residents and pick **"Ask to move to…"** one of his other places (not a family home, which isn't his to offer). The chat request is prefilled and each person answers in character, with ties to the place and the people as reasons.
+- Those who say yes move into the chosen place as its rooms allow. Whoever doesn't fit stays where they live.
+- This works from the new place, or after going back to the old one in the story.

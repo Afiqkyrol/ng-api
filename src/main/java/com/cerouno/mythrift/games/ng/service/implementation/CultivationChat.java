@@ -175,6 +175,13 @@ final class CultivationChat {
     static String input(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in, List<StoryCast.Card> cards,
                         String key, List<DtStoryChat> history, String text, List<SpacePerson> called, String lately,
                         List<String> arrival, List<SpacePerson> asking) {
+        return input(c, hero, place, time, ageYears, in, cards, key, history, text, called, lately, arrival, asking, null);
+    }
+
+    /** moveTo: he asks them to come and live at that place of his, not to come along now. */
+    static String input(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in, List<StoryCast.Card> cards,
+                        String key, List<DtStoryChat> history, String text, List<SpacePerson> called, String lately,
+                        List<String> arrival, List<SpacePerson> asking, String moveTo) {
         StringBuilder b = new StringBuilder();
         b.append("# Where and when\n").append(place).append(", ").append(time).append(".");
         if (key.startsWith("s:")) b.append(" He speaks by sound transmission to someone far away: only they hear him.");
@@ -210,6 +217,14 @@ final class CultivationChat {
             return b.toString();
         }
         b.append("\n# His message now\n").append(hero).append(": ").append(text).append("\n\n# Who answers\n");
+        if (!asking.isEmpty() && moveTo != null) {
+            b.append("He is asking ").append(String.join(", ", asking.stream().map(SpacePerson::name).toList()))
+                    .append(" to leave where they live and come to live with him at ").append(moveTo).append(". Each of them answers, and ")
+                    .append("in going says yes or no as they would decide in character: their ties to this place and the people in it, ")
+                    .append("how they feel about him, their work, what the new place is to them. A move is a big thing; a yes may come with a ")
+                    .append("condition. A parent may refuse to leave their own house.");
+            return b.toString();
+        }
         if (!asking.isEmpty()) {
             b.append("He is asking ").append(String.join(", ", asking.stream().map(SpacePerson::name).toList()))
                     .append(" to come along with him. Each of them answers, and in going says yes or no as they would decide in ")

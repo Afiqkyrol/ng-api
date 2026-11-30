@@ -462,6 +462,10 @@ public final class CultivationDtos {
             return new CultView(clock, hero, people, log, space, market, canVisit, effects, c, canEnter, system, standing);
         }
 
+        public CultView withCanVisit(String place) {
+            return new CultView(clock, hero, people, log, space, market, place, effects, chat, canEnter, system, standing);
+        }
+
         public CultView withCanEnter(String home) {
             return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, home, system, standing);
         }
@@ -479,8 +483,12 @@ public final class CultivationDtos {
      */
     /** fameDay: the day each land's fame last grew (it fades after); events: dated invitations; store: what he keeps at home. */
     public record Standing(Map<String, Integer> fame, String home, String here, Integer contribution, Auction auction,
-                           Map<String, Integer> fameDay, List<Event> events, List<Item> store) {
-        public static final Standing EMPTY = new Standing(Map.of(), null, null, 0, null, Map.of(), List.of(), List.of());
+                           Map<String, Integer> fameDay, List<Event> events, List<Item> store, List<Property> properties) {
+        public static final Standing EMPTY = new Standing(Map.of(), null, null, 0, null, Map.of(), List.of(), List.of(), List.of());
+
+        public List<Property> propertiesOrEmpty() {
+            return properties == null ? List.of() : properties;
+        }
 
         public Map<String, Integer> fameDayOrEmpty() {
             return fameDay == null ? Map.of() : fameDay;
@@ -507,6 +515,22 @@ public final class CultivationDtos {
         }
     }
 
+    /** One of his other places (the player, 30 Nov: he keeps them and can use them): the place, and what is stored there. */
+    public record Property(Space space, List<Item> store) {
+        public List<Item> storeOrEmpty() {
+            return store == null ? List.of() : store;
+        }
+    }
+
+    /** For the panel: one of his places. home: where /home goes. */
+    public record PropertyView(String name, String kind, String holding, int tier, Map<String, Integer> facilities, int residents,
+                               int stored, boolean home, String sellPrice) {
+    }
+
+    /** Make a place his home, sell it, or abandon it. */
+    public record PropertyRequest(Long storyId, String name, String action) {
+    }
+
     /** A dated event he is invited to (kind: auction, banquet, tournament, recruitment, ambush), in a land, on a day. */
     public record Event(String kind, String title, String place, String land, Integer day) {
     }
@@ -525,7 +549,7 @@ public final class CultivationDtos {
     /** For the panel: fame where he is and at home, contribution, the auction's lots (without the rivals' ceilings). */
     public record StandingView(String here, int fameHere, String fameWord, String home, int fameHome, int contribution, String path,
                                int heartMarks, AuctionView auction, List<String> events, int carried, int capacity,
-                               List<String> store, int storeCapacity) {
+                               List<String> store, int storeCapacity, List<PropertyView> places) {
     }
 
     public record AuctionView(String name, List<LotView> lots, List<String> results) {
@@ -609,7 +633,8 @@ public final class CultivationDtos {
     // ----- Chat in his space (phase 3, §10) -----
 
     /** A message in a thread ("group", "p:<card ids>"); with: card ids for a new private talk (someone far needs a transmission talisman). */
-    public record ChatRequest(Long storyId, String thread, String text, List<Long> with, List<Long> ask) {
+    /** moveTo: with ask, the place he asks them to come and live at (one of his), instead of coming along. */
+    public record ChatRequest(Long storyId, String thread, String text, List<Long> with, List<Long> ask, String moveTo) {
     }
 
     /** Asked to come along: their answer, and any condition ("back before dark"). */

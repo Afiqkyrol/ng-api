@@ -532,7 +532,16 @@ public class StoryServiceImpl implements StoryService {
     private static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultView withSystemView(Ledger l, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultView v) {
         if (v == null) return null;
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultView out = l.system() == null ? v : v.withSystem(CultivationSystem.view(l.system()));
-        return l.cultivation() == null ? out : out.withStanding(CultivationStanding.view(l.standingOrEmpty(), l.cultivation().hero(), l.cultivation().space()));
+        if (l.cultivation() == null) return out;
+        CultState c = l.cultivation();
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st = l.standingOrEmpty();
+        // At one of his places: Enter it, not a guest's visit
+        if (out.canEnter() == null && c.here() == null) {
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property p = CultivationProperty.atOne(c, st, dayNumber(l.today()));
+            if (p != null) out = out.withCanEnter(p.space().name()).withCanVisit(null);
+        }
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space here = CultivationProperty.inOne(c, st) != null ? c.visiting() : c.space();
+        return out.withStanding(CultivationStanding.view(CultivationProperty.storeHere(c, st), c.hero(), here, c));
     }
 
     // ----- Cultivation Life phase 5: raids, auctions -----
@@ -617,20 +626,64 @@ public class StoryServiceImpl implements StoryService {
             StoryExtras x = extrasOf(s);
             Ledger l = x.ledgerOrEmpty();
             CultState c = l.cultivation();
-            if (c == null || c.space() == null || !c.space().insideNow() || c.visiting() != null && c.visiting().insideNow()) {
-                why[0] = "Only in his own home.";
+            boolean inPlace = c != null && CultivationProperty.inOne(c, l.standingOrEmpty()) != null;
+            if (c == null || c.space() == null || !inPlace && (!c.space().insideNow() || c.visiting() != null && c.visiting().insideNow())) {
+                why[0] = "Only in his own home or one of his places.";
                 return;
             }
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing here = CultivationProperty.storeHere(c, l.standingOrEmpty());
             CultivationStanding.Moved m = "take".equalsIgnoreCase(request.action())
-                    ? CultivationStanding.take(c.hero(), l.standingOrEmpty(), request.name(), request.count())
-                    : CultivationStanding.store(c.hero(), l.standingOrEmpty(), c.space(), request.name(), request.count());
+                    ? CultivationStanding.take(c.hero(), here, request.name(), request.count())
+                    : CultivationStanding.store(c.hero(), here, inPlace ? c.visiting() : c.space(), request.name(), request.count());
             if (m.refused() != null) {
                 why[0] = m.refused();
                 return;
             }
             lines.add(m.line());
             s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                    x.arc(), x.arcSeq(), l.withCultivation(c.withHero(m.hero())).withStanding(m.standing()))));
+                    x.arc(), x.arcSeq(), l.withCultivation(c.withHero(m.hero())).withStanding(CultivationProperty.storeBack(c, l.standingOrEmpty(), m.standing())))));
+            stories.save(s);
+        }));
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
+    }
+
+    /** His places: make one his home, sell one he owns, or leave one (the player, 30 Nov). */
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult property(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.PropertyRequest request) {
+        if (request == null || request.storyId() == null || request.name() == null) throw bad("Which place?");
+        DtStory story = load(request.storyId());
+        if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
+        awaitMemory(story.getId());
+        String[] why = {null};
+        List<String> lines = new ArrayList<>();
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null) {
+                why[0] = "This story has no places.";
+                return;
+            }
+            String action = request.action() == null ? "" : request.action().toLowerCase(Locale.ROOT);
+            CultivationProperty.Changed ch = switch (action) {
+                case "home" -> CultivationProperty.madeHome(c, l.standingOrEmpty(), request.name());
+                case "sell" -> CultivationProperty.sold(c, l.standingOrEmpty(), request.name(), true);
+                case "leave" -> CultivationProperty.sold(c, l.standingOrEmpty(), request.name(), false);
+                default -> new CultivationProperty.Changed(c, l.standingOrEmpty(), null, "Make it his home, sell it, or leave it.");
+            };
+            if (ch.refused() != null) {
+                why[0] = ch.refused();
+                return;
+            }
+            lines.add(ch.line());
+            CultState next = ch.state();
+            List<String> news = new ArrayList<>(next.newsOrEmpty());
+            news.add(ch.line() + ".");
+            next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(), next.log(), news, next.fight(),
+                    next.space(), next.visiting(), next.at(), next.settings(), next.inbox(), next.fx());
+            log.info("Story {}: places: {}", s.getId(), ch.line());
+            s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, dayNumber(l.today())), x.contract(), x.contractsDone(),
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next).withStanding(ch.standing()))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
@@ -753,7 +806,7 @@ public class StoryServiceImpl implements StoryService {
             } else {
                 done = CultivationSpace.act(s.getId(), known, request.action(), request.hours(),
                         Boolean.TRUE.equals(request.until()), request.art(), Boolean.TRUE.equals(request.confirm()), today, l.chaptersOrEmpty(), cards,
-                        raidChanceFor(known, l.standingOrEmpty(), true));
+                        CultivationProperty.inOne(known, l.standingOrEmpty()) != null ? 0 : raidChanceFor(known, l.standingOrEmpty(), true));
             }
             warning[0] = done.warning();
             interrupt[0] = done.interrupt();
@@ -782,10 +835,13 @@ public class StoryServiceImpl implements StoryService {
             log.info("Story {}: space: {}", s.getId(), done.lines());
             if (Cultivation.syncCards(grown, cards)) saveCards(s, cards, List.of());
             // Too much to carry (crafts, a breakthrough's gifts): the rest goes into the store at home
-            CultivationStanding.Moved ov = CultivationStanding.overflow(grown.hero(), l.standingOrEmpty(), grown.space(), true);
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing here0 = CultivationProperty.storeHere(grown, l.standingOrEmpty());
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space where0 = CultivationProperty.inOne(grown, l.standingOrEmpty()) != null ? grown.visiting() : grown.space();
+            CultivationStanding.Moved ov = CultivationStanding.overflow(grown.hero(), here0, where0, true);
             grown = grown.withHero(ov.hero());
             if (ov.line() != null) lines.add(ov.line());
-            Ledger after = l.withCultivation(grown).withToday(dateOfDay(done.day())).withStanding(ov.standing());
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing kept = CultivationProperty.synced(grown, CultivationProperty.storeBack(grown, l.standingOrEmpty(), ov.standing()));
+            Ledger after = l.withCultivation(grown).withToday(dateOfDay(done.day())).withStanding(kept);
             if (l.system() != null) after = after.withSystem(CultivationSystem.after(s.getId(), l.system(), c.hero(), grown.hero(), done.day(), blessingsOn(grown)));
             if (l.system() != null) toNameLater[0] = newMilestones(l.system(), after.system());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), grown, done.day()), x.contract(), x.contractsDone(),
@@ -866,7 +922,8 @@ public class StoryServiceImpl implements StoryService {
         String lately = lastReply == null ? null : tailOf(lastReply.getContent(), 1200);
         String place = known.here().name();
         String time = (l0.today() == null ? "" : l0.today() + ", ") + Cultivation.clockText(known.minuteNow());
-        String user = CultivationChat.input(known, story.getAvatarName(), place, time, age, in, cards, key, stay, text, called, lately, null, asking);
+        String moveTo = request.moveTo() == null || request.moveTo().isBlank() || asking.isEmpty() ? null : request.moveTo().trim();
+        String user = CultivationChat.input(known, story.getAvatarName(), place, time, age, in, cards, key, stay, text, called, lately, null, asking, moveTo);
         String system = StoryPrompts.SPACE_CHAT + "\n\n# The world\n" + cut(premiseOf(story), 2500);
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatReply reply;
         usageTracker.start();
@@ -929,7 +986,25 @@ public class StoryServiceImpl implements StoryService {
             if (!lines.isEmpty()) next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(),
                     logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, next.news(), next.fight(), next.space(), next.visiting(),
                     next.at(), next.settings(), next.inbox(), next.fx());
-            Ledger after = l.withCultivation(next).withToday(dateOfDay(newDay));
+            // They said yes to moving: to that place of his, as its rooms and his right to it allow
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st6 = l.standingOrEmpty();
+            if (moveTo != null && reply != null && reply.going() != null) {
+                List<Long> yes = new ArrayList<>();
+                for (var p : asking) {
+                    boolean said = reply.going().stream().anyMatch(g -> g != null && Boolean.TRUE.equals(g.yes()) && CultivationChat.personNamed(List.of(p), g.name()) != null);
+                    if (said && p.cardId() != null) yes.add(p.cardId());
+                }
+                if (!yes.isEmpty()) {
+                    CultivationProperty.Changed mv = CultivationProperty.moved(next, st6, yes, moveTo, cards);
+                    if (mv.refused() != null) lines.add(mv.refused());
+                    else {
+                        next = mv.state();
+                        st6 = mv.standing();
+                        lines.add(mv.line());
+                    }
+                }
+            }
+            Ledger after = l.withCultivation(next).withToday(dateOfDay(newDay)).withStanding(CultivationProperty.synced(next, st6));
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, newDay), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
             stories.save(s);
@@ -1315,7 +1390,7 @@ public class StoryServiceImpl implements StoryService {
                 CultState next5 = new CultState(ex.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(),
                         logs5.size() > 40 ? logs5.subList(logs5.size() - 40, logs5.size()) : logs5, c.news(), c.fight(), c.space(), c.visiting(),
                         c.at(), c.settings(), c.inbox(), c.fx());
-                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing after5 = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(st5.fame(), st5.home(), st5.here(), st5.contributionNow() - ex.spent(), st5.auction(), st5.fameDay(), st5.events(), st5.store());
+                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing after5 = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(st5.fame(), st5.home(), st5.here(), st5.contributionNow() - ex.spent(), st5.auction(), st5.fameDay(), st5.events(), st5.store(), st5.properties());
                 s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next5, today), x.contract(), x.contractsDone(),
                         x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next5).withStanding(after5))));
                 stories.save(s);
@@ -1375,6 +1450,15 @@ public class StoryServiceImpl implements StoryService {
                         x.arc(), x.arcSeq(), l.withCultivation(home))));
                 stories.save(s);
                 entered[0] = true;
+                return;
+            }
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property mine = CultivationProperty.atOne(c, l.standingOrEmpty(), today);
+            if (mine != null) {
+                CultState inMine = CultivationProperty.entered(c, mine, today);
+                log.info("Story {}: went into his place {}", s.getId(), mine.space().name());
+                s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                        x.arc(), x.arcSeq(), l.withCultivation(inMine))));
+                stories.save(s);
                 return;
             }
             CultState in = CultivationSpace.visit(Cultivation.withPeople(c, cardsOf(s.getId()), dayNumber(l.today())), cardsOf(s.getId()), dayNumber(l.today()));
@@ -5945,7 +6029,10 @@ public class StoryServiceImpl implements StoryService {
                 Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), update.cultivation(), dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), ambushed && input != null ? "ambush: " + input : input, newest);
                 CultState moved = applied.state();
-                if ("leave".equals(commandOf(input))) moved = CultivationSpace.left(moved);
+                if ("leave".equals(commandOf(input))) {
+                    ledger = ledger.withStanding(CultivationProperty.synced(moved, ledger.standingOrEmpty()));
+                    moved = CultivationSpace.left(moved);
+                }
                 else if ("home".equals(commandOf(input))) {
                     // The player's wish (30 Nov): /home narrates the way back and stops at the door; he goes in when he has
                     // read it. When the reply took him somewhere else (something happened on the way), he isn't at the door
@@ -5970,6 +6057,23 @@ public class StoryServiceImpl implements StoryService {
                 List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx5 = update.cultivation() == null || update.cultivation().effects() == null ? List.of() : update.cultivation().effects();
                 List<String> said5 = new ArrayList<>();
                 st = CultivationStanding.faded(st, dayAfter);
+                // A place the story gave him while he has a home: another of his (the player, 30 Nov)
+                if (ledger.cultivation().space() != null) {
+                    for (com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect e : fx5) {
+                        if (e == null || !"home".equalsIgnoreCase(e.type()) || "lose".equalsIgnoreCase(e.direction()) || e.what() == null) continue;
+                        if (moved.space() != null && moved.space().name().equalsIgnoreCase(e.what().trim())) continue;
+                        st = CultivationProperty.adopted(st, CultivationEffects.placeOf(e, e.source(), cards), said5);
+                    }
+                }
+                // His home lost: his next place becomes home
+                if (moved.space() == null && !st.propertiesOrEmpty().isEmpty()) {
+                    CultivationProperty.Changed ch = CultivationProperty.madeHome(moved, st, st.propertiesOrEmpty().get(0).space().name());
+                    if (ch.refused() == null) {
+                        moved = ch.state();
+                        st = ch.standing();
+                        said5.add(ch.line());
+                    }
+                }
                 st = CultivationStanding.famed(st, fx5, said5, dayAfter);
                 // The ambush staged: robbed if it beat him; gone either way once fought
                 if (ambushed) {

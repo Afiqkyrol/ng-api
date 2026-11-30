@@ -716,16 +716,25 @@ final class CultivationEffects {
             return c.withSpace(null);
         }
         if (name == null || name.isEmpty()) return c;
-        String holding = e.holding() == null ? (source.equals("trade") || source.equals("gift") ? "owner" : "tenant") : e.holding().toLowerCase(Locale.ROOT);
+        // A home already: the new place is another of his (the caller keeps it; the player, 30 Nov)
+        if (c.space() != null) return c;
+        Space s = placeOf(e, source, cards);
+        lines.add("New home: " + name + " (" + s.holding() + ", tier " + s.tierNow() + ")");
+        return c.withSpace(s);
+    }
+
+    /** The place a "home" effect gives: held as owner, tenant or dweller, of a tier, with a room or two. */
+    static Space placeOf(Effect e, String source, List<StoryCast.Card> cards) {
+        String name = nameOf(e);
+        String src = source == null ? "event" : source;
+        String holding = e.holding() == null ? (src.equals("trade") || src.equals("gift") ? "owner" : "tenant") : e.holding().toLowerCase(Locale.ROOT);
         if (!List.of("owner", "tenant", "dweller").contains(holding)) holding = "tenant";
         StoryCast.Card owner = Cultivation.cardNamed(cards, e.from());
         int tier = e.tier() == null ? 0 : Math.max(0, Math.min(4, e.tier()));
         int rooms = holding.equals("owner") ? 2 : holding.equals("tenant") ? 1 : 0;
-        Space s = new Space(name, e.kind(), holding.equals("owner") ? null : owner == null ? e.from() : StoryCast.display(owner),
+        return new Space(name, e.kind(), holding.equals("owner") ? null : owner == null ? e.from() : StoryCast.display(owner),
                 owner == null || holding.equals("owner") ? null : owner.id, holding, tier, Map.of(), rooms, List.of(), List.of(), List.of(),
                 false, List.of(), null);
-        lines.add("New home: " + name + " (" + holding + ", tier " + tier + ")");
-        return c.withSpace(s);
     }
 
     // His sect: joining, rank, leaving
