@@ -1321,6 +1321,10 @@ final class Cultivation {
         String gate = CultivationRules.atGate(h) ? "At the gate to " + CultivationRules.REALMS[h.realmNow() + 1] + ": "
                 + CultivationRules.gateChance(h, h.itemsOrEmpty().stream().anyMatch(i -> "pill:breakthrough".equals(i.kind())
                 || i.name() != null && same(i.name(), CultivationRules.keyPill(h.realmNow() + 1))), false) + "% (/breakthrough)" : null;
+        // After a failed attempt his meridians need their months (the 1 Dec QA: the card said "/breakthrough" through the lock)
+        if (gate != null && h.gateFrom() != null && today != null && today < h.gateFrom()) {
+            gate = gate.replace("(/breakthrough)", "(his meridians recover first: from " + StoryServiceImpl.dateOfDay(h.gateFrom()) + ")");
+        }
         HeroView hv = new HeroView(h.name(), CultivationRules.realmName(h.realmNow(), h.stageNow()), round1(h.progressNow()),
                 Math.round(CultivationRules.bp(h, age) * Math.max(0.1, 1 + CultivationEffects.mod(c, "bp", today))), round1(h.woundNow()),
                 CultivationRules.woundLevel(h.woundNow()), ageText(age),
