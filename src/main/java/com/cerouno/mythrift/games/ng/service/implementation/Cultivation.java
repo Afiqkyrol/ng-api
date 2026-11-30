@@ -93,7 +93,8 @@ final class Cultivation {
             money = new Money(longOf(m.get("copper")), longOf(m.get("silver")), longOf(m.get("gold")), longOf(m.get("low")),
                     longOf(m.get("mid")), longOf(m.get("high")), longOf(m.get("top")));
         }
-        Sheet hero = new Sheet(null, heroName, realm, stage, numOf(s.get("progress"), 0), rootOf(str(s.get("root"))),
+        String root = "random".equalsIgnoreCase(str(s.get("root"))) ? randomRoot(new Random()) : rootOf(str(s.get("root")));
+        Sheet hero = new Sheet(null, heroName, realm, stage, numOf(s.get("progress"), 0), root,
                 str(s.get("physique")), method, methodStep, "demonic".equalsIgnoreCase(str(s.get("path"))) ? "demonic" : "righteous",
                 0, null, arts, gearOf(s.get("weapon"), "weapon"), gearOf(s.get("armour"), "armour"), accessoriesOf(s.get("accessories")),
                 items, 0.0, List.of(), money, Map.of(), 0, null, false, null);
@@ -103,6 +104,20 @@ final class Cultivation {
 
     private static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space spaceOf(Object o) {
         return CultivationSpace.fromSpec(o);
+    }
+
+    /**
+     * A root rolled for a game whose root isn't picked (story #1 until its root picker, phase 4): trash 25%, average 40%, a
+     * single-element genius 25% (5% each), a heaven-grade variant 10%.
+     */
+    static String randomRoot(Random r) {
+        int x = r.nextInt(100);
+        if (x < 25) return "trash";
+        if (x < 65) return "average";
+        String[] elements = {"metal", "wood", "water", "fire", "earth"};
+        if (x < 90) return "genius:" + elements[(x - 65) / 5];
+        String[] variants = {"thunder", "ice", "wind", "space", "time", "darkness", "light"};
+        return "variant:" + variants[r.nextInt(variants.length)];
     }
 
     @SuppressWarnings("unchecked")

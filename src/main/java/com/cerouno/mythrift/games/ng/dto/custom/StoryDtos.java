@@ -625,7 +625,10 @@ public final class StoryDtos {
 
     /** custom: a story the player wrote with the story writer, which they can edit or delete. */
     /** aiOnly: run by the AI and the database only; these are listed in the OOC v2 section. */
-    public record StoryPresetSummary(String key, String title, String description, boolean custom, boolean aiOnly) {
+    public record StoryPresetSummary(String key, String title, String description, boolean custom, boolean aiOnly, boolean cultivation) {
+        public StoryPresetSummary(String key, String title, String description, boolean custom, boolean aiOnly) {
+            this(key, title, description, custom, aiOnly, false);
+        }
     }
 
     // ----- The story writer: the player's own ready-made stories -----

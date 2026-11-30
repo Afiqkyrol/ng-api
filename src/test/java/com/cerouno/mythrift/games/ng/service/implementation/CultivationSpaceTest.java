@@ -163,6 +163,42 @@ class CultivationSpaceTest {
         assertFalse(v.blocked().isEmpty(), "a baby's limits are shown");
     }
 
+    /** The 30 Nov story #1 test: the parents' roles were "Coastal overseer of the Lin Clan side branch" and "Wife of Lin Kang". */
+    @Test
+    void theFamilyHouseholdIsFoundFromTheFamilyMarkWhenRolesDontSayFather() {
+        Space s = CultivationSpace.fromSpec(Map.of("name", "the side-branch courtyard", "owner", "his father", "residents",
+                List.of("father", "mother"), "startInside", true));
+        StoryCast.Card kang = new StoryCast.Card();
+        kang.id = 1L;
+        kang.name = "Lin Kang";
+        kang.role = "Coastal overseer of the Lin Clan side branch";
+        kang.sex = "male";
+        kang.family = true;
+        StoryCast.Card yan = new StoryCast.Card();
+        yan.id = 2L;
+        yan.name = "Shen Yan";
+        yan.role = "Wife of Lin Kang and former scholar";
+        yan.sex = "female";
+        yan.family = true;
+        StoryCast.Card grandpa = new StoryCast.Card();
+        grandpa.id = 3L;
+        grandpa.name = "Lin Biao";
+        grandpa.role = "Grandfather, former cultivator";
+        grandpa.sex = "male";
+        grandpa.family = true;
+        StoryCast.Bond toSon = new StoryCast.Bond();
+        toSon.with = "Lin Kang";
+        toSon.bond = "father";
+        grandpa.bonds = List.of(toSon);
+        StoryCast.Card midwife = new StoryCast.Card();
+        midwife.id = 4L;
+        midwife.role = "Midwife";
+        Space k = CultivationSpace.withCards(s, List.of(kang, yan, grandpa, midwife));
+        assertEquals(1L, k.ownerCardId(), "the father is the married man of the family who isn't the grandfather");
+        assertTrue(k.residentsOrEmpty().containsAll(List.of(1L, 2L, 3L)));
+        assertFalse(k.residentsOrEmpty().contains(4L), "the midwife isn't family");
+    }
+
     @Test
     void leavingTellsTheNarratorWhatHeDid() {
         Space s = new Space("Lin Family House", "house", null, null, "owner", 0, Map.of(), 1, List.of(), List.of(), List.of(), true,

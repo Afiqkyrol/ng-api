@@ -107,9 +107,18 @@ final class CultivationSpace {
         if (s == null) return null;
         List<Long> residents = new ArrayList<>(s.residentsOrEmpty());
         boolean changed = false;
-        for (String role : s.residentRoles() == null ? List.<String>of() : s.residentRoles()) {
+        boolean familyHome = s.residentRoles() != null && !s.residentRoles().isEmpty();
+        for (String role : familyHome ? s.residentRoles() : List.<String>of()) {
             StoryCast.Card c = byRole(cards, role);
+            if (c == null) c = familyMember(cards, role);
             if (c != null && c.id != null && !residents.contains(c.id)) {
+                residents.add(c.id);
+                changed = true;
+            }
+        }
+        // A family home: all his family who live are its household
+        if (familyHome) for (StoryCast.Card c : family(cards)) {
+            if (c.id != null && !residents.contains(c.id)) {
                 residents.add(c.id);
                 changed = true;
             }
@@ -117,6 +126,7 @@ final class CultivationSpace {
         Long ownerId = s.ownerCardId();
         if (ownerId == null && s.owner() != null) {
             StoryCast.Card c = byRole(cards, s.owner());
+            if (c == null) c = familyMember(cards, s.owner());
             if (c == null) c = Cultivation.cardNamed(cards, s.owner());
             if (c != null && c.id != null) {
                 ownerId = c.id;
@@ -130,6 +140,46 @@ final class CultivationSpace {
         if (!changed) return s;
         return new Space(s.name(), s.kind(), s.owner(), ownerId, s.holding(), s.tier(), s.facilities(), s.rooms(), s.residentRoles(),
                 living, s.guests(), s.inside(), s.visit(), s.enteredDay());
+    }
+
+    /**
+     * His family's cards (the world marks them): the household of a family home. The 30 Nov story #1 test: the world wrote
+     * the parents' roles as "Coastal overseer of the Lin Clan side branch" and "Wife of Lin Kang", so roles alone found nobody.
+     */
+    static List<StoryCast.Card> family(List<StoryCast.Card> cards) {
+        return cards.stream().filter(c -> Boolean.TRUE.equals(c.family) && !StoryCast.DEAD.equals(c.status)).toList();
+    }
+
+    /** One of his family by what they are to him: the role or bonds name it, else a spouse, else by sex. */
+    static StoryCast.Card familyMember(List<StoryCast.Card> cards, String role) {
+        if (role == null) return null;
+        String key = role.toLowerCase(Locale.ROOT).replaceAll("\\b(his|her|their|the|a|an)\\b", "").trim();
+        List<StoryCast.Card> fam = family(cards);
+        boolean father = key.contains("father"), mother = key.contains("mother");
+        for (StoryCast.Card c : fam) {
+            String t = relationText(c);
+            // A grandfather is someone's father too (his bonds say so): never his
+            if ((father || mother) && t.contains("grand")) continue;
+            if (t.matches("(?s).*\\b" + java.util.regex.Pattern.quote(key) + "\\b.*")) return c;
+        }
+        if (!father && !mother) return null;
+        for (StoryCast.Card c : fam) {
+            String t = relationText(c);
+            if (t.contains("grand")) continue;
+            if (father && (t.contains("husband") || "male".equalsIgnoreCase(c.sex) && t.contains("wife"))) return c;
+            if (mother && (t.matches("(?s).*\\bwife\\b.*") || "female".equalsIgnoreCase(c.sex) && t.contains("husband"))) return c;
+        }
+        for (StoryCast.Card c : fam) {
+            if (relationText(c).contains("grand")) continue;
+            if (father && "male".equalsIgnoreCase(c.sex) || mother && "female".equalsIgnoreCase(c.sex)) return c;
+        }
+        return null;
+    }
+
+    private static String relationText(StoryCast.Card c) {
+        StringBuilder b = new StringBuilder(c.role == null ? "" : c.role);
+        if (c.bonds != null) for (StoryCast.Bond bond : c.bonds) if (bond != null && bond.bond != null) b.append(" ").append(bond.bond);
+        return b.toString().toLowerCase(Locale.ROOT);
     }
 
     /** A card whose role names it ("father" matches "his father, a clan guard"); words like his/her/the are left out. */

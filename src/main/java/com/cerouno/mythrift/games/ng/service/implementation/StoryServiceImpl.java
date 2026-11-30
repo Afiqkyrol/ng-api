@@ -261,7 +261,7 @@ public class StoryServiceImpl implements StoryService {
     public List<StoryPresetSummary> presets() {
         return presetStore.listed().stream()
                 .map(l -> new StoryPresetSummary(l.preset().key(), l.preset().title(), l.preset().description(), l.custom(),
-                        presetStore.aiOnly(l.preset().key()))).toList();
+                        presetStore.aiOnly(l.preset().key()), presetStore.extras(l.preset().key()).cultivates())).toList();
     }
 
     @Override
