@@ -747,6 +747,12 @@ final class Cultivation {
         if (dayBefore != null && dayAfter != null && dayAfter.equals(dayBefore) && minuteAfter < minuteBefore) minuteAfter = minuteBefore;
         Sheet h = c.hero();
         double age = ageYears(h, dayAfter, c);
+        // Healing with the time that passed, before this exchange's fight lands (the 1 Dec QA: twelve days of travel healed
+        // the tournament wound that came at their end)
+        if (h.woundNow() > 0 && hours > 0) {
+            double healed = Math.min(h.woundNow(), hours * CultivationRules.healPerHour(h, 1));
+            if (healed >= 0.05) h = withWound(h, h.woundNow() - healed);
+        }
 
         // Hours he cultivated, no more than the time that passed allows
         double cap = hours >= 24 ? hours * CultivationRules.dailyCap(age, h.realmNow()) / 24 : Math.min(hours, CultivationRules.dailyCap(age, h.realmNow()));
@@ -876,11 +882,6 @@ final class Cultivation {
                     h = withMoney(h, now);
                 }
             }
-        }
-        // Healing with the time that passed
-        if (h.woundNow() > 0 && hours > 0) {
-            double healed = Math.min(h.woundNow(), hours * CultivationRules.healPerHour(h, 1));
-            if (healed >= 0.05) h = withWound(h, h.woundNow() - healed);
         }
         // What the story showed of people
         if (u.people() != null) for (PersonSeen p : u.people()) seen(people, p, cards, dayAfter);

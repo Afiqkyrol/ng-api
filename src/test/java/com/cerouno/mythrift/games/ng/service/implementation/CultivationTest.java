@@ -278,6 +278,20 @@ class CultivationTest {
         assertEquals(DAY_10, dated.hero().bornDay());
     }
 
+    /** The 1 Dec QA: twelve days of travel healed the tournament wound that came at their end. */
+    @Test
+    void timeHealsTheOldWoundBeforeTheFightLands() {
+        Sheet hurt = sheet(1, 1, "average", 0, List.of(), null);
+        hurt = Cultivation.withWound(hurt, 10);
+        Fight brawl = new Fight(true, List.of("a thug"), "Qi Condensation 1st layer", "lost", "none", List.of());
+        CultUpdate u = new CultUpdate(null, null, null, null, brawl, null, null, null, null, null, null, null);
+        Cultivation.Applied a = Cultivation.apply(1L, state(hurt), u, DAY_10, DAY_10 + 12, List.of(), new Cultivation.Rolls(1, 0.99, 0.5, 0.5), "I fight him");
+        String fight = a.lines().stream().filter(l -> l.startsWith("Fight (")).findFirst().orElseThrow();
+        // The old 10 healed over the twelve days; the new wound stands whole at the end
+        double added = Double.parseDouble(fight.replaceAll(".*wound \\+([0-9.]+) → .*", "$1"));
+        assertEquals(added, a.state().hero().woundNow(), 0.06, fight);
+    }
+
     /** The 30 Nov local test: a brawl that ran into the next reply was counted twice, the second time as Hopeless. */
     @Test
     void aFightOverSeveralRepliesIsCountedOnceWithTheRollsItBeganWith() {
