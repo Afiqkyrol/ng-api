@@ -19,6 +19,9 @@ public interface StoryPictureService {
     /** Draws one person in one moment of a reply (or the menu's best, Auto), replacing any picture it had. */
     StoryPicture picture(PictureRequest request);
 
+    /** A picture of a line said in his space (Cultivation Life chat), from the line and the lines before it. */
+    StoryPicture chatPicture(Long storyId, Long chatId, int seq, String scene, String speaker);
+
     /** A saved picture. */
     Picture image(Long imageId);
 

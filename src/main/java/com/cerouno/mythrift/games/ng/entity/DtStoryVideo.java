@@ -18,8 +18,20 @@ public class DtStoryVideo {
     @Column(name = "story_id", nullable = false, updatable = false)
     private Long storyId;
 
-    @Column(name = "message_id", nullable = false, updatable = false)
+    @Column(name = "message_id", updatable = false)
     private Long messageId;
+
+    /** A line said in his space (Cultivation Life chat), when this belongs to one instead of a story reply. */
+    @Column(name = "chat_id", updatable = false)
+    private Long chatId;
+
+    public Long getChatId() {
+        return chatId;
+    }
+
+    public void setChatId(Long chatId) {
+        this.chatId = chatId;
+    }
 
     /** The picture the clip started from. */
     @Column(name = "image_id", updatable = false)

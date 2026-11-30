@@ -16,6 +16,12 @@ public interface StoryVideoService {
     /** How animating one reply's scene stands. */
     StoryAnimation status(Long storyId, Long messageId);
 
+    /** Starts animating a chat line's picture (Cultivation Life chat); its progress is keyed −chatId. */
+    StoryAnimation animateChat(Long storyId, Long chatId, String scene, Integer seconds);
+
+    /** How animating a chat line's picture stands. */
+    StoryAnimation chatStatus(Long storyId, Long chatId);
+
     /** A saved clip. */
     Clip clip(Long videoId);
 }

@@ -239,7 +239,7 @@ public class StoryVideoServiceImpl implements StoryVideoService {
         if (before != null && "working".equals(before.state())) return before;
         progress.put(reply.getId(), working);
         int seconds = request.seconds() != null && request.seconds() == 3 ? 3 : 5;
-        workers.submit(() -> make(story, reply, imageId, seconds));
+        workers.submit(() -> make(story, reply.getId(), null, reply.getContent(), imageId, seconds, reply.getId()));
         return working;
     }
 
@@ -261,7 +261,33 @@ public class StoryVideoServiceImpl implements StoryVideoService {
     }
 
     /** Writes the motion, makes the clip and saves it, recording how it went for status. */
-    private void make(DtStory story, DtStoryMessage reply, Long imageId, int seconds) {
+    /** A chat line's picture, animated (the player, 30 Nov); its progress is kept under −chatId. */
+    @Override
+    public StoryAnimation animateChat(Long storyId, Long chatId, String scene, Integer seconds) {
+        if (storyId == null || chatId == null) throw bad("Which line is this for?");
+        DtStory story = stories.findById(storyId).orElseThrow(StoryVideoServiceImpl::notFound);
+        Long imageId = images.latestByChat(storyId).stream().filter(r -> chatId.equals(r[0])).map(r -> (Long) r[1]).findFirst().orElse(null);
+        if (imageId == null) throw bad("Picture this line first, then animate it.");
+        long key = -chatId;
+        StoryAnimation working = new StoryAnimation(key, "working", null, null);
+        StoryAnimation before = progress.putIfAbsent(key, working);
+        if (before != null && "working".equals(before.state())) return before;
+        progress.put(key, working);
+        int secs = seconds != null && seconds == 3 ? 3 : 5;
+        workers.submit(() -> make(story, null, chatId, scene, imageId, secs, key));
+        return working;
+    }
+
+    @Override
+    public StoryAnimation chatStatus(Long storyId, Long chatId) {
+        if (chatId == null) throw bad("Which line is this for?");
+        StoryAnimation known = progress.get(-chatId);
+        if (known != null) return known;
+        Long saved = videos.latestByChat(storyId).stream().filter(r -> chatId.equals(r[0])).map(r -> (Long) r[1]).findFirst().orElse(null);
+        return new StoryAnimation(-chatId, saved == null ? "none" : "done", saved, null);
+    }
+
+    private void make(DtStory story, Long messageId, Long chatId, String scene, Long imageId, int seconds, long key) {
         usageTracker.start();
         try {
             DtStoryImage image = tx.execute(status -> {
@@ -271,33 +297,36 @@ public class StoryVideoServiceImpl implements StoryVideoService {
             });
             String imagePrompt = image.getPrompt() == null ? "" : image.getPrompt();
             boolean mature = imagePrompt.contains(", nsfw, mature");
-            Motion written = motionFor(story, imagePrompt, reply.getContent(), mature);
+            Motion written = motionFor(story, imagePrompt, scene, mature);
             SceneVideos.Act act = actOf(written.act(), mature, imagePrompt);
             String prompt = promptOf(written.motion(), act, imagePrompt, animator.usesLoraAuthorsWording());
             String negative = NEGATIVE + (mature ? ", slow motion" + ("large".equals(breastSize(imagePrompt)) ? ", small breasts" : "")
                     : ", " + NOT_EXPLICIT);
-            log.info("Animating story {} reply {} ({}, {}, {}s): {}", story.getId(), reply.getId(), mature ? "explicit" : "safe", act, seconds, prompt);
+            log.info("Animating story {} {} ({}, {}, {}s): {}", story.getId(), chatId != null ? "chat line " + chatId : "reply " + messageId,
+                    mature ? "explicit" : "safe", act, seconds, prompt);
             Clip clip = animator.animate(new Still(image.getContentType(), image.getData(), image.getSourceUrl()), prompt, negative,
                     mature, seconds, act);
             Long[] saved = new Long[1];
             tx.executeWithoutResult(status -> {
-                videos.deleteByMessageId(reply.getId());
+                if (chatId != null) videos.deleteByChatId(chatId);
+                else videos.deleteByMessageId(messageId);
                 DtStoryVideo v = new DtStoryVideo();
                 v.setStoryId(story.getId());
-                v.setMessageId(reply.getId());
+                v.setMessageId(messageId);
+                v.setChatId(chatId);
                 v.setImageId(imageId);
                 v.setPrompt(prompt + "\n\nNegative: " + negative);
                 v.setContentType(clip.contentType());
                 v.setData(clip.data());
                 saved[0] = videos.save(v).getId();
             });
-            progress.put(reply.getId(), new StoryAnimation(reply.getId(), "done", saved[0], null));
+            progress.put(key, new StoryAnimation(key, "done", saved[0], null));
         } catch (BusinessException e) {
-            log.warn("Story {} reply {}: clip failed: {}", story.getId(), reply.getId(), e.getMessage());
-            progress.put(reply.getId(), new StoryAnimation(reply.getId(), "failed", null, e.getMessage()));
+            log.warn("Story {} {}: clip failed: {}", story.getId(), key, e.getMessage());
+            progress.put(key, new StoryAnimation(key, "failed", null, e.getMessage()));
         } catch (RuntimeException e) {
-            log.warn("Story {} reply {}: clip failed", story.getId(), reply.getId(), e);
-            progress.put(reply.getId(), new StoryAnimation(reply.getId(), "failed", null, "The clip couldn't be made. Try again."));
+            log.warn("Story {} {}: clip failed", story.getId(), key, e);
+            progress.put(key, new StoryAnimation(key, "failed", null, "The clip couldn't be made. Try again."));
         } finally {
             usageTracker.finish(null, null);
         }

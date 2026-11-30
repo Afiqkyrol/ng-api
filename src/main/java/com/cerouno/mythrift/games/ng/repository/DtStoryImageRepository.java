@@ -13,7 +13,7 @@ import java.util.List;
 public interface DtStoryImageRepository extends JpaRepository<DtStoryImage, Long> {
 
     /** The newest picture of each reply in a story, as [messageId, imageId] pairs, without loading the pictures. */
-    @Query("select i.messageId, max(i.id) from DtStoryImage i where i.storyId = :storyId group by i.messageId")
+    @Query("select i.messageId, max(i.id) from DtStoryImage i where i.storyId = :storyId and i.messageId is not null group by i.messageId")
     List<Object[]> latestByMessage(@Param("storyId") Long storyId);
 
     /**
@@ -25,6 +25,14 @@ public interface DtStoryImageRepository extends JpaRepository<DtStoryImage, Long
             + "case when locate(', nsfw, mature', i.prompt) > 0 then true else false end, i.person, i.prompt "
             + "from DtStoryImage i order by i.id desc")
     List<Object[]> galleryRows();
+
+    /** The newest picture of each chat line in a story, as [chatId, imageId]. */
+    @Query("select i.chatId, max(i.id) from DtStoryImage i where i.storyId = :storyId and i.chatId is not null group by i.chatId")
+    List<Object[]> latestByChat(@Param("storyId") Long storyId);
+
+    @Modifying
+    @Query("delete from DtStoryImage i where i.chatId = :chatId")
+    void deleteByChatId(@Param("chatId") Long chatId);
 
     @Modifying
     @Query("delete from DtStoryImage i where i.messageId = :messageId")

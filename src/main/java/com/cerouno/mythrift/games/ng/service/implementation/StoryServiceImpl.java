@@ -769,8 +769,11 @@ public class StoryServiceImpl implements StoryService {
         if (v == null || c == null || c.here() == null || v.space() == null) return v;
         Integer today = dayNumber(l.today());
         double age = Cultivation.ageYears(c.hero(), today, c);
+        Map<Long, Long> pictures = new java.util.HashMap<>(), clips = new java.util.HashMap<>();
+        for (Object[] r : images.latestByChat(id)) pictures.put((Long) r[0], (Long) r[1]);
+        for (Object[] r : videos.latestByChat(id)) clips.put((Long) r[0], (Long) r[1]);
         return v.withChat(CultivationChat.view(chats.findByStoryIdAndKeptSeqIsNullOrderByIdAsc(id), v.space().people(), cards,
-                stories.findById(id).map(DtStory::getAvatarName).orElse("He"), c, age));
+                stories.findById(id).map(DtStory::getAvatarName).orElse("He"), c, age, pictures, clips));
     }
 
     @Override
@@ -1257,6 +1260,20 @@ public class StoryServiceImpl implements StoryService {
     private static final Map<String, Object> SIM_SCHEMA = obj(ordered(
             "lines", Map.of("type", "array", "items", Map.of("type", "string")),
             "names", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("lines", "names"));
+
+    /** A chat line as a scene to picture or animate (the player, 30 Nov): the line, the talk before it, where he is. */
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatScene chatScene(Long storyId, Long chatId) {
+        if (storyId == null || chatId == null) throw bad("Which line is this for?");
+        DtStory story = load(storyId);
+        DtStoryChat line = chats.findById(chatId).filter(r -> r.getStory().getId().equals(story.getId())).orElseThrow(() -> bad("That line is gone."));
+        CultState c = extrasOf(story).ledgerOrEmpty().cultivation();
+        String place = c == null || c.here() == null ? null : c.here().name();
+        List<DtStoryChat> stay = chats.findByStoryIdOrderByIdAsc(storyId);
+        // The hero isn't drawn: a line of his pictures whoever he speaks to
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatScene(storyId, chatId, line.getSeq(), CultivationChat.scene(line, stay, place),
+                line.getCardId() == null ? null : line.getSpeaker());
+    }
 
     /** Cultivation Life: undoes his last action in his space, back to the state before it (one of the last five). */
     @Override

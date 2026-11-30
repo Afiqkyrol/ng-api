@@ -18,8 +18,20 @@ public class DtStoryImage {
     @Column(name = "story_id", nullable = false, updatable = false)
     private Long storyId;
 
-    @Column(name = "message_id", nullable = false, updatable = false)
+    @Column(name = "message_id", updatable = false)
     private Long messageId;
+
+    /** A line said in his space (Cultivation Life chat), when this belongs to one instead of a story reply. */
+    @Column(name = "chat_id", updatable = false)
+    private Long chatId;
+
+    public Long getChatId() {
+        return chatId;
+    }
+
+    public void setChatId(Long chatId) {
+        this.chatId = chatId;
+    }
 
     /** What the image model was asked for. */
     /** Who the picture shows, by name; null for a place, or a picture drawn before 2026-11-26. */

@@ -332,6 +332,53 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         return new StoryPicture(reply.getId(), saved[0]);
     }
 
+    /**
+     * A picture of a line said in his space (the player, 30 Nov): planned from the line and the lines before it as the scene,
+     * the speaker drawn when the plan has them; kept with the chat line.
+     */
+    @Override
+    public StoryPicture chatPicture(Long storyId, Long chatId, int seq, String scene, String speaker) {
+        if (storyId == null || chatId == null) throw bad("Which line is this for?");
+        DtStory story = stories.findById(storyId).orElseThrow(StoryPictureServiceImpl::notFound);
+        DtStoryMessage line = new DtStoryMessage();
+        line.setId(-chatId);
+        line.setStory(story);
+        line.setSeq(seq + 1);
+        line.setRole(NARRATOR);
+        line.setKind(STORY);
+        line.setContent(scene);
+        MenuPlan plan = menuPlan(story, line);
+        MenuPersonPlan who = plan.people().stream().filter(p -> speaker != null && p.name().equalsIgnoreCase(speaker.trim())).findFirst()
+                .orElse(autoPerson(plan));
+        String sex = sexOf(story, who);
+        StoryLoraPool.Entry face = who == null ? null : faceOf(lookFor(lookRows(story), cardsOf(story.getId()), who.name()));
+        Prompts prompts;
+        if (who == null) {
+            prompts = compose(new ScenePlan(List.of(), nonBlank(plan.scenery()), false), Map.of(), story.getAvatarSex());
+        } else {
+            int number = speaker != null && who.name().equalsIgnoreCase(speaker.trim()) ? 1 : autoMoment(plan);
+            number = Math.max(1, Math.min(who.moments().size(), number));
+            prompts = withFace(promptsFor(story, who, dressedFor(who.moments().get(number - 1), storyLoras(story), sex)), face);
+        }
+        log.info("Picturing story {} chat line {} ({}, {}): {}", story.getId(), chatId, prompts.mature() ? "explicit" : "safe",
+                who == null ? "scenery" : who.name(), prompts.positive());
+        Picture drawn = drawer.draw(prompts.positive(), prompts.negative(), prompts.allowMature(), lorasWith(story, sex, face));
+        Long[] saved = new Long[1];
+        tx.executeWithoutResult(status -> {
+            images.deleteByChatId(chatId);
+            DtStoryImage image = new DtStoryImage();
+            image.setStoryId(story.getId());
+            image.setChatId(chatId);
+            image.setPerson(who == null ? null : cut(who.name(), 200));
+            image.setPrompt(prompts.positive() + "\n\nNegative: " + prompts.negative());
+            image.setContentType(drawn.contentType());
+            image.setData(drawn.data());
+            image.setSourceUrl(drawn.sourceUrl());
+            saved[0] = images.save(image).getId();
+        });
+        return new StoryPicture(null, saved[0]);
+    }
+
     @Override
     public Picture image(Long imageId) {
         if (imageId == null) throw notFound();

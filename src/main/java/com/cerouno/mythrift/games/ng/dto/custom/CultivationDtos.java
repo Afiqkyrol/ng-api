@@ -641,7 +641,16 @@ public final class CultivationDtos {
     public record Going(String name, Boolean yes, String condition) {
     }
 
-    public record ChatLine(String from, boolean mine, String text, String time) {
+    /** id: the line (for its picture and clip); cardId: who said it, for their profile and portrait. */
+    public record ChatLine(Long id, String from, boolean mine, String text, String time, Long cardId, Long imageId, Long videoId) {
+    }
+
+    /** A picture or a clip of one chat line. */
+    public record ChatMediaRequest(Long storyId, Long chatId, Integer seconds) {
+    }
+
+    /** The scene a chat line's picture is drawn from: the line and those before it in its talk, with who said it. */
+    public record ChatScene(Long storyId, Long chatId, int seq, String scene, String speaker) {
     }
 
     /** kind: group, private or far (a sound transmission). */

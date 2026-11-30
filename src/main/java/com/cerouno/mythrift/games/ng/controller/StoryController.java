@@ -390,6 +390,28 @@ public class StoryController {
 
     /** A scene picture itself. A picture never changes (a new one gets a new id), so it can be cached for good. */
     /** Starts animating a reply's scene picture; returns at once, since a clip takes minutes. */
+    /** A picture of a line said in his space (Cultivation Life chat). */
+    @PostMapping("/chat/picture")
+    public ResponseEntity<?> chatPicture(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatMediaRequest> request) {
+        var body = GameController.bodyOf(request);
+        var scene = storyService.chatScene(body.storyId(), body.chatId());
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG,
+                storyPictures.chatPicture(scene.storyId(), scene.chatId(), scene.seq(), scene.scene(), scene.speaker()));
+    }
+
+    /** A clip of a chat line's picture; returns at once, then ask chat/animation for how it goes. */
+    @PostMapping("/chat/animate")
+    public ResponseEntity<?> chatAnimate(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatMediaRequest> request) {
+        var body = GameController.bodyOf(request);
+        var scene = storyService.chatScene(body.storyId(), body.chatId());
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.animateChat(scene.storyId(), scene.chatId(), scene.scene(), body.seconds()));
+    }
+
+    @GetMapping("/chat/animation")
+    public ResponseEntity<?> chatAnimation(@RequestParam Long storyId, @RequestParam Long chatId) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.chatStatus(storyId, chatId));
+    }
+
     @PostMapping("/animate")
     public ResponseEntity<?> animate(@RequestBody RequestDto<AnimateRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.animate(GameController.bodyOf(request)));

@@ -244,6 +244,12 @@ final class CultivationChat {
 
     /** The threads of this stay for the screen: the group first, then each private talk and transmission. */
     static ChatView view(List<DtStoryChat> stay, List<SpacePerson> here, List<StoryCast.Card> cards, String hero, CultState c, double ageYears) {
+        return view(stay, here, cards, hero, c, ageYears, Map.of(), Map.of());
+    }
+
+    /** pictures, clips: the newest of each line, by its id. */
+    static ChatView view(List<DtStoryChat> stay, List<SpacePerson> here, List<StoryCast.Card> cards, String hero, CultState c, double ageYears,
+                         Map<Long, Long> pictures, Map<Long, Long> clips) {
         Set<Long> priv = inPrivate(stay);
         Map<String, List<DtStoryChat>> byThread = new LinkedHashMap<>();
         byThread.put(GROUP, new ArrayList<>());
@@ -256,8 +262,9 @@ final class CultivationChat {
             String title = kind.equals("group") ? "Everyone here" : kind.equals("far") ? "📡 " + names : "🔒 " + names;
             List<ChatLine> lines = new ArrayList<>();
             for (DtStoryChat r : e.getValue()) {
-                lines.add(new ChatLine(r.getSpeaker(), r.getCardId() == null, r.getContent(),
-                        r.getMinute() == null ? null : Cultivation.clockText(r.getMinute())));
+                lines.add(new ChatLine(r.getId(), r.getSpeaker(), r.getCardId() == null, r.getContent(),
+                        r.getMinute() == null ? null : Cultivation.clockText(r.getMinute()), r.getCardId(),
+                        r.getId() == null ? null : pictures.get(r.getId()), r.getId() == null ? null : clips.get(r.getId())));
             }
             threads.add(new ChatThreadView(e.getKey(), title, kind, in.stream().map(SpacePerson::name).toList(),
                     in.stream().map(SpacePerson::cardId).toList(), lines));
@@ -273,6 +280,16 @@ final class CultivationChat {
             }
         }
         return new ChatView(threads, far, speech(ageYears));
+    }
+
+    /** A line as a scene to picture: where and when, the few lines before it in its talk, and the line itself. */
+    static String scene(DtStoryChat line, List<DtStoryChat> stay, String place) {
+        List<DtStoryChat> talk = stay.stream().filter(r -> r.getThread().equals(line.getThread()) && r.getId() <= line.getId()).toList();
+        StringBuilder b = new StringBuilder("In ").append(place == null ? "his home" : place)
+                .append(line.getMinute() == null ? "" : ", " + Cultivation.clockText(line.getMinute())).append(", people talk.\n\n");
+        for (DtStoryChat r : talk.subList(Math.max(0, talk.size() - 5), talk.size())) b.append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
+        b.append("\nThe moment to picture: ").append(line.getSpeaker()).append(" — ").append(line.getContent());
+        return b.toString();
     }
 
     /** What was said this stay, for his /leave: the narrator doesn't replay it, the memory step saves it to the cards. */
