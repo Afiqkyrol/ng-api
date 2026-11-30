@@ -1010,7 +1010,7 @@ public class StoryServiceImpl implements StoryService {
                     }
                 }
             }
-            Ledger after = l.withCultivation(next).withToday(dateOfDay(newDay)).withStanding(CultivationProperty.synced(next, st6));
+            Ledger after = l.withCultivation(final_(next)).withToday(dateOfDay(newDay)).withStanding(CultivationProperty.synced(next, st6));
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, newDay), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
             stories.save(s);
@@ -1098,7 +1098,7 @@ public class StoryServiceImpl implements StoryService {
             lines.add(t.line());
             log.info("Story {}: System: {}", s.getId(), t.line());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), t.state(), today), x.contract(), x.contractsDone(),
-                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(t.state()).withSystem(next))));
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(t.state())).withSystem(next))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
@@ -1355,7 +1355,7 @@ public class StoryServiceImpl implements StoryService {
             }
             log.info("Story {}: the door: card {} {}", s.getId(), request.cardId(), Boolean.TRUE.equals(request.letIn()) ? "let in" : "sent away");
             s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                    x.arc(), x.arcSeq(), l.withCultivation(next))));
+                    x.arc(), x.arcSeq(), l.withCultivation(final_(next)))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(), why[0]);
@@ -1432,7 +1432,7 @@ public class StoryServiceImpl implements StoryService {
                         c.at(), c.settings(), c.inbox(), c.fx());
                 com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing after5 = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(st5.fame(), st5.home(), st5.here(), st5.contributionNow() - ex.spent(), st5.auction(), st5.fameDay(), st5.events(), st5.store(), st5.properties());
                 s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next5, today), x.contract(), x.contractsDone(),
-                        x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next5).withStanding(after5))));
+                        x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(next5)).withStanding(after5))));
                 stories.save(s);
                 return;
             }
@@ -1457,7 +1457,7 @@ public class StoryServiceImpl implements StoryService {
                     logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx());
             next = CultivationEffects.pruned(next);
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
-                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next))));
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(next)))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
@@ -1487,7 +1487,7 @@ public class StoryServiceImpl implements StoryService {
                 CultState home = CultivationSpace.entered(c, today, with);
                 log.info("Story {}: went in at home ({}){}", s.getId(), home.space().name(), with.isEmpty() ? "" : " with " + with);
                 s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                        x.arc(), x.arcSeq(), l.withCultivation(home))));
+                        x.arc(), x.arcSeq(), l.withCultivation(final_(home)))));
                 stories.save(s);
                 entered[0] = true;
                 return;
@@ -1497,7 +1497,7 @@ public class StoryServiceImpl implements StoryService {
                 CultState inMine = CultivationProperty.entered(c, mine, today);
                 log.info("Story {}: went into his place {}", s.getId(), mine.space().name());
                 s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                        x.arc(), x.arcSeq(), l.withCultivation(inMine))));
+                        x.arc(), x.arcSeq(), l.withCultivation(final_(inMine)))));
                 stories.save(s);
                 return;
             }
@@ -1508,7 +1508,7 @@ public class StoryServiceImpl implements StoryService {
             }
             log.info("Story {}: went in as a guest at {}", s.getId(), in.visiting().name());
             s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                    x.arc(), x.arcSeq(), l.withCultivation(in))));
+                    x.arc(), x.arcSeq(), l.withCultivation(final_(in)))));
             stories.save(s);
         }));
         // Home: whoever would greet him or remark on him does (a welcome, his wound, the hour), when there is a reason
