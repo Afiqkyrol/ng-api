@@ -900,7 +900,10 @@ public final class StoryPrompts {
             each invitation the player's character made in this exchange, as guest (to visit his place) or resident (to live \
             there), whether they accepted, and whether the owner of his home agreed where he isn't its owner. at: where the \
             reply leaves him (place), and host: whose home it is when he is at someone's home, by the name on their card; empty \
-            when he is out in the open or in a public place. In people, closeness: how they feel toward him, -3 (hostile) to \
+            when he is out in the open or in a public place; region: the wide land he is in (a prefecture, province, kingdom, \
+            sect territory or continent) by the name the story or the world gives it, never a town or a building, and the same \
+            name as before until the story truly takes him into another land; hidden: true only inside a hidden or secret \
+            realm, a sealed small world or an inheritance ground. In people, closeness: how they feel toward him, -3 (hostile) to \
             +3 (family, master, Dao companion), as this exchange shows it. effects: every other change this exchange made, one \
             entry each, so the code can count it: type (progress: cultivation given by Qi, a fruit or an epiphany, amount in % \
             of a stage; realm: stages gained or lost, amount in stages; root; physique; art: taught or lost, kind attack, \
@@ -1042,7 +1045,21 @@ public final class StoryPrompts {
             use. Name them plainly.
             - The realms, in order: Mortal, Qi Condensation, Foundation Establishment, Golden Core, Nascent Soul, Spirit \
             Severing, Dao Seeking, Immortal Ascension, Tribulation Transcendence. Keep ages to their lifespans.
-            - No modern words. No advice to him; only what happens.""";
+            - No modern words. No advice to him; only what happens.
+            names: when the input lists System rewards to name, one line each, in order: "Name — what it does", the name \
+            2 to 5 words in this world's style (no quotes), what it does in one short sentence true to its type, element \
+            and grade. Leave it empty otherwise.""";
+
+    /**
+     * Names the arts and methods Cultivation Life's System gives (phase 4): the code drew their type, element and grade;
+     * the AI gives them a name that fits the world.
+     */
+    public static final String SYSTEM_NAMER = """
+            You name cultivation arts and methods that a hidden System grants the hero of a cultivation world. For each one \
+            listed, write one line, in order: "Name — what it does". The name is 2 to 5 words in this world's own style and \
+            tone (no quotes, no numbers, not a name already listed), fitting its type (attack, movement, defence, support or \
+            a cultivation method), its element and its grade (a higher grade sounds grander). What it does is one short \
+            sentence, true to its type and element; never more power than its grade. No modern words.""";
 
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """

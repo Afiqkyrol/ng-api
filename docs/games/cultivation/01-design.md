@@ -807,3 +807,17 @@ A side-branch father of 35 goes from QC2 to QC3 in ten years (it was QC9 before)
 **Physiques filled in:** Thunder Body thunder arts +30%. Star Body ×1.25 cultivation (×2 at night under open sky, averaged: the code can't see the sky). Hundred Poison Body shrugs off any poison, venom or toxin condition.
 
 **Not yet:** milestones for a first entry into a hidden realm or a new region (that needs region tracking), and AI-written names for milestone arts (typed names for now).
+
+### Region milestones and System names (30 Nov)
+
+**First entries:**
+- The memory step reports `at.region` (the wide land, never a town or building, kept the same until the story truly crosses into another) and `at.hidden` (a hidden or secret realm, a sealed small world, an inheritance ground).
+- `CultivationSystem.entered` keeps the lands in `SystemState.regions` (normalised: "The Jinghe Prefecture" = "Jinghe").
+- The first land is home. A new land, or any hidden realm, gives a milestone, "First entry into …", with its three rewards seeded by the land.
+- The reply must name the land (its longest word is in the text), so the memory step can't farm lands the story never showed.
+- A land counts once. Land milestones carry no stage index, so a space undo doesn't remove them, and a story rewind does through the ledger.
+
+**Names:**
+- An art or method reward is drawn with a typed name. A milestone's is then named in the world's style by one background call (`StoryPrompts.SYSTEM_NAMER`, "Name — what it does"), after a space action or with the story turn's memory step.
+- A simulation names its rewards in its own call (`names`), at no extra cost.
+- The code keeps the type, element and grade. A failure, a blank or an overlong name keeps the typed name.

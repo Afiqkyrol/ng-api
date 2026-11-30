@@ -76,7 +76,93 @@ final class CultivationSystem {
             }
             if (idx >= to) break;
         }
-        return new SystemState(to, pending.size() > 12 ? pending.subList(pending.size() - 12, pending.size()) : pending, sims, s.log());
+        return new SystemState(to, pending.size() > 12 ? pending.subList(pending.size() - 12, pending.size()) : pending, sims, s.log(), s.regions());
+    }
+
+    // ----- First entries: a new region, a hidden realm (§11) -----
+
+    private static final java.util.regex.Pattern GENERIC = java.util.regex.Pattern.compile(
+            "\\b(the|a|an|of|region|prefecture|province|county|kingdom|empire|lands?|territory|territories|domain|realm|area|state)\\b");
+
+    /** "The Jinghe Prefecture" and "Jinghe" are one land. */
+    static String regionKey(String name) {
+        if (name == null) return "";
+        String t = name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ");
+        return GENERIC.matcher(t).replaceAll(" ").replaceAll("\\s+", " ").trim();
+    }
+
+    /**
+     * The story took him into a land: his first is home (no milestone); a new one, or a hidden realm, gives a milestone.
+     * The reply must name it (the memory step can't invent a land the story never showed), and a land counts once.
+     */
+    static SystemState entered(long storyId, SystemState sys, String region, Boolean hidden, String newest, Sheet h, Integer day,
+                               java.util.Set<String> has) {
+        if (sys == null || region == null || region.isBlank()) return sys;
+        String key = regionKey(region);
+        if (key.length() < 3) return sys;
+        if (newest != null && !told(region, newest)) return sys;
+        List<String> regions = new ArrayList<>(sys.regionsOrEmpty());
+        for (String k : regions) if (k.equals(key) || k.contains(key) || key.contains(k)) return sys;
+        regions.add(key);
+        if (regions.size() == 1 && !Boolean.TRUE.equals(hidden)) {
+            return new SystemState(sys.highest(), sys.pendingOrEmpty(), sys.simsOrEmpty(), sys.log(), regions);
+        }
+        List<Milestone> pending = new ArrayList<>(sys.pendingOrEmpty());
+        String why = (Boolean.TRUE.equals(hidden) ? "First entry into the hidden realm " : "First entry into ") + region.trim();
+        int seed = 5000 + Math.abs(key.hashCode() % 100_000);
+        pending.add(new Milestone("r:" + key, why, null, day, rewards(storyId, h, Math.max(1, h.realmNow()), Math.max(1, h.stageNow()), seed, 2, has)));
+        return new SystemState(sys.highest(), pending.size() > 12 ? pending.subList(pending.size() - 12, pending.size()) : pending,
+                sys.simsOrEmpty(), sys.log(), regions);
+    }
+
+    /** The reply names the land: its longest word is in it. */
+    private static boolean told(String region, String newest) {
+        String best = "";
+        for (String w : regionKey(region).split(" ")) if (w.length() > best.length()) best = w;
+        return best.length() >= 3 && newest.toLowerCase(Locale.ROOT).contains(best);
+    }
+
+    // ----- Names: the AI names a System art or method in the world's style; the code keeps its type, element and grade -----
+
+    /** The art and method rewards still under their typed names, as "attack art, fire, Mortal-high grade". */
+    static List<String> toName(List<Boon> options) {
+        List<String> out = new ArrayList<>();
+        if (options == null) return out;
+        for (Boon b : options) {
+            if (!("art".equals(b.kind()) || "method".equals(b.kind()))) continue;
+            out.add(("method".equals(b.kind()) ? "cultivation method" : b.type() + " art") + ", " + (b.element() == null ? "none" : b.element())
+                    + " element, " + CultivationRules.gradeName(b.step()) + " grade (now called " + b.title() + ")");
+        }
+        return out;
+    }
+
+    /** The options with their art and method renamed, in order; a blank name keeps the typed one. */
+    static List<Boon> renamed(List<Boon> options, List<String[]> names) {
+        if (options == null || names == null || names.isEmpty()) return options;
+        List<Boon> out = new ArrayList<>();
+        int i = 0;
+        for (Boon b : options) {
+            if (("art".equals(b.kind()) || "method".equals(b.kind())) && i < names.size()) {
+                String[] n = names.get(i++);
+                String name = n == null || n[0] == null ? "" : n[0].replaceAll("[\"*]", "").trim();
+                if (!name.isEmpty() && name.length() <= 60) {
+                    String line = n.length > 1 && n[1] != null && !n[1].isBlank() ? " " + n[1].trim() : "";
+                    b = new Boon(b.kind(), name, b.detail() + line, b.type(), b.element(), b.step(), b.stat(), b.amount(), b.target());
+                }
+            }
+            out.add(b);
+        }
+        return out;
+    }
+
+    /** A milestone's rewards renamed, if it still waits. */
+    static SystemState renamed(SystemState sys, String id, List<String[]> names) {
+        if (sys == null) return null;
+        List<Milestone> pending = new ArrayList<>();
+        for (Milestone m : sys.pendingOrEmpty()) {
+            pending.add(m.id().equals(id) ? new Milestone(m.id(), m.why(), m.index(), m.day(), renamed(m.options(), names)) : m);
+        }
+        return new SystemState(sys.highest(), pending, sys.simsOrEmpty(), sys.log(), sys.regions());
     }
 
     /** At birth: the first simulation waits to be run. */
@@ -85,7 +171,7 @@ final class CultivationSystem {
         if (s.simsOrEmpty().stream().anyMatch(x -> "s0".equals(x.id()))) return s;
         List<Simulation> sims = new ArrayList<>(s.simsOrEmpty());
         sims.add(0, new Simulation("s0", "Born", 0, day, List.of(), List.of(), null));
-        return new SystemState(s.highest() == null ? 0 : s.highest(), s.pendingOrEmpty(), sims, s.log());
+        return new SystemState(s.highest() == null ? 0 : s.highest(), s.pendingOrEmpty(), sims, s.log(), s.regions());
     }
 
     /** An undo took him back: milestones and unrun simulations past where he is now go, so they can be earned again. */
@@ -95,7 +181,7 @@ final class CultivationSystem {
         List<Milestone> pending = sys.pendingOrEmpty().stream().filter(m -> m.index() == null || m.index() <= at).toList();
         List<Simulation> sims = sys.simsOrEmpty().stream()
                 .filter(x -> x.realm() == null || x.realm() <= now.realmNow() || !x.linesOrEmpty().isEmpty()).toList();
-        return new SystemState(Math.min(sys.highest() == null ? at : sys.highest(), at), pending, sims, sys.log());
+        return new SystemState(Math.min(sys.highest() == null ? at : sys.highest(), at), pending, sims, sys.log(), sys.regions());
     }
 
     // ----- The rewards -----
@@ -323,7 +409,7 @@ final class CultivationSystem {
     static SystemState logged(SystemState s, String line, Integer day) {
         List<String> log = new ArrayList<>(s.logOrEmpty());
         log.add((day == null ? "" : StoryServiceImpl.dateOfDay(day) + " ") + line);
-        return new SystemState(s.highest(), s.pendingOrEmpty(), s.simsOrEmpty(), log.size() > KEPT_LOG ? log.subList(log.size() - KEPT_LOG, log.size()) : log);
+        return new SystemState(s.highest(), s.pendingOrEmpty(), s.simsOrEmpty(), log.size() > KEPT_LOG ? log.subList(log.size() - KEPT_LOG, log.size()) : log, s.regions());
     }
 
     static SystemView view(SystemState s) {

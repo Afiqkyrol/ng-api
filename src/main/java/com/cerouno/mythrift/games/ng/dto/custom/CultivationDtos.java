@@ -227,7 +227,11 @@ public final class CultivationDtos {
      * Where the story has him now, by the memory step: the place, and whose home it is when it is someone's (hostCardId once
      * the card is known), so he can go in as a guest.
      */
-    public record Where(String place, String host, Long hostCardId, Integer day) {
+    /** region: the wide land he is in (a prefecture, kingdom, continent), hidden: a hidden or secret realm (phase 4). */
+    public record Where(String place, String host, Long hostCardId, Integer day, String region, Boolean hidden) {
+        public Where(String place, String host, Long hostCardId, Integer day) {
+            this(place, host, hostCardId, day, null, null);
+        }
     }
 
     /** One action in his space: meditate, rest, study or practise, for hours (or until the next stage, or until healed). */
@@ -468,8 +472,13 @@ public final class CultivationDtos {
      * highest: the furthest stage index a milestone was given for (realm × 10 + stage), so a stage counts once; pending:
      * rewards waiting to be picked; sims: simulated lives; log: what he took.
      */
-    public record SystemState(Integer highest, List<Milestone> pending, List<Simulation> sims, List<String> log) {
-        public static final SystemState EMPTY = new SystemState(null, List.of(), List.of(), List.of());
+    /** regions: the lands he has entered (normalised names), the first being his home's, for first-entry milestones. */
+    public record SystemState(Integer highest, List<Milestone> pending, List<Simulation> sims, List<String> log, List<String> regions) {
+        public static final SystemState EMPTY = new SystemState(null, List.of(), List.of(), List.of(), List.of());
+
+        public List<String> regionsOrEmpty() {
+            return regions == null ? List.of() : regions;
+        }
 
         public List<Milestone> pendingOrEmpty() {
             return pending == null ? List.of() : pending;
@@ -507,7 +516,10 @@ public final class CultivationDtos {
     }
 
     /** What the Life Simulator call returns. */
-    public record SimLines(List<String> lines) {
+    public record SimLines(List<String> lines, List<String> names) {
+        public SimLines(List<String> lines) {
+            this(lines, null);
+        }
     }
 
     /** For the panel: what waits (milestones, a simulation to run or choose from) and what has been. */

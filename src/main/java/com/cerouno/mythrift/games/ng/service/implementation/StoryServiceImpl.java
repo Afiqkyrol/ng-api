@@ -564,6 +564,8 @@ public class StoryServiceImpl implements StoryService {
         String[] warning = {null};
         String[] interrupt = {null};
         List<String> lines = new ArrayList<>();
+        @SuppressWarnings("unchecked")
+        List<String>[] toNameLater = new List[]{List.of()};
         tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
             StoryExtras x = extrasOf(s);
             Ledger l = x.ledgerOrEmpty();
@@ -601,10 +603,15 @@ public class StoryServiceImpl implements StoryService {
             if (Cultivation.syncCards(grown, cards)) saveCards(s, cards, List.of());
             Ledger after = l.withCultivation(grown).withToday(dateOfDay(done.day()));
             if (l.system() != null) after = after.withSystem(CultivationSystem.after(s.getId(), l.system(), c.hero(), grown.hero(), done.day(), blessingsOn(grown)));
+            if (l.system() != null) toNameLater[0] = newMilestones(l.system(), after.system());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), grown, done.day()), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
             stories.save(s);
         }));
+        if (!toNameLater[0].isEmpty()) {
+            List<String> ids = toNameLater[0];
+            CompletableFuture.runAsync(() -> nameMilestones(story.getId(), ids));
+        }
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, warning[0], interrupt[0]);
     }
 
@@ -822,7 +829,7 @@ public class StoryServiceImpl implements StoryService {
             if (m != null) pending.remove(m);
             else sims.set(sims.indexOf(sim), new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Simulation(sim.id(), sim.why(), sim.realm(), sim.day(), sim.lines(), sim.options(),
                     options.get(i).title()));
-            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState next = CultivationSystem.logged(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState(sys.highest(), pending, sims, sys.log()), t.line(), today);
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState next = CultivationSystem.logged(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState(sys.highest(), pending, sims, sys.log(), sys.regions()), t.line(), today);
             lines.add(t.line());
             log.info("Story {}: System: {}", s.getId(), t.line());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), t.state(), today), x.contract(), x.contractsDone(),
@@ -866,6 +873,13 @@ public class StoryServiceImpl implements StoryService {
             user.append("- ").append(StoryCast.display(k)).append(k.role == null ? "" : ": " + k.role).append(k.level == null ? "" : " (" + k.level + ")").append("\n");
         }
         user.append("\n# This simulation\n").append(sim0.why()).append(". Simulate from age ").append((int) Math.floor(age)).append(".");
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Boon> drawn = CultivationSystem.rewards(story.getId(), h, Math.max(1, h.realmNow()), Math.max(1, h.stageNow()),
+                1000 + (sim0.realm() == null ? 0 : sim0.realm()), 3, blessingsOn(c0));
+        List<String> toName = CultivationSystem.toName(drawn);
+        if (!toName.isEmpty()) {
+            user.append("\n\n# System rewards to name (in names)\n");
+            for (int i = 0; i < toName.size(); i++) user.append(i + 1).append(". ").append(toName.get(i)).append("\n");
+        }
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SimLines out;
         usageTracker.start();
         try {
@@ -876,8 +890,7 @@ public class StoryServiceImpl implements StoryService {
         List<String> lines = out == null || out.lines() == null ? List.of()
                 : out.lines().stream().filter(x -> x != null && !x.isBlank()).map(String::trim).limit(16).toList();
         if (lines.size() < 3) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "The simulation flickered out. Run it again.");
-        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Boon> options = CultivationSystem.rewards(story.getId(), h, Math.max(1, h.realmNow()), Math.max(1, h.stageNow()),
-                1000 + (sim0.realm() == null ? 0 : sim0.realm()), 3, blessingsOn(c0));
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Boon> options = CultivationSystem.renamed(drawn, parsedNames(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SimLines(out == null ? null : out.names())));
         tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
             StoryExtras x = extrasOf(s);
             Ledger l = x.ledgerOrEmpty();
@@ -891,12 +904,89 @@ public class StoryServiceImpl implements StoryService {
                 }
             }
             s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                    x.arc(), x.arcSeq(), l.withSystem(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState(sys.highest(), sys.pending(), sims, sys.log())))));
+                    x.arc(), x.arcSeq(), l.withSystem(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState(sys.highest(), sys.pending(), sims, sys.log(), sys.regions())))));
             stories.save(s);
         }));
         log.info("Story {}: Life Simulation {} ran ({} lines)", story.getId(), sim0.id(), lines.size());
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(), null);
     }
+
+    /** Milestones in after that weren't in before. */
+    private static List<String> newMilestones(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState before, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState after) {
+        if (after == null) return List.of();
+        java.util.Set<String> had = new java.util.HashSet<>();
+        if (before != null) for (var m : before.pendingOrEmpty()) had.add(m.id());
+        return after.pendingOrEmpty().stream().map(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Milestone::id).filter(id -> !had.contains(id)).toList();
+    }
+
+    /**
+     * Names the art or method of these milestones in the world's style (one AI call for all of them); the code keeps
+     * their type, element and grade. A failure leaves the typed names; a reward already taken keeps the name it had.
+     */
+    private void nameMilestones(Long storyId, List<String> ids) {
+        try {
+            DtStory story = load(storyId);
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState sys = extrasOf(story).ledgerOrEmpty().system();
+            if (sys == null) return;
+            List<String> wanted = new ArrayList<>();
+            List<String> owners = new ArrayList<>();
+            for (var m : sys.pendingOrEmpty()) {
+                if (!ids.contains(m.id())) continue;
+                for (String w : CultivationSystem.toName(m.options())) {
+                    wanted.add(w);
+                    owners.add(m.id());
+                }
+            }
+            if (wanted.isEmpty()) return;
+            StringBuilder user = new StringBuilder("# The world\n").append(cut(premiseOf(story), 2500)).append("\n\n# Name these\n");
+            for (int i = 0; i < wanted.size(); i++) user.append(i + 1).append(". ").append(wanted.get(i)).append("\n");
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SimLines got;
+            usageTracker.start();
+            try {
+                got = gemini.json(story.getAiModel(), "story-namer", StoryPrompts.SYSTEM_NAMER, user.toString(), NAMES_SCHEMA, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SimLines.class, 800);
+            } finally {
+                usageTracker.finish(null, null);
+            }
+            List<String[]> names = parsedNames(got);
+            if (names.isEmpty()) return;
+            tx.executeWithoutResult(st -> stories.findById(storyId).ifPresent(s -> {
+                StoryExtras x = extrasOf(s);
+                Ledger l = x.ledgerOrEmpty();
+                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState now = l.system();
+                if (now == null) return;
+                int k = 0;
+                for (String id : ids) {
+                    List<String[]> mine = new ArrayList<>();
+                    for (int i = 0; i < owners.size() && k + mine.size() < names.size(); i++) if (owners.get(i).equals(id)) mine.add(names.get(i));
+                    now = CultivationSystem.renamed(now, id, mine);
+                }
+                s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                        x.arc(), x.arcSeq(), l.withSystem(now))));
+                stories.save(s);
+            }));
+            log.info("Story {}: named {} System reward(s): {}", storyId, names.size(), names.stream().map(n -> n[0]).toList());
+        } catch (RuntimeException e) {
+            log.warn("Story {}: naming the System's rewards failed, the typed names stay: {}", storyId, e.getMessage());
+        }
+    }
+
+    /** "Name — what it does" lines into {name, line}. */
+    private static List<String[]> parsedNames(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SimLines got) {
+        List<String[]> out = new ArrayList<>();
+        if (got == null || got.lines() == null) return out;
+        for (String l : got.lines()) {
+            if (l == null) continue;
+            String t = l.trim().replaceFirst("^\\d+[.)]\\s*", "");
+            int cut = t.indexOf(" — ");
+            if (cut < 0) cut = t.indexOf(" - ");
+            if (cut < 0) cut = t.indexOf(": ");
+            out.add(cut < 0 ? new String[]{t, null} : new String[]{t.substring(0, cut).trim(), t.substring(cut + 3).trim()});
+        }
+        return out;
+    }
+
+    private static final Map<String, Object> NAMES_SCHEMA = obj(ordered(
+            "lines", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("lines"));
 
     /** The names of the conditions on him, so the System doesn't offer a blessing he already has. */
     private static java.util.Set<String> blessingsOn(CultState c) {
@@ -906,7 +996,8 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private static final Map<String, Object> SIM_SCHEMA = obj(ordered(
-            "lines", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("lines"));
+            "lines", Map.of("type", "array", "items", Map.of("type", "string")),
+            "names", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("lines", "names"));
 
     /** Cultivation Life: undoes his last action in his space, back to the state before it (one of the last five). */
     @Override
@@ -5394,6 +5485,9 @@ public class StoryServiceImpl implements StoryService {
                         cultivates ? MEMORY_SCHEMA_CULT : story.isAiOnly() ? MEMORY_SCHEMA_AI : MEMORY_SCHEMA, KEEPER_TOKENS + (cultivates ? CULT_TOKENS : 0));
         if (update == null) return List.of();
         Opening[] taken = {null};
+        // Cultivation Life: milestones this turn brought, named once it is saved (phase 4)
+        @SuppressWarnings("unchecked")
+        List<String>[] namesDue = new List[]{List.of()};
         List<String> suggested = update.suggestions() == null ? List.of()
                 : update.suggestions().stream().filter(x -> !blank(x)).map(String::trim).limit(3).toList();
         tx.executeWithoutResult(status -> {
@@ -5641,8 +5735,13 @@ public class StoryServiceImpl implements StoryService {
                     else log.info("Story {}: /home ended away from home ({}): no door", storyId, update.cultivation().at().place());
                 }
                 if (ledger.system() != null) {
+                    var sysBefore = ledger.system();
                     ledger = ledger.withSystem(CultivationSystem.after(storyId, ledger.system(), ledger.cultivation().hero(), moved.hero(), dayAfter,
                             blessingsOn(moved)));
+                    var at = update.cultivation() == null ? null : update.cultivation().at();
+                    if (at != null) ledger = ledger.withSystem(CultivationSystem.entered(storyId, ledger.system(), at.region(), at.hidden(), newest,
+                            moved.hero(), dayAfter, blessingsOn(moved)));
+                    namesDue[0] = newMilestones(sysBefore, ledger.system());
                 }
                 ledger = ledger.withCultivation(moved);
                 if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());
@@ -5653,6 +5752,7 @@ public class StoryServiceImpl implements StoryService {
             stories.save(current);
         });
         if (story.isAiOnly()) writeChapters(storyId, seq, taken[0]);
+        if (!namesDue[0].isEmpty()) nameMilestones(storyId, namesDue[0]);
         return suggested;
     }
 
@@ -7100,7 +7200,7 @@ public class StoryServiceImpl implements StoryService {
                     List.of("type", "source", "what", "direction"))),
             "invited", Map.of("type", "array", "items", obj(ordered("name", TEXT, "as", TEXT, "accepted", Map.of("type", "boolean"),
                     "ownerAgreed", Map.of("type", "boolean")), List.of("name", "as", "accepted"))),
-            "at", obj(ordered("place", TEXT, "host", TEXT), List.of("place", "host"))),
+            "at", obj(ordered("place", TEXT, "host", TEXT, "region", TEXT, "hidden", Map.of("type", "boolean")), List.of("place", "host", "region"))),
             List.of("clock", "cultivated", "practice", "study", "fight", "learned", "gained", "used", "lost", "money", "equipped", "people",
                     "invited", "at", "effects"));
     private static final Map<String, Object> MEMORY_SCHEMA_CULT = adding(MEMORY_SCHEMA_AI, "cultivation", CULT_PROPERTY);
