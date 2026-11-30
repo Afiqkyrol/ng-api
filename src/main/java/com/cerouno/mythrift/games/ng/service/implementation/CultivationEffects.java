@@ -37,7 +37,7 @@ final class CultivationEffects {
     }
 
     static final List<String> TYPES = List.of("progress", "realm", "root", "physique", "art", "item", "money", "condition", "home",
-            "sect", "relation", "lifespan", "fact");
+            "sect", "relation", "lifespan", "fame", "contribution", "auction", "path", "fact");
     static final List<String> SOURCES = List.of("gift", "reward", "found", "loot", "teaching", "treasure", "trade", "barter", "debt",
             "given", "stolen", "lost", "injury", "cure", "event");
     static final List<String> ITEM_KINDS = List.of("pill:cultivation", "pill:healing", "pill:breakthrough", "pill:fight", "talisman",
@@ -137,6 +137,9 @@ final class CultivationEffects {
                     case "relation" -> relation(c, e, cards, lines);
                     case "home" -> home(c, e, source, cards, today, lines);
                     case "sect" -> sect(c, e, today, lines);
+                    // Phase 5: the path is his; fame, contribution and an auction are kept in his standing by the caller
+                    case "path" -> c.withHero(CultivationStanding.pathed(c.hero(), e, lines));
+                    case "fame", "contribution", "auction" -> c;
                     default -> fact(c, e, today, lines);
                 };
             } catch (RuntimeException ex) {

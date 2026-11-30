@@ -266,6 +266,11 @@ final class CultivationSpace {
     /** cards: the people, so visitors and deaths can reach him inside (step 5); null leaves them out. */
     static Done act(long storyId, CultState c, String action, Double hours, boolean until, String artName, boolean confirm,
                     Integer today, Chapters chapters, List<StoryCast.Card> cards) {
+        return act(storyId, c, action, hours, until, artName, confirm, today, chapters, cards, 0);
+    }
+
+    static Done act(long storyId, CultState c, String action, Double hours, boolean until, String artName, boolean confirm,
+                    Integer today, Chapters chapters, List<StoryCast.Card> cards, double raid) {
         Space s = c.here();
         int day = today == null ? 1 : today;
         int minute = c.minuteNow();
@@ -340,7 +345,7 @@ final class CultivationSpace {
         if (cards != null) {
             double wall = wallHours(want, busyCap);
             int lastDay = day + (int) ((minute + Math.round(wall * 60)) / Cultivation.DAY_MINUTES);
-            stop = firstInterrupt(storyId, c, cards, s, day, lastDay, quiet);
+            stop = firstInterrupt(storyId, c, cards, s, day, lastDay, quiet, raid);
             if (stop != null) {
                 double wallTo = Math.max(0, (stop.day() - day) * 24.0 + 8 - minute / 60.0);
                 wallToStop = wallTo;
@@ -577,9 +582,24 @@ final class CultivationSpace {
      */
     static Interrupt firstInterrupt(long storyId, CultState c, List<StoryCast.Card> cards, Space s, int fromDay, int toDay,
                                     List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> quiet) {
+        return firstInterrupt(storyId, c, cards, s, fromDay, toDay, quiet, 0);
+    }
+
+    /** raid: the chance a day raiders come (phase 5, §9); a raid always interrupts, whatever the settings. */
+    static Interrupt firstInterrupt(long storyId, CultState c, List<StoryCast.Card> cards, Space s, int fromDay, int toDay,
+                                    List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> quiet, double raid) {
         if (toDay <= fromDay) return null;
         Interrupt best = null;
         int span = Math.min(toDay, fromDay + 3650);
+        if (raid > 0) {
+            for (int d = fromDay + 1; d <= span; d++) {
+                if (CultivationRules.seeded(storyId * 13L + d * 31L + 777).nextDouble() < raid) {
+                    best = new Interrupt(d, new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem(d, "raid",
+                            "⚔ Raiders at the gate!", null, true));
+                    break;
+                }
+            }
+        }
         for (StoryCast.Card card : cards) {
             boolean welcome = card.id != null && c.fxOrEmpty().welcomeOrEmpty().contains(card.id);
             if (card.id == null || StoryCast.DEAD.equals(card.status) || !close(card) && !welcome) continue;
@@ -763,7 +783,7 @@ final class CultivationSpace {
         return "His home: " + s.name() + " (" + who + ")." + visiting + " Anyone asked to live there answers by how they feel about him.";
     }
 
-    private static Space withFacilities(Space s, Map<String, Integer> f) {
+    static Space withFacilities(Space s, Map<String, Integer> f) {
         return new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), Map.copyOf(f), s.rooms(), s.residentRoles(),
                 s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay());
     }
@@ -1011,7 +1031,7 @@ final class CultivationSpace {
                 healingFactor(k), k.facilitiesOrEmpty(), k.rooms() == null ? 1 : k.rooms(), k.insideNow(), people, can, blocked,
                 upcoming(chapters, today), k.visitOrEmpty(), warning, recipeViews(h, k, age), buildViews(h, k), craftLevels(h),
                 tail(c.inboxOrEmpty(), 15), Map.of("visitors", c.interrupts("visitors"), "deaths", c.interrupts("deaths")),
-                c.inboxOrEmpty().stream().filter(i -> i.openNow() && "door".equals(i.kind())).reduce((x, y) -> y).orElse(null), age < 3);
+                c.inboxOrEmpty().stream().filter(i -> i.openNow() && ("door".equals(i.kind()) || "raid".equals(i.kind()))).reduce((x, y) -> y).orElse(null), age < 3);
     }
 
     private static Map<String, String> craftLevels(Sheet h) {

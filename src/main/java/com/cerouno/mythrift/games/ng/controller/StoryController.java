@@ -231,6 +231,21 @@ public class StoryController {
 
     /** An edit from the v2 panel; answers with the panel as it now is. */
     /** Cultivation Life: meditate, rest, study or practise in his personal space; answers with the panel as it now is. */
+    @PostMapping("/space/raid")
+    public ResponseEntity<?> spaceRaid(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RaidRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceRaid(GameController.bodyOf(request)));
+    }
+
+    @PostMapping("/auction/bid")
+    public ResponseEntity<?> auctionBid(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.AuctionRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.auctionBid(GameController.bodyOf(request)));
+    }
+
+    @PostMapping("/auction/close")
+    public ResponseEntity<?> auctionClose(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.auctionClose(GameController.bodyOf(request)));
+    }
+
     @PostMapping("/system/pick")
     public ResponseEntity<?> systemPick(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.systemPick(GameController.bodyOf(request)));

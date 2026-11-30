@@ -308,6 +308,12 @@ final class CultivationCraft {
 
     /** Buys from this month's stock (what he already bought this month is no longer there) or sells what he carries. */
     static Deal trade(long storyId, Sheet h, Integer today, String action, String name, Integer count, List<String> boughtThisMonth) {
+        return trade(storyId, h, today, action, name, count, boughtThisMonth, 0);
+    }
+
+    /** discount: what his fame takes off a purchase here (phase 5: 5% known, 10% famous, 15% legendary). */
+    static Deal trade(long storyId, Sheet h, Integer today, String action, String name, Integer count, List<String> boughtThisMonth,
+                      double discount) {
         String act = action == null ? "" : action.toLowerCase(Locale.ROOT).trim();
         if (!act.equals("buy") && !act.equals("sell")) return new Deal(null, null, "At the market he can buy or sell.");
         if (count != null && count < 1) return new Deal(null, null, "Say how many (at least one).");
@@ -332,8 +338,9 @@ final class CultivationCraft {
         if (o == null) return new Deal(null, null, "The market has none of that this month.");
         long already = boughtThisMonth == null ? 0 : boughtThisMonth.stream().filter(b -> b.equalsIgnoreCase(o.name())).count();
         if (already + n > o.count()) return new Deal(null, null, "Only " + Math.max(0, o.count() - already) + " left this month.");
-        Money paid = pay(h.moneyOrZero(), o.price() * n);
-        if (paid == null) return new Deal(null, null, "He can't afford it: " + priceText(o.price() * n) + ", and he has "
+        double each = round(o.price() * (1 - Math.max(0, Math.min(0.5, discount))));
+        Money paid = pay(h.moneyOrZero(), each * n);
+        if (paid == null) return new Deal(null, null, "He can't afford it: " + priceText(each * n) + ", and he has "
                 + CultivationRules.moneyText(h.moneyOrZero()) + ".");
         List<Item> items = new ArrayList<>(h.itemsOrEmpty());
         String kind = o.kind().startsWith("gear") ? "gear" : o.kind();
@@ -344,7 +351,33 @@ final class CultivationCraft {
             items.add(new Item(o.name(), kind, o.step(), null, n));
         }
         return new Deal(Cultivation.withMoney(Cultivation.withItems(h, items), paid),
-                "Bought " + (n > 1 ? n + " × " : "") + o.name() + " at the market for " + priceText(o.price() * n), null);
+                "Bought " + (n > 1 ? n + " × " : "") + o.name() + " at the market for " + priceText(each * n)
+                        + (discount > 0 ? " (" + Math.round(discount * 100) + "% off: they know his name)" : ""), null);
+    }
+
+    /** A purchase at his sect's Exchange (§12): 80% of the market price, in contribution points (1 = 1 low-grade stone). */
+    record Exchanged(Sheet hero, int spent, String line, String why) {
+    }
+
+    static Exchanged exchange(long storyId, Sheet h, Integer today, String name, Integer count, int points, String sect) {
+        if (sect == null) return new Exchanged(null, 0, null, "He belongs to no sect: there's no Exchange for him.");
+        int n = count == null ? 1 : count;
+        if (n < 1) return new Exchanged(null, 0, null, "Say how many (at least one).");
+        Offer o = stock(storyId, h.realmNow(), Math.max(1, h.stageNow()), today).stream()
+                .filter(x -> x.name().equalsIgnoreCase(name == null ? "" : name.trim())).findFirst().orElse(null);
+        if (o == null) return new Exchanged(null, 0, null, "The Exchange has none of that this month.");
+        int cost = (int) Math.ceil(o.price() * 0.8 * n);
+        if (cost > points) return new Exchanged(null, 0, null, "It costs " + cost + " contribution; he has " + points + ".");
+        List<Item> items = new ArrayList<>(h.itemsOrEmpty());
+        String kind = o.kind().startsWith("gear") ? "gear" : o.kind();
+        Item had = Cultivation.itemNamed(items, o.name());
+        if (had != null && had.name().equalsIgnoreCase(o.name()) && !kind.equals("gear")) {
+            items.set(items.indexOf(had), new Item(had.name(), had.kind(), had.step(), had.quality(), had.countNow() + n));
+        } else {
+            items.add(new Item(o.name(), kind, o.step(), null, n));
+        }
+        return new Exchanged(Cultivation.withItems(h, items), cost, "Took " + (n > 1 ? n + " × " : "") + o.name() + " from the " + sect
+                + " Exchange for " + cost + " contribution", null);
     }
 
     /** What the market pays for something: 60% of its base price. */

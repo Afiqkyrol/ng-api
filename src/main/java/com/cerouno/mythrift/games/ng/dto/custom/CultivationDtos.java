@@ -447,23 +447,80 @@ public final class CultivationDtos {
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
     /** canEnter: his home's name when the story left him at its door (he goes in by a click, not by the reply). */
     public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
-                           MarketView market, String canVisit, EffectsView effects, ChatView chat, String canEnter, SystemView system) {
+                           MarketView market, String canVisit, EffectsView effects, ChatView chat, String canEnter, SystemView system,
+                           StandingView standing) {
         public CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
                         MarketView market, String canVisit, EffectsView effects) {
-            this(clock, hero, people, log, space, market, canVisit, effects, null, null, null);
+            this(clock, hero, people, log, space, market, canVisit, effects, null, null, null, null);
+        }
+
+        public CultView withStanding(StandingView s) {
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, canEnter, system, s);
         }
 
         public CultView withChat(ChatView c) {
-            return new CultView(clock, hero, people, log, space, market, canVisit, effects, c, canEnter, system);
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, c, canEnter, system, standing);
         }
 
         public CultView withCanEnter(String home) {
-            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, home, system);
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, home, system, standing);
         }
 
         public CultView withSystem(SystemView s) {
-            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, canEnter, s);
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, canEnter, s, standing);
         }
+    }
+
+    // ----- Standing (phase 5): fame by land, sect contribution, an auction under way -----
+
+    /**
+     * fame: 0–100 by land (normalised name); home: his home's land, raided by its fame; here: the land he is in now;
+     * contribution: sect points (1 = 1 low-grade stone at the Exchange); auction: the sale he is at, if any.
+     */
+    public record Standing(Map<String, Integer> fame, String home, String here, Integer contribution, Auction auction) {
+        public static final Standing EMPTY = new Standing(Map.of(), null, null, 0, null);
+
+        public Map<String, Integer> fameOrEmpty() {
+            return fame == null ? Map.of() : fame;
+        }
+
+        public int contributionNow() {
+            return contribution == null ? 0 : contribution;
+        }
+
+        public int fameAt(String land) {
+            return land == null ? 0 : fameOrEmpty().getOrDefault(land, 0);
+        }
+    }
+
+    /** An auction (§12): lots rolled by the code, rivals with hidden ceilings; open until he leaves or the story moves on. */
+    public record Auction(String name, Integer day, List<Lot> lots, Boolean open, List<String> results) {
+    }
+
+    /**
+     * A lot: what it is (kind and grade step as for items), its opening price and the rival's hidden ceiling, in low-grade
+     * stones; bid: the highest bid so far; leader: "him" or the rival who holds it.
+     */
+    public record Lot(String name, String kind, Integer step, Double start, Double rivalMax, Double bid, String leader, String rival) {
+    }
+
+    /** For the panel: fame where he is and at home, contribution, the auction's lots (without the rivals' ceilings). */
+    public record StandingView(String here, int fameHere, String fameWord, String home, int fameHome, int contribution, String path,
+                               int heartMarks, AuctionView auction) {
+    }
+
+    public record AuctionView(String name, List<LotView> lots, List<String> results) {
+    }
+
+    public record LotView(int index, String name, String grade, String start, String bid, double bidValue, boolean his, String leader,
+                          String minNext, double minNextValue) {
+    }
+
+    public record AuctionRequest(Long storyId, Integer lot, Double amount) {
+    }
+
+    /** Raiders at the gate: fight beside his people, or flee. */
+    public record RaidRequest(Long storyId, Boolean fight) {
     }
 
     // ----- The System (phase 4, §11): milestones and the Life Simulator -----

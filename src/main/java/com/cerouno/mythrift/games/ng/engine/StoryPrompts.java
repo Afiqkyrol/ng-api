@@ -912,7 +912,11 @@ public final class StoryPrompts {
             other; money: coins; condition: a poison, curse, seal, exhaustion or blessing, with mods (bp, speed, heal as \
             fractions like -0.2, block:cultivate, block:craft, block:fight, conceal, sense), days, and its cure; home: a new \
             home, with holding (owner, tenant, dweller) and tier 0-4, or lose when it is lost; sect: joined (what: the sect, \
-            kind: outer, inner, core or elder) or left; relation: amount = closeness; lifespan: years added; fact: anything \
+            kind: outer, inner, core or elder) or left; relation: amount = closeness; lifespan: years added; fame: a deed \
+            people will talk about (kind: tournament, kill, craft, feat, sect honour or scandal); contribution: work done for \
+            his sect (amount: the points the sect paid); auction: he is at an auction house's sale (what: its name); path: \
+            he took up a demonic method or swore to the demonic path (what: demonic), or a great purification (what: \
+            righteous); fact: anything \
             else that matters and fits none of these), source (gift, reward, found, loot, teaching, treasure, trade, barter, \
             debt, given, stolen, lost, injury, cure, event), from (who, by the name on their card, or the place), what, grade, \
             count, direction (gain or lose), and reason. For an art, give its element (none, metal, wood, water, fire, earth, thunder, ice, wind, space, time, darkness, light, \

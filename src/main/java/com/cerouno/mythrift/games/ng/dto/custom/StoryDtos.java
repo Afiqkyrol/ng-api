@@ -305,63 +305,64 @@ public final class StoryDtos {
                          String today, String safeUntil, String safeWhy, List<String> deals, List<String> leads,
                          List<String> known, String role, List<Deal> pacts, List<String> loose, List<String> lost, Chapters chapters,
                          com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState cultivation,
-                         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState system) {
-        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState system,
+                         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing standing) {
+        public static final Ledger EMPTY = new Ledger(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         public Ledger(String shop, String shopDate, String trainedOn) {
-            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            this(shop, shopDate, trainedOn, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         public Ledger withShop(String list, String date) {
-            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(list, date, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         public Ledger withTrainedOn(String date) {
-            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, date, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         public Ledger withRose(String rank, String date) {
-            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, rank, date, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** The world's cast has been made into cards, so it isn't read again. */
         public Ledger withCastSeeded() {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, true, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** Why the director should run after this turn (a new person, a new day or place, a beat done), or null. */
         public Ledger withDirectorDue(String why) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, why, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** The daily spin (docs/games/story/02-daily-spin.md): spins saved, the day last counted, and the two pity counters. */
         public Ledger withSpins(Integer saved, String day, Integer rare, Integer epic) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, saved, day, rare, epic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** The story's date as last known: a reply may move days on without writing the date line (story 30, Day 6 to 12). */
         public Ledger withToday(String date) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, date, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** Time nothing new may threaten the player: a declared seclusion or rest, or protection someone granted. */
         public Ledger withSafe(String until, String why) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, until, why, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, until, why, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** Agreements in force, so the plot keeps them (story 30: Bai Wanqing's free month, broken the next day). */
         public Ledger withDeals(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, list, leads, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, list, leads, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** Open goals the player may pursue or ignore, kept by the director (the player asked, 2026-11-23). */
         public Ledger withLeads(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, list, known, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, list, known, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** What the story has shown the player of what is going on behind the events (the player asked, 2026-11-23). */
         public Ledger withKnown(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, list, role, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, list, role, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /**
@@ -369,17 +370,17 @@ public final class StoryDtos {
          * 4 hours of sect work a day; no pay", "Rogue cultivator; no sect, no pay"). The player asked (2026-11-23).
          */
         public Ledger withRole(String now) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, now, pacts, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, now, pacts, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** Deals with the player: the terms, and the director's hidden decision whether each is kept (2026-11-23). */
         public Ledger withPacts(List<Deal> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, null, leads, known, role, list, loose, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, null, leads, known, role, list, loose, lost, chapters, cultivation, system, standing);
         }
 
         /** Things that struck the player with no cause shown yet, for the director to answer (story 30: the broken blades). */
         public Ledger withLoose(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, list, lost, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, list, lost, chapters, cultivation, system, standing);
         }
 
         /** The deals, with old saves' plain lines read as open deals with no fate yet. */
@@ -394,21 +395,29 @@ public final class StoryDtos {
          * given away a week later), so a message that uses one is answered with the loss.
          */
         public Ledger withLost(List<String> list) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, list, chapters, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, list, chapters, cultivation, system, standing);
         }
 
         /** The chapters the player may take and the one they took (docs/games/story/09-chosen-chapters.md). */
         public Ledger withChapters(Chapters c) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, c, cultivation, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, c, cultivation, system, standing);
         }
 
         /** A Cultivation Life game's stats, kept by the code (docs/games/cultivation/01-design.md). */
         public Ledger withCultivation(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState c) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, c, system);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, c, system, standing);
         }
 
         public Ledger withSystem(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState sys) {
-            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, sys);
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, sys, standing);
+        }
+
+        public Ledger withStanding(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st) {
+            return new Ledger(shop, shopDate, trainedOn, roseTo, roseOn, castSeeded, directorDue, spins, spinDay, sinceRare, sinceEpic, today, safeUntil, safeWhy, deals, leads, known, role, pacts, loose, lost, chapters, cultivation, system, st);
+        }
+
+        public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing standingOrEmpty() {
+            return standing == null ? com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing.EMPTY : standing;
         }
 
         public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState systemOrEmpty() {

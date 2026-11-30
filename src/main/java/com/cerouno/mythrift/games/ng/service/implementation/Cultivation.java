@@ -981,6 +981,15 @@ final class Cultivation {
                 }
             }
         }
+        // The demonic path (§11): a kill feeds him 5% of a stage × (their BP ÷ his), at most 20%
+        if (o.won() && fate.startsWith("kill") && "demonic".equalsIgnoreCase(h.path())) {
+            double pct = CultivationStanding.devoured(heroBp, foeBp);
+            if (pct > 0) {
+                double[] a = CultivationRules.advance(h.realmNow(), h.stageNow(), h.progressNow(), pct);
+                h = withRealm(h, (int) a[0], (int) a[1], a[2]);
+                lines.add("Devoured the slain: +" + round1(pct) + "% of a stage");
+            }
+        }
         // Arts used in a real fight grow: 10 practice hours each, 20 in an even one
         if (f.artsUsed() != null) {
             double each = o.band() == Band.EVEN ? 20 : 10;

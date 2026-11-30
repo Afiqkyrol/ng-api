@@ -100,6 +100,15 @@ public interface StoryService {
     /** Cultivation Life: one action in his personal space, counted by the code (docs/games/cultivation/01-design.md §9). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceAct(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest request);
 
+    /** Cultivation Life: raiders at the gate, fight or flee (phase 5). */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceRaid(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RaidRequest request);
+
+    /** Cultivation Life: a bid at the auction he is at (phase 5). */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult auctionBid(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.AuctionRequest request);
+
+    /** Cultivation Life: he leaves the auction and the hammer falls (phase 5). */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult auctionClose(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest request);
+
     /** Cultivation Life System: picks a milestone's or a simulation's reward (phase 4). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult systemPick(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemRequest request);
 

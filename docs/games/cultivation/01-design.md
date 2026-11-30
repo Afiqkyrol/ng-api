@@ -821,3 +821,34 @@ A side-branch father of 35 goes from QC2 to QC3 in ten years (it was QC9 before)
 - An art or method reward is drawn with a typed name. A milestone's is then named in the world's style by one background call (`StoryPrompts.SYSTEM_NAMER`, "Name — what it does"), after a space action or with the story turn's memory step.
 - A simulation names its rewards in its own call (`names`), at no extra cost.
 - The code keeps the type, element and grade. A failure, a blank or an overlong name keeps the typed name.
+
+## 24. Phase 5 as built (30 Nov): raids, auctions, sects, fame, the demonic path
+
+All of it is `CultivationStanding`, with the numbers in `Ledger.standing`, so a story rewind takes it back.
+
+**Fame** is kept by land, using the same land names as the region milestones. The first land is home.
+- **Reporting:** the memory step reports a `fame` effect with the kind of deed. The code sets the amount: a tournament won 10, a famous kill or a sect honour 5, a craft or a public feat 3, a scandal −5. The total is at most ±15 an exchange, within 0–100.
+- **The words:** whispered of at 10, known at 30, famous at 60, legendary at 90.
+- **What it does:** the market takes 5%, 10% or 15% off at 30, 60 or 90 fame. The narrator is told how known he is where he stands.
+
+**The sect:**
+- **Contribution:** the memory step's `contribution` effect counts, at most 5 pills' worth at his level per job.
+- **The Exchange:** the ⛩ button on a market offer buys it at 80% of the price in contribution points.
+- **Promotion by realm,** never a demotion: inner at Qi Condensation 7, core at Foundation, elder at Golden Core. It's checked after story turns, space actions and `/breakthrough`. The stipend follows the rank, as before.
+
+**Auctions:**
+- **Opening:** the memory step's `auction` effect (he's at an auction house's sale) opens one. Five lots are drawn from his level to +3 grades, each opening at half its value, with a rival whose hidden limit is 0.8–1.6 × its value.
+- **Bidding** from the Stats panel. He must top the current bid by a step (10% of the opening) and hold enough, counting what he already leads. A bid over the rival's limit leads at the limit plus a step (no more than he offered); under it, the rival answers a step higher, up to the limit.
+- **The hammer:** "Leave the auction", or the next story turn without an auction, closes it. He pays for what he leads and takes it, and the narrator gets the results as news.
+
+**Raids** (§9's formula):
+- **The chance a day** = 0.2% × (home fame ÷ 50) × (1 + log₁₀(stored ÷ 1,000)), where stored is his stones plus the things he isn't wearing. ×0.5 with a concealment formation, ×0.2 on a sect's grounds, 0 when the defence (a defensive formation, half a thief per level, plus his residents with the group falloff) is at least 1.5 × the thieves (three of his realm's middle stage).
+- **Inside:** a raid interrupts like a knock, always, whatever the settings, with ⚔ Fight (beside his people) or Flee.
+- **Away:** one roll a day through the story turn's days, the defence alone. The result goes to his inbox and the narrator's news.
+- **When raiders win:** they take 10–30% of his stones and of each stack he isn't wearing, and a 30% chance a facility loses a level. The space and the people are never lost.
+
+**The demonic path:**
+- **Entering it:** the memory step's `path` effect (a demonic method or vow; a great purification turns him back).
+- **What it does:** a demonic path cultivates ×2, as before. A kill he wins devours 5% of a stage × (their BP ÷ his), at most 20%. Every stage gained on the path adds a heart-demon mark, −10% at each gate. The narrator is told that righteous people who learn it turn hostile.
+
+**Not yet:** fame decay, invitations driven by fame, auctions announced as dated events (they open when the story has him at one), and an attack that comes while he's out in the story (raids hit his home).
