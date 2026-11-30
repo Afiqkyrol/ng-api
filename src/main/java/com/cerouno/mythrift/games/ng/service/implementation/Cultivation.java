@@ -663,7 +663,22 @@ final class Cultivation {
         // Arts studied and practised
         h = practised(h, u.study(), true, lines);
         h = practised(h, u.practice(), false, lines);
-        if (u.learned() != null) for (Learned l : u.learned()) h = learned(h, l, lines);
+        // The keeper comparison (30 Nov): an art reported in learned and as an effect was added by learned first, so the
+        // effect's teacher cap, element and signature never ran. A new art goes through the art effect; learned only
+        // finishes an art he was already studying
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> learnedArts = new ArrayList<>();
+        if (u.learned() != null) for (Learned l : u.learned()) {
+            if (l == null || l.name() == null || l.name().isBlank()) continue;
+            Art had = artNamed(h.artsOrEmpty(), l.name());
+            if (had != null) {
+                h = learned(h, l, lines);
+                continue;
+            }
+            boolean asEffect = u.effects() != null && u.effects().stream().anyMatch(e -> e != null && "art".equalsIgnoreCase(e.type())
+                    && e.what() != null && e.what().trim().equalsIgnoreCase(l.name().trim()));
+            if (!asEffect) learnedArts.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect("art", "teaching", null, l.name().trim(), l.type(), l.grade(), null, "gain", null, null,
+                    null, null, null, null, null, null, l.element()));
+        }
 
         // The fight
         List<Sheet> people = new ArrayList<>(c.peopleOrEmpty());
@@ -724,8 +739,13 @@ final class Cultivation {
         }
         if (u.lost() != null) for (Thing t : u.lost()) h = lost(h, t, lines);
         if (u.equipped() != null) for (Thing t : u.equipped()) h = equipped(h, t, lines);
-        // Money: gained positive, paid negative, per coin
+        // Money: gained positive, paid negative, per coin. The keeper comparison (30 Nov): the same coins came in money and
+        // as a money effect, so a stall's 6 stones were paid twice; when the effects carry money, they are the money
         Coins m = u.money();
+        if (m != null && u.effects() != null && u.effects().stream().anyMatch(e -> e != null && "money".equalsIgnoreCase(e.type()) && e.coins() != null)) {
+            log.info("Story {}: money {} left to the money effects (the same coins reported twice)", storyId, m);
+            m = null;
+        }
         long coinValue = m == null ? 0 : lng(m.copper()) + lng(m.silver()) * 100 + lng(m.gold()) * 10_000
                 + (lng(m.low()) + lng(m.mid()) * 100 + lng(m.high()) * 10_000 + lng(m.top()) * 1_000_000) * 100_000;
         if (m != null && coinValue > 0) {
@@ -814,8 +834,10 @@ final class Cultivation {
         // Story effects (§20): typed, capped, trimmed with a note for the narrator, the rest kept as story facts
         List<String> extra = new ArrayList<>();
         next = withCloseness(next, u.people(), cards, welcomed);
-        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> all = new ArrayList<>(fromGained);
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> all = new ArrayList<>();
         if (u.effects() != null) all.addAll(u.effects());
+        all.addAll(learnedArts);
+        all.addAll(fromGained);
         CultivationEffects.Result fxr = CultivationEffects.apply(storyId, next, all, cards, dayAfter, input);
         next = fxr.state();
         extra.addAll(fxr.lines());

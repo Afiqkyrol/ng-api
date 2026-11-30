@@ -671,3 +671,18 @@ logged as unhandled. The commonest ones get rules next.
 3. **Chat:** 1-to-1 and group, @mentions, asterisks, pictures, moving in.
 4. **The System and story #1:** milestones, the Life Simulator, physiques, the second picker, the preset itself.
 5. **Raids, auctions, sects, fame, the demonic path.**
+
+### Keeper prompt: rules vs steps (30 Nov trial)
+
+The player suggested writing the memory step's cultivation rules as numbered steps with forks. The two prompts (`KEEPER_CULTIVATION` and `KEEPER_CULTIVATION_STEPS`) were compared on 13 exchanges: 7 real exchanges from the local QA story and 6 written for arts, finds, a stall, a calm talk, meditation and a gift, with gemini-3-flash-preview, one run each (`CultivationKeeperLiveTest`).
+
+- **Result:** the rules prompt did as well or better.
+  - Both got the fights, pills, invitations, calm turns, meditation hours and the thunder element right.
+  - The steps prompt missed two signatures (the blade's BP, the pendant's realm-hiding).
+  - It also re-reported a box from the exchange before, gave a poison a fight block with no end, and logged practice hours for a lesson.
+  - The rules prompt stays live. The steps prompt is kept for later trials.
+- **What both did, now handled by the code** (`CultivationKeeperReplayTest`):
+  - The same coins came both in money and as a money effect, so a stall was paid twice. Money effects now win.
+  - The same thing came in gained and as an effect, and the dedupe dropped the copy that carried the signature. Copies are now merged field by field, effects first.
+  - An art came in learned and as an effect, so learned added it first and skipped the teaching cap, element and signature. A new art now always goes through the art effect.
+  - A harm came with neither days nor cure. It now wears off in 7 days.

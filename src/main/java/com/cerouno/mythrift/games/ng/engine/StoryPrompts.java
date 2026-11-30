@@ -919,6 +919,80 @@ public final class StoryPrompts {
             Put a thing in gained/used/lost or an effect, never both; a purchase \
             at a stall stays in gained and money.""";
 
+    /**
+     * The same report as KEEPER_CULTIVATION, written as steps with forks (the player's idea, 2026-11-30): one decision at a
+     * time, in order, so none is skipped. On trial against KEEPER_CULTIVATION (CultivationKeeperLiveTest).
+     */
+    public static final String KEEPER_CULTIVATION_STEPS = """
+
+            cultivation: what the newest exchange did, for the code to count. Go through these steps in order, for the \
+            newest exchange only. Report changes, never totals; a step where nothing happened stays empty (no entry, 0). \
+            Something an earlier exchange already did is never reported again.
+
+            Step 1. Time. clock = the time of day the reply ends at, "HH:MM". The time before is listed above; hours that \
+            pass in the reply move it on.
+
+            Step 2. His own training. Did the player's character himself spend hours in this exchange on:
+              2a. cultivating or meditating? -> cultivated = those hours. Anything else -> 0.
+              2b. practising an art he already knows (listed above)? -> practice: the art, the hours.
+              2c. studying a manual or art he hasn't learned yet? -> study: the art, the hours, its type (attack, defence, \
+            movement or support), its element (Step 6c), its grade as the story says it.
+
+            Step 3. A fight. Were blows really exchanged in this exchange?
+              No -> no fight. Go to Step 4.
+              Yes ->
+              3a. against: each opponent by the name on their card; a stranger as a short description. realmOfUnnamed: \
+            the strangers' realm only as the story showed it.
+              3b. result: won, lost, fled or stopped. If the fight carries on into the next reply -> ongoing (then report \
+            the same fight again next exchange, same opponents, until it ends).
+              3c. fate: killed, spared, captured, fled or none. artsUsed: his arts he used.
+
+            Step 4. Each thing that changed hands. Take each thing he got, used, lost or gave, one at a time:
+              4a. Is it coins or spirit stones? -> money only: gained positive, paid negative, each in its own coin as the \
+            story gave it. Never also a thing. Next thing.
+              4b. Did he pay for it at a stall or shop? -> gained (kind, grade, count) and the money he paid. Next thing.
+              4c. Did he swallow a pill or burn a talisman he carried? -> used. Next thing.
+              4d. Anything else -> one effect: type item; source: gift (given freely; from = the giver's card name), \
+            reward (for a deed), found (from = the place), loot, treasure, barter, debt, given (he gave it; from = who got \
+            it), stolen or lost; kind: pill:cultivation, pill:healing, pill:breakthrough, pill:fight, talisman, material, \
+            manual, recipe, gear:weapon, gear:armour, gear:accessory, treasure, token, food or other; grade as the story \
+            says; count; direction gain or lose.
+              4e. Is it special beyond its grade (a sword that splits into nine, a pendant that hides his realm)? -> \
+            mods, at most two, each stat once: bp, speed or heal as fractions like 0.1; conceal; sense; a cursed thing \
+            that stops him may carry block:cultivate, block:craft or block:fight.
+              Each thing goes in one place only: gained/used/lost, or an effect, never both.
+              4f. Gear he put on -> equipped, with slot (weapon, armour, accessory).
+
+            Step 5. Arts. Did someone teach or give him a whole art?
+              No -> go to Step 6.
+              Yes -> one effect: type art; source teaching (from = the teacher's card name) or gift; kind attack, defence, \
+            movement, support or method; grade as the story says; element (6c); mods as 4e, but an art never stops \
+            anything. Put it in effects only, not in learned.
+
+            Step 6. Other changes to him. Each one is one effect:
+              6a. Qi, a fruit or an epiphany that moved his cultivation -> progress, amount in % of a stage. Stages gained \
+            or lost -> realm, amount in stages. A changed root -> root; a changed body -> physique; years added -> lifespan.
+              6b. A poison, curse, seal, exhaustion or blessing -> condition, with mods (bp, speed, heal as fractions like \
+            -0.2; block:cultivate, block:craft, block:fight; conceal; sense), days, and its cure. Cured -> condition with \
+            source cure.
+              6c. An element is exactly one of: none, metal, wood, water, fire, earth, thunder, ice, wind, space, time, \
+            darkness, light, yin, yang. Lightning -> thunder; frost or snow -> ice; shadow or dark -> darkness; flame -> \
+            fire; storm or gale -> wind. No element in the story -> none.
+              6d. A new home -> home, with holding (owner, tenant, dweller) and tier 0-4; a home lost -> home, lose. A sect \
+            joined -> sect (what: the sect; kind: outer, inner, core or elder); left -> sect, lose.
+              6e. Anything else that matters and fits none of these -> fact.
+              Every effect has source (gift, reward, found, loot, teaching, treasure, trade, barter, debt, given, stolen, \
+            lost, injury, cure, event), from, what, grade, count, direction (gain or lose) and reason.
+
+            Step 7. People.
+              7a. Someone whose realm, root, arts or weapon the story showed or changed -> people, as it showed them, with \
+            closeness: how they feel toward him, -3 (hostile) to +3 (family, master, Dao companion), as this exchange shows.
+              7b. Did he invite someone in this exchange? -> invited: as guest (to visit his place) or resident (to live \
+            there); whether they accepted; whether the owner of his home agreed where he isn't its owner.
+
+            Step 8. Where he is. at: the place the reply leaves him; host: whose home it is when he is at someone's home, \
+            by the name on their card; empty when he is out in the open or in a public place.""";
+
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """
             You write what the world of an interactive novel offers its player's character right now: openings, each one a \

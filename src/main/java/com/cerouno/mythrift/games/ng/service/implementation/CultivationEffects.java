@@ -106,6 +106,7 @@ final class CultivationEffects {
     static Result apply(long storyId, CultState c, List<Effect> effects, List<StoryCast.Card> cards, Integer today, String input) {
         List<String> lines = new ArrayList<>(), reconcile = new ArrayList<>();
         if (effects == null || effects.isEmpty()) return new Result(c, lines, reconcile);
+        effects = mergedCopies(effects);
         java.util.Set<String> seen = new java.util.HashSet<>();
         boolean moneyReported = effects.stream().anyMatch(x -> x != null && "money".equalsIgnoreCase(x.type()));
         for (Effect e : effects) {
@@ -149,6 +150,36 @@ final class CultivationEffects {
     }
 
     private static final Pattern CURRENCY = Pattern.compile("(?i)(spirit stones?|\\bstones\\b|\\bcoins?\\b|\\btaels?\\b|\\bcopper\\b|\\bsilver\\b|\\bgold\\b)");
+
+    /**
+     * The same thing reported twice (in gained and as an effect) is one thing with what each copy says: the keeper
+     * comparison (30 Nov) had the blade's signature on one copy and its grade on the other, a stall's count on one only.
+     */
+    static List<Effect> mergedCopies(List<Effect> effects) {
+        Map<String, Effect> byKey = new LinkedHashMap<>();
+        List<Effect> out = new ArrayList<>();
+        for (Effect e : effects) {
+            if (e == null || !"item".equalsIgnoreCase(e.type()) || e.what() == null) {
+                out.add(e);
+                continue;
+            }
+            String key = e.what().trim().toLowerCase(Locale.ROOT) + "|" + (gaining(e) ? "+" : "-");
+            Effect a = byKey.get(key);
+            if (a == null) {
+                byKey.put(key, e);
+                out.add(e);
+                continue;
+            }
+            Effect m = new Effect(a.type(), a.source() != null ? a.source() : e.source(), a.from() != null ? a.from() : e.from(), a.what(),
+                    a.kind() != null && !a.kind().isBlank() ? a.kind() : e.kind(), a.grade() != null ? a.grade() : e.grade(),
+                    a.count() != null ? a.count() : e.count(), a.direction(), a.amount(), a.coins(),
+                    a.mods() != null && !a.mods().isEmpty() ? a.mods() : e.mods(), a.days(), a.cure() != null ? a.cure() : e.cure(),
+                    a.reason() != null ? a.reason() : e.reason(), a.holding(), a.tier(), a.element());
+            byKey.put(key, m);
+            out.set(out.indexOf(a), m);
+        }
+        return out;
+    }
 
     private static boolean gaining(Effect e) {
         return e.direction() == null || !e.direction().toLowerCase(Locale.ROOT).startsWith("lo");
@@ -451,9 +482,12 @@ final class CultivationEffects {
         } else {
             list.removeIf(k -> k.name().equalsIgnoreCase(name));
             boolean harmful = !source.equals("gift") && !source.equals("treasure") && !source.equals("reward");
-            Integer until = e.days() == null || e.days() <= 0 ? null : (today == null ? 0 : today) + Math.min(360, e.days());
+            // The keeper comparison (30 Nov): a scorpion's sting came with block:fight, no days and no cure, so it would
+            // have stopped him fighting for ever; a harm with neither wears off in a week
+            Integer days = e.days() != null && e.days() > 0 ? e.days() : harmful && (e.cure() == null || e.cure().isBlank()) ? 7 : null;
+            Integer until = days == null ? null : (today == null ? 0 : today) + Math.min(360, days);
             list.add(new Condition(name, clampMods(e.mods(), harmful), until, e.cure() == null || e.cure().isBlank() ? null : e.cure().trim()));
-            lines.add("Condition: " + name + (until == null ? " (until cured)" : " (" + Math.min(360, e.days()) + " days)"));
+            lines.add("Condition: " + name + (until == null ? " (until cured)" : " (" + Math.min(360, days) + " days)"));
         }
         return c.withFx(new Fx(fx.closeness(), fx.welcome(), fx.facts(), List.copyOf(list), fx.itemMods(), fx.itemCures(), fx.sect(), fx.rank(),
                 fx.stipendDay(), fx.ended(), fx.undo(), fx.actions()));
