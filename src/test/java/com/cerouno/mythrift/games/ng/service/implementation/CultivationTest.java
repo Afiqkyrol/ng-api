@@ -237,6 +237,21 @@ class CultivationTest {
     }
 
     @Test
+    void theFightOfThisReplyIsSaidOnItsOwn() {
+        // The 1 Dec QA: the result one clause in a long note, the narrator wrote the win the player asked for, twice
+        StoryCast.Card wang = card(7, "Wang Hu", "Qi Condensation 3rd layer", "19");
+        Sheet h = sheet(1, 6, "average", 2, List.of(new Art("Azure Fist", "attack", null, 2, 2, 0.0, 0.0, false)), null);
+        CultState c = Cultivation.withPeople(state(h), List.of(wang), DAY_10);
+        Cultivation.note(1L, c, List.of(wang), DAY_10, "Lin Feng", "I strike at Wang Hu", 9);
+        String line = Cultivation.fightLine(1L, c, List.of(wang), DAY_10, "I strike at Wang Hu", 9);
+        assertTrue(line.startsWith("THE FIGHT IN THIS REPLY"), line);
+        assertTrue(line.contains("against Wang Hu"), line);
+        assertTrue(line.contains("however hard he tries"));
+        assertEquals(null, Cultivation.fightLine(1L, c, List.of(wang), DAY_10, "I bow to Wang Hu and leave", 9), "no fight, no line");
+        assertEquals(null, Cultivation.fightLine(1L, c, List.of(), DAY_10, "I strike the air", 9), "no one to fight");
+    }
+
+    @Test
     void theRealmGateIsRolledByTheCode() {
         Sheet atGate = new Sheet(null, "Lin Feng", 1, 9, 100.0, "average", null, "Azure Breath", 0, "righteous", 0, DAY_10 - 16 * 360,
                 List.of(), null, null, List.of(), List.of(new Item("Foundation Establishment Pill", "pill:breakthrough", 3, null, 1)),

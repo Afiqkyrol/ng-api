@@ -2576,6 +2576,7 @@ public class StoryServiceImpl implements StoryService {
     private String aiOnlyNotes(DtStory story, List<DtStoryMessage> all, String input) {
         StoryExtras x = extrasOf(stories.findById(story.getId()).orElse(story));
         List<String> notes = new ArrayList<>();
+        String fightLine = null;
         String corrected = correctionsNote(story, all);
         if (corrected != null) notes.add(corrected);
         String here = peopleHereNote(story, all, input);
@@ -2606,6 +2607,9 @@ public class StoryServiceImpl implements StoryService {
                     input, nextSeq(all) + 1);
             log.info("Story {}: cultivation note: {}", story.getId(), cut(c, 400));
             notes.add(c);
+            // The fight, on its own, last before the length: where the narrator keeps to it (1 Dec QA)
+            fightLine = Cultivation.fightLine(story.getId(), known, StoryCast.present(cards, lastReply, input), today, input, nextSeq(all) + 1);
+            if (fightLine != null) log.info("Story {}: {}", story.getId(), fightLine);
             // Who his parents are, as the space matched them, so the story and the screen agree (30 Nov playtest)
             String family = CultivationSpace.familyLine(known, cards);
             if (family != null) notes.add(family);
@@ -2614,6 +2618,7 @@ public class StoryServiceImpl implements StoryService {
             String standing = CultivationStanding.noteLine(x.ledgerOrEmpty().standingOrEmpty(), known.hero());
             if (standing != null) notes.add(standing);
         }
+        if (fightLine != null) notes.add(fightLine);
         notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
                 povBefore(all, Integer.MAX_VALUE, input, story.getAvatarName()) != null));
         return notes.isEmpty() ? null : String.join(" ", notes);

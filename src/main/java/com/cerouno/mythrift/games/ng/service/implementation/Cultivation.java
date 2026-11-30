@@ -413,6 +413,53 @@ final class Cultivation {
         return n.toString();
     }
 
+    private static final Pattern FIGHT_WORDS = Pattern.compile("(?i)\\b(fight|fights|fighting|strike|strikes|attack|attacks|duel|spar|"
+            + "battle|clash|parry|lunge|slash|stab|thrust|punch|kick|counter|blade|sword|spear|rapier|round|bout|kill|defeat|win the)");
+
+    /**
+     * The fight of this reply, said on its own beside the player's message (the 1 Dec QA: with the result one clause in a long
+     * note, the narrator wrote the win the player asked for twice, over a rolled loss). Only when his message fights, or a
+     * fight is under way; the same rolls as note(), which must run first for this seq.
+     */
+    static String fightLine(long storyId, CultState c, List<StoryCast.Card> here, Integer today, String input, int seq) {
+        if (c == null || c.hero() == null) return null;
+        String said = input == null ? "" : input;
+        if (c.fight() == null && !FIGHT_WORDS.matcher(said).find()) return null;
+        Sheet h = c.hero();
+        double bp = CultivationRules.bp(h, ageYears(h, today, c)) * Math.max(0.1, 1 + CultivationEffects.mod(c, "bp", today));
+        double heroFightBp = bp * trumpFactor(h, trumpsIn(h, said));
+        Rolls rolls = rolled(storyId, seq);
+        String lower = said.toLowerCase(Locale.ROOT);
+        List<String> against = c.fight() == null || c.fight().against() == null ? List.of() : c.fight().against();
+        List<StoryCast.Card> foes = new ArrayList<>();
+        for (StoryCast.Card card : here) {
+            boolean named = card.name != null && lower.contains(card.name.toLowerCase(Locale.ROOT))
+                    || card.label != null && !card.label.isBlank() && lower.contains(card.label.toLowerCase(Locale.ROOT));
+            boolean fighting = against.stream().anyMatch(a -> a != null && card.name != null && a.equalsIgnoreCase(card.name));
+            if (named || fighting) foes.add(card);
+        }
+        // "her", "him": the one person here
+        if (foes.isEmpty() && here.size() == 1) foes.add(here.get(0));
+        List<String> parts = new ArrayList<>();
+        for (StoryCast.Card card : foes) {
+            Sheet p = sheetOf(c.peopleOrEmpty(), card.id);
+            if (p == null || Boolean.TRUE.equals(p.dead())) continue;
+            double pbp = CultivationRules.bp(p, ageYears(p, today, null));
+            Outcome o = CultivationRules.fight(heroFightBp, pbp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+            Outcome planned = CultivationRules.withTactics(heroFightBp, pbp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+            String s = "against " + p.name() + " " + outcomeLine(o, h, p, rolls);
+            if (planned.won() != o.won()) {
+                s += "; but if the player's own message lays out a real plan (a feint, the ground, an opening he makes; wanting to win "
+                        + "or fighting hard is not one), " + outcomeLine(planned, h, p, rolls);
+            }
+            parts.add(s);
+        }
+        if (parts.isEmpty()) return null;
+        return "THE FIGHT IN THIS REPLY, fixed by the game whatever he says or wants: " + String.join(" | ", parts)
+                + ". If they fight now, write exactly this outcome: who wins, and how badly each is hurt. When he loses, he loses "
+                + "(he may yield or flee), however hard he tries.";
+    }
+
     static String limits(Sheet h) {
         double w = h.woundNow();
         List<String> out = new ArrayList<>();
