@@ -80,6 +80,21 @@ class CultivationSpaceTest {
     }
 
     @Test
+    void meditationStopsAtThePeakOfHisRealm() {
+        // The 1 Dec QA: 5,000 h at QC9 100% spent 312 days each for nothing
+        Sheet peak = Cultivation.withRealm(hero(1, 9, 20, 0, List.of(), List.of()), 1, 9, 100);
+        CultivationSpace.Done refused = CultivationSpace.act(1L, state(peak, home(0, Map.of())), "meditate", 5000.0, false, null, true, DAY_10, Chapters.EMPTY);
+        assertNull(refused.state());
+        assertTrue(refused.warning().contains("peak of his realm"), refused.warning());
+        // Short of it: he stops when he gets there, not 5,000 h later
+        Sheet near = Cultivation.withRealm(hero(1, 9, 20, 0, List.of(), List.of()), 1, 9, 90);
+        CultivationSpace.Done d = CultivationSpace.act(1L, state(near, home(0, Map.of())), "meditate", 5000.0, false, null, true, DAY_10, Chapters.EMPTY);
+        assertTrue(CultivationRules.atGate(d.state().hero()), d.lines().toString());
+        double need = 0.1 * CultivationRules.qiNeeded(1);
+        assertTrue(d.day() - DAY_10 < need / 16 + 2, "about " + Math.round(need) + " h, not 5,000: day " + (d.day() - DAY_10));
+    }
+
+    @Test
     void anActionNoOneHasIsNotCalledTooEarly() {
         // The 30 Nov QA: "teleport" was answered "At 9 he can't teleport yet"
         CultState baby = state(hero(0, 0, 0.1, 0, List.of(), List.of()), home(0, Map.of()));

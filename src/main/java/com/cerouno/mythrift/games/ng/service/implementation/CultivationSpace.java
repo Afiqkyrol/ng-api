@@ -324,6 +324,18 @@ final class CultivationSpace {
             want = perHour <= 0 ? 0 : wound / perHour;
         } else {
             want = hours == null ? 0 : hours;
+            // At the peak of his realm meditation adds nothing; short of it, he stops when he gets there (the 1 Dec QA:
+            // 5,000 h meditations at QC9 100% spent 312 days each for nothing)
+            if (a.equals("meditate") && h.realmNow() >= 1 && h.realmNow() < CultivationRules.TOP_REALM) {
+                if (CultivationRules.atGate(h)) {
+                    return refused(c, day, minute, "He is at the peak of his realm: meditating adds nothing now. The next step is /breakthrough.");
+                }
+                double toPeak = (CultivationRules.qiToNext(h)
+                        + (CultivationRules.stages(h.realmNow()) - h.stageNow()) * CultivationRules.qiNeeded(h.realmNow())) / speedMod;
+                double hrsPeak = CultivationRules.hoursFor(h, cultivationFactor(s), age, toPeak, cap,
+                        CultivationRules.starFactor(h, minute, Math.min(want, 24 * 30), cap));
+                if (hrsPeak > 0 && want > hrsPeak + 0.25) want = hrsPeak + 0.01;
+            }
         }
         want = Math.max(0, want);
         double capFor = a.equals("rest") ? 24 : cap;

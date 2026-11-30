@@ -233,7 +233,9 @@ class CultivationEffectsTest {
         // Ten years of clock at most, and labels with both
         CultivationSpace.Done d = CultivationSpace.act(1L, state(h, List.of(), s), "meditate", 1e9, false, null, true, DAY_10, Chapters.EMPTY);
         assertTrue(d.day() - DAY_10 <= 3600 + 1, "ten years of clock: " + (d.day() - DAY_10) + " days");
-        assertTrue(d.lines().get(0).contains("over 3,600 days") || d.lines().get(0).contains("over 3,599 days"), d.lines().get(0));
+        // ...and since the 1 Dec QA it stops at the peak of his realm, which comes first here
+        assertTrue(d.lines().get(0).matches("Meditated [\\d,]+ h over [\\d,]+ days: QC1 0\\.0% . QC9 100\\.0%"), d.lines().get(0));
+        assertTrue(CultivationRules.atGate(d.state().hero()));
     }
 
     /**
