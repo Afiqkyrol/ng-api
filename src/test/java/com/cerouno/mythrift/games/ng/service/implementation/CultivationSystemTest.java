@@ -46,8 +46,30 @@ class CultivationSystemTest {
         assertTrue(nine.contains("Root: single water root (genius) ×2"), nine.toString());
         assertTrue(nine.stream().anyMatch(s -> s.startsWith("Method: none") && s.endsWith("×0.5")), nine.toString());
         assertTrue(nine.contains("Wounds: " + CultivationRules.woundLevel(25) + " (over 20) ×0.5"), nine.toString());
-        assertTrue(nine.contains("Body: Star Body ×1.25"), nine.toString());
+        assertTrue(nine.stream().anyMatch(s -> s.startsWith("Body: Star Body ×1.25 (")), nine.toString());
         assertTrue(nine.stream().anyMatch(s -> s.startsWith("Age 9: ×0.5")), nine.toString());
+    }
+
+    @Test
+    void theStarBodyShinesOnlyAtNightUnderTheSky() {
+        // The player, 30 Nov: "why is the Star Body still 1.25 at 13:00 if it's only a night benefit?"
+        Sheet star = new Sheet(null, "Lin Feng", 1, 1, 0.0, "average", "Star Body", null, null, "righteous", 0, 0, List.of(), null,
+                null, List.of(), List.of(), 0.0, List.of(), Money.ZERO, Map.of(), 0, null, false, null);
+        assertEquals(1, CultivationRules.starFactor(star, 13 * 60, 2, 16, true), 1e-9, "two hours from 13:00: daytime");
+        assertEquals(2, CultivationRules.starFactor(star, 20 * 60, 2, 16, true), 1e-9, "two hours from 20:00: night");
+        assertEquals(1.5, CultivationRules.starFactor(star, 19 * 60, 2, 16, true), 1e-9, "19:00 to 21:00: half night");
+        // 16 h a day from 06:00: each day's 20:00 to 22:00 is night
+        assertEquals(1 + 2.0 / 16, CultivationRules.starFactor(star, 6 * 60, 16 * 10, 16, true), 1e-9);
+        // Round the clock: 9 of every 24 hours
+        assertEquals(1 + 9.0 / 24, CultivationRules.starFactor(star, 0, 24 * 5, 24, true), 1e-9);
+        assertEquals(1, CultivationRules.starFactor(star, 22 * 60, 2, 16, false), 1e-9, "a cave has no sky");
+        assertFalse(CultivationRules.openSky("cave abode"));
+        assertTrue(CultivationRules.openSky("courtyard"));
+        assertEquals(1, CultivationRules.starFactor(hero(1, 1, "average", List.of()), 22 * 60, 2, 16, true), 1e-9, "no Star Body");
+        // The working follows the clock
+        assertTrue(CultivationRules.qiSteps(star, 30, 13 * 60, true).contains("Body: Star Body ×1 (daytime: ×2 from 20:00 to 05:00 under the open sky)"));
+        assertTrue(CultivationRules.qiSteps(star, 30, 23 * 60, true).contains("Body: Star Body ×2 (night: 20:00 to 05:00, under the open sky)"));
+        assertEquals(2 * CultivationRules.qiPerHourAt(star, 1, 30, 13 * 60, true), CultivationRules.qiPerHourAt(star, 1, 30, 1 * 60, true), 1e-9);
     }
 
     @Test

@@ -304,7 +304,7 @@ final class CultivationSpace {
         double speedMod = Math.max(0.1, 1 + CultivationEffects.mod(c, "speed", today));
         double healMod = Math.max(0.1, 1 + CultivationEffects.mod(c, "heal", today));
         double perHour = switch (a) {
-            case "meditate" -> CultivationRules.progressPerHour(h, cultivationFactor(s), age) * speedMod;
+            case "meditate" -> CultivationRules.progressPerHour(h, cultivationFactor(s), age) * speedMod; // shown only, not used to cultivate
             case "rest" -> CultivationRules.healPerHour(h, healingFactor(s)) * healMod;
             default -> 0;
         };
@@ -314,7 +314,11 @@ final class CultivationSpace {
             if (CultivationRules.atGate(h)) return refused(c, day, minute, "He is at the peak of his realm: the next step is /breakthrough.");
             // In Qi, with his age moving on over the years it takes
             double need = CultivationRules.qiToNext(h) / speedMod;
-            double hrs = CultivationRules.hoursFor(h, cultivationFactor(s), age, need, cap);
+            // The Star Body's nights depend on how long he sits: count the hours, then again with that stretch's nights
+            boolean sky = CultivationRules.openSky(s.kind());
+            double hrs = CultivationRules.hoursFor(h, cultivationFactor(s), age, need, cap,
+                    CultivationRules.starFactor(h, minute, 24 * 30, cap, sky));
+            if (hrs > 0) hrs = CultivationRules.hoursFor(h, cultivationFactor(s), age, need, cap, CultivationRules.starFactor(h, minute, hrs, cap, sky));
             want = hrs < 0 ? 0 : hrs;
         } else if (until && a.equals("rest")) {
             if (wound <= 0) return refused(c, day, minute, "He isn't hurt.");
@@ -375,7 +379,8 @@ final class CultivationSpace {
             case "meditate" -> {
                 double before = h.progressNow();
                 int realmBefore = h.realmNow(), stageBefore = h.stageNow();
-                double qi = CultivationRules.qiOver(h, cultivationFactor(s), age, want, busyCap) * speedMod;
+                double qi = CultivationRules.qiOver(h, cultivationFactor(s), age, want, busyCap,
+                        CultivationRules.starFactor(h, minute, want, busyCap, CultivationRules.openSky(s.kind()))) * speedMod;
                 double[] r = CultivationRules.advanceQi(h.realmNow(), h.stageNow(), h.progressNow(), qi);
                 h = Cultivation.withRealm(h, (int) r[0], (int) r[1], r[2]);
                 if (r[3] > 0) h = Cultivation.withPills(h, 0);
