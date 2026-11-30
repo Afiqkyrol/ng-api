@@ -1088,6 +1088,12 @@ public class StoryServiceImpl implements StoryService {
                 why[0] = "Pick one of the three.";
                 return;
             }
+            // A reward that would give him nothing stays waiting
+            String no = CultivationSystem.refusal(c, options.get(i));
+            if (no != null) {
+                why[0] = no;
+                return;
+            }
             CultivationSystem.Taken t = CultivationSystem.take(c, options.get(i), today);
             List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Milestone> pending = new ArrayList<>(sys.pendingOrEmpty());
             List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Simulation> sims = new ArrayList<>(sys.simsOrEmpty());

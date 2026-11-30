@@ -343,6 +343,36 @@ final class CultivationSystem {
     record Taken(CultState state, String line) {
     }
 
+    /**
+     * Why this reward would give him nothing, or null: then it isn't taken and stays waiting for another pick (the 1 Dec QA:
+     * Spirit Marrow picked twice gave nothing the second time, and a second method quietly replaced the first).
+     */
+    static String refusal(CultState c, Boon b) {
+        Sheet h = c.hero();
+        switch (b.kind()) {
+            case "temper" -> {
+                for (Condition k : c.fxOrEmpty().conditionsOrEmpty()) {
+                    if (k.name().equalsIgnoreCase(b.title())) return "He already has " + b.title() + ": pick another of the three.";
+                }
+            }
+            case "method" -> {
+                if (h.method() != null && h.methodStep() != null && b.step() != null && h.methodStep() >= b.step()) {
+                    return "His own method, " + h.method() + " (" + CultivationRules.gradeName(h.methodStep()) + "), is as good or better: pick another of the three.";
+                }
+            }
+            case "physique" -> {
+                if (h.physique() != null) return "His body already has its nature (" + h.physique() + "): pick another of the three.";
+            }
+            case "mastery" -> {
+                Art a = Cultivation.artNamed(h.artsOrEmpty(), b.target());
+                if (a == null || a.masteryNow() >= 3) return "Nothing is left to understand in " + b.target() + ": pick another of the three.";
+            }
+            default -> {
+            }
+        }
+        return null;
+    }
+
     /** Applies one reward to him. System things are gifts: past the realm gate and his root. */
     static Taken take(CultState c, Boon b, Integer today) {
         Sheet h = c.hero();
@@ -359,7 +389,8 @@ final class CultivationSystem {
                 Sheet s = new Sheet(h.cardId(), h.name(), h.realm(), h.stage(), h.progress(), h.root(), h.physique(), b.title(), b.step(), h.path(),
                         h.heartMarks(), h.bornDay(), h.arts(), h.weapon(), h.armour(), h.accessories(), h.items(), h.wound(), h.lasting(),
                         h.money(), h.crafts(), h.pillsThisStage(), h.gateFrom(), h.dead(), h.undyingUsedAt());
-                return new Taken(c.withHero(s), line + ": cultivation method (" + CultivationRules.gradeName(b.step()) + ")");
+                return new Taken(c.withHero(s), line + ": cultivation method (" + CultivationRules.gradeName(b.step()) + ")"
+                        + (h.method() == null ? "" : ", in place of " + h.method()));
             }
             case "root" -> {
                 Sheet s = new Sheet(h.cardId(), h.name(), h.realm(), h.stage(), h.progress(), b.target(), h.physique(), h.method(), h.methodStep(),

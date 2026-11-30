@@ -51,6 +51,24 @@ class CultivationSystemTest {
     }
 
     @Test
+    void aRewardThatGivesNothingStaysWaiting() {
+        // The 1 Dec QA: Spirit Marrow picked twice gave nothing the second time; a second method quietly replaced the first
+        Boon marrow = new Boon("temper", "Spirit Marrow (Qi Condensation)", "+10% healing", null, null, null, "heal", 0.1, null);
+        CultState c = state(hero(1, 9, "genius:fire", List.of()));
+        assertEquals(null, CultivationSystem.refusal(c, marrow));
+        CultState once = CultivationSystem.take(c, marrow, 100).state();
+        assertTrue(CultivationSystem.refusal(once, marrow).startsWith("He already has Spirit Marrow"));
+        Boon low = new Boon("method", "Crimson Flame Heart Method", "", null, null, 4, null, null, null);
+        Boon mid = new Boon("method", "Cinder Breath Refining Manual", "", null, null, 5, null, null, null);
+        CultState withLow = CultivationSystem.take(c, low, 100).state();
+        assertTrue(CultivationSystem.refusal(withLow, low).contains("as good or better"));
+        assertEquals(null, CultivationSystem.refusal(withLow, mid), "a better method is welcome");
+        assertTrue(CultivationSystem.take(withLow, mid, 100).line().endsWith("in place of Crimson Flame Heart Method"));
+        CultState withMid = CultivationSystem.take(withLow, mid, 100).state();
+        assertTrue(CultivationSystem.refusal(withMid, low).contains("as good or better"), "never a worse one in its place");
+    }
+
+    @Test
     void theStarBodyShinesOnlyAtNight() {
         // The player, 30 Nov: "why is the Star Body still 1.25 at 13:00 if it's only a night benefit?" Then: caves too
         Sheet star = new Sheet(null, "Lin Feng", 1, 1, 0.0, "average", "Star Body", null, null, "righteous", 0, 0, List.of(), null,
