@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * The personal space (phase 2 of docs/games/cultivation/01-design.md, §9): the place he lives, what he does there and how
@@ -147,7 +148,10 @@ final class CultivationSpace {
     // ----- Actions -----
 
     /** What one action did: the new state and clock, the lines for the log, or a warning to confirm first. */
-    record Done(CultState state, int day, int minute, List<String> lines, String warning) {
+    record Done(CultState state, int day, int minute, List<String> lines, String warning, String interrupt) {
+        Done(CultState state, int day, int minute, List<String> lines, String warning) {
+            this(state, day, minute, lines, warning, null);
+        }
     }
 
     /**
@@ -157,6 +161,12 @@ final class CultivationSpace {
      */
     static Done act(long storyId, CultState c, String action, Double hours, boolean until, String artName, boolean confirm,
                     Integer today, Chapters chapters) {
+        return act(storyId, c, action, hours, until, artName, confirm, today, chapters, null);
+    }
+
+    /** cards: the people, so visitors and deaths can reach him inside (step 5); null leaves them out. */
+    static Done act(long storyId, CultState c, String action, Double hours, boolean until, String artName, boolean confirm,
+                    Integer today, Chapters chapters, List<StoryCast.Card> cards) {
         Space s = c.here();
         int day = today == null ? 1 : today;
         int minute = c.minuteNow();
@@ -207,6 +217,22 @@ final class CultivationSpace {
         }
         // Rest needs no sleep break; the others run at most the day's cap of waking hours
         double busyCap = a.equals("rest") ? 24 : cap;
+        // The world reaching him (step 5): the first visitor or death in the time it would take stops it there
+        Interrupt stop = null;
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> quiet = new ArrayList<>();
+        if (cards != null) {
+            double wall = wallHours(want, busyCap);
+            int lastDay = day + (int) ((minute + Math.round(wall * 60)) / Cultivation.DAY_MINUTES);
+            stop = firstInterrupt(storyId, c, cards, s, day, lastDay, quiet);
+            if (stop != null) {
+                double wallTo = Math.max(0, (stop.day() - day) * 24.0 + 8 - minute / 60.0);
+                want = Math.min(want, busyWithin(wallTo, busyCap));
+                if (want < 0.25) {
+                    CultState now = c.withInbox(withItems(c.inboxOrEmpty(), quiet, stop.item()));
+                    return new Done(now, day, minute, List.of(), null, stop.item().text());
+                }
+            }
+        }
         double elapsed = wallHours(want, busyCap);
         int endDay = day + (int) ((minute + Math.round(elapsed * 60)) / Cultivation.DAY_MINUTES);
         if (!confirm) {
@@ -271,8 +297,15 @@ final class CultivationSpace {
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
         CultState next = put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
-                c.space(), c.visiting(), c.at()), after);
-        return new Done(next, newDay, newMinute, lines, null);
+                c.space(), c.visiting(), c.at(), c.settings(), withItems(c.inboxOrEmpty(), quiet, stop == null ? null : stop.item())), after);
+        if (stop != null) {
+            lines.add("Stopped: " + stop.item().text());
+            List<String> v = new ArrayList<>(after.visitOrEmpty());
+            v.add(stop.item().text());
+            next = put(next, new Space(after.name(), after.kind(), after.owner(), after.ownerCardId(), after.holding(), after.tier(), after.facilities(),
+                    after.rooms(), after.residentRoles(), after.residents(), after.guests(), after.inside(), tail(v, VISIT_KEPT), after.enteredDay()));
+        }
+        return new Done(next, newDay, newMinute, lines, null, stop == null ? null : stop.item().text());
     }
 
     // ----- Crafting and building (step 3) -----
@@ -377,13 +410,116 @@ final class CultivationSpace {
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
         return new Done(put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
-                c.space(), c.visiting(), c.at()), after), newDay, newMinute, lines, null);
+                c.space(), c.visiting(), c.at(), c.settings(), c.inbox()), after), newDay, newMinute, lines, null);
     }
 
     /** The place after an action goes back where it came from: the friend's he is visiting, or his own. */
     static CultState put(CultState c, Space after) {
         if (c.visiting() != null && c.visiting().insideNow()) return c.withVisiting(after);
         return c.withSpace(after);
+    }
+
+    // ----- The world reaching him inside (step 5) -----
+
+    /** What stops an action: the day it comes, and its inbox item. */
+    record Interrupt(int day, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem item) {
+    }
+
+    private static final java.util.regex.Pattern FAMILY = java.util.regex.Pattern.compile(
+            "(?i)\\b(mother|father|mum|mom|dad|brother|sister|grand\\w*|wife|husband|son|daughter|aunt|uncle|cousin|master|teacher|disciple|betrothed)\\b");
+    /** A close person comes by about once in fifty days. */
+    static final double VISIT_CHANCE = 0.02;
+    private static final int INBOX_KEPT = 30;
+
+    /** Someone close: family, a master or disciple, or someone whose feeling for him is warm. */
+    static boolean close(StoryCast.Card c) {
+        return c.role != null && FAMILY.matcher(c.role).find() || c.feeling != null && CLOSE.matcher(c.feeling).find();
+    }
+
+    /**
+     * The first visitor at the door or death of someone close between the two days, when that kind interrupts; the ones
+     * he chose not to be stopped by go into quiet (the inbox). Deterministic for a story, a person and a day.
+     */
+    static Interrupt firstInterrupt(long storyId, CultState c, List<StoryCast.Card> cards, Space s, int fromDay, int toDay,
+                                    List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> quiet) {
+        if (toDay <= fromDay) return null;
+        Interrupt best = null;
+        int span = Math.min(toDay, fromDay + 3650);
+        for (StoryCast.Card card : cards) {
+            if (card.id == null || StoryCast.DEAD.equals(card.status) || !close(card)) continue;
+            String name = StoryCast.display(card);
+            // A death of old age, by their sheet
+            Sheet p = Cultivation.sheetOf(c.peopleOrEmpty(), card.id);
+            if (p != null && p.bornDay() != null && !Boolean.TRUE.equals(p.dead())) {
+                int dies = p.bornDay() + CultivationRules.lifespan(p.realmNow()) * 360 + 1;
+                if (dies > fromDay && dies <= span) {
+                    var item = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem(dies, "death",
+                            "🕯 " + name + " has passed away (" + StoryServiceImpl.dateOfDay(dies) + ").", card.id, false);
+                    if (c.interrupts("deaths")) {
+                        if (best == null || dies < best.day()) best = new Interrupt(dies, item);
+                    } else if (quiet.size() < 10) quiet.add(item);
+                }
+            }
+            // A visit: not those who live there or are already in
+            if (s.residentsOrEmpty().contains(card.id) || s.guestsOrEmpty().contains(card.id) || card.id.equals(s.ownerCardId())) continue;
+            for (int d = fromDay + 1; d <= span; d++) {
+                if (CultivationRules.seeded(storyId * 1_000_003L + card.id * 7919L + d).nextDouble() >= VISIT_CHANCE) continue;
+                if (c.interrupts("visitors")) {
+                    var door = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem(d, "door",
+                            "🚪 " + name + " is at the door.", card.id, true);
+                    if (best == null || d < best.day()) best = new Interrupt(d, door);
+                    break;
+                }
+                if (quiet.size() < 10) quiet.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem(d, "visit",
+                        name + " came by on " + StoryServiceImpl.dateOfDay(d) + "; he didn't come to the door.", card.id, false));
+            }
+        }
+        return best;
+    }
+
+    private static List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> withItems(
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> inbox,
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> quiet,
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem stop) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> out = new ArrayList<>(inbox);
+        out.addAll(quiet);
+        if (stop != null) out.add(stop);
+        return tail(out, INBOX_KEPT);
+    }
+
+    /** The busy hours that fit into so many hours on the clock, with nights between days. */
+    static double busyWithin(double wall, double cap) {
+        if (cap >= 24) return wall;
+        int days = (int) Math.floor(wall / 24);
+        return days * cap + Math.min(wall - days * 24.0, cap);
+    }
+
+    /** Answers the door: in as a guest, or not now (it stays in the inbox as a visit). */
+    static CultState answered(CultState c, Long cardId, boolean letIn, List<StoryCast.Card> cards) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> out = new ArrayList<>();
+        boolean found = false;
+        String name = null;
+        for (var i : c.inboxOrEmpty()) {
+            if (i.openNow() && "door".equals(i.kind()) && i.cardId() != null && i.cardId().equals(cardId)) {
+                found = true;
+                StoryCast.Card card = cardOf(cards, cardId);
+                name = card == null ? "Someone" : StoryCast.display(card);
+                out.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem(i.day(), "visit",
+                        letIn ? name + " came by and he let them in." : name + " came by; he sent them away for now.", cardId, false));
+            } else {
+                out.add(i);
+            }
+        }
+        if (!found) return null;
+        CultState next = c.withInbox(out);
+        Space s = next.here();
+        if (s == null) return next;
+        List<String> visit = new ArrayList<>(s.visitOrEmpty());
+        visit.add(letIn ? name + " came by and he let them in" : name + " came to the door; he sent them away for now");
+        List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
+        if (letIn && !guests.contains(cardId)) guests.add(cardId);
+        return put(next, new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), s.residents(), guests, s.inside(), tail(visit, VISIT_KEPT), s.enteredDay()));
     }
 
     // ----- Guests, residents and guest mode (step 4) -----
@@ -619,6 +755,10 @@ final class CultivationSpace {
         } else {
             n.append("Open as he steps out. ");
         }
+        Integer since = s.enteredDay();
+        List<String> reached = c.inboxOrEmpty().stream().filter(i -> since == null || i.day() != null && i.day() >= since)
+                .filter(i -> !i.openNow()).map(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem::text).toList();
+        if (!reached.isEmpty()) n.append("What reached him while inside: ").append(String.join(" ", reached)).append(" ");
         String overstay = guestRefusal(s, today);
         if (overstay != null) n.append(overstay).append(" ");
         n.append("Then stop where he would act next.");
@@ -669,7 +809,9 @@ final class CultivationSpace {
         else if (age < 6) blocked.add("A child's body: study and crafts come at 6");
         return new SpaceView(k.name(), "guest".equals(k.holding()) ? "a guest's stay" : k.kind(), ownerText(k, cards), k.holding(), tier(k), round(cultivationFactor(k), 2), craftBonus(k),
                 healingFactor(k), k.facilitiesOrEmpty(), k.rooms() == null ? 1 : k.rooms(), k.insideNow(), people, can, blocked,
-                upcoming(chapters, today), k.visitOrEmpty(), warning, recipeViews(h, k, age), buildViews(h, k), craftLevels(h));
+                upcoming(chapters, today), k.visitOrEmpty(), warning, recipeViews(h, k, age), buildViews(h, k), craftLevels(h),
+                tail(c.inboxOrEmpty(), 15), Map.of("visitors", c.interrupts("visitors"), "deaths", c.interrupts("deaths")),
+                c.inboxOrEmpty().stream().filter(i -> i.openNow() && "door".equals(i.kind())).reduce((x, y) -> y).orElse(null));
     }
 
     private static Map<String, String> craftLevels(Sheet h) {

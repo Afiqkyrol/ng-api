@@ -236,6 +236,18 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceAct(GameController.bodyOf(request)));
     }
 
+    /** Cultivation Life: answer the door to a visitor (let in, or not now). */
+    @PostMapping("/space/door")
+    public ResponseEntity<?> door(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.DoorRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.door(GameController.bodyOf(request)));
+    }
+
+    /** Cultivation Life: which events pause what he does in his space. */
+    @PostMapping("/space/settings")
+    public ResponseEntity<?> spaceSettings(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceSettingsRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceSettings(GameController.bodyOf(request)));
+    }
+
     /** Cultivation Life: go in as a guest at the home the story has him at. */
     @PostMapping("/space/visit")
     public ResponseEntity<?> visit(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest> request) {

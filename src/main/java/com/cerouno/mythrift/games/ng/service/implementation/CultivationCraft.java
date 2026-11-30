@@ -235,7 +235,7 @@ final class CultivationCraft {
      */
     static List<Offer> stock(long storyId, int realm, int stage, Integer today) {
         int month = today == null ? 0 : (today - 1) / 30;
-        Random rnd = new Random(storyId * 1_000_003L + month);
+        Random rnd = CultivationRules.seeded(storyId * 1_000_003L + month);
         int norm = CultivationRules.normStep(realm, stage);
         List<Offer> out = new ArrayList<>();
         int lo = Math.max(0, norm - 1), hi = Math.min(15, norm + 1);

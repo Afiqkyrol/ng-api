@@ -571,6 +571,20 @@ to be designed after the 9-realm game has been played.
   - `/leave` ends the visit.
 - **Guard from the local test:** the copy and opening checks had rebuilt the report and dropped `at` and `invited`.
 
+**Step 5, the world reaching him inside** (`POST /story/space/door`, `POST /story/space/settings`):
+- **Visitors:**
+  - Someone close (family, master or disciple, or a warm feeling) who doesn't live there comes by about once in 50 days. The roll is fixed per story, person and day.
+  - With visitors interrupting, the action stops on their day at 08:00 with 🚪 "X is at the door": **Let in** makes them a guest, **Not now** sends them away.
+  - With interrupts off, the visit goes to the 📬 inbox.
+- **Deaths:** someone close dying of old age (by their sheet) stops it the same way with 🕯, or goes to the inbox.
+- **Dated events** keep the warning before the action starts.
+- **`/leave`** passes the inbox of the stay to the narrator.
+- **Guard found:** `java.util.Random`'s first draw is nearly the same for neighbouring seeds, so day-by-day rolls never fired. Seeded rolls now go through `CultivationRules.seeded`.
+- **Not yet:**
+  - sound transmissions (they need an AI call to write);
+  - raids (phase 5);
+  - copying the chapters' news into the inbox (the narrator still gets it).
+
 ## 20. Build phases (playtest after each)
 
 1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.

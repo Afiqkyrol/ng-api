@@ -523,6 +523,7 @@ public class StoryServiceImpl implements StoryService {
         if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
         awaitMemory(story.getId());
         String[] warning = {null};
+        String[] interrupt = {null};
         List<String> lines = new ArrayList<>();
         tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
             StoryExtras x = extrasOf(s);
@@ -534,8 +535,9 @@ public class StoryServiceImpl implements StoryService {
             CultState known = Cultivation.withPeople(Cultivation.dated(c, today), cards, today);
             if (known.space() != null) known = known.withSpace(CultivationSpace.withCards(known.space(), cards));
             CultivationSpace.Done done = CultivationSpace.act(s.getId(), known, request.action(), request.hours(),
-                    Boolean.TRUE.equals(request.until()), request.art(), Boolean.TRUE.equals(request.confirm()), today, l.chaptersOrEmpty());
+                    Boolean.TRUE.equals(request.until()), request.art(), Boolean.TRUE.equals(request.confirm()), today, l.chaptersOrEmpty(), cards);
             warning[0] = done.warning();
+            interrupt[0] = done.interrupt();
             if (done.state() == null) return;
             CultState grown = Cultivation.growPeople(s.getId(), done.state(), cards, done.day());
             lines.addAll(done.lines());
@@ -546,7 +548,54 @@ public class StoryServiceImpl implements StoryService {
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
             stories.save(s);
         }));
-        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, warning[0]);
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, warning[0], interrupt[0]);
+    }
+
+    /** Cultivation Life: answers the door to a visitor who came while he was busy (step 5). */
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult door(
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.DoorRequest request) {
+        if (request == null || request.storyId() == null || request.cardId() == null) throw bad("Who is at the door?");
+        DtStory story = load(request.storyId());
+        awaitMemory(story.getId());
+        String[] why = {null};
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            CultState next = c == null ? null : CultivationSpace.answered(c, request.cardId(), Boolean.TRUE.equals(request.letIn()), cardsOf(s.getId()));
+            if (next == null) {
+                why[0] = "Nobody is at the door.";
+                return;
+            }
+            log.info("Story {}: the door: card {} {}", s.getId(), request.cardId(), Boolean.TRUE.equals(request.letIn()) ? "let in" : "sent away");
+            s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                    x.arc(), x.arcSeq(), l.withCultivation(next))));
+            stories.save(s);
+        }));
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(), why[0]);
+    }
+
+    /** Cultivation Life: which events pause what he does in his space. */
+    @Override
+    public StoryPanel spaceSettings(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceSettingsRequest request) {
+        if (request == null || request.storyId() == null) throw bad("Which story is this for?");
+        DtStory story = load(request.storyId());
+        awaitMemory(story.getId());
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null) return;
+            Map<String, Boolean> set = new LinkedHashMap<>(c.settings() == null ? Map.of() : c.settings());
+            if (request.settings() != null) request.settings().forEach((k, v) -> {
+                if (("visitors".equals(k) || "deaths".equals(k)) && v != null) set.put(k, v);
+            });
+            s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                    x.arc(), x.arcSeq(), l.withCultivation(c.withSettings(Map.copyOf(set))))));
+            stories.save(s);
+        }));
+        return panelOf(load(story.getId()));
     }
 
     /**
@@ -590,7 +639,7 @@ public class StoryServiceImpl implements StoryService {
             List<String> news = new ArrayList<>(c.newsOrEmpty());
             news.add(story.getAvatarName() + " " + d.line().substring(0, 1).toLowerCase(Locale.ROOT) + d.line().substring(1) + ".");
             CultState next = new CultState(d.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(),
-                    logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at());
+                    logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next))));
             stories.save(s);

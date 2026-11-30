@@ -98,7 +98,7 @@ final class Cultivation {
                 0, null, arts, gearOf(s.get("weapon"), "weapon"), gearOf(s.get("armour"), "armour"), accessoriesOf(s.get("accessories")),
                 items, 0.0, List.of(), money, Map.of(), 0, null, false, null);
         int minute = clockMinutes(str(s.get("clock")));
-        return new CultState(hero, List.of(), minute < 0 ? 8 * 60 : minute, (int) Math.round(ageYears * 360), null, List.of(), List.of(), null, spaceOf(s.get("space")), null, null);
+        return new CultState(hero, List.of(), minute < 0 ? 8 * 60 : minute, (int) Math.round(ageYears * 360), null, List.of(), List.of(), null, spaceOf(s.get("space")), null, null, null, null);
     }
 
     private static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space spaceOf(Object o) {
@@ -186,7 +186,7 @@ final class Cultivation {
                 changed = true;
             }
         }
-        return changed ? new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at()) : c;
+        return changed ? new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox()) : c;
     }
 
     static Sheet typical(StoryCast.Card card, int realm, int stage, Integer today) {
@@ -214,7 +214,7 @@ final class Cultivation {
     static CultState growPeople(long storyId, CultState c, List<StoryCast.Card> cards, Integer today) {
         if (today == null) return c;
         int from = c.grownDay() == null ? today : c.grownDay();
-        if (today <= from) return c.grownDay() == null ? new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), today, c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at()) : c;
+        if (today <= from) return c.grownDay() == null ? new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), today, c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox()) : c;
         int days = today - from;
         List<Sheet> people = new ArrayList<>();
         List<String> news = new ArrayList<>(c.newsOrEmpty());
@@ -231,7 +231,7 @@ final class Cultivation {
                 s = withRealm(s, (int) a[0], (int) a[1], a[2]);
                 // At the gate: one try each 720 days of waiting, at 30% (+ root), rolled the same way each time for this day
                 if (CultivationRules.atGate(s)) {
-                    Random r = new Random(storyId * 31 + p.cardId() * 7 + today / 720);
+                    Random r = CultivationRules.seeded(storyId * 31 + p.cardId() * 7 + today / 720);
                     if (days >= 720 || r.nextInt(720) < days) {
                         if (r.nextInt(100) < CultivationRules.gateChance(s, false, false)) {
                             s = withRealm(s, s.realmNow() + 1, 1, 0);
@@ -248,7 +248,7 @@ final class Cultivation {
             if (s != p && s.realmNow() != p.realmNow()) log.info("Story {}: {} grew to {}", storyId, s.name(), CultivationRules.realmName(s.realmNow(), s.stageNow()));
             people.add(s);
         }
-        return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), today, tail(logs, LOG_KEPT), tail(news, NEWS_KEPT), c.fight(), c.space(), c.visiting(), c.at());
+        return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), today, tail(logs, LOG_KEPT), tail(news, NEWS_KEPT), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox());
     }
 
     /** Cards follow their sheets: a person who grew shows the new realm, one who died of old age is dead. */
@@ -734,11 +734,11 @@ final class Cultivation {
         // A move-in the rules don't allow goes to the narrator as news, so the story sets it right
         List<String> carry = refusals.stream().map(r -> "As things stand, " + r + ": it can't happen yet.").toList();
         CultState next = new CultState(h, people, minuteAfter, c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), carry, stillOpen, home,
-                c.visiting(), at);
+                c.visiting(), at, c.settings(), c.inbox());
         next = growPeople(storyId, next, cards, dayAfter);
         next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(), next.log(),
                 next.newsOrEmpty().stream().filter(x -> !c.newsOrEmpty().contains(x) || carry.contains(x)).toList(), next.fight(), next.space(),
-                next.visiting(), next.at());
+                next.visiting(), next.at(), next.settings(), next.inbox());
         if (!lines.isEmpty()) log.info("Story {}: cultivation: {}", storyId, lines);
         return new Applied(next, lines);
     }
@@ -1096,7 +1096,7 @@ final class Cultivation {
         String stamp = today == null ? "" : StoryServiceImpl.dateOfDay(today) + " " + clockText(c.minuteNow()) + " ";
         for (String l : lines) logs.add(stamp + l);
         log.info("Story {}: /breakthrough: {}", storyId, lines);
-        return new Gate(new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), c.news(), c.fight(), c.space(), c.visiting(), c.at()), t.toString(), true);
+        return new Gate(new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox()), t.toString(), true);
     }
 
     // ----- The panel -----
@@ -1352,7 +1352,7 @@ final class Cultivation {
     // ----- Copies with one thing changed -----
 
     static CultState withHero(CultState c, Sheet h) {
-        return new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at());
+        return new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox());
     }
 
     static Sheet withRealm(Sheet s, int realm, int stage, double progress) {

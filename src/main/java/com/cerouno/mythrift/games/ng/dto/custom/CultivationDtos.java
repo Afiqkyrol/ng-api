@@ -19,18 +19,36 @@ public final class CultivationDtos {
      * (someone who died of old age).
      */
     public record CultState(Sheet hero, List<Sheet> people, Integer minute, Integer startAgeDays, Integer grownDay,
-                            List<String> log, List<String> news, OpenFight fight, Space space, Space visiting, Where at) {
+                            List<String> log, List<String> news, OpenFight fight, Space space, Space visiting, Where at,
+                            Map<String, Boolean> settings, List<InboxItem> inbox) {
         public CultState withSpace(Space s) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s, visiting, at);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s, visiting, at, settings, inbox);
         }
 
         /** Someone else's place he is visiting as a guest, or none. */
         public CultState withVisiting(Space v) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, v, at);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, v, at, settings, inbox);
         }
 
         public CultState withAt(Where w) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, w);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, w, settings, inbox);
+        }
+
+        public CultState withSettings(Map<String, Boolean> s) {
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, s, inbox);
+        }
+
+        public CultState withInbox(List<InboxItem> i) {
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, i);
+        }
+
+        public List<InboxItem> inboxOrEmpty() {
+            return inbox == null ? List.of() : inbox;
+        }
+
+        /** Whether this kind of event pauses what he is doing (visitors, deaths); on unless he turned it off. */
+        public boolean interrupts(String kind) {
+            return settings == null || !Boolean.FALSE.equals(settings.get(kind));
         }
 
         /** The place he is in now: a friend's he is visiting, else his own when he is inside it. */
@@ -98,6 +116,24 @@ public final class CultivationDtos {
     }
 
     /**
+     * The inbox (§9, step 5): what reached him while he was inside. kind: door (someone at the door, waiting for an answer
+     * while open), visit (someone came by), death, news. cardId: whom it is about. open: a door not answered yet.
+     */
+    public record InboxItem(Integer day, String kind, String text, Long cardId, Boolean open) {
+        public boolean openNow() {
+            return Boolean.TRUE.equals(open);
+        }
+    }
+
+    /** Answers the door: let the visitor in, or not now. */
+    public record DoorRequest(Long storyId, Long cardId, Boolean letIn) {
+    }
+
+    /** Which events pause what he does in his space: visitors and deaths, true or false. */
+    public record SpaceSettingsRequest(Long storyId, Map<String, Boolean> settings) {
+    }
+
+    /**
      * Where the story has him now, by the memory step: the place, and whose home it is when it is someone's (hostCardId once
      * the card is known), so he can go in as a guest.
      */
@@ -113,7 +149,7 @@ public final class CultivationDtos {
                             int craftBonus, double healingFactor, Map<String, Integer> facilities, int rooms, boolean inside,
                             List<SpacePerson> people, List<String> actions, List<String> blocked, List<String> upcoming,
                             List<String> visit, String warning, List<RecipeView> recipes, List<BuildView> builds,
-                            Map<String, String> crafts) {
+                            Map<String, String> crafts, List<InboxItem> inbox, Map<String, Boolean> settings, InboxItem door) {
     }
 
     /** A recipe he holds, as the craft screen shows it: what it takes, his chance and whether he can make it now. */
@@ -138,7 +174,10 @@ public final class CultivationDtos {
     }
 
     /** The panel after an action, the lines it added to the log, and a warning (a dated event it would pass, or why it can't be done). */
-    public record SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning) {
+    public record SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning, String interrupt) {
+        public SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning) {
+            this(panel, lines, warning, null);
+        }
     }
 
     /** relation: owner, resident or guest; doing: what they are at by the clock. */

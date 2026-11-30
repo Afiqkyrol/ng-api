@@ -28,6 +28,14 @@ final class CultivationRules {
     static final String[] GRADES = {"Mortal", "Earth", "Heaven", "Immortal"};
     private static final String[] STEPS = {"low", "mid", "high", "peak"};
 
+    /**
+     * A Random for a fixed seed whose first draws differ for neighbouring seeds: java.util.Random's first draw is nearly
+     * the same for seeds one apart, so day-by-day visit rolls never came up (the 30 Nov tests).
+     */
+    static java.util.Random seeded(long seed) {
+        return new java.util.Random(new java.util.SplittableRandom(seed).nextLong());
+    }
+
     // ----- Realms and stages -----
 
     static int stages(int realm) {

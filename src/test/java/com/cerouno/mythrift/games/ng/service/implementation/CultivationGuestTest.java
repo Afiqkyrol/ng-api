@@ -44,7 +44,7 @@ class CultivationGuestTest {
     }
 
     private static CultState state(Space s, Space visiting, Where at) {
-        return new CultState(hero(), List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s, visiting, at);
+        return new CultState(hero(), List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s, visiting, at, null, null);
     }
 
     @Test

@@ -37,7 +37,7 @@ class CultivationSpaceTest {
     }
 
     private static CultState state(Sheet h, Space s) {
-        return new CultState(h, List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s, null, null);
+        return new CultState(h, List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s, null, null, null, null);
     }
 
     @Test

@@ -37,7 +37,7 @@ class CultivationTest {
     }
 
     private static CultState state(Sheet hero) {
-        return new CultState(hero, List.of(), 8 * 60, 16 * 360, DAY_10, List.of(), List.of(), null, null, null, null);
+        return new CultState(hero, List.of(), 8 * 60, 16 * 360, DAY_10, List.of(), List.of(), null, null, null, null, null, null);
     }
 
     private static StoryCast.Card card(long id, String name, String level, String age) {
@@ -323,7 +323,7 @@ class CultivationTest {
         Sheet mortal = sheet(0, 0, "average", null, List.of(), null);
         assertTrue(Cultivation.note(1L, state(mortal), List.of(), DAY_10, "Lin Feng", "hi", 2).contains("Mortal → Even"));
         // The memory step is told what was already counted
-        CultState counted = new CultState(mortal, List.of(), 480, 0, DAY_10, List.of("Day 10 Got 2 × steamed bun"), List.of(), null, null, null, null);
+        CultState counted = new CultState(mortal, List.of(), 480, 0, DAY_10, List.of("Day 10 Got 2 × steamed bun"), List.of(), null, null, null, null, null, null);
         assertTrue(Cultivation.forKeeper(counted, "Lin Feng").contains("never report these again"));
     }
 
