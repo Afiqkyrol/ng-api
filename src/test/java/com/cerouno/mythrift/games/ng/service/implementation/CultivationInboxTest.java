@@ -34,7 +34,7 @@ class CultivationInboxTest {
     }
 
     private static CultState state(List<Sheet> people, Map<String, Boolean> settings) {
-        return new CultState(hero(), people, 8 * 60, null, DAY_10, List.of(), List.of(), null, home(), null, null, settings, List.of());
+        return new CultState(hero(), people, 8 * 60, null, DAY_10, List.of(), List.of(), null, home(), null, null, settings, List.of(), null);
     }
 
     private static StoryCast.Card friend(long id) {
@@ -96,7 +96,7 @@ class CultivationInboxTest {
         // He lives there, so he never comes to the door; his death still reaches him
         Space withHim = new Space("Lin Family House", "house", null, null, "owner", 0, Map.of(), 2, List.of(), List.of(3L), List.of(), true,
                 List.of(), DAY_10);
-        CultState c = new CultState(hero(), List.of(old), 8 * 60, null, DAY_10, List.of(), List.of(), null, withHim, null, null, null, List.of());
+        CultState c = new CultState(hero(), List.of(old), 8 * 60, null, DAY_10, List.of(), List.of(), null, withHim, null, null, null, List.of(), null);
         CultivationSpace.Done d = CultivationSpace.act(1L, c, "meditate", 16.0 * 360, false, null, true, DAY_10, Chapters.EMPTY, List.of(grandpa));
         assertNotNull(d.interrupt());
         assertTrue(d.interrupt().contains("Grandfather Lin has passed away"));

@@ -540,7 +540,24 @@ public class StoryServiceImpl implements StoryService {
             interrupt[0] = done.interrupt();
             if (done.state() == null) return;
             CultState grown = Cultivation.growPeople(s.getId(), done.state(), cards, done.day());
+            List<String> follows = new ArrayList<>();
+            grown = CultivationEffects.expired(grown, done.day(), follows);
+            grown = CultivationEffects.stipend(grown, done.day(), follows);
+            grown = CultivationEffects.inherited(grown, cards, follows);
+            grown = CultivationEffects.ended(grown, done.day(), follows);
+            // One undo a space action (the 30 Nov QA: only a story rewind could undo them, all at once), at most five
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx f0 = grown.fxOrEmpty();
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx bare = c.fxOrEmpty();
+            String before = (l.today() == null ? "" : l.today()) + "\n" + GameDefs.write(c.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(bare.closeness(), bare.welcome(),
+                    bare.facts(), bare.conditions(), bare.itemMods(), bare.itemCures(), bare.sect(), bare.rank(), bare.stipendDay(), bare.ended(),
+                    List.of(), 0)));
+            List<String> undo = new ArrayList<>(f0.undoOrEmpty());
+            undo.add(before);
+            if (undo.size() > 5) undo = new ArrayList<>(undo.subList(undo.size() - 5, undo.size()));
+            grown = grown.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(f0.closeness(), f0.welcome(), f0.facts(), f0.conditions(), f0.itemMods(), f0.itemCures(), f0.sect(),
+                    f0.rank(), f0.stipendDay(), f0.ended(), List.copyOf(undo), f0.actionsNow() + 1));
             lines.addAll(done.lines());
+            lines.addAll(follows);
             log.info("Story {}: space: {}", s.getId(), done.lines());
             if (Cultivation.syncCards(grown, cards)) saveCards(s, cards, List.of());
             Ledger after = l.withCultivation(grown).withToday(dateOfDay(done.day()));
@@ -549,6 +566,43 @@ public class StoryServiceImpl implements StoryService {
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, warning[0], interrupt[0]);
+    }
+
+    /** Cultivation Life: undoes his last action in his space, back to the state before it (one of the last five). */
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceUndo(
+            com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest request) {
+        if (request == null || request.storyId() == null) throw bad("Which story is this for?");
+        DtStory story = load(request.storyId());
+        if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
+        awaitMemory(story.getId());
+        String[] why = {null};
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            List<String> undo = c == null ? List.of() : c.fxOrEmpty().undoOrEmpty();
+            if (undo.isEmpty()) {
+                why[0] = "Nothing to undo since the last story turn.";
+                return;
+            }
+            String last = undo.get(undo.size() - 1);
+            int cut = last.indexOf('\n');
+            String day = cut <= 0 ? null : last.substring(0, cut);
+            CultState prev = GameDefs.read(last.substring(cut + 1), CultState.class);
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx pf = prev.fxOrEmpty();
+            List<String> rest = new ArrayList<>(undo.subList(0, undo.size() - 1));
+            prev = prev.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(pf.closeness(), pf.welcome(), pf.facts(), pf.conditions(), pf.itemMods(), pf.itemCures(), pf.sect(), pf.rank(),
+                    pf.stipendDay(), pf.ended(), List.copyOf(rest), Math.max(0, c.fxOrEmpty().actionsNow() - 1)));
+            log.info("Story {}: undid a space action (back to {})", s.getId(), day);
+            Ledger back = l.withCultivation(prev);
+            if (day != null && !day.isBlank()) back = back.withToday(day);
+            s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), prev, dayNumber(day)), x.contract(), x.contractsDone(),
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), back)));
+            stories.save(s);
+        }));
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())),
+                why[0] == null ? List.of("Undone") : List.of(), why[0]);
     }
 
     /** Cultivation Life: answers the door to a visitor who came while he was busy (step 5). */
@@ -639,7 +693,7 @@ public class StoryServiceImpl implements StoryService {
             List<String> news = new ArrayList<>(c.newsOrEmpty());
             news.add(story.getAvatarName() + " " + d.line().substring(0, 1).toLowerCase(Locale.ROOT) + d.line().substring(1) + ".");
             CultState next = new CultState(d.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(),
-                    logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox());
+                    logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next))));
             stories.save(s);
@@ -3060,6 +3114,10 @@ public class StoryServiceImpl implements StoryService {
 
     /** Slash commands become an instruction to the narrator, as ooc.ai's do; /askai steps out of the story. */
     private Plan plan(DtStory story, String input) {
+        CultState over = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().cultivation();
+        if (over != null && over.fxOrEmpty().ended() != null && !List.of("askai", "ask", "ooc").contains(commandOf(input))) {
+            throw bad(over.fxOrEmpty().ended() + " The story has ended: rewind to go back.");
+        }
         if (!input.startsWith("/")) {
             CultState cult = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().cultivation();
             if (cult != null && cult.here() != null) {
@@ -6520,7 +6578,8 @@ public class StoryServiceImpl implements StoryService {
     /** What a Cultivation Life exchange did, for the code to count (docs/games/cultivation/01-design.md). */
     private static final Map<String, Object> TEXT = Map.of("type", "string");
     private static final Map<String, Object> THING = obj(ordered("name", TEXT, "kind", TEXT, "grade", TEXT,
-            "count", Map.of("type", "integer"), "slot", TEXT), List.of("name", "kind", "grade", "count"));
+            "count", Map.of("type", "integer"), "slot", TEXT, "source", Map.of("type", "string", "enum", CultivationEffects.SOURCES),
+            "from", TEXT), List.of("name", "kind", "grade", "count"));
     private static final Map<String, Object> ART_HOURS = obj(ordered("art", TEXT, "hours", Map.of("type", "number"),
             "type", TEXT, "element", TEXT, "grade", TEXT), List.of("art", "hours"));
     private static final Map<String, Object> CULT_PROPERTY = obj(ordered(
@@ -6541,12 +6600,26 @@ public class StoryServiceImpl implements StoryService {
                     "top", Map.of("type", "integer")), List.of()),
             "equipped", Map.of("type", "array", "items", THING),
             "people", Map.of("type", "array", "items", obj(ordered("name", TEXT, "realm", TEXT, "root", TEXT,
-                    "arts", Map.of("type", "array", "items", TEXT), "weapon", TEXT), List.of("name", "realm"))),
+                    "arts", Map.of("type", "array", "items", TEXT), "weapon", TEXT, "closeness", Map.of("type", "integer")), List.of("name", "realm"))),
+            "effects", Map.of("type", "array", "items", obj(ordered(
+                    "type", Map.of("type", "string", "enum", CultivationEffects.TYPES),
+                    "source", Map.of("type", "string", "enum", CultivationEffects.SOURCES),
+                    "from", TEXT, "what", TEXT, "kind", TEXT, "grade", TEXT, "count", Map.of("type", "integer"),
+                    "direction", Map.of("type", "string", "enum", List.of("gain", "lose")),
+                    "amount", Map.of("type", "number"),
+                    "coins", obj(ordered("copper", Map.of("type", "integer"), "silver", Map.of("type", "integer"), "gold", Map.of("type", "integer"),
+                            "low", Map.of("type", "integer"), "mid", Map.of("type", "integer"), "high", Map.of("type", "integer"),
+                            "top", Map.of("type", "integer")), List.of()),
+                    "mods", Map.of("type", "array", "items", obj(ordered("stat", Map.of("type", "string", "enum",
+                            List.of("bp", "speed", "heal", "block:cultivate", "block:craft", "block:fight", "conceal", "sense")),
+                            "value", Map.of("type", "number")), List.of("stat", "value"))),
+                    "days", Map.of("type", "integer"), "cure", TEXT, "reason", TEXT, "holding", TEXT, "tier", Map.of("type", "integer")),
+                    List.of("type", "source", "what", "direction"))),
             "invited", Map.of("type", "array", "items", obj(ordered("name", TEXT, "as", TEXT, "accepted", Map.of("type", "boolean"),
                     "ownerAgreed", Map.of("type", "boolean")), List.of("name", "as", "accepted"))),
             "at", obj(ordered("place", TEXT, "host", TEXT), List.of("place", "host"))),
             List.of("clock", "cultivated", "practice", "study", "fight", "learned", "gained", "used", "lost", "money", "equipped", "people",
-                    "invited", "at"));
+                    "invited", "at", "effects"));
     private static final Map<String, Object> MEMORY_SCHEMA_CULT = adding(MEMORY_SCHEMA_AI, "cultivation", CULT_PROPERTY);
     private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA_CULT = adding(MEMORY_WITH_SUGGESTIONS_SCHEMA_AI, "cultivation", CULT_PROPERTY);
     private static final int CULT_TOKENS = 800;

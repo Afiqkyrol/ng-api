@@ -20,26 +20,38 @@ public final class CultivationDtos {
      */
     public record CultState(Sheet hero, List<Sheet> people, Integer minute, Integer startAgeDays, Integer grownDay,
                             List<String> log, List<String> news, OpenFight fight, Space space, Space visiting, Where at,
-                            Map<String, Boolean> settings, List<InboxItem> inbox) {
+                            Map<String, Boolean> settings, List<InboxItem> inbox, Fx fx) {
         public CultState withSpace(Space s) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s, visiting, at, settings, inbox);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s, visiting, at, settings, inbox, fx);
         }
 
         /** Someone else's place he is visiting as a guest, or none. */
         public CultState withVisiting(Space v) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, v, at, settings, inbox);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, v, at, settings, inbox, fx);
         }
 
         public CultState withAt(Where w) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, w, settings, inbox);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, w, settings, inbox, fx);
         }
 
         public CultState withSettings(Map<String, Boolean> s) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, s, inbox);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, s, inbox, fx);
         }
 
         public CultState withInbox(List<InboxItem> i) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, i);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, i, fx);
+        }
+
+        public CultState withFx(Fx f) {
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, f);
+        }
+
+        public CultState withHero(Sheet h) {
+            return new CultState(h, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, fx);
+        }
+
+        public Fx fxOrEmpty() {
+            return fx == null ? Fx.EMPTY : fx;
         }
 
         public List<InboxItem> inboxOrEmpty() {
@@ -116,6 +128,79 @@ public final class CultivationDtos {
     }
 
     /**
+     * Story effects (docs/games/cultivation/01-design.md §20): what the story did that has no plain stat of its own.
+     * closeness: by card id, −3 hostile … +3 family, master or Dao companion, as the memory step judges it. welcome: cards
+     * he has invited to come by (permission, not a promise). facts: story facts no rule fits yet. conditions: on him.
+     * itemMods: what special things do while he carries them; itemCures: the condition a thing cures when used. sect, rank
+     * and stipendDay: his sect and the day its stipend was last paid. ended: why the game is over (his death), else null.
+     * undo: the states before his last space actions (JSON, newest last). actions: space actions since the last story turn.
+     */
+    public record Fx(Map<Long, Integer> closeness, List<Long> welcome, List<Fact> facts, List<Condition> conditions,
+                     Map<String, List<Mod>> itemMods, Map<String, String> itemCures, String sect, String rank, Integer stipendDay,
+                     String ended, List<String> undo, Integer actions) {
+        public static final Fx EMPTY = new Fx(Map.of(), List.of(), List.of(), List.of(), Map.of(), Map.of(), null, null, null, null, List.of(), 0);
+
+        public Map<Long, Integer> closenessOrEmpty() {
+            return closeness == null ? Map.of() : closeness;
+        }
+
+        public List<Long> welcomeOrEmpty() {
+            return welcome == null ? List.of() : welcome;
+        }
+
+        public List<Fact> factsOrEmpty() {
+            return facts == null ? List.of() : facts;
+        }
+
+        public List<Condition> conditionsOrEmpty() {
+            return conditions == null ? List.of() : conditions;
+        }
+
+        public Map<String, List<Mod>> itemModsOrEmpty() {
+            return itemMods == null ? Map.of() : itemMods;
+        }
+
+        public Map<String, String> itemCuresOrEmpty() {
+            return itemCures == null ? Map.of() : itemCures;
+        }
+
+        public List<String> undoOrEmpty() {
+            return undo == null ? List.of() : undo;
+        }
+
+        public int actionsNow() {
+            return actions == null ? 0 : actions;
+        }
+    }
+
+    /**
+     * One building block of an effect. stat: bp, speed (cultivation), heal (healing), each a fraction (−0.2 = −20%); or
+     * block:cultivate, block:craft, block:fight; conceal (hides his realm); sense (senses realms higher, value = realms).
+     */
+    public record Mod(String stat, Double value) {
+    }
+
+    /** Something on him: a poison, a curse, a seal, a blessing. untilDay: when it ends (null: until cured). cure: what cures it. */
+    public record Condition(String name, List<Mod> mods, Integer untilDay, String cure) {
+    }
+
+    /** A story fact no rule fits yet: kept for the panel and the narrator, with no effect on numbers. */
+    public record Fact(Integer day, String what, String why) {
+    }
+
+    /**
+     * One change the exchange made (§20). type: progress, realm, root, physique, art, item, money, condition, home, sect,
+     * relation, lifespan or fact. source: gift, reward, found, loot, teaching, treasure, trade, barter, debt, given, stolen,
+     * lost, injury, cure or event. from: who or where. what: the thing, art, condition, home or sect. kind: an item kind or
+     * an art type. direction: gain or lose. amount: % of a stage, stages, years, a closeness. coins: money. mods, days, cure:
+     * a condition's or a special thing's blocks. holding and tier: a new home's.
+     */
+    public record Effect(String type, String source, String from, String what, String kind, String grade, Integer count,
+                         String direction, Double amount, Coins coins, List<Mod> mods, Integer days, String cure, String reason,
+                         String holding, Integer tier) {
+    }
+
+    /**
      * The inbox (§9, step 5): what reached him while he was inside. kind: door (someone at the door, waiting for an answer
      * while open), visit (someone came by), death, news. cardId: whom it is about. open: a door not answered yet.
      */
@@ -188,7 +273,11 @@ public final class CultivationDtos {
      * A fight that runs over several replies (the 30 Nov local test counted one brawl twice): who it is against and the rolls
      * drawn when it began, kept until it ends so every reply plays the same result, and how many exchanges it has run.
      */
-    public record OpenFight(List<String> against, String realmOfUnnamed, Double win, Double wound, Double flee, Integer exchanges) {
+    public record OpenFight(List<String> against, String realmOfUnnamed, Double win, Double wound, Double flee, Integer exchanges,
+                            Double applied) {
+        public OpenFight(List<String> against, String realmOfUnnamed, Double win, Double wound, Double flee, Integer exchanges) {
+            this(against, realmOfUnnamed, win, wound, flee, exchanges, 0.0);
+        }
     }
 
     /**
@@ -289,11 +378,17 @@ public final class CultivationDtos {
      */
     public record CultUpdate(String clock, Double cultivated, List<Hours> practice, List<Hours> study, Fight fight,
                              List<Learned> learned, List<Thing> gained, List<Thing> used, List<Thing> lost, Coins money,
-                             List<Thing> equipped, List<PersonSeen> people, List<Invite> invited, Where at) {
+                             List<Thing> equipped, List<PersonSeen> people, List<Invite> invited, Where at, List<Effect> effects) {
+        public CultUpdate(String clock, Double cultivated, List<Hours> practice, List<Hours> study, Fight fight,
+                          List<Learned> learned, List<Thing> gained, List<Thing> used, List<Thing> lost, Coins money,
+                          List<Thing> equipped, List<PersonSeen> people, List<Invite> invited, Where at) {
+            this(clock, cultivated, practice, study, fight, learned, gained, used, lost, money, equipped, people, invited, at, null);
+        }
+
         public CultUpdate(String clock, Double cultivated, List<Hours> practice, List<Hours> study, Fight fight,
                           List<Learned> learned, List<Thing> gained, List<Thing> used, List<Thing> lost, Coins money,
                           List<Thing> equipped, List<PersonSeen> people) {
-            this(clock, cultivated, practice, study, fight, learned, gained, used, lost, money, equipped, people, null, null);
+            this(clock, cultivated, practice, study, fight, learned, gained, used, lost, money, equipped, people, null, null, null);
         }
     }
 
@@ -317,20 +412,34 @@ public final class CultivationDtos {
     }
 
     /** kind as in Item; slot for gear (weapon, armour, accessory). */
-    public record Thing(String name, String kind, String grade, Integer count, String slot) {
+    /** source and from: where a gained thing came from (gift, found, trade …, and who), so its rule caps it (§20). */
+    public record Thing(String name, String kind, String grade, Integer count, String slot, String source, String from) {
+        public Thing(String name, String kind, String grade, Integer count, String slot) {
+            this(name, kind, grade, count, slot, null, null);
+        }
     }
 
     public record Coins(Long copper, Long silver, Long gold, Long low, Long mid, Long high, Long top) {
     }
 
-    public record PersonSeen(String name, String realm, String root, List<String> arts, String weapon) {
+    public record PersonSeen(String name, String realm, String root, List<String> arts, String weapon, Integer closeness) {
+        public PersonSeen(String name, String realm, String root, List<String> arts, String weapon) {
+            this(name, realm, root, arts, weapon, null);
+        }
     }
 
     // ----- What the panel shows -----
 
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
     public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
-                           MarketView market, String canVisit) {
+                           MarketView market, String canVisit, EffectsView effects) {
+    }
+
+    /**
+     * Story effects for the panel: conditions on him, his sect, story facts no rule fits yet, his end, and how many space
+     * actions can be undone one by one (a story rewind would undo them all).
+     */
+    public record EffectsView(List<String> conditions, String sect, List<String> facts, String ended, int undoable, Integer yearsLeft) {
     }
 
     public record HeroView(String name, String realm, double progress, long bp, double wound, String woundLevel, String age,

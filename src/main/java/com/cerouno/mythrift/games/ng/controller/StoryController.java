@@ -236,6 +236,12 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceAct(GameController.bodyOf(request)));
     }
 
+    /** Cultivation Life: undo his last action in his space (one of the last five since the story's last turn). */
+    @PostMapping("/space/undo")
+    public ResponseEntity<?> spaceUndo(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceUndo(GameController.bodyOf(request)));
+    }
+
     /** Cultivation Life: answer the door to a visitor (let in, or not now). */
     @PostMapping("/space/door")
     public ResponseEntity<?> door(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.DoorRequest> request) {

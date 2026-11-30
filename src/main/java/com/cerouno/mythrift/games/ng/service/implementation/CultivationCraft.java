@@ -303,10 +303,14 @@ final class CultivationCraft {
 
     /** Buys from this month's stock (what he already bought this month is no longer there) or sells what he carries. */
     static Deal trade(long storyId, Sheet h, Integer today, String action, String name, Integer count, List<String> boughtThisMonth) {
-        int n = Math.max(1, count == null ? 1 : count);
+        String act = action == null ? "" : action.toLowerCase(Locale.ROOT).trim();
+        if (!act.equals("buy") && !act.equals("sell")) return new Deal(null, null, "At the market he can buy or sell.");
+        if (count != null && count < 1) return new Deal(null, null, "Say how many (at least one).");
+        int n = count == null ? 1 : count;
         if ("sell".equalsIgnoreCase(action)) {
             Item i = Cultivation.itemNamed(h.itemsOrEmpty(), name);
             if (i == null) return new Deal(null, null, "He doesn't carry that.");
+            if (i.kind() != null && i.kind().startsWith("recipe")) return new Deal(null, null, "A recipe is knowledge he keeps: it isn't sold.");
             double p = sellPrice(i);
             if (p <= 0) return new Deal(null, null, "The market won't buy that.");
             n = Math.min(n, i.countNow());

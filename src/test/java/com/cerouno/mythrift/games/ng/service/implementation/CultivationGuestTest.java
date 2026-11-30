@@ -44,7 +44,7 @@ class CultivationGuestTest {
     }
 
     private static CultState state(Space s, Space visiting, Where at) {
-        return new CultState(hero(), List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s, visiting, at, null, null);
+        return new CultState(hero(), List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s, visiting, at, null, null, null);
     }
 
     @Test
@@ -113,7 +113,8 @@ class CultivationGuestTest {
                 List.of(xiao), new Cultivation.Rolls(1, 0, 0, 0), "I follow Xiao Hu into his cave abode",
                 "Lin Feng: I follow Xiao Hu into his cave abode\n\nNarrator:\nXiao Hu led him inside his cave abode.");
         assertEquals(5L, a.state().at().hostCardId());
-        assertTrue(a.state().space().guestsOrEmpty().contains(5L));
+        // He is out at Xiao Hu's, not home: the invitation to his place is permission to come by (the player, 2026-11-30)
+        assertTrue(a.state().fxOrEmpty().welcomeOrEmpty().contains(5L));
         Cultivation.Applied opening = Cultivation.apply(1L, state(home("owner", 2, List.of(), false), null, null), u, DAY_10, DAY_10,
                 List.of(xiao), new Cultivation.Rolls(1, 0, 0, 0), "(The story begins.)", "He sat in Xiao Hu's cave abode.");
         assertNotNull(opening.state().at(), "the opening's check keeps where he is");

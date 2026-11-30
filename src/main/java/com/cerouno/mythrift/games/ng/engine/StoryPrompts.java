@@ -900,7 +900,20 @@ public final class StoryPrompts {
             each invitation the player's character made in this exchange, as guest (to visit his place) or resident (to live \
             there), whether they accepted, and whether the owner of his home agreed where he isn't its owner. at: where the \
             reply leaves him (place), and host: whose home it is when he is at someone's home, by the name on their card; empty \
-            when he is out in the open or in a public place.""";
+            when he is out in the open or in a public place. In people, closeness: how they feel toward him, -3 (hostile) to \
+            +3 (family, master, Dao companion), as this exchange shows it. effects: every other change this exchange made, one \
+            entry each, so the code can count it: type (progress: cultivation given by Qi, a fruit or an epiphany, amount in % \
+            of a stage; realm: stages gained or lost, amount in stages; root; physique; art: taught or lost, kind attack, \
+            defence, movement, support or method; item: a thing, kind from pill:cultivation, pill:healing, pill:breakthrough, \
+            pill:fight, talisman, material, manual, recipe, gear:weapon, gear:armour, gear:accessory, treasure, token, food, \
+            other; money: coins; condition: a poison, curse, seal, exhaustion or blessing, with mods (bp, speed, heal as \
+            fractions like -0.2, block:cultivate, block:craft, block:fight, conceal, sense), days, and its cure; home: a new \
+            home, with holding (owner, tenant, dweller) and tier 0-4, or lose when it is lost; sect: joined (what: the sect, \
+            kind: outer, inner, core or elder) or left; relation: amount = closeness; lifespan: years added; fact: anything \
+            else that matters and fits none of these), source (gift, reward, found, loot, teaching, treasure, trade, barter, \
+            debt, given, stolen, lost, injury, cure, event), from (who, by the name on their card, or the place), what, grade, \
+            count, direction (gain or lose), and reason. Put a thing in gained/used/lost or an effect, never both; a purchase \
+            at a stall stays in gained and money.""";
 
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """

@@ -221,6 +221,7 @@ final class CultivationSpace {
         int day = today == null ? 1 : today;
         int minute = c.minuteNow();
         if (s == null) return refused(c, day, minute, "He isn't in his space.");
+        if (c.fxOrEmpty().ended() != null) return refused(c, day, minute, c.fxOrEmpty().ended() + " Rewind to go back.");
         if (action != null && action.equalsIgnoreCase("dismiss")) return dismissed(c, s, artName, day, minute);
         String guestNo = guestRefusal(s, today);
         if (guestNo != null) return refused(c, day, minute, guestNo);
@@ -238,9 +239,18 @@ final class CultivationSpace {
         double cap = CultivationRules.dailyCap(age, h.realmNow());
         if (a.equals("craft")) return crafted(c, s, h, age, artName, confirm, day, minute, cap, chapters);
         if (a.equals("build")) return built(c, s, h, artName, confirm, day, minute, chapters);
+        if ((a.equals("meditate") || a.equals("study") || a.equals("practise")) && CultivationEffects.blocked(c, "cultivate", today)) {
+            return refused(c, day, minute, "Something on him stops him cultivating: " + conditionNames(c, today) + ".");
+        }
+        if (a.equals("craft") && CultivationEffects.blocked(c, "craft", today)) {
+            return refused(c, day, minute, "Something on him stops him crafting: " + conditionNames(c, today) + ".");
+        }
+        // Conditions and special things change his speed and healing (§20)
+        double speedMod = Math.max(0.1, 1 + CultivationEffects.mod(c, "speed", today));
+        double healMod = Math.max(0.1, 1 + CultivationEffects.mod(c, "heal", today));
         double perHour = switch (a) {
-            case "meditate" -> CultivationRules.progressPerHour(h, cultivationFactor(s));
-            case "rest" -> CultivationRules.healPerHour(h, healingFactor(s));
+            case "meditate" -> CultivationRules.progressPerHour(h, cultivationFactor(s)) * speedMod;
+            case "rest" -> CultivationRules.healPerHour(h, healingFactor(s)) * healMod;
             default -> 0;
         };
         // How many hours of the action: as asked, or until the next stage / until healed
@@ -254,13 +264,17 @@ final class CultivationSpace {
         } else {
             want = hours == null ? 0 : hours;
         }
-        want = Math.min(MAX_HOURS, Math.max(0, want));
+        want = Math.max(0, want);
+        double capFor = a.equals("rest") ? 24 : cap;
+        if (wallHours(want, capFor) > MAX_HOURS) want = busyWithin(MAX_HOURS, capFor);
         if (want < 0.25) return refused(c, day, minute, "Say how many hours (at least a quarter of an hour).");
         Art art = null;
         Item manual = null;
         if (a.equals("practise") || a.equals("study")) {
             art = artName == null ? null : Cultivation.artNamed(h.artsOrEmpty(), artName);
             if (a.equals("study") && art == null) manual = artName == null ? null : Cultivation.itemNamed(h.itemsOrEmpty(), artName);
+            // Only a manual teaches an art: a recipe, a pill or a token isn't studied (the 30 Nov QA made an art of a recipe)
+            if (manual != null && !"manual".equals(manual.kind())) return refused(c, day, minute, manual.name() + " isn't a manual to study.");
             if (a.equals("practise") && (art == null || art.masteryNow() == 0)) return refused(c, day, minute, "Practise which art he knows?");
             if (a.equals("study") && art == null && manual == null) return refused(c, day, minute, "Study which manual or art?");
             if (a.equals("study") && art != null && art.masteryNow() > 0) return refused(c, day, minute, art.name() + " is already learned: practise it.");
@@ -301,7 +315,7 @@ final class CultivationSpace {
                 double[] r = CultivationRules.advance(h.realmNow(), h.stageNow(), h.progressNow(), want * perHour);
                 h = Cultivation.withRealm(h, (int) r[0], (int) r[1], r[2]);
                 if (r[3] > 0) h = Cultivation.withPills(h, 0);
-                lines.add("Meditated " + hoursText(want) + ": " + CultivationRules.shortRealm(realmBefore, stageBefore) + " "
+                lines.add("Meditated " + spanText(want, wallHours(want, busyCap)) + ": " + CultivationRules.shortRealm(realmBefore, stageBefore) + " "
                         + round(before, 2) + "% → " + CultivationRules.shortRealm(h.realmNow(), h.stageNow()) + " " + round(h.progressNow(), 2) + "%");
                 if (r[3] > 0) lines.add("Breakthrough: " + CultivationRules.realmName(h.realmNow(), h.stageNow()));
                 if (CultivationRules.atGate(h)) lines.add("He reached the peak of his realm: the next step is a realm breakthrough");
@@ -309,14 +323,14 @@ final class CultivationSpace {
             case "rest" -> {
                 double w = Math.max(0, wound - want * perHour);
                 h = Cultivation.withWound(h, w);
-                lines.add("Rested " + hoursText(want) + ": wound " + round(wound, 1) + " → " + round(w, 1) + " (" + CultivationRules.woundLevel(w) + ")");
+                lines.add("Rested " + spanText(want, wallHours(want, busyCap)) + ": wound " + round(wound, 1) + " → " + round(w, 1) + " (" + CultivationRules.woundLevel(w) + ")");
             }
             case "practise", "study" -> {
                 List<String> artLines = new ArrayList<>();
                 double effective = a.equals("practise") ? want * practiceFactor(s) : want;
                 String name = art != null ? art.name() : manual.name();
                 h = Cultivation.practiseIn(h, name, effective, a.equals("study"), artLines);
-                lines.add((a.equals("study") ? "Studied " : "Practised ") + name + " " + hoursText(want));
+                lines.add((a.equals("study") ? "Studied " : "Practised ") + name + " " + spanText(want, wallHours(want, busyCap)));
                 for (String l : artLines) if (!l.startsWith("Studied ")) lines.add(l);
             }
             default -> {
@@ -347,7 +361,7 @@ final class CultivationSpace {
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
         CultState next = put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
-                c.space(), c.visiting(), c.at(), c.settings(), withItems(c.inboxOrEmpty(), quiet, stop == null ? null : stop.item())), after);
+                c.space(), c.visiting(), c.at(), c.settings(), withItems(c.inboxOrEmpty(), quiet, stop == null ? null : stop.item()), c.fx()), after);
         if (stop != null) {
             lines.add("Stopped: " + stop.item().text());
             List<String> v = new ArrayList<>(after.visitOrEmpty());
@@ -460,7 +474,7 @@ final class CultivationSpace {
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
         return new Done(put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
-                c.space(), c.visiting(), c.at(), c.settings(), c.inbox()), after), newDay, newMinute, lines, null);
+                c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()), after), newDay, newMinute, lines, null);
     }
 
     /** The place after an action goes back where it came from: the friend's he is visiting, or his own. */
@@ -481,6 +495,19 @@ final class CultivationSpace {
     static final double VISIT_CHANCE = 0.02;
     private static final int INBOX_KEPT = 30;
 
+    /**
+     * How likely someone is to come by on a day: someone welcome or close chooses for themselves (the player, 2026-11-30: an
+     * invitation is permission, not a promise). By closeness: +3 2%, +2 1.5%, +1 0.7%, else 0.3% if welcome; never if hostile.
+     */
+    static double visitChance(CultState c, StoryCast.Card card, boolean welcome) {
+        int k = CultivationEffects.closeness(c, card);
+        if (k < 0) return 0;
+        if (k >= 3) return VISIT_CHANCE;
+        if (k == 2) return 0.015;
+        if (k == 1) return 0.007;
+        return welcome || close(card) ? 0.003 : 0;
+    }
+
     /** Someone close: family, a master or disciple, or someone whose feeling for him is warm. */
     static boolean close(StoryCast.Card c) {
         return c.role != null && FAMILY.matcher(c.role).find() || c.feeling != null && CLOSE.matcher(c.feeling).find();
@@ -496,7 +523,8 @@ final class CultivationSpace {
         Interrupt best = null;
         int span = Math.min(toDay, fromDay + 3650);
         for (StoryCast.Card card : cards) {
-            if (card.id == null || StoryCast.DEAD.equals(card.status) || !close(card)) continue;
+            boolean welcome = card.id != null && c.fxOrEmpty().welcomeOrEmpty().contains(card.id);
+            if (card.id == null || StoryCast.DEAD.equals(card.status) || !close(card) && !welcome) continue;
             String name = StoryCast.display(card);
             // A death of old age, by their sheet
             Sheet p = Cultivation.sheetOf(c.peopleOrEmpty(), card.id);
@@ -513,7 +541,7 @@ final class CultivationSpace {
             // A visit: not those who live there or are already in
             if (s.residentsOrEmpty().contains(card.id) || s.guestsOrEmpty().contains(card.id) || card.id.equals(s.ownerCardId())) continue;
             for (int d = fromDay + 1; d <= span; d++) {
-                if (CultivationRules.seeded(storyId * 1_000_003L + card.id * 7919L + d).nextDouble() >= VISIT_CHANCE) continue;
+                if (CultivationRules.seeded(storyId * 1_000_003L + card.id * 7919L + d).nextDouble() >= visitChance(c, card, welcome)) continue;
                 if (c.interrupts("visitors")) {
                     var door = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem(d, "door",
                             "🚪 " + name + " is at the door.", card.id, true);
@@ -895,6 +923,18 @@ final class CultivationSpace {
         if (h < 20) return "at the evening meal";
         if (h < 22) return "resting at home";
         return "asleep";
+    }
+
+    /** "17,280 h over 1,080 days": the busy hours and the time on the clock they took. */
+    static String spanText(double busy, double wall) {
+        if (wall < 24) return round(busy, 2) + " h";
+        return String.format(Locale.ROOT, "%,.0f h over %,.0f days", busy, wall / 24);
+    }
+
+    private static String conditionNames(CultState c, Integer today) {
+        List<String> n = new ArrayList<>();
+        for (var k : c.fxOrEmpty().conditionsOrEmpty()) if (k.untilDay() == null || today == null || today <= k.untilDay()) n.add(k.name());
+        return n.isEmpty() ? "something he carries" : String.join(", ", n);
     }
 
     static String hoursText(double h) {
