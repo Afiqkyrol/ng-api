@@ -43,6 +43,17 @@ class CultivationStandingTest {
     }
 
     @Test
+    void theRegionToldAtHomeIsHomesLand() {
+        // The 1 Dec QA: the first region told was "Lin Clan", and fame won at Mount Heng, where his home stands, never counted
+        Standing s = CultivationStanding.at(null, "Lin Clan");
+        assertEquals(CultivationSystem.regionKey("Lin Clan"), s.home());
+        s = CultivationStanding.at(s, "Mount Heng");
+        assertEquals(CultivationSystem.regionKey("Lin Clan"), s.home(), "away: home stays");
+        s = CultivationStanding.at(s, "Mount Heng", true);
+        assertEquals(CultivationSystem.regionKey("Mount Heng"), s.home(), "at home: its land");
+    }
+
+    @Test
     void fameGrowsByDeedsInTheLandHeIsIn() {
         Standing s = CultivationStanding.at(null, "Jinghe Prefecture");
         assertEquals("jinghe", s.home());
