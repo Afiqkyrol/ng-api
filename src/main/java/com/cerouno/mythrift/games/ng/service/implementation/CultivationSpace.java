@@ -173,11 +173,19 @@ final class CultivationSpace {
         String key = role.toLowerCase(Locale.ROOT).replaceAll("\\b(his|her|their|the|a|an)\\b", "").trim();
         List<StoryCast.Card> fam = family(cards);
         boolean father = key.contains("father"), mother = key.contains("mother");
+        // What they are to him: their role and their feeling toward him ("He is Lin Feng's father"), with every phrase that
+        // ties the word to someone else taken out. The 30 Nov playtest (story 62): Lin Biao's bond "Father of Lin Yuzhu"
+        // made the grandfather his father, while Lin Yuzhu's feeling said he was
+        for (StoryCast.Card c : fam) {
+            String t = toHim(c, cards, key);
+            if ((father || mother) && t.contains("grand")) continue;
+            if (t.matches("(?s).*\\b" + java.util.regex.Pattern.quote(key) + "\\b.*")) return c;
+        }
         for (StoryCast.Card c : fam) {
             String t = relationText(c);
             // A grandfather is someone's father too (his bonds say so): never his
             if ((father || mother) && t.contains("grand")) continue;
-            if (t.matches("(?s).*\\b" + java.util.regex.Pattern.quote(key) + "\\b.*")) return c;
+            if (t.matches("(?s).*\\b" + java.util.regex.Pattern.quote(key) + "\\b.*") && !isOfSomeoneElse(t, cards, c, key)) return c;
         }
         if (!father && !mother) return null;
         for (StoryCast.Card c : fam) {
@@ -191,6 +199,30 @@ final class CultivationSpace {
             if (father && "male".equalsIgnoreCase(c.sex) || mother && "female".equalsIgnoreCase(c.sex)) return c;
         }
         return null;
+    }
+
+    /** Role and feeling, without "X's father" or "father of X" where X is another carded person. */
+    private static String toHim(StoryCast.Card c, List<StoryCast.Card> cards, String key) {
+        String t = ((c.role == null ? "" : c.role) + " " + (c.feeling == null ? "" : c.feeling)).toLowerCase(Locale.ROOT);
+        return withoutOthers(t, cards, c, key);
+    }
+
+    private static String withoutOthers(String t, List<StoryCast.Card> cards, StoryCast.Card self, String key) {
+        String out = t;
+        for (StoryCast.Card o : cards) {
+            if (o == self || o.name == null || o.name.isBlank()) continue;
+            // Full names only: a family shares a surname ("father of Lin Feng" must stay)
+            for (String n : List.of(o.name.toLowerCase(Locale.ROOT))) {
+                if (n.length() < 2) continue;
+                String q = java.util.regex.Pattern.quote(n), k = java.util.regex.Pattern.quote(key);
+                out = out.replaceAll(q + "[’']s\\s+" + k, " ").replaceAll(k + "\\s+(of|to)\\s+" + q, " ");
+            }
+        }
+        return out;
+    }
+
+    private static boolean isOfSomeoneElse(String t, List<StoryCast.Card> cards, StoryCast.Card self, String key) {
+        return !withoutOthers(t, cards, self, key).matches("(?s).*\\b" + java.util.regex.Pattern.quote(key) + "\\b.*");
     }
 
     private static String relationText(StoryCast.Card c) {

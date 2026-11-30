@@ -109,4 +109,23 @@ class CultivationPlaytestFixesTest {
                 "gain", null, null, null, null, null, null, null, null, null), DAY_1, lines);
         assertEquals("Story fact: reincarnation with memories (the world)", lines.get(0));
     }
+
+    @Test
+    void aGrandfathersBondDoesntMakeHimTheFather() {
+        // Story 62: Lin Biao's bond reads "Father of Lin Yuzhu"; Lin Yuzhu's feeling says he is Lin Feng's father
+        StoryCast.Card biao = card(1, "Lin Biao", "Retired clan scout", "male", true, null);
+        StoryCast.Bond b = new StoryCast.Bond();
+        b.bond = "Father of Lin Yuzhu";
+        b.with = "Lin Yuzhu";
+        biao.bonds.add(b);
+        StoryCast.Card meili = card(2, "Song Meili", "Weaver and Homemaker", "female", true, "She is Lin Feng's mother.");
+        StoryCast.Card yuzhu = card(3, "Lin Yuzhu", "Scribe and low-level guard of the Lin Clan side branch", "male", true,
+                "He is Lin Feng's father, a stalled cultivator.");
+        List<StoryCast.Card> house = List.of(biao, meili, yuzhu);
+        assertEquals("Lin Yuzhu", CultivationSpace.familyMember(house, "father").name);
+        assertEquals("Song Meili", CultivationSpace.familyMember(house, "mother").name);
+        // "father of Lin Feng" (the hero has no card) still counts
+        yuzhu.feeling = "He is the father of Lin Feng.";
+        assertEquals("Lin Yuzhu", CultivationSpace.familyMember(house, "father").name);
+    }
 }
