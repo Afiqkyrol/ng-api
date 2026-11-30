@@ -523,9 +523,8 @@ public final class CultivationDtos {
     }
 
     /** For the panel: one of his places. home: where /home goes. */
-    /** cache: a hidden cache (only a store); items: what's in it; reachable: the story has him there, so he can take or hide. */
     public record PropertyView(String name, String kind, String holding, int tier, Map<String, Integer> facilities, int residents,
-                               int stored, boolean home, String sellPrice, boolean cache, List<String> items, boolean reachable) {
+                               int stored, boolean home, String sellPrice) {
     }
 
     /** Make a place his home, sell it, or abandon it. */
@@ -564,8 +563,7 @@ public final class CultivationDtos {
     }
 
     /** Moving a stack between what he carries and his home's store: action store or take. */
-    /** cache: the hidden cache's name, to take from or hide in (out in the world, where it is); null for his home or place. */
-    public record StoreRequest(Long storyId, String action, String name, Integer count, String cache) {
+    public record StoreRequest(Long storyId, String action, String name, Integer count) {
     }
 
     /** Raiders at the gate: fight beside his people, or flee. */

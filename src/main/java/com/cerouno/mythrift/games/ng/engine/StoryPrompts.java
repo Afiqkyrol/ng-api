@@ -911,8 +911,9 @@ public final class StoryPrompts {
             pill:fight, talisman, material, manual, recipe, gear:weapon, gear:armour, gear:accessory, treasure, token, food, \
             other; money: coins; condition: a poison, curse, seal, exhaustion or blessing, with mods (bp, speed, heal as \
             fractions like -0.2, block:cultivate, block:craft, block:fight, conceal, sense), days, and its cure; home: a new \
-            home, with holding (owner, tenant, dweller) and tier 0-4, or lose when it is lost; a place he claims that no one \
-            owns (an abandoned cave, a ruined shrine, an empty hut) is home with holding owner, source found; sect: joined (what: the sect, \
+            home, with holding (owner, tenant, dweller) and tier 0-4, or lose when it is lost (an empty place he finds and \
+            settles in, an abandoned cave or ruin, is his: holding owner, source found; tenant only when he rents from someone, \
+            named in from); sect: joined (what: the sect, \
             kind: outer, inner, core or elder) or left; relation: amount = closeness; lifespan: years added; fame: a deed \
             people will talk about (kind: tournament, kill, craft, feat, sect honour or scandal); contribution: work done for \
             his sect (amount: the points the sect paid); auction: he is at an auction house's sale (what: its name); path: \

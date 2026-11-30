@@ -3,7 +3,6 @@ package com.cerouno.mythrift.games.ng.service.implementation;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Auction;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.AuctionView;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
-import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Item;
@@ -353,28 +352,6 @@ final class CultivationStanding {
      * valuable stacks go first.
      */
     static Moved overflow(Sheet h, Standing s, Space home, boolean atHome) {
-        return overflow(h, s, home, atHome, null);
-    }
-
-    /** A hidden cache (kind "cache"): only a store, kept among his places; never entered, sold, made home or lived in. */
-    static final String CACHE = "cache";
-    static final int CACHE_ROOM = 10;
-
-    static boolean isCache(Space s) {
-        return s != null && CACHE.equals(s.kind());
-    }
-
-    static String cacheName(String place) {
-        return "Hidden cache at " + place.trim();
-    }
-
-    /**
-     * What he can't carry: at home it goes into the store; out in the world, into a hidden cache where he is (the 1 Dec
-     * QA: a homeless hero lost everything past his pouch), ten stacks a cache; only past that, or with nowhere known, it
-     * is left behind. With no home, "at home" can't be (an auction's prize went to a home he didn't have).
-     */
-    static Moved overflow(Sheet h, Standing s, Space home, boolean atHome, String place) {
-        if (home == null) atHome = false;
         int cap = capacity(h);
         if (h.itemsOrEmpty().size() <= cap) return new Moved(h, s, null, null);
         List<Item> carried = new ArrayList<>(h.itemsOrEmpty());
@@ -382,8 +359,7 @@ final class CultivationStanding {
         List<Item> keep = new ArrayList<>(carried.subList(0, cap));
         List<Item> extra = carried.subList(cap, carried.size());
         List<Item> store = new ArrayList<>(s.storeOrEmpty());
-        List<String> stored = new ArrayList<>(), left = new ArrayList<>(), hid = new ArrayList<>();
-        List<Item> toCache = new ArrayList<>();
+        List<String> stored = new ArrayList<>(), left = new ArrayList<>();
         for (Item x : extra) {
             if (atHome && store.size() < homeCapacity(home)) {
                 store.add(x);
@@ -391,45 +367,12 @@ final class CultivationStanding {
             } else if (atHome) {
                 keep.add(x);
             } else {
-                toCache.add(x);
-            }
-        }
-        Standing out = withStore(s, store);
-        if (!toCache.isEmpty()) {
-            if (place == null || place.isBlank()) {
-                for (Item x : toCache) left.add(x.name());
-            } else {
-                out = cached(out, place, toCache, hid, left, CACHE_ROOM);
-            }
-        }
-        List<String> parts = new ArrayList<>();
-        if (!stored.isEmpty()) parts.add("Put away at home (too much to carry): " + String.join(", ", stored));
-        if (!hid.isEmpty()) parts.add("No room in his pouch: hid " + String.join(", ", hid) + " in a " + cacheName(place).toLowerCase(Locale.ROOT));
-        if (!left.isEmpty()) parts.add("No room in his pouch" + (hid.isEmpty() ? "" : " or the cache") + ": left behind " + String.join(", ", left));
-        return new Moved(Cultivation.withItems(h, keep), out, parts.isEmpty() ? null : String.join("; ", parts), null);
-    }
-
-    /** Puts things into his hidden cache at a place (made when there is none), up to room stacks; the rest is left. */
-    static Standing cached(Standing s, String place, List<Item> items, List<String> hid, List<String> left, int room) {
-        String name = cacheName(place);
-        List<Property> list = new ArrayList<>(s.propertiesOrEmpty());
-        Property cache = null;
-        for (Property p : list) if (isCache(p.space()) && p.space().name().equalsIgnoreCase(name)) cache = p;
-        List<Item> in = new ArrayList<>(cache == null ? List.of() : cache.storeOrEmpty());
-        for (Item x : items) {
-            if (in.size() < room) {
-                in.add(x);
-                hid.add(x.name());
-            } else {
                 left.add(x.name());
             }
         }
-        if (in.isEmpty()) return s;
-        Space space = cache != null ? cache.space() : new Space(name, CACHE, null, null, "owner", 0, Map.of(), 0, List.of(), List.of(),
-                List.of(), false, List.of(), null);
-        if (cache != null) list.remove(cache);
-        list.add(new Property(space, List.copyOf(in)));
-        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), s.events(), s.store(), List.copyOf(list));
+        String line = !stored.isEmpty() ? "Put away at home (too much to carry): " + String.join(", ", stored)
+                : !left.isEmpty() ? "No room in his pouch: left behind " + String.join(", ", left) : null;
+        return new Moved(Cultivation.withItems(h, keep), withStore(s, store), line, null);
     }
 
     // ----- Raids (§9): fame and riches draw thieves; his home's defence can make it nothing -----
@@ -689,10 +632,6 @@ final class CultivationStanding {
     }
 
     static StandingView view(Standing s, Sheet h, Space home, CultState c) {
-        return view(s, h, home, c, null);
-    }
-
-    static StandingView view(Standing s, Sheet h, Space home, CultState c, Integer today) {
         Standing st = s == null ? Standing.EMPTY : s;
         int here = st.fameAt(st.here() != null ? st.here() : st.home());
         List<String> events = new ArrayList<>();
@@ -705,7 +644,7 @@ final class CultivationStanding {
                 h.itemsOrEmpty().size(), capacity(h),
                 st.storeOrEmpty().stream().map(i -> (i.countNow() > 1 ? i.countNow() + " × " : "") + i.name() + " ("
                         + CultivationRules.gradeName(i.stepNow()) + " " + (i.kind() == null ? "thing" : i.kind()) + ")").toList(),
-                homeCapacity(home), c == null ? List.of() : CultivationProperty.views(c, st, today));
+                homeCapacity(home), c == null ? List.of() : CultivationProperty.views(c, st));
     }
 
     static String noteLine(Standing s, Sheet h) {
@@ -725,16 +664,6 @@ final class CultivationStanding {
                 out.add("He holds an invitation: " + e.title() + " on " + StoryServiceImpl.dateOfDay(e.day())
                         + (e.place() == null ? "" : " (" + e.place() + ")"));
             }
-        }
-        // His pouch and his caches (the 1 Dec QA: a homeless hero's things vanished with no warning)
-        int carried = h.itemsOrEmpty().size(), cap = capacity(h);
-        if (carried >= cap - 1) {
-            out.add("His pouch is " + (carried >= cap ? "full" : "nearly full") + " (" + carried + " of " + cap
-                    + " stacks): anything more he picks up is hidden where he is, or left behind");
-        }
-        for (Property p : st.propertiesOrEmpty()) {
-            if (!isCache(p.space()) || p.storeOrEmpty().isEmpty()) continue;
-            out.add("He keeps a " + p.space().name().toLowerCase(Locale.ROOT) + " (" + p.storeOrEmpty().size() + " stacks); only he knows it");
         }
         Auction a = st.auction();
         if (a != null && Boolean.TRUE.equals(a.open())) {

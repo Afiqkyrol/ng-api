@@ -150,6 +150,20 @@ class CultivationEffectsTest {
     }
 
     @Test
+    void aPlaceHeClaimsIsHis() {
+        // The player, 30 Nov: a homeless orphan who settles in an abandoned cave was a tenant of nobody
+        java.util.function.BiFunction<String, String, Effect> home = (source, from) -> new Effect("home", source, from, "the cliff cave",
+                "cave abode", null, null, "gain", null, null, null, null, null, null, null, 0);
+        assertEquals("owner", CultivationEffects.placeOf(home.apply("found", null), "found", List.of()).holding(), "found and claimed");
+        assertEquals("owner", CultivationEffects.placeOf(home.apply("event", null), "event", List.of()).holding(), "no one to rent from");
+        assertEquals("owner", CultivationEffects.placeOf(home.apply("loot", "Bandit Chief Wu"), "loot", List.of()).holding(), "won");
+        assertEquals("tenant", CultivationEffects.placeOf(home.apply("event", "Innkeeper Zhao"), "event", List.of()).holding(), "rented");
+        Effect dorm = new Effect("home", "event", null, "the outer disciples' dorm", "dorm", null, null, "gain", null, null, null, null,
+                null, null, "dweller", 0);
+        assertEquals("dweller", CultivationEffects.placeOf(dorm, "event", List.of()).holding(), "the keeper's own holding stands");
+    }
+
+    @Test
     void hisDeathAndHisLifespanEndTheGame() {
         Sheet dying = Cultivation.withWound(hero(1, 3, 16), 100);
         List<String> lines = new java.util.ArrayList<>();

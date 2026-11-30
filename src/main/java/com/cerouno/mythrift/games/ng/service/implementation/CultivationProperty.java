@@ -58,7 +58,6 @@ final class CultivationProperty {
     static Changed madeHome(CultState c, Standing st, String name) {
         Property p = named(st, name);
         if (p == null) return new Changed(c, st, null, "He has no place by that name.");
-        if (CultivationStanding.isCache(p.space())) return new Changed(c, st, null, "A hidden cache can't be his home.");
         if (c.space() != null && c.space().insideNow()) return new Changed(c, st, null, "Step out of his home first.");
         boolean inIt = c.visiting() != null && c.visiting().insideNow() && c.visiting().name().equalsIgnoreCase(p.space().name());
         List<Property> list = new ArrayList<>(st.propertiesOrEmpty());
@@ -85,15 +84,8 @@ final class CultivationProperty {
         Property p = named(st, name);
         if (p == null) return new Changed(c, st, null, "He has no other place by that name (his home can't be " + (sell ? "sold" : "left") + ").");
         Space s = p.space();
-        if (CultivationStanding.isCache(s)) {
-            if (sell) return new Changed(c, st, null, "A hidden cache can't be sold.");
-            if (!p.storeOrEmpty().isEmpty()) return new Changed(c, st, null, "Take what's hidden there first.");
-        }
         if (c.visiting() != null && c.visiting().insideNow() && c.visiting().name().equalsIgnoreCase(s.name())) {
             return new Changed(c, st, null, "Step out of it first.");
-        }
-        if (c.space() == null && !p.storeOrEmpty().isEmpty()) {
-            return new Changed(c, st, null, "He has no home for what's stored there: take it out first.");
         }
         if (sell && !"owner".equals(s.holding())) return new Changed(c, st, null, "It isn't his to sell (" + s.holding() + ").");
         if (!s.residentsOrEmpty().isEmpty() && "owner".equals(s.holding()) || "tenant".equals(s.holding()) && !s.residentsOrEmpty().isEmpty()) {
@@ -131,38 +123,11 @@ final class CultivationProperty {
         String place = norm(at.place());
         for (Property p : st.propertiesOrEmpty()) {
             Space s = p.space();
-            if (CultivationStanding.isCache(s)) continue;
             String name = norm(s.name());
             if (!place.isEmpty() && !name.isEmpty() && (place.contains(name) || name.contains(place))) return p;
             if (at.hostCardId() != null && (at.hostCardId().equals(s.ownerCardId()) || s.residentsOrEmpty().contains(at.hostCardId()))) return p;
         }
         return null;
-    }
-
-    /** The hidden cache where the story has him now (he isn't inside anywhere), or null. */
-    static Property atCache(CultState c, Standing st, Integer today) {
-        var at = c.at();
-        if (at == null || st == null || c.here() != null) return null;
-        if (c.space() != null && c.space().insideNow() || c.visiting() != null && c.visiting().insideNow()) return null;
-        if (today != null && at.day() != null && today - at.day() > 1) return null;
-        String place = norm(at.place());
-        if (place.isEmpty()) return null;
-        for (Property p : st.propertiesOrEmpty()) {
-            if (!CultivationStanding.isCache(p.space())) continue;
-            String name = norm(p.space().name().replaceFirst("(?i)^hidden cache at ", ""));
-            if (!name.isEmpty() && (place.contains(name) || name.contains(place))) return p;
-        }
-        return null;
-    }
-
-    /** His cache with its store changed (emptied: it is gone). */
-    static Standing withCacheStore(Standing st, Property cache, List<Item> store) {
-        List<Property> list = new ArrayList<>();
-        for (Property p : st.propertiesOrEmpty()) {
-            if (p != cache) list.add(p);
-            else if (!store.isEmpty()) list.add(new Property(p.space(), List.copyOf(store)));
-        }
-        return withProperties(st, list);
     }
 
     private static String norm(String t) {
@@ -216,7 +181,6 @@ final class CultivationProperty {
         Property target = toHome ? null : named(st, to);
         Space dest = toHome ? c.space() : target == null ? null : target.space();
         if (dest == null) return new Changed(c, st, null, "He has no place by that name.");
-        if (CultivationStanding.isCache(dest)) return new Changed(c, st, null, "No one can live in a hidden cache.");
         if ("dweller".equals(dest.holding()) || "guest".equals(dest.holding())) return new Changed(c, st, null, dest.name() + " isn't his to offer.");
         List<Long> residents = new ArrayList<>(dest.residentsOrEmpty());
         int rooms = dest.rooms() == null ? 1 : dest.rooms();
@@ -258,24 +222,16 @@ final class CultivationProperty {
     }
 
     static List<PropertyView> views(CultState c, Standing st) {
-        return views(c, st, null);
-    }
-
-    static List<PropertyView> views(CultState c, Standing st, Integer today) {
         List<PropertyView> out = new ArrayList<>();
         if (c.space() != null) {
             Space h = c.space();
             out.add(new PropertyView(h.name(), h.kind(), h.holding(), h.tierNow(), h.facilitiesOrEmpty(), h.residentsOrEmpty().size(),
-                    st.storeOrEmpty().size(), true, null, false, List.of(), false));
+                    st.storeOrEmpty().size(), true, null));
         }
-        Property here = atCache(c, st, today);
         for (Property p : st.propertiesOrEmpty()) {
             Space s = p.space();
-            boolean cache = CultivationStanding.isCache(s);
             out.add(new PropertyView(s.name(), s.kind(), s.holding(), s.tierNow(), s.facilitiesOrEmpty(), s.residentsOrEmpty().size(),
-                    p.storeOrEmpty().size(), false, !cache && "owner".equals(s.holding()) ? CultivationCraft.priceText(price(s)) : null,
-                    cache, cache ? p.storeOrEmpty().stream().map(i -> (i.countNow() > 1 ? i.countNow() + " × " : "") + i.name()).toList() : List.of(),
-                    cache && p == here));
+                    p.storeOrEmpty().size(), false, "owner".equals(s.holding()) ? CultivationCraft.priceText(price(s)) : null));
         }
         return out;
     }

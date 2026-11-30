@@ -541,7 +541,7 @@ public class StoryServiceImpl implements StoryService {
             if (p != null) out = out.withCanEnter(p.space().name()).withCanVisit(null);
         }
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space here = CultivationProperty.inOne(c, st) != null ? c.visiting() : c.space();
-        return out.withStanding(CultivationStanding.view(CultivationProperty.storeHere(c, st), c.hero(), here, c, dayNumber(l.today())));
+        return out.withStanding(CultivationStanding.view(CultivationProperty.storeHere(c, st), c.hero(), here, c));
     }
 
     // ----- Cultivation Life phase 5: raids, auctions -----
@@ -627,31 +627,6 @@ public class StoryServiceImpl implements StoryService {
             StoryExtras x = extrasOf(s);
             Ledger l = x.ledgerOrEmpty();
             CultState c = l.cultivation();
-            if (c != null && request.cache() != null && !request.cache().isBlank()) {
-                // His hidden cache, where the story has him (the 1 Dec QA: a homeless hero needs somewhere to keep things)
-                var cache = CultivationProperty.atCache(c, l.standingOrEmpty(), dayNumber(l.today()));
-                if (cache == null || !cache.space().name().equalsIgnoreCase(request.cache().trim())) {
-                    why[0] = "He isn't at that cache: go there in the story first.";
-                    return;
-                }
-                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing inCache = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(
-                        l.standingOrEmpty().fame(), l.standingOrEmpty().home(), l.standingOrEmpty().here(), l.standingOrEmpty().contribution(),
-                        l.standingOrEmpty().auction(), l.standingOrEmpty().fameDay(), l.standingOrEmpty().events(), cache.storeOrEmpty(),
-                        l.standingOrEmpty().properties());
-                CultivationStanding.Moved m = "take".equalsIgnoreCase(request.action())
-                        ? CultivationStanding.take(c.hero(), inCache, request.name(), request.count())
-                        : CultivationStanding.store(c.hero(), inCache, cache.space(), request.name(), request.count());
-                if (m.refused() != null) {
-                    why[0] = m.refused();
-                    return;
-                }
-                lines.add(m.line());
-                s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                        x.arc(), x.arcSeq(), l.withCultivation(final_(c.withHero(m.hero())))
-                        .withStanding(CultivationProperty.withCacheStore(l.standingOrEmpty(), cache, m.standing().storeOrEmpty())))));
-                stories.save(s);
-                return;
-            }
             boolean inPlace = c != null && CultivationProperty.inOne(c, l.standingOrEmpty()) != null;
             if (c == null || c.space() == null || !inPlace && (!c.space().insideNow() || c.visiting() != null && c.visiting().insideNow())) {
                 why[0] = "Only in his own home or one of his places.";
@@ -759,12 +734,9 @@ public class StoryServiceImpl implements StoryService {
             CultivationStanding.Closed cl = CultivationStanding.closed(l.cultivation(), l.standingOrEmpty());
             lines.addAll(cl.lines());
             CultState next = cl.state();
-            CultivationStanding.Moved delivered = CultivationStanding.overflow(next.hero(), cl.standing(), next.space(), true,
-                    next.at() == null ? null : next.at().place());
+            CultivationStanding.Moved delivered = CultivationStanding.overflow(next.hero(), cl.standing(), next.space(), true);
             next = next.withHero(delivered.hero());
-            if (delivered.line() != null) {
-                lines.add(next.space() != null ? "Delivered to his home: " + delivered.line().replaceFirst("^[^:]*: ", "") : delivered.line());
-            }
+            if (delivered.line() != null) lines.add("Delivered to his home: " + delivered.line().replaceFirst("^[^:]*: ", ""));
             cl = new CultivationStanding.Closed(next, delivered.standing(), cl.lines());
             if (!cl.lines().isEmpty()) {
                 List<String> news = new ArrayList<>(next.newsOrEmpty());
@@ -6133,17 +6105,9 @@ public class StoryServiceImpl implements StoryService {
                         st = CultivationProperty.adopted(st, CultivationEffects.placeOf(e, e.source(), cards), said5);
                     }
                 }
-                // His home lost: what was stored there is hidden where it stood (not lost with it); his next place becomes home
-                if (ledger.cultivation().space() != null && moved.space() == null && !st.storeOrEmpty().isEmpty()) {
-                    List<String> hid = new ArrayList<>(), left = new ArrayList<>();
-                    st = CultivationStanding.cached(st, ledger.cultivation().space().name(), st.storeOrEmpty(), hid, left, Integer.MAX_VALUE);
-                    st = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(st.fame(), st.home(), st.here(), st.contribution(),
-                            st.auction(), st.fameDay(), st.events(), List.of(), st.properties());
-                    said5.add("What was stored at " + ledger.cultivation().space().name() + " is hidden there now: " + String.join(", ", hid));
-                }
-                var nextHome = st.propertiesOrEmpty().stream().filter(p -> !CultivationStanding.isCache(p.space())).findFirst().orElse(null);
-                if (moved.space() == null && nextHome != null) {
-                    CultivationProperty.Changed ch = CultivationProperty.madeHome(moved, st, nextHome.space().name());
+                // His home lost: his next place becomes home
+                if (moved.space() == null && !st.propertiesOrEmpty().isEmpty()) {
+                    CultivationProperty.Changed ch = CultivationProperty.madeHome(moved, st, st.propertiesOrEmpty().get(0).space().name());
                     if (ch.refused() == null) {
                         moved = ch.state();
                         st = ch.standing();
@@ -6180,8 +6144,7 @@ public class StoryServiceImpl implements StoryService {
                 st = CultivationStanding.invitations(storyId, st, dayBefore5, dayAfter, moved.fxOrEmpty().sect() != null, said5);
                 // Leaving home with too much: the rest stays in the store; out in the world, what won't fit is left behind
                 boolean leaving = "leave".equals(commandOf(input));
-                CultivationStanding.Moved ov = CultivationStanding.overflow(moved.hero(), st, moved.space(), leaving,
-                        moved.at() == null ? null : moved.at().place());
+                CultivationStanding.Moved ov = CultivationStanding.overflow(moved.hero(), st, moved.space(), leaving);
                 moved = moved.withHero(ov.hero());
                 st = ov.standing();
                 if (ov.line() != null) said5.add(ov.line());

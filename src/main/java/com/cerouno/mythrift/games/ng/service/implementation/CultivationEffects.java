@@ -725,18 +725,19 @@ final class CultivationEffects {
         return c.withSpace(s);
     }
 
+    /** Sources that make a place his own: found and claimed, won, bought, given. */
+    static final List<String> OWNED_SOURCES = List.of("found", "loot", "treasure", "reward", "trade", "barter", "gift", "given");
+
     /** The place a "home" effect gives: held as owner, tenant or dweller, of a tier, with a room or two. */
     static Space placeOf(Effect e, String source, List<StoryCast.Card> cards) {
         String name = nameOf(e);
         String src = source == null ? "event" : source;
-        // A place he claims (found, taken, an empty ruin) or that no one lets to him is his own (the 1 Dec QA: a homeless
-        // hero settling in an abandoned cave was made a tenant of nobody)
-        boolean his = List.of("trade", "gift", "found", "loot", "treasure", "reward", "inheritance").contains(src)
-                || e.from() == null || e.from().isBlank();
-        String holding = e.holding() == null ? (his ? "owner" : "tenant") : e.holding().toLowerCase(Locale.ROOT);
-        if (!"owner".equals(holding) && (e.from() == null || e.from().isBlank()) && !"dweller".equals(holding)) holding = "owner";
-        if (!List.of("owner", "tenant", "dweller").contains(holding)) holding = "tenant";
         StoryCast.Card owner = Cultivation.cardNamed(cards, e.from());
+        // A place he found and claimed, won, bought or was given is his; so is one with no one to rent it from (the player,
+        // 30 Nov: a homeless orphan who settles in an abandoned cave was a tenant of nobody). A tenant needs a landlord.
+        boolean landlord = owner != null || e.from() != null && !e.from().isBlank();
+        String holding = e.holding() == null ? (OWNED_SOURCES.contains(src) || !landlord ? "owner" : "tenant") : e.holding().toLowerCase(Locale.ROOT);
+        if (!List.of("owner", "tenant", "dweller").contains(holding)) holding = landlord ? "tenant" : "owner";
         int tier = e.tier() == null ? 0 : Math.max(0, Math.min(4, e.tier()));
         int rooms = holding.equals("owner") ? 2 : holding.equals("tenant") ? 1 : 0;
         return new Space(name, e.kind(), holding.equals("owner") ? null : owner == null ? e.from() : StoryCast.display(owner),
