@@ -451,7 +451,8 @@ public final class CultivationDtos {
     public record HeroView(String name, String realm, double progress, long bp, double wound, String woundLevel, String age,
                            int lifespan, String root, String physique, String method, double cultivatePerHour,
                            double hoursToNext, double healPerHour, List<String> arts, List<String> gear, List<String> items,
-                           String money, List<String> lasting, List<String> limits, String gate) {
+                           String money, List<String> lasting, List<String> limits, String gate,
+                           long qi, long qiNeeded, double qiPerHour) {
     }
 
     /** realm and bp as he senses them: the exact realm at or below his own, else "unfathomable". */

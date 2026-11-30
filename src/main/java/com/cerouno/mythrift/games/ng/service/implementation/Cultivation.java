@@ -246,8 +246,11 @@ final class Cultivation {
             }
             Sheet s = p;
             if (s.realmNow() >= 1) {
-                double gained = CultivationRules.progressPerHour(s, 1) * 8 * days;
-                double[] a = CultivationRules.advance(s.realmNow(), s.stageNow(), s.progressNow(), gained);
+                // The 30 Nov playtest: a low-ranked father grew to the peak of Qi Condensation in ten years at 8 h a day.
+                // People cultivate by their age: 8 h a day young, 4 h with work and family, 2 h old
+                double npcAge = ageYears(s, today, null);
+                double qi = CultivationRules.qiPerHour(s, 1, npcAge) * CultivationRules.npcHoursPerDay(npcAge) * days;
+                double[] a = CultivationRules.advanceQi(s.realmNow(), s.stageNow(), s.progressNow(), qi);
                 s = withRealm(s, (int) a[0], (int) a[1], a[2]);
                 // At the gate: one try each 720 days of waiting, at 30% (+ root), rolled the same way each time for this day
                 if (CultivationRules.atGate(s)) {
@@ -655,7 +658,7 @@ final class Cultivation {
         if (cult > 0) {
             double before = h.progressNow();
             int realmBefore = h.realmNow(), stageBefore = h.stageNow();
-            double[] a = CultivationRules.advance(h.realmNow(), h.stageNow(), h.progressNow(), cult * CultivationRules.progressPerHour(h, 1));
+            double[] a = CultivationRules.advanceQi(h.realmNow(), h.stageNow(), h.progressNow(), cult * CultivationRules.qiPerHour(h, 1, age));
             h = withRealm(h, (int) a[0], (int) a[1], a[2]);
             if (a[3] > 0) h = withPills(h, 0);
             lines.add("Cultivated " + round1(cult) + " h: " + CultivationRules.shortRealm(realmBefore, stageBefore) + " " + round1(before)
@@ -1274,8 +1277,9 @@ final class Cultivation {
                          com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Chapters chapters) {
         Sheet h = c.hero();
         double age = ageYears(h, today, c);
-        double rate = CultivationRules.progressPerHour(h, 1);
-        double toNext = h.realmNow() >= 1 && CultivationRules.atGate(h) ? 0 : rate <= 0 ? -1 : (100 - h.progressNow()) / rate;
+        double rate = CultivationRules.progressPerHour(h, 1, age);
+        double toNext = h.realmNow() >= 1 && CultivationRules.atGate(h) ? 0
+                : CultivationRules.hoursFor(h, 1, age, CultivationRules.qiToNext(h), CultivationRules.dailyCap(age, h.realmNow()));
         List<String> arts = h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList();
         List<String> gear = new ArrayList<>();
         if (h.weapon() != null) gear.add("Weapon: " + h.weapon().name() + " (" + CultivationRules.gradeName(h.weapon().stepNow()) + ")" + sig(c, h.weapon().name()));
@@ -1291,7 +1295,9 @@ final class Cultivation {
                 h.method() == null ? "none" : h.method() + " (" + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")",
                 Math.round(rate * 100000) / 100000.0, Math.round(toNext), Math.round(CultivationRules.healPerHour(h, 1) * 1000) / 1000.0,
                 arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
-                h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate);
+                h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate,
+                Math.round(h.progressNow() / 100 * CultivationRules.qiNeeded(h.realmNow())), Math.round(CultivationRules.qiNeeded(h.realmNow())),
+                Math.round(CultivationRules.qiPerHour(h, 1, age) * 1000) / 1000.0);
         List<PersonView> people = new ArrayList<>();
         for (Sheet p : c.peopleOrEmpty()) {
             boolean sensed = senses(h, p);

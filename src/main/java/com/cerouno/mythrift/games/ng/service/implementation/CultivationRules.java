@@ -484,9 +484,124 @@ final class CultivationRules {
         return v;
     }
 
-    /** % of the current stage gained an hour. */
+    /** % of the current stage gained an hour, for an adult (the age factor aside). */
     static double progressPerHour(Sheet s, double place) {
         return 100.0 / hoursPerStage(s.realmNow()) * speed(s, place);
+    }
+
+    // ----- Qi (the player's question, 30 Nov): a stage needs its Qi; meditation earns Qi an hour -----
+
+    /** The Qi a stage of a realm needs: its hours at speed 1. */
+    static double qiNeeded(int realm) {
+        return hoursPerStage(realm);
+    }
+
+    /**
+     * A young body draws in little Qi (the 30 Nov playtest: a genius baby meditated to the peak of Qi Condensation by 9).
+     * ×0.1 under 3, ×0.25 to 6, ×0.5 to 12, ×0.75 to 16, whole from 16.
+     */
+    static double ageFactor(double years) {
+        if (years < 3) return 0.1;
+        if (years < 6) return 0.25;
+        if (years < 12) return 0.5;
+        if (years < 16) return 0.75;
+        return 1;
+    }
+
+    private static final double[] AGE_STEPS = {3, 6, 12, 16};
+
+    /** Qi an hour: his speed (root, method, wounds, body, path) × the place × his age. */
+    static double qiPerHour(Sheet s, double place, double ageYears) {
+        return speed(s, place) * ageFactor(ageYears);
+    }
+
+    /** % of the current stage an hour, with his age. */
+    static double progressPerHour(Sheet s, double place, double ageYears) {
+        return 100.0 / qiNeeded(s.realmNow()) * qiPerHour(s, place, ageYears);
+    }
+
+    /**
+     * The Qi of a long stretch: busy hours at up to perDay a day, his age moving on as the days pass, so a meditation that
+     * runs from 2 to 7 years old is counted at each age's factor.
+     */
+    static double qiOver(Sheet s, double place, double ageYears, double busyHours, double perDay) {
+        double qi = 0, age = ageYears, left = busyHours;
+        double rate = speed(s, place);
+        while (left > 1e-9) {
+            double next = Double.MAX_VALUE;
+            for (double b : AGE_STEPS) if (b > age + 1e-9) { next = b; break; }
+            double toNext = next == Double.MAX_VALUE ? left : (next - age) * 360 * perDay;
+            double h = Math.min(left, toNext);
+            qi += h * rate * ageFactor(age);
+            left -= h;
+            age += h / perDay / 360;
+        }
+        return qi;
+    }
+
+    /** The busy hours a stretch needs to gather this much Qi (the inverse of qiOver), or -1 when he gathers none. */
+    static double hoursFor(Sheet s, double place, double ageYears, double qi, double perDay) {
+        double rate = speed(s, place);
+        if (rate <= 0 || qi <= 0) return qi <= 0 ? 0 : -1;
+        double hours = 0, age = ageYears, left = qi;
+        while (left > 1e-9) {
+            double next = Double.MAX_VALUE;
+            for (double b : AGE_STEPS) if (b > age + 1e-9) { next = b; break; }
+            double perHour = rate * ageFactor(age);
+            double span = next == Double.MAX_VALUE ? Double.MAX_VALUE : (next - age) * 360 * perDay;
+            double need = left / perHour;
+            if (need <= span) return hours + need;
+            hours += span;
+            left -= span * perHour;
+            age = next;
+        }
+        return hours;
+    }
+
+    /** The Qi still needed for the next stage. */
+    static double qiToNext(Sheet s) {
+        return Math.max(0, (100 - s.progressNow()) / 100 * qiNeeded(s.realmNow()));
+    }
+
+    /**
+     * Adds Qi; what is left over after a stage carries into the next at that stage's own need (the 30 Nov fix: a mortal's
+     * gain was a % of Mortal, so past it the Qi Condensation layers, which need twice the Qi, filled twice as fast).
+     * Returns {realm, stage, progress, stagesGained} as advance does.
+     */
+    static double[] advanceQi(int realm, int stage, double progress, double qi) {
+        int stagesGained = 0;
+        double left = qi;
+        double p = progress;
+        while (left > 1e-9) {
+            double need = qiNeeded(realm) * (100 - p) / 100;
+            if (left < need) {
+                p += left / qiNeeded(realm) * 100;
+                left = 0;
+                break;
+            }
+            left -= need;
+            if (realm == 0) {
+                realm = 1;
+                stage = 1;
+                p = 0;
+                stagesGained++;
+            } else if (stage < stages(realm)) {
+                stage++;
+                p = 0;
+                stagesGained++;
+            } else {
+                p = 100;
+                break;
+            }
+        }
+        return new double[]{realm, stage, Math.round(Math.min(100, p) * 1000) / 1000.0, stagesGained};
+    }
+
+    /** Hours a day an NPC cultivates: the young train hard, grown people have work and families, the old slow down. */
+    static double npcHoursPerDay(double ageYears) {
+        if (ageYears < 20) return 8;
+        if (ageYears < 40) return 4;
+        return 2;
     }
 
     /** Hours of cultivation a day: 12 under age 6, 16 until Foundation, 24 after. */

@@ -697,3 +697,29 @@ The player suggested writing the memory step's cultivation rules as numbered ste
 - **The market:** each grade's materials are listed once. Steps 0 and 1 are both Mortal, so they had come twice.
 - **His parents:** the space's family match ("his father", "his mother") is shown on the screen and told to the narrator. The world had written the mother's role as "Household manager", and the opening made her his mother anyway.
 - **Story facts:** the log reads "Story fact: …", without "fact:" a second time.
+
+### Qi and the pace (30 Nov balance fix)
+
+**Qi:**
+- A stage needs its Qi: Mortal 2,160, a Qi Condensation layer 4,320, a Foundation stage 14,400, and so on (the old hours per stage).
+- Meditation earns **Qi per hour = root × method × wound × body × path × the place (tier, meditation chamber, spirit vein) × age**.
+- Qi left over after a stage carries into the next stage at that stage's own need. Before, a gain was a % of the current stage, so a mortal's leftover filled Qi Condensation layers twice as fast.
+- Progress is still stored as a %, so saves are unchanged. The screens show "Qi 1,240 / 4,320" and "+1.0 Qi/h".
+- Pills and story effects still give a % of a stage.
+
+**Age factor:**
+- ×0.1 under 3, ×0.25 from 3 to 6, ×0.5 from 6 to 12, ×0.75 from 12 to 16, whole from 16.
+- A long meditation is counted bracket by bracket as he grows (`qiOver`, with `hoursFor` as its inverse).
+
+**NPC growth:** 8 h a day under 20, 4 h from 20 to 40 (work and family), 2 h after 40. Before, everyone cultivated 8 h a day for life.
+
+**Pace with every waking hour, no method, a plain home** (`CultivationPaceTest`; a method multiplies it, ×1 to ×3):
+
+| Root | 3 | 6 | 12 | 16 | 20 |
+|---|---|---|---|---|---|
+| Trash | Mortal 15% | Mortal 53% | QC1 | QC2 | QC4 |
+| Average | Mortal 30% | QC1 | QC2 | QC4 | QC7 |
+| Genius | Mortal 60% | QC1 | QC5 | QC9 | peak |
+| Variant | Mortal 90% | QC2 | QC7 | peak | peak |
+
+A side-branch father of 35 goes from QC2 to QC3 in ten years (it was QC9 before).
