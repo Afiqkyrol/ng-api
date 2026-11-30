@@ -1,0 +1,1341 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Art;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultView;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fight;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Gear;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.HeroView;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Hours;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Item;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Learned;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Money;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.PersonSeen;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.PersonView;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Sheet;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Thing;
+import com.cerouno.mythrift.games.ng.engine.GameDefs;
+import com.cerouno.mythrift.games.ng.service.implementation.CultivationRules.Band;
+import com.cerouno.mythrift.games.ng.service.implementation.CultivationRules.Outcome;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Cultivation Life's stats layer inside the novel (phase 1 of docs/games/cultivation/01-design.md): the hero's and the
+ * people's sheets, kept by the code. Before a reply the narrator is told the real numbers and the fight results already
+ * rolled; after it the memory step reports what happened and the code applies it.
+ */
+final class Cultivation {
+
+    private static final Logger log = LoggerFactory.getLogger(Cultivation.class);
+    static final int DAY_MINUTES = 24 * 60;
+    private static final int LOG_KEPT = 40;
+    private static final int NEWS_KEPT = 10;
+
+    private Cultivation() {
+    }
+
+    // ----- The game's start -----
+
+    /**
+     * The hero's sheet from the story's "cultivation.start" (and the picked choice's own "cultivation" over it): realm,
+     * stage, ageYears, root, physique, method and methodGrade, arts, weapon, armour, accessories, items, money.
+     */
+    @SuppressWarnings("unchecked")
+    static CultState start(Map<String, Object> spec, Map<String, Object> override, String heroName) {
+        Map<String, Object> s = new LinkedHashMap<>();
+        if (spec != null && spec.get("start") instanceof Map<?, ?> st) s.putAll((Map<String, Object>) st);
+        if (override != null) s.putAll(override);
+        int realm = intOf(s.get("realm"), 0);
+        int stage = intOf(s.get("stage"), realm == 0 ? 0 : 1);
+        double ageYears = numOf(s.get("ageYears"), 16);
+        String method = str(s.get("method"));
+        Integer methodStep = method == null ? null : CultivationRules.parseGrade(str(s.get("methodGrade")));
+        if (method != null && methodStep == null) methodStep = 0;
+        List<Art> arts = new ArrayList<>();
+        if (s.get("arts") instanceof List<?> list) {
+            for (Object o : list) {
+                if (!(o instanceof Map<?, ?> a)) continue;
+                Map<String, Object> m = (Map<String, Object>) a;
+                String name = str(m.get("name"));
+                if (name == null) continue;
+                Integer step = CultivationRules.parseGrade(str(m.get("grade")));
+                arts.add(new Art(name, typeOf(str(m.get("type"))), str(m.get("element")), step == null ? 0 : step,
+                        intOf(m.get("mastery"), 1), 0.0, 0.0, Boolean.TRUE.equals(m.get("gift"))));
+            }
+        }
+        List<Item> items = new ArrayList<>();
+        if (s.get("items") instanceof List<?> list) {
+            for (Object o : list) {
+                if (!(o instanceof Map<?, ?> it)) continue;
+                Map<String, Object> m = (Map<String, Object>) it;
+                String name = str(m.get("name"));
+                if (name == null) continue;
+                Integer step = CultivationRules.parseGrade(str(m.get("grade")));
+                items.add(new Item(name, kindOf(str(m.get("kind")), name), step == null ? 0 : step, str(m.get("quality")), intOf(m.get("count"), 1)));
+            }
+        }
+        Money money = Money.ZERO;
+        if (s.get("money") instanceof Map<?, ?> mm) {
+            Map<String, Object> m = (Map<String, Object>) mm;
+            money = new Money(longOf(m.get("copper")), longOf(m.get("silver")), longOf(m.get("gold")), longOf(m.get("low")),
+                    longOf(m.get("mid")), longOf(m.get("high")), longOf(m.get("top")));
+        }
+        Sheet hero = new Sheet(null, heroName, realm, stage, numOf(s.get("progress"), 0), rootOf(str(s.get("root"))),
+                str(s.get("physique")), method, methodStep, "demonic".equalsIgnoreCase(str(s.get("path"))) ? "demonic" : "righteous",
+                0, null, arts, gearOf(s.get("weapon"), "weapon"), gearOf(s.get("armour"), "armour"), accessoriesOf(s.get("accessories")),
+                items, 0.0, List.of(), money, Map.of(), 0, null, false, null);
+        int minute = clockMinutes(str(s.get("clock")));
+        return new CultState(hero, List.of(), minute < 0 ? 8 * 60 : minute, (int) Math.round(ageYears * 360), null, List.of(), List.of(), null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Gear gearOf(Object o, String slot) {
+        if (!(o instanceof Map<?, ?> g)) return null;
+        Map<String, Object> m = (Map<String, Object>) g;
+        String name = str(m.get("name"));
+        if (name == null) return null;
+        Integer step = CultivationRules.parseGrade(str(m.get("grade")));
+        return new Gear(name, slot, step == null ? 0 : step, str(m.get("effect")));
+    }
+
+    private static List<Gear> accessoriesOf(Object o) {
+        List<Gear> out = new ArrayList<>();
+        if (o instanceof List<?> list) for (Object a : list) {
+            Gear g = gearOf(a, "accessory");
+            if (g != null && out.size() < 2) out.add(g);
+        }
+        return out;
+    }
+
+    // ----- Age and the clock -----
+
+    /** The birth day is set the first time the date is known, from the age the game began at. */
+    static CultState dated(CultState c, Integer today) {
+        if (c.hero().bornDay() != null || today == null) return c;
+        int born = today - (c.startAgeDays() == null ? 16 * 360 : c.startAgeDays());
+        return withHero(c, withBorn(c.hero(), born));
+    }
+
+    static double ageYears(Sheet s, Integer today, CultState c) {
+        if (s.bornDay() != null && today != null) return Math.max(0, (today - s.bornDay()) / 360.0);
+        if (c != null && c.startAgeDays() != null) return c.startAgeDays() / 360.0;
+        return 30;
+    }
+
+    private static final Pattern CLOCK = Pattern.compile("(\\d{1,2})\\s*[:.h]\\s*(\\d{2})");
+
+    /** Minutes into the day from "14:30", or -1. */
+    static int clockMinutes(String clock) {
+        if (clock == null) return -1;
+        Matcher m = CLOCK.matcher(clock);
+        if (!m.find()) return -1;
+        int h = Integer.parseInt(m.group(1)), min = Integer.parseInt(m.group(2));
+        if (h > 23 || min > 59) return -1;
+        return h * 60 + min;
+    }
+
+    static String clockText(int minute) {
+        return String.format(Locale.ROOT, "%02d:%02d", minute / 60, minute % 60);
+    }
+
+    /** Hours between two moments; a clock that went back on the same day counts as no time. */
+    static double elapsedHours(Integer dayBefore, int minuteBefore, Integer dayAfter, int minuteAfter) {
+        int days = dayBefore == null || dayAfter == null ? 0 : Math.max(0, dayAfter - dayBefore);
+        int minutes = days * DAY_MINUTES + minuteAfter - minuteBefore;
+        return Math.max(0, minutes / 60.0);
+    }
+
+    // ----- The people's sheets -----
+
+    /**
+     * Every carded person whose card names a realm gets a sheet; a card whose realm the story changed moves the sheet to it.
+     * A new sheet is an ordinary cultivator of that realm: a method, an attack art at Medium and a weapon at its norm.
+     */
+    static CultState withPeople(CultState c, List<StoryCast.Card> cards, Integer today) {
+        List<Sheet> people = new ArrayList<>(c.peopleOrEmpty());
+        boolean changed = false;
+        for (StoryCast.Card card : cards) {
+            if (card.id == null) continue;
+            int[] rs = CultivationRules.parseRealm(card.level);
+            Sheet had = sheetOf(people, card.id);
+            if (had == null) {
+                if (rs == null) continue;
+                people.add(typical(card, rs[0], rs[1], today));
+                changed = true;
+            } else if (rs != null && (rs[0] != had.realmNow() || rs[0] >= 1 && rs[1] != had.stageNow())
+                    && !CultivationRules.realmName(had.realmNow(), had.stageNow()).equalsIgnoreCase(nonNull(card.level).trim())) {
+                // The story (the memory step) wrote a new realm for them: the story wins
+                people.set(people.indexOf(had), withRealm(had, rs[0], rs[1], 0));
+                changed = true;
+            }
+        }
+        return changed ? new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight()) : c;
+    }
+
+    static Sheet typical(StoryCast.Card card, int realm, int stage, Integer today) {
+        int n = CultivationRules.normStep(realm, stage);
+        Integer age = firstNumber(card.age);
+        Integer born = age == null || today == null ? null : today - age * 360;
+        List<Art> arts = realm == 0 ? List.of() : List.of(new Art("their art", "attack", null, n, 2, 0.0, 0.0, false));
+        Gear weapon = realm == 0 ? null : new Gear("their weapon", "weapon", n, null);
+        // Money by realm: a few low stones in Qi Condensation, ten times more each realm
+        long low = realm <= 0 ? 0 : (long) (5 * Math.pow(10, realm - 1));
+        return new Sheet(card.id, StoryCast.display(card), realm, stage, 0.0, "average", null, realm == 0 ? null : "their method",
+                realm == 0 ? null : n, "righteous", 0, born, arts, weapon, null, List.of(), List.of(), 0.0, List.of(),
+                new Money(realm == 0 ? 50 : 0, realm == 0 ? 2 : 0, 0, low, 0, 0, 0), Map.of(), 0, null, false, null);
+    }
+
+    static Sheet sheetOf(List<Sheet> people, Long cardId) {
+        for (Sheet s : people) if (cardId != null && cardId.equals(s.cardId())) return s;
+        return null;
+    }
+
+    /**
+     * People cultivate while time passes: 8 hours a day at their own rate; a realm's last stage tries its gate every two
+     * years at the base chance; they age, and one past their lifespan dies of old age (as news for the narrator).
+     */
+    static CultState growPeople(long storyId, CultState c, List<StoryCast.Card> cards, Integer today) {
+        if (today == null) return c;
+        int from = c.grownDay() == null ? today : c.grownDay();
+        if (today <= from) return c.grownDay() == null ? new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), today, c.log(), c.news(), c.fight()) : c;
+        int days = today - from;
+        List<Sheet> people = new ArrayList<>();
+        List<String> news = new ArrayList<>(c.newsOrEmpty());
+        List<String> logs = new ArrayList<>(c.logOrEmpty());
+        for (Sheet p : c.peopleOrEmpty()) {
+            if (Boolean.TRUE.equals(p.dead())) {
+                people.add(p);
+                continue;
+            }
+            Sheet s = p;
+            if (s.realmNow() >= 1) {
+                double gained = CultivationRules.progressPerHour(s, 1) * 8 * days;
+                double[] a = CultivationRules.advance(s.realmNow(), s.stageNow(), s.progressNow(), gained);
+                s = withRealm(s, (int) a[0], (int) a[1], a[2]);
+                // At the gate: one try each 720 days of waiting, at 30% (+ root), rolled the same way each time for this day
+                if (CultivationRules.atGate(s)) {
+                    Random r = new Random(storyId * 31 + p.cardId() * 7 + today / 720);
+                    if (days >= 720 || r.nextInt(720) < days) {
+                        if (r.nextInt(100) < CultivationRules.gateChance(s, false, false)) {
+                            s = withRealm(s, s.realmNow() + 1, 1, 0);
+                            logs.add(s.name() + " broke through to " + CultivationRules.realmName(s.realmNow(), 1));
+                        }
+                    }
+                }
+            }
+            if (s.bornDay() != null && (today - s.bornDay()) / 360.0 > CultivationRules.lifespan(s.realmNow())) {
+                s = withDead(s);
+                news.add(s.name() + " died of old age at " + (today - s.bornDay()) / 360 + ".");
+                log.info("Story {}: {} died of old age", storyId, s.name());
+            }
+            if (s != p && s.realmNow() != p.realmNow()) log.info("Story {}: {} grew to {}", storyId, s.name(), CultivationRules.realmName(s.realmNow(), s.stageNow()));
+            people.add(s);
+        }
+        return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), today, tail(logs, LOG_KEPT), tail(news, NEWS_KEPT), c.fight());
+    }
+
+    /** Cards follow their sheets: a person who grew shows the new realm, one who died of old age is dead. */
+    static boolean syncCards(CultState c, List<StoryCast.Card> cards) {
+        boolean changed = false;
+        for (Sheet s : c.peopleOrEmpty()) {
+            for (StoryCast.Card card : cards) {
+                if (card.id == null || !card.id.equals(s.cardId())) continue;
+                String level = CultivationRules.realmName(s.realmNow(), s.stageNow());
+                int[] rs = CultivationRules.parseRealm(card.level);
+                if (rs == null || rs[0] != s.realmNow() || s.realmNow() >= 1 && rs[1] != s.stageNow()) {
+                    card.level = level;
+                    changed = true;
+                }
+                if (Boolean.TRUE.equals(s.dead()) && !StoryCast.DEAD.equals(card.status)) {
+                    card.status = StoryCast.DEAD;
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    // ----- Before the reply: the narrator's note -----
+
+    /** The rolls for the fight this reply may have, drawn when the note is written and used when the memory step reports it. */
+    record Rolls(int seq, double win, double wound, double flee) {
+    }
+
+    private static final Map<Long, Rolls> ROLLS = new ConcurrentHashMap<>();
+
+    static Rolls rollFor(long storyId, int seq) {
+        Rolls r = new Rolls(seq, Math.random(), Math.random(), Math.random());
+        ROLLS.put(storyId, r);
+        return r;
+    }
+
+    private static Rolls keep(long storyId, Rolls r) {
+        ROLLS.put(storyId, r);
+        return r;
+    }
+
+    private static double num(Double d) {
+        return d == null ? Math.random() : d;
+    }
+
+    /** The rolls drawn for this exchange; a restart in between draws new ones. */
+    static Rolls rolled(long storyId, int seq) {
+        Rolls r = ROLLS.get(storyId);
+        return r != null && r.seq() == seq ? r : new Rolls(seq, Math.random(), Math.random(), Math.random());
+    }
+
+    /**
+     * The real numbers and what a fight would come to, for the narrator to keep to: his realm, prowess, wound and limits;
+     * the people here as he senses them, with the fight already rolled for each; the odds against strangers by realm.
+     */
+    static String note(long storyId, CultState c, List<StoryCast.Card> here, Integer today, String hero, String input, int seq) {
+        Sheet h = c.hero();
+        double age = ageYears(h, today, c);
+        double bp = CultivationRules.bp(h, age);
+        // A fight under way keeps the rolls it began with, so every reply plays the same result
+        Rolls rolls = c.fight() != null ? keep(storyId, new Rolls(seq, num(c.fight().win()), num(c.fight().wound()), num(c.fight().flee())))
+                : rollFor(storyId, seq);
+        List<String> trumps = trumpsIn(h, input);
+        double heroFightBp = bp * trumpFactor(h, trumps);
+        StringBuilder n = new StringBuilder("Cultivation, as the code keeps it (true numbers: never change or invent them, and "
+                + "keep them in the prose the way the story's own rules show numbers; never add a status box, panel or list the "
+                + "story doesn't already use): ");
+        if (today != null) n.append("Today is ").append(StoryServiceImpl.dateOfDay(today)).append(" (days pass only as the story lives them). ");
+        n.append(hero).append(" is ").append(CultivationRules.realmName(h.realmNow(), h.stageNow()));
+        if (h.realmNow() >= 1 || h.progressNow() > 0) n.append(" (").append(round1(h.progressNow())).append("% of the way to the next)");
+        n.append(", battle prowess ").append(Math.round(bp)).append(", age ").append(ageText(age)).append(". Time now: ")
+                .append(clockText(c.minuteNow())).append(".");
+        n.append(" Wound: ").append(round1(h.woundNow())).append(" (").append(CultivationRules.woundLevel(h.woundNow())).append(")");
+        String limits = limits(h);
+        n.append(limits.isEmpty() ? "." : "; " + limits + ".");
+        if (!h.artsOrEmpty().isEmpty()) {
+            n.append(" Arts: ").append(String.join("; ", h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow())).toList())).append(".");
+        }
+        String gear = gearLine(h);
+        if (!gear.isEmpty()) n.append(" Gear: ").append(gear).append(".");
+        n.append(" Money: ").append(CultivationRules.moneyText(h.moneyOrZero())).append(".");
+        if (!h.itemsOrEmpty().isEmpty()) n.append(" Carried: ").append(String.join("; ", h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList())).append(".");
+        // The people here, as he senses them, each with the fight already rolled
+        List<String> faced = new ArrayList<>();
+        for (StoryCast.Card card : here) {
+            Sheet p = sheetOf(c.peopleOrEmpty(), card.id);
+            if (p == null || Boolean.TRUE.equals(p.dead())) continue;
+            double pbp = CultivationRules.bp(p, ageYears(p, today, null));
+            Outcome o = CultivationRules.fight(heroFightBp, pbp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+            String realm = CultivationRules.realmName(p.realmNow(), p.stageNow());
+            String sensed = senses(h, p) ? "he senses it" : "beyond what he can sense";
+            faced.add(p.name() + ": " + realm + " (" + sensed + "), battle prowess " + Math.round(pbp)
+                    + (p.woundNow() > 0 ? ", wounded (" + CultivationRules.woundLevel(p.woundNow()) + ")" : "")
+                    + "; if they fight: " + outcomeLine(o, h, p, rolls));
+        }
+        if (!faced.isEmpty()) n.append(" People here: ").append(String.join(" | ", faced)).append(".");
+        n.append(" Against strangers of each realm, if a fight breaks out: ").append(strangers(h, heroFightBp, rolls)).append(".");
+        if (c.fight() != null) {
+            n.append(" A fight is under way (").append(String.join(", ", c.fight().against() == null ? List.of() : c.fight().against()))
+                    .append("): it keeps the result given here; end it within ").append(Math.max(1, 3 - (c.fight().exchanges() == null ? 1 : c.fight().exchanges())))
+                    .append(" more replies.");
+        }
+        if (!trumps.isEmpty()) n.append(" He uses ").append(String.join(", ", trumps)).append(" in it (already counted).");
+        n.append(" A fight comes only when he seeks one or his own choices bring it; never start one. When one happens, play the "
+                + "result given here: who wins and how badly each is hurt. An Even fight runs over two or three replies and his "
+                + "tactics may still turn it; in an Outclassed or Hopeless one each reply gives him a chance to flee.");
+        if (!c.newsOrEmpty().isEmpty()) {
+            n.append(" News to bring in where it fits, once: ").append(String.join(" ", c.newsOrEmpty()));
+        }
+        if (buying(input)) n.append(" ").append(pricesLine());
+        return n.toString();
+    }
+
+    static String limits(Sheet h) {
+        double w = h.woundNow();
+        List<String> out = new ArrayList<>();
+        if (w > 20 && w <= 45) out.add("cultivation at half speed");
+        if (w > 45 && w <= 70) out.add("he can't cultivate or craft, only rest");
+        if (w > 70) out.add("bedridden: he can barely move and needs pills or a healer");
+        if (h.lasting() != null) for (String l : h.lasting()) out.add("lasting injury: " + l);
+        if (CultivationRules.atGate(h)) out.add("at the peak of his realm: the next step is a realm breakthrough the player starts with /breakthrough");
+        return String.join("; ", out);
+    }
+
+    private static String outcomeLine(Outcome o, Sheet h, Sheet foe, Rolls rolls) {
+        String who = o.won() ? "he wins" : "he loses";
+        String flee = "";
+        if (o.band() == Band.OUTCLASSED || o.band() == Band.HOPELESS) {
+            int mine = CultivationRules.movementStep(h), theirs = CultivationRules.movementStep(foe);
+            flee = mine > theirs ? "; he can get away if he flees" : rolls.flee() < 0.3 + 0.1 * Math.max(0, mine - theirs + 1)
+                    ? "; fleeing would work" : "; fleeing would fail";
+        }
+        return o.band().label + ": " + who + ", his wound " + Math.round(o.heroWound()) + " ("
+                + CultivationRules.woundLevel(o.heroWound()) + "), theirs " + Math.round(o.foeWound()) + flee;
+    }
+
+    /** The odds against an ordinary cultivator of each stage near his, grouped where the result is the same. */
+    static String strangers(Sheet h, double heroBp, Rolls rolls) {
+        int realm = Math.max(1, h.realmNow());
+        List<String> out = new ArrayList<>();
+        String lastKey = null;
+        int[] first = null, last = null;
+        // A mortal or a beginner meets mortals too
+        for (int r = h.realmNow() <= 1 ? 0 : realm - 1; r <= Math.min(CultivationRules.TOP_REALM, realm + 1); r++) {
+            for (int st = r == 0 ? 0 : 1; st <= (r == 0 ? 0 : CultivationRules.stages(r)); st++) {
+                Outcome o = CultivationRules.fight(heroBp, CultivationRules.typicalBp(r, st), rolls.win(), rolls.wound(),
+                        CultivationRules.woundReduction(h));
+                String key = o.band().label + ": " + (o.won() ? "he wins" : "he loses") + ", his wound about "
+                        + Math.round(o.heroWound() / 5) * 5;
+                if (!key.equals(lastKey)) {
+                    if (lastKey != null) out.add(range(first, last) + " → " + lastKey);
+                    lastKey = key;
+                    first = new int[]{r, st};
+                }
+                last = new int[]{r, st};
+            }
+        }
+        if (lastKey != null) out.add(range(first, last) + " → " + lastKey);
+        return String.join("; ", out);
+    }
+
+    private static String range(int[] a, int[] b) {
+        String x = CultivationRules.shortRealm(a[0], a[1]), y = CultivationRules.shortRealm(b[0], b[1]);
+        return x.equals(y) ? x : x + " to " + y;
+    }
+
+    static boolean senses(Sheet h, Sheet p) {
+        int reach = h.realmNow() + (CultivationRules.physiqueIs(h, "spirit eye") ? 1 : 0);
+        return p.realmNow() <= reach;
+    }
+
+    private static final Pattern BUYING = Pattern.compile("(?i)\\b(buy|sell|shop|price|cost|market|auction|pay|trade|merchant|store)");
+
+    static boolean buying(String input) {
+        return input != null && BUYING.matcher(input).find();
+    }
+
+    /** The price table (§12), for buying and selling in the story. */
+    static String pricesLine() {
+        StringBuilder b = new StringBuilder("Prices (low-grade spirit stones; a place may ask up to 20% more or less, shops buy at 60%): pills ");
+        for (int g = 0; g < 4; g++) {
+            if (g > 0) b.append(", ");
+            b.append(CultivationRules.GRADES[g]).append(" ").append(priceText(CultivationRules.price(g * 4, "pill")))
+                    .append("–").append(priceText(CultivationRules.price(g * 4 + 3, "pill")));
+        }
+        b.append("; manuals and recipes ×10, gear ×5, materials ×0.3 of a pill of the same grade. 1 low-grade stone = 10 gold, "
+                + "1 gold = 100 silver, 1 silver = 100 copper; mortals pay in coins (a meal about 5 copper, a night at an inn 30 copper).");
+        return b.toString();
+    }
+
+    static String priceText(double low) {
+        if (low < 1) return Math.round(low * 10) + " gold";
+        if (low >= 10_000) return Math.round(low / 100) + " mid";
+        return Math.round(low) + "";
+    }
+
+    /** Talismans and fight pills he carries that his message uses. */
+    static List<String> trumpsIn(Sheet h, String input) {
+        List<String> out = new ArrayList<>();
+        if (input == null) return out;
+        String t = input.toLowerCase(Locale.ROOT);
+        for (Item i : h.itemsOrEmpty()) {
+            if (i.kind() == null || !(i.kind().startsWith("talisman") || i.kind().equals("pill:fight"))) continue;
+            if (i.name() != null && t.contains(i.name().toLowerCase(Locale.ROOT))) out.add(i.name());
+        }
+        return out;
+    }
+
+    static double trumpFactor(Sheet h, List<String> names) {
+        double f = 1;
+        for (String name : names) {
+            Item i = itemNamed(h.itemsOrEmpty(), name);
+            if (i == null) continue;
+            f *= i.kind().startsWith("talisman") ? CultivationRules.talismanFactor(i.stepNow()) : CultivationRules.fightPillFactor(i.stepNow());
+        }
+        return f;
+    }
+
+    // ----- For the memory step -----
+
+    static String forKeeper(CultState c, String hero) {
+        Sheet h = c.hero();
+        StringBuilder b = new StringBuilder("\n\n# Cultivation (the code keeps the numbers)\n").append(hero).append(": ")
+                .append(CultivationRules.realmName(h.realmNow(), h.stageNow())).append("; time before this exchange ")
+                .append(clockText(c.minuteNow()));
+        if (!h.artsOrEmpty().isEmpty()) b.append("\nArts: ").append(String.join("; ", h.artsOrEmpty().stream().map(Art::name).toList()));
+        if (!h.itemsOrEmpty().isEmpty()) b.append("\nCarried: ").append(String.join("; ", h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList()));
+        b.append("\nMoney: ").append(CultivationRules.moneyText(h.moneyOrZero()));
+        // What the code already counted from the exchanges before (the 30 Nov test: a purchase reported again a turn later)
+        List<String> counted = c.logOrEmpty().subList(Math.max(0, c.logOrEmpty().size() - 6), c.logOrEmpty().size());
+        if (!counted.isEmpty()) b.append("\nAlready counted from earlier exchanges (never report these again):\n- ").append(String.join("\n- ", counted));
+        return b.toString();
+    }
+
+    // ----- After the reply: what the memory step reported -----
+
+    record Applied(CultState state, List<String> lines) {
+    }
+
+    /**
+     * Applies one exchange: time passes (healing, the people growing), hours he cultivated, practised or studied, the fight
+     * with the rolls drawn for it, things gained, used and lost, money, gear put on, and what the story showed of people.
+     */
+    private static final Pattern CULTIVATING = Pattern.compile("(?i)(cultivat|meditat|breath|\\bqi\\b|seclusion|circulat|absorb|dantian|meridian|"
+            + "sense the|feel the energy|refine (my|his) )");
+
+    /** His message asks for cultivation (a reply can't decide he spent hours on it); /continue lets the story move him. */
+    static boolean cultivating(String input) {
+        return input == null || input.startsWith("/continue") || CULTIVATING.matcher(input).find();
+    }
+
+    static Applied apply(long storyId, CultState c0, CultUpdate u, Integer dayBefore, Integer dayAfter, List<StoryCast.Card> cards, Rolls rolls) {
+        return apply(storyId, c0, u, dayBefore, dayAfter, cards, rolls, null);
+    }
+
+    static Applied apply(long storyId, CultState c0, CultUpdate u, Integer dayBefore, Integer dayAfter, List<StoryCast.Card> cards, Rolls rolls,
+                         String input) {
+        return apply(storyId, c0, u, dayBefore, dayAfter, cards, rolls, input, null);
+    }
+
+    private static final Pattern MONEY_WORDS = Pattern.compile("(?i)(copper|silver|gold|coin|tael|stone|pay|paid|buy|bought|sold|sell|"
+            + "price|cost|wage|reward|purse|pouch|money|spent|handed over|took .*from)");
+
+    private static final Pattern ASKS_TO_PAY = Pattern.compile("(?i)\\b(buy|bought|pay|paid|purchase|sell|sold|trade|hire|rent|give|hand|spend|bribe|tip|donat)");
+    private static final Pattern ASKS_TO_GET = Pattern.compile("(?i)\\b(buy|bought|take|took|pick|gather|collect|loot|search|receive|"
+            + "accept|get|steal|find|harvest|craft|refine|make|forge|win|earn|trade|ask for)");
+
+    private static String gotLine(Thing t) {
+        int n = Math.max(1, t.count() == null ? 1 : t.count());
+        return "Got " + (n > 1 ? n + " × " : "") + t.name().trim();
+    }
+
+    private static final Pattern MONEY_DELTA =Pattern.compile("\\(([+-]?\\d+) copper in value\\)");
+
+    /** The money change of the last exchange that had one, in copper, from the log; 0 when the log has none. */
+    static long lastMoneyDelta(List<String> log) {
+        for (int i = log.size() - 1; i >= 0; i--) {
+            Matcher m = MONEY_DELTA.matcher(log.get(i));
+            if (m.find()) return Long.parseLong(m.group(1));
+        }
+        return 0;
+    }
+
+    /** Words of a thing's name that would show in a reply telling of it ("steamed", "bun"). */
+    static boolean told(String name, String newest) {
+        if (newest == null) return true;
+        if (name == null) return false;
+        String t = newest.toLowerCase(Locale.ROOT);
+        for (String w : name.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+")) {
+            if (w.length() < 3 || COMMON_NAME_WORDS.contains(w)) continue;
+            String stem = w.length() > 4 && w.endsWith("s") ? w.substring(0, w.length() - 1) : w;
+            if (t.contains(stem)) return true;
+        }
+        return false;
+    }
+
+    private static final java.util.Set<String> COMMON_NAME_WORDS = java.util.Set.of("the", "and", "pill", "grade", "low", "mid", "high", "of");
+
+    /**
+     * The 30 Nov local test: the memory step copied a purchase from the exchange before into the next one. Things and money
+     * count only when the newest exchange's own text (his message and the reply) speaks of them.
+     */
+    private static CultUpdate onlyTold(long storyId, CultUpdate u, String newest) {
+        if (newest == null || u == null) return u;
+        java.util.function.Function<List<Thing>, List<Thing>> keep = list -> {
+            if (list == null) return null;
+            List<Thing> out = new ArrayList<>();
+            for (Thing t : list) {
+                if (t != null && told(t.name(), newest)) out.add(t);
+                else if (t != null) log.info("Story {}: \"{}\" not counted: the newest exchange doesn't tell of it", storyId, t.name());
+            }
+            return out;
+        };
+        Coins money = u.money();
+        if (money != null && !MONEY_WORDS.matcher(newest).find()) {
+            log.info("Story {}: money {} not counted: the newest exchange doesn't tell of any", storyId, money);
+            money = null;
+        }
+        return new CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), u.fight(), u.learned(), keep.apply(u.gained()),
+                keep.apply(u.used()), keep.apply(u.lost()), money, keep.apply(u.equipped()), u.people());
+    }
+
+    static Applied apply(long storyId, CultState c0, CultUpdate u, Integer dayBefore, Integer dayAfter, List<StoryCast.Card> cards, Rolls rolls,
+                         String input, String newest) {
+        u = onlyTold(storyId, u, newest);
+        CultState c = dated(withPeople(c0, cards, dayAfter), dayAfter);
+        List<String> lines = new ArrayList<>();
+        if (u == null) u = new CultUpdate(null, null, null, null, null, null, null, null, null, null, null, null);
+        int minuteBefore = c.minuteNow();
+        int minuteAfter = clockMinutes(u.clock());
+        if (minuteAfter < 0) minuteAfter = minuteBefore;
+        double hours = elapsedHours(dayBefore, minuteBefore, dayAfter, minuteAfter);
+        // A day that moved without a time keeps the hour; a clock that went back on the same day keeps the old one
+        if (dayBefore != null && dayAfter != null && dayAfter.equals(dayBefore) && minuteAfter < minuteBefore) minuteAfter = minuteBefore;
+        Sheet h = c.hero();
+        double age = ageYears(h, dayAfter, c);
+
+        // Hours he cultivated, no more than the time that passed allows
+        double cap = hours >= 24 ? hours * CultivationRules.dailyCap(age, h.realmNow()) / 24 : Math.min(hours, CultivationRules.dailyCap(age, h.realmNow()));
+        double cult = Math.max(0, Math.min(u.cultivated() == null ? 0 : u.cultivated(), cap));
+        if (cult > 0 && !cultivating(input)) {
+            log.info("Story {}: {} h of cultivation not counted: the player's message didn't ask for it", storyId, round1(cult));
+            cult = 0;
+        }
+        if (cult > 0) {
+            double before = h.progressNow();
+            int realmBefore = h.realmNow(), stageBefore = h.stageNow();
+            double[] a = CultivationRules.advance(h.realmNow(), h.stageNow(), h.progressNow(), cult * CultivationRules.progressPerHour(h, 1));
+            h = withRealm(h, (int) a[0], (int) a[1], a[2]);
+            if (a[3] > 0) h = withPills(h, 0);
+            lines.add("Cultivated " + round1(cult) + " h: " + CultivationRules.shortRealm(realmBefore, stageBefore) + " " + round1(before)
+                    + "% → " + CultivationRules.shortRealm(h.realmNow(), h.stageNow()) + " " + round1(h.progressNow()) + "%");
+            if (a[3] > 0) lines.add("Breakthrough: " + CultivationRules.realmName(h.realmNow(), h.stageNow()));
+        }
+        // Arts studied and practised
+        h = practised(h, u.study(), true, lines);
+        h = practised(h, u.practice(), false, lines);
+        if (u.learned() != null) for (Learned l : u.learned()) h = learned(h, l, lines);
+
+        // The fight
+        List<Sheet> people = new ArrayList<>(c.peopleOrEmpty());
+        Fight f = u.fight();
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.OpenFight open = c.fight(), stillOpen = null;
+        Rolls drawn = rolls == null ? rolled(storyId, -1) : rolls;
+        Rolls use = open != null ? new Rolls(-1, num(open.win()), num(open.wound()), num(open.flee())) : drawn;
+        boolean fightNow = f != null && Boolean.TRUE.equals(f.happened());
+        String result = fightNow && f.result() != null ? f.result().toLowerCase(Locale.ROOT) : "";
+        int ran = open == null || open.exchanges() == null ? 0 : open.exchanges();
+        if (fightNow && result.startsWith("ongoing") && ran + 1 < 3) {
+            // It goes on into the next reply: nothing is counted until it ends, and the next reply keeps these rolls
+            stillOpen = open != null ? new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.OpenFight(open.against(), open.realmOfUnnamed(),
+                    open.win(), open.wound(), open.flee(), ran + 1)
+                    : new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.OpenFight(f.against(), f.realmOfUnnamed(), drawn.win(),
+                    drawn.wound(), drawn.flee(), 1);
+            lines.add("Fight goes on (" + String.join(", ", stillOpen.against() == null ? List.of() : stillOpen.against()) + ")");
+        } else if (fightNow || open != null) {
+            // It ends now, or the reply left it without a report: the fight is counted once, with the rolls it began with
+            Fight settled = open == null ? f : new Fight(true, open.against(), open.realmOfUnnamed() != null ? open.realmOfUnnamed()
+                    : f == null ? null : f.realmOfUnnamed(), fightNow && !result.startsWith("ongoing") ? f.result() : "stopped",
+                    fightNow ? f.fate() : "none", fightNow ? f.artsUsed() : List.of());
+            Object[] r = fought(storyId, h, settled, people, cards, dayAfter, c, use, u.used(), lines);
+            h = (Sheet) r[0];
+        }
+        // Things
+        if (u.used() != null) for (Thing t : u.used()) h = used(h, t, lines);
+        if (u.gained() != null) for (Thing t : u.gained()) {
+            // The same gain as last counted, with nothing in his message about getting anything, is a copy (the 30 Nov test)
+            if (t != null && t.name() != null && c.logOrEmpty().stream().anyMatch(l -> l.endsWith(gotLine(t)))
+                    && (input == null || !ASKS_TO_GET.matcher(input).find())) {
+                log.info("Story {}: \"{}\" not counted: the same as already counted", storyId, gotLine(t));
+                continue;
+            }
+            h = gained(h, t, lines);
+        }
+        if (u.lost() != null) for (Thing t : u.lost()) h = lost(h, t, lines);
+        if (u.equipped() != null) for (Thing t : u.equipped()) h = equipped(h, t, lines);
+        // Money: gained positive, paid negative, per coin
+        Coins m = u.money();
+        if (m != null) {
+            Money now = CultivationRules.add(h.moneyOrZero(), lng(m.copper()), lng(m.silver()), lng(m.gold()), lng(m.low()), lng(m.mid()), lng(m.high()), lng(m.top()));
+            if (now == null) {
+                lines.add("Couldn't pay: he hasn't enough money (the reply's payment wasn't counted)");
+                log.warn("Story {}: a payment he couldn't afford: {}", storyId, m);
+            } else if (!now.equals(h.moneyOrZero())) {
+                long delta = CultivationRules.copperValue(now) - CultivationRules.copperValue(h.moneyOrZero());
+                // The same sum as the exchange before, with no new buying or paying in his message, is the memory step
+                // copying the last one (the 30 Nov local test)
+                if (delta == lastMoneyDelta(c.logOrEmpty()) && (input == null || !ASKS_TO_PAY.matcher(input).find())) {
+                    log.info("Story {}: money {} not counted: the same as the exchange before", storyId, delta);
+                } else {
+                    lines.add("Money: " + CultivationRules.moneyText(h.moneyOrZero()) + " → " + CultivationRules.moneyText(now)
+                            + " (" + (delta > 0 ? "+" : "") + delta + " copper in value)");
+                    h = withMoney(h, now);
+                }
+            }
+        }
+        // Healing with the time that passed
+        if (h.woundNow() > 0 && hours > 0) {
+            double healed = Math.min(h.woundNow(), hours * CultivationRules.healPerHour(h, 1));
+            if (healed >= 0.05) h = withWound(h, h.woundNow() - healed);
+        }
+        // What the story showed of people
+        if (u.people() != null) for (PersonSeen p : u.people()) seen(people, p, cards, dayAfter);
+
+        List<String> logs = new ArrayList<>(c.logOrEmpty());
+        String stamp = dayAfter == null ? "" : StoryServiceImpl.dateOfDay(dayAfter) + " " + clockText(minuteAfter) + " ";
+        for (String l : lines) logs.add(stamp + l);
+        // News shown to the narrator once is gone after this exchange
+        CultState next = new CultState(h, people, minuteAfter, c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), List.of(), stillOpen);
+        next = growPeople(storyId, next, cards, dayAfter);
+        next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(), next.log(),
+                next.newsOrEmpty().stream().filter(x -> !c.newsOrEmpty().contains(x)).toList(), next.fight());
+        if (!lines.isEmpty()) log.info("Story {}: cultivation: {}", storyId, lines);
+        return new Applied(next, lines);
+    }
+
+    private static Object[] fought(long storyId, Sheet h, Fight f, List<Sheet> people, List<StoryCast.Card> cards, Integer today,
+                                   CultState c, Rolls rolls, List<Thing> used, List<String> lines) {
+        List<Double> foes = new ArrayList<>();
+        List<Sheet> named = new ArrayList<>();
+        if (f.against() != null) {
+            for (String who : f.against()) {
+                StoryCast.Card card = cardNamed(cards, who);
+                Sheet p = card == null ? null : sheetOf(people, card.id);
+                if (p != null) {
+                    named.add(p);
+                    foes.add(CultivationRules.bp(p, ageYears(p, today, null)));
+                }
+            }
+        }
+        int unnamed = (f.against() == null ? 0 : f.against().size()) - named.size();
+        if (unnamed > 0) {
+            int[] rs = CultivationRules.parseRealm(f.realmOfUnnamed());
+            if (rs == null) rs = new int[]{Math.max(1, h.realmNow()), Math.max(1, h.stageNow())};
+            for (int i = 0; i < unnamed; i++) foes.add(CultivationRules.typicalBp(rs[0], rs[1]));
+        }
+        if (foes.isEmpty()) return new Object[]{h};
+        List<String> trumps = new ArrayList<>();
+        if (used != null) for (Thing t : used) {
+            Item i = t.name() == null ? null : itemNamed(h.itemsOrEmpty(), t.name());
+            if (i != null && i.kind() != null && (i.kind().startsWith("talisman") || i.kind().equals("pill:fight"))) trumps.add(i.name());
+        }
+        double heroBp = CultivationRules.bp(h, ageYears(h, today, c)) * trumpFactor(h, trumps);
+        double foeBp = CultivationRules.sideBp(foes);
+        Outcome o = CultivationRules.fight(heroBp, foeBp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+        String result = f.result() == null ? "" : f.result().toLowerCase(Locale.ROOT);
+        double wound = o.heroWound();
+        // Getting away: one blow on the way out
+        if (result.startsWith("fled") || result.startsWith("stopp")) wound = Math.min(wound, o.band().woundLow * 0.5);
+        boolean storyWon = result.startsWith("won");
+        if (storyWon != o.won() && !result.startsWith("fled") && !result.startsWith("stopp")) {
+            log.warn("Story {}: the reply's fight result \"{}\" isn't the rolled one ({}, won {})", storyId, f.result(), o.band().label, o.won());
+        }
+        double newWound = Math.min(100, h.woundNow() + wound);
+        String level = CultivationRules.woundLevel(newWound);
+        // The Undying Body: once a realm, a death blow leaves him at 99
+        if (newWound >= 100 && CultivationRules.physiqueIs(h, "undying") && !Integer.valueOf(h.realmNow()).equals(h.undyingUsedAt())) {
+            newWound = 99;
+            h = withUndying(h, h.realmNow());
+            lines.add("The Undying Body kept him alive");
+        }
+        h = withWound(h, newWound);
+        lines.add("Fight (" + o.band().label + ", ratio " + round2(foeBp <= 0 ? 0 : heroBp / foeBp) + "): " + (o.won() ? "won" : "lost")
+                + (result.isEmpty() ? "" : ", story: " + result) + "; wound +" + round1(wound) + " → " + round1(newWound) + " (" + level + ")");
+        if (newWound >= 100) lines.add("He died of his wounds");
+        // Foes' wounds, death and loot
+        String fate = f.fate() == null ? "" : f.fate().toLowerCase(Locale.ROOT);
+        for (Sheet p : named) {
+            int i = people.indexOf(p);
+            Sheet q = withWound(p, Math.min(100, p.woundNow() + o.foeWound()));
+            if (fate.startsWith("kill")) q = withDead(q);
+            people.set(i, q);
+            if ((fate.startsWith("kill") || fate.startsWith("captur")) && o.won()) {
+                Money got = CultivationRules.add(h.moneyOrZero(), p.moneyOrZero().copper(), p.moneyOrZero().silver(), p.moneyOrZero().gold(),
+                        p.moneyOrZero().low(), p.moneyOrZero().mid(), p.moneyOrZero().high(), p.moneyOrZero().top());
+                if (got != null && !p.moneyOrZero().equals(Money.ZERO)) {
+                    lines.add("Took from " + p.name() + ": " + CultivationRules.moneyText(p.moneyOrZero()));
+                    h = withMoney(h, got);
+                    people.set(i, withMoney(people.get(i), Money.ZERO));
+                }
+            }
+        }
+        // Arts used in a real fight grow: 10 practice hours each, 20 in an even one
+        if (f.artsUsed() != null) {
+            double each = o.band() == Band.EVEN ? 20 : 10;
+            List<Hours> hrs = f.artsUsed().stream().filter(a -> a != null && !a.isBlank()).map(a -> new Hours(a, each, null, null, null)).toList();
+            h = practised(h, hrs, false, lines);
+        }
+        return new Object[]{h};
+    }
+
+    private static Sheet practised(Sheet h, List<Hours> list, boolean study, List<String> lines) {
+        if (list == null) return h;
+        List<Art> arts = new ArrayList<>(h.artsOrEmpty());
+        for (Hours x : list) {
+            if (x == null || x.art() == null || x.art().isBlank() || x.hours() == null || x.hours() <= 0) continue;
+            double hrs = Math.min(x.hours(), 24 * 30);
+            Art a = artNamed(arts, x.art());
+            if (a == null) {
+                if (!study) continue;
+                // Studying a manual he holds, or one the story named: a new art, still being studied
+                Item manual = itemNamed(h.itemsOrEmpty(), x.art());
+                Integer step = manual != null ? Integer.valueOf(manual.stepNow()) : CultivationRules.parseGrade(x.grade());
+                a = new Art(x.art().trim(), typeOf(x.type()), x.element(), step == null ? 0 : step, 0, 0.0, 0.0, false);
+                arts.add(a);
+            }
+            int i = arts.indexOf(a);
+            if (a.masteryNow() == 0) {
+                double need = CultivationRules.studyHours(a.stepNow(), h.physique());
+                double studied = (a.studied() == null ? 0 : a.studied()) + hrs;
+                if (studied >= need) {
+                    arts.set(i, new Art(a.name(), a.type(), a.element(), a.step(), 1, 0.0, need, a.gift()));
+                    lines.add("Learned " + a.name() + " (Initial)");
+                } else {
+                    arts.set(i, new Art(a.name(), a.type(), a.element(), a.step(), 0, 0.0, studied, a.gift()));
+                    lines.add("Studied " + a.name() + " " + round1(hrs) + " h (" + round1(studied) + "/" + round1(need) + " h)");
+                }
+                continue;
+            }
+            int m = a.masteryNow();
+            int top = CultivationRules.masteryCap(a, h.realmNow());
+            if (m >= 3 || m >= top) continue;
+            double need = CultivationRules.masteryHours(a.stepNow(), m, h.physique());
+            double pct = (a.toNext() == null ? 0 : a.toNext()) + hrs / need * 100;
+            // The last tenth to Full needs a real fight or an insight, so practice alone stops at 90%
+            if (m == 2 && !hasFight(lines) && pct > 90) pct = Math.max(a.toNext() == null ? 0 : a.toNext(), 90);
+            if (pct >= 100) {
+                arts.set(i, new Art(a.name(), a.type(), a.element(), a.step(), m + 1, 0.0, a.studied(), a.gift()));
+                lines.add(a.name() + " reached " + CultivationRules.masteryName(m + 1));
+            } else {
+                arts.set(i, new Art(a.name(), a.type(), a.element(), a.step(), m, Math.round(pct * 10) / 10.0, a.studied(), a.gift()));
+            }
+        }
+        return withArts(h, arts);
+    }
+
+    private static boolean hasFight(List<String> lines) {
+        return lines.stream().anyMatch(l -> l.startsWith("Fight ("));
+    }
+
+    private static Sheet learned(Sheet h, Learned l, List<String> lines) {
+        if (l == null || l.name() == null || l.name().isBlank()) return h;
+        List<Art> arts = new ArrayList<>(h.artsOrEmpty());
+        Art had = artNamed(arts, l.name());
+        Integer step = CultivationRules.parseGrade(l.grade());
+        if (had != null) {
+            if (had.masteryNow() == 0) {
+                arts.set(arts.indexOf(had), new Art(had.name(), had.type(), had.element(), had.step(), 1, 0.0, had.studied(), had.gift()));
+                lines.add("Learned " + had.name() + " (Initial)");
+            }
+            return withArts(h, arts);
+        }
+        arts.add(new Art(l.name().trim(), typeOf(l.type()), l.element(), step == null ? CultivationRules.normStep(h.realmNow(), h.stageNow()) : step,
+                1, 0.0, 0.0, false));
+        lines.add("Learned " + l.name().trim() + " (Initial)");
+        return withArts(h, arts);
+    }
+
+    private static Sheet used(Sheet h, Thing t, List<String> lines) {
+        if (t == null || t.name() == null) return h;
+        Item i = itemNamed(h.itemsOrEmpty(), t.name());
+        if (i == null) return h;
+        int n = Math.max(1, Math.min(i.countNow(), t.count() == null ? 1 : t.count()));
+        for (int k = 0; k < n; k++) {
+            String kind = i.kind() == null ? "" : i.kind();
+            if (kind.equals("pill:healing")) {
+                double heal = CultivationRules.healingPill(i.stepNow(), h.realmNow(), h.stageNow());
+                double w = Math.max(0, h.woundNow() - heal);
+                lines.add("Took " + i.name() + ": wound " + round1(h.woundNow()) + " → " + round1(w));
+                h = withWound(h, w);
+            } else if (kind.equals("pill:cultivation")) {
+                int taken = h.pillsThisStage() == null ? 0 : h.pillsThisStage();
+                double gain = CultivationRules.cultivationPill(i.stepNow(), h.realmNow(), h.stageNow(), taken,
+                        CultivationRules.physiqueIs(h, "hundred poison"));
+                double[] a = CultivationRules.advance(h.realmNow(), h.stageNow(), h.progressNow(), gain);
+                lines.add("Took " + i.name() + ": +" + round1(gain) + "%");
+                h = withRealm(h, (int) a[0], (int) a[1], a[2]);
+                h = withPills(h, a[3] > 0 ? 0 : taken + 1);
+            }
+        }
+        return withItems(h, takeItem(h.itemsOrEmpty(), i, n));
+    }
+
+    private static Sheet gained(Sheet h, Thing t, List<String> lines) {
+        if (t == null || t.name() == null || t.name().isBlank()) return h;
+        int n = Math.max(1, t.count() == null ? 1 : t.count());
+        Integer step = CultivationRules.parseGrade(t.grade());
+        String kind = kindOf(t.kind(), t.name());
+        List<Item> items = new ArrayList<>(h.itemsOrEmpty());
+        Item had = itemNamed(items, t.name());
+        if (had != null) items.set(items.indexOf(had), new Item(had.name(), had.kind(), had.step(), had.quality(), had.countNow() + n));
+        else items.add(new Item(t.name().trim(), kind, step == null ? CultivationRules.normStep(h.realmNow(), h.stageNow()) : step, null, n));
+        lines.add("Got " + (n > 1 ? n + " × " : "") + t.name().trim());
+        return withItems(h, items);
+    }
+
+    private static Sheet lost(Sheet h, Thing t, List<String> lines) {
+        if (t == null || t.name() == null) return h;
+        Item i = itemNamed(h.itemsOrEmpty(), t.name());
+        if (i != null) {
+            int n = Math.max(1, Math.min(i.countNow(), t.count() == null ? i.countNow() : t.count()));
+            lines.add("Lost " + (n > 1 ? n + " × " : "") + i.name());
+            return withItems(h, takeItem(h.itemsOrEmpty(), i, n));
+        }
+        // Gear he wore
+        if (h.weapon() != null && same(h.weapon().name(), t.name())) {
+            lines.add("Lost " + h.weapon().name());
+            return withGear(h, null, h.armour(), h.accessoriesOrEmpty());
+        }
+        if (h.armour() != null && same(h.armour().name(), t.name())) {
+            lines.add("Lost " + h.armour().name());
+            return withGear(h, h.weapon(), null, h.accessoriesOrEmpty());
+        }
+        return h;
+    }
+
+    /** Gear put on: from what he carries, or new from the story; what it replaces goes back into his things. */
+    private static Sheet equipped(Sheet h, Thing t, List<String> lines) {
+        if (t == null || t.name() == null || t.name().isBlank()) return h;
+        Item carried = itemNamed(h.itemsOrEmpty(), t.name());
+        Integer step = carried != null ? Integer.valueOf(carried.stepNow()) : CultivationRules.parseGrade(t.grade());
+        String slot = t.slot() == null ? "weapon" : t.slot().toLowerCase(Locale.ROOT);
+        Gear g = new Gear(t.name().trim(), slot.startsWith("arm") ? "armour" : slot.startsWith("acc") || slot.startsWith("ring") ? "accessory" : "weapon",
+                step == null ? CultivationRules.normStep(h.realmNow(), h.stageNow()) : step,
+                t.name().toLowerCase(Locale.ROOT).contains("storage") ? "storage" : null);
+        List<Item> items = carried == null ? new ArrayList<>(h.itemsOrEmpty()) : new ArrayList<>(takeItem(h.itemsOrEmpty(), carried, 1));
+        Gear weapon = h.weapon(), armour = h.armour();
+        List<Gear> acc = new ArrayList<>(h.accessoriesOrEmpty());
+        Gear off = null;
+        switch (g.slot()) {
+            case "armour" -> {
+                if (armour != null && same(armour.name(), g.name())) return h;
+                off = armour;
+                armour = g;
+            }
+            case "accessory" -> {
+                if (acc.stream().anyMatch(a -> same(a.name(), g.name()))) return h;
+                if (acc.size() >= 2) off = acc.remove(0);
+                acc.add(g);
+            }
+            default -> {
+                if (weapon != null && same(weapon.name(), g.name())) return h;
+                off = weapon;
+                weapon = g;
+            }
+        }
+        if (off != null) items.add(new Item(off.name(), "gear", off.step(), null, 1));
+        lines.add("Equipped " + g.name() + " (" + g.slot() + ", " + CultivationRules.gradeName(g.stepNow()) + ")");
+        return withGear(withItems(h, items), weapon, armour, acc);
+    }
+
+    private static void seen(List<Sheet> people, PersonSeen p, List<StoryCast.Card> cards, Integer today) {
+        if (p == null || p.name() == null) return;
+        StoryCast.Card card = cardNamed(cards, p.name());
+        if (card == null) return;
+        Sheet s = sheetOf(people, card.id);
+        int[] rs = CultivationRules.parseRealm(p.realm());
+        if (s == null) {
+            if (rs == null) return;
+            s = typical(card, rs[0], rs[1], today);
+            people.add(s);
+        } else if (rs != null && (rs[0] != s.realmNow() || rs[0] >= 1 && rs[1] != s.stageNow())) {
+            people.set(people.indexOf(s), s = withRealm(s, rs[0], rs[1], 0));
+        }
+        int i = people.indexOf(s);
+        String root = rootOf(p.root());
+        if (p.root() != null && !p.root().isBlank()) s = new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), root, s.physique(),
+                s.method(), s.methodStep(), s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(),
+                s.wound(), s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+        if (p.arts() != null && !p.arts().isEmpty()) {
+            int n = CultivationRules.normStep(s.realmNow(), s.stageNow());
+            List<Art> arts = new ArrayList<>(s.artsOrEmpty().stream().filter(a -> !"their art".equals(a.name())).toList());
+            for (String a : p.arts()) {
+                if (a == null || a.isBlank() || artNamed(arts, a) != null) continue;
+                Integer step = CultivationRules.parseGrade(a);
+                arts.add(new Art(a.trim(), typeOf(a), null, step == null ? n : step, 2, 0.0, 0.0, false));
+            }
+            s = withArts(s, arts);
+        }
+        if (p.weapon() != null && !p.weapon().isBlank()) {
+            Integer step = CultivationRules.parseGrade(p.weapon());
+            s = withGear(s, new Gear(p.weapon().trim(), "weapon", step == null ? CultivationRules.normStep(s.realmNow(), s.stageNow()) : step, null),
+                    s.armour(), s.accessoriesOrEmpty());
+        }
+        people.set(i, s);
+    }
+
+    // ----- /breakthrough: the realm gate, rolled by the code -----
+
+    record Gate(CultState state, String text, boolean tried) {
+    }
+
+    static Gate breakthrough(long storyId, CultState c, String hero, Integer today, Random rnd) {
+        Sheet h = c.hero();
+        if (h.realmNow() == 0) return new Gate(c, "[System] " + hero + " hasn't entered Qi Condensation yet: the first step comes on its own once he senses Qi fully.", false);
+        if (h.realmNow() >= CultivationRules.TOP_REALM && h.stageNow() >= 4)
+            return new Gate(c, "[System] Tribulation Transcendence, peak: nothing above it can be reached yet.", false);
+        if (!CultivationRules.atGate(h)) {
+            return new Gate(c, "[System] Not at a realm gate: " + CultivationRules.realmName(h.realmNow(), h.stageNow()) + ", "
+                    + round1(h.progressNow()) + "%. Stages inside a realm break through on their own; a realm breakthrough needs "
+                    + "the peak of the realm at 100%.", false);
+        }
+        if (h.gateFrom() != null && today != null && today < h.gateFrom()) {
+            return new Gate(c, "[System] His meridians are still recovering from the failed breakthrough: he can try again from "
+                    + StoryServiceImpl.dateOfDay(h.gateFrom()) + ".", false);
+        }
+        if (h.woundNow() > 20) return new Gate(c, "[System] Too wounded to attempt a breakthrough (wound " + round1(h.woundNow()) + ", "
+                + CultivationRules.woundLevel(h.woundNow()) + "). Heal first.", false);
+        int to = h.realmNow() + 1;
+        String pillName = CultivationRules.keyPill(to);
+        Item pill = h.itemsOrEmpty().stream().filter(i -> i.name() != null && (same(i.name(), pillName)
+                || i.name().toLowerCase(Locale.ROOT).contains(CultivationRules.REALMS[to].split(" ")[0].toLowerCase(Locale.ROOT))
+                && i.name().toLowerCase(Locale.ROOT).contains("pill") || "pill:breakthrough".equals(i.kind()))).findFirst().orElse(null);
+        int chance = CultivationRules.gateChance(h, pill != null, false);
+        List<Item> items = pill == null ? h.itemsOrEmpty() : takeItem(h.itemsOrEmpty(), pill, 1);
+        h = withItems(h, items);
+        StringBuilder t = new StringBuilder("[System] Realm breakthrough: " + CultivationRules.REALMS[h.realmNow()] + " → "
+                + CultivationRules.REALMS[to] + "\nChance: " + chance + "%" + (pill == null ? " (no " + pillName + ")" : " (" + pill.name() + " taken, +30%)"));
+        boolean passed = rnd.nextInt(100) < chance;
+        List<String> lines = new ArrayList<>();
+        if (!passed) {
+            double w = Math.min(99, h.woundNow() + 30);
+            h = withWound(withRealm(h, h.realmNow(), h.stageNow(), 70), w);
+            h = withGateFrom(h, today == null ? null : today + 90);
+            t.append("\nResult: FAILED. Qi backlash: wound ").append(round1(w)).append(" (").append(CultivationRules.woundLevel(w))
+                    .append("), progress back to 70%. Next attempt possible in 3 months.");
+            lines.add("Realm breakthrough failed (" + chance + "%)");
+        } else {
+            Sheet after = withRealm(h, to, 1, 0);
+            double bpAfter = CultivationRules.bp(after, ageYears(after, today, c));
+            double survive = CultivationRules.tribulationSurvival(bpAfter, to, CultivationRules.physiqueIs(h, "thunder"));
+            if (to >= 3) {
+                double power = CultivationRules.baseBp(to, 1) * (CultivationRules.physiqueIs(h, "thunder") ? 0.7 : 1);
+                t.append("\nThe breakthrough holds, and the heavens answer: TRIBULATION. Lightning ").append(Math.round(power))
+                        .append(" against his ").append(Math.round(bpAfter)).append(" (survival ").append(Math.round(survive * 100)).append("%).");
+            }
+            if (to < 3 || rnd.nextDouble() < survive) {
+                h = withPills(after, 0);
+                t.append("\nResult: SUCCESS. ").append(hero).append(" enters ").append(CultivationRules.realmName(to, 1))
+                        .append(". Battle prowess ").append(Math.round(bpAfter)).append(". Lifespan ").append(CultivationRules.lifespan(to)).append(" years.");
+                lines.add("Realm breakthrough: " + CultivationRules.realmName(to, 1));
+            } else {
+                double r = bpAfter / (CultivationRules.baseBp(to, 1) * (CultivationRules.physiqueIs(h, "thunder") ? 0.7 : 1));
+                double w = r < 0.8 ? 100 : Math.min(99, h.woundNow() + 60 + rnd.nextInt(31));
+                if (w >= 100 && CultivationRules.physiqueIs(h, "undying") && !Integer.valueOf(h.realmNow()).equals(h.undyingUsedAt())) {
+                    w = 99;
+                    h = withUndying(h, h.realmNow());
+                    t.append("\nThe Undying Body refuses death.");
+                }
+                h = withWound(withRealm(h, h.realmNow(), h.stageNow(), 70), w);
+                h = withGateFrom(h, today == null ? null : today + 90);
+                t.append("\nResult: the tribulation broke him. Wound ").append(round1(w)).append(" (").append(CultivationRules.woundLevel(w))
+                        .append(")").append(w >= 100 ? ": he dies under the lightning." : ", the breakthrough is lost; progress back to 70%.");
+                lines.add("Tribulation failed: wound " + round1(w));
+            }
+        }
+        List<String> logs = new ArrayList<>(c.logOrEmpty());
+        String stamp = today == null ? "" : StoryServiceImpl.dateOfDay(today) + " " + clockText(c.minuteNow()) + " ";
+        for (String l : lines) logs.add(stamp + l);
+        log.info("Story {}: /breakthrough: {}", storyId, lines);
+        return new Gate(new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), c.news(), c.fight()), t.toString(), true);
+    }
+
+    // ----- The panel -----
+
+    static CultView view(CultState c, Integer today, String date) {
+        Sheet h = c.hero();
+        double age = ageYears(h, today, c);
+        double rate = CultivationRules.progressPerHour(h, 1);
+        double toNext = h.realmNow() >= 1 && CultivationRules.atGate(h) ? 0 : rate <= 0 ? -1 : (100 - h.progressNow()) / rate;
+        List<String> arts = h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow())).toList();
+        List<String> gear = new ArrayList<>();
+        if (h.weapon() != null) gear.add("Weapon: " + h.weapon().name() + " (" + CultivationRules.gradeName(h.weapon().stepNow()) + ")");
+        if (h.armour() != null) gear.add("Armour: " + h.armour().name() + " (" + CultivationRules.gradeName(h.armour().stepNow()) + ")");
+        for (Gear g : h.accessoriesOrEmpty()) gear.add("Accessory: " + g.name() + " (" + CultivationRules.gradeName(g.stepNow()) + (g.effect() == null ? "" : ", " + g.effect()) + ")");
+        String gate = CultivationRules.atGate(h) ? "At the gate to " + CultivationRules.REALMS[h.realmNow() + 1] + ": "
+                + CultivationRules.gateChance(h, h.itemsOrEmpty().stream().anyMatch(i -> "pill:breakthrough".equals(i.kind())
+                || i.name() != null && same(i.name(), CultivationRules.keyPill(h.realmNow() + 1))), false) + "% (/breakthrough)" : null;
+        HeroView hv = new HeroView(h.name(), CultivationRules.realmName(h.realmNow(), h.stageNow()), round1(h.progressNow()),
+                Math.round(CultivationRules.bp(h, age)), round1(h.woundNow()), CultivationRules.woundLevel(h.woundNow()), ageText(age),
+                CultivationRules.lifespan(h.realmNow()), rootName(h.root()), h.physique(),
+                h.method() == null ? "none" : h.method() + " (" + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")",
+                Math.round(rate * 100000) / 100000.0, Math.round(toNext), Math.round(CultivationRules.healPerHour(h, 1) * 1000) / 1000.0,
+                arts, gear, h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList(), CultivationRules.moneyText(h.moneyOrZero()),
+                h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate);
+        List<PersonView> people = new ArrayList<>();
+        for (Sheet p : c.peopleOrEmpty()) {
+            boolean sensed = senses(h, p);
+            people.add(new PersonView(p.cardId(), p.name(), sensed ? CultivationRules.realmName(p.realmNow(), p.stageNow()) : "unfathomable",
+                    sensed ? "~" + Math.round(CultivationRules.typicalBp(p.realmNow(), Math.max(1, p.stageNow()))) : "?",
+                    p.woundNow() > 0 ? CultivationRules.woundLevel(p.woundNow()) : null, Boolean.TRUE.equals(p.dead())));
+        }
+        return new CultView((date == null ? "" : date + " · ") + clockText(c.minuteNow()), hv, people, c.logOrEmpty());
+    }
+
+    /**
+     * The status card follows the code's sheet, so everything that reads it (the memory, /stat, the panel's sheet) sees the
+     * real realm, money, things, arts and wounds; places stay as the story kept them.
+     */
+    static com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields statusOf(
+            com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields card, CultState c, Integer today) {
+        Sheet h = c.hero();
+        List<String> injuries = new ArrayList<>();
+        if (h.woundNow() > 0) injuries.add("Wound " + round1(h.woundNow()) + " (" + CultivationRules.woundLevel(h.woundNow()) + ")");
+        if (h.lasting() != null) injuries.addAll(h.lasting());
+        List<String> items = new ArrayList<>(h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList());
+        String gear = gearLine(h);
+        if (!gear.isEmpty()) items.add(0, "Wearing: " + gear);
+        List<String> arts = new ArrayList<>();
+        if (h.method() != null) arts.add(h.method() + " (cultivation method, " + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")");
+        arts.addAll(h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow())).toList());
+        String power = "Battle prowess " + Math.round(CultivationRules.bp(h, ageYears(h, today, c))) + "; " + round1(h.progressNow())
+                + "% of the stage; " + rootName(h.root()) + (h.physique() == null ? "" : "; " + h.physique());
+        return new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields(CultivationRules.moneyText(h.moneyOrZero()), items,
+                injuries, CultivationRules.realmName(h.realmNow(), h.stageNow()), power, arts, card == null ? null : card.places());
+    }
+
+    // ----- Lines -----
+
+    static String artLine(Art a, int realm) {
+        String m = CultivationRules.masteryName(a.masteryNow());
+        String cap = a.masteryNow() > 0 && CultivationRules.masteryCap(a, realm) < 3 ? ", held at Medium until "
+                + CultivationRules.REALMS[CultivationRules.requiredRealm(a.stepNow())] : "";
+        return a.name() + " (" + (a.type() == null ? "attack" : a.type()) + ", " + CultivationRules.gradeName(a.stepNow()) + ", " + m
+                + (a.masteryNow() > 0 && a.masteryNow() < 3 && a.toNext() != null && a.toNext() > 0 ? " " + round1(a.toNext()) + "%" : "")
+                + (a.masteryNow() == 0 && a.studied() != null ? " " + round1(a.studied()) + " h" : "") + cap + ")";
+    }
+
+    private static String gearLine(Sheet h) {
+        List<String> g = new ArrayList<>();
+        if (h.weapon() != null) g.add(h.weapon().name() + " (weapon, " + CultivationRules.gradeName(h.weapon().stepNow()) + ")");
+        if (h.armour() != null) g.add(h.armour().name() + " (armour, " + CultivationRules.gradeName(h.armour().stepNow()) + ")");
+        for (Gear a : h.accessoriesOrEmpty()) g.add(a.name() + " (accessory, " + CultivationRules.gradeName(a.stepNow()) + ")");
+        return String.join("; ", g);
+    }
+
+    static String itemLine(Item i) {
+        String k = i.kind() == null ? "other" : i.kind();
+        boolean graded = k.startsWith("pill") || k.startsWith("talisman") || k.startsWith("manual") || k.startsWith("recipe")
+                || k.startsWith("gear") || k.startsWith("material");
+        return (i.countNow() > 1 ? i.countNow() + " × " : "") + i.name()
+                + (graded ? " (" + CultivationRules.gradeName(i.stepNow()) + " " + k + ")" : "");
+    }
+
+    static String ageText(double years) {
+        if (years < 1) return Math.round(years * 12) + " months";
+        return (int) years + "";
+    }
+
+    static String rootName(String root) {
+        if (root == null) return "unknown";
+        if (root.startsWith("variant:")) return root.substring(8) + " variant root (heaven grade)";
+        if (root.startsWith("genius:")) return "single " + root.substring(7) + " root (genius)";
+        if (root.equals("trash")) return "five-element mixed root (trash)";
+        if (root.equals("average")) return "three-element root (average)";
+        return root;
+    }
+
+    /** A root as the code keeps it, from what the story or a picker says. */
+    static String rootOf(String text) {
+        if (text == null || text.isBlank()) return "average";
+        String t = text.toLowerCase(Locale.ROOT).trim();
+        if (t.startsWith("variant:") || t.startsWith("genius:") || t.equals("trash") || t.equals("average")) return t;
+        for (String v : List.of("thunder", "lightning", "ice", "wind", "space", "time", "darkness", "dark", "light")) {
+            if (t.contains(v)) return "variant:" + (v.equals("lightning") ? "thunder" : v.equals("dark") ? "darkness" : v);
+        }
+        if (t.contains("trash") || t.contains("five") || t.contains("mixed")) return "trash";
+        for (String e : List.of("metal", "wood", "water", "fire", "earth")) {
+            if (t.contains(e) && (t.contains("single") || t.contains("genius") || t.contains("pure"))) return "genius:" + e;
+        }
+        return "average";
+    }
+
+    static String typeOf(String text) {
+        if (text == null) return "attack";
+        String t = text.toLowerCase(Locale.ROOT);
+        if (t.contains("movement") || t.contains("step") || t.contains("flight") || t.contains("escape")) return "movement";
+        if (t.contains("defen") || t.contains("shield") || t.contains("guard") || t.contains("iron body")) return "defence";
+        if (t.contains("support") || t.contains("heal") || t.contains("sens") || t.contains("conceal") || t.contains("hid")) return "support";
+        return "attack";
+    }
+
+    static String kindOf(String kind, String name) {
+        String k = kind == null ? "" : kind.toLowerCase(Locale.ROOT);
+        String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        if (k.startsWith("pill:")) return k;
+        if (k.contains("pill") || n.contains("pill") || n.contains("elixir")) {
+            if (k.contains("heal") || n.contains("heal") || n.contains("recover") || n.contains("mend")) return "pill:healing";
+            if (k.contains("break") || n.contains("foundation establishment pill") || n.contains("core condensing") || n.contains("breakthrough")) return "pill:breakthrough";
+            if (k.contains("fight") || k.contains("battle") || n.contains("berserk") || n.contains("blood burning") || n.contains("rage")) return "pill:fight";
+            return "pill:cultivation";
+        }
+        if (k.contains("talisman") || n.contains("talisman")) return "talisman";
+        if (k.contains("manual") || n.contains("manual") || n.contains("scripture") || n.contains("jade slip") || n.contains("sutra")) return "manual";
+        if (k.contains("recipe")) return "recipe";
+        if (k.contains("gear") || k.contains("weapon") || k.contains("armour") || k.contains("armor")) return "gear";
+        if (k.contains("material") || k.contains("herb") || k.contains("ore")) return "material";
+        return k.isEmpty() ? "other" : k;
+    }
+
+    // ----- Small helpers -----
+
+    static StoryCast.Card cardNamed(List<StoryCast.Card> cards, String who) {
+        if (who == null || who.isBlank()) return null;
+        String key = who.trim().toLowerCase(Locale.ROOT);
+        for (StoryCast.Card c : cards) if (c.name != null && c.name.trim().equalsIgnoreCase(key)) return c;
+        List<StoryCast.Card> holding = cards.stream().filter(c -> c.name != null && (c.name.toLowerCase(Locale.ROOT).contains(key)
+                || key.contains(c.name.toLowerCase(Locale.ROOT)))).toList();
+        return holding.size() == 1 ? holding.get(0) : null;
+    }
+
+    static Art artNamed(List<Art> arts, String name) {
+        for (Art a : arts) if (same(a.name(), name)) return a;
+        return null;
+    }
+
+    static Item itemNamed(List<Item> items, String name) {
+        for (Item i : items) if (same(i.name(), name)) return i;
+        String key = name == null ? "" : name.toLowerCase(Locale.ROOT).trim();
+        List<Item> holding = items.stream().filter(i -> i.name() != null && !key.isEmpty() && (i.name().toLowerCase(Locale.ROOT).contains(key)
+                || key.contains(i.name().toLowerCase(Locale.ROOT)))).toList();
+        return holding.size() == 1 ? holding.get(0) : null;
+    }
+
+    private static List<Item> takeItem(List<Item> items, Item i, int n) {
+        List<Item> out = new ArrayList<>();
+        for (Item x : items) {
+            if (x != i) out.add(x);
+            else if (x.countNow() > n) out.add(new Item(x.name(), x.kind(), x.step(), x.quality(), x.countNow() - n));
+        }
+        return out;
+    }
+
+    static boolean same(String a, String b) {
+        return a != null && b != null && a.trim().equalsIgnoreCase(b.trim());
+    }
+
+    private static <T> List<T> tail(List<T> list, int n) {
+        return list.size() <= n ? list : new ArrayList<>(list.subList(list.size() - n, list.size()));
+    }
+
+    private static Integer firstNumber(String text) {
+        if (text == null) return null;
+        Matcher m = Pattern.compile("(\\d{1,5})").matcher(text);
+        return m.find() ? Integer.parseInt(m.group(1)) : null;
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10) / 10.0;
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+
+    private static long lng(Long v) {
+        return v == null ? 0 : v;
+    }
+
+    private static String nonNull(String s) {
+        return s == null ? "" : s;
+    }
+
+    private static String str(Object o) {
+        if (o == null) return null;
+        String s = o.toString().trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    private static int intOf(Object o, int dflt) {
+        if (o instanceof Number n) return n.intValue();
+        try {
+            return o == null ? dflt : Integer.parseInt(o.toString().trim());
+        } catch (NumberFormatException e) {
+            return dflt;
+        }
+    }
+
+    private static double numOf(Object o, double dflt) {
+        if (o instanceof Number n) return n.doubleValue();
+        try {
+            return o == null ? dflt : Double.parseDouble(o.toString().trim());
+        } catch (NumberFormatException e) {
+            return dflt;
+        }
+    }
+
+    private static long longOf(Object o) {
+        if (o instanceof Number n) return n.longValue();
+        try {
+            return o == null ? 0 : Long.parseLong(o.toString().trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    // ----- Copies with one thing changed -----
+
+    static CultState withHero(CultState c, Sheet h) {
+        return new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight());
+    }
+
+    static Sheet withRealm(Sheet s, int realm, int stage, double progress) {
+        return new Sheet(s.cardId(), s.name(), realm, stage, progress, s.root(), s.physique(), s.method(), s.methodStep(), s.path(),
+                s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(), s.lasting(),
+                s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withWound(Sheet s, double wound) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(),
+                Math.round(Math.max(0, wound) * 10) / 10.0, s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withArts(Sheet s, List<Art> arts) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), List.copyOf(arts), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(),
+                s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withItems(Sheet s, List<Item> items) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), List.copyOf(items), s.wound(),
+                s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withMoney(Sheet s, Money m) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(),
+                s.lasting(), m, s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withGear(Sheet s, Gear weapon, Gear armour, List<Gear> accessories) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), weapon, armour, List.copyOf(accessories), s.items(), s.wound(),
+                s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withPills(Sheet s, int n) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(),
+                s.lasting(), s.money(), s.crafts(), n, s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withGateFrom(Sheet s, Integer day) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(),
+                s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), day, s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withDead(Sheet s) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(),
+                s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), true, s.undyingUsedAt());
+    }
+
+    static Sheet withBorn(Sheet s, int day) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), day, s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(),
+                s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    static Sheet withUndying(Sheet s, int realm) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(),
+                s.lasting(), s.money(), s.crafts(), s.pillsThisStage(), s.gateFrom(), s.dead(), realm);
+    }
+
+    /** For logging and tests: a state as JSON. */
+    static String json(CultState c) {
+        return GameDefs.write(c);
+    }
+}

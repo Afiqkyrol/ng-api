@@ -114,9 +114,10 @@ BP = Base × Method × (1 + bestAttack + ½·secondAttack + weapon + armour + ac
   - **Defence arts:** wound reduction by grade (Mortal 10%, Earth 20%, Heaven 30%, Immortal 40% at Full). Together with armour this caps at 70%.
   - **Support arts:** effects only (healing, sensing, hiding).
 
-**Check:** a genius at QC6 (175 base) with a Heaven-low method (×1.25), a Heaven-low attack art at Full (+50%) and an Earth-mid
-weapon below its realm (+15%) has 175 × 1.25 × 1.65 ≈ 361. He beats an ordinary QC9 (about 200 × 1.0 × 1.2 = 240) and
-can only run from Foundation-early (≈1,200).
+**Check:** a genius at QC6 (162.5 base) with a Heaven-low method (×1.25), a System-given Heaven-low attack art at Full (+50%)
+and an Earth-mid weapon below its realm (+15%) has 162.5 × 1.25 × 1.65 ≈ 335. An ordinary QC9 (a Mortal-peak method, art
+at Medium and weapon: 200 × 1.06 × 1.33 ≈ 283) is an Even fight he is favoured in, and he can only run from an ordinary
+Foundation-early (≈1,560). Without the System the same art waits at Medium until Nascent Soul.
 
 ## 6. Fights and injuries
 
@@ -500,7 +501,26 @@ discounts) and raises the raid chance.
 **Still open:** the **immortal realms** after Tribulation Transcendence (grades above Immortal, new space tiers, ascension),
 to be designed after the 9-realm game has been played.
 
-## 18. Build phases (playtest after each)
+## 18. Phase 1 as built (2026-11-30)
+
+- **Code:**
+  - `CultivationRules`: every number above.
+  - `Cultivation`: start sheet, narrator note, memory-step apply, NPC sheets and growth, `/breakthrough`, the panel view.
+  - `CultivationDtos`: the state, snapshotted in `Ledger.cultivation`.
+  - Tests in `CultivationTest`.
+- **Turning it on:** a preset turns it on with `"cultivation": {"start": {realm, stage, ageYears, root, physique, method, methodGrade, arts, weapon, armour, accessories, items, money, clock}}`. A choice may carry its own `"cultivation"` that overrides the start.
+- **The panel** shows a **Stats** tab: realm, BP, wound, rates per hour, arts, gear, things, people as sensed, log.
+- **Before each reply,** the narrator gets the date and time, the real numbers, the fight already rolled for each person present, and the odds against strangers by realm. Prices are added when buying comes up.
+- **After it,** the memory step reports only this exchange's changes, and code applies them.
+- **Guards found in the local test** (Her Only Disciple with a start sheet, 4 games):
+  - a fight that runs over replies is one fight, kept with its rolls (`CultState.fight`), and settles once;
+  - cultivation hours count only when his own message asks for cultivation;
+  - things count only when the newest exchange tells of them;
+  - a payment or gain identical to the last one counted, with nothing in his message about paying or getting, is a copy and isn't counted;
+  - the narrator gets the date, so it can't invent a new one in a status box.
+- **Left for phase 2:** the item bar under the input (for now, a talisman or fight pill named in his message is used), and the stats strip above the novel (for now, the Stats tab).
+
+## 19. Build phases (playtest after each)
 
 1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.
 2. **Personal space:** the screen, actions, tiers, facilities, the log, guests and residents, enter and exit, shops, crafting.

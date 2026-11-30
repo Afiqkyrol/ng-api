@@ -875,6 +875,29 @@ public final class StoryPrompts {
             act's moment has plainly passed in the story however it went. dropped: true only when he plainly gave the chapter \
             up.""";
 
+    /**
+     * Cultivation Life (docs/games/cultivation/01-design.md): the code keeps every number, so the memory step only reports
+     * what the newest exchange did, never totals.
+     */
+    public static final String KEEPER_CULTIVATION = """
+
+            cultivation: what the newest exchange did, for the code to count; report only changes in this exchange, never \
+            totals, and leave out what didn't happen (empty lists, 0). clock: the time of day the reply ends at, "HH:MM" \
+            (the time before is listed above; a reply that covers hours moves it on). cultivated: hours the player's character \
+            spent cultivating or meditating in this exchange itself, 0 when he did anything else (hours from earlier \
+            exchanges never count again). practice: hours practising an art he knows (art as listed above). study: hours \
+            studying a manual or art he hasn't learned yet (with its type: attack, defence, movement or support; its element; \
+            its grade as the story says it). fight: happened only when blows were really exchanged; against: each opponent, \
+            by the name on their card or, for strangers, a short description each; realmOfUnnamed: the strangers' realm only \
+            as the story showed it, else empty; result: won, lost, fled, stopped, or ongoing when the fight carries on into \
+            the next reply (then report the same fight again in the next exchange, with the same opponents, until it ends); a \
+            fight already settled in an earlier exchange is never reported again; fate: killed, spared, captured, fled or none; \
+            artsUsed: his arts he used in it. learned: an art he gained whole (a teacher, a gift), with type and grade. gained, used, lost: things, each \
+            with kind (pill, healing pill, breakthrough pill, fight pill, talisman, material, manual, recipe, gear, other), grade \
+            and count; a pill he swallowed or a talisman he burned is used. money: coins and spirit stones gained (positive) or \
+            paid (negative), each in its own coin, as the story gave them. equipped: gear he put on, with slot (weapon, armour, \
+            accessory). people: someone whose realm, root, arts or weapon the story showed or changed, as it showed them.""";
+
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """
             You write what the world of an interactive novel offers its player's character right now: openings, each one a \

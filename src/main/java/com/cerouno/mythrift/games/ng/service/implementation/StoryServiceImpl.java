@@ -1,5 +1,6 @@
 package com.cerouno.mythrift.games.ng.service.implementation;
 
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcBeat;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ArcPlan;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.DirectorReply;
@@ -395,6 +396,14 @@ public class StoryServiceImpl implements StoryService {
         story.setReplyLength(StoryPrompts.normalLength(request.replyLength()));
         story.setWorldNotes(optional(request.worldNotes(), MAX_NOTE, "The user note"));
         DtStory saved = stories.save(story);
+        // Cultivation Life (docs/games/cultivation/01-design.md): the code keeps the hero's stats from the story's start sheet
+        if (extras.cultivates()) {
+            StoryExtras x0 = extrasOf(saved);
+            CultState start = Cultivation.start(extras.cultivation(), chosen == null ? null : chosen.cultivation(), name);
+            saved.setExtras(GameDefs.write(new StoryExtras(x0.status(), x0.contract(), x0.contractsDone(), x0.board(), x0.boardSeq(),
+                    x0.hiddenArc(), x0.arc(), x0.arcSeq(), x0.ledgerOrEmpty().withCultivation(start))));
+            stories.save(saved);
+        }
 
         if (preset != null && extras.generates()) return startGenerated(saved, preset, extras, chosen);
         if (preset != null) {
@@ -502,7 +511,8 @@ public class StoryServiceImpl implements StoryService {
         return new StoryPanel(id, sheet, people, world, records(id), records, deals,
                 leads, l.known() == null ? List.of() : l.known(),
                 ai || l.loose() == null ? List.of() : l.loose(), ai ? null : x.arc(), story.getWorldSecrets(),
-                ai ? l.chaptersOrEmpty() : null);
+                ai ? l.chaptersOrEmpty() : null,
+                l.cultivation() == null ? null : Cultivation.view(l.cultivation(), dayNumber(l.today()), l.today()));
     }
 
     @Override
@@ -1472,6 +1482,17 @@ public class StoryServiceImpl implements StoryService {
         if (chapter != null) {
             log.info("Story {}: chapter note: {}", story.getId(), cut(chapter, 300));
             notes.add(chapter);
+        }
+        // Cultivation Life: the real numbers and the fight already rolled (docs/games/cultivation/01-design.md)
+        CultState cult = x.ledgerOrEmpty().cultivation();
+        if (cult != null) {
+            List<StoryCast.Card> cards = cardsOf(story.getId());
+            Integer today = dayNumber(x.ledgerOrEmpty().today());
+            CultState known = Cultivation.withPeople(Cultivation.dated(cult, today), cards, today);
+            String c = Cultivation.note(story.getId(), known, StoryCast.present(cards, lastReply, input), today, story.getAvatarName(),
+                    input, nextSeq(all) + 1);
+            log.info("Story {}: cultivation note: {}", story.getId(), cut(c, 400));
+            notes.add(c);
         }
         notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
                 povBefore(all, Integer.MAX_VALUE, input, story.getAvatarName()) != null));
@@ -2693,6 +2714,10 @@ public class StoryServiceImpl implements StoryService {
         if ("spin".equals(commandOf(input)) && StorySpin.spinWorld(premiseOf(story)) && !story.isAiOnly()) {
             return spinTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
         }
+        // Cultivation Life: a realm breakthrough is rolled and written by the code (docs/games/cultivation/01-design.md)
+        if ("breakthrough".equals(commandOf(input)) && extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().cultivation() != null) {
+            return breakthroughTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
+        }
         // /stat: the AI writes the player's status out of the story, from the saved state; nothing in the story changes
         if (STAT_COMMANDS.contains(commandOf(input))) {
             return statTurn(story, input, existingPlayer, onDelta, all, playerSeq, snapshot);
@@ -3262,6 +3287,35 @@ public class StoryServiceImpl implements StoryService {
             pair[1] = messages.save(narratorMessage(story, playerSeq + 1, OOC, written.text(), kept));
         });
         return new StoryTurn(List.of(toMessage(pair[0]), toMessage(pair[1])), kept);
+    }
+
+    /** /breakthrough: the realm gate and any tribulation, rolled by the code; the next reply narrates what it says. */
+    private StoryTurn breakthroughTurn(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta,
+                                       List<DtStoryMessage> all, int playerSeq, String snapshot) {
+        StoryExtras x = extrasOf(stories.findById(story.getId()).orElse(story));
+        Ledger ledger = x.ledgerOrEmpty();
+        Integer today = dayNumber(ledger.today());
+        Cultivation.Gate gate = Cultivation.breakthrough(story.getId(), Cultivation.dated(ledger.cultivation(), today), story.getAvatarName(),
+                today, ThreadLocalRandom.current());
+        String text = gate.text();
+        onDelta.accept(text);
+        List<String> suggested = latestSuggestions(all);
+        Ledger after = ledger.withCultivation(gate.state());
+        StatusFields status = gate.tried() ? Cultivation.statusOf(x.status(), gate.state(), today) : x.status();
+        DtStoryMessage[] pair = new DtStoryMessage[2];
+        tx.executeWithoutResult(st -> {
+            DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, STORY, input);
+            player.setStateBefore(snapshot);
+            pair[0] = messages.save(player);
+            pair[1] = messages.save(narratorMessage(story, playerSeq + 1, STORY, text, suggested));
+            stories.findById(story.getId()).ifPresent(s -> {
+                StoryExtras now = extrasOf(s);
+                s.setExtras(GameDefs.write(new StoryExtras(status, now.contract(), now.contractsDone(), now.board(), now.boardSeq(),
+                        now.hiddenArc(), now.arc(), now.arcSeq(), after)));
+                stories.save(s);
+            });
+        });
+        return new StoryTurn(List.of(toMessage(pair[0]), toMessage(pair[1])), suggested);
     }
 
     private StoryTurn spinTurn(DtStory story, String input, DtStoryMessage existingPlayer, Consumer<String> onDelta,
@@ -4601,8 +4655,12 @@ public class StoryServiceImpl implements StoryService {
                 + worldEntriesNote(storyId)
                 + keeperCorrections(story, seq) + awayForKeeper(story, seq)
                 + (story.isAiOnly() ? StoryChapters.forKeeper(extrasOf(story).ledgerOrEmpty().chaptersOrEmpty()) : "")
+                + (extrasOf(story).ledgerOrEmpty().cultivation() == null ? ""
+                        : Cultivation.forKeeper(extrasOf(story).ledgerOrEmpty().cultivation(), story.getAvatarName()))
                 + earlier + "\n\n# Newest exchange\n" + newest;
-        String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY + StoryPrompts.KEEPER_CHAPTERS : "";
+        boolean cultivates = extrasOf(story).ledgerOrEmpty().cultivation() != null;
+        String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY + StoryPrompts.KEEPER_CHAPTERS
+                + (cultivates ? StoryPrompts.KEEPER_CULTIVATION : "") : "";
         String keeperPrompt = StoryPrompts.memoryKeeper(story.isAiOnly()) + (hasCards ? StoryPrompts.keeperPeople(story.isAiOnly()) : "") + aiOnlyRules;
         // An AI-only story's own memory rules for the suggestions path too: KEEPER_WITH_SUGGESTIONS carries the System
         // stories' examples (Qi Points, missions) that Her Only Disciple must never see
@@ -4611,8 +4669,10 @@ public class StoryServiceImpl implements StoryService {
                 : StoryPrompts.KEEPER_WITH_SUGGESTIONS + aiOnlyRules;
         MemoryUpdate update = withSuggestions
                 ? keeperTwice(story, "story-keeper", suggestPrompt, user,
-                        story.isAiOnly() ? MEMORY_WITH_SUGGESTIONS_SCHEMA_AI : MEMORY_WITH_SUGGESTIONS_SCHEMA, KEEPER_TOKENS + SUGGEST_TOKENS)
-                : keeperTwice(story, "story-memory", keeperPrompt, user, story.isAiOnly() ? MEMORY_SCHEMA_AI : MEMORY_SCHEMA, KEEPER_TOKENS);
+                        cultivates ? MEMORY_WITH_SUGGESTIONS_SCHEMA_CULT : story.isAiOnly() ? MEMORY_WITH_SUGGESTIONS_SCHEMA_AI : MEMORY_WITH_SUGGESTIONS_SCHEMA,
+                        KEEPER_TOKENS + SUGGEST_TOKENS + (cultivates ? CULT_TOKENS : 0))
+                : keeperTwice(story, "story-memory", keeperPrompt, user,
+                        cultivates ? MEMORY_SCHEMA_CULT : story.isAiOnly() ? MEMORY_SCHEMA_AI : MEMORY_SCHEMA, KEEPER_TOKENS + (cultivates ? CULT_TOKENS : 0));
         if (update == null) return List.of();
         Opening[] taken = {null};
         List<String> suggested = update.suggestions() == null ? List.of()
@@ -4841,6 +4901,15 @@ public class StoryServiceImpl implements StoryService {
                         dayNumber(later(listedOn, knownBefore)), seq);
                 ledger = ledger.withChapters(moved.chapters());
                 taken[0] = moved.taken();
+            }
+            // Cultivation Life: time, cultivation, the fight with its rolls, things, money and people, all counted by the code
+            if (ledger.cultivation() != null) {
+                Integer dayAfter = dayNumber(later(listedOn, knownBefore));
+                Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), update.cultivation(), dayNumber(knownBefore),
+                        dayAfter, cards, Cultivation.rolled(storyId, seq), input, newest);
+                ledger = ledger.withCultivation(applied.state());
+                if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());
+                card = Cultivation.statusOf(card, applied.state(), dayAfter);
             }
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
                     x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
@@ -6250,6 +6319,45 @@ public class StoryServiceImpl implements StoryService {
     /** An AI-only story's memory step must say what the exchange did with the chapters. */
     private static final Map<String, Object> MEMORY_SCHEMA_AI = requiring(MEMORY_SCHEMA, "chapter");
     private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA_AI = requiring(MEMORY_WITH_SUGGESTIONS_SCHEMA, "chapter");
+
+    /** What a Cultivation Life exchange did, for the code to count (docs/games/cultivation/01-design.md). */
+    private static final Map<String, Object> TEXT = Map.of("type", "string");
+    private static final Map<String, Object> THING = obj(ordered("name", TEXT, "kind", TEXT, "grade", TEXT,
+            "count", Map.of("type", "integer"), "slot", TEXT), List.of("name", "kind", "grade", "count"));
+    private static final Map<String, Object> ART_HOURS = obj(ordered("art", TEXT, "hours", Map.of("type", "number"),
+            "type", TEXT, "element", TEXT, "grade", TEXT), List.of("art", "hours"));
+    private static final Map<String, Object> CULT_PROPERTY = obj(ordered(
+            "clock", TEXT,
+            "cultivated", Map.of("type", "number"),
+            "practice", Map.of("type", "array", "items", ART_HOURS),
+            "study", Map.of("type", "array", "items", ART_HOURS),
+            "fight", obj(ordered("happened", Map.of("type", "boolean"), "against", Map.of("type", "array", "items", TEXT),
+                    "realmOfUnnamed", TEXT, "result", TEXT, "fate", TEXT, "artsUsed", Map.of("type", "array", "items", TEXT)),
+                    List.of("happened")),
+            "learned", Map.of("type", "array", "items", obj(ordered("name", TEXT, "type", TEXT, "element", TEXT,
+                    "grade", TEXT), List.of("name", "type", "grade"))),
+            "gained", Map.of("type", "array", "items", THING),
+            "used", Map.of("type", "array", "items", THING),
+            "lost", Map.of("type", "array", "items", THING),
+            "money", obj(ordered("copper", Map.of("type", "integer"), "silver", Map.of("type", "integer"), "gold", Map.of("type", "integer"),
+                    "low", Map.of("type", "integer"), "mid", Map.of("type", "integer"), "high", Map.of("type", "integer"),
+                    "top", Map.of("type", "integer")), List.of()),
+            "equipped", Map.of("type", "array", "items", THING),
+            "people", Map.of("type", "array", "items", obj(ordered("name", TEXT, "realm", TEXT, "root", TEXT,
+                    "arts", Map.of("type", "array", "items", TEXT), "weapon", TEXT), List.of("name", "realm")))),
+            List.of("clock", "cultivated", "practice", "study", "fight", "learned", "gained", "used", "lost", "money", "equipped", "people"));
+    private static final Map<String, Object> MEMORY_SCHEMA_CULT = adding(MEMORY_SCHEMA_AI, "cultivation", CULT_PROPERTY);
+    private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA_CULT = adding(MEMORY_WITH_SUGGESTIONS_SCHEMA_AI, "cultivation", CULT_PROPERTY);
+    private static final int CULT_TOKENS = 800;
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> adding(Map<String, Object> schema, String field, Map<String, Object> property) {
+        Map<String, Object> props = new LinkedHashMap<>((Map<String, Object>) schema.get("properties"));
+        props.put(field, property);
+        List<String> required = new ArrayList<>((List<String>) schema.get("required"));
+        required.add(field);
+        return obj(props, required);
+    }
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> requiring(Map<String, Object> schema, String field) {

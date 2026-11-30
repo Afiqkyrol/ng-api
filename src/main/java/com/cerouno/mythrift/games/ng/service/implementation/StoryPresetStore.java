@@ -56,9 +56,20 @@ public class StoryPresetStore {
      */
     /** loraNonHuman: the story's women may get a character LoRA that comes with animal ears or a tail (Jane Doe). */
     public record Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
-                         String choiceHeading, List<PictureLora> pictureLoras, Hero hero, boolean loraNonHuman) {
+                         String choiceHeading, List<PictureLora> pictureLoras, Hero hero, boolean loraNonHuman,
+                         Map<String, Object> cultivation) {
         public static final String GIFT = "THE HERO'S GIFT";
-        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT, List.of(), null, false);
+        public static final Extras NONE = new Extras(false, null, null, List.of(), false, GIFT, List.of(), null, false, null);
+
+        public Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
+                      String choiceHeading, List<PictureLora> pictureLoras, Hero hero, boolean loraNonHuman) {
+            this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, pictureLoras, hero, loraNonHuman, null);
+        }
+
+        /** A Cultivation Life story (docs/games/cultivation/01-design.md): the code keeps the stats, from its start sheet. */
+        public boolean cultivates() {
+            return cultivation != null;
+        }
 
         public Extras(boolean aiOnly, String model, String generate, List<PresetChoice> choices, boolean thirdPerson,
                       String choiceHeading, List<PictureLora> pictureLoras, Hero hero) {
@@ -120,7 +131,8 @@ public class StoryPresetStore {
             for (tools.jackson.databind.JsonNode c : n.path("choices")) {
                 String title = c.path("title").asText("").trim();
                 if (title.isEmpty()) continue;
-                choices.add(new PresetChoice(title, c.path("description").asText("").trim(), c.path("text").asText("").trim()));
+                choices.add(new PresetChoice(title, c.path("description").asText("").trim(), c.path("text").asText("").trim(),
+                        c.path("cultivation").isObject() ? GameDefs.read(c.path("cultivation").toString(), Map.class) : null));
             }
             String heading = n.path("choiceHeading").asText("").trim();
             List<PictureLora> loras = new ArrayList<>();
@@ -138,7 +150,8 @@ public class StoryPresetStore {
                     : new Hero(heroName, heroSex.equals("male") || heroSex.equals("female") ? heroSex : "");
             return new Extras(n.path("aiOnly").asBoolean(false), model.isEmpty() ? null : model, generate.isEmpty() ? null : generate,
                     List.copyOf(choices), "third".equalsIgnoreCase(n.path("narration").asText("").trim()),
-                    heading.isEmpty() ? Extras.GIFT : heading, List.copyOf(loras), hero, n.path("loraNonHuman").asBoolean(false));
+                    heading.isEmpty() ? Extras.GIFT : heading, List.copyOf(loras), hero, n.path("loraNonHuman").asBoolean(false),
+                    n.path("cultivation").isObject() ? GameDefs.read(n.path("cultivation").toString(), Map.class) : null);
         } catch (RuntimeException e) {
             return Extras.NONE;
         }

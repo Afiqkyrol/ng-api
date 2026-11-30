@@ -1,0 +1,185 @@
+package com.cerouno.mythrift.games.ng.dto.custom;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A Cultivation Life game's numbers, kept by the code, never by the AI (docs/games/cultivation/01-design.md). They live in
+ * the story's ledger, so every message's snapshot holds them and a rewind undoes them.
+ */
+public final class CultivationDtos {
+
+    private CultivationDtos() {
+    }
+
+    /**
+     * The game's stats: the hero's sheet, the sheets of carded people (by card id), the minute of the day (the date itself
+     * is the ledger's today), the hero's age in days when the game began (the birth day is set once the date is known),
+     * the last day the people were grown to, the log of what the code did, and news for the narrator to bring in once
+     * (someone who died of old age).
+     */
+    public record CultState(Sheet hero, List<Sheet> people, Integer minute, Integer startAgeDays, Integer grownDay,
+                            List<String> log, List<String> news, OpenFight fight) {
+        public List<String> newsOrEmpty() {
+            return news == null ? List.of() : news;
+        }
+
+        public List<Sheet> peopleOrEmpty() {
+            return people == null ? List.of() : people;
+        }
+
+        public List<String> logOrEmpty() {
+            return log == null ? List.of() : log;
+        }
+
+        public int minuteNow() {
+            return minute == null ? 8 * 60 : minute;
+        }
+    }
+
+    /**
+     * A fight that runs over several replies (the 30 Nov local test counted one brawl twice): who it is against and the rolls
+     * drawn when it began, kept until it ends so every reply plays the same result, and how many exchanges it has run.
+     */
+    public record OpenFight(List<String> against, String realmOfUnnamed, Double win, Double wound, Double flee, Integer exchanges) {
+    }
+
+    /**
+     * One cultivator. realm: 0 mortal, 1 Qi Condensation … 9 Tribulation Transcendence. stage: a Qi Condensation layer
+     * (1–9), or 1–4 (early, middle, late, peak) after it; 0 for a mortal. progress: % of the stage (or, for a mortal, of
+     * sensing Qi). root: trash, average, genius:fire …, variant:thunder …. methodStep: the grade step of the method (0–15),
+     * null with no method. bornDay: day number of birth. wound: 0–100. cardId: the people card a person's sheet belongs to.
+     * gateFrom: the day number before which a failed realm gate can't be tried again. undyingUsedAt: the realm the
+     * Undying Body last saved him in.
+     */
+    public record Sheet(Long cardId, String name, Integer realm, Integer stage, Double progress, String root, String physique,
+                        String method, Integer methodStep, String path, Integer heartMarks, Integer bornDay, List<Art> arts,
+                        Gear weapon, Gear armour, List<Gear> accessories, List<Item> items, Double wound, List<String> lasting,
+                        Money money, Map<String, Integer> crafts, Integer pillsThisStage, Integer gateFrom, Boolean dead,
+                        Integer undyingUsedAt) {
+        public int realmNow() {
+            return realm == null ? 0 : realm;
+        }
+
+        public int stageNow() {
+            return stage == null ? 0 : stage;
+        }
+
+        public double progressNow() {
+            return progress == null ? 0 : progress;
+        }
+
+        public double woundNow() {
+            return wound == null ? 0 : wound;
+        }
+
+        public List<Art> artsOrEmpty() {
+            return arts == null ? List.of() : arts;
+        }
+
+        public List<Item> itemsOrEmpty() {
+            return items == null ? List.of() : items;
+        }
+
+        public List<Gear> accessoriesOrEmpty() {
+            return accessories == null ? List.of() : accessories;
+        }
+
+        public Money moneyOrZero() {
+            return money == null ? Money.ZERO : money;
+        }
+    }
+
+    /**
+     * An art. type: attack, defence, movement or support. step: grade step 0–15. mastery: 0 still being studied, 1 Initial,
+     * 2 Medium, 3 Full. toNext: % toward the next mastery. studied: hours put into reaching Initial. gift: given by the
+     * System, fitted to him, so the realm gate doesn't hold it back.
+     */
+    public record Art(String name, String type, String element, Integer step, Integer mastery, Double toNext, Double studied,
+                      Boolean gift) {
+        public int stepNow() {
+            return step == null ? 0 : step;
+        }
+
+        public int masteryNow() {
+            return mastery == null ? 0 : mastery;
+        }
+    }
+
+    /** A piece of gear: slot is weapon, armour or accessory; effect says what an accessory does ("storage", "concealment"). */
+    public record Gear(String name, String slot, Integer step, String effect) {
+        public int stepNow() {
+            return step == null ? 0 : step;
+        }
+    }
+
+    /**
+     * Something owned. kind: pill:cultivation, pill:healing, pill:breakthrough, pill:fight, talisman, material, manual,
+     * recipe, gear or other. quality: low, mid, high or perfect for crafted things.
+     */
+    public record Item(String name, String kind, Integer step, String quality, Integer count) {
+        public int countNow() {
+            return count == null ? 1 : count;
+        }
+
+        public int stepNow() {
+            return step == null ? 0 : step;
+        }
+    }
+
+    /** Coins and spirit stones, each counted as held: 100 copper = 1 silver, 100 silver = 1 gold, 10 gold = 1 low stone, 100 a grade. */
+    public record Money(long copper, long silver, long gold, long low, long mid, long high, long top) {
+        public static final Money ZERO = new Money(0, 0, 0, 0, 0, 0, 0);
+    }
+
+    // ----- What the memory step reports of one exchange -----
+
+    /**
+     * clock: the time of day the reply ends at ("14:30"). cultivated: hours he spent cultivating. practice and study: hours on
+     * an art. fight: the one this exchange had, if any. learned: arts he gained outright (a teacher, the System). gained,
+     * used, lost: things. money: what he gained (positive) or paid (negative), per coin. equipped: gear he now wears. people:
+     * what the story showed of someone's cultivation.
+     */
+    public record CultUpdate(String clock, Double cultivated, List<Hours> practice, List<Hours> study, Fight fight,
+                             List<Learned> learned, List<Thing> gained, List<Thing> used, List<Thing> lost, Coins money,
+                             List<Thing> equipped, List<PersonSeen> people) {
+    }
+
+    public record Hours(String art, Double hours, String type, String element, String grade) {
+    }
+
+    /** against: who he fought (names as the cards give them, or a short description); result: won, lost, fled or stopped. */
+    public record Fight(Boolean happened, List<String> against, String realmOfUnnamed, String result, String fate,
+                        List<String> artsUsed) {
+    }
+
+    /** grade: as the story says it ("Earth-grade mid", "Mortal"). type: attack, defence, movement or support. */
+    public record Learned(String name, String type, String element, String grade) {
+    }
+
+    /** kind as in Item; slot for gear (weapon, armour, accessory). */
+    public record Thing(String name, String kind, String grade, Integer count, String slot) {
+    }
+
+    public record Coins(Long copper, Long silver, Long gold, Long low, Long mid, Long high, Long top) {
+    }
+
+    public record PersonSeen(String name, String realm, String root, List<String> arts, String weapon) {
+    }
+
+    // ----- What the panel shows -----
+
+    /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
+    public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log) {
+    }
+
+    public record HeroView(String name, String realm, double progress, long bp, double wound, String woundLevel, String age,
+                           int lifespan, String root, String physique, String method, double cultivatePerHour,
+                           double hoursToNext, double healPerHour, List<String> arts, List<String> gear, List<String> items,
+                           String money, List<String> lasting, List<String> limits, String gate) {
+    }
+
+    /** realm and bp as he senses them: the exact realm at or below his own, else "unfathomable". */
+    public record PersonView(Long cardId, String name, String realm, String bp, String wound, boolean dead) {
+    }
+}
