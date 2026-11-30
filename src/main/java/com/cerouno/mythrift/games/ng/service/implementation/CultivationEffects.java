@@ -585,6 +585,16 @@ final class CultivationEffects {
         return String.join(", ", out);
     }
 
+    /** A blessing: it only adds (no cut, no block). */
+    static boolean blessing(Condition k) {
+        if (k.mods() == null || k.mods().isEmpty()) return false;
+        for (Mod m : k.mods()) {
+            if (m == null || m.stat() == null) continue;
+            if (m.stat().startsWith("block:") || m.value() != null && m.value() < 0) return false;
+        }
+        return true;
+    }
+
     /** Blocks kept in their bounds: a harm cuts at most half, a blessing adds at most a fifth. */
     static List<Mod> clampMods(List<Mod> mods, boolean harmful) {
         List<Mod> out = new ArrayList<>();

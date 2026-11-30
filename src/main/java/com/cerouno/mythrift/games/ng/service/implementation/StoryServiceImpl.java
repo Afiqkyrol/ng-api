@@ -600,7 +600,7 @@ public class StoryServiceImpl implements StoryService {
             log.info("Story {}: space: {}", s.getId(), done.lines());
             if (Cultivation.syncCards(grown, cards)) saveCards(s, cards, List.of());
             Ledger after = l.withCultivation(grown).withToday(dateOfDay(done.day()));
-            if (l.system() != null) after = after.withSystem(CultivationSystem.after(s.getId(), l.system(), c.hero(), grown.hero(), done.day()));
+            if (l.system() != null) after = after.withSystem(CultivationSystem.after(s.getId(), l.system(), c.hero(), grown.hero(), done.day(), blessingsOn(grown)));
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), grown, done.day()), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
             stories.save(s);
@@ -877,7 +877,7 @@ public class StoryServiceImpl implements StoryService {
                 : out.lines().stream().filter(x -> x != null && !x.isBlank()).map(String::trim).limit(16).toList();
         if (lines.size() < 3) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "The simulation flickered out. Run it again.");
         List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Boon> options = CultivationSystem.rewards(story.getId(), h, Math.max(1, h.realmNow()), Math.max(1, h.stageNow()),
-                1000 + (sim0.realm() == null ? 0 : sim0.realm()), 3);
+                1000 + (sim0.realm() == null ? 0 : sim0.realm()), 3, blessingsOn(c0));
         tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
             StoryExtras x = extrasOf(s);
             Ledger l = x.ledgerOrEmpty();
@@ -896,6 +896,13 @@ public class StoryServiceImpl implements StoryService {
         }));
         log.info("Story {}: Life Simulation {} ran ({} lines)", story.getId(), sim0.id(), lines.size());
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(), null);
+    }
+
+    /** The names of the conditions on him, so the System doesn't offer a blessing he already has. */
+    private static java.util.Set<String> blessingsOn(CultState c) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (c != null) for (var k : c.fxOrEmpty().conditionsOrEmpty()) out.add(k.name());
+        return out;
     }
 
     private static final Map<String, Object> SIM_SCHEMA = obj(ordered(
@@ -3999,7 +4006,8 @@ public class StoryServiceImpl implements StoryService {
         List<String> suggested = latestSuggestions(all);
         Ledger after0 = ledger.withCultivation(gate.state());
         Ledger after = ledger.system() == null ? after0
-                : after0.withSystem(CultivationSystem.after(story.getId(), ledger.system(), ledger.cultivation().hero(), gate.state().hero(), today));
+                : after0.withSystem(CultivationSystem.after(story.getId(), ledger.system(), ledger.cultivation().hero(), gate.state().hero(), today,
+                        blessingsOn(gate.state())));
         StatusFields status = gate.tried() ? Cultivation.statusOf(x.status(), gate.state(), today) : x.status();
         DtStoryMessage[] pair = new DtStoryMessage[2];
         tx.executeWithoutResult(st -> {
@@ -5633,7 +5641,8 @@ public class StoryServiceImpl implements StoryService {
                     else log.info("Story {}: /home ended away from home ({}): no door", storyId, update.cultivation().at().place());
                 }
                 if (ledger.system() != null) {
-                    ledger = ledger.withSystem(CultivationSystem.after(storyId, ledger.system(), ledger.cultivation().hero(), moved.hero(), dayAfter));
+                    ledger = ledger.withSystem(CultivationSystem.after(storyId, ledger.system(), ledger.cultivation().hero(), moved.hero(), dayAfter,
+                            blessingsOn(moved)));
                 }
                 ledger = ledger.withCultivation(moved);
                 if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());

@@ -899,7 +899,8 @@ final class Cultivation {
         if (fx.ended() != null) out.add("HE IS DEAD: " + fx.ended() + " Write only his end and what follows it; nothing he does changes that.");
         for (var k : fx.conditionsOrEmpty()) {
             if (k.untilDay() != null && today != null && today > k.untilDay()) continue;
-            out.add("On him: " + k.name() + (k.untilDay() == null ? " (until cured" + (k.cure() == null ? "" : " by " + k.cure()) + ")"
+            out.add("On him: " + k.name() + (CultivationEffects.blessing(k) && k.untilDay() == null ? " (a lasting blessing)"
+                    : k.untilDay() == null ? " (until cured" + (k.cure() == null ? "" : " by " + k.cure()) + ")"
                     : " (until " + StoryServiceImpl.dateOfDay(k.untilDay()) + ")"));
         }
         if (fx.sect() != null) out.add("His sect: " + fx.sect() + (fx.rank() == null ? "" : ", " + fx.rank() + " disciple"));
@@ -1288,9 +1289,11 @@ final class Cultivation {
                          com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Chapters chapters) {
         Sheet h = c.hero();
         double age = ageYears(h, today, c);
-        double rate = CultivationRules.progressPerHour(h, 1, age);
+        // With his blessings and conditions (the 30 Nov test: Widened Meridians wasn't in the rate shown)
+        double speedMod = Math.max(0.1, 1 + CultivationEffects.mod(c, "speed", today));
+        double rate = CultivationRules.progressPerHour(h, 1, age) * speedMod;
         double toNext = h.realmNow() >= 1 && CultivationRules.atGate(h) ? 0
-                : CultivationRules.hoursFor(h, 1, age, CultivationRules.qiToNext(h), CultivationRules.dailyCap(age, h.realmNow()));
+                : CultivationRules.hoursFor(h, 1, age, CultivationRules.qiToNext(h) / speedMod, CultivationRules.dailyCap(age, h.realmNow()));
         List<String> arts = h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList();
         List<String> gear = new ArrayList<>();
         if (h.weapon() != null) gear.add("Weapon: " + h.weapon().name() + " (" + CultivationRules.gradeName(h.weapon().stepNow()) + ")" + sig(c, h.weapon().name()));
@@ -1308,7 +1311,7 @@ final class Cultivation {
                 arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
                 h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate,
                 Math.round(h.progressNow() / 100 * CultivationRules.qiNeeded(h.realmNow())), Math.round(CultivationRules.qiNeeded(h.realmNow())),
-                Math.round(CultivationRules.qiPerHour(h, 1, age) * 1000) / 1000.0);
+                Math.round(CultivationRules.qiPerHour(h, 1, age) * speedMod * 1000) / 1000.0);
         List<PersonView> people = new ArrayList<>();
         for (Sheet p : c.peopleOrEmpty()) {
             boolean sensed = senses(h, p);
@@ -1330,7 +1333,9 @@ final class Cultivation {
         List<String> conditions = new ArrayList<>();
         for (var k : fx.conditionsOrEmpty()) {
             if (k.untilDay() != null && today != null && today > k.untilDay()) continue;
-            conditions.add(k.name() + (k.untilDay() == null ? " (until cured" + (k.cure() == null ? "" : ": " + k.cure()) + ")"
+            conditions.add(CultivationEffects.blessing(k) ? "✨ " + k.name() + (k.untilDay() == null ? " (lasting blessing)"
+                    : " (until " + StoryServiceImpl.dateOfDay(k.untilDay()) + ")")
+                    : k.name() + (k.untilDay() == null ? " (until cured" + (k.cure() == null ? "" : ": " + k.cure()) + ")"
                     : " (until " + StoryServiceImpl.dateOfDay(k.untilDay()) + ")"));
         }
         List<String> facts = fx.factsOrEmpty().stream().map(f -> (f.day() == null ? "" : StoryServiceImpl.dateOfDay(f.day()) + ": ") + f.what()).toList();

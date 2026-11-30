@@ -100,6 +100,21 @@ class CultivationSystemTest {
     }
 
     @Test
+    void aBlessingHeHasIsNotOfferedAgain() {
+        // The 30 Nov test: Widened Meridians, taken from a simulation, came back in the next milestone
+        java.util.Set<String> all = java.util.Set.of("Tempered Bones (Qi Condensation)", "Widened Meridians (Qi Condensation)",
+                "Spirit Marrow (Qi Condensation)");
+        for (int seed = 0; seed < 60; seed++) {
+            for (Boon b : CultivationSystem.rewards(seed, hero(1, 1, "genius:water", List.of()), 1, 1, 11, 2, all)) {
+                assertFalse(b.kind().equals("temper"), "every blessing of the realm is his: " + b.title());
+            }
+        }
+        CultivationSystem.Taken t = CultivationSystem.take(state(hero(1, 1, "genius:water", List.of())),
+                new Boon("art", "Azure Tide Palm", "", "attack", "water", 2, null, null, null), 1);
+        assertEquals("[Ding!] Azure Tide Palm (Mortal-high, Initial)", t.line(), "the art named once");
+    }
+
+    @Test
     void theNarratorKnowsTheSystemIsHisAlone() {
         assertTrue(CultivationSystem.noteLine(SystemState.EMPTY).contains("nobody can sense it"));
         assertFalse(CultivationSystem.noteLine(SystemState.EMPTY).contains("simulated"));

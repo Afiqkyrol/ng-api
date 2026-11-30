@@ -44,6 +44,11 @@ final class CultivationSystem {
      * to run on entering a new realm. Stages he had already reached (a rewind, an undo, a fall) give nothing again.
      */
     static SystemState after(long storyId, SystemState sys, Sheet before, Sheet now, Integer day) {
+        return after(storyId, sys, before, now, day, java.util.Set.of());
+    }
+
+    /** has: the blessings already on him, which aren't offered again (the 30 Nov test offered Widened Meridians twice). */
+    static SystemState after(long storyId, SystemState sys, Sheet before, Sheet now, Integer day, java.util.Set<String> has) {
         SystemState s = sys == null ? SystemState.EMPTY : sys;
         int from = Math.max(index(before), s.highest() == null ? index(before) : s.highest());
         int to = index(now);
@@ -66,7 +71,7 @@ final class CultivationSystem {
             if (idx > to || realm > CultivationRules.TOP_REALM) break;
             if (idx > from) {
                 String why = CultivationRules.realmName(realm, stage);
-                pending.add(new Milestone("m" + idx, why, idx, day, rewards(storyId, now, realm, stage, idx, 2)));
+                pending.add(new Milestone("m" + idx, why, idx, day, rewards(storyId, now, realm, stage, idx, 2, has)));
                 if (stage == 1) sims.add(new Simulation("s" + realm, "Entered " + CultivationRules.REALMS[realm], realm, day, List.of(), List.of(), null));
             }
             if (idx >= to) break;
@@ -100,11 +105,15 @@ final class CultivationSystem {
      * over his stage's norm (2 for a milestone, 3 for a simulation). The same stage draws the same three (seeded).
      */
     static List<Boon> rewards(long storyId, Sheet h, int realm, int stage, int seedIndex, int above) {
+        return rewards(storyId, h, realm, stage, seedIndex, above, java.util.Set.of());
+    }
+
+    static List<Boon> rewards(long storyId, Sheet h, int realm, int stage, int seedIndex, int above, java.util.Set<String> has) {
         Random r = CultivationRules.seeded(storyId * 7_919L + seedIndex * 104_729L + above);
         int step = Math.min(15, CultivationRules.normStep(realm, Math.max(1, stage)) + above);
         List<Boon> out = new ArrayList<>();
         out.add(artOrMethod(r, h, step));
-        out.add(talentOrBody(r, h, realm, step));
+        out.add(talentOrBody(r, h, realm, step, has));
         out.add(knowledge(r, h, realm, above));
         return out;
     }
@@ -125,7 +134,7 @@ final class CultivationSystem {
                 + " grade, granted whole at Initial mastery; it may be mastered past his realm.", type, element, step, null, null, null);
     }
 
-    private static Boon talentOrBody(Random r, Sheet h, int realm, int step) {
+    private static Boon talentOrBody(Random r, Sheet h, int realm, int step, java.util.Set<String> has) {
         String root = h.root() == null ? "average" : h.root().toLowerCase(Locale.ROOT);
         int pick = r.nextInt(3);
         // Root purity: one step, never past a single-element root
@@ -144,9 +153,17 @@ final class CultivationSystem {
                 {"Tempered Bones", "bp", "+5% battle prowess"},
                 {"Widened Meridians", "speed", "+5% cultivation speed"},
                 {"Spirit Marrow", "heal", "+10% healing"}};
-        String[] t = tempers[r.nextInt(tempers.length)];
-        double amount = t[1].equals("heal") ? 0.10 : 0.05;
         String realmName = CultivationRules.REALMS[Math.max(1, Math.min(CultivationRules.TOP_REALM, realm))];
+        int first = r.nextInt(tempers.length);
+        String[] t = null;
+        for (int i = 0; i < tempers.length && t == null; i++) {
+            String[] cand = tempers[(first + i) % tempers.length];
+            if (!has.contains(cand[0] + " (" + realmName + ")")) t = cand;
+        }
+        // Every blessing of this realm already his: a flash of insight instead
+        if (t == null) return new Boon("insight", "Body and Dao in Harmony", "A flash of the Dao: +30% of a stage of cultivation.", null,
+                null, null, null, 30.0, null);
+        double amount = t[1].equals("heal") ? 0.10 : 0.05;
         return new Boon("temper", t[0] + " (" + realmName + ")", "A lasting blessing on his body: " + t[2] + ".", null, null, null, t[1],
                 amount, null);
     }
@@ -247,7 +264,7 @@ final class CultivationSystem {
                 String name = b.title();
                 if (Cultivation.artNamed(arts, name) != null) name = name + " II";
                 arts.add(new Art(name, b.type(), b.element(), b.step(), 1, 0.0, 0.0, true));
-                return new Taken(c.withHero(Cultivation.withArts(h, arts)), line + ": " + name + " (" + CultivationRules.gradeName(b.step()) + ", Initial)");
+                return new Taken(c.withHero(Cultivation.withArts(h, arts)), "[Ding!] " + name + " (" + CultivationRules.gradeName(b.step()) + ", Initial)");
             }
             case "method" -> {
                 Sheet s = new Sheet(h.cardId(), h.name(), h.realm(), h.stage(), h.progress(), h.root(), h.physique(), b.title(), b.step(), h.path(),
