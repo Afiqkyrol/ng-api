@@ -127,7 +127,7 @@ Foundation-early (≈1,560). Without the System the same art waits at Medium unt
 |---|---|---|---|---|
 | ≥ 2.0 | Crushing | wins | 0 | 1 reply |
 | 1.3–2.0 | Superior | wins | 0–10 | 1 reply |
-| 0.77–1.3 | Even | winner by a roll weighted by r | 10–40 (both sides) | 2–3 replies; his tactics and trump cards can shift the roll before it settles |
+| 0.77–1.3 | Even | winner by a roll weighted by r | 10–40 (both sides) | 2–3 replies; trump cards shift the roll; two outcomes are given, plain and with a real plan in the player's own message (+15% to win, 1 Dec), and the code accepts either |
 | 0.5–0.77 | Outclassed | loses unless a trump card turns it | 30–60 | each reply offers a chance to flee |
 | < 0.5 | Hopeless | can only flee or fall | 60–100 (100 = death; a lasting injury is possible) | as above |
 

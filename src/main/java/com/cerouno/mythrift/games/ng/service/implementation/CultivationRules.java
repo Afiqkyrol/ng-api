@@ -410,6 +410,17 @@ final class CultivationRules {
     record Outcome(Band band, boolean won, double heroWound, double foeWound) {
     }
 
+    /**
+     * An Even fight played with a real plan from the player (a feint, the ground, an opening he makes) wins this much more
+     * often (the player, 1 Dec: the design's "his tactics can shift the roll", which the code never let them do).
+     */
+    static final double TACTICS = 0.15;
+
+    /** The same fight with his tactics: an Even one's win roll eased by TACTICS; any other band is as it was. */
+    static Outcome withTactics(double heroBp, double foeBp, double winRoll, double woundRoll, double reduction) {
+        return fight(heroBp, foeBp, Math.max(0, winRoll - TACTICS), woundRoll, reduction);
+    }
+
     static Outcome fight(double heroBp, double foeBp, double winRoll, double woundRoll, double reduction) {
         double r = foeBp <= 0 ? 10 : heroBp / foeBp;
         Band b = band(r);

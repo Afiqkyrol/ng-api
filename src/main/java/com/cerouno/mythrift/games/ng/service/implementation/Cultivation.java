@@ -380,11 +380,13 @@ final class Cultivation {
             if (p == null || Boolean.TRUE.equals(p.dead())) continue;
             double pbp = CultivationRules.bp(p, ageYears(p, today, null));
             Outcome o = CultivationRules.fight(heroFightBp, pbp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+            Outcome planned = CultivationRules.withTactics(heroFightBp, pbp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
             String realm = CultivationRules.realmName(p.realmNow(), p.stageNow());
             String sensed = senses(h, p) ? "he senses it" : "beyond what he can sense";
             faced.add(p.name() + ": " + realm + " (" + sensed + "), battle prowess " + Math.round(pbp)
                     + (p.woundNow() > 0 ? ", wounded (" + CultivationRules.woundLevel(p.woundNow()) + ")" : "")
                     + "; if they fight: " + outcomeLine(o, h, p, rolls)
+                    + (planned.won() != o.won() ? "; with a real plan in the player's own message: " + outcomeLine(planned, h, p, rolls) : "")
                     + "; at most they would give him about " + CultivationCraft.priceText(CultivationEffects.giftCap(c, card, h))
                     + " in worth, and teach an art of up to " + CultivationRules.gradeName(CultivationRules.normStep(p.realmNow(), p.stageNow()) + 1));
         }
@@ -397,8 +399,10 @@ final class Cultivation {
         }
         if (!trumps.isEmpty()) n.append(" He uses ").append(String.join(", ", trumps)).append(" in it (already counted).");
         n.append(" A fight comes only when he seeks one or his own choices bring it; never start one. When one happens, play the "
-                + "result given here: who wins and how badly each is hurt. An Even fight runs over two or three replies and his "
-                + "tactics may still turn it; in an Outclassed or Hopeless one each reply gives him a chance to flee.");
+                + "result given here: who wins and how badly each is hurt. An Even fight runs over two or three replies and ends "
+                + "as given, or as the \"with a real plan\" result only when the player's own message lays out a real plan (a feint, "
+                + "the ground, an opening he makes; wanting to win or fighting hard is not a plan); in an Outclassed or Hopeless one "
+                + "each reply gives him a chance to flee.");
         if (!c.newsOrEmpty().isEmpty()) {
             n.append(" News to bring in where it fits, once: ").append(String.join(" ", c.newsOrEmpty()));
         }
@@ -443,8 +447,11 @@ final class Cultivation {
             for (int st = r == 0 ? 0 : 1; st <= (r == 0 ? 0 : CultivationRules.stages(r)); st++) {
                 Outcome o = CultivationRules.fight(heroBp, CultivationRules.typicalBp(r, st), rolls.win(), rolls.wound(),
                         CultivationRules.woundReduction(h));
+                Outcome planned = CultivationRules.withTactics(heroBp, CultivationRules.typicalBp(r, st), rolls.win(), rolls.wound(),
+                        CultivationRules.woundReduction(h));
                 String key = o.band().label + ": " + (o.won() ? "he wins" : "he loses") + ", his wound about "
-                        + Math.round(o.heroWound() / 5) * 5;
+                        + Math.round(o.heroWound() / 5) * 5
+                        + (planned.won() != o.won() ? " (with a real plan: he wins, his wound about " + Math.round(planned.heroWound() / 5) * 5 + ")" : "");
                 if (!key.equals(lastKey)) {
                     if (lastKey != null) out.add(range(first, last) + " → " + lastKey);
                     lastKey = key;
@@ -948,6 +955,15 @@ final class Cultivation {
         double foeBp = CultivationRules.sideBp(foes);
         Outcome o = CultivationRules.fight(heroBp, foeBp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
         String result = f.result() == null ? "" : f.result().toLowerCase(Locale.ROOT);
+        // An Even fight the story won on his plan stands when the tactics roll wins too (the player, 1 Dec: two outcomes)
+        boolean byPlan = false;
+        if (o.band() == Band.EVEN && !o.won() && result.startsWith("won")) {
+            Outcome planned = CultivationRules.withTactics(heroBp, foeBp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+            if (planned.won()) {
+                o = planned;
+                byPlan = true;
+            }
+        }
         double wound = o.heroWound();
         // Getting away: one blow on the way out
         if (result.startsWith("fled") || result.startsWith("stopp")) wound = Math.min(wound, o.band().woundLow * 0.5);
@@ -967,6 +983,7 @@ final class Cultivation {
         }
         h = withWound(h, newWound);
         lines.add("Fight (" + o.band().label + ", ratio " + round2(foeBp <= 0 ? 0 : heroBp / foeBp) + "): " + (o.won() ? "won" : "lost")
+                + (byPlan ? " on his plan" : "")
                 + (result.isEmpty() ? "" : ", story: " + result) + "; wound +" + round1(wound) + " → " + round1(newWound) + " (" + level + ")");
         if (newWound >= 100) lines.add("He died of his wounds");
         // Foes' wounds, death and loot

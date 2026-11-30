@@ -51,6 +51,19 @@ class CultivationSystemTest {
     }
 
     @Test
+    void aRealPlanTurnsOnlyCloseEvenFights() {
+        // The player, 1 Dec: an Even fight has two outcomes, plain and with a real plan (+15% to win); other bands don't move
+        double p = CultivationRules.evenWinChance(1.0);
+        var plain = CultivationRules.fight(100, 100, p + 0.10, 0.5, 0);
+        var planned = CultivationRules.withTactics(100, 100, p + 0.10, 0.5, 0);
+        assertFalse(plain.won());
+        assertTrue(planned.won(), "a roll just past the line is turned by a plan");
+        assertFalse(CultivationRules.withTactics(100, 100, p + 0.20, 0.5, 0).won(), "a bad roll isn't");
+        assertTrue(planned.heroWound() <= plain.heroWound(), "the winner takes the lighter end");
+        assertFalse(CultivationRules.withTactics(30, 100, 0.0, 0.5, 0).won(), "a plan doesn't win an Outclassed fight");
+    }
+
+    @Test
     void aRewardThatGivesNothingStaysWaiting() {
         // The 1 Dec QA: Spirit Marrow picked twice gave nothing the second time; a second method quietly replaced the first
         Boon marrow = new Boon("temper", "Spirit Marrow (Qi Condensation)", "+10% healing", null, null, null, "heal", 0.1, null);
