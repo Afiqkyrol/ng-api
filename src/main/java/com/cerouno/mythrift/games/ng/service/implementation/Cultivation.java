@@ -538,7 +538,7 @@ final class Cultivation {
             + "sense the|feel the energy|refine (my|his) )");
 
     private static final Pattern FIGHTING = Pattern.compile("(?i)(attack|fight|punch|kick|strike|hit|stab|slash|kill|duel|spar|"
-            + "defend|block|dodge|parry|flee|run|escape|struggle|grab|shove|throw|burn the|use the .*talisman|counter|charge)");
+            + "defend|block|dodge|parry|flee|run|escape|struggle|grab|shove|throw|burn the|use the .*talisman|counter|charge|ambush|waylay|robber)");
 
     /** His message seeks or meets a fight; /continue lets the story move him (within the danger he already chose). */
     static boolean fighting(String input) {

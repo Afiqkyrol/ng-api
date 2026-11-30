@@ -100,6 +100,9 @@ public interface StoryService {
     /** Cultivation Life: one action in his personal space, counted by the code (docs/games/cultivation/01-design.md §9). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceAct(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest request);
 
+    /** Cultivation Life: puts a stack away at home, or takes one. */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceStore(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.StoreRequest request);
+
     /** Cultivation Life: raiders at the gate, fight or flee (phase 5). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceRaid(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RaidRequest request);
 

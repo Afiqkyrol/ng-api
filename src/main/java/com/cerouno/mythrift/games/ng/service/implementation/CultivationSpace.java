@@ -713,6 +713,20 @@ final class CultivationSpace {
         return c.withVisiting(v);
     }
 
+    /** Lines of something done in his space (a closed-door breakthrough), into the log and the stay the narrator hears of. */
+    static CultState noted(CultState c, List<String> lines, Integer day) {
+        Space s = c.here();
+        if (s == null || lines.isEmpty()) return c;
+        List<String> visit = new ArrayList<>(s.visitOrEmpty());
+        visit.addAll(lines);
+        List<String> logs = new ArrayList<>(c.logOrEmpty());
+        for (String l : lines) logs.add((day == null ? "" : StoryServiceImpl.dateOfDay(day) + " ") + l);
+        Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), s.residents(), s.guests(), true, tail(visit, VISIT_KEPT), s.enteredDay());
+        return put(new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
+                c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()), after);
+    }
+
     /** Asks a resident to move out of a place he owns or rents. */
     private static Done dismissed(CultState c, Space s, String who, int day, int minute) {
         if (!mayBuild(s)) return refused(c, day, minute, "Only the owner says who lives here.");

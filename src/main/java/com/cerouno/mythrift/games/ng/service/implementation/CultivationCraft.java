@@ -212,7 +212,7 @@ final class CultivationCraft {
 
     // ----- Facilities built for stones and days -----
 
-    static final List<String> BUILT = List.of("alchemy room", "forge", "meditation chamber", "training ground", "herb garden", "beast pen");
+    static final List<String> BUILT = List.of("alchemy room", "forge", "meditation chamber", "training ground", "herb garden", "beast pen", "vault");
     private static final long[] BUILD_LOW = {50, 500, 5000};
     private static final int[] BUILD_DAYS = {7, 30, 90};
 

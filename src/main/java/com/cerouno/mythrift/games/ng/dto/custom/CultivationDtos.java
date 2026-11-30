@@ -477,8 +477,22 @@ public final class CultivationDtos {
      * fame: 0–100 by land (normalised name); home: his home's land, raided by its fame; here: the land he is in now;
      * contribution: sect points (1 = 1 low-grade stone at the Exchange); auction: the sale he is at, if any.
      */
-    public record Standing(Map<String, Integer> fame, String home, String here, Integer contribution, Auction auction) {
-        public static final Standing EMPTY = new Standing(Map.of(), null, null, 0, null);
+    /** fameDay: the day each land's fame last grew (it fades after); events: dated invitations; store: what he keeps at home. */
+    public record Standing(Map<String, Integer> fame, String home, String here, Integer contribution, Auction auction,
+                           Map<String, Integer> fameDay, List<Event> events, List<Item> store) {
+        public static final Standing EMPTY = new Standing(Map.of(), null, null, 0, null, Map.of(), List.of(), List.of());
+
+        public Map<String, Integer> fameDayOrEmpty() {
+            return fameDay == null ? Map.of() : fameDay;
+        }
+
+        public List<Event> eventsOrEmpty() {
+            return events == null ? List.of() : events;
+        }
+
+        public List<Item> storeOrEmpty() {
+            return store == null ? List.of() : store;
+        }
 
         public Map<String, Integer> fameOrEmpty() {
             return fame == null ? Map.of() : fame;
@@ -491,6 +505,10 @@ public final class CultivationDtos {
         public int fameAt(String land) {
             return land == null ? 0 : fameOrEmpty().getOrDefault(land, 0);
         }
+    }
+
+    /** A dated event he is invited to (kind: auction, banquet, tournament, recruitment, ambush), in a land, on a day. */
+    public record Event(String kind, String title, String place, String land, Integer day) {
     }
 
     /** An auction (§12): lots rolled by the code, rivals with hidden ceilings; open until he leaves or the story moves on. */
@@ -506,7 +524,8 @@ public final class CultivationDtos {
 
     /** For the panel: fame where he is and at home, contribution, the auction's lots (without the rivals' ceilings). */
     public record StandingView(String here, int fameHere, String fameWord, String home, int fameHome, int contribution, String path,
-                               int heartMarks, AuctionView auction) {
+                               int heartMarks, AuctionView auction, List<String> events, int carried, int capacity,
+                               List<String> store, int storeCapacity) {
     }
 
     public record AuctionView(String name, List<LotView> lots, List<String> results) {
@@ -517,6 +536,10 @@ public final class CultivationDtos {
     }
 
     public record AuctionRequest(Long storyId, Integer lot, Double amount) {
+    }
+
+    /** Moving a stack between what he carries and his home's store: action store or take. */
+    public record StoreRequest(Long storyId, String action, String name, Integer count) {
     }
 
     /** Raiders at the gate: fight beside his people, or flee. */

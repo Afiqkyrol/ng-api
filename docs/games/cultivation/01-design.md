@@ -852,3 +852,29 @@ All of it is `CultivationStanding`, with the numbers in `Ledger.standing`, so a 
 - **What it does:** a demonic path cultivates ×2, as before. A kill he wins devours 5% of a stage × (their BP ÷ his), at most 20%. Every stage gained on the path adds a heart-demon mark, −10% at each gate. The narrator is told that righteous people who learn it turn hostile.
 
 **Not yet:** fame decay, invitations driven by fame, auctions announced as dated events (they open when the story has him at one), and an attack that comes while he's out in the story (raids hit his home).
+
+### The rest of phase 5, the Vault and closed-door breakthroughs (30 Nov)
+
+**Fame fades:** 5 a year in a land where he has done nothing worth telling (`faded`, from the day fame last grew there).
+
+**Invitations and dated events:**
+- **The chance:** each story day in a land, 0.2% + 1% × fame ÷ 100 of an invitation, 7–30 days ahead. It's an auction (40%), a banquet (30%), a tournament (20%) or a sect's recruitment (10%, without a sect). At most three wait at once.
+- **Where they show:** the narrator's note ("He holds an invitation: … on Day …"), the news, and 📜 lines on the Stats tab.
+- **Attending:** an auction he attends within 3 days of an invitation takes its name and answers the invitation.
+
+**The road:**
+- **The chance:** a famous man carrying riches may be waylaid. Each story day out, half a raid's chance on what he carries (stones and pouch), by the fame where he is.
+- **When it comes:** an ambush event tells the next reply to stage it (three of his realm's middle stage). That fight counts although he didn't seek it: the input is marked "ambush:", which the fight filter accepts.
+- **If it beats him:** robbers take 10–30% of his stones and what he carries. The ambush ends once fought, or after a day.
+
+**Carrying and storage** (the player's ask):
+- **What he carries:** a pouch of 8 stacks. A storage ring (an accessory named storage, spatial or qiankun) adds 10, 20, 40 or 80 by grade.
+- **Home storage:** a chest of 10 stacks, or a **Vault** building (levels 1–3: 50, 500 or 5,000 low stones; 7, 30 or 90 days) for 30, 60 or 120.
+- **The 🗄 Storage panel** in his space moves stacks both ways (`POST /story/space/store`). Leaving home, what won't fit stays in the store; out in the world, what won't fit is left behind; the market and the Exchange refuse when his pouch is full; the auction house delivers to his home what won't fit.
+
+**Raids now** take from what's stored at home. While he's in, they also take from his stones and pouch; away, those are with him. A vault keeps a quarter of the store safe per level (at least a quarter can still go). The chance counts what's there to take.
+
+**Closed-door breakthroughs:**
+- At a realm gate, the space shows **⚡ Attempt the breakthrough**: the same code roll and tribulation as `/breakthrough`.
+- The result goes to the log and the stay the narrator hears of on `/leave`.
+- Milestones, heart-demon marks and promotion follow as after any action.

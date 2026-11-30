@@ -118,12 +118,83 @@ class CultivationStandingTest {
         assertEquals(p * 0.5, CultivationStanding.raidChance(rich, home(Map.of("concealment formation", 1)), 50, false, 0), 1e-12);
         assertEquals(p * 0.2, CultivationStanding.raidChance(rich, plain, 50, true, 0), 1e-12);
         assertEquals(0, CultivationStanding.raidChance(rich, plain, 50, false, 1.5 * CultivationStanding.thieves(rich)), 1e-12, "well defended");
-        // Robbed while away: 10–30% of his stones, never his gear, the space stays his
-        CultivationStanding.Raid r = CultivationStanding.raided(state(rich, plain, null, null), 0, 0, "away", new Random(3));
+        // Inside and fleeing: 10–30% of his stones and what he carries; the space stays his
+        CultivationStanding.Raid r = CultivationStanding.raided(state(rich, plain, null, null), Standing.EMPTY, 0, 0, "flee", new Random(3));
         assertFalse(r.won());
         double before = CultivationRules.copperValue(rich.moneyOrZero()), after = CultivationRules.copperValue(r.state().hero().moneyOrZero());
         assertTrue(after >= before * 0.69 && after <= before * 0.91, "lost 10–30%: " + after / before);
         assertNotNull(r.state().space());
+        // Away: his stones and pouch are with him; they take from the store at home, a vault keeping part of it
+        Standing stored = CultivationStanding.withStore(Standing.EMPTY, List.of(new Item("Spirit Herb", "material", 4, null, 100)));
+        CultivationStanding.Raid away = CultivationStanding.raided(state(rich, plain, null, null), stored, 0, 0, "away", new Random(3));
+        assertEquals(before, CultivationRules.copperValue(away.state().hero().moneyOrZero()), 1e-9, "his money was with him");
+        int left = away.standing().storeOrEmpty().get(0).countNow();
+        assertTrue(left >= 69 && left <= 91, "10–30% of the store: " + left);
+        CultivationStanding.Raid vaulted = CultivationStanding.raided(state(rich, home(Map.of("vault", 3)), null, null), stored, 0, 0, "away", new Random(3));
+        assertTrue(vaulted.standing().storeOrEmpty().get(0).countNow() >= left, "a vault keeps more");
+        // The chance away counts only what is at home
+        assertEquals(0, CultivationStanding.raidChance(CultivationStanding.stored(rich, Standing.EMPTY, false), rich, plain, 50, false, 0), 1e-12,
+                "an empty home isn't worth robbing");
+    }
+
+    @Test
+    void heCarriesSoMuchAndHisHomeKeepsTheRest() {
+        List<Item> ten = new ArrayList<>();
+        for (int i = 0; i < 10; i++) ten.add(new Item("Herb " + i, "material", i % 3, null, 1));
+        Sheet loaded = hero(1, 3, Money.ZERO, ten, "righteous");
+        assertEquals(8, CultivationStanding.capacity(loaded), "a pouch holds 8 stacks");
+        // Leaving home: the least valuable two stay in the store
+        CultivationStanding.Moved home = CultivationStanding.overflow(loaded, Standing.EMPTY, home(Map.of()), true);
+        assertEquals(8, home.hero().itemsOrEmpty().size());
+        assertEquals(2, home.standing().storeOrEmpty().size());
+        // Out in the world: left behind
+        CultivationStanding.Moved road = CultivationStanding.overflow(loaded, Standing.EMPTY, home(Map.of()), false);
+        assertTrue(road.line().startsWith("No room in his pouch"));
+        assertTrue(road.standing().storeOrEmpty().isEmpty());
+        // A storage ring of Earth grade adds 20
+        Sheet ringed = new Sheet(null, "Lin Feng", 1, 3, 0.0, "average", null, null, null, "righteous", 0, 0, List.of(), null, null,
+                List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Gear("Storage Ring", "accessory", 5, null)), ten, 0.0, List.of(), Money.ZERO, Map.of(), 0,
+                null, false, null);
+        assertEquals(28, CultivationStanding.capacity(ringed));
+        // Store and take; a chest holds 10, a vault more
+        Sheet light = hero(1, 3, Money.ZERO, ten.subList(0, 5), "righteous");
+        CultivationStanding.Moved put = CultivationStanding.store(light, Standing.EMPTY, home(Map.of()), "Herb 1", null);
+        assertNull(put.refused());
+        assertEquals(4, put.hero().itemsOrEmpty().size());
+        CultivationStanding.Moved back = CultivationStanding.take(put.hero(), put.standing(), "Herb 1", null);
+        assertNull(back.refused());
+        assertEquals(10, CultivationStanding.homeCapacity(home(Map.of())));
+        assertEquals(30, CultivationStanding.homeCapacity(home(Map.of("vault", 1))));
+        assertNotNull(CultivationStanding.take(loaded, CultivationStanding.withStore(Standing.EMPTY, List.of(new Item("Ore", "material", 0, null, 1))),
+                "Ore", null).refused(), "a full pouch takes nothing more");
+    }
+
+    @Test
+    void fameFadesInvitationsComeAndTheRoadCanBeDangerous() {
+        Standing s = CultivationStanding.at(null, "Jinghe");
+        s = CultivationStanding.famed(s, List.of(fx("fame", "tournament", "", null), fx("fame", "kill", "", null)), new ArrayList<>(), 100);
+        assertEquals(15, s.fameAt("jinghe"));
+        assertEquals(15, CultivationStanding.faded(s, 300).fameAt("jinghe"), "under a year: nothing fades");
+        assertEquals(5, CultivationStanding.faded(s, 100 + 720).fameAt("jinghe"), "two quiet years: −10");
+        // A famous man is invited, within the month ahead, at most three waiting
+        Standing famous = new Standing(Map.of("jinghe", 90), "jinghe", "jinghe", 0, null, Map.of("jinghe", 100), List.of(), List.of());
+        List<String> lines = new ArrayList<>();
+        Standing invited = CultivationStanding.invitations(1L, famous, 100, 460, false, lines);
+        assertTrue(invited.eventsOrEmpty().size() >= 1 && invited.eventsOrEmpty().size() <= 3, "events: " + invited.eventsOrEmpty().size());
+        assertTrue(lines.get(0).startsWith("📜 An invitation"));
+        var e = invited.eventsOrEmpty().get(0);
+        assertTrue(e.day() > 100);
+        // A rich, famous traveller is waylaid sooner or later; a poor unknown one never
+        Sheet rich = hero(2, 3, new Money(0, 0, 0, 100_000, 0, 0, 0), List.of(), "righteous");
+        Standing road = CultivationStanding.ambushes(1L, famous, rich, 100, 100 + 3000, new ArrayList<>());
+        assertTrue(CultivationStanding.ambushing(road));
+        assertFalse(CultivationStanding.ambushing(CultivationStanding.ambushes(1L, Standing.EMPTY, hero(1, 1, Money.ZERO, List.of(), "righteous"), 100, 3100,
+                new ArrayList<>())));
+        assertFalse(CultivationStanding.ambushing(CultivationStanding.ambushDone(road, 3200, true)), "once fought, it's over");
+        // Beaten on the road: robbed of 10–30%
+        Sheet robbed = CultivationStanding.robbedOnTheRoad(rich, new Random(1), new ArrayList<>());
+        double ratio = (double) CultivationRules.copperValue(robbed.moneyOrZero()) / CultivationRules.copperValue(rich.moneyOrZero());
+        assertTrue(ratio >= 0.69 && ratio <= 0.91);
     }
 
     @Test

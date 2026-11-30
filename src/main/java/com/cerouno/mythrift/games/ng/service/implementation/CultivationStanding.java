@@ -38,7 +38,7 @@ final class CultivationStanding {
         String key = CultivationSystem.regionKey(region);
         if (key.length() < 3) return st;
         String home = st.home() == null ? key : st.home();
-        return new Standing(st.fame(), home, key, st.contribution(), st.auction());
+        return new Standing(st.fame(), home, key, st.contribution(), st.auction(), st.fameDay(), st.events(), st.store());
     }
 
     // ----- Fame (§12): 0–100 by land, raised by deeds -----
@@ -54,7 +54,7 @@ final class CultivationStanding {
     }
 
     /** Fame from the reply's deeds, in the land he is in: at most +15 an exchange. */
-    static Standing famed(Standing s, List<Effect> effects, List<String> lines) {
+    static Standing famed(Standing s, List<Effect> effects, List<String> lines, Integer today) {
         if (s == null || effects == null) return s;
         String land = s.here() != null ? s.here() : s.home();
         if (land == null) return s;
@@ -68,8 +68,36 @@ final class CultivationStanding {
         Map<String, Integer> fame = new LinkedHashMap<>(s.fameOrEmpty());
         int now = Math.max(0, Math.min(100, fame.getOrDefault(land, 0) + gained));
         fame.put(land, now);
+        Map<String, Integer> when = new LinkedHashMap<>(s.fameDayOrEmpty());
+        if (today != null && gained > 0) when.put(land, today);
         lines.add("Fame in " + land + ": " + now + " (" + (gained > 0 ? "+" : "") + gained + ")");
-        return new Standing(fame, s.home(), s.here(), s.contribution(), s.auction());
+        return new Standing(fame, s.home(), s.here(), s.contribution(), s.auction(), when, s.events(), s.store());
+    }
+
+    static Standing famed(Standing s, List<Effect> effects, List<String> lines) {
+        return famed(s, effects, lines, null);
+    }
+
+    /** Fame fades: 5 a year in a land where he has done nothing worth telling. */
+    static Standing faded(Standing s, Integer today) {
+        if (s == null || today == null || s.fameOrEmpty().isEmpty()) return s;
+        Map<String, Integer> fame = new LinkedHashMap<>(s.fameOrEmpty());
+        Map<String, Integer> when = new LinkedHashMap<>(s.fameDayOrEmpty());
+        boolean changed = false;
+        for (var e : s.fameOrEmpty().entrySet()) {
+            int last = when.getOrDefault(e.getKey(), today);
+            if (!when.containsKey(e.getKey())) {
+                when.put(e.getKey(), today);
+                changed = true;
+                continue;
+            }
+            int years = (today - last) / 360;
+            if (years <= 0 || e.getValue() <= 0) continue;
+            fame.put(e.getKey(), Math.max(0, e.getValue() - 5 * years));
+            when.put(e.getKey(), last + years * 360);
+            changed = true;
+        }
+        return changed ? new Standing(fame, s.home(), s.here(), s.contribution(), s.auction(), when, s.events(), s.store()) : s;
     }
 
     static String fameWord(int fame) {
@@ -101,7 +129,7 @@ final class CultivationStanding {
         if (got == 0) return s;
         int now = Math.max(0, s.contributionNow() + got);
         lines.add("Sect contribution: " + now + " (" + (got > 0 ? "+" : "") + got + ")");
-        return new Standing(s.fame(), s.home(), s.here(), now, s.auction());
+        return new Standing(s.fame(), s.home(), s.here(), now, s.auction(), s.fameDay(), s.events(), s.store());
     }
 
     private static final List<String> RANKS = List.of("outer", "inner", "core", "elder");
@@ -151,7 +179,7 @@ final class CultivationStanding {
         }
         String title = name == null || name.isBlank() ? "the auction" : name.trim();
         lines.add("Auction: " + title + " (" + lots.size() + " lots)");
-        return new Standing(st.fame(), st.home(), st.here(), st.contribution(), new Auction(title, day, lots, true, List.of()));
+        return new Standing(st.fame(), st.home(), st.here(), st.contribution(), new Auction(title, day, lots, true, List.of()), st.fameDay(), st.events(), st.store());
     }
 
     static double step(Lot l) {
@@ -193,7 +221,7 @@ final class CultivationStanding {
         List<String> results = new ArrayList<>(a.results());
         results.add(line);
         Auction after = new Auction(a.name(), a.day(), lots, true, results);
-        return new Bid(new Standing(s.fame(), s.home(), s.here(), s.contribution(), after), line, null);
+        return new Bid(new Standing(s.fame(), s.home(), s.here(), s.contribution(), after, s.fameDay(), s.events(), s.store()), line, null);
     }
 
     /** What he has promised on the other lots he leads. */
@@ -230,7 +258,7 @@ final class CultivationStanding {
         }
         Sheet after = Cultivation.withMoney(Cultivation.withItems(h, items), money);
         Auction done = new Auction(a.name(), a.day(), a.lots(), false, lines);
-        return new Closed(c.withHero(after), new Standing(s.fame(), s.home(), s.here(), s.contribution(), done), lines);
+        return new Closed(c.withHero(after), new Standing(s.fame(), s.home(), s.here(), s.contribution(), done, s.fameDay(), s.events(), s.store()), lines);
     }
 
     static AuctionView auctionView(Standing s) {
@@ -248,13 +276,120 @@ final class CultivationStanding {
         return new AuctionView(a.name(), lots, a.results());
     }
 
+    // ----- Carrying and the store at home (the player, 30 Nov: a Vault, since a traveller carries only so much) -----
+
+    /** Stacks he can carry: a pouch of 8; a storage ring adds 10, 20, 40 or 80 by its grade (Mortal to Immortal). */
+    static int capacity(Sheet h) {
+        int cap = 8;
+        for (var g : h.accessoriesOrEmpty()) {
+            String n = g.name() == null ? "" : g.name().toLowerCase(Locale.ROOT);
+            if (n.contains("storage") || n.contains("spatial") || n.contains("interspatial") || n.contains("qiankun")) {
+                int[] add = {10, 20, 40, 80};
+                cap += add[Math.max(0, Math.min(15, g.stepNow())) / 4];
+            }
+        }
+        return cap;
+    }
+
+    /** Stacks his home holds: a chest of 10, a Vault of 30, 60 or 120. */
+    static int homeCapacity(Space s) {
+        int v = s == null ? 0 : s.facility("vault");
+        return v <= 0 ? 10 : new int[]{30, 60, 120}[Math.min(3, v) - 1];
+    }
+
+    /** What moving a stack did: him, the store, the line, or why not. */
+    record Moved(Sheet hero, Standing standing, String line, String refused) {
+    }
+
+    /** Puts a stack (or some of it) away at home; he must be inside, and the store must have room. */
+    static Moved store(Sheet h, Standing s, Space home, String name, Integer count) {
+        Item i = Cultivation.itemNamed(h.itemsOrEmpty(), name);
+        if (i == null) return new Moved(h, s, null, "He isn't carrying that.");
+        int n = Math.max(1, Math.min(i.countNow(), count == null ? i.countNow() : count));
+        List<Item> store = new ArrayList<>(s.storeOrEmpty());
+        Item had = Cultivation.itemNamed(store, i.name());
+        boolean stacks = had != null && had.name().equalsIgnoreCase(i.name()) && !i.kind().startsWith("gear");
+        if (!stacks && store.size() >= homeCapacity(home)) {
+            return new Moved(h, s, null, "There's no room at home (" + store.size() + "/" + homeCapacity(home) + "): build or raise a vault.");
+        }
+        if (stacks) store.set(store.indexOf(had), new Item(had.name(), had.kind(), had.step(), had.quality(), had.countNow() + n));
+        else store.add(new Item(i.name(), i.kind(), i.step(), i.quality(), n));
+        List<Item> carried = new ArrayList<>();
+        for (Item x : h.itemsOrEmpty()) {
+            if (x != i) carried.add(x);
+            else if (x.countNow() > n) carried.add(new Item(x.name(), x.kind(), x.step(), x.quality(), x.countNow() - n));
+        }
+        return new Moved(Cultivation.withItems(h, carried), withStore(s, store), "Put away at home: " + (n > 1 ? n + " × " : "") + i.name(), null);
+    }
+
+    /** Takes a stack (or some of it) from home; he must have room to carry it. */
+    static Moved take(Sheet h, Standing s, String name, Integer count) {
+        Item i = Cultivation.itemNamed(s.storeOrEmpty(), name);
+        if (i == null) return new Moved(h, s, null, "There's none of that at home.");
+        int n = Math.max(1, Math.min(i.countNow(), count == null ? i.countNow() : count));
+        List<Item> carried = new ArrayList<>(h.itemsOrEmpty());
+        Item had = Cultivation.itemNamed(carried, i.name());
+        boolean stacks = had != null && had.name().equalsIgnoreCase(i.name()) && !i.kind().startsWith("gear");
+        if (!stacks && carried.size() >= capacity(h)) {
+            return new Moved(h, s, null, "He can't carry more (" + carried.size() + "/" + capacity(h) + "): a storage ring holds more.");
+        }
+        if (stacks) carried.set(carried.indexOf(had), new Item(had.name(), had.kind(), had.step(), had.quality(), had.countNow() + n));
+        else carried.add(new Item(i.name(), i.kind(), i.step(), i.quality(), n));
+        List<Item> store = new ArrayList<>();
+        for (Item x : s.storeOrEmpty()) {
+            if (x != i) store.add(x);
+            else if (x.countNow() > n) store.add(new Item(x.name(), x.kind(), x.step(), x.quality(), x.countNow() - n));
+        }
+        return new Moved(Cultivation.withItems(h, carried), withStore(s, store), "Took from home: " + (n > 1 ? n + " × " : "") + i.name(), null);
+    }
+
+    static Standing withStore(Standing s, List<Item> store) {
+        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), s.events(), List.copyOf(store));
+    }
+
+    /**
+     * Too much to carry: at home the rest goes to the store (as room allows); out in the world it is left behind. The least
+     * valuable stacks go first.
+     */
+    static Moved overflow(Sheet h, Standing s, Space home, boolean atHome) {
+        int cap = capacity(h);
+        if (h.itemsOrEmpty().size() <= cap) return new Moved(h, s, null, null);
+        List<Item> carried = new ArrayList<>(h.itemsOrEmpty());
+        carried.sort(java.util.Comparator.comparingDouble((Item x) -> CultivationEffects.value(x.kind(), x.stepNow(), x.countNow())).reversed());
+        List<Item> keep = new ArrayList<>(carried.subList(0, cap));
+        List<Item> extra = carried.subList(cap, carried.size());
+        List<Item> store = new ArrayList<>(s.storeOrEmpty());
+        List<String> stored = new ArrayList<>(), left = new ArrayList<>();
+        for (Item x : extra) {
+            if (atHome && store.size() < homeCapacity(home)) {
+                store.add(x);
+                stored.add(x.name());
+            } else if (atHome) {
+                keep.add(x);
+            } else {
+                left.add(x.name());
+            }
+        }
+        String line = !stored.isEmpty() ? "Put away at home (too much to carry): " + String.join(", ", stored)
+                : !left.isEmpty() ? "No room in his pouch: left behind " + String.join(", ", left) : null;
+        return new Moved(Cultivation.withItems(h, keep), withStore(s, store), line, null);
+    }
+
     // ----- Raids (§9): fame and riches draw thieves; his home's defence can make it nothing -----
 
-    /** What is stored at home, in low-grade stones: his money and the things he isn't wearing. */
-    static double stored(Sheet h) {
-        double v = CultivationRules.copperValue(h.moneyOrZero()) / 100_000.0;
-        for (Item i : h.itemsOrEmpty()) v += CultivationEffects.value(i.kind(), i.stepNow(), i.countNow());
+    /** What is worth taking at home: the store; and, while he is in, his stones and what he carries. */
+    static double stored(Sheet h, Standing s, boolean inside) {
+        double v = 0;
+        for (Item i : s.storeOrEmpty()) v += CultivationEffects.value(i.kind(), i.stepNow(), i.countNow());
+        if (inside) {
+            v += CultivationRules.copperValue(h.moneyOrZero()) / 100_000.0;
+            for (Item i : h.itemsOrEmpty()) v += CultivationEffects.value(i.kind(), i.stepNow(), i.countNow());
+        }
         return v;
+    }
+
+    static double stored(Sheet h) {
+        return stored(h, Standing.EMPTY, true);
     }
 
     /** The thieves a land of his level sends: three of his realm's middle stage. */
@@ -272,12 +407,11 @@ final class CultivationStanding {
     }
 
     /**
-     * The chance a day (§9): 0.2% × (fame ÷ 50) × (1 + log₁₀(stored ÷ 1,000)); ×0.5 behind a concealment formation, ×0.2 on
+     * The chance a day (§9): 0.2% × (fame ÷ 50) × (1 + log₁₀(value ÷ 1,000)); ×0.5 behind a concealment formation, ×0.2 on
      * a sect's grounds; nothing when the defence is at least 1.5 × the thieves.
      */
-    static double raidChance(Sheet h, Space home, int fame, boolean sectGrounds, double defence) {
-        double v = stored(h);
-        double riches = 1 + Math.log10(Math.max(1e-9, v / 1000));
+    static double raidChance(double value, Sheet h, Space home, int fame, boolean sectGrounds, double defence) {
+        double riches = 1 + Math.log10(Math.max(1e-9, value / 1000));
         if (riches <= 0 || fame <= 0) return 0;
         double p = 0.002 * (fame / 50.0) * riches;
         if (home != null && home.facility("concealment formation") > 0) p *= 0.5;
@@ -286,15 +420,21 @@ final class CultivationStanding {
         return Math.min(0.2, p);
     }
 
+    static double raidChance(Sheet h, Space home, int fame, boolean sectGrounds, double defence) {
+        return raidChance(stored(h), h, home, fame, sectGrounds, defence);
+    }
+
     /** What a raid did. */
-    record Raid(CultState state, List<String> lines, boolean won) {
+    record Raid(CultState state, Standing standing, List<String> lines, boolean won) {
     }
 
     /**
-     * The raid: he fights beside his people (fight), flees (loses what they take, keeps his skin), or is away (the defence
-     * alone). Lost, they take 10–30% of his stones and of the things he isn't wearing; a facility may be damaged.
+     * The raid: he fights beside his people (fight), flees (they take their share, he keeps his skin), or is away (the
+     * defence alone). Lost, they take 10–30% of what is stored at home (a Vault keeps a quarter of it safe a level) and,
+     * while he is in, of his stones and what he carries; a facility may be damaged. His space and its people stay.
      */
-    static Raid raided(CultState c, double heroBp, double defence, String how, Random r) {
+    static Raid raided(CultState c, Standing st0, double heroBp, double defence, String how, Random r) {
+        Standing st = st0 == null ? Standing.EMPTY : st0;
         Sheet h = c.hero();
         double foes = thieves(h);
         List<String> lines = new ArrayList<>();
@@ -310,22 +450,22 @@ final class CultivationStanding {
         Sheet after = h;
         if (wound > 0) after = Cultivation.withWound(after, Math.min(99, after.woundNow() + wound));
         Space home = c.space();
+        Standing stAfter = st;
         if (won) {
             lines.add(how.equals("away") ? "Raiders struck his home while he was away; " + (defence > 0 ? "its defenders" : "the house")
                     + " drove them off" : "He fought off raiders at his home" + (wound > 0 ? " (wound +" + Math.round(wound) + ")" : ""));
         } else {
             double share = 0.10 + 0.20 * r.nextDouble();
-            double v = CultivationRules.copperValue(after.moneyOrZero()) / 100_000.0;
-            Money left = CultivationCraft.pay(after.moneyOrZero(), v * share);
-            after = Cultivation.withMoney(after, left == null ? Money.ZERO : left);
-            List<Item> items = new ArrayList<>();
             List<String> taken = new ArrayList<>();
-            for (Item i : after.itemsOrEmpty()) {
-                int lose = (int) Math.floor(i.countNow() * share + r.nextDouble());
-                if (lose > 0) taken.add((lose > 1 ? lose + " × " : "") + i.name());
-                if (i.countNow() - lose > 0) items.add(new Item(i.name(), i.kind(), i.step(), i.quality(), i.countNow() - lose));
+            boolean inside = !how.equals("away");
+            if (inside) {
+                double v = CultivationRules.copperValue(after.moneyOrZero()) / 100_000.0;
+                Money left = CultivationCraft.pay(after.moneyOrZero(), v * share);
+                after = Cultivation.withMoney(after, left == null ? Money.ZERO : left);
+                after = Cultivation.withItems(after, robbed(after.itemsOrEmpty(), share, r, taken));
             }
-            after = Cultivation.withItems(after, items);
+            double vaultShare = share * Math.max(0.25, 1 - 0.25 * (home == null ? 0 : home.facility("vault")));
+            stAfter = withStore(st, robbed(st.storeOrEmpty(), vaultShare, r, taken));
             String damaged = null;
             if (home != null && !home.facilitiesOrEmpty().isEmpty() && r.nextInt(10) < 3) {
                 List<String> fs = new ArrayList<>(home.facilitiesOrEmpty().keySet());
@@ -338,12 +478,119 @@ final class CultivationStanding {
             }
             lines.add((how.equals("away") ? "Raiders robbed his home while he was away" : how.equals("flee") ? "He fled the raiders; they robbed his home"
                     : "Raiders beat him and robbed his home" + (wound > 0 ? " (wound +" + Math.round(wound) + ")" : ""))
-                    + ": " + Math.round(share * 100) + "% of his stones" + (taken.isEmpty() ? "" : ", " + String.join(", ", taken))
-                    + (damaged == null ? "" : "; the " + damaged + " was damaged"));
+                    + (inside ? ": " + Math.round(share * 100) + "% of his stones" : "") + (taken.isEmpty() ? (inside ? "" : ": nothing worth taking")
+                    : (inside ? ", " : ": ") + String.join(", ", taken)) + (damaged == null ? "" : "; the " + damaged + " was damaged"));
         }
         CultState out = c.withHero(after);
         if (home != c.space()) out = out.withSpace(home);
-        return new Raid(out, lines, won);
+        return new Raid(out, stAfter, lines, won);
+    }
+
+    /** A share of each stack, taken. */
+    private static List<Item> robbed(List<Item> items, double share, Random r, List<String> taken) {
+        List<Item> out = new ArrayList<>();
+        for (Item i : items) {
+            int lose = (int) Math.floor(i.countNow() * share + r.nextDouble());
+            if (lose > 0) taken.add((lose > 1 ? lose + " × " : "") + i.name());
+            if (i.countNow() - lose > 0) out.add(new Item(i.name(), i.kind(), i.step(), i.quality(), i.countNow() - lose));
+        }
+        return out;
+    }
+
+    // ----- Out in the world: invitations to dated events, and the road's dangers -----
+
+    private static final String[] HOSTS = {"the Jade Pavilion", "the Myriad Treasures House", "the city lord's manor", "a great merchant clan",
+            "the Azure Cloud Sect", "the Iron Fist Hall"};
+
+    /**
+     * A known man is invited (§12): each day in a land, a chance of 0.2% plus 1% × fame ÷ 100 of an invitation, 7–30 days
+     * ahead: an auction (40%), a banquet (30%), a tournament (20%) or a sect's recruitment (10%, when he has no sect).
+     * Three wait at most; past ones go.
+     */
+    static Standing invitations(long storyId, Standing s, Integer from, Integer to, boolean hasSect, List<String> lines) {
+        if (s == null || from == null || to == null || to <= from) return s;
+        String land = s.here() != null ? s.here() : s.home();
+        if (land == null) return s;
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event> events = new ArrayList<>();
+        for (var e : s.eventsOrEmpty()) if (e.day() == null || e.day() >= to - 1) events.add(e);
+        double chance = 0.002 + 0.01 * s.fameAt(land) / 100.0;
+        for (int d = from + 1; d <= Math.min(to, from + 365) && events.size() < 3; d++) {
+            Random r = CultivationRules.seeded(storyId * 41L + d * 13L + land.hashCode());
+            if (r.nextDouble() >= chance) continue;
+            int roll = r.nextInt(100);
+            String kind = roll < 40 ? "auction" : roll < 70 ? "banquet" : roll < 90 || hasSect ? "tournament" : "recruitment";
+            String host = HOSTS[r.nextInt(HOSTS.length)];
+            String title = switch (kind) {
+                case "auction" -> "the auction at " + host;
+                case "banquet" -> "a banquet held by " + host;
+                case "tournament" -> "a martial tournament hosted by " + host;
+                default -> "a sect recruitment at " + host;
+            };
+            int day = d + 7 + r.nextInt(24);
+            events.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event(kind, title, host, land, day));
+            lines.add("📜 An invitation: " + title + ", on " + StoryServiceImpl.dateOfDay(day));
+        }
+        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+    }
+
+    /** The invitation an auction he attends answers (the next auction event within a few days), or null. */
+    static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event auctionDue(Standing s, Integer today) {
+        if (s == null || today == null) return null;
+        for (var e : s.eventsOrEmpty()) if ("auction".equals(e.kind()) && e.day() != null && Math.abs(e.day() - today) <= 3) return e;
+        return null;
+    }
+
+    static Standing without(Standing s, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event e) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event> events = new ArrayList<>(s.eventsOrEmpty());
+        events.remove(e);
+        return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+    }
+
+    /**
+     * The road (the player, 30 Nov): a famous man carrying riches may be waylaid. Each day out, half a raid's chance on
+     * what he carries, by the fame where he is. When it comes, an ambush waits for the next reply to stage.
+     */
+    static Standing ambushes(long storyId, Standing s, Sheet h, Integer from, Integer to, List<String> lines) {
+        if (s == null || from == null || to == null || to <= from) return s;
+        if (s.eventsOrEmpty().stream().anyMatch(e -> "ambush".equals(e.kind()))) return s;
+        String land = s.here() != null ? s.here() : s.home();
+        double carried = CultivationRules.copperValue(h.moneyOrZero()) / 100_000.0;
+        for (Item i : h.itemsOrEmpty()) carried += CultivationEffects.value(i.kind(), i.stepNow(), i.countNow());
+        double chance = 0.5 * raidChance(carried, h, null, s.fameAt(land), false, 0);
+        for (int d = from + 1; chance > 0 && d <= Math.min(to, from + 365); d++) {
+            if (CultivationRules.seeded(storyId * 59L + d * 17L).nextDouble() >= chance) continue;
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event> events = new ArrayList<>(s.eventsOrEmpty());
+            events.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event("ambush", "robbers who heard of his wealth", null, land, to));
+            return new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+        }
+        return s;
+    }
+
+    /** An ambush staged: it is gone once the reply had its fight, or after a day. */
+    static Standing ambushDone(Standing s, Integer today, boolean fought) {
+        if (s == null) return null;
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Event> events = new ArrayList<>();
+        for (var e : s.eventsOrEmpty()) {
+            if ("ambush".equals(e.kind()) && (fought || today != null && e.day() != null && today > e.day() + 1)) continue;
+            events.add(e);
+        }
+        return events.size() == s.eventsOrEmpty().size() ? s
+                : new Standing(s.fame(), s.home(), s.here(), s.contribution(), s.auction(), s.fameDay(), List.copyOf(events), s.store());
+    }
+
+    static boolean ambushing(Standing s) {
+        return s != null && s.eventsOrEmpty().stream().anyMatch(e -> "ambush".equals(e.kind()));
+    }
+
+    /** Robbed on the road when the ambush beat him: 10–30% of his stones and what he carries. */
+    static Sheet robbedOnTheRoad(Sheet h, Random r, List<String> lines) {
+        double share = 0.10 + 0.20 * r.nextDouble();
+        double v = CultivationRules.copperValue(h.moneyOrZero()) / 100_000.0;
+        Money left = CultivationCraft.pay(h.moneyOrZero(), v * share);
+        List<String> taken = new ArrayList<>();
+        Sheet after = Cultivation.withItems(Cultivation.withMoney(h, left == null ? Money.ZERO : left), robbed(h.itemsOrEmpty(), share, r, taken));
+        lines.add("The robbers took " + Math.round(share * 100) + "% of his stones" + (taken.isEmpty() ? "" : ", " + String.join(", ", taken)));
+        return after;
     }
 
     // ----- The demonic path (§11) -----
@@ -381,10 +628,23 @@ final class CultivationStanding {
     // ----- The panel and the narrator -----
 
     static StandingView view(Standing s, Sheet h) {
+        return view(s, h, null);
+    }
+
+    static StandingView view(Standing s, Sheet h, Space home) {
         Standing st = s == null ? Standing.EMPTY : s;
         int here = st.fameAt(st.here() != null ? st.here() : st.home());
+        List<String> events = new ArrayList<>();
+        for (var e : st.eventsOrEmpty()) {
+            if ("ambush".equals(e.kind())) continue;
+            events.add(e.title() + (e.day() == null ? "" : " · " + StoryServiceImpl.dateOfDay(e.day())));
+        }
         return new StandingView(st.here(), here, fameWord(here), st.home(), st.fameAt(st.home()), st.contributionNow(),
-                h.path() == null ? "righteous" : h.path(), h.heartMarks() == null ? 0 : h.heartMarks(), auctionView(st));
+                h.path() == null ? "righteous" : h.path(), h.heartMarks() == null ? 0 : h.heartMarks(), auctionView(st), events,
+                h.itemsOrEmpty().size(), capacity(h),
+                st.storeOrEmpty().stream().map(i -> (i.countNow() > 1 ? i.countNow() + " × " : "") + i.name() + " ("
+                        + CultivationRules.gradeName(i.stepNow()) + " " + (i.kind() == null ? "thing" : i.kind()) + ")").toList(),
+                homeCapacity(home));
     }
 
     static String noteLine(Standing s, Sheet h) {
@@ -395,6 +655,15 @@ final class CultivationStanding {
         if ("demonic".equalsIgnoreCase(h.path())) {
             out.add("He walks the demonic path (" + (h.heartMarks() == null ? 0 : h.heartMarks())
                     + " heart-demon marks): righteous people who learn it turn hostile");
+        }
+        for (var e : st.eventsOrEmpty()) {
+            if ("ambush".equals(e.kind())) {
+                out.add("THE ROAD: " + e.title() + " (three of his realm's middle stage, or a match for him) waylay him in this reply, "
+                        + "wherever he is out in the open; play the ambush and his answer, and let the code's fight decide");
+            } else if (e.day() != null) {
+                out.add("He holds an invitation: " + e.title() + " on " + StoryServiceImpl.dateOfDay(e.day())
+                        + (e.place() == null ? "" : " (" + e.place() + ")"));
+            }
         }
         Auction a = st.auction();
         if (a != null && Boolean.TRUE.equals(a.open())) {
