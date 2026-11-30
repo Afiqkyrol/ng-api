@@ -490,6 +490,16 @@ final class Cultivation {
                 + "(he may yield or flee), however hard he tries.";
     }
 
+    /**
+     * The pill a realm breakthrough takes, by its kind or the realm's own pill by name; the gate shown and the gate rolled
+     * use this one test (the 1 Dec QA: a "Foundation-Tempering Pill", a cultivation pill, showed 40% but would roll 70%).
+     */
+    static Item breakthroughPill(Sheet h, int toRealm) {
+        String key = CultivationRules.keyPill(toRealm);
+        return h.itemsOrEmpty().stream().filter(i -> i.name() != null && ("pill:breakthrough".equals(i.kind()) || same(i.name(), key)))
+                .findFirst().orElse(null);
+    }
+
     static String limits(Sheet h) {
         double w = h.woundNow();
         List<String> out = new ArrayList<>();
@@ -1330,9 +1340,7 @@ final class Cultivation {
                 + CultivationRules.woundLevel(h.woundNow()) + "). Heal first.", false);
         int to = h.realmNow() + 1;
         String pillName = CultivationRules.keyPill(to);
-        Item pill = h.itemsOrEmpty().stream().filter(i -> i.name() != null && (same(i.name(), pillName)
-                || i.name().toLowerCase(Locale.ROOT).contains(CultivationRules.REALMS[to].split(" ")[0].toLowerCase(Locale.ROOT))
-                && i.name().toLowerCase(Locale.ROOT).contains("pill") || "pill:breakthrough".equals(i.kind()))).findFirst().orElse(null);
+        Item pill = breakthroughPill(h, to);
         int chance = CultivationRules.gateChance(h, pill != null, false);
         List<Item> items = pill == null ? h.itemsOrEmpty() : takeItem(h.itemsOrEmpty(), pill, 1);
         h = withItems(h, items);
@@ -1414,8 +1422,7 @@ final class Cultivation {
         if (h.armour() != null) gear.add("Armour: " + h.armour().name() + " (" + CultivationRules.gradeName(h.armour().stepNow()) + ")" + sig(c, h.armour().name()));
         for (Gear g : h.accessoriesOrEmpty()) gear.add("Accessory: " + g.name() + " (" + CultivationRules.gradeName(g.stepNow()) + (g.effect() == null ? "" : ", " + g.effect()) + ")");
         String gate = CultivationRules.atGate(h) ? "At the gate to " + CultivationRules.REALMS[h.realmNow() + 1] + ": "
-                + CultivationRules.gateChance(h, h.itemsOrEmpty().stream().anyMatch(i -> "pill:breakthrough".equals(i.kind())
-                || i.name() != null && same(i.name(), CultivationRules.keyPill(h.realmNow() + 1))), false) + "% (/breakthrough)" : null;
+                + CultivationRules.gateChance(h, breakthroughPill(h, h.realmNow() + 1) != null, false) + "% (/breakthrough)" : null;
         // After a failed attempt his meridians need their months (the 1 Dec QA: the card said "/breakthrough" through the lock)
         if (gate != null && h.gateFrom() != null && today != null && today < h.gateFrom()) {
             gate = gate.replace("(/breakthrough)", "(his meridians recover first: from " + StoryServiceImpl.dateOfDay(h.gateFrom()) + ")");
