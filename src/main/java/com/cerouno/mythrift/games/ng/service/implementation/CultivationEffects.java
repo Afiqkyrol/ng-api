@@ -729,7 +729,12 @@ final class CultivationEffects {
     static Space placeOf(Effect e, String source, List<StoryCast.Card> cards) {
         String name = nameOf(e);
         String src = source == null ? "event" : source;
-        String holding = e.holding() == null ? (src.equals("trade") || src.equals("gift") ? "owner" : "tenant") : e.holding().toLowerCase(Locale.ROOT);
+        // A place he claims (found, taken, an empty ruin) or that no one lets to him is his own (the 1 Dec QA: a homeless
+        // hero settling in an abandoned cave was made a tenant of nobody)
+        boolean his = List.of("trade", "gift", "found", "loot", "treasure", "reward", "inheritance").contains(src)
+                || e.from() == null || e.from().isBlank();
+        String holding = e.holding() == null ? (his ? "owner" : "tenant") : e.holding().toLowerCase(Locale.ROOT);
+        if (!"owner".equals(holding) && (e.from() == null || e.from().isBlank()) && !"dweller".equals(holding)) holding = "owner";
         if (!List.of("owner", "tenant", "dweller").contains(holding)) holding = "tenant";
         StoryCast.Card owner = Cultivation.cardNamed(cards, e.from());
         int tier = e.tier() == null ? 0 : Math.max(0, Math.min(4, e.tier()));
