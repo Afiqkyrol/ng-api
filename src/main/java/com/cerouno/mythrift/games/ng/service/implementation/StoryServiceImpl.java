@@ -1298,7 +1298,13 @@ public class StoryServiceImpl implements StoryService {
         CultState c = l.cultivation();
         if (c == null || c.hero() == null) return "";
         double age = Cultivation.ageYears(c.hero(), dayNumber(l.today()), c);
-        return " (written earlier; he is " + Cultivation.ageText(age) + " now)";
+        String role = l.role() == null ? "" : l.role().toLowerCase(Locale.ROOT);
+        // A soft hint wasn't enough (the 1 Dec QA: still "Infant heir" at sixteen): an outgrown role is named as such
+        boolean outgrown = age >= 3 && role.matches(".*\\b(infant|baby|newborn|babe)\\b.*")
+                || age >= 6 && role.matches(".*\\btoddler\\b.*")
+                || age >= 16 && role.matches(".*\\b(child|boy|young son)\\b.*");
+        return outgrown ? "\n⚠ This role is out of date: he is " + Cultivation.ageText(age) + " now. Write role this time, for who he is today."
+                : " (written earlier; he is " + Cultivation.ageText(age) + " now)";
     }
 
     private static String undoLabel(List<String> lines) {
