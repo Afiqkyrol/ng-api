@@ -97,6 +97,9 @@ public interface StoryService {
     /** An edit from the v2 panel; returns the panel as it now is. */
     com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryPanel editPanel(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelEditRequest request);
 
+    /** Cultivation Life: one action in his personal space, counted by the code (docs/games/cultivation/01-design.md §9). */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceAct(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest request);
+
     /** "Branch from here": a new story copied up to and including that reply, with the memory as it was then. */
     StoryView branch(BranchRequest request);
 

@@ -1,0 +1,428 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Art;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Item;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Sheet;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceView;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Chapters;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Opening;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The personal space (phase 2 of docs/games/cultivation/01-design.md, §9): the place he lives, what he does there and how
+ * fast, all counted by the code with no AI call. Each action moves the clock; the narrator hears of it when he leaves.
+ */
+final class CultivationSpace {
+
+    private CultivationSpace() {
+    }
+
+    static final double[] TIER_CULTIVATION = {1.0, 1.2, 1.5, 2.0, 3.0};
+    static final int[] TIER_CRAFT = {0, 5, 10, 15, 25};
+    static final double[] TIER_HEALING = {1.5, 1.6, 1.8, 2.0, 2.5};
+    /** Ten years: the longest one action runs. */
+    static final double MAX_HOURS = 10 * 360 * 24.0;
+    private static final int VISIT_KEPT = 30;
+
+    // ----- The place and its bonuses -----
+
+    /** The tier the place works at: its vein, +1 with a Qi Gathering Formation, at most 4. */
+    static int tier(Space s) {
+        return Math.min(4, s.tierNow() + (s.facility("gathering formation") > 0 ? 1 : 0));
+    }
+
+    /** Cultivation speed from the place: its tier, and a meditation chamber +10/20/30%. */
+    static double cultivationFactor(Space s) {
+        return TIER_CULTIVATION[tier(s)] * (1 + 0.1 * Math.min(3, s.facility("meditation chamber")));
+    }
+
+    /** Art practice from the place: a training ground +10/20/30%. */
+    static double practiceFactor(Space s) {
+        return 1 + 0.1 * Math.min(3, s.facility("training ground"));
+    }
+
+    static double healingFactor(Space s) {
+        return TIER_HEALING[tier(s)];
+    }
+
+    static int craftBonus(Space s) {
+        return TIER_CRAFT[tier(s)];
+    }
+
+    /** What he can do at his age (§9): 0–2 meditate and rest; 3–5 also practise; 6 on, everything. */
+    static List<String> actions(double ageYears) {
+        List<String> out = new ArrayList<>(List.of("meditate", "rest"));
+        if (ageYears >= 3) out.add("practise");
+        if (ageYears >= 6) out.add("study");
+        return out;
+    }
+
+    // ----- Reading the story's start -----
+
+    @SuppressWarnings("unchecked")
+    static Space fromSpec(Object o) {
+        if (!(o instanceof Map<?, ?> m0)) return null;
+        Map<String, Object> m = (Map<String, Object>) m0;
+        String name = str(m.get("name"));
+        if (name == null) return null;
+        Map<String, Integer> facilities = new LinkedHashMap<>();
+        if (m.get("facilities") instanceof Map<?, ?> f) {
+            for (Map.Entry<?, ?> e : f.entrySet()) {
+                if (e.getKey() == null || !(e.getValue() instanceof Number n)) continue;
+                facilities.put(e.getKey().toString().toLowerCase(Locale.ROOT).trim(), Math.max(1, Math.min(3, n.intValue())));
+            }
+        }
+        List<String> roles = new ArrayList<>();
+        if (m.get("residents") instanceof List<?> list) for (Object r : list) if (str(r) != null) roles.add(str(r));
+        String holding = str(m.get("holding"));
+        String owner = str(m.get("owner"));
+        if (holding == null) holding = owner == null ? "owner" : "dweller";
+        int tier = m.get("tier") instanceof Number n ? Math.max(0, Math.min(4, n.intValue())) : 0;
+        int rooms = m.get("rooms") instanceof Number n ? Math.max(0, n.intValue()) : 1;
+        return new Space(name, str(m.get("kind")), owner, null, holding.toLowerCase(Locale.ROOT), tier, facilities, rooms, roles,
+                List.of(), List.of(), Boolean.TRUE.equals(m.get("startInside")), List.of(), null);
+    }
+
+    /** Cards that match the space's residents by role ("his father", "mother") become its residents, and the owner's card is found. */
+    static Space withCards(Space s, List<StoryCast.Card> cards) {
+        if (s == null) return null;
+        List<Long> residents = new ArrayList<>(s.residentsOrEmpty());
+        boolean changed = false;
+        for (String role : s.residentRoles() == null ? List.<String>of() : s.residentRoles()) {
+            StoryCast.Card c = byRole(cards, role);
+            if (c != null && c.id != null && !residents.contains(c.id)) {
+                residents.add(c.id);
+                changed = true;
+            }
+        }
+        Long ownerId = s.ownerCardId();
+        if (ownerId == null && s.owner() != null) {
+            StoryCast.Card c = byRole(cards, s.owner());
+            if (c == null) c = Cultivation.cardNamed(cards, s.owner());
+            if (c != null && c.id != null) {
+                ownerId = c.id;
+                changed = true;
+                if (!residents.contains(c.id) && "dweller".equals(s.holding())) residents.add(c.id);
+            }
+        }
+        // The dead no longer live there
+        List<Long> living = residents.stream().filter(id -> cards.stream().noneMatch(c -> id.equals(c.id) && StoryCast.DEAD.equals(c.status))).toList();
+        if (living.size() != residents.size()) changed = true;
+        if (!changed) return s;
+        return new Space(s.name(), s.kind(), s.owner(), ownerId, s.holding(), s.tier(), s.facilities(), s.rooms(), s.residentRoles(),
+                living, s.guests(), s.inside(), s.visit(), s.enteredDay());
+    }
+
+    /** A card whose role names it ("father" matches "his father, a clan guard"); words like his/her/the are left out. */
+    static StoryCast.Card byRole(List<StoryCast.Card> cards, String role) {
+        if (role == null) return null;
+        String key = role.toLowerCase(Locale.ROOT).replaceAll("\\b(his|her|their|the|a|an)\\b", "").trim();
+        if (key.isEmpty()) return null;
+        for (StoryCast.Card c : cards) {
+            if (StoryCast.DEAD.equals(c.status)) continue;
+            String r = c.role == null ? "" : c.role.toLowerCase(Locale.ROOT);
+            if (r.matches(".*\\b" + java.util.regex.Pattern.quote(key) + "\\b.*")) return c;
+        }
+        return null;
+    }
+
+    // ----- Actions -----
+
+    /** What one action did: the new state and clock, the lines for the log, or a warning to confirm first. */
+    record Done(CultState state, int day, int minute, List<String> lines, String warning) {
+    }
+
+    /**
+     * One action, counted by the code. hours: how long (until: to the next stage when meditating, until healed when
+     * resting). A dated event the action would pass is a warning first, unless confirmed. Returns null state with a warning
+     * when it can't be done.
+     */
+    static Done act(long storyId, CultState c, String action, Double hours, boolean until, String artName, boolean confirm,
+                    Integer today, Chapters chapters) {
+        Space s = c.space();
+        int day = today == null ? 1 : today;
+        int minute = c.minuteNow();
+        if (s == null || !s.insideNow()) return refused(c, day, minute, "He isn't in his space.");
+        Sheet h = c.hero();
+        double age = Cultivation.ageYears(h, today, c);
+        String a = action == null ? "" : action.toLowerCase(Locale.ROOT).trim();
+        if (!actions(age).contains(a)) {
+            return refused(c, day, minute, a.isEmpty() ? "Choose what to do." : "At " + Cultivation.ageText(age) + " he can't "
+                    + a + " yet: " + String.join(", ", actions(age)) + " only.");
+        }
+        double wound = h.woundNow();
+        if ((a.equals("meditate") || a.equals("study") || a.equals("practise")) && wound > 45) {
+            return refused(c, day, minute, "Too badly hurt (" + CultivationRules.woundLevel(wound) + "): he can only rest.");
+        }
+        double cap = CultivationRules.dailyCap(age, h.realmNow());
+        double perHour = switch (a) {
+            case "meditate" -> CultivationRules.progressPerHour(h, cultivationFactor(s));
+            case "rest" -> CultivationRules.healPerHour(h, healingFactor(s));
+            default -> 0;
+        };
+        // How many hours of the action: as asked, or until the next stage / until healed
+        double want;
+        if (until && a.equals("meditate")) {
+            if (CultivationRules.atGate(h)) return refused(c, day, minute, "He is at the peak of his realm: the next step is /breakthrough.");
+            want = perHour <= 0 ? 0 : (100 - h.progressNow()) / perHour;
+        } else if (until && a.equals("rest")) {
+            if (wound <= 0) return refused(c, day, minute, "He isn't hurt.");
+            want = perHour <= 0 ? 0 : wound / perHour;
+        } else {
+            want = hours == null ? 0 : hours;
+        }
+        want = Math.min(MAX_HOURS, Math.max(0, want));
+        if (want < 0.25) return refused(c, day, minute, "Say how many hours (at least a quarter of an hour).");
+        Art art = null;
+        Item manual = null;
+        if (a.equals("practise") || a.equals("study")) {
+            art = artName == null ? null : Cultivation.artNamed(h.artsOrEmpty(), artName);
+            if (a.equals("study") && art == null) manual = artName == null ? null : Cultivation.itemNamed(h.itemsOrEmpty(), artName);
+            if (a.equals("practise") && (art == null || art.masteryNow() == 0)) return refused(c, day, minute, "Practise which art he knows?");
+            if (a.equals("study") && art == null && manual == null) return refused(c, day, minute, "Study which manual or art?");
+            if (a.equals("study") && art != null && art.masteryNow() > 0) return refused(c, day, minute, art.name() + " is already learned: practise it.");
+        }
+        // Rest needs no sleep break; the others run at most the day's cap of waking hours
+        double busyCap = a.equals("rest") ? 24 : cap;
+        double elapsed = wallHours(want, busyCap);
+        int endDay = day + (int) ((minute + Math.round(elapsed * 60)) / Cultivation.DAY_MINUTES);
+        if (!confirm) {
+            String passing = passes(chapters, day, endDay);
+            if (passing != null) {
+                return new Done(null, day, minute, List.of(), passing + " Do it anyway, or choose fewer hours.");
+            }
+        }
+
+        List<String> lines = new ArrayList<>();
+        String start = Cultivation.clockText(minute);
+        switch (a) {
+            case "meditate" -> {
+                double before = h.progressNow();
+                int realmBefore = h.realmNow(), stageBefore = h.stageNow();
+                double[] r = CultivationRules.advance(h.realmNow(), h.stageNow(), h.progressNow(), want * perHour);
+                h = Cultivation.withRealm(h, (int) r[0], (int) r[1], r[2]);
+                if (r[3] > 0) h = Cultivation.withPills(h, 0);
+                lines.add("Meditated " + hoursText(want) + ": " + CultivationRules.shortRealm(realmBefore, stageBefore) + " "
+                        + round(before, 2) + "% → " + CultivationRules.shortRealm(h.realmNow(), h.stageNow()) + " " + round(h.progressNow(), 2) + "%");
+                if (r[3] > 0) lines.add("Breakthrough: " + CultivationRules.realmName(h.realmNow(), h.stageNow()));
+                if (CultivationRules.atGate(h)) lines.add("He reached the peak of his realm: the next step is a realm breakthrough");
+            }
+            case "rest" -> {
+                double w = Math.max(0, wound - want * perHour);
+                h = Cultivation.withWound(h, w);
+                lines.add("Rested " + hoursText(want) + ": wound " + round(wound, 1) + " → " + round(w, 1) + " (" + CultivationRules.woundLevel(w) + ")");
+            }
+            case "practise", "study" -> {
+                List<String> artLines = new ArrayList<>();
+                double effective = a.equals("practise") ? want * practiceFactor(s) : want;
+                String name = art != null ? art.name() : manual.name();
+                h = Cultivation.practiseIn(h, name, effective, a.equals("study"), artLines);
+                lines.add((a.equals("study") ? "Studied " : "Practised ") + name + " " + hoursText(want));
+                for (String l : artLines) if (!l.startsWith("Studied ")) lines.add(l);
+            }
+            default -> {
+            }
+        }
+        // Healing goes on through the other hours too: sleep at the place's rate, waking hours at the base rate
+        if (!a.equals("rest") && h.woundNow() > 0) {
+            double sleep = Math.max(0, elapsed - want);
+            double healed = want * CultivationRules.healPerHour(h, 1) + sleep * CultivationRules.healPerHour(h, healingFactor(s));
+            h = Cultivation.withWound(h, Math.max(0, h.woundNow() - healed));
+        }
+        int total = minute + (int) Math.round(elapsed * 60);
+        int newDay = day + total / Cultivation.DAY_MINUTES;
+        int newMinute = total % Cultivation.DAY_MINUTES;
+        String stamp = StoryServiceImpl.dateOfDay(day) + " " + start + "–" + (newDay > day ? StoryServiceImpl.dateOfDay(newDay) + " " : "")
+                + Cultivation.clockText(newMinute) + " ";
+        List<String> logs = new ArrayList<>(c.logOrEmpty());
+        for (String l : lines) logs.add(stamp + l);
+        List<String> visit = new ArrayList<>(s.visitOrEmpty());
+        visit.addAll(lines);
+        // Guests go home when he settles into something long (§9: over 4 hours)
+        List<Long> guests = s.guestsOrEmpty();
+        if (elapsed > 4 && !guests.isEmpty()) {
+            lines.add("His guests went home");
+            visit.add("His guests went home while he was at it");
+            guests = List.of();
+        }
+        Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
+        CultState next = new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(), after);
+        return new Done(next, newDay, newMinute, lines, null);
+    }
+
+    private static Done refused(CultState c, int day, int minute, String why) {
+        return new Done(null, day, minute, List.of(), why);
+    }
+
+    /** Hours on the clock for a number of busy hours, with the sleep between days when they run past the day's cap. */
+    static double wallHours(double busy, double cap) {
+        if (cap >= 24 || busy <= cap) return busy;
+        int fullDays = (int) Math.floor(busy / cap);
+        double rest = busy - fullDays * cap;
+        if (rest < 1e-9) return (fullDays - 1) * 24.0 + cap;
+        return fullDays * 24.0 + rest;
+    }
+
+    /** A dated chapter or opening whose day falls inside the action, as a warning line. */
+    static String passes(Chapters chapters, int fromDay, int toDay) {
+        if (chapters == null || toDay <= fromDay) return null;
+        if (chapters.active() != null && chapters.active().date() != null) {
+            Integer d = StoryServiceImpl.dayNumber(chapters.active().date());
+            if (d != null && d > fromDay && d <= toDay) return "⚠ This would pass " + chapters.active().title() + " (" + chapters.active().date() + ").";
+        }
+        for (Opening o : chapters.openingsOrEmpty()) {
+            if (o.date() == null || !o.toldNow()) continue;
+            Integer d = StoryServiceImpl.dayNumber(o.date());
+            if (d != null && d > fromDay && d <= toDay) return "⚠ This would pass " + o.title() + " (" + o.date() + ").";
+        }
+        return null;
+    }
+
+    /** Dated things he knows of in the next 60 days, for the screen. */
+    static List<String> upcoming(Chapters chapters, Integer today) {
+        List<String> out = new ArrayList<>();
+        if (chapters == null || today == null) return out;
+        if (chapters.active() != null && chapters.active().date() != null) {
+            Integer d = StoryServiceImpl.dayNumber(chapters.active().date());
+            if (d != null && d >= today) out.add(chapters.active().title() + ": " + chapters.active().date() + " (" + (d - today) + " days)");
+        }
+        for (Opening o : chapters.openingsOrEmpty()) {
+            if (o.date() == null || !o.toldNow()) continue;
+            Integer d = StoryServiceImpl.dayNumber(o.date());
+            if (d != null && d >= today && d - today <= 60) out.add(o.title() + ": " + o.date() + " (" + (d - today) + " days)");
+        }
+        return out;
+    }
+
+    // ----- Going in and out -----
+
+    static CultState entered(CultState c, Integer today) {
+        Space s = c.space();
+        if (s == null) return c;
+        return c.withSpace(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), s.residents(), s.guests(), true, List.of(), today));
+    }
+
+    static CultState left(CultState c) {
+        Space s = c.space();
+        if (s == null) return c;
+        return c.withSpace(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), s.residents(), List.of(), false, List.of(), null));
+    }
+
+    /** /leave: what the narrator is told of his time inside and how he comes out. */
+    static String leaveNote(CultState c, String hero, String with, Integer today, List<StoryCast.Card> cards) {
+        Space s = c.space();
+        StringBuilder n = new StringBuilder("Don't replay his time inside: it is done and counted. " + hero + " comes out of " + s.name());
+        n.append(with == null || with.isBlank() ? ", alone" : ", with " + with).append(". ");
+        List<String> visit = s.visitOrEmpty();
+        if (!visit.isEmpty()) n.append("While inside he: ").append(String.join("; ", visit)).append(". ");
+        int days = s.enteredDay() == null || today == null ? 0 : today - s.enteredDay();
+        if (days >= 7) {
+            n.append("He was inside ").append(days).append(" days: open with a short passage of what changed meanwhile, as the world would ")
+                    .append("have moved (his family and the people he knows, news of the place), then the moment he steps out. ");
+        } else {
+            n.append("Open as he steps out. ");
+        }
+        n.append("Then stop where he would act next.");
+        return n.toString();
+    }
+
+    /** /home: the way home, played only when he isn't there already. */
+    static String homeNote(CultState c, String hero) {
+        Space s = c.space();
+        return hero + " goes home to " + s.name() + ". If he isn't there already, play the way back (time passes as the journey "
+                + "takes, the world goes on around him); end the reply as he steps inside, before he does anything there.";
+    }
+
+    // ----- The screen -----
+
+    static SpaceView view(CultState c, List<StoryCast.Card> cards, Integer today, Chapters chapters, String warning) {
+        Space s = c.space();
+        if (s == null) return null;
+        Space k = withCards(s, cards);
+        Sheet h = c.hero();
+        double age = Cultivation.ageYears(h, today, c);
+        List<SpacePerson> people = new ArrayList<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        if (k.ownerCardId() != null && k.residentsOrEmpty().contains(k.ownerCardId())) {
+            StoryCast.Card o = cardOf(cards, k.ownerCardId());
+            if (o != null) {
+                people.add(new SpacePerson(o.id, StoryCast.display(o), o.role, "owner", doing(c.minuteNow())));
+                seen.add(o.id);
+            }
+        }
+        for (Long id : k.residentsOrEmpty()) {
+            if (!seen.add(id)) continue;
+            StoryCast.Card r = cardOf(cards, id);
+            if (r != null) people.add(new SpacePerson(r.id, StoryCast.display(r), r.role, "resident", doing(c.minuteNow())));
+        }
+        for (Long id : k.guestsOrEmpty()) {
+            if (!seen.add(id)) continue;
+            StoryCast.Card g = cardOf(cards, id);
+            if (g != null) people.add(new SpacePerson(g.id, StoryCast.display(g), g.role, "guest", null));
+        }
+        List<String> can = actions(age);
+        List<String> blocked = new ArrayList<>();
+        if (h.woundNow() > 45) blocked.add("Too badly hurt to meditate, study or practise: rest first");
+        if (age < 3) blocked.add("A baby's body: only meditating and resting (practice from 3, study and crafts from 6)");
+        else if (age < 6) blocked.add("A child's body: study and crafts come at 6");
+        return new SpaceView(k.name(), k.kind(), ownerText(k, cards), k.holding(), tier(k), round(cultivationFactor(k), 2), craftBonus(k),
+                healingFactor(k), k.facilitiesOrEmpty(), k.rooms() == null ? 1 : k.rooms(), k.insideNow(), people, can, blocked,
+                upcoming(chapters, today), k.visitOrEmpty(), warning);
+    }
+
+    private static String ownerText(Space s, List<StoryCast.Card> cards) {
+        if (s.owner() == null) return "his own";
+        StoryCast.Card o = s.ownerCardId() == null ? null : cardOf(cards, s.ownerCardId());
+        return o == null ? s.owner() : StoryCast.display(o) + (o.role == null ? "" : " (" + o.role + ")");
+    }
+
+    private static StoryCast.Card cardOf(List<StoryCast.Card> cards, Long id) {
+        for (StoryCast.Card c : cards) if (id != null && id.equals(c.id)) return c;
+        return null;
+    }
+
+    /** A household's day by the clock, as a line on their card. */
+    static String doing(int minute) {
+        int h = minute / 60;
+        if (h < 6) return "asleep";
+        if (h < 8) return "up early, at the morning's chores";
+        if (h < 12) return "at work";
+        if (h < 14) return "at the midday meal";
+        if (h < 18) return "at work";
+        if (h < 20) return "at the evening meal";
+        if (h < 22) return "resting at home";
+        return "asleep";
+    }
+
+    static String hoursText(double h) {
+        if (h < 24) return round(h, 2) + " h";
+        double days = h / 24;
+        return round(h, 1) + " h (" + round(days, 1) + " days)";
+    }
+
+    private static <T> List<T> tail(List<T> list, int n) {
+        return list.size() <= n ? list : new ArrayList<>(list.subList(list.size() - n, list.size()));
+    }
+
+    private static double round(double v, int places) {
+        double f = Math.pow(10, places);
+        return Math.round(v * f) / f;
+    }
+
+    private static String str(Object o) {
+        if (o == null) return null;
+        String s = o.toString().trim();
+        return s.isEmpty() ? null : s;
+    }
+}

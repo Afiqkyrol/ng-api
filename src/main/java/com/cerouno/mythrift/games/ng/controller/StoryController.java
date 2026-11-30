@@ -230,6 +230,12 @@ public class StoryController {
     }
 
     /** An edit from the v2 panel; answers with the panel as it now is. */
+    /** Cultivation Life: meditate, rest, study or practise in his personal space; answers with the panel as it now is. */
+    @PostMapping("/space/act")
+    public ResponseEntity<?> spaceAct(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceAct(GameController.bodyOf(request)));
+    }
+
     @PostMapping("/panel/edit")
     public ResponseEntity<?> editPanel(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelEditRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.editPanel(GameController.bodyOf(request)));

@@ -19,7 +19,11 @@ public final class CultivationDtos {
      * (someone who died of old age).
      */
     public record CultState(Sheet hero, List<Sheet> people, Integer minute, Integer startAgeDays, Integer grownDay,
-                            List<String> log, List<String> news, OpenFight fight) {
+                            List<String> log, List<String> news, OpenFight fight, Space space) {
+        public CultState withSpace(Space s) {
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s);
+        }
+
         public List<String> newsOrEmpty() {
             return news == null ? List.of() : news;
         }
@@ -35,6 +39,66 @@ public final class CultivationDtos {
         public int minuteNow() {
             return minute == null ? 8 * 60 : minute;
         }
+    }
+
+    /**
+     * His personal space (docs/games/cultivation/01-design.md §9): always a whole place, never one room. kind: house, shelter,
+     * courtyard, dorm, cave abode, …. owner: who owns it, by name or role ("his father"), null when it is his own; ownerCardId
+     * once the owner's card is known. holding: dweller (lives in someone else's home), tenant or owner. tier 0–4; facilities by
+     * name with levels 1–3 ("alchemy room", "meditation chamber", "gathering formation"); rooms: how many can live there.
+     * residentRoles: who lives there by role, matched to cards as they appear; residents and guests: card ids. inside: he is in
+     * it now. visit: what he did inside since he entered, for the narrator when he leaves; enteredDay: the day he went in.
+     */
+    public record Space(String name, String kind, String owner, Long ownerCardId, String holding, Integer tier,
+                        Map<String, Integer> facilities, Integer rooms, List<String> residentRoles, List<Long> residents,
+                        List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay) {
+        public int tierNow() {
+            return tier == null ? 0 : Math.max(0, Math.min(4, tier));
+        }
+
+        public boolean insideNow() {
+            return Boolean.TRUE.equals(inside);
+        }
+
+        public Map<String, Integer> facilitiesOrEmpty() {
+            return facilities == null ? Map.of() : facilities;
+        }
+
+        public List<Long> residentsOrEmpty() {
+            return residents == null ? List.of() : residents;
+        }
+
+        public List<Long> guestsOrEmpty() {
+            return guests == null ? List.of() : guests;
+        }
+
+        public List<String> visitOrEmpty() {
+            return visit == null ? List.of() : visit;
+        }
+
+        public int facility(String name) {
+            Integer v = facilitiesOrEmpty().get(name);
+            return v == null ? 0 : v;
+        }
+    }
+
+    /** One action in his space: meditate, rest, study or practise, for hours (or until the next stage, or until healed). */
+    public record SpaceActRequest(Long storyId, String action, Double hours, Boolean until, String art, Boolean confirm) {
+    }
+
+    /** The space screen: the place, the people there, what he can do and how fast, and what an action would run into. */
+    public record SpaceView(String name, String kind, String owner, String holding, int tier, double cultivationFactor,
+                            int craftBonus, double healingFactor, Map<String, Integer> facilities, int rooms, boolean inside,
+                            List<SpacePerson> people, List<String> actions, List<String> blocked, List<String> upcoming,
+                            List<String> visit, String warning) {
+    }
+
+    /** The panel after an action, the lines it added to the log, and a warning (a dated event it would pass, or why it can't be done). */
+    public record SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning) {
+    }
+
+    /** relation: owner, resident or guest; doing: what they are at by the clock. */
+    public record SpacePerson(Long cardId, String name, String role, String relation, String doing) {
     }
 
     /**
@@ -170,7 +234,7 @@ public final class CultivationDtos {
     // ----- What the panel shows -----
 
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
-    public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log) {
+    public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space) {
     }
 
     public record HeroView(String name, String realm, double progress, long bp, double wound, String woundLevel, String age,

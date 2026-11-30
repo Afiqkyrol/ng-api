@@ -512,7 +512,41 @@ public class StoryServiceImpl implements StoryService {
                 leads, l.known() == null ? List.of() : l.known(),
                 ai || l.loose() == null ? List.of() : l.loose(), ai ? null : x.arc(), story.getWorldSecrets(),
                 ai ? l.chaptersOrEmpty() : null,
-                l.cultivation() == null ? null : Cultivation.view(l.cultivation(), dayNumber(l.today()), l.today()));
+                l.cultivation() == null ? null : Cultivation.view(l.cultivation(), dayNumber(l.today()), l.today(), cards, l.chaptersOrEmpty()));
+    }
+
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceAct(
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest request) {
+        if (request == null || request.storyId() == null) throw bad("Which story is this for?");
+        DtStory story = load(request.storyId());
+        if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
+        awaitMemory(story.getId());
+        String[] warning = {null};
+        List<String> lines = new ArrayList<>();
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null) throw bad("This story has no personal space.");
+            List<StoryCast.Card> cards = cardsOf(s.getId());
+            Integer today = dayNumber(l.today());
+            CultState known = Cultivation.withPeople(Cultivation.dated(c, today), cards, today);
+            if (known.space() != null) known = known.withSpace(CultivationSpace.withCards(known.space(), cards));
+            CultivationSpace.Done done = CultivationSpace.act(s.getId(), known, request.action(), request.hours(),
+                    Boolean.TRUE.equals(request.until()), request.art(), Boolean.TRUE.equals(request.confirm()), today, l.chaptersOrEmpty());
+            warning[0] = done.warning();
+            if (done.state() == null) return;
+            CultState grown = Cultivation.growPeople(s.getId(), done.state(), cards, done.day());
+            lines.addAll(done.lines());
+            log.info("Story {}: space: {}", s.getId(), done.lines());
+            if (Cultivation.syncCards(grown, cards)) saveCards(s, cards, List.of());
+            Ledger after = l.withCultivation(grown).withToday(dateOfDay(done.day()));
+            s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), grown, done.day()), x.contract(), x.contractsDone(),
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
+            stories.save(s);
+        }));
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, warning[0]);
     }
 
     @Override
@@ -2899,10 +2933,30 @@ public class StoryServiceImpl implements StoryService {
 
     /** Slash commands become an instruction to the narrator, as ooc.ai's do; /askai steps out of the story. */
     private Plan plan(DtStory story, String input) {
-        if (!input.startsWith("/")) return new Plan(STORY, null, null);
+        if (!input.startsWith("/")) {
+            CultState cult = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().cultivation();
+            if (cult != null && cult.space() != null && cult.space().insideNow()) {
+                throw bad("He is in his space: leave it first (/leave), or act there.");
+            }
+            return new Plan(STORY, null, null);
+        }
         String[] parts = input.substring(1).split("\\s+", 2);
         String command = parts[0].toLowerCase(Locale.ROOT);
         String arg = parts.length > 1 ? parts[1].trim() : "";
+        // Cultivation Life: while he is in his space the story waits; /leave brings him out, /home takes him back
+        CultState cultNow = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().cultivation();
+        if (cultNow != null && cultNow.space() != null) {
+            boolean inside = cultNow.space().insideNow();
+            if (command.equals("leave")) {
+                if (!inside) throw bad("He isn't in his space.");
+                Integer today = dayNumber(extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().today());
+                return new Plan(STORY, CultivationSpace.leaveNote(cultNow, story.getAvatarName(), arg, today, cardsOf(story.getId())), null);
+            }
+            if (command.equals("home")) {
+                if (inside) throw bad("He is already in his space.");
+                return new Plan(STORY, CultivationSpace.homeNote(cultNow, story.getAvatarName()), null);
+            }
+        }
         return switch (command) {
             case "take" -> {
                 if (!hasGuildBoard(story)) throw noGuildBoard();
@@ -4762,7 +4816,8 @@ public class StoryServiceImpl implements StoryService {
             // A reply can move days on without writing the date line: story 30's "I spent 7 days" went from Day 6 to
             // Day 12 with no date shown, and the code stayed on Day 6 (no spins, no study days). The memory step's date
             // is taken when it is later.
-            String told = update.today() == null ? null : panelDate("Date: " + update.today());
+            // Cultivation Life: stepping out of his space takes a moment, so the memory step can't move the date then (30 Nov test)
+            String told = update.today() == null || "leave".equals(commandOf(input)) ? null : panelDate("Date: " + update.today());
             if (told != null && (day == null || dayNumber(told) > dayNumber(day))) {
                 Integer tNum = dayNumber(told), before = dayNumber(later(lastPanelDate(messages.findByStoryIdOrderBySeqAsc(storyId)), knownBefore));
                 if (before == null || tNum >= before) {
@@ -4907,9 +4962,12 @@ public class StoryServiceImpl implements StoryService {
                 Integer dayAfter = dayNumber(later(listedOn, knownBefore));
                 Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), update.cultivation(), dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), input, newest);
-                ledger = ledger.withCultivation(applied.state());
+                CultState moved = applied.state();
+                if ("leave".equals(commandOf(input))) moved = CultivationSpace.left(moved);
+                else if ("home".equals(commandOf(input))) moved = CultivationSpace.entered(moved, dayAfter);
+                ledger = ledger.withCultivation(moved);
                 if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());
-                card = Cultivation.statusOf(card, applied.state(), dayAfter);
+                card = Cultivation.statusOf(card, moved, dayAfter);
             }
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),
                     x.contractsDone() + (finished ? 1 : 0), x.board(), x.boardSeq(), x.hiddenArc(), arc, x.arcSeq(), ledger)));
