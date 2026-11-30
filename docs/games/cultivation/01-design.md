@@ -590,7 +590,62 @@ to be designed after the 9-realm game has been played.
 - **The item bar** under the input: his pills and talismans. A tap adds "I use the …" to the message, and the existing code counts it (a talisman or fight pill in the message counts in the fight roll, and the memory step reports pills taken).
 - **Phase 2 is complete except for** the herb garden yield, sound transmissions, story news in the inbox, and undoing a single space action.
 
-## 20. Build phases (playtest after each)
+## 20. Story effects: the AI describes, the code decides
+
+Decided with the player 2026-11-30. The narrator acts freely, and the code can't hard-code every situation (a free sample
+from a shopkeeper, an elder pouring Qi into him, a poison, a new home). So every mechanical change the story makes goes
+through one channel with rules, and what has no rule yet is kept, not lost.
+
+**1. One effects report.** The memory step reports each change as an effect from a fixed menu:
+- **type:** progress, realm, root, physique, art, item, money, condition, home, sect, relation, lifespan or fact;
+- **source:** gift, reward, found, loot, teaching, treasure, trade, barter, debt, given, stolen, lost, injury, cure or event;
+- **who/where** it came from, **what** (with kind, grade and count), and **why**.
+
+Kinds, art types and sources are fixed lists the AI picks from, never words the code guesses from. Each person also gets a
+**closeness** from −3 (hostile) to +3 (family, master, Dao companion).
+
+**2. Rules, by type and source** (values in low-grade stones from the price table):
+
+| Source | Cap |
+|---|---|
+| gift | the giver's wealth (their sheet) × closeness share: −3..0 → 1%, +1 → 3%, +2 → 10%, +3 → 25% (family, master or Dao companion 50%); the giver loses it |
+| reward | 5 × a pill of his realm's norm grade |
+| found | his grade; up to 2 steps higher in a hidden place (realm, ruin, tomb, cave); at most 3 of a thing |
+| trade | price table ±20%, a discount of up to 30% by closeness; code charges the price, not the story |
+| barter | values within ±30%, else the gap is a gift |
+| teaching (art) | at most one grade step above the teacher's realm norm, starting at Initial |
+| treasure or teaching (progress) | at most 25% of a stage from someone a realm higher, else 10% |
+| realm | stages only; a realm gate needs `/breakthrough`; losing realms is always allowed |
+| root, physique | one step better at most, from a treasure or a great event; physiques from the fixed list |
+| lifespan | +5 / 20 / 100 / 500 years by grade |
+| given, stolen, lost | taken away, no cap |
+
+**3. Limits before the reply.** The narrator's note says what is possible in this scene: what each person present could
+give, what they could teach, what this place could hold, and what his body allows.
+
+**4. Trim, then reconcile.** What goes over a cap is given at the cap (a lower grade, fewer, less). The next note tells the
+narrator how to make the story fit ("the fruit gave less than it promised").
+
+**5. Conditions and item effects as data.** Poisons, curses, seals, exhaustion and blessings are conditions built from
+blocks:
+- BP ±%, cultivation speed ±%, healing ±%;
+- blocks cultivating, crafting or fighting; hides his realm; senses realms higher;
+- for N days, or until cured by a named cure.
+
+Special items carry the same blocks while held, or cure a named condition when used.
+
+**6. Transitions with handlers:**
+- **home:** a sect dorm, renting, buying, a gift, inheritance, adoption, marriage, or the home being lost;
+- **sect:** joining, rank, leaving, with the monthly stipend;
+- **the owner's death:** the house passes to the surviving spouse, else the eldest living child, so he owns it if that's him;
+- **his death** (wound 100) and **his lifespan's end:** the game is over until a rewind.
+
+**7. The story-facts net.** An effect no rule fits is kept as a story fact on the panel, with no effect on numbers, and
+logged as unhandled. The commonest ones get rules next.
+
+**Invitations** are permission, not promises (the player): an invited person is welcome, and comes by on a chance of their own (by closeness and their own life), maybe never.
+
+## 21. Build phases (playtest after each)
 
 1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.
 2. **Personal space:** the screen, actions, tiers, facilities, the log, guests and residents, enter and exit, shops, crafting.
