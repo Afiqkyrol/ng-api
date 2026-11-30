@@ -29,6 +29,28 @@ class CultivationSystemTest {
     }
 
     @Test
+    void theQiWorkingMultipliesOutToTheRate() {
+        // The player, 30 Nov: show how the System comes to Qi an hour. Every "×n" line multiplied must be the rate itself
+        Sheet star = new Sheet(null, "Lin Feng", 2, 1, 0.0, "genius:water", "Star Body", null, null, "righteous", 0, 0, List.of(), null,
+                null, List.of(), List.of(), 25.0, List.of(), Money.ZERO, Map.of(), 0, null, false, null);
+        for (double age : new double[]{1, 4, 9, 14, 30}) {
+            List<String> steps = CultivationRules.qiSteps(star, age);
+            double product = 1;
+            for (String s : steps) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("×([0-9.]+)").matcher(s);
+                if (m.find()) product *= Double.parseDouble(m.group(1));
+            }
+            assertEquals(CultivationRules.qiPerHour(star, 1, age), product, 1e-9, steps.toString());
+        }
+        List<String> nine = CultivationRules.qiSteps(star, 9);
+        assertTrue(nine.contains("Root: single water root (genius) ×2"), nine.toString());
+        assertTrue(nine.stream().anyMatch(s -> s.startsWith("Method: none") && s.endsWith("×0.5")), nine.toString());
+        assertTrue(nine.contains("Wounds: " + CultivationRules.woundLevel(25) + " (over 20) ×0.5"), nine.toString());
+        assertTrue(nine.contains("Body: Star Body ×1.25"), nine.toString());
+        assertTrue(nine.stream().anyMatch(s -> s.startsWith("Age 9: ×0.5")), nine.toString());
+    }
+
+    @Test
     void everyBodyThatCanBeGivenSaysWhatItDoes() {
         // The 30 Nov QA: a Star Body awakened and nothing said what it does; Myriad Beast Affinity did nothing at all
         for (String p : CultivationEffects.PHYSIQUES) {

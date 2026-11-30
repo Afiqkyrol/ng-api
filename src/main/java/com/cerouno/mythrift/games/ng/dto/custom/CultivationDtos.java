@@ -683,7 +683,7 @@ public final class CultivationDtos {
                            int lifespan, String root, String physique, String method, double cultivatePerHour,
                            double hoursToNext, double healPerHour, List<String> arts, List<String> gear, List<String> items,
                            String money, List<String> lasting, List<String> limits, String gate,
-                           long qi, long qiNeeded, double qiPerHour) {
+                           long qi, long qiNeeded, double qiPerHour, List<String> qiSteps) {
     }
 
     /** realm and bp as he senses them: the exact realm at or below his own, else "unfathomable". */

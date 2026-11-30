@@ -549,6 +549,32 @@ final class CultivationRules {
         return speed(s, place) * ageFactor(ageYears);
     }
 
+    /**
+     * How his Qi an hour is worked out, one factor a line, the same factors as qiPerHour and speed (the player, 30 Nov: show
+     * how the System comes to the number). The place and his blessings come after, from the caller.
+     */
+    static List<String> qiSteps(Sheet s, double ageYears) {
+        List<String> out = new java.util.ArrayList<>();
+        String root = s.root() == null ? "average" : s.root();
+        out.add("Root: " + Cultivation.rootName(root) + " ×" + num(rootSpeed(root)));
+        out.add("Method: " + (s.method() == null ? "none (a cultivation method doubles this)" : s.method() + ", "
+                + gradeName(s.methodStep() == null ? 0 : s.methodStep())) + " ×" + num(methodSpeed(s.methodStep())));
+        double w = s.woundNow();
+        if (w > 45) out.add("Wounds: " + woundLevel(w) + " (over 45): he can't cultivate ×0");
+        else if (w > 20) out.add("Wounds: " + woundLevel(w) + " (over 20) ×0.5");
+        if (physiqueIs(s, "chaos")) out.add("Body: " + s.physique() + " ×1.3");
+        if (physiqueIs(s, "star body")) out.add("Body: " + s.physique() + " ×1.25");
+        if ("demonic".equalsIgnoreCase(s.path())) out.add("Path: demonic ×2");
+        double af = ageFactor(ageYears);
+        out.add("Age " + Cultivation.ageText(ageYears) + ": ×" + num(af) + (af < 1
+                ? " (a young body draws in little Qi: ×0.1 under 3, ×0.25 to 6, ×0.5 to 12, ×0.75 to 16, whole from 16)" : ""));
+        return out;
+    }
+
+    private static String num(double v) {
+        return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(Math.round(v * 1000) / 1000.0);
+    }
+
     /** % of the current stage an hour, with his age. */
     static double progressPerHour(Sheet s, double place, double ageYears) {
         return 100.0 / qiNeeded(s.realmNow()) * qiPerHour(s, place, ageYears);

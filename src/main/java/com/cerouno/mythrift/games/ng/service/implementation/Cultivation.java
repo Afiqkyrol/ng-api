@@ -1325,7 +1325,7 @@ final class Cultivation {
                 arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
                 h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate,
                 Math.round(h.progressNow() / 100 * CultivationRules.qiNeeded(h.realmNow())), Math.round(CultivationRules.qiNeeded(h.realmNow())),
-                Math.round(CultivationRules.qiPerHour(h, 1, age) * speedMod * 1000) / 1000.0);
+                Math.round(CultivationRules.qiPerHour(h, 1, age) * speedMod * 1000) / 1000.0, qiSteps(c, h, age, today, speedMod));
         List<PersonView> people = new ArrayList<>();
         for (Sheet p : c.peopleOrEmpty()) {
             boolean sensed = senses(h, p);
@@ -1356,6 +1356,27 @@ final class Cultivation {
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.EffectsView(conditions,
                 fx.sect() == null ? null : fx.sect() + (fx.rank() == null ? "" : ", " + fx.rank() + " disciple"), facts, fx.ended(),
                 fx.undoOrEmpty().size(), CultivationEffects.yearsLeft(c, today), undoLast(fx.undoOrEmpty()));
+    }
+
+    /** The Qi-an-hour working, for the player: his factors, his blessings and conditions, the result before the place. */
+    static List<String> qiSteps(CultState c, Sheet h, double age, Integer today, double speedMod) {
+        List<String> out = new ArrayList<>(CultivationRules.qiSteps(h, age));
+        double named = 0;
+        for (var k : c.fxOrEmpty().conditionsOrEmpty()) {
+            if (k.untilDay() != null && today != null && today > k.untilDay()) continue;
+            double v = 0;
+            if (k.mods() != null) for (var m : k.mods()) if ("speed".equals(m.stat()) && m.value() != null) v += m.value();
+            if (v == 0) continue;
+            named += v;
+            out.add(k.name() + ": " + (v > 0 ? "+" : "") + Math.round(v * 100) + "%");
+        }
+        double rest = (speedMod - 1) - named;
+        if (Math.abs(rest) >= 0.005) out.add("Things he carries: " + (rest > 0 ? "+" : "") + Math.round(rest * 100) + "%");
+        out.add("= " + Math.round(CultivationRules.qiPerHour(h, 1, age) * speedMod * 1000) / 1000.0 + " Qi an hour, before the place");
+        double need = CultivationRules.qiNeeded(h.realmNow());
+        out.add("A stage of " + CultivationRules.REALMS[Math.max(0, Math.min(CultivationRules.REALMS.length - 1, h.realmNow()))] + " needs "
+                + Math.round(need) + " Qi; he meditates at most " + Math.round(CultivationRules.dailyCap(age, h.realmNow())) + " h a day at his age");
+        return out;
     }
 
     /** What the Undo button would undo (the 30 Nov QA: a bare count hid that it would undo a breakthrough). */
