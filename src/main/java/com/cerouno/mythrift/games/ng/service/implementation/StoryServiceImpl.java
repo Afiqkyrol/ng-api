@@ -1271,7 +1271,8 @@ public class StoryServiceImpl implements StoryService {
         String place = c == null || c.here() == null ? null : c.here().name();
         List<DtStoryChat> stay = chats.findByStoryIdOrderByIdAsc(storyId);
         // The hero isn't drawn: a line of his pictures whoever he speaks to
-        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatScene(storyId, chatId, line.getSeq(), CultivationChat.scene(line, stay, place),
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatScene(storyId, chatId, line.getSeq(), CultivationChat.scene(line, stay, place, story.getAvatarName(),
+                c == null ? 30 : Cultivation.ageYears(c.hero(), dayNumber(extrasOf(story).ledgerOrEmpty().today()), c)),
                 line.getCardId() == null ? null : line.getSpeaker());
     }
 

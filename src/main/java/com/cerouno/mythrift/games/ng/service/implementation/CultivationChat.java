@@ -284,11 +284,32 @@ final class CultivationChat {
 
     /** A line as a scene to picture: where and when, the few lines before it in its talk, and the line itself. */
     static String scene(DtStoryChat line, List<DtStoryChat> stay, String place) {
+        return scene(line, stay, place, null, 30);
+    }
+
+    /**
+     * A line as a scene to picture, seen through the hero's eyes (the player, 30 Nov: Lin Yuzhu "looking down at his son"
+     * came out as a man bowing to nobody, since the hero is never drawn): the speaker faces the viewer as they say it, the
+     * line's gestures kept, the feeling on the face; a child hero sees them from a child's height.
+     */
+    static String scene(DtStoryChat line, List<DtStoryChat> stay, String place, String hero, double heroAge) {
         List<DtStoryChat> talk = stay.stream().filter(r -> r.getThread().equals(line.getThread()) && r.getId() <= line.getId()).toList();
+        String him = hero == null || hero.isBlank() ? "the player's character" : hero;
         StringBuilder b = new StringBuilder("In ").append(place == null ? "his home" : place)
-                .append(line.getMinute() == null ? "" : ", " + Cultivation.clockText(line.getMinute())).append(", people talk.\n\n");
-        for (DtStoryChat r : talk.subList(Math.max(0, talk.size() - 5), talk.size())) b.append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
-        b.append("\nThe moment to picture: ").append(line.getSpeaker()).append(" — ").append(line.getContent());
+                .append(line.getMinute() == null ? "" : ", " + Cultivation.clockText(line.getMinute()))
+                .append(", people talk with ").append(him).append(".\n\nBefore it (context only, not to be pictured):\n");
+        for (DtStoryChat r : talk.subList(Math.max(0, talk.size() - 5), Math.max(0, talk.size() - 1))) {
+            b.append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
+        }
+        boolean his = line.getCardId() == null;
+        b.append("\nTHE ONE MOMENT TO PICTURE, this line: ").append(line.getSpeaker()).append(": ").append(line.getContent()).append("\n\n")
+                .append("Framing: the camera stands where ").append(him).append(" stands, and ").append(him).append(" is not drawn; ")
+                .append(his ? "the person he speaks to faces the camera, looking at the viewer, listening and reacting to what he said"
+                        : line.getSpeaker() + " faces the camera, looking at the viewer as they say it, since they speak to " + him)
+                .append(" (\"looking at viewer\", \"from front\"). Keep the gestures the line describes, and show its feeling on the face.");
+        if (heroAge < 12) {
+            b.append(" ").append(him).append(" is a small child, so the camera is low at a child's height: \"from below\", the adult looking down at the viewer.");
+        }
         return b.toString();
     }
 
