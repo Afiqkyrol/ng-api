@@ -441,6 +441,33 @@ final class Cultivation {
         // "her", "him": the one person here
         if (foes.isEmpty() && here.size() == 1) foes.add(here.get(0));
         List<String> parts = new ArrayList<>();
+        // A fight under way is settled against all its opponents together: say that one result, not one each
+        if (c.fight() != null && against.size() + (c.fight().realmOfUnnamed() == null ? 0 : 1) > 1) {
+            List<Double> side = new ArrayList<>();
+            List<String> names = new ArrayList<>();
+            for (String a : against) {
+                if (a == null) continue;
+                Sheet p = c.peopleOrEmpty().stream().filter(x -> x.name() != null && x.name().equalsIgnoreCase(a)).findFirst().orElse(null);
+                if (p != null && Boolean.TRUE.equals(p.dead())) continue;
+                if (p != null) side.add(CultivationRules.bp(p, ageYears(p, today, null)));
+                else {
+                    int[] rs = CultivationRules.parseRealm(c.fight().realmOfUnnamed());
+                    if (rs == null) rs = new int[]{Math.max(1, h.realmNow()), Math.max(1, h.stageNow())};
+                    side.add(CultivationRules.typicalBp(rs[0], rs[1]));
+                }
+                names.add(a);
+            }
+            if (!side.isEmpty()) {
+                double foeBp = CultivationRules.sideBp(side);
+                Outcome o = CultivationRules.fight(heroFightBp, foeBp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+                Outcome planned = CultivationRules.withTactics(heroFightBp, foeBp, rolls.win(), rolls.wound(), CultivationRules.woundReduction(h));
+                String s = "the fight under way against " + String.join(", ", names) + " together: " + o.band().label + ": "
+                        + (o.won() ? "he wins" : "he loses") + ", his wound " + Math.round(o.heroWound());
+                if (planned.won() != o.won()) s += "; with a real plan in the player's own message: he wins, his wound " + Math.round(planned.heroWound());
+                parts.add(s);
+                foes = List.of();
+            }
+        }
         for (StoryCast.Card card : foes) {
             Sheet p = sheetOf(c.peopleOrEmpty(), card.id);
             if (p == null || Boolean.TRUE.equals(p.dead())) continue;

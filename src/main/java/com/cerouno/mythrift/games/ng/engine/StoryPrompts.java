@@ -888,8 +888,9 @@ public final class StoryPrompts {
             spent cultivating or meditating in this exchange itself, 0 when he did anything else (hours from earlier \
             exchanges never count again). practice: hours practising an art he knows (art as listed above). study: hours \
             studying a manual or art he hasn't learned yet (with its type: attack, defence, movement or support; its element; \
-            its grade as the story says it). fight: happened only when blows were really exchanged; against: each opponent, \
-            by the name on their card or, for strangers, a short description each; realmOfUnnamed: the strangers' realm only \
+            its grade as the story says it). fight: happened only when blows were really exchanged; against: each opponent \
+            he fights at the same time, by the name on their card or, for strangers, a short description each (bouts one \
+            after another, a tournament or a gauntlet, are not one fight: only the last bout's opponent); realmOfUnnamed: the strangers' realm only \
             as the story showed it, else empty; result: won, lost, fled, stopped, or ongoing when the fight carries on into \
             the next reply (then report the same fight again in the next exchange, with the same opponents, until it ends); a \
             fight already settled in an earlier exchange is never reported again; fate: killed, spared, captured, fled or none; \
@@ -951,7 +952,8 @@ public final class StoryPrompts {
             Step 3. A fight. Were blows really exchanged in this exchange?
               No -> no fight. Go to Step 4.
               Yes ->
-              3a. against: each opponent by the name on their card; a stranger as a short description. realmOfUnnamed: \
+              3a. against: each opponent he fights at the same time, by the name on their card; a stranger as a short \
+            description. Bouts one after another (a tournament, a gauntlet) -> only the last bout's opponent. realmOfUnnamed: \
             the strangers' realm only as the story showed it.
               3b. result: won, lost, fled or stopped. If the fight carries on into the next reply -> ongoing (then report \
             the same fight again next exchange, same opponents, until it ends).
