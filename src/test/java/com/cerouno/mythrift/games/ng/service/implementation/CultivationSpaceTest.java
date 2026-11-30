@@ -80,6 +80,36 @@ class CultivationSpaceTest {
     }
 
     @Test
+    void spiritStonesSetOutBoostMeditationThereOnly() {
+        // The player, 1 Dec: bought by the day, kept as hours in that place, used only while he meditates there
+        Sheet h = Cultivation.withMoney(hero(1, 1, 20, 0, List.of(), List.of()), CultivationRules.add(Money.ZERO, 0, 0, 0, 10, 1, 0, 0));
+        Space house = home(0, Map.of());
+        CultState c = state(h, house);
+        assertTrue(CultivationSpace.boosted(state(hero(0, 0, 1, 0, List.of(), List.of()), house), house, 2, "low").refused().contains("mortal"));
+        assertTrue(CultivationSpace.boosted(c, house, 0, "low").refused().contains("at least one day"));
+        assertTrue(CultivationSpace.boosted(c, house, 2, "jade").refused().contains("low, mid, high or top"));
+        assertTrue(CultivationSpace.boosted(c, house, 2, "high").refused().contains("2 high-grade stones"), "he can't pay");
+        CultivationSpace.Boosted b = CultivationSpace.boosted(c, house, 2, "low");
+        assertEquals(48, b.state().boostAt(house.name()), 1e-9, "2 days, 48 h");
+        assertEquals(8, CultivationRules.copperValue(b.state().hero().moneyOrZero()) / 100_000 - 100, "2 low stones paid (1 a day in QC)");
+        // One mid stone a day: the best grade is drawn first
+        CultState both = CultivationSpace.boosted(b.state(), house, 1, "mid").state();
+        assertEquals("mid", CultivationRules.bestStone(both, house.name()));
+        assertEquals(1 + (24 * 1.0 + 6 * 0.5) / 30, CultivationRules.stoneFactor(both, house.name(), 30), 1e-9);
+        // Four hours of meditation use four hours; the rest stays
+        CultivationSpace.Done d = CultivationSpace.act(1L, both, "meditate", 4.0, false, null, true, DAY_10, Chapters.EMPTY);
+        assertEquals(68, d.state().boostAt(house.name()), 1e-6, d.lines().toString());
+        assertEquals(20, d.state().boostAt(house.name(), "mid"), 1e-6, "mid first");
+        assertTrue(d.lines().stream().anyMatch(l -> l.startsWith("Spirit stones: 4.0 h of mid-grade")), d.lines().toString());
+        // Another place has none of it
+        Space cave = new Space("Cliff Cave", "cave abode", null, null, "owner", 0, Map.of(), 2, List.of(), List.of(), List.of(), true, List.of(), DAY_10);
+        assertEquals(0, d.state().boostAt(cave.name()), 1e-9);
+        // More Qi with stones than without, over the same hours
+        CultivationSpace.Done plain = CultivationSpace.act(1L, c, "meditate", 4.0, false, null, true, DAY_10, Chapters.EMPTY);
+        assertTrue(d.state().hero().progressNow() > plain.state().hero().progressNow());
+    }
+
+    @Test
     void meditationStopsAtThePeakOfHisRealm() {
         // The 1 Dec QA: 5,000 h at QC9 100% spent 312 days each for nothing
         Sheet peak = Cultivation.withRealm(hero(1, 9, 20, 0, List.of(), List.of()), 1, 9, 100);

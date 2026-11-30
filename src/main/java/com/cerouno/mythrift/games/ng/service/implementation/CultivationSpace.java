@@ -318,6 +318,11 @@ final class CultivationSpace {
             double hrs = CultivationRules.hoursFor(h, cultivationFactor(s), age, need, cap,
                     CultivationRules.starFactor(h, minute, 24 * 30, cap));
             if (hrs > 0) hrs = CultivationRules.hoursFor(h, cultivationFactor(s), age, need, cap, CultivationRules.starFactor(h, minute, hrs, cap));
+            // The spirit stones set out here make it shorter (twice over, as the boosted share depends on the length)
+            for (int k = 0; k < 2 && hrs > 0 && c.boostAt(s.name()) > 0; k++) {
+                hrs = CultivationRules.hoursFor(h, cultivationFactor(s), age, need / CultivationRules.stoneFactor(c, s.name(), hrs), cap,
+                        CultivationRules.starFactor(h, minute, hrs, cap));
+            }
             want = hrs < 0 ? 0 : hrs;
         } else if (until && a.equals("rest")) {
             if (wound <= 0) return refused(c, day, minute, "He isn't hurt.");
@@ -334,6 +339,10 @@ final class CultivationSpace {
                         + (CultivationRules.stages(h.realmNow()) - h.stageNow()) * CultivationRules.qiNeeded(h.realmNow())) / speedMod;
                 double hrsPeak = CultivationRules.hoursFor(h, cultivationFactor(s), age, toPeak, cap,
                         CultivationRules.starFactor(h, minute, Math.min(want, 24 * 30), cap));
+                for (int k = 0; k < 2 && hrsPeak > 0 && c.boostAt(s.name()) > 0; k++) {
+                    hrsPeak = CultivationRules.hoursFor(h, cultivationFactor(s), age, toPeak / CultivationRules.stoneFactor(c, s.name(), hrsPeak), cap,
+                            CultivationRules.starFactor(h, minute, hrsPeak, cap));
+                }
                 if (hrsPeak > 0 && want > hrsPeak + 0.25) want = hrsPeak + 0.01;
             }
         }
@@ -386,17 +395,30 @@ final class CultivationSpace {
 
         List<String> lines = new ArrayList<>();
         String start = Cultivation.clockText(minute);
+        // Boosted hours this meditation draws from the spirit stones set out here
+        double usedStones = 0;
         switch (a) {
             case "meditate" -> {
                 double before = h.progressNow();
                 int realmBefore = h.realmNow(), stageBefore = h.stageNow();
                 double qi = CultivationRules.qiOver(h, cultivationFactor(s), age, want, busyCap,
                         CultivationRules.starFactor(h, minute, want, busyCap)) * speedMod;
+                // The spirit stones set out here: their hours are used only while he meditates (the player, 1 Dec)
+                if (c.boostAt(s.name()) > 0) {
+                    usedStones = Math.min(want, c.boostAt(s.name()));
+                    qi *= CultivationRules.stoneFactor(c, s.name(), want);
+                }
                 double[] r = CultivationRules.advanceQi(h.realmNow(), h.stageNow(), h.progressNow(), qi);
                 h = Cultivation.withRealm(h, (int) r[0], (int) r[1], r[2]);
                 if (r[3] > 0) h = Cultivation.withPills(h, 0);
                 lines.add("Meditated " + spanText(want, wallHours(want, busyCap)) + ": " + CultivationRules.shortRealm(realmBefore, stageBefore) + " "
                         + round(before, 2) + "% → " + CultivationRules.shortRealm(h.realmNow(), h.stageNow()) + " " + round(h.progressNow(), 2) + "%");
+                if (usedStones > 0) {
+                    List<String> used = new ArrayList<>();
+                    CultivationRules.drawStones(c, s.name(), want, used);
+                    lines.add("Spirit stones: " + String.join(", ", used) + " (" + round(Math.max(0, c.boostAt(s.name()) - usedStones), 1)
+                            + " h left here)");
+                }
                 if (r[3] > 0) lines.add("Breakthrough: " + CultivationRules.realmName(h.realmNow(), h.stageNow()));
                 if (CultivationRules.atGate(h)) lines.add("He reached the peak of his realm: the next step is a realm breakthrough");
             }
@@ -447,7 +469,8 @@ final class CultivationSpace {
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay(), s.claimed());
         CultState next = put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
-                c.space(), c.visiting(), c.at(), c.settings(), withItems(c.inboxOrEmpty(), quiet, stop == null ? null : stop.item()), c.fx()), after);
+                c.space(), c.visiting(), c.at(), c.settings(), withItems(c.inboxOrEmpty(), quiet, stop == null ? null : stop.item()), c.fx(), c.boost()), after);
+        if (usedStones > 0) next = CultivationRules.drawStones(next, s.name(), usedStones, new ArrayList<>());
         if (stop != null) {
             lines.add("Stopped: " + stop.item().text());
             List<String> v = new ArrayList<>(after.visitOrEmpty());
@@ -560,7 +583,37 @@ final class CultivationSpace {
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay(), s.claimed());
         return new Done(put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
-                c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()), after), newDay, newMinute, lines, null);
+                c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost()), after), newDay, newMinute, lines, null);
+    }
+
+    /**
+     * Spirit stones set out in the place he is in (the player, 1 Dec): paid now for days × the day's cost, kept here as hours
+     * (days × 24) that only his meditation here uses up.
+     */
+    record Boosted(CultState state, String line, String refused) {
+    }
+
+    static Boosted boosted(CultState c, Space s, Integer days, String grade) {
+        if (s == null) return new Boosted(c, null, "Only in his own home or one of his places.");
+        int d = days == null ? 0 : days;
+        if (d < 1) return new Boosted(c, null, "Set out stones for at least one day.");
+        if (d > 365) return new Boosted(c, null, "A year at most at a time.");
+        Sheet h = c.hero();
+        String g = grade == null ? "low" : grade.trim().toLowerCase(Locale.ROOT);
+        if (!CultivationRules.STONE_GRADES.contains(g)) return new Boosted(c, null, "Which stones? low, mid, high or top.");
+        long perDay = CultivationRules.stonesPerDay(h.realmNow());
+        if (perDay < 0) return new Boosted(c, null, "A mortal can't draw Qi from spirit stones yet: that comes with Qi Condensation.");
+        long count = perDay * d;
+        long cost = count * CultivationRules.stoneLow(g);
+        Money paid = CultivationCraft.pay(h.moneyOrZero(), cost);
+        if (paid == null) {
+            return new Boosted(c, null, d + " day" + (d == 1 ? "" : "s") + " take " + count + " " + g + "-grade stone" + (count == 1 ? "" : "s")
+                    + " (" + perDay + " a day in his realm); he has " + CultivationRules.moneyText(h.moneyOrZero()) + ".");
+        }
+        double before = c.boostAt(s.name(), g);
+        CultState next = c.withHero(Cultivation.withMoney(h, paid)).withBoost(s.name(), g, before + d * 24.0);
+        return new Boosted(next, "Set out " + count + " " + g + "-grade stone" + (count == 1 ? "" : "s") + " in " + s.name() + ": " + (d * 24)
+                + " h of meditation at +" + Math.round(CultivationRules.stoneBonus(g) * 100) + "% (" + Math.round(next.boostAt(s.name())) + " h here now)", null);
     }
 
     /** The place after an action goes back where it came from: the friend's he is visiting, or his own. */
@@ -747,7 +800,7 @@ final class CultivationSpace {
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), s.guests(), true, tail(visit, VISIT_KEPT), s.enteredDay(), s.claimed());
         return put(new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
-                c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()), after);
+                c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost()), after);
     }
 
     /** Asks a resident to move out of a place he owns or rents. */

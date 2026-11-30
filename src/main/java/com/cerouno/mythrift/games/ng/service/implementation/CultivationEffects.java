@@ -306,7 +306,7 @@ final class CultivationEffects {
         List<Sheet> people = new ArrayList<>(c.peopleOrEmpty());
         people.set(people.indexOf(s), Cultivation.withMoney(s, left == null ? Money.ZERO : left));
         return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(),
-                c.visiting(), c.at(), c.settings(), c.inbox(), c.fx());
+                c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
     }
 
     private static CultState givenTo(CultState c, StoryCast.Card to, Item what, int n) {
@@ -324,7 +324,7 @@ final class CultivationEffects {
         List<Sheet> people = new ArrayList<>(out.peopleOrEmpty());
         people.set(people.indexOf(s), Cultivation.withItems(s, items));
         return new CultState(out.hero(), people, out.minute(), out.startAgeDays(), out.grownDay(), out.log(), out.news(), out.fight(),
-                out.space(), out.visiting(), out.at(), out.settings(), out.inbox(), out.fx());
+                out.space(), out.visiting(), out.at(), out.settings(), out.inbox(), out.fx(), out.boost());
     }
 
     // Money

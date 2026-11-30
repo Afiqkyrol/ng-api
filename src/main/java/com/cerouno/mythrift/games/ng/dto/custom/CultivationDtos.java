@@ -18,36 +18,80 @@ public final class CultivationDtos {
      * the last day the people were grown to, the log of what the code did, and news for the narrator to bring in once
      * (someone who died of old age).
      */
+    /**
+     * boost: by place and grade of stone ("the cliff cave#mid"), the hours of spirit-stone meditation he paid for there and
+     * hasn't used yet; it works only in that place (the player, 1 Dec).
+     */
     public record CultState(Sheet hero, List<Sheet> people, Integer minute, Integer startAgeDays, Integer grownDay,
                             List<String> log, List<String> news, OpenFight fight, Space space, Space visiting, Where at,
-                            Map<String, Boolean> settings, List<InboxItem> inbox, Fx fx) {
+                            Map<String, Boolean> settings, List<InboxItem> inbox, Fx fx, Map<String, Double> boost) {
+        public CultState(Sheet hero, List<Sheet> people, Integer minute, Integer startAgeDays, Integer grownDay,
+                         List<String> log, List<String> news, OpenFight fight, Space space, Space visiting, Where at,
+                         Map<String, Boolean> settings, List<InboxItem> inbox, Fx fx) {
+            this(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, fx, null);
+        }
+
+        /** The boost hours left in this place, of every grade of stone. */
+        public double boostAt(String place) {
+            if (boost == null || place == null) return 0;
+            String key = place.trim().toLowerCase(java.util.Locale.ROOT) + "#";
+            return boost.entrySet().stream().filter(e -> e.getKey().startsWith(key)).mapToDouble(e -> Math.max(0, e.getValue())).sum();
+        }
+
+        /** The boost hours left in this place of one grade of stone (low, mid, high, top). */
+        public double boostAt(String place, String grade) {
+            if (boost == null || place == null) return 0;
+            Double h = boost.get(place.trim().toLowerCase(java.util.Locale.ROOT) + "#" + grade);
+            return h == null ? 0 : Math.max(0, h);
+        }
+
+        /** This place's hours of one grade set to hours (none left: dropped). */
+        public CultState withBoost(String place, String grade, double hours) {
+            java.util.Map<String, Double> m = new java.util.HashMap<>(boost == null ? Map.of() : boost);
+            String key = place.trim().toLowerCase(java.util.Locale.ROOT) + "#" + grade;
+            if (hours <= 0.001) m.remove(key);
+            else m.put(key, Math.round(hours * 100) / 100.0);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, fx,
+                    Map.copyOf(m));
+        }
+
+        /** Every grade of this place's stones gone (sold, left). */
+        public CultState withoutBoost(String place) {
+            if (boost == null || place == null) return this;
+            String key = place.trim().toLowerCase(java.util.Locale.ROOT) + "#";
+            java.util.Map<String, Double> m = new java.util.HashMap<>(boost);
+            m.keySet().removeIf(k -> k.startsWith(key));
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, fx,
+                    Map.copyOf(m));
+        }
+
         public CultState withSpace(Space s) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s, visiting, at, settings, inbox, fx);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s, visiting, at, settings, inbox, fx, boost);
         }
 
         /** Someone else's place he is visiting as a guest, or none. */
         public CultState withVisiting(Space v) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, v, at, settings, inbox, fx);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, v, at, settings, inbox, fx, boost);
         }
 
         public CultState withAt(Where w) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, w, settings, inbox, fx);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, w, settings, inbox, fx, boost);
         }
 
         public CultState withSettings(Map<String, Boolean> s) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, s, inbox, fx);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, s, inbox, fx, boost);
         }
 
         public CultState withInbox(List<InboxItem> i) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, i, fx);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, i, fx, boost);
         }
 
         public CultState withFx(Fx f) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, f);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, f, boost);
         }
 
         public CultState withHero(Sheet h) {
-            return new CultState(h, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, fx);
+            return new CultState(h, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, at, settings, inbox, fx, boost);
         }
 
         public Fx fxOrEmpty() {
@@ -531,8 +575,9 @@ public final class CultivationDtos {
     }
 
     /** For the panel: one of his places. home: where /home goes. */
+    /** stones: hours of spirit stones set out there, lost if it is sold or left. */
     public record PropertyView(String name, String kind, String holding, int tier, Map<String, Integer> facilities, int residents,
-                               int stored, boolean home, String sellPrice) {
+                               int stored, boolean home, String sellPrice, double stones) {
     }
 
     /** Make a place his home, sell it, or abandon it. */
@@ -572,6 +617,10 @@ public final class CultivationDtos {
 
     /** Moving a stack between what he carries and his home's store: action store or take. */
     public record StoreRequest(Long storyId, String action, String name, Integer count) {
+    }
+
+    /** Spirit stones set out for days of boosted meditation in the place he is in. */
+    public record BoostRequest(Long storyId, Integer days, String grade) {
     }
 
     /** Raiders at the gate: fight beside his people, or flee. */
@@ -691,7 +740,7 @@ public final class CultivationDtos {
                            int lifespan, String root, String physique, String method, double cultivatePerHour,
                            double hoursToNext, double healPerHour, List<String> arts, List<String> gear, List<String> items,
                            String money, List<String> lasting, List<String> limits, String gate,
-                           long qi, long qiNeeded, double qiPerHour, List<String> qiSteps) {
+                           long qi, long qiNeeded, double qiPerHour, List<String> qiSteps, Double boostHours, Long boostPerDay) {
     }
 
     /** realm and bp as he senses them: the exact realm at or below his own, else "unfathomable". */

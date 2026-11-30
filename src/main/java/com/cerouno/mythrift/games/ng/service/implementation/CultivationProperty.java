@@ -113,6 +113,12 @@ final class CultivationProperty {
             line = ("tenant".equals(s.holding()) ? "Gave up the lease on " : "Left ") + s.name();
         }
         if (!p.storeOrEmpty().isEmpty()) line += "; what was stored there came home";
+        // Stones set out there are drawn on in that place only: they stay behind (the player, 1 Dec)
+        double stones = next.boostAt(s.name());
+        if (stones > 0) {
+            next = next.withoutBoost(s.name());
+            line += "; the spirit stones set out there (" + Math.round(stones) + " h) stayed behind";
+        }
         return new Changed(next, out, line, null);
     }
 
@@ -227,12 +233,12 @@ final class CultivationProperty {
         if (c.space() != null) {
             Space h = c.space();
             out.add(new PropertyView(h.name(), h.kind(), h.holding(), h.tierNow(), h.facilitiesOrEmpty(), h.residentsOrEmpty().size(),
-                    st.storeOrEmpty().size(), true, null));
+                    st.storeOrEmpty().size(), true, null, c.boostAt(h.name())));
         }
         for (Property p : st.propertiesOrEmpty()) {
             Space s = p.space();
             out.add(new PropertyView(s.name(), s.kind(), s.holding(), s.tierNow(), s.facilitiesOrEmpty(), s.residentsOrEmpty().size(),
-                    p.storeOrEmpty().size(), false, "owner".equals(s.holding()) ? CultivationCraft.priceText(price(s)) : null));
+                    p.storeOrEmpty().size(), false, "owner".equals(s.holding()) ? CultivationCraft.priceText(price(s)) : null, c.boostAt(s.name())));
         }
         return out;
     }

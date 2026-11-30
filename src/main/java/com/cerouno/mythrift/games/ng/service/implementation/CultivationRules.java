@@ -609,6 +609,72 @@ final class CultivationRules {
         return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(Math.round(v * 1000) / 1000.0);
     }
 
+    /**
+     * Spirit stones set out while he meditates (the player, 1 Dec): bought by the day in one place, kept there as hours, used
+     * only by the hours he meditates there. By grade: low +50%, mid +100%, high +200%, top +400% Qi an hour. The best grade
+     * set out there is drawn first.
+     */
+    static final List<String> STONE_GRADES = List.of("top", "high", "mid", "low");
+
+    static double stoneBonus(String grade) {
+        return switch (grade == null ? "" : grade) {
+            case "top" -> 4;
+            case "high" -> 2;
+            case "mid" -> 1;
+            case "low" -> 0.5;
+            default -> 0;
+        };
+    }
+
+    /** One stone of a grade in low-grade stones. */
+    static long stoneLow(String grade) {
+        return switch (grade == null ? "" : grade) {
+            case "top" -> 1_000_000;
+            case "high" -> 10_000;
+            case "mid" -> 100;
+            default -> 1;
+        };
+    }
+
+    /** Stones a day of the boost takes, of whatever grade he sets out: 1 in Qi Condensation, ×3 each realm; -1 for a mortal. */
+    static long stonesPerDay(int realm) {
+        return realm < 1 ? -1 : Math.round(Math.pow(3, realm - 1));
+    }
+
+    /** The factor over a stretch of busy hours in a place, drawing its best stones first. */
+    static double stoneFactor(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState c, String place, double busyHours) {
+        if (c == null || place == null || busyHours <= 0) return 1;
+        double left = busyHours, sum = 0;
+        for (String g : STONE_GRADES) {
+            double u = Math.min(left, c.boostAt(place, g));
+            sum += stoneBonus(g) * u;
+            left -= u;
+        }
+        return 1 + sum / busyHours;
+    }
+
+    /** The best grade of stones set out in a place, or null. */
+    static String bestStone(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState c, String place) {
+        if (c == null || place == null) return null;
+        for (String g : STONE_GRADES) if (c.boostAt(place, g) > 0) return g;
+        return null;
+    }
+
+    /** The state after busy hours drew on a place's stones, best first; used gets "N h of mid" lines. */
+    static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState drawStones(
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState c, String place, double busyHours, List<String> used) {
+        double left = busyHours;
+        var out = c;
+        for (String g : STONE_GRADES) {
+            double have = c.boostAt(place, g), u = Math.min(left, have);
+            if (u <= 0) continue;
+            out = out.withBoost(place, g, have - u);
+            left -= u;
+            used.add(Math.round(u * 10) / 10.0 + " h of " + g + "-grade (+" + Math.round(stoneBonus(g) * 100) + "%)");
+        }
+        return out;
+    }
+
     /** Night for the Star Body: 20:00 to 05:00. */
     static final int NIGHT_FROM = 20 * 60, NIGHT_TO = 5 * 60;
 

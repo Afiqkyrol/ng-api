@@ -241,6 +241,11 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceStore(GameController.bodyOf(request)));
     }
 
+    @PostMapping("/space/boost")
+    public ResponseEntity<?> spaceBoost(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.BoostRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceBoost(GameController.bodyOf(request)));
+    }
+
     @PostMapping("/space/raid")
     public ResponseEntity<?> spaceRaid(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RaidRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceRaid(GameController.bodyOf(request)));

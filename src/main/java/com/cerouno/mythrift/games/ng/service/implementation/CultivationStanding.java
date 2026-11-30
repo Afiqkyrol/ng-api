@@ -396,6 +396,15 @@ final class CultivationStanding {
         return v;
     }
 
+    /** The worth of the stones set out in a place, in low-grade stones: hours ÷ 24 × his day's count × the grade. */
+    static double stonesWorth(CultState c, String place) {
+        if (c == null || place == null) return 0;
+        long perDay = Math.max(0, CultivationRules.stonesPerDay(c.hero().realmNow()));
+        double v = 0;
+        for (String g : CultivationRules.STONE_GRADES) v += c.boostAt(place, g) / 24.0 * perDay * CultivationRules.stoneLow(g);
+        return v;
+    }
+
     static double stored(Sheet h) {
         return stored(h, Standing.EMPTY, true);
     }
@@ -491,6 +500,15 @@ final class CultivationStanding {
         }
         CultState out = c.withHero(after);
         if (home != c.space()) out = out.withSpace(home);
+        // The spirit stones set out at home: a share goes with the raiders (the player, 1 Dec)
+        if (!won && c.space() != null && out.boostAt(c.space().name()) > 0) {
+            double took = 0.10 + 0.20 * r.nextDouble();
+            double before = out.boostAt(c.space().name());
+            for (String g : CultivationRules.STONE_GRADES) {
+                out = out.withBoost(c.space().name(), g, out.boostAt(c.space().name(), g) * (1 - took));
+            }
+            lines.add("They carried off " + Math.round(before * took) + " h of the spirit stones set out at home");
+        }
         return new Raid(out, stAfter, lines, won);
     }
 

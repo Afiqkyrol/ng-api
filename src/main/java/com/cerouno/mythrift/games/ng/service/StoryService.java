@@ -109,6 +109,9 @@ public interface StoryService {
     /** Cultivation Life: puts a stack away at home, or takes one. */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceStore(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.StoreRequest request);
 
+    /** Cultivation Life: spirit stones set out for days of boosted meditation in the place he is in. */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceBoost(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.BoostRequest request);
+
     /** Cultivation Life: raiders at the gate, fight or flee (phase 5). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceRaid(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RaidRequest request);
 

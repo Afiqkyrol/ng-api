@@ -213,7 +213,7 @@ final class Cultivation {
                 changed = true;
             }
         }
-        return changed ? new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()) : c;
+        return changed ? new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost()) : c;
     }
 
     static Sheet typical(StoryCast.Card card, int realm, int stage, Integer today) {
@@ -246,7 +246,7 @@ final class Cultivation {
     static CultState growPeople(long storyId, CultState c, List<StoryCast.Card> cards, Integer today) {
         if (today == null) return c;
         int from = c.grownDay() == null ? today : c.grownDay();
-        if (today <= from) return c.grownDay() == null ? new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), today, c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()) : c;
+        if (today <= from) return c.grownDay() == null ? new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), today, c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost()) : c;
         int days = today - from;
         List<Sheet> people = new ArrayList<>();
         List<String> news = new ArrayList<>(c.newsOrEmpty());
@@ -283,7 +283,7 @@ final class Cultivation {
             if (s != p && s.realmNow() != p.realmNow()) log.info("Story {}: {} grew to {}", storyId, s.name(), CultivationRules.realmName(s.realmNow(), s.stageNow()));
             people.add(s);
         }
-        return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), today, tail(logs, LOG_KEPT), tail(news, NEWS_KEPT), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx());
+        return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), today, tail(logs, LOG_KEPT), tail(news, NEWS_KEPT), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
     }
 
     /** Cards follow their sheets: a person who grew shows the new realm, one who died of old age is dead. */
@@ -366,6 +366,12 @@ final class Cultivation {
         n.append(" Wound: ").append(round1(h.woundNow())).append(" (").append(CultivationRules.woundLevel(h.woundNow())).append(")");
         String limits = limits(h);
         n.append(limits.isEmpty() ? "." : "; " + limits + ".");
+        // Spirit stones set out for his meditation (the player, 1 Dec): flavour only, never their numbers
+        if (c.boost() != null && !c.boost().isEmpty()) {
+            List<String> places = c.boost().keySet().stream().map(k -> k.contains("#") ? k.substring(0, k.indexOf('#')) : k).distinct().toList();
+            n.append(" Spirit stones are set out for his meditation in ").append(String.join(", ", places))
+                    .append(": their glow and slow drain may colour a scene there; never their numbers.");
+        }
         if (!h.artsOrEmpty().isEmpty()) {
             n.append(" Arts: ").append(String.join("; ", h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList())).append(".");
         }
@@ -942,11 +948,11 @@ final class Cultivation {
         // A move-in the rules don't allow goes to the narrator as news, so the story sets it right
         List<String> carry = refusals.stream().map(r -> "As things stand, " + r + ": it can't happen yet.").toList();
         CultState next = new CultState(h, people, minuteAfter, c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), carry, stillOpen, home,
-                c.visiting(), at, c.settings(), c.inbox(), c.fx());
+                c.visiting(), at, c.settings(), c.inbox(), c.fx(), c.boost());
         next = growPeople(storyId, next, cards, dayAfter);
         next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(), next.log(),
                 next.newsOrEmpty().stream().filter(x -> !c.newsOrEmpty().contains(x) || carry.contains(x)).toList(), next.fight(), next.space(),
-                next.visiting(), next.at(), next.settings(), next.inbox(), next.fx());
+                next.visiting(), next.at(), next.settings(), next.inbox(), next.fx(), next.boost());
         // Story effects (§20): typed, capped, trimmed with a note for the narrator, the rest kept as story facts
         List<String> extra = new ArrayList<>();
         next = withCloseness(next, u.people(), cards, welcomed);
@@ -973,7 +979,7 @@ final class Cultivation {
             List<String> news2 = new ArrayList<>(next.newsOrEmpty());
             news2.addAll(fxr.reconcile());
             next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(), tail(logs2, LOG_KEPT),
-                    news2, next.fight(), next.space(), next.visiting(), next.at(), next.settings(), next.inbox(), next.fx());
+                    news2, next.fight(), next.space(), next.visiting(), next.at(), next.settings(), next.inbox(), next.fx(), next.boost());
         }
         if (!lines.isEmpty()) log.info("Story {}: cultivation: {}", storyId, lines);
         return new Applied(CultivationEffects.pruned(next), lines);
@@ -1388,7 +1394,7 @@ final class Cultivation {
         String stamp = today == null ? "" : StoryServiceImpl.dateOfDay(today) + " " + clockText(c.minuteNow()) + " ";
         for (String l : lines) logs.add(stamp + l);
         log.info("Story {}: /breakthrough: {}", storyId, lines);
-        return new Gate(new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()), t.toString(), true);
+        return new Gate(new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost()), t.toString(), true);
     }
 
     // ----- The panel -----
@@ -1410,6 +1416,12 @@ final class Cultivation {
         double speedMod = Math.max(0.1, 1 + CultivationEffects.mod(c, "speed", today));
         // The clock, for the Star Body (its night hours)
         int now = c.minuteNow();
+        // The spirit stones set out in the place he is in (none elsewhere)
+        var whereIn = c.visiting() != null && c.visiting().insideNow() ? c.visiting() : c.space() != null && c.space().insideNow() ? c.space() : null;
+        String whereName = whereIn == null ? null : whereIn.name();
+        double boostHere = whereName == null ? 0 : c.boostAt(whereName);
+        String stoneHere = whereName == null ? null : CultivationRules.bestStone(c, whereName);
+        double stoneNow = stoneHere == null ? 1 : 1 + CultivationRules.stoneBonus(stoneHere);
         double starNow = CultivationRules.starFactor(h, now, 0, 24);
         double perHourNow = CultivationRules.speed(h, 1, starNow) * CultivationRules.ageFactor(age);
         double rate = 100.0 / CultivationRules.qiNeeded(h.realmNow()) * perHourNow * speedMod;
@@ -1436,7 +1448,9 @@ final class Cultivation {
                 arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
                 h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate,
                 Math.round(h.progressNow() / 100 * CultivationRules.qiNeeded(h.realmNow())), Math.round(CultivationRules.qiNeeded(h.realmNow())),
-                Math.round(perHourNow * speedMod * 1000) / 1000.0, qiSteps(c, h, age, today, speedMod, now));
+                Math.round(perHourNow * speedMod * stoneNow * 1000) / 1000.0,
+                qiSteps(c, h, age, today, speedMod, now, boostHere, stoneHere), whereName == null ? null : boostHere,
+                CultivationRules.stonesPerDay(h.realmNow()) < 0 ? null : CultivationRules.stonesPerDay(h.realmNow()));
         List<PersonView> people = new ArrayList<>();
         for (Sheet p : c.peopleOrEmpty()) {
             boolean sensed = senses(h, p);
@@ -1471,6 +1485,10 @@ final class Cultivation {
 
     /** The Qi-an-hour working, for the player: his factors, his blessings and conditions, the result before the place. */
     static List<String> qiSteps(CultState c, Sheet h, double age, Integer today, double speedMod, int minute) {
+        return qiSteps(c, h, age, today, speedMod, minute, 0, null);
+    }
+
+    static List<String> qiSteps(CultState c, Sheet h, double age, Integer today, double speedMod, int minute, double boostHere, String stone) {
         List<String> out = new ArrayList<>(CultivationRules.qiSteps(h, age, minute));
         double named = 0;
         for (var k : c.fxOrEmpty().conditionsOrEmpty()) {
@@ -1483,7 +1501,12 @@ final class Cultivation {
         }
         double rest = (speedMod - 1) - named;
         if (Math.abs(rest) >= 0.005) out.add("Things he carries: " + (rest > 0 ? "+" : "") + Math.round(rest * 100) + "%");
-        out.add("= " + Math.round(CultivationRules.qiPerHourAt(h, 1, age, minute) * speedMod * 1000) / 1000.0
+        double stoneX = stone == null ? 1 : 1 + CultivationRules.stoneBonus(stone);
+        if (stone != null) {
+            out.add("Spirit stones set out here (" + stone + "-grade, used first): ×" + stoneX + " (" + Math.round(boostHere * 10) / 10.0
+                    + " h left here, used only while he meditates here)");
+        }
+        out.add("= " + Math.round(CultivationRules.qiPerHourAt(h, 1, age, minute) * speedMod * stoneX * 1000) / 1000.0
                 + " Qi an hour now (" + clockText(minute) + "), before the place");
         double need = CultivationRules.qiNeeded(h.realmNow());
         out.add("A stage of " + CultivationRules.REALMS[Math.max(0, Math.min(CultivationRules.REALMS.length - 1, h.realmNow()))] + " needs "
@@ -1736,7 +1759,7 @@ final class Cultivation {
     // ----- Copies with one thing changed -----
 
     static CultState withHero(CultState c, Sheet h) {
-        return new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx());
+        return new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
     }
 
     static Sheet withRealm(Sheet s, int realm, int stage, double progress) {
