@@ -585,6 +585,11 @@ to be designed after the 9-realm game has been played.
   - raids (phase 5);
   - copying the chapters' news into the inbox (the narrator still gets it).
 
+**Step 6, the novel's two bars** (ng-ui CultivationBars.tsx):
+- **The stats strip** above the novel: realm, progress, BP, wound, money and the clock.
+- **The item bar** under the input: his pills and talismans. A tap adds "I use the …" to the message, and the existing code counts it (a talisman or fight pill in the message counts in the fight roll, and the memory step reports pills taken).
+- **Phase 2 is complete except for** the herb garden yield, sound transmissions, story news in the inbox, and undoing a single space action.
+
 ## 20. Build phases (playtest after each)
 
 1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.
