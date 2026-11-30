@@ -103,6 +103,7 @@ final class Cultivation {
             List<String> bodies = new ArrayList<>(CultivationEffects.PHYSIQUES);
             bodies.remove("Nine Yin Body");
             bodies.remove("Chaos Body");
+            bodies.removeAll(CultivationEffects.NO_EFFECT_PHYSIQUES);
             physique = dice.nextInt(10) == 0 ? "Chaos Body" : bodies.get(dice.nextInt(bodies.size()));
         }
         Sheet hero = new Sheet(null, heroName, realm, stage, numOf(s.get("progress"), 0), root,
@@ -358,6 +359,10 @@ final class Cultivation {
                 .append(clockText(c.minuteNow())).append(".");
         String body = body(age);
         if (body != null) n.append(" His body: ").append(body).append(".");
+        // His talent, so the story can show it (the 30 Nov QA: a Star Body the story never mentioned)
+        n.append(" Root: ").append(rootName(h.root()));
+        if (h.physique() != null) n.append("; special physique: ").append(CultivationRules.physiqueText(h.physique()));
+        n.append(".");
         n.append(" Wound: ").append(round1(h.woundNow())).append(" (").append(CultivationRules.woundLevel(h.woundNow())).append(")");
         String limits = limits(h);
         n.append(limits.isEmpty() ? "." : "; " + limits + ".");
@@ -1314,7 +1319,7 @@ final class Cultivation {
         HeroView hv = new HeroView(h.name(), CultivationRules.realmName(h.realmNow(), h.stageNow()), round1(h.progressNow()),
                 Math.round(CultivationRules.bp(h, age) * Math.max(0.1, 1 + CultivationEffects.mod(c, "bp", today))), round1(h.woundNow()),
                 CultivationRules.woundLevel(h.woundNow()), ageText(age),
-                CultivationRules.lifespan(h.realmNow()), rootName(h.root()), h.physique(),
+                CultivationRules.lifespan(h.realmNow()), rootName(h.root()), CultivationRules.physiqueText(h.physique()),
                 h.method() == null ? "none" : h.method() + " (" + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")",
                 Math.round(rate * 100000) / 100000.0, Math.round(toNext), Math.round(CultivationRules.healPerHour(h, 1) * 1000) / 1000.0,
                 arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
@@ -1380,7 +1385,7 @@ final class Cultivation {
         if (h.method() != null) arts.add(h.method() + " (cultivation method, " + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")");
         arts.addAll(h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList());
         String power = "Battle prowess " + Math.round(CultivationRules.bp(h, ageYears(h, today, c))) + "; " + round1(h.progressNow())
-                + "% of the stage; " + rootName(h.root()) + (h.physique() == null ? "" : "; " + h.physique());
+                + "% of the stage; " + rootName(h.root()) + (h.physique() == null ? "" : "; " + CultivationRules.physiqueText(h.physique()));
         return new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields(CultivationRules.moneyText(h.moneyOrZero()), items,
                 injuries, CultivationRules.realmName(h.realmNow(), h.stageNow()), power, arts, card == null ? null : card.places());
     }

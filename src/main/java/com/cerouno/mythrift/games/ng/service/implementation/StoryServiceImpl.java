@@ -1125,7 +1125,7 @@ public class StoryServiceImpl implements StoryService {
         StringBuilder user = new StringBuilder("# The world\n").append(cut(premiseOf(story), 3500))
                 .append("\n\n# Him now\n").append(story.getAvatarName()).append(", age ").append(Cultivation.ageText(age)).append(": ")
                 .append(CultivationRules.realmName(h.realmNow(), h.stageNow())).append("; root: ").append(Cultivation.rootName(h.root()))
-                .append(h.physique() == null ? "" : "; body: " + h.physique())
+                .append(h.physique() == null ? "" : "; body: " + CultivationRules.physiqueText(h.physique()))
                 .append(h.method() == null ? "; no cultivation method yet" : "; method: " + h.method())
                 .append("; lifespan of his realm: ").append(CultivationRules.lifespan(h.realmNow())).append(" years.");
         String family = CultivationSpace.familyLine(c0, cards);

@@ -325,6 +325,36 @@ final class CultivationRules {
         return type == null || type.isBlank() || type.toLowerCase(Locale.ROOT).startsWith("attack");
     }
 
+    /**
+     * What a physique does, in the numbers this class uses (the player, 30 Nov: "I got a Star Body and the game never said
+     * what it does"). Null for a body the code gives nothing to.
+     */
+    static String physiqueEffect(String physique) {
+        if (physique == null || physique.isBlank()) return null;
+        String p = physique.toLowerCase(Locale.ROOT);
+        if (p.contains("star body")) return "cultivates 25% faster (twice as fast at night under the open sky)";
+        if (p.contains("chaos")) return "cultivates 30% faster and can learn arts of every element";
+        if (p.contains("heavenly dao")) return "studies and practises arts in half the time";
+        if (p.contains("immortal bone")) return "heals twice as fast";
+        if (p.contains("undying")) return "once each realm, a killing blow leaves him alive";
+        if (p.contains("vajra")) return "armour guards him 50% better, and every wound is 20% lighter";
+        if (p.contains("thunder")) return "thunder arts 30% stronger, and tribulation lightning 30% weaker on him";
+        if (p.contains("nine yang") || p.contains("pure yang")) return "fire, light and yang arts 30% stronger";
+        if (p.contains("nine yin")) return "ice, water and yin arts 30% stronger";
+        if (p.contains("sword body")) return "+20% battle prowess while he wields a sword";
+        if (p.contains("spirit eye")) return "senses cultivators one realm above his own";
+        if (p.contains("wind spirit")) return "his movement arts count one grade higher";
+        if (p.contains("hundred poison")) return "poisons don't take hold, and cultivation pills tire his body half as fast";
+        return null;
+    }
+
+    /** "Star Body (cultivates 25% faster …)", or the name alone when the code gives it nothing. */
+    static String physiqueText(String physique) {
+        if (physique == null || physique.isBlank()) return physique;
+        String e = physiqueEffect(physique);
+        return e == null ? physique : physique + " (" + e + ")";
+    }
+
     static boolean physiqueIs(Sheet s, String name) {
         return s.physique() != null && s.physique().toLowerCase(Locale.ROOT).contains(name);
     }

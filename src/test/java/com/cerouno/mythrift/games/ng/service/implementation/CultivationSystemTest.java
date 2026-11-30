@@ -29,6 +29,25 @@ class CultivationSystemTest {
     }
 
     @Test
+    void everyBodyThatCanBeGivenSaysWhatItDoes() {
+        // The 30 Nov QA: a Star Body awakened and nothing said what it does; Myriad Beast Affinity did nothing at all
+        for (String p : CultivationEffects.PHYSIQUES) {
+            if (CultivationEffects.NO_EFFECT_PHYSIQUES.contains(p)) continue;
+            assertNotNull(CultivationRules.physiqueEffect(p), p);
+        }
+        assertEquals("Star Body (cultivates 25% faster (twice as fast at night under the open sky))",
+                CultivationRules.physiqueText("Star Body"));
+        assertEquals("Myriad Beast Affinity", CultivationRules.physiqueText("Myriad Beast Affinity"));
+        for (int i = 0; i < 200; i++) {
+            Boon b = CultivationSystem.rewards(i, hero(1, 1, "average", List.of()), 1, 1, i % 7, i % 3).stream()
+                    .filter(x -> "physique".equals(x.kind())).findFirst().orElse(null);
+            if (b == null) continue;
+            assertFalse(CultivationEffects.NO_EFFECT_PHYSIQUES.contains(b.target()), b.target());
+            assertTrue(b.detail().contains(":"), b.detail());
+        }
+    }
+
+    @Test
     void eachStageReachedOnceGivesAMilestoneAndANewRealmASimulation() {
         SystemState s = CultivationSystem.born(null, 1);
         assertEquals("s0", s.sims().get(0).id(), "a simulation waits at birth");

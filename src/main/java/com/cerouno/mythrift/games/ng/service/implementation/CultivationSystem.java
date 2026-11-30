@@ -232,7 +232,9 @@ final class CultivationSystem {
         // A physique, when he has none: rarer
         if (pick == 1 && h.physique() == null && r.nextInt(2) == 0) {
             String p = physiqueFor(r, h);
-            return new Boon("physique", p + " Awakening", "His body awakens as a " + p + ".", null, null, null, null, null, p);
+            String does = CultivationRules.physiqueEffect(p);
+            return new Boon("physique", p + " Awakening", "His body awakens as a " + p + (does == null ? "." : ": " + does + "."),
+                    null, null, null, null, null, p);
         }
         // A lasting blessing on his body, one of a kind each realm
         String[][] tempers = {
@@ -302,6 +304,7 @@ final class CultivationSystem {
         // He is a man: the yin body is a woman's; the Chaos Body is too rare for a reward
         list.remove("Nine Yin Body");
         list.remove("Chaos Body");
+        list.removeAll(CultivationEffects.NO_EFFECT_PHYSIQUES);
         return list.get(r.nextInt(list.size()));
     }
 
@@ -369,7 +372,8 @@ final class CultivationSystem {
                 Sheet s = new Sheet(h.cardId(), h.name(), h.realm(), h.stage(), h.progress(), h.root(), b.target(), h.method(), h.methodStep(),
                         h.path(), h.heartMarks(), h.bornDay(), h.arts(), h.weapon(), h.armour(), h.accessories(), h.items(), h.wound(), h.lasting(),
                         h.money(), h.crafts(), h.pillsThisStage(), h.gateFrom(), h.dead(), h.undyingUsedAt());
-                return new Taken(c.withHero(s), line);
+                String does = CultivationRules.physiqueEffect(b.target());
+                return new Taken(c.withHero(s), does == null ? line : line + ": " + does);
             }
             case "temper" -> {
                 Fx fx = c.fxOrEmpty();

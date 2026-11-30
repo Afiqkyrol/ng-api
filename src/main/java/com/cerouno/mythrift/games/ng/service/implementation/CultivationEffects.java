@@ -42,6 +42,8 @@ final class CultivationEffects {
             "given", "stolen", "lost", "injury", "cure", "event");
     static final List<String> ITEM_KINDS = List.of("pill:cultivation", "pill:healing", "pill:breakthrough", "pill:fight", "talisman",
             "material", "manual", "recipe", "gear:weapon", "gear:armour", "gear:accessory", "treasure", "token", "food", "other");
+    /** Bodies the code gives nothing to yet: known when a story names one, never rolled or offered (the 30 Nov QA). */
+    static final List<String> NO_EFFECT_PHYSIQUES = List.of("Myriad Beast Affinity");
     static final List<String> PHYSIQUES = List.of("Sword Body", "Pure Yang Body", "Hundred Poison Body", "Vajra Body", "Spirit Eye",
             "Myriad Beast Affinity", "Heavenly Dao Body", "Wind Spirit Body", "Nine Yin Body", "Nine Yang Body", "Thunder Body",
             "Chaos Body", "Immortal Bone", "Undying Body", "Star Body");
