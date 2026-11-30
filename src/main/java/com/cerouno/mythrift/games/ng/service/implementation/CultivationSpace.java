@@ -1095,7 +1095,8 @@ final class CultivationSpace {
     /** "17,280 h over 1,080 days": the busy hours and the time on the clock they took. */
     static String spanText(double busy, double wall) {
         if (wall < 24) return round(busy, 2) + " h";
-        return String.format(Locale.ROOT, "%,.0f h over %,.0f days", busy, wall / 24);
+        long days = Math.round(wall / 24);
+        return String.format(Locale.ROOT, "%,.0f h over %,d day%s", busy, days, days == 1 ? "" : "s");
     }
 
     private static String conditionNames(CultState c, Integer today) {
