@@ -236,6 +236,12 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceAct(GameController.bodyOf(request)));
     }
 
+    /** Cultivation Life: buy or sell at the market; answers with the panel as it now is. */
+    @PostMapping("/shop")
+    public ResponseEntity<?> shop(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ShopRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.shop(GameController.bodyOf(request)));
+    }
+
     @PostMapping("/panel/edit")
     public ResponseEntity<?> editPanel(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PanelEditRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.editPanel(GameController.bodyOf(request)));

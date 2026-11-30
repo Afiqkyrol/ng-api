@@ -100,6 +100,9 @@ public interface StoryService {
     /** Cultivation Life: one action in his personal space, counted by the code (docs/games/cultivation/01-design.md §9). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceAct(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest request);
 
+    /** Cultivation Life: buy or sell at the market while he is out in the world. */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult shop(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ShopRequest request);
+
     /** "Branch from here": a new story copied up to and including that reply, with the memory as it was then. */
     StoryView branch(BranchRequest request);
 

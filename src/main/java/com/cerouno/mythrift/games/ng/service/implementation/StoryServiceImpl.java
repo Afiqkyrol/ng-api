@@ -512,7 +512,7 @@ public class StoryServiceImpl implements StoryService {
                 leads, l.known() == null ? List.of() : l.known(),
                 ai || l.loose() == null ? List.of() : l.loose(), ai ? null : x.arc(), story.getWorldSecrets(),
                 ai ? l.chaptersOrEmpty() : null,
-                l.cultivation() == null ? null : Cultivation.view(l.cultivation(), dayNumber(l.today()), l.today(), cards, l.chaptersOrEmpty()));
+                l.cultivation() == null ? null : Cultivation.view(id, l.cultivation(), dayNumber(l.today()), l.today(), cards, l.chaptersOrEmpty()));
     }
 
     @Override
@@ -547,6 +547,55 @@ public class StoryServiceImpl implements StoryService {
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, warning[0]);
+    }
+
+    /**
+     * Cultivation Life: buy or sell at the market while he is out in the world (phase 2 step 3). The code prices and counts
+     * it; the narrator hears of it once in its next note.
+     */
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult shop(
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ShopRequest request) {
+        if (request == null || request.storyId() == null) throw bad("Which story is this for?");
+        DtStory story = load(request.storyId());
+        if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
+        awaitMemory(story.getId());
+        String[] why = {null};
+        List<String> lines = new ArrayList<>();
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null) throw bad("This story has no market.");
+            if (c.space() != null && c.space().insideNow()) throw bad("He is in his space: the market is out in the world.");
+            Integer today = dayNumber(l.today());
+            int month = today == null ? 0 : (today - 1) / 30;
+            // What he already bought this month, from the log, so the stock runs out
+            List<String> bought = new ArrayList<>();
+            java.util.regex.Pattern p = java.util.regex.Pattern.compile("Bought (?:(\\d+) × )?(.+) at the market");
+            for (String line : c.logOrEmpty()) {
+                if (!line.contains("[m" + month + "]")) continue;
+                java.util.regex.Matcher m = p.matcher(line);
+                if (m.find()) for (int i = 0; i < (m.group(1) == null ? 1 : Integer.parseInt(m.group(1))); i++) bought.add(m.group(2));
+            }
+            CultivationCraft.Deal d = CultivationCraft.trade(s.getId(), c.hero(), today, request.action(), request.name(), request.count(), bought);
+            why[0] = d.why();
+            if (d.hero() == null) return;
+            lines.add(d.line());
+            log.info("Story {}: market: {}", s.getId(), d.line());
+            List<String> logs = new ArrayList<>(c.logOrEmpty());
+            long delta = CultivationRules.copperValue(d.hero().moneyOrZero()) - CultivationRules.copperValue(c.hero().moneyOrZero());
+            // The money marker lets the memory step's copy of this purchase be refused (Cultivation.lastMoneyDelta)
+            logs.add((l.today() == null ? "" : l.today() + " ") + "[m" + month + "] " + d.line() + " (" + (delta > 0 ? "+" : "") + delta + " copper in value)");
+            List<String> news = new ArrayList<>(c.newsOrEmpty());
+            news.add(story.getAvatarName() + " " + d.line().substring(0, 1).toLowerCase(Locale.ROOT) + d.line().substring(1) + ".");
+            CultState next = new CultState(d.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(),
+                    logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space());
+            s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next))));
+            stories.save(s);
+        }));
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
     }
 
     @Override

@@ -520,7 +520,40 @@ to be designed after the 9-realm game has been played.
   - the narrator gets the date, so it can't invent a new one in a status box.
 - **Left for phase 2:** the item bar under the input (for now, a talisman or fight pill named in his message is used), and the stats strip above the novel (for now, the Stats tab).
 
-## 19. Build phases (playtest after each)
+## 19. Phase 2 as built so far (2026-11-30)
+
+**Steps 1–2, the space** (`CultivationSpace`, `POST /story/space/act`, SpaceScreen.tsx):
+- **The place in the stats:** a preset's start sheet may carry `"space": {name, kind, owner, holding, tier, rooms, residents (roles), facilities, startInside}`.
+- **While inside,** the space screen replaces the story, and story messages are refused.
+- **Actions:**
+  - **meditate** for hours, or until the next stage, with sleep between days;
+  - **rest**, or rest until healed, at the place's healing rate;
+  - **study** a manual; **practise** an art (a training ground speeds it);
+  - all with age gates, wound limits, a warning before passing a dated event, and guests going home after 4 hours.
+- **`/leave`** tells the narrator what he did inside, with a "meanwhile" passage after 7 days or more; the memory step can't move the date on that turn.
+- **`/home`** plays the way back and puts him inside.
+
+**Step 3, crafting, building and the market** (`CultivationCraft`, `POST /story/shop`):
+- **The recipe list** is fixed in code, generated per grade step:
+  - **Alchemy:** cultivation, healing and fight pills, plus every realm gate's key pill.
+  - **Forging:** sword, saber, spear, armour, ring, storage ring.
+  - **Talismans** and **formations** (gathering, concealment, three defensive levels).
+- **Materials:** one family per grade (Spirit Grass / Earth Lotus / Heaven Ginseng / Immortal Fruit; ores; talisman paper; beast cores).
+- **Recipes** are recipe items, kept when used. Craft levels run 1–9; leaving level n takes 50 × n² XP. Quality changes the count (pills 1–4, talismans 2–5) or the gear's grade (+1 step at High or Perfect).
+- **Building facilities:** alchemy room, forge, meditation chamber, training ground, herb garden and beast pen cost 50 / 500 / 5,000 low-grade stones and 7 / 30 / 90 days for levels 1 / 2 / 3. This needs a place he owns or rents.
+- **The market (while out in the world):**
+  - stock fits his realm's grade steps (±1), with prices ±20%;
+  - the same stock all month, and what he buys runs out;
+  - it buys his things at 60%;
+  - change comes back as the fewest coins;
+  - the narrator hears of each trade once, and the memory step's copy of it isn't counted.
+- **Guards from the local test:**
+  - a recipe is read as a recipe, not a pill;
+  - a market trade isn't charged again;
+  - the opening's mention of his starting money isn't counted.
+- **Left:** the herb garden's yield.
+
+## 20. Build phases (playtest after each)
 
 1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.
 2. **Personal space:** the screen, actions, tiers, facilities, the log, guests and residents, enter and exit, shops, crafting.

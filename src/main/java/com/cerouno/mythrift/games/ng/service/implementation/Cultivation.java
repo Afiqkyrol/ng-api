@@ -514,7 +514,24 @@ final class Cultivation {
             + "price|cost|wage|reward|purse|pouch|money|spent|handed over|took .*from)");
 
     private static final Pattern ASKS_TO_PAY = Pattern.compile("(?i)\\b(buy|bought|pay|paid|purchase|sell|sold|trade|hire|rent|give|hand|spend|bribe|tip|donat)");
-    private static final Pattern ASKS_TO_GET = Pattern.compile("(?i)\\b(buy|bought|take|took|pick|gather|collect|loot|search|receive|"
+    /**
+     * Purchases at the market are told to the narrator as news; the memory step then reported them again as one payment
+     * (the 30 Nov local test). While such news is out, the exchange's payments and the things bought count only when his
+     * own message buys or pays again.
+     */
+    private static CultUpdate notTheMarketAgain(long storyId, CultState c, CultUpdate u, String input) {
+        if (u == null || c == null) return u;
+        List<String> market = c.newsOrEmpty().stream().filter(n -> n.contains(" at the market for ")).toList();
+        if (market.isEmpty() || input != null && ASKS_TO_PAY.matcher(input).find()) return u;
+        if (u.money() != null) log.info("Story {}: money {} not counted: the market trade was already counted", storyId, u.money());
+        List<Thing> gained = u.gained() == null ? null : u.gained().stream()
+                .filter(t -> t == null || t.name() == null || market.stream().noneMatch(n -> n.toLowerCase(Locale.ROOT)
+                        .contains(t.name().trim().toLowerCase(Locale.ROOT)))).toList();
+        return new CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), u.fight(), u.learned(), gained, u.used(), u.lost(),
+                null, u.equipped(), u.people());
+    }
+
+    private static final Pattern ASKS_TO_GET =Pattern.compile("(?i)\\b(buy|bought|take|took|pick|gather|collect|loot|search|receive|"
             + "accept|get|steal|find|harvest|craft|refine|make|forge|win|earn|trade|ask for)");
 
     private static String gotLine(Thing t) {
@@ -575,6 +592,12 @@ final class Cultivation {
     static Applied apply(long storyId, CultState c0, CultUpdate u, Integer dayBefore, Integer dayAfter, List<StoryCast.Card> cards, Rolls rolls,
                          String input, String newest) {
         u = onlyTold(storyId, u, newest);
+        u = notTheMarketAgain(storyId, c0, u, input);
+        // The opening tells of what the start sheet already gave him (the 30 Nov test: his 80 stones were counted again)
+        if (u != null && input != null && input.startsWith("(The story begins")) {
+            if (u.money() != null || u.gained() != null && !u.gained().isEmpty()) log.info("Story {}: the opening's money and things not counted: the start sheet has them", storyId);
+            u = new CultUpdate(u.clock(), 0.0, null, null, null, u.learned(), null, null, null, null, null, u.people());
+        }
         CultState c = dated(withPeople(c0, cards, dayAfter), dayAfter);
         List<String> lines = new ArrayList<>();
         if (u == null) u = new CultUpdate(null, null, null, null, null, null, null, null, null, null, null, null);
@@ -637,7 +660,7 @@ final class Cultivation {
         if (u.used() != null) for (Thing t : u.used()) h = used(h, t, lines);
         if (u.gained() != null) for (Thing t : u.gained()) {
             // The same gain as last counted, with nothing in his message about getting anything, is a copy (the 30 Nov test)
-            if (t != null && t.name() != null && c.logOrEmpty().stream().anyMatch(l -> l.endsWith(gotLine(t)))
+            if (t != null && t.name() != null && c.logOrEmpty().stream().anyMatch(l -> l.endsWith(gotLine(t)) || l.contains(t.name().trim() + " at the market"))
                     && (input == null || !ASKS_TO_GET.matcher(input).find())) {
                 log.info("Story {}: \"{}\" not counted: the same as already counted", storyId, gotLine(t));
                 continue;
@@ -1050,6 +1073,11 @@ final class Cultivation {
 
     static CultView view(CultState c, Integer today, String date, List<StoryCast.Card> cards,
                          com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Chapters chapters) {
+        return view(0L, c, today, date, cards, chapters);
+    }
+
+    static CultView view(long storyId, CultState c, Integer today, String date, List<StoryCast.Card> cards,
+                         com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Chapters chapters) {
         Sheet h = c.hero();
         double age = ageYears(h, today, c);
         double rate = CultivationRules.progressPerHour(h, 1);
@@ -1077,7 +1105,8 @@ final class Cultivation {
                     p.woundNow() > 0 ? CultivationRules.woundLevel(p.woundNow()) : null, Boolean.TRUE.equals(p.dead())));
         }
         return new CultView((date == null ? "" : date + " · ") + clockText(c.minuteNow()), hv, people, c.logOrEmpty(),
-                c.space() == null ? null : CultivationSpace.view(c, cards, today, chapters, null));
+                c.space() == null ? null : CultivationSpace.view(c, cards, today, chapters, null),
+                c.space() != null && c.space().insideNow() ? null : CultivationCraft.market(storyId, h, today));
     }
 
     /**
@@ -1171,6 +1200,9 @@ final class Cultivation {
         String k = kind == null ? "" : kind.toLowerCase(Locale.ROOT);
         String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
         if (k.startsWith("pill:")) return k;
+        // A recipe or manual is named for what it teaches ("Recipe: Qi Gathering Pill"), so it is read first (30 Nov test)
+        if (k.contains("recipe") || n.startsWith("recipe")) return "recipe";
+        if (k.contains("manual") || n.startsWith("manual")) return "manual";
         if (k.contains("pill") || n.contains("pill") || n.contains("elixir")) {
             if (k.contains("heal") || n.contains("heal") || n.contains("recover") || n.contains("mend")) return "pill:healing";
             if (k.contains("break") || n.contains("foundation establishment pill") || n.contains("core condensing") || n.contains("breakthrough")) return "pill:breakthrough";

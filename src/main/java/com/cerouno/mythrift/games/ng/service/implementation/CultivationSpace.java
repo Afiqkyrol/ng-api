@@ -3,6 +3,7 @@ package com.cerouno.mythrift.games.ng.service.implementation;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Art;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Item;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Money;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Sheet;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson;
@@ -61,8 +62,17 @@ final class CultivationSpace {
     static List<String> actions(double ageYears) {
         List<String> out = new ArrayList<>(List.of("meditate", "rest"));
         if (ageYears >= 3) out.add("practise");
-        if (ageYears >= 6) out.add("study");
+        if (ageYears >= 6) {
+            out.add("study");
+            out.add("craft");
+            out.add("build");
+        }
         return out;
+    }
+
+    /** He may change the place itself (formations, facilities) only where he owns or rents it. */
+    static boolean mayBuild(Space s) {
+        return s != null && ("owner".equals(s.holding()) || "tenant".equals(s.holding()));
     }
 
     // ----- Reading the story's start -----
@@ -163,6 +173,8 @@ final class CultivationSpace {
             return refused(c, day, minute, "Too badly hurt (" + CultivationRules.woundLevel(wound) + "): he can only rest.");
         }
         double cap = CultivationRules.dailyCap(age, h.realmNow());
+        if (a.equals("craft")) return crafted(c, s, h, age, artName, confirm, day, minute, cap, chapters);
+        if (a.equals("build")) return built(c, s, h, artName, confirm, day, minute, chapters);
         double perHour = switch (a) {
             case "meditate" -> CultivationRules.progressPerHour(h, cultivationFactor(s));
             case "rest" -> CultivationRules.healPerHour(h, healingFactor(s));
@@ -257,6 +269,156 @@ final class CultivationSpace {
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
         CultState next = new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(), after);
         return new Done(next, newDay, newMinute, lines, null);
+    }
+
+    // ----- Crafting and building (step 3) -----
+
+    private static Done crafted(CultState c, Space s, Sheet h, double age, String name, boolean confirm, int day, int minute,
+                                double cap, Chapters chapters) {
+        CultivationCraft.Recipe r = CultivationCraft.recipe(name);
+        if (r == null || !CultivationCraft.known(h).contains(r)) return refused(c, day, minute, "He holds no recipe for that.");
+        if (CultivationCraft.level(h, r.craft()) < r.level()) {
+            return refused(c, day, minute, r.name() + " needs " + r.craft() + " level " + r.level() + "; his is "
+                    + CultivationCraft.level(h, r.craft()) + ".");
+        }
+        if (r.kind().startsWith("facility") && !mayBuild(s)) return refused(c, day, minute, "A formation is set into the place itself: only where he owns or rents it.");
+        List<Item> left = CultivationCraft.takeMaterials(h.itemsOrEmpty(), r);
+        if (left == null) return refused(c, day, minute, "Not enough materials: " + CultivationCraft.needsText(r, h.itemsOrEmpty()) + ".");
+        double elapsed = wallHours(r.hours(), cap);
+        int endDay = day + (int) ((minute + Math.round(elapsed * 60)) / Cultivation.DAY_MINUTES);
+        if (!confirm) {
+            String passing = passes(chapters, day, endDay);
+            if (passing != null) return new Done(null, day, minute, List.of(), passing + " Do it anyway, or wait.");
+        }
+        int chance = CultivationCraft.chance(h, r, s);
+        // A child's small hands: −10% until 10 (§9)
+        if (age < 10) chance = Math.max(5, chance - 10);
+        java.util.Random rnd = new java.util.Random();
+        CultivationCraft.Batch b = rnd.nextInt(100) < chance ? CultivationCraft.roll(h, r, s, new java.util.Random(rnd.nextLong()))
+                : new CultivationCraft.Batch(false, null, 0, r.step(), 5 * r.level());
+        // A roll that the success check passed but the inner roll failed counts as a success at low quality
+        if (!b.success() && b.xp() > 5 * r.level()) b = new CultivationCraft.Batch(true, "low", 1, r.step(), 10 * r.level());
+        List<String> lines = new ArrayList<>();
+        Sheet after = Cultivation.withItems(h, left);
+        Space place = s;
+        if (!b.success()) {
+            lines.add("Crafting " + r.name() + " failed (" + chance + "%): the materials are lost");
+        } else if (r.kind().startsWith("facility")) {
+            String[] parts = r.kind().split(":");
+            String facility = parts[1];
+            int level = parts.length > 2 ? Integer.parseInt(parts[2]) : 1;
+            Map<String, Integer> f = new java.util.LinkedHashMap<>(s.facilitiesOrEmpty());
+            f.put(facility, Math.max(level, f.getOrDefault(facility, 0)));
+            place = withFacilities(s, f);
+            lines.add("Set " + r.name() + " into " + s.name() + " (" + chance + "%)");
+        } else {
+            String kind = r.kind().startsWith("gear") ? "gear" : r.kind();
+            String made = b.step() > r.step() && kind.equals("gear") ? "Perfect " + r.name() : r.name();
+            List<Item> items = new ArrayList<>(after.itemsOrEmpty());
+            Item had = null;
+            for (Item i : items) if (i.name() != null && i.name().equalsIgnoreCase(made)) had = i;
+            if (had != null && !kind.equals("gear")) items.set(items.indexOf(had), new Item(had.name(), had.kind(), had.step(), had.quality(), had.countNow() + b.count()));
+            else items.add(new Item(made, kind, b.step(), b.quality(), b.count()));
+            after = Cultivation.withItems(after, items);
+            lines.add("Crafted " + (b.count() > 1 ? b.count() + " × " : "") + made + " (" + b.quality() + " quality, " + chance + "%)");
+        }
+        // XP, and the level it may bring
+        int lvl = CultivationCraft.level(after, r.craft());
+        int[] g = CultivationCraft.gain(lvl, CultivationCraft.xp(after, r.craft()), b.xp());
+        Map<String, Integer> crafts = new java.util.LinkedHashMap<>(after.crafts() == null ? Map.of() : after.crafts());
+        crafts.put(r.craft(), g[0]);
+        crafts.put(r.craft() + ".xp", g[1]);
+        if (g[0] > lvl) lines.add(capital(r.craft()) + " rose to level " + g[0]);
+        after = withCrafts(after, crafts);
+        return finish(c, place, after, lines, r.hours(), elapsed, day, minute);
+    }
+
+    private static Done built(CultState c, Space s, Sheet h, String facility, boolean confirm, int day, int minute, Chapters chapters) {
+        String f = facility == null ? "" : facility.toLowerCase(Locale.ROOT).trim();
+        if (!CultivationCraft.BUILT.contains(f)) return refused(c, day, minute, "Build what? " + String.join(", ", CultivationCraft.BUILT) + ".");
+        if (!mayBuild(s)) return refused(c, day, minute, "It isn't his place to build in" + (s.owner() == null ? "" : ": it belongs to " + s.owner()) + ".");
+        long[] cost = CultivationCraft.buildCost(s, f);
+        if (cost == null) return refused(c, day, minute, "The " + f + " is already at its highest level.");
+        Money paid = CultivationCraft.pay(h.moneyOrZero(), cost[0]);
+        if (paid == null) return refused(c, day, minute, "Level " + cost[2] + " " + f + " costs " + cost[0] + " low-grade stones; he has "
+                + CultivationRules.moneyText(h.moneyOrZero()) + ".");
+        double elapsed = cost[1] * 24.0;
+        if (!confirm) {
+            String passing = passes(chapters, day, day + (int) cost[1]);
+            if (passing != null) return new Done(null, day, minute, List.of(), passing + " Do it anyway, or wait.");
+        }
+        Map<String, Integer> fac = new java.util.LinkedHashMap<>(s.facilitiesOrEmpty());
+        fac.put(f, (int) cost[2]);
+        List<String> lines = List.of("Built a level " + cost[2] + " " + f + " for " + cost[0] + " low-grade stones (" + cost[1] + " days)");
+        return finish(c, withFacilities(s, fac), Cultivation.withMoney(h, paid), new ArrayList<>(lines), 0, elapsed, day, minute);
+    }
+
+    /** The clock, the log and the visit after a craft or a build. */
+    private static Done finish(CultState c, Space s, Sheet h, List<String> lines, double busy, double elapsed, int day, int minute) {
+        if (h.woundNow() > 0) {
+            double healed = busy * CultivationRules.healPerHour(h, 1) + Math.max(0, elapsed - busy) * CultivationRules.healPerHour(h, healingFactor(s));
+            h = Cultivation.withWound(h, Math.max(0, h.woundNow() - healed));
+        }
+        int total = minute + (int) Math.round(elapsed * 60);
+        int newDay = day + total / Cultivation.DAY_MINUTES;
+        int newMinute = total % Cultivation.DAY_MINUTES;
+        String stamp = StoryServiceImpl.dateOfDay(day) + " " + Cultivation.clockText(minute) + "–" + (newDay > day ? StoryServiceImpl.dateOfDay(newDay) + " " : "")
+                + Cultivation.clockText(newMinute) + " ";
+        List<String> logs = new ArrayList<>(c.logOrEmpty());
+        for (String l : lines) logs.add(stamp + l);
+        List<String> visit = new ArrayList<>(s.visitOrEmpty());
+        visit.addAll(lines);
+        List<Long> guests = elapsed > 4 ? List.of() : s.guestsOrEmpty();
+        if (elapsed > 4 && !s.guestsOrEmpty().isEmpty()) lines.add("His guests went home");
+        Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
+        return new Done(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(), after),
+                newDay, newMinute, lines, null);
+    }
+
+    private static Space withFacilities(Space s, Map<String, Integer> f) {
+        return new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), Map.copyOf(f), s.rooms(), s.residentRoles(),
+                s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay());
+    }
+
+    private static Sheet withCrafts(Sheet s, Map<String, Integer> crafts) {
+        return new Sheet(s.cardId(), s.name(), s.realm(), s.stage(), s.progress(), s.root(), s.physique(), s.method(), s.methodStep(),
+                s.path(), s.heartMarks(), s.bornDay(), s.arts(), s.weapon(), s.armour(), s.accessories(), s.items(), s.wound(), s.lasting(),
+                s.money(), Map.copyOf(crafts), s.pillsThisStage(), s.gateFrom(), s.dead(), s.undyingUsedAt());
+    }
+
+    private static String capital(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    /** The recipes he holds, for the craft screen. */
+    static List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RecipeView> recipeViews(Sheet h, Space s, double age) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RecipeView> out = new ArrayList<>();
+        for (CultivationCraft.Recipe r : CultivationCraft.known(h)) {
+            int mine = CultivationCraft.level(h, r.craft());
+            int chance = Math.max(5, CultivationCraft.chance(h, r, s) - (age < 10 ? 10 : 0));
+            String why = mine < r.level() ? "needs " + r.craft() + " level " + r.level()
+                    : r.kind().startsWith("facility") && !mayBuild(s) ? "only where he owns or rents the place"
+                    : CultivationCraft.takeMaterials(h.itemsOrEmpty(), r) == null ? "not enough materials" : null;
+            out.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.RecipeView(r.name(), r.craft(),
+                    CultivationRules.gradeName(r.step()), r.level(), mine, chance, r.hours(), CultivationCraft.needsText(r, h.itemsOrEmpty()),
+                    why == null, why));
+        }
+        return out;
+    }
+
+    /** The facilities he could build next here. */
+    static List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.BuildView> buildViews(Sheet h, Space s) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.BuildView> out = new ArrayList<>();
+        for (String f : CultivationCraft.BUILT) {
+            long[] cost = CultivationCraft.buildCost(s, f);
+            if (cost == null) continue;
+            boolean afford = CultivationCraft.pay(h.moneyOrZero(), cost[0]) != null;
+            String why = !mayBuild(s) ? "not his place to build in" : !afford ? "not enough money" : null;
+            out.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.BuildView(f, (int) cost[2], cost[0] + " low-grade stones",
+                    (int) cost[1], why == null, why));
+        }
+        return out;
     }
 
     private static Done refused(CultState c, int day, int minute, String why) {
@@ -378,7 +540,16 @@ final class CultivationSpace {
         else if (age < 6) blocked.add("A child's body: study and crafts come at 6");
         return new SpaceView(k.name(), k.kind(), ownerText(k, cards), k.holding(), tier(k), round(cultivationFactor(k), 2), craftBonus(k),
                 healingFactor(k), k.facilitiesOrEmpty(), k.rooms() == null ? 1 : k.rooms(), k.insideNow(), people, can, blocked,
-                upcoming(chapters, today), k.visitOrEmpty(), warning);
+                upcoming(chapters, today), k.visitOrEmpty(), warning, recipeViews(h, k, age), buildViews(h, k), craftLevels(h));
+    }
+
+    private static Map<String, String> craftLevels(Sheet h) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (String craft : List.of(CultivationCraft.ALCHEMY, CultivationCraft.FORGING, CultivationCraft.TALISMANS, CultivationCraft.FORMATIONS)) {
+            int l = CultivationCraft.level(h, craft);
+            out.put(craft, "level " + l + (l < 9 ? " (" + CultivationCraft.xp(h, craft) + "/" + CultivationCraft.xpToLeave(l) + " xp)" : ""));
+        }
+        return out;
     }
 
     private static String ownerText(Space s, List<StoryCast.Card> cards) {

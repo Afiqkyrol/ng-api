@@ -90,7 +90,29 @@ public final class CultivationDtos {
     public record SpaceView(String name, String kind, String owner, String holding, int tier, double cultivationFactor,
                             int craftBonus, double healingFactor, Map<String, Integer> facilities, int rooms, boolean inside,
                             List<SpacePerson> people, List<String> actions, List<String> blocked, List<String> upcoming,
-                            List<String> visit, String warning) {
+                            List<String> visit, String warning, List<RecipeView> recipes, List<BuildView> builds,
+                            Map<String, String> crafts) {
+    }
+
+    /** A recipe he holds, as the craft screen shows it: what it takes, his chance and whether he can make it now. */
+    public record RecipeView(String name, String craft, String grade, int level, int myLevel, int chance, double hours,
+                             String needs, boolean canMake, String why) {
+    }
+
+    /** The next level of a facility he could build here, for stones and days. */
+    public record BuildView(String facility, int level, String cost, int days, boolean canBuild, String why) {
+    }
+
+    /** The market while he is out in the world: this month's stock, and what it pays for his things. */
+    public record MarketView(String month, List<OfferView> offers, List<OfferView> buys) {
+    }
+
+    /** price: as he would pay it ("12 low-grade stones", "3 gold, 40 silver"); value: the same in low-grade stones. */
+    public record OfferView(String name, String kind, String grade, String price, double value, int count) {
+    }
+
+    /** Buy or sell one thing at the market. */
+    public record ShopRequest(Long storyId, String action, String name, Integer count) {
     }
 
     /** The panel after an action, the lines it added to the log, and a warning (a dated event it would pass, or why it can't be done). */
@@ -234,7 +256,8 @@ public final class CultivationDtos {
     // ----- What the panel shows -----
 
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
-    public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space) {
+    public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
+                           MarketView market) {
     }
 
     public record HeroView(String name, String realm, double progress, long bp, double wound, String woundLevel, String age,
