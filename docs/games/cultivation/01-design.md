@@ -309,6 +309,30 @@ passed to the narrator on exit.
 - **[🚪 Exit]** with chosen people, or alone. The novel opens with "Lin Feng leaves the <place> with …".
 - **"Companion" is only a relationship word** (Dao companion, sworn brother…), with no party mechanic. After exiting, the story decides where each person goes.
 
+**The world reaching him inside** (decided 2026-11-30). While he's inside, code moves the clock and checks the world at each
+step, with no AI call to detect anything.
+
+- **Interrupts** pause the action and offer [Continue] or [Stop]. Each kind has a setting:
+
+  | Event | Default |
+  |---|---|
+  | a dated event's day (chapters, auctions, root tests, sect events) | on |
+  | a raid | always on |
+  | someone close dies or is badly hurt | on |
+  | a sound transmission from someone close | on |
+  | a visitor at the door ([Let in] / [Not now]) | on |
+
+  With every setting off except raids, a long seclusion is truly undisturbed.
+- **📬 Inbox**, with no pause: the outcomes of openings he ignored, new openings heard as rumours, world news, and letters from people who aren't close.
+- **Through people:** residents and guests bring news up in chat. The narrator's openings note is passed to chat as well.
+- **Where events come from:**
+  - **Dates** of dated chapters and events.
+  - **Appointments:** a new memory-step field, e.g. "Xiao Hu will come by tomorrow at noon".
+  - **Visits:** close people have a small chance per day, by feeling and distance. Showing the visit is a template; there's an AI call only if he lets them in and chats.
+  - **Sound transmissions:** appointments, or someone close having news. One AI call writes the message, which is rare.
+  - **NPC aging** and the **daily raid roll**.
+- **On exit,** whatever he skipped (visitors who left, unread news) goes to the narrator too ("Xiao Hu had come by twice while you were in seclusion…").
+
 **Raids** are an exception to the OOC v2 rule "no danger unless sought", for this mode only:
 - **Chance per day** ⚑ = 0.2% × (regional fame ÷ 50) × (1 + log₁₀(stored value ÷ 1,000 low stones)).
 - **Lowered by:**
@@ -329,6 +353,11 @@ passed to the narrator on exit.
   - With no mention, whoever the moment fits answers (1, at most 2).
   - NPCs can `@` each other or him.
 - **Pictures:** a [🖼] button on each message makes a picture (the existing picture system), and pictures have a clip button. Nothing is made automatically.
+- **Threads** (decided 2026-11-30):
+  - There's a 👥 **group thread** for everyone in the space, plus 🔒 **private threads** with 1 or more picked people ([+ New private chat]).
+  - Others don't hear a private thread. The memory step updates only the participants' knowledge. In a small place the others may *notice* the quiet talk (the narrator can mention it on exit), but never what was said.
+  - People in an open private thread don't answer in the group thread. `@all` in a private thread means everyone in that thread.
+- **Sound transmission:** a transmission talisman (an item, used up) opens a 🔒 thread with someone far away. Longer range needs a higher grade.
 - **Models:**
   - Each message he sends is **one AI call** on the story's own model, however many people answer.
   - On exit, **one memory-step call** saves what happened in the chat (feelings, promises, facts) to the cards.
