@@ -139,7 +139,7 @@ final class CultivationSpace {
         if (living.size() != residents.size()) changed = true;
         if (!changed) return s;
         return new Space(s.name(), s.kind(), s.owner(), ownerId, s.holding(), s.tier(), s.facilities(), s.rooms(), s.residentRoles(),
-                living, s.guests(), s.inside(), s.visit(), s.enteredDay());
+                living, s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed());
     }
 
     /**
@@ -445,7 +445,7 @@ final class CultivationSpace {
             guests = List.of();
         }
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
+                s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay(), s.claimed());
         CultState next = put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
                 c.space(), c.visiting(), c.at(), c.settings(), withItems(c.inboxOrEmpty(), quiet, stop == null ? null : stop.item()), c.fx()), after);
         if (stop != null) {
@@ -453,7 +453,7 @@ final class CultivationSpace {
             List<String> v = new ArrayList<>(after.visitOrEmpty());
             v.add(stop.item().text());
             next = put(next, new Space(after.name(), after.kind(), after.owner(), after.ownerCardId(), after.holding(), after.tier(), after.facilities(),
-                    after.rooms(), after.residentRoles(), after.residents(), after.guests(), after.inside(), tail(v, VISIT_KEPT), after.enteredDay()));
+                    after.rooms(), after.residentRoles(), after.residents(), after.guests(), after.inside(), tail(v, VISIT_KEPT), after.enteredDay(), after.claimed()));
         }
         return new Done(next, newDay, newMinute, lines, null, stop == null ? null : stop.item().text());
     }
@@ -558,7 +558,7 @@ final class CultivationSpace {
         List<Long> guests = elapsed > 4 ? List.of() : s.guestsOrEmpty();
         if (elapsed > 4 && !s.guestsOrEmpty().isEmpty()) lines.add("His guests went home");
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
+                s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay(), s.claimed());
         return new Done(put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
                 c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()), after), newDay, newMinute, lines, null);
     }
@@ -698,7 +698,7 @@ final class CultivationSpace {
         List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
         if (letIn && !guests.contains(cardId)) guests.add(cardId);
         return put(next, new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), guests, s.inside(), tail(visit, VISIT_KEPT), s.enteredDay()));
+                s.residentRoles(), s.residents(), guests, s.inside(), tail(visit, VISIT_KEPT), s.enteredDay(), s.claimed()));
     }
 
     // ----- Guests, residents and guest mode (step 4) -----
@@ -745,7 +745,7 @@ final class CultivationSpace {
         List<String> logs = new ArrayList<>(c.logOrEmpty());
         for (String l : lines) logs.add((day == null ? "" : StoryServiceImpl.dateOfDay(day) + " ") + l);
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), s.guests(), true, tail(visit, VISIT_KEPT), s.enteredDay());
+                s.residentRoles(), s.residents(), s.guests(), true, tail(visit, VISIT_KEPT), s.enteredDay(), s.claimed());
         return put(new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
                 c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx()), after);
     }
@@ -762,12 +762,12 @@ final class CultivationSpace {
         List<Long> residents = new ArrayList<>(s.residentsOrEmpty());
         if (id == null || !residents.remove(id)) return refused(c, day, minute, "They don't live here.");
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), residents, s.guests(), s.inside(), s.visit(), s.enteredDay());
+                s.residentRoles(), residents, s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed());
         List<String> lines = new ArrayList<>(List.of("Asked a resident to move out"));
         List<String> visit = new ArrayList<>(after.visitOrEmpty());
         visit.add("He asked someone living here to move out (card " + id + ")");
         after = new Space(after.name(), after.kind(), after.owner(), after.ownerCardId(), after.holding(), after.tier(), after.facilities(),
-                after.rooms(), after.residentRoles(), after.residents(), after.guests(), after.inside(), tail(visit, VISIT_KEPT), after.enteredDay());
+                after.rooms(), after.residentRoles(), after.residents(), after.guests(), after.inside(), tail(visit, VISIT_KEPT), after.enteredDay(), after.claimed());
         return new Done(put(c, after), day, minute, lines, null);
     }
 
@@ -783,7 +783,7 @@ final class CultivationSpace {
             List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
             guests.add(who.id);
             return new Object[]{new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                    s.residentRoles(), s.residents(), guests, s.inside(), s.visit(), s.enteredDay()), StoryCast.display(who) + " is his guest at " + s.name()};
+                    s.residentRoles(), s.residents(), guests, s.inside(), s.visit(), s.enteredDay(), s.claimed()), StoryCast.display(who) + " is his guest at " + s.name()};
         }
         if (s.residentsOrEmpty().contains(who.id)) return new Object[]{s, null};
         if ("dweller".equals(s.holding()) && !ownerAgreed) {
@@ -801,7 +801,7 @@ final class CultivationSpace {
         List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
         guests.remove(who.id);
         return new Object[]{new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), residents, guests, s.inside(), s.visit(), s.enteredDay()), StoryCast.display(who) + " moved in at " + s.name()};
+                s.residentRoles(), residents, guests, s.inside(), s.visit(), s.enteredDay(), s.claimed()), StoryCast.display(who) + " moved in at " + s.name()};
     }
 
     /** The rules of his place, for the narrator before a reply. */
@@ -822,7 +822,7 @@ final class CultivationSpace {
 
     static Space withFacilities(Space s, Map<String, Integer> f) {
         return new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), Map.copyOf(f), s.rooms(), s.residentRoles(),
-                s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay());
+                s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed());
     }
 
     private static Sheet withCrafts(Sheet s, Map<String, Integer> crafts) {
@@ -922,7 +922,7 @@ final class CultivationSpace {
         List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
         for (Long id : with) if (id != null && !guests.contains(id) && !s.residentsOrEmpty().contains(id)) guests.add(id);
         return c.withVisiting(null).withSpace(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), guests, true, List.of(), today));
+                s.residentRoles(), s.residents(), guests, true, List.of(), today, s.claimed()));
     }
 
     /**
@@ -959,7 +959,7 @@ final class CultivationSpace {
         Space s = c.space();
         if (s == null) return c;
         return c.withSpace(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), List.of(), false, List.of(), null));
+                s.residentRoles(), s.residents(), List.of(), false, List.of(), null, s.claimed()));
     }
 
     /** /leave: what the narrator is told of his time inside and how he comes out. */

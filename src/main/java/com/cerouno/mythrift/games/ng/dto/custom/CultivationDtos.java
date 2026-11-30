@@ -94,9 +94,17 @@ public final class CultivationDtos {
      * residentRoles: who lives there by role, matched to cards as they appear; residents and guests: card ids. inside: he is in
      * it now. visit: what he did inside since he entered, for the narrator when he leaves; enteredDay: the day he went in.
      */
+    /** claimed: a place he found and took, with no deed (the 1 Dec QA): it sells only for what he built there. */
     public record Space(String name, String kind, String owner, Long ownerCardId, String holding, Integer tier,
                         Map<String, Integer> facilities, Integer rooms, List<String> residentRoles, List<Long> residents,
-                        List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay) {
+                        List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay, Boolean claimed) {
+        public Space(String name, String kind, String owner, Long ownerCardId, String holding, Integer tier,
+                     Map<String, Integer> facilities, Integer rooms, List<String> residentRoles, List<Long> residents,
+                     List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay) {
+            this(name, kind, owner, ownerCardId, holding, tier, facilities, rooms, residentRoles, residents, guests, inside, visit,
+                    enteredDay, null);
+        }
+
         public int tierNow() {
             return tier == null ? 0 : Math.max(0, Math.min(4, tier));
         }

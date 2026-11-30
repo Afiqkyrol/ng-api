@@ -725,6 +725,9 @@ final class CultivationEffects {
         return c.withSpace(s);
     }
 
+    /** Sources where he took a place with no deed: it sells only for what he built there (the 1 Dec QA). */
+    static final List<String> CLAIMED_SOURCES = List.of("found", "loot", "treasure", "stolen");
+
     /** Sources that make a place his own: found and claimed, won, bought, given. */
     static final List<String> OWNED_SOURCES = List.of("found", "loot", "treasure", "reward", "trade", "barter", "gift", "given");
 
@@ -742,7 +745,7 @@ final class CultivationEffects {
         int rooms = holding.equals("owner") ? 2 : holding.equals("tenant") ? 1 : 0;
         return new Space(name, e.kind(), holding.equals("owner") ? null : owner == null ? e.from() : StoryCast.display(owner),
                 owner == null || holding.equals("owner") ? null : owner.id, holding, tier, Map.of(), rooms, List.of(), List.of(), List.of(),
-                false, List.of(), null);
+                false, List.of(), null, CLAIMED_SOURCES.contains(src) && !landlord ? Boolean.TRUE : null);
     }
 
     // His sect: joining, rank, leaving
@@ -929,11 +932,11 @@ final class CultivationEffects {
         Space next;
         if (heir == null) {
             next = new Space(s.name(), s.kind(), null, null, "owner", s.tier(), s.facilities(), Math.max(1, s.rooms() == null ? 1 : s.rooms()),
-                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay());
+                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed());
             lines.add("With " + ownerName + " gone, " + s.name() + " is his now");
         } else {
             next = new Space(s.name(), s.kind(), StoryCast.display(heir), heir.id, "dweller", s.tier(), s.facilities(), s.rooms(),
-                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay());
+                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed());
             lines.add("With " + ownerName + " gone, " + s.name() + " passes to " + StoryCast.display(heir));
         }
         return c.withSpace(next);

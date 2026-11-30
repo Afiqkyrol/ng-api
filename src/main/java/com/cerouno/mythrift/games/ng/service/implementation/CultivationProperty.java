@@ -38,7 +38,7 @@ final class CultivationProperty {
 
     private static Space closed(Space s) {
         return new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(), s.residentRoles(),
-                s.residents(), List.of(), false, List.of(), null);
+                s.residents(), List.of(), false, List.of(), null, s.claimed());
     }
 
     /** A place the story gave him while he already has a home: kept as another of his places. */
@@ -73,7 +73,8 @@ final class CultivationProperty {
 
     /** What a place of his would sell for, in low-grade stones: 300 × 3^tier, and half of what its buildings cost. */
     static double price(Space s) {
-        double v = 300 * Math.pow(3, Math.max(0, s.tierNow()));
+        // A claimed place has no deed: only what he built there sells (the 1 Dec QA: a free cave listed at 900 stones)
+        double v = Boolean.TRUE.equals(s.claimed()) ? 0 : 300 * Math.pow(3, Math.max(0, s.tierNow()));
         long[] build = {50, 500, 5000};
         for (var f : s.facilitiesOrEmpty().entrySet()) for (int l = 1; l <= Math.min(3, f.getValue()); l++) v += build[l - 1] * 0.5;
         return Math.round(v);
@@ -139,7 +140,7 @@ final class CultivationProperty {
     static CultState entered(CultState c, Property p, Integer today) {
         Space s = p.space();
         return c.withVisiting(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), List.of(), true, List.of(), today));
+                s.residentRoles(), s.residents(), List.of(), true, List.of(), today, s.claimed()));
     }
 
     /** Is he inside one of his places (not his home, not a host's)? */
@@ -197,7 +198,7 @@ final class CultivationProperty {
         }
         if (came.isEmpty()) return new Changed(c, st, null, dest.name() + " has no free room (" + residents.size() + "/" + rooms + ").");
         Space newDest = new Space(dest.name(), dest.kind(), dest.owner(), dest.ownerCardId(), dest.holding(), dest.tier(), dest.facilities(),
-                dest.rooms(), dest.residentRoles(), List.copyOf(residents), dest.guests(), dest.inside(), dest.visit(), dest.enteredDay());
+                dest.rooms(), dest.residentRoles(), List.copyOf(residents), dest.guests(), dest.inside(), dest.visit(), dest.enteredDay(), dest.claimed());
         // They leave where they lived: his home or the place he is in
         java.util.Set<Long> gone = new java.util.HashSet<>();
         for (Long id : who) if (residents.contains(id)) gone.add(id);
@@ -213,7 +214,7 @@ final class CultivationProperty {
         if (here != null && !here.name().equalsIgnoreCase(dest.name())) {
             List<Long> keep = here.residentsOrEmpty().stream().filter(id -> !gone.contains(id)).toList();
             Space left = new Space(here.name(), here.kind(), here.owner(), here.ownerCardId(), here.holding(), here.tier(), here.facilities(),
-                    here.rooms(), here.residentRoles(), keep, here.guests(), here.inside(), here.visit(), here.enteredDay());
+                    here.rooms(), here.residentRoles(), keep, here.guests(), here.inside(), here.visit(), here.enteredDay(), here.claimed());
             if (next.visiting() != null && next.visiting().insideNow()) next = next.withVisiting(left);
             else next = next.withSpace(left);
         }

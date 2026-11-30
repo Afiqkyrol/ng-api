@@ -150,6 +150,19 @@ class CultivationEffectsTest {
     }
 
     @Test
+    void aClaimedPlaceSellsOnlyForWhatHeBuilt() {
+        // The 1 Dec QA: a cave he found for nothing listed at 900 stones
+        Effect found = new Effect("home", "found", null, "the cliff cave", "cave abode", null, null, "gain", null, null, null, null,
+                null, null, null, 1);
+        Space cave = CultivationEffects.placeOf(found, "found", List.of());
+        assertEquals(Boolean.TRUE, cave.claimed());
+        assertEquals(0, CultivationProperty.price(cave), 1e-9, "no deed: nothing built, nothing to sell");
+        Effect bought = new Effect("home", "trade", "Steward Qiu", "the cliff cave", "cave abode", null, null, "gain", null, null, null,
+                null, null, null, "owner", 1);
+        assertEquals(900, CultivationProperty.price(CultivationEffects.placeOf(bought, "trade", List.of())), 1e-9, "bought: its full price");
+    }
+
+    @Test
     void aPlaceHeClaimsIsHis() {
         // The player, 30 Nov: a homeless orphan who settles in an abandoned cave was a tenant of nobody
         java.util.function.BiFunction<String, String, Effect> home = (source, from) -> new Effect("home", source, from, "the cliff cave",
