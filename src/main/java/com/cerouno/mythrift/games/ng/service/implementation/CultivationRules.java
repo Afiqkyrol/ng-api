@@ -332,7 +332,7 @@ final class CultivationRules {
     static String physiqueEffect(String physique) {
         if (physique == null || physique.isBlank()) return null;
         String p = physique.toLowerCase(Locale.ROOT);
-        if (p.contains("star body")) return "cultivates 25% faster, and twice as fast at night under the open sky";
+        if (p.contains("star body")) return "cultivates twice as fast at night, 20:00 to 05:00";
         if (p.contains("chaos")) return "cultivates 30% faster and can learn arts of every element";
         if (p.contains("heavenly dao")) return "studies and practises arts in half the time";
         if (p.contains("immortal bone")) return "heals twice as fast";
@@ -511,7 +511,7 @@ final class CultivationRules {
     }
 
     /**
-     * star: the Star Body's factor for these hours (×2 at night under the open sky, ×1 by day, from starFactor); NaN where
+     * star: the Star Body's factor for these hours (×2 at night, ×1 by day, from starFactor); NaN where
      * the hours have no clock (the novel's own time, people off-screen), which takes the 1.25 average.
      */
     static double speed(Sheet s, double place, double star) {
@@ -520,7 +520,7 @@ final class CultivationRules {
         double v = rootSpeed(s.root()) * methodSpeed(s.methodStep()) * place;
         if (w > 20) v *= 0.5;
         if (physiqueIs(s, "chaos")) v *= 1.3;
-        // The Star Body: ×2 at night under the open sky. In his space the clock says which hours are night (the player,
+        // The Star Body: ×2 at night. In his space the clock says which hours are night (the player,
         // 30 Nov: "why still 1.25 at 13:00?"); elsewhere ×1.25, the average of a day's hours
         if (physiqueIs(s, "star body")) v *= Double.isNaN(star) ? 1.25 : star;
         if ("demonic".equalsIgnoreCase(s.path())) v *= 2;
@@ -559,8 +559,8 @@ final class CultivationRules {
     }
 
     /** Qi an hour right now: the Star Body by the clock. */
-    static double qiPerHourAt(Sheet s, double place, double ageYears, int minute, boolean openSky) {
-        return speed(s, place, starFactor(s, minute, 0, 24, openSky)) * ageFactor(ageYears);
+    static double qiPerHourAt(Sheet s, double place, double ageYears, int minute) {
+        return speed(s, place, starFactor(s, minute, 0, 24)) * ageFactor(ageYears);
     }
 
     /**
@@ -568,11 +568,11 @@ final class CultivationRules {
      * how the System comes to the number). The place and his blessings come after, from the caller.
      */
     static List<String> qiSteps(Sheet s, double ageYears) {
-        return qiSteps(s, ageYears, null, true);
+        return qiSteps(s, ageYears, null);
     }
 
-    /** minute: the clock now, for the Star Body (null: its average); openSky: false in a cave. */
-    static List<String> qiSteps(Sheet s, double ageYears, Integer minute, boolean openSky) {
+    /** minute: the clock now, for the Star Body (null: its average). */
+    static List<String> qiSteps(Sheet s, double ageYears, Integer minute) {
         List<String> out = new java.util.ArrayList<>();
         String root = s.root() == null ? "average" : s.root();
         out.add("Root: " + Cultivation.rootName(root) + " ×" + num(rootSpeed(root)));
@@ -584,9 +584,8 @@ final class CultivationRules {
         if (physiqueIs(s, "chaos")) out.add("Body: " + s.physique() + " ×1.3");
         if (physiqueIs(s, "star body")) {
             if (minute == null) out.add("Body: " + s.physique() + " ×1.25 (×2 at night, ×1 by day: this is the day's average)");
-            else if (!openSky) out.add("Body: " + s.physique() + " ×1 (no stars under a cave's roof; ×2 at night under the open sky)");
-            else if (isNight(minute)) out.add("Body: " + s.physique() + " ×2 (night: 20:00 to 05:00, under the open sky)");
-            else out.add("Body: " + s.physique() + " ×1 (daytime: ×2 from 20:00 to 05:00 under the open sky)");
+            else if (isNight(minute)) out.add("Body: " + s.physique() + " ×2 (night: 20:00 to 05:00)");
+            else out.add("Body: " + s.physique() + " ×1 (daytime: ×2 from 20:00 to 05:00)");
         }
         if ("demonic".equalsIgnoreCase(s.path())) out.add("Path: demonic ×2");
         double af = ageFactor(ageYears);
@@ -615,13 +614,13 @@ final class CultivationRules {
     }
 
     /**
-     * The Star Body's factor over a stretch of busy hours from the clock's start minute: ×2 for each night hour under the
-     * open sky, ×1 for each day hour, averaged. Busy hours run from the same clock time each day, up to perDay a day (the
-     * way CultivationSpace lays them out). 1 for any other body, and under a roof of stone.
+     * The Star Body's factor over a stretch of busy hours from the clock's start minute: ×2 for each night hour, ×1 for
+     * each day hour, averaged. Busy hours run from the same clock time each day, up to perDay a day (the way
+     * CultivationSpace lays them out). 1 for any other body. Anywhere, a cave abode too (the player, 30 Nov: a building just
+     * to let the stars in isn't worth it).
      */
-    static double starFactor(Sheet s, int startMinute, double busyHours, double perDay, boolean openSky) {
+    static double starFactor(Sheet s, int startMinute, double busyHours, double perDay) {
         if (!physiqueIs(s, "star body")) return 1;
-        if (!openSky) return 1;
         if (busyHours <= 0) return isNight(startMinute) ? 2 : 1;
         double night;
         if (perDay >= 24) {
@@ -633,11 +632,6 @@ final class CultivationRules {
                     + nightMinutes(startMinute, (int) Math.round((busyHours - days * perDay) * 60));
         }
         return 1 + night / (busyHours * 60);
-    }
-
-    /** A cave abode has no sky; every other place he meditates in does (a courtyard, a house's yard, a field). */
-    static boolean openSky(String placeKind) {
-        return placeKind == null || !placeKind.toLowerCase(Locale.ROOT).contains("cave");
     }
 
     /** % of the current stage an hour, with his age. */

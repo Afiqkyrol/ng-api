@@ -1305,16 +1305,14 @@ final class Cultivation {
         double age = ageYears(h, today, c);
         // With his blessings and conditions (the 30 Nov test: Widened Meridians wasn't in the rate shown)
         double speedMod = Math.max(0.1, 1 + CultivationEffects.mod(c, "speed", today));
-        // Where he is and the clock, for the Star Body (night hours under the open sky)
-        var where = c.visiting() != null && c.visiting().insideNow() ? c.visiting() : c.space() != null && c.space().insideNow() ? c.space() : null;
-        boolean sky = CultivationRules.openSky(where == null ? null : where.kind());
+        // The clock, for the Star Body (its night hours)
         int now = c.minuteNow();
-        double starNow = CultivationRules.starFactor(h, now, 0, 24, sky);
+        double starNow = CultivationRules.starFactor(h, now, 0, 24);
         double perHourNow = CultivationRules.speed(h, 1, starNow) * CultivationRules.ageFactor(age);
         double rate = 100.0 / CultivationRules.qiNeeded(h.realmNow()) * perHourNow * speedMod;
         double toNext = h.realmNow() >= 1 && CultivationRules.atGate(h) ? 0
                 : CultivationRules.hoursFor(h, 1, age, CultivationRules.qiToNext(h) / speedMod, CultivationRules.dailyCap(age, h.realmNow()),
-                CultivationRules.starFactor(h, now, 24 * 30, CultivationRules.dailyCap(age, h.realmNow()), sky));
+                CultivationRules.starFactor(h, now, 24 * 30, CultivationRules.dailyCap(age, h.realmNow())));
         List<String> arts = h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList();
         List<String> gear = new ArrayList<>();
         if (h.weapon() != null) gear.add("Weapon: " + h.weapon().name() + " (" + CultivationRules.gradeName(h.weapon().stepNow()) + ")" + sig(c, h.weapon().name()));
@@ -1332,7 +1330,7 @@ final class Cultivation {
                 arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
                 h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate,
                 Math.round(h.progressNow() / 100 * CultivationRules.qiNeeded(h.realmNow())), Math.round(CultivationRules.qiNeeded(h.realmNow())),
-                Math.round(perHourNow * speedMod * 1000) / 1000.0, qiSteps(c, h, age, today, speedMod, now, sky));
+                Math.round(perHourNow * speedMod * 1000) / 1000.0, qiSteps(c, h, age, today, speedMod, now));
         List<PersonView> people = new ArrayList<>();
         for (Sheet p : c.peopleOrEmpty()) {
             boolean sensed = senses(h, p);
@@ -1366,8 +1364,8 @@ final class Cultivation {
     }
 
     /** The Qi-an-hour working, for the player: his factors, his blessings and conditions, the result before the place. */
-    static List<String> qiSteps(CultState c, Sheet h, double age, Integer today, double speedMod, int minute, boolean sky) {
-        List<String> out = new ArrayList<>(CultivationRules.qiSteps(h, age, minute, sky));
+    static List<String> qiSteps(CultState c, Sheet h, double age, Integer today, double speedMod, int minute) {
+        List<String> out = new ArrayList<>(CultivationRules.qiSteps(h, age, minute));
         double named = 0;
         for (var k : c.fxOrEmpty().conditionsOrEmpty()) {
             if (k.untilDay() != null && today != null && today > k.untilDay()) continue;
@@ -1379,7 +1377,7 @@ final class Cultivation {
         }
         double rest = (speedMod - 1) - named;
         if (Math.abs(rest) >= 0.005) out.add("Things he carries: " + (rest > 0 ? "+" : "") + Math.round(rest * 100) + "%");
-        out.add("= " + Math.round(CultivationRules.qiPerHourAt(h, 1, age, minute, sky) * speedMod * 1000) / 1000.0
+        out.add("= " + Math.round(CultivationRules.qiPerHourAt(h, 1, age, minute) * speedMod * 1000) / 1000.0
                 + " Qi an hour now (" + clockText(minute) + "), before the place");
         double need = CultivationRules.qiNeeded(h.realmNow());
         out.add("A stage of " + CultivationRules.REALMS[Math.max(0, Math.min(CultivationRules.REALMS.length - 1, h.realmNow()))] + " needs "
