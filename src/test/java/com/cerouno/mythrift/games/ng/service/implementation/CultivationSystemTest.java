@@ -35,7 +35,7 @@ class CultivationSystemTest {
             if (CultivationEffects.NO_EFFECT_PHYSIQUES.contains(p)) continue;
             assertNotNull(CultivationRules.physiqueEffect(p), p);
         }
-        assertEquals("Star Body (cultivates 25% faster (twice as fast at night under the open sky))",
+        assertEquals("Star Body (cultivates 25% faster, and twice as fast at night under the open sky)",
                 CultivationRules.physiqueText("Star Body"));
         assertEquals("Myriad Beast Affinity", CultivationRules.physiqueText("Myriad Beast Affinity"));
         for (int i = 0; i < 200; i++) {

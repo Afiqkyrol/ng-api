@@ -332,7 +332,7 @@ final class CultivationRules {
     static String physiqueEffect(String physique) {
         if (physique == null || physique.isBlank()) return null;
         String p = physique.toLowerCase(Locale.ROOT);
-        if (p.contains("star body")) return "cultivates 25% faster (twice as fast at night under the open sky)";
+        if (p.contains("star body")) return "cultivates 25% faster, and twice as fast at night under the open sky";
         if (p.contains("chaos")) return "cultivates 30% faster and can learn arts of every element";
         if (p.contains("heavenly dao")) return "studies and practises arts in half the time";
         if (p.contains("immortal bone")) return "heals twice as fast";
