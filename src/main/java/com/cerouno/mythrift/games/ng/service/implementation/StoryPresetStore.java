@@ -66,6 +66,18 @@ public class StoryPresetStore {
             this(aiOnly, model, generate, choices, thirdPerson, choiceHeading, pictureLoras, hero, loraNonHuman, null);
         }
 
+        /** The player picks the root at New Play (phase 4): the start sheet's root is "pick". */
+        @SuppressWarnings("unchecked")
+        public boolean rootPicker() {
+            if (cultivation == null || !(cultivation.get("start") instanceof Map<?, ?> st)) return false;
+            return "pick".equalsIgnoreCase(String.valueOf(((Map<String, Object>) st).get("root")));
+        }
+
+        /** Its System (milestones and the Life Simulator) is on (phase 4). */
+        public boolean system() {
+            return cultivation != null && Boolean.TRUE.equals(cultivation.get("system"));
+        }
+
         /** A Cultivation Life story (docs/games/cultivation/01-design.md): the code keeps the stats, from its start sheet. */
         public boolean cultivates() {
             return cultivation != null;

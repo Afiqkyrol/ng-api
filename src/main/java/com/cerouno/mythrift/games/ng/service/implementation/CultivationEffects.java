@@ -482,6 +482,11 @@ final class CultivationEffects {
         } else {
             list.removeIf(k -> k.name().equalsIgnoreCase(name));
             boolean harmful = !source.equals("gift") && !source.equals("treasure") && !source.equals("reward");
+            // The Hundred Poison Body: no poison takes hold (§11)
+            if (harmful && CultivationRules.physiqueIs(c.hero(), "hundred poison") && name.toLowerCase(Locale.ROOT).matches(".*(poison|venom|toxin|toxic).*")) {
+                lines.add("The Hundred Poison Body shrugged off " + name);
+                return c;
+            }
             // The keeper comparison (30 Nov): a scorpion's sting came with block:fight, no days and no cure, so it would
             // have stopped him fighting for ever; a harm with neither wears off in a week
             Integer days = e.days() != null && e.days() > 0 ? e.days() : harmful && (e.cure() == null || e.cure().isBlank()) ? 7 : null;

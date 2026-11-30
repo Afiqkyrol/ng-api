@@ -93,9 +93,20 @@ final class Cultivation {
             money = new Money(longOf(m.get("copper")), longOf(m.get("silver")), longOf(m.get("gold")), longOf(m.get("low")),
                     longOf(m.get("mid")), longOf(m.get("high")), longOf(m.get("top")));
         }
-        String root = "random".equalsIgnoreCase(str(s.get("root"))) ? randomRoot(new Random()) : rootOf(str(s.get("root")));
+        String rootSpec = str(s.get("root"));
+        boolean rolled = rootSpec == null || "random".equalsIgnoreCase(rootSpec) || "pick".equalsIgnoreCase(rootSpec);
+        Random dice = new Random();
+        String root = rolled ? randomRoot(dice) : rootOf(rootSpec);
+        // Random may also roll a physique (§16): one game in ten; he is a man, and the Chaos Body is one in a hundred
+        String physique = str(s.get("physique"));
+        if (physique == null && rolled && dice.nextInt(10) == 0) {
+            List<String> bodies = new ArrayList<>(CultivationEffects.PHYSIQUES);
+            bodies.remove("Nine Yin Body");
+            bodies.remove("Chaos Body");
+            physique = dice.nextInt(10) == 0 ? "Chaos Body" : bodies.get(dice.nextInt(bodies.size()));
+        }
         Sheet hero = new Sheet(null, heroName, realm, stage, numOf(s.get("progress"), 0), root,
-                str(s.get("physique")), method, methodStep, "demonic".equalsIgnoreCase(str(s.get("path"))) ? "demonic" : "righteous",
+                physique, method, methodStep, "demonic".equalsIgnoreCase(str(s.get("path"))) ? "demonic" : "righteous",
                 0, null, arts, gearOf(s.get("weapon"), "weapon"), gearOf(s.get("armour"), "armour"), accessoriesOf(s.get("accessories")),
                 items, 0.0, List.of(), money, Map.of(), 0, null, false, null);
         int minute = clockMinutes(str(s.get("clock")));

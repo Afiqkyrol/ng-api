@@ -1,0 +1,121 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Art;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Boon;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Money;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Sheet;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The System (phase 4, §11): milestones per stage, the Life Simulator, rewards held by the code. */
+class CultivationSystemTest {
+
+    private static Sheet hero(int realm, int stage, String root, List<Art> arts) {
+        return new Sheet(null, "Lin Feng", realm, stage, 0.0, root, null, null, null, "righteous", 0, 0, arts, null, null, List.of(),
+                List.of(), 0.0, List.of(), Money.ZERO, Map.of(), 0, null, false, null);
+    }
+
+    private static CultState state(Sheet h) {
+        return new CultState(h, List.of(), 8 * 60, 0, 100, List.of(), List.of(), null, null, null, null, null, List.of(), null);
+    }
+
+    @Test
+    void eachStageReachedOnceGivesAMilestoneAndANewRealmASimulation() {
+        SystemState s = CultivationSystem.born(null, 1);
+        assertEquals("s0", s.sims().get(0).id(), "a simulation waits at birth");
+        // A long meditation: Mortal to Qi Condensation 3rd layer passes 3 stages
+        s = CultivationSystem.after(1L, s, hero(0, 0, "average", List.of()), hero(1, 3, "average", List.of()), 50);
+        assertEquals(List.of("Qi Condensation 1st layer", "Qi Condensation 2nd layer", "Qi Condensation 3rd layer"),
+                s.pendingOrEmpty().stream().map(m -> m.why()).toList());
+        assertTrue(s.simsOrEmpty().stream().anyMatch(x -> "s1".equals(x.id())), "entering Qi Condensation runs a simulation");
+        // The same stages again give nothing
+        SystemState again = CultivationSystem.after(1L, s, hero(1, 1, "average", List.of()), hero(1, 3, "average", List.of()), 60);
+        assertEquals(3, again.pendingOrEmpty().size());
+        // An undo back to layer 1: layers 2 and 3 can be earned again
+        SystemState undone = CultivationSystem.undone(s, hero(1, 1, "average", List.of()));
+        assertEquals(1, undone.pendingOrEmpty().size());
+        SystemState earned = CultivationSystem.after(1L, undone, hero(1, 1, "average", List.of()), hero(1, 2, "average", List.of()), 70);
+        assertEquals(2, earned.pendingOrEmpty().size());
+        // Through a realm gate: Foundation 1 gives a milestone and a simulation
+        SystemState fe = CultivationSystem.after(1L, SystemState.EMPTY, hero(1, 9, "average", List.of()), hero(2, 1, "average", List.of()), 80);
+        assertEquals("Foundation Establishment, early stage", fe.pendingOrEmpty().get(0).why());
+        assertTrue(fe.simsOrEmpty().stream().anyMatch(x -> "s2".equals(x.id())));
+    }
+
+    @Test
+    void rewardsAreThreeKindsTwoStepsAheadAndTheSameOnARewind() {
+        Sheet h = hero(1, 3, "genius:fire", List.of());
+        List<Boon> a = CultivationSystem.rewards(7L, h, 1, 3, 13, 2);
+        List<Boon> b = CultivationSystem.rewards(7L, h, 1, 3, 13, 2);
+        assertEquals(a, b, "seeded: a rewind redraws the same three");
+        assertEquals(3, a.size());
+        Boon first = a.get(0);
+        assertTrue(first.kind().equals("art") || first.kind().equals("method"));
+        assertEquals(CultivationRules.normStep(1, 3) + 2, first.step(), "two grade steps above his stage's norm");
+        if (first.kind().equals("art")) assertEquals("fire", first.element(), "an element his root carries");
+        // A simulation's rewards are one step better
+        assertEquals(CultivationRules.normStep(1, 3) + 3, CultivationSystem.rewards(7L, h, 1, 3, 1001, 3).get(0).step());
+    }
+
+    @Test
+    void takingARewardAppliesItAsAGift() {
+        CultState c = state(hero(1, 3, "trash", List.of(new Art("Basic Fist", "attack", "none", 0, 2, 50.0, 0.0, false))));
+        // An art: past the realm gate, Initial
+        CultivationSystem.Taken art = CultivationSystem.take(c, new Boon("art", "Blazing Sun Palm", "", "attack", "fire", 6, null, null, null), 100);
+        Art got = Cultivation.artNamed(art.state().hero().artsOrEmpty(), "Blazing Sun Palm");
+        assertNotNull(got);
+        assertTrue(got.gift());
+        assertEquals(3, CultivationRules.masteryCap(got, art.state().hero()), "a System art can be mastered whole, root and realm aside");
+        // Root purity: one step
+        assertEquals("average", CultivationSystem.take(c, new Boon("root", "Root Purification", "", null, null, null, null, null, "average"), 100)
+                .state().hero().root());
+        // A lasting blessing
+        CultState tempered = CultivationSystem.take(c, new Boon("temper", "Tempered Bones (Qi Condensation)", "", null, null, null, "bp", 0.05, null), 100).state();
+        assertEquals(0.05, CultivationEffects.mod(tempered, "bp", 500), 1e-9, "for good");
+        // Insight on an art, past its gate
+        CultState insight = CultivationSystem.take(c, new Boon("mastery", "Insight: Basic Fist", "", null, null, null, null, null, "Basic Fist"), 100).state();
+        assertEquals(3, Cultivation.artNamed(insight.hero().artsOrEmpty(), "Basic Fist").masteryNow());
+        // A craft level
+        CultState craft = CultivationSystem.take(c, new Boon("craft", "Inheritance of Alchemy", "", null, null, null, null, null, "alchemy"), 100).state();
+        assertEquals(2, CultivationCraft.level(craft.hero(), "alchemy"));
+        // Dao insight: progress, held at the gate
+        CultState peak = state(hero(1, 9, "average", List.of()));
+        Sheet after = CultivationSystem.take(peak, new Boon("insight", "Dao Insight", "", null, null, null, null, 300.0, null), 100).state().hero();
+        assertEquals(9, after.stageNow());
+        assertEquals(100, after.progressNow(), 1e-9);
+        // A physique only when he has none
+        CultState body = CultivationSystem.take(c, new Boon("physique", "Vajra Body Awakening", "", null, null, null, null, null, "Vajra Body"), 100).state();
+        assertEquals("Vajra Body", body.hero().physique());
+        assertEquals("Vajra Body", CultivationSystem.take(body, new Boon("physique", "Sword Body Awakening", "", null, null, null, null, null, "Sword Body"), 100)
+                .state().hero().physique());
+    }
+
+    @Test
+    void theNarratorKnowsTheSystemIsHisAlone() {
+        assertTrue(CultivationSystem.noteLine(SystemState.EMPTY).contains("nobody can sense it"));
+        assertFalse(CultivationSystem.noteLine(SystemState.EMPTY).contains("simulated"));
+    }
+
+    @Test
+    void aRandomRootSometimesRollsAPhysiqueAndAPickedRootIsKept() {
+        int bodies = 0;
+        for (int i = 0; i < 400; i++) {
+            Sheet h = Cultivation.start(Map.of("start", Map.of("root", "pick")), null, "Lin Feng").hero();
+            if (h.physique() != null) {
+                bodies++;
+                assertFalse(h.physique().equals("Nine Yin Body"), "a man's body");
+            }
+        }
+        assertTrue(bodies > 10 && bodies < 90, "about one in ten: " + bodies);
+        assertEquals("variant:thunder", Cultivation.start(Map.of("start", Map.of("root", "pick")), Map.of("root", "variant:thunder"), "Lin Feng").hero().root());
+    }
+}

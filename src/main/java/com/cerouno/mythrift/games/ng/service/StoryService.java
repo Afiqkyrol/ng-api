@@ -100,6 +100,12 @@ public interface StoryService {
     /** Cultivation Life: one action in his personal space, counted by the code (docs/games/cultivation/01-design.md §9). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceAct(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest request);
 
+    /** Cultivation Life System: picks a milestone's or a simulation's reward (phase 4). */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult systemPick(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemRequest request);
+
+    /** Cultivation Life System: runs a waiting Life Simulation (phase 4). */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult systemSimulate(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemRequest request);
+
     /** Cultivation Life chat: his message in a thread of his space and the answers (phase 3). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceChat(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatRequest request);
 

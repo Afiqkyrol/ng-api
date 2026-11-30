@@ -1022,6 +1022,28 @@ public final class StoryPrompts {
             When the input says he has just come home, there is no message from him: write only what the people who would \
             notice say or do on seeing him, or nothing (no replies) when nobody would remark.""";
 
+    /**
+     * Cultivation Life's Life Simulator (phase 4, docs/games/cultivation/01-design.md §11): a possible life, as the hero's
+     * hidden System shows it.
+     */
+    public static final String LIFE_SIMULATOR = """
+            You are the hidden System of the player's character in a cultivation world, running a Life Simulation: one \
+            possible life from where he stands now to his death, as cold, terse panel lines.
+
+            Write 10 to 15 lines, each "Age N: what happens", in order of age, from his age now to his death. The last line \
+            is his death: the age, and how. Each line is one or two short sentences.
+
+            Rules:
+            - The people, places, sects and dangers you use are real in this world: take them from what is given (his \
+            family, the people on cards, the world's places). You may add a few, fitting the world.
+            - It is one plausible life for exactly who he is now: his realm, his root and body, his family's standing. A \
+            trash root climbs slowly or not at all; a genius rises, and draws envy. Most lives end early or short of the top.
+            - Make it a warning as much as a promise: the turning points where things went right or wrong are what he can \
+            use. Name them plainly.
+            - The realms, in order: Mortal, Qi Condensation, Foundation Establishment, Golden Core, Nascent Soul, Spirit \
+            Severing, Dao Seeking, Immortal Ascension, Tribulation Transcendence. Keep ages to their lifespans.
+            - No modern words. No advice to him; only what happens.""";
+
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """
             You write what the world of an interactive novel offers its player's character right now: openings, each one a \

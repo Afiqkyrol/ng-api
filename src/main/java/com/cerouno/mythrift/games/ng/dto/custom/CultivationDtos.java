@@ -443,19 +443,75 @@ public final class CultivationDtos {
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
     /** canEnter: his home's name when the story left him at its door (he goes in by a click, not by the reply). */
     public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
-                           MarketView market, String canVisit, EffectsView effects, ChatView chat, String canEnter) {
+                           MarketView market, String canVisit, EffectsView effects, ChatView chat, String canEnter, SystemView system) {
         public CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
                         MarketView market, String canVisit, EffectsView effects) {
-            this(clock, hero, people, log, space, market, canVisit, effects, null, null);
+            this(clock, hero, people, log, space, market, canVisit, effects, null, null, null);
         }
 
         public CultView withChat(ChatView c) {
-            return new CultView(clock, hero, people, log, space, market, canVisit, effects, c, canEnter);
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, c, canEnter, system);
         }
 
         public CultView withCanEnter(String home) {
-            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, home);
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, home, system);
         }
+
+        public CultView withSystem(SystemView s) {
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, canEnter, s);
+        }
+    }
+
+    // ----- The System (phase 4, §11): milestones and the Life Simulator -----
+
+    /**
+     * highest: the furthest stage index a milestone was given for (realm × 10 + stage), so a stage counts once; pending:
+     * rewards waiting to be picked; sims: simulated lives; log: what he took.
+     */
+    public record SystemState(Integer highest, List<Milestone> pending, List<Simulation> sims, List<String> log) {
+        public static final SystemState EMPTY = new SystemState(null, List.of(), List.of(), List.of());
+
+        public List<Milestone> pendingOrEmpty() {
+            return pending == null ? List.of() : pending;
+        }
+
+        public List<Simulation> simsOrEmpty() {
+            return sims == null ? List.of() : sims;
+        }
+
+        public List<String> logOrEmpty() {
+            return log == null ? List.of() : log;
+        }
+    }
+
+    /** A milestone: why ("Qi Condensation 3rd layer"), the stage index it was for, and its three rewards. */
+    public record Milestone(String id, String why, Integer index, Integer day, List<Boon> options) {
+    }
+
+    /**
+     * A reward. kind: art, method, root, physique, temper (a lasting body blessing), insight (progress), mastery, craft.
+     * step: the grade for an art or method; stat and amount: a temper's block, an insight's %; target: the art, craft or root.
+     */
+    public record Boon(String kind, String title, String detail, String type, String element, Integer step, String stat, Double amount,
+                       String target) {
+    }
+
+    /** A simulated life: why it ran, at what realm, its "Age N:" lines (empty until run), its rewards, and the one taken. */
+    public record Simulation(String id, String why, Integer realm, Integer day, List<String> lines, List<Boon> options, String chosen) {
+        public List<String> linesOrEmpty() {
+            return lines == null ? List.of() : lines;
+        }
+    }
+
+    public record SystemRequest(Long storyId, String id, Integer option) {
+    }
+
+    /** What the Life Simulator call returns. */
+    public record SimLines(List<String> lines) {
+    }
+
+    /** For the panel: what waits (milestones, a simulation to run or choose from) and what has been. */
+    public record SystemView(List<Milestone> pending, List<Simulation> sims, List<String> log, int waiting) {
     }
 
     // ----- Chat in his space (phase 3, §10) -----

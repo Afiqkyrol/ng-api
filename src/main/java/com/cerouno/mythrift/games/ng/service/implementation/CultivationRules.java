@@ -266,6 +266,8 @@ final class CultivationRules {
         String p = physique == null ? "" : physique.toLowerCase(Locale.ROOT);
         if (p.contains("nine yin") && (el.contains("ice") || el.contains("water") || el.contains("yin"))) v *= 1.3;
         if ((p.contains("nine yang") || p.contains("pure yang")) && (el.contains("fire") || el.contains("light") || el.contains("yang"))) v *= 1.3;
+        // The Thunder Body: thunder arts +30% (§11)
+        if (p.contains("thunder") && el.contains("thunder")) v *= 1.3;
         return v;
     }
 
@@ -480,6 +482,8 @@ final class CultivationRules {
         double v = rootSpeed(s.root()) * methodSpeed(s.methodStep()) * place;
         if (w > 20) v *= 0.5;
         if (physiqueIs(s, "chaos")) v *= 1.3;
+        // The Star Body: ×2 at night under open sky; the code can't see the sky, so ×1.25 on average (a quarter of the hours)
+        if (physiqueIs(s, "star body")) v *= 1.25;
         if ("demonic".equalsIgnoreCase(s.path())) v *= 2;
         return v;
     }

@@ -1,7 +1,7 @@
 // The content JSON of "Reborn as a Baby", Cultivation Life's story #1 (the player's interview, 2026-11-29/30; design in
 // docs/games/cultivation/01-design.md §16), kept here as the source of the dt_story_preset row.
 // Run: node reborn-as-a-baby.js > out.json, then store it as the preset's content.
-// Not yet in it (phase 4): the root picker (the root is rolled for now) and the System (Milestones + Life Simulator).
+// Phase 4 (30 Nov): the root picker and the System (Milestones + Life Simulator) are in.
 const seed = `STORY STYLE
 
 Reborn as a Baby is a xianxia novel about a modern man reborn into a cultivation world as a newborn. Tell it in the third person and the past tense, like a published web novel: the hero by his name, close to his thoughts, with his adult modern mind's dry, quiet wit against a baby's helplessness and the world's grand manners. Warm where people are kind, grim where the world is cruel, never grim for its own sake.
@@ -102,7 +102,8 @@ const content = {
   pictureLoras: [{ air: "urn:air:sdxl:lora:civitai:1754907@1986072", weight: 0.7, trigger: "hanfu, chinese clothes, wide sleeves",
     sex: "female", otherTrigger: "chinese clothes, male clothes" }],
   choices: backgrounds,
-  // Cultivation Life (docs/games/cultivation/01-design.md): the code keeps the stats; a newborn mortal, root rolled
-  cultivation: { start: { realm: 0, stage: 0, ageYears: 0, root: "random", clock: "05:40", money: {} } }
+  // Cultivation Life (docs/games/cultivation/01-design.md): the code keeps the stats; a newborn mortal. Phase 4: the player
+  // picks the root at New Play ("pick"; Random may also roll a physique), and the System (milestones, Life Simulator) is on
+  cultivation: { start: { realm: 0, stage: 0, ageYears: 0, root: "pick", clock: "05:40", money: {} }, system: true }
 };
 process.stdout.write(JSON.stringify(content));

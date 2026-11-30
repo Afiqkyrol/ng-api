@@ -779,3 +779,31 @@ A side-branch father of 35 goes from QC2 to QC3 in ten years (it was QC9 before)
 - Each person answers in character, and `going` gives yes or no plus any condition. A missing answer counts as no.
 - **All yes:** `/leave` with them. **Some no:** those people are unticked and a note says who refused. He can talk them round, or leave with whoever agreed.
 - A condition stays in the chat transcript, which the `/leave` narrator and the memory step both read.
+
+## 23. Phase 4 as built (30 Nov): the System and the root picker
+
+**The root picker:**
+- A preset whose start sheet has `"root": "pick"` shows "His spiritual root" at New Play, and `NewPlayRequest.root` carries the pick.
+- The choices are Random, Trash, Average, Genius ×5 and Variant ×7.
+- Random, or no pick, rolls the root as before, and one game in ten also rolls a physique (Chaos Body 1 in 100; never Nine Yin for him).
+
+**The System** is on when the preset says `"system": true`. It lives in `Ledger.system`, so a story rewind takes it back; a space undo calls `CultivationSystem.undone`.
+
+**Milestones:**
+- Every stage reached for the first time gives one (`CultivationSystem.after`, called after space actions, story turns and `/breakthrough`). `highest` keeps a stage from counting twice.
+- A long seclusion can bring several, picked afterwards. At most 12 wait at a time.
+- The three rewards are code-drawn and seeded per story and stage, so a rewind redraws the same:
+  1. an **art** (element his root carries, a typed name) or a **method**, at his stage's norm +2, as a gift past the gate;
+  2. **talent or body:** root purity one step (trash→average→single element), a physique awakening when he has none, or a lasting blessing (+5% BP, +5% speed or +10% healing, one of a kind per realm);
+  3. **knowledge:** +1 mastery on his best unfinished art (past the gate), +1 craft level, or a Dao Insight of +30% of a stage.
+
+**The Life Simulator:**
+- It waits at birth and on entering each realm. "Run the simulation" makes one AI call (`StoryPrompts.LIFE_SIMULATOR`) for 10–15 "Age N:" lines to his death, using his family, the people on cards and the world.
+- Then 1 of 3 rewards, one step better (norm +3, insight +50%).
+- The narrator only knows he has a System nobody can sense, that the simulations haven't happened, and the last three rewards.
+
+**UI:** the ⚡ header button shows a count of what's waiting. Its drawer lists milestones, simulations (Run, the lines, then the three rewards) and the log.
+
+**Physiques filled in:** Thunder Body thunder arts +30%. Star Body ×1.25 cultivation (×2 at night under open sky, averaged: the code can't see the sky). Hundred Poison Body shrugs off any poison, venom or toxin condition.
+
+**Not yet:** milestones for a first entry into a hidden realm or a new region (that needs region tracking), and AI-written names for milestone arts (typed names for now).
