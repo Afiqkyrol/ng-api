@@ -438,7 +438,42 @@ public final class CultivationDtos {
 
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
     public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
-                           MarketView market, String canVisit, EffectsView effects) {
+                           MarketView market, String canVisit, EffectsView effects, ChatView chat) {
+        public CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
+                        MarketView market, String canVisit, EffectsView effects) {
+            this(clock, hero, people, log, space, market, canVisit, effects, null);
+        }
+
+        public CultView withChat(ChatView c) {
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, c);
+        }
+    }
+
+    // ----- Chat in his space (phase 3, §10) -----
+
+    /** A message in a thread ("group", "p:<card ids>"); with: card ids for a new private talk (someone far needs a transmission talisman). */
+    public record ChatRequest(Long storyId, String thread, String text, List<Long> with) {
+    }
+
+    public record ChatLine(String from, boolean mine, String text, String time) {
+    }
+
+    /** kind: group, private or far (a sound transmission). */
+    public record ChatThreadView(String key, String title, String kind, List<String> names, List<Long> cardIds, List<ChatLine> lines) {
+    }
+
+    /** The threads of this stay; far: people he could reach by sound transmission (he holds a talisman), else empty. */
+    public record ChatView(List<ChatThreadView> threads, List<ChatPerson> far, String body) {
+    }
+
+    public record ChatPerson(Long cardId, String name) {
+    }
+
+    /** What the chat call returns: each answer, and any move-in he asked for. */
+    public record ChatReply(List<ChatAnswer> replies, List<Invite> invited) {
+    }
+
+    public record ChatAnswer(String name, String text) {
     }
 
     /**

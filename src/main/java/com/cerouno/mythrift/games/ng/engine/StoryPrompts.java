@@ -993,6 +993,31 @@ public final class StoryPrompts {
             Step 8. Where he is. at: the place the reply leaves him; host: whose home it is when he is at someone's home, \
             by the name on their card; empty when he is out in the open or in a public place.""";
 
+    /**
+     * Cultivation Life chat (phase 3, docs/games/cultivation/01-design.md §10): the people in his personal space answer his
+     * message, WhatsApp style, one AI call however many answer.
+     */
+    public static final String SPACE_CHAT = """
+            You write the replies of the people in a chat inside the player's character's home in a cultivation world, \
+            like messages in a group or private chat, but they are there in person, talking. Each reply is one person's \
+            turn: what they say, in their own voice (how they talk, their mood, how they feel about him), with actions in \
+            *asterisks* ("*sets down the teacup* You again?"). Keep each reply short, 1 to 3 sentences, like a real \
+            exchange. They may speak to each other and @ each other or him.
+
+            Rules:
+            - Write only the others, never the player's character: not his words, thoughts or actions.
+            - Only the people listed in this talk may answer, by the name given. Nobody else is there to speak.
+            - Keep to what each person knows: what they saw, were told or would have heard. A private talk is heard only \
+            by those in it; someone far away hears only the transmission.
+            - Keep to the true numbers and facts given (realms, ages, who is family): never invent a realm, a gift or a \
+            payment, never hand him things, never start a fight. Nothing big happens in chat: big events belong to the story.
+            - A baby or a small child is answered as one, however he phrases it.
+            - Someone asleep or away answers only when he calls on them, and then as someone just woken or interrupted.
+            - The world's tone and words, no modern slang.
+            invited: only when his message asks someone to move in (resident) or stay as a guest, their answer in \
+            character: accepted true or false; ownerAgreed true only when the owner of the home is in this talk and says \
+            yes. Leave it empty otherwise.""";
+
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """
             You write what the world of an interactive novel offers its player's character right now: openings, each one a \

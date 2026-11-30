@@ -1,0 +1,262 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAnswer;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatLine;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatPerson;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatThreadView;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatView;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Item;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson;
+import com.cerouno.mythrift.games.ng.entity.DtStoryChat;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Chat in his personal space (phase 3, docs/games/cultivation/01-design.md §10): a group thread with everyone here and
+ * private threads with people he picks, or with someone far away by a sound-transmission talisman. One AI call a message,
+ * however many answer; what was said reaches the cards through his /leave's memory step.
+ */
+final class CultivationChat {
+
+    private CultivationChat() {
+    }
+
+    static final String GROUP = "group";
+    static final int MAX_TEXT = 1000;
+    private static final int HISTORY = 30;
+
+    /** The key of a private talk with these people ("p:3,7"), or of a sound transmission to one far away ("s:9"). */
+    static String privateKey(List<Long> ids, boolean far) {
+        List<Long> sorted = new ArrayList<>(new LinkedHashSet<>(ids));
+        sorted.sort(Long::compareTo);
+        return (far ? "s:" : "p:") + String.join(",", sorted.stream().map(String::valueOf).toList());
+    }
+
+    static List<Long> idsOf(String key) {
+        List<Long> out = new ArrayList<>();
+        if (key == null || !(key.startsWith("p:") || key.startsWith("s:"))) return out;
+        for (String p : key.substring(2).split(",")) {
+            try {
+                out.add(Long.parseLong(p.trim()));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return out;
+    }
+
+    /** People in a private talk this stay: they don't answer in the group thread. */
+    static Set<Long> inPrivate(List<DtStoryChat> stay) {
+        Set<Long> out = new LinkedHashSet<>();
+        for (DtStoryChat r : stay) if (r.getThread().startsWith("p:")) out.addAll(idsOf(r.getThread()));
+        return out;
+    }
+
+    /** Who is in a thread: the group is everyone here but those in a private talk; a private thread is its people. */
+    static List<SpacePerson> participants(String key, List<SpacePerson> here, Set<Long> inPrivate, List<StoryCast.Card> cards) {
+        List<SpacePerson> out = new ArrayList<>();
+        if (key == null || key.equals(GROUP)) {
+            for (SpacePerson p : here) if (p.cardId() != null && !inPrivate.contains(p.cardId())) out.add(p);
+            return out;
+        }
+        for (Long id : idsOf(key)) {
+            SpacePerson p = here.stream().filter(x -> id.equals(x.cardId())).findFirst().orElse(null);
+            if (p == null && key.startsWith("s:")) {
+                StoryCast.Card c = cards.stream().filter(x -> id.equals(x.id)).findFirst().orElse(null);
+                if (c != null) p = new SpacePerson(c.id, StoryCast.display(c), c.role, "far away", "far away, heard by sound transmission");
+            }
+            if (p != null) out.add(p);
+        }
+        return out;
+    }
+
+    private static final Pattern MENTION = Pattern.compile("@([\\p{L}][\\p{L}'\\- ]{0,40})");
+
+    /** Who his message calls on, in order: names after @ that match someone in the thread, or everyone for @all. */
+    static List<SpacePerson> mentioned(String text, List<SpacePerson> in) {
+        List<SpacePerson> out = new ArrayList<>();
+        if (text == null) return out;
+        if (text.toLowerCase(Locale.ROOT).matches("(?s).*@(all|everyone)\\b.*")) return new ArrayList<>(in);
+        Matcher m = MENTION.matcher(text);
+        while (m.find()) {
+            String said = m.group(1).toLowerCase(Locale.ROOT).trim();
+            SpacePerson best = null;
+            int bestLen = 0;
+            for (SpacePerson p : in) {
+                String full = p.name().toLowerCase(Locale.ROOT);
+                // "@Wei Ruo, look" and "@Ruo" both find Wei Ruo: the longest name the words start with, or any one of its words
+                for (String n : candidates(full)) {
+                    if ((said.startsWith(n) && (said.length() == n.length() || !Character.isLetter(said.charAt(n.length())))) && n.length() > bestLen) {
+                        best = p;
+                        bestLen = n.length();
+                    }
+                }
+            }
+            if (best != null && !out.contains(best)) out.add(best);
+        }
+        return out;
+    }
+
+    private static List<String> candidates(String full) {
+        List<String> out = new ArrayList<>();
+        out.add(full);
+        for (String w : full.split("\\s+")) if (w.length() >= 2) out.add(w);
+        return out;
+    }
+
+    /** What his body lets him say (the 30 Nov playtest: a newborn walked; he doesn't talk either). */
+    static String speech(double ageYears) {
+        if (ageYears < 1) return "He is a baby and can't talk: whatever the player writes for him comes out as a baby's sounds, cries, "
+                + "gurgles and looks (his adult mind thinks the words, nobody hears them). The others answer a baby.";
+        if (ageYears < 3) return "He is a toddler: he says single words and short broken phrases, whatever the player writes; "
+                + "the others hear a small child.";
+        if (ageYears < 6) return "He is a small child and talks like one.";
+        return null;
+    }
+
+    /** The talisman he would burn to reach someone far away, or null. */
+    static Item transmissionTalisman(CultState c) {
+        for (Item i : c.hero().itemsOrEmpty()) {
+            String n = i.name() == null ? "" : i.name().toLowerCase(Locale.ROOT);
+            if (i.countNow() > 0 && (n.contains("transmission") || n.contains("sound talisman") || n.contains("message talisman"))) return i;
+        }
+        return null;
+    }
+
+    /** The minutes a message takes: 2, and a minute for each who answers, up to 5 (§6). */
+    static int minutes(int answers) {
+        return Math.max(2, Math.min(5, 2 + answers));
+    }
+
+    /** The answers kept: only people in the thread, the ones called on first, at most all of them, at most 2 unprompted. */
+    static List<ChatAnswer> kept(List<ChatAnswer> replies, List<SpacePerson> in, List<SpacePerson> called) {
+        List<ChatAnswer> out = new ArrayList<>();
+        if (replies == null) return out;
+        int max = called.isEmpty() ? 2 : Math.max(called.size(), 1) + 1;
+        Set<String> said = new LinkedHashSet<>();
+        for (ChatAnswer a : replies) {
+            if (a == null || a.name() == null || a.text() == null || a.text().isBlank()) continue;
+            SpacePerson p = personNamed(in, a.name());
+            if (p == null) continue;
+            String key = p.name() + "|" + a.text().trim();
+            if (!said.add(key)) continue;
+            out.add(new ChatAnswer(p.name(), a.text().trim()));
+            if (out.size() >= max) break;
+        }
+        return out;
+    }
+
+    static SpacePerson personNamed(List<SpacePerson> in, String name) {
+        if (name == null) return null;
+        String n = name.toLowerCase(Locale.ROOT).replaceAll("^@", "").trim();
+        for (SpacePerson p : in) if (p.name().equalsIgnoreCase(n)) return p;
+        for (SpacePerson p : in) if (p.name().toLowerCase(Locale.ROOT).contains(n) || n.contains(p.name().toLowerCase(Locale.ROOT))) return p;
+        return null;
+    }
+
+    /** The chat call's input: the place and time, him, the people in the thread, what was said, and his message. */
+    static String input(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in, List<StoryCast.Card> cards,
+                        String key, List<DtStoryChat> history, String text, List<SpacePerson> called, String lately) {
+        StringBuilder b = new StringBuilder();
+        b.append("# Where and when\n").append(place).append(", ").append(time).append(".");
+        if (key.startsWith("s:")) b.append(" He speaks by sound transmission to someone far away: only they hear him.");
+        else if (key.startsWith("p:")) b.append(" A quiet talk aside: only the people in it hear it.");
+        else b.append(" Everyone here can hear.");
+        b.append("\n\n# ").append(hero).append(", the player's character\n")
+                .append(CultivationRules.realmName(c.hero().realmNow(), c.hero().stageNow())).append(", age ")
+                .append(Cultivation.ageText(ageYears)).append(".");
+        String speech = speech(ageYears);
+        if (speech != null) b.append(" ").append(speech);
+        b.append("\n\n# The people in this talk (only they may answer)\n");
+        for (SpacePerson p : in) {
+            StoryCast.Card card = cards.stream().filter(x -> x.id != null && x.id.equals(p.cardId())).findFirst().orElse(null);
+            b.append("- ").append(card == null ? p.name() : StoryCast.hereCard(card, cards, hero));
+            if (p.role() != null && p.role().startsWith("his ")) b.append(" To him: ").append(p.role().split(" · ")[0]).append(".");
+            if (p.doing() != null) b.append(" Right now: ").append(p.doing()).append(".");
+            b.append("\n");
+        }
+        if (lately != null && !lately.isBlank()) b.append("\n# Lately in the story (for what they know; don't retell it)\n").append(lately).append("\n");
+        List<DtStoryChat> mine = history.stream().filter(r -> r.getThread().equals(key)).toList();
+        if (!mine.isEmpty()) {
+            b.append("\n# What was said in this talk so far\n");
+            for (DtStoryChat r : mine.subList(Math.max(0, mine.size() - HISTORY), mine.size())) {
+                b.append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
+            }
+        }
+        b.append("\n# His message now\n").append(hero).append(": ").append(text).append("\n\n# Who answers\n");
+        if (!called.isEmpty()) {
+            b.append("He called on ").append(String.join(", ", called.stream().map(SpacePerson::name).toList()))
+                    .append(": they answer, in that order. One other may add a line only if it truly fits.");
+        } else {
+            b.append("Whoever the moment fits: one, at most two. Someone asleep or away doesn't answer unless he calls on them.");
+        }
+        return b.toString();
+    }
+
+    /** The threads of this stay for the screen: the group first, then each private talk and transmission. */
+    static ChatView view(List<DtStoryChat> stay, List<SpacePerson> here, List<StoryCast.Card> cards, String hero, CultState c, double ageYears) {
+        Set<Long> priv = inPrivate(stay);
+        Map<String, List<DtStoryChat>> byThread = new LinkedHashMap<>();
+        byThread.put(GROUP, new ArrayList<>());
+        for (DtStoryChat r : stay) byThread.computeIfAbsent(r.getThread(), k -> new ArrayList<>()).add(r);
+        List<ChatThreadView> threads = new ArrayList<>();
+        for (var e : byThread.entrySet()) {
+            List<SpacePerson> in = participants(e.getKey(), here, priv, cards);
+            String kind = e.getKey().equals(GROUP) ? "group" : e.getKey().startsWith("s:") ? "far" : "private";
+            String names = String.join(", ", in.stream().map(SpacePerson::name).toList());
+            String title = kind.equals("group") ? "Everyone here" : kind.equals("far") ? "📡 " + names : "🔒 " + names;
+            List<ChatLine> lines = new ArrayList<>();
+            for (DtStoryChat r : e.getValue()) {
+                lines.add(new ChatLine(r.getSpeaker(), r.getCardId() == null, r.getContent(),
+                        r.getMinute() == null ? null : Cultivation.clockText(r.getMinute())));
+            }
+            threads.add(new ChatThreadView(e.getKey(), title, kind, in.stream().map(SpacePerson::name).toList(),
+                    in.stream().map(SpacePerson::cardId).toList(), lines));
+        }
+        List<ChatPerson> far = new ArrayList<>();
+        if (transmissionTalisman(c) != null) {
+            Set<Long> hereIds = new LinkedHashSet<>();
+            for (SpacePerson p : here) if (p.cardId() != null) hereIds.add(p.cardId());
+            for (StoryCast.Card k : cards) {
+                if (k.id == null || hereIds.contains(k.id) || StoryCast.DEAD.equals(k.status) || Boolean.TRUE.equals(k.dismissed)) continue;
+                if (!Boolean.TRUE.equals(k.nameKnown)) continue;
+                far.add(new ChatPerson(k.id, StoryCast.display(k)));
+            }
+        }
+        return new ChatView(threads, far, speech(ageYears));
+    }
+
+    /** What was said this stay, for his /leave: the narrator doesn't replay it, the memory step saves it to the cards. */
+    static String transcript(List<DtStoryChat> stay, List<StoryCast.Card> cards, int maxLines) {
+        if (stay.isEmpty()) return null;
+        Map<String, List<DtStoryChat>> byThread = new LinkedHashMap<>();
+        for (DtStoryChat r : stay) byThread.computeIfAbsent(r.getThread(), k -> new ArrayList<>()).add(r);
+        StringBuilder b = new StringBuilder();
+        for (var e : byThread.entrySet()) {
+            String who;
+            if (e.getKey().equals(GROUP)) who = "Said in front of everyone there";
+            else {
+                List<String> names = new ArrayList<>();
+                for (Long id : idsOf(e.getKey())) {
+                    cards.stream().filter(k -> id.equals(k.id)).findFirst().ifPresent(k -> names.add(StoryCast.display(k)));
+                }
+                who = (e.getKey().startsWith("s:") ? "By sound transmission with " : "Privately with ") + String.join(", ", names)
+                        + " (only they heard it)";
+            }
+            b.append(who).append(":\n");
+            List<DtStoryChat> lines = e.getValue();
+            for (DtStoryChat r : lines.subList(Math.max(0, lines.size() - maxLines), lines.size())) {
+                b.append("  ").append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
+            }
+        }
+        return b.toString().trim();
+    }
+}

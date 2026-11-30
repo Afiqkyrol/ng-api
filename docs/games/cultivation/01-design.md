@@ -723,3 +723,34 @@ The player suggested writing the memory step's cultivation rules as numbered ste
 | Variant | Mortal 90% | QC2 | QC7 | peak | peak |
 
 A side-branch father of 35 goes from QC2 to QC3 in ten years (it was QC9 before).
+
+## 22. Phase 3 as built (30 Nov): chat
+
+**Storage:**
+- `dt_story_chat` (V51) holds one row per line, by thread: `group`, `p:<card ids>` for a private talk, or `s:<id>` for a sound transmission.
+- `seq` is the turn the line was said after, so a rewind deletes it. `kept_seq` is the `/leave` turn whose memory step saved it, so a rewind of that turn unsaves it.
+
+**The endpoint** is `POST /story/space/chat {storyId, thread, text, with}`. Each message:
+- takes **one AI call** on the story's model (`StoryPrompts.SPACE_CHAT`, JSON `replies` and `invited`);
+- moves the clock 2 minutes, plus 1 for each person who answers, up to 5.
+
+**Who answers** (`CultivationChat`):
+- `@Name` calls on someone; any word of a name works. `@all` calls on everyone. With no mention, at most 2 people answer, whoever the moment fits.
+- Answers from anyone outside the thread are dropped.
+- The prompt gives each person their card (`hereCard`), what they're doing (someone asleep answers only when called on), the thread so far, and the end of the last narrator reply.
+
+**Babies:** under 1 he babbles, from 1 to 3 he says single words, and the others answer a child.
+
+**Private talks:**
+- People in a private talk don't answer in the group thread.
+- A sound-transmission talisman (an item whose name has "transmission") reaches one card that isn't here. The talisman is burned on the first message.
+
+**Moving in:** when he asks someone to move in or stay as a guest, and they accept, `CultivationSpace.invited` applies the rules of his place.
+
+**On `/leave`:**
+- The narrator gets what was said, as background, with private talks kept private.
+- The memory step gets the whole stay's talk, by thread, so each card learns only what was said in front of them. Then the lines are marked as saved.
+
+**UI:** `SpaceChat.tsx` in the space screen has thread tabs, bubbles with *actions* in italics, @ chips, a 🔒 private-talk picker (📡 far away with a talisman), and Enter to send.
+
+**Not yet:** pictures from chat lines. The picture system draws from narrator replies, so chat pictures need their own menu.
