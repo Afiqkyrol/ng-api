@@ -80,6 +80,23 @@ class CultivationSpaceTest {
     }
 
     @Test
+    void anActionNoOneHasIsNotCalledTooEarly() {
+        // The 30 Nov QA: "teleport" was answered "At 9 he can't teleport yet"
+        CultState baby = state(hero(0, 0, 0.1, 0, List.of(), List.of()), home(0, Map.of()));
+        CultivationSpace.Done d = CultivationSpace.act(1L, baby, "teleport", 2.0, false, null, false, DAY_10, Chapters.EMPTY);
+        assertNull(d.state());
+        assertEquals("Choose what to do: meditate, rest.", d.warning());
+    }
+
+    @Test
+    void theUndoButtonSaysWhatItUndoes() {
+        assertNull(Cultivation.undoLast(List.of()));
+        // Older snapshots carry the day alone
+        assertNull(Cultivation.undoLast(List.of("Day 1, Month 1, Year 1\n{}")));
+        assertEquals("Meditated 2.0 h", Cultivation.undoLast(List.of("x\tRested\n{}", "Day 1, Month 1, Year 1\tMeditated 2.0 h\n{}")));
+    }
+
+    @Test
     void aBabyCanOnlyMeditateAndRest() {
         CultState baby = state(hero(0, 0, 0.1, 0, List.of(), List.of()), home(0, Map.of()));
         assertEquals(List.of("meditate", "rest"), CultivationSpace.actions(0.1));

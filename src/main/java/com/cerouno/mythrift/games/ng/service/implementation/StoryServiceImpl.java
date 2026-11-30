@@ -607,7 +607,7 @@ public class StoryServiceImpl implements StoryService {
             lines.addAll(r.lines());
             log.info("Story {}: raid ({}): {}", s.getId(), fight ? "fought" : "fled", r.lines());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
-                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next).withStanding(r.standing()))));
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(next)).withStanding(r.standing()))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
@@ -617,6 +617,7 @@ public class StoryServiceImpl implements StoryService {
     @Override
     public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceStore(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.StoreRequest request) {
         if (request == null || request.storyId() == null || request.name() == null) throw bad("Store or take what?");
+        if (!"store".equalsIgnoreCase(request.action()) && !"take".equalsIgnoreCase(request.action())) throw bad("Store it, or take it?");
         DtStory story = load(request.storyId());
         if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
         awaitMemory(story.getId());
@@ -641,7 +642,7 @@ public class StoryServiceImpl implements StoryService {
             }
             lines.add(m.line());
             s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
-                    x.arc(), x.arcSeq(), l.withCultivation(c.withHero(m.hero())).withStanding(CultivationProperty.storeBack(c, l.standingOrEmpty(), m.standing())))));
+                    x.arc(), x.arcSeq(), l.withCultivation(final_(c.withHero(m.hero()))).withStanding(CultivationProperty.storeBack(c, l.standingOrEmpty(), m.standing())))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
@@ -683,7 +684,7 @@ public class StoryServiceImpl implements StoryService {
                     next.space(), next.visiting(), next.at(), next.settings(), next.inbox(), next.fx());
             log.info("Story {}: places: {}", s.getId(), ch.line());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, dayNumber(l.today())), x.contract(), x.contractsDone(),
-                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next).withStanding(ch.standing()))));
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(next)).withStanding(ch.standing()))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
@@ -745,7 +746,7 @@ public class StoryServiceImpl implements StoryService {
             }
             Integer today = dayNumber(l.today());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
-                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next).withStanding(cl.standing()))));
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(next)).withStanding(cl.standing()))));
             stories.save(s);
         }));
         log.info("Story {}: left the auction: {}", story.getId(), lines);
@@ -825,11 +826,13 @@ public class StoryServiceImpl implements StoryService {
             // One undo a space action (the 30 Nov QA: only a story rewind could undo them, all at once), at most five
             com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx f0 = grown.fxOrEmpty();
             com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx bare = c.fxOrEmpty();
-            String before = (l.today() == null ? "" : l.today()) + "\n" + GameDefs.write(c.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(bare.closeness(), bare.welcome(),
+            String before = (l.today() == null ? "" : l.today()) + "\t" + undoLabel(done.lines()) + "\n" + GameDefs.write(c.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(bare.closeness(), bare.welcome(),
                     bare.facts(), bare.conditions(), bare.itemMods(), bare.itemCures(), bare.sect(), bare.rank(), bare.stipendDay(), bare.ended(),
                     List.of(), 0)));
             List<String> undo = new ArrayList<>(f0.undoOrEmpty());
             undo.add(before);
+            // A breakthrough's roll is final (the 30 Nov QA: undo let a failed one be tried again until it passed)
+            if ("breakthrough".equalsIgnoreCase(request.action())) undo.clear();
             if (undo.size() > 5) undo = new ArrayList<>(undo.subList(undo.size() - 5, undo.size()));
             grown = grown.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(f0.closeness(), f0.welcome(), f0.facts(), f0.conditions(), f0.itemMods(), f0.itemCures(), f0.sect(),
                     f0.rank(), f0.stipendDay(), f0.ended(), List.copyOf(undo), f0.actionsNow() + 1));
@@ -1276,6 +1279,25 @@ public class StoryServiceImpl implements StoryService {
                 line.getCardId() == null ? null : line.getSpeaker());
     }
 
+    /**
+     * His state with nothing left to undo: after what the undo snapshot doesn't hold (the store at home, his places, an auction)
+     * or a roll that is final (a raid). The 30 Nov QA: undo after putting a thing away gave it back while the store kept it.
+     */
+    /** What an action did, in a few words, for the Undo button: its first line, as the log shows it. */
+    private static String undoLabel(List<String> lines) {
+        String first = lines == null || lines.isEmpty() ? "an action" : lines.get(0).replace("\t", " ").replace("\n", " ").trim();
+        int colon = first.indexOf(':');
+        if (colon > 0 && colon < 40) first = first.substring(0, colon);
+        return first.length() > 40 ? first.substring(0, 39) + "…" : first;
+    }
+
+    private static CultState final_(CultState c) {
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx f = c.fxOrEmpty();
+        if (f.undoOrEmpty().isEmpty()) return c;
+        return c.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(f.closeness(), f.welcome(), f.facts(), f.conditions(), f.itemMods(), f.itemCures(), f.sect(),
+                f.rank(), f.stipendDay(), f.ended(), List.of(), f.actionsNow()));
+    }
+
     /** Cultivation Life: undoes his last action in his space, back to the state before it (one of the last five). */
     @Override
     public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceUndo(
@@ -1296,7 +1318,7 @@ public class StoryServiceImpl implements StoryService {
             }
             String last = undo.get(undo.size() - 1);
             int cut = last.indexOf('\n');
-            String day = cut <= 0 ? null : last.substring(0, cut);
+            String day = cut <= 0 ? null : last.substring(0, cut).split("\t", 2)[0];
             CultState prev = GameDefs.read(last.substring(cut + 1), CultState.class);
             com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx pf = prev.fxOrEmpty();
             List<String> rest = new ArrayList<>(undo.subList(0, undo.size() - 1));

@@ -675,7 +675,8 @@ public final class CultivationDtos {
      * Story effects for the panel: conditions on him, his sect, story facts no rule fits yet, his end, and how many space
      * actions can be undone one by one (a story rewind would undo them all).
      */
-    public record EffectsView(List<String> conditions, String sect, List<String> facts, String ended, int undoable, Integer yearsLeft) {
+    public record EffectsView(List<String> conditions, String sect, List<String> facts, String ended, int undoable, Integer yearsLeft,
+                              String undoLast) {
     }
 
     public record HeroView(String name, String realm, double progress, long bp, double wound, String woundLevel, String age,

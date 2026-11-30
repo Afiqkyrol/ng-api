@@ -283,6 +283,7 @@ final class CultivationSpace {
         double age = Cultivation.ageYears(h, today, c);
         String a = action == null ? "" : action.toLowerCase(Locale.ROOT).trim();
         if (!actions(age).contains(a) || "guest".equals(s.holding()) && a.equals("build")) {
+            if (!actions(99).contains(a)) return refused(c, day, minute, "Choose what to do: " + String.join(", ", actions(age)) + ".");
             return refused(c, day, minute, a.isEmpty() ? "Choose what to do." : "At " + Cultivation.ageText(age) + " he can't "
                     + a + " yet: " + String.join(", ", actions(age)) + " only.");
         }

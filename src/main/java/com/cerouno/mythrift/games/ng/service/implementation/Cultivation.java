@@ -1350,7 +1350,17 @@ final class Cultivation {
         List<String> facts = fx.factsOrEmpty().stream().map(f -> (f.day() == null ? "" : StoryServiceImpl.dateOfDay(f.day()) + ": ") + f.what()).toList();
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.EffectsView(conditions,
                 fx.sect() == null ? null : fx.sect() + (fx.rank() == null ? "" : ", " + fx.rank() + " disciple"), facts, fx.ended(),
-                fx.undoOrEmpty().size(), CultivationEffects.yearsLeft(c, today));
+                fx.undoOrEmpty().size(), CultivationEffects.yearsLeft(c, today), undoLast(fx.undoOrEmpty()));
+    }
+
+    /** What the Undo button would undo (the 30 Nov QA: a bare count hid that it would undo a breakthrough). */
+    static String undoLast(List<String> undo) {
+        if (undo.isEmpty()) return null;
+        String last = undo.get(undo.size() - 1);
+        int cut = last.indexOf('\n');
+        String head = cut < 0 ? last : last.substring(0, cut);
+        int tab = head.indexOf('\t');
+        return tab < 0 ? null : head.substring(tab + 1);
     }
 
     /**
