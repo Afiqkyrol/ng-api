@@ -157,14 +157,17 @@ final class CultivationSpace {
      */
     static Done act(long storyId, CultState c, String action, Double hours, boolean until, String artName, boolean confirm,
                     Integer today, Chapters chapters) {
-        Space s = c.space();
+        Space s = c.here();
         int day = today == null ? 1 : today;
         int minute = c.minuteNow();
-        if (s == null || !s.insideNow()) return refused(c, day, minute, "He isn't in his space.");
+        if (s == null) return refused(c, day, minute, "He isn't in his space.");
+        if (action != null && action.equalsIgnoreCase("dismiss")) return dismissed(c, s, artName, day, minute);
+        String guestNo = guestRefusal(s, today);
+        if (guestNo != null) return refused(c, day, minute, guestNo);
         Sheet h = c.hero();
         double age = Cultivation.ageYears(h, today, c);
         String a = action == null ? "" : action.toLowerCase(Locale.ROOT).trim();
-        if (!actions(age).contains(a)) {
+        if (!actions(age).contains(a) || "guest".equals(s.holding()) && a.equals("build")) {
             return refused(c, day, minute, a.isEmpty() ? "Choose what to do." : "At " + Cultivation.ageText(age) + " he can't "
                     + a + " yet: " + String.join(", ", actions(age)) + " only.");
         }
@@ -267,7 +270,8 @@ final class CultivationSpace {
         }
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
-        CultState next = new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(), after);
+        CultState next = put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
+                c.space(), c.visiting(), c.at()), after);
         return new Done(next, newDay, newMinute, lines, null);
     }
 
@@ -372,8 +376,119 @@ final class CultivationSpace {
         if (elapsed > 4 && !s.guestsOrEmpty().isEmpty()) lines.add("His guests went home");
         Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
                 s.residentRoles(), s.residents(), guests, true, tail(visit, VISIT_KEPT), s.enteredDay());
-        return new Done(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(), after),
-                newDay, newMinute, lines, null);
+        return new Done(put(new CultState(h, c.people(), newMinute, c.startAgeDays(), c.grownDay(), tail(logs, 40), c.news(), c.fight(),
+                c.space(), c.visiting(), c.at()), after), newDay, newMinute, lines, null);
+    }
+
+    /** The place after an action goes back where it came from: the friend's he is visiting, or his own. */
+    static CultState put(CultState c, Space after) {
+        if (c.visiting() != null && c.visiting().insideNow()) return c.withVisiting(after);
+        return c.withSpace(after);
+    }
+
+    // ----- Guests, residents and guest mode (step 4) -----
+
+    private static final java.util.regex.Pattern COLD = java.util.regex.Pattern.compile(
+            "(?i)(hostil|hate|loath|despis|distrust|resent|wary|suspicio|dislike|contempt|angry|furious|annoy|irritat|fear)");
+    private static final java.util.regex.Pattern CLOSE = java.util.regex.Pattern.compile(
+            "(?i)(love|adore|devot|trust|fond|close|dear|cherish|loyal|sworn|brother|sister|friend|admir|warm)");
+
+    /** As a guest he may use the place while the host is willing: three days for most, a month for someone close. */
+    static String guestRefusal(Space s, Integer today) {
+        if (!"guest".equals(s.holding())) return null;
+        String feeling = s.kind() == null ? "" : s.kind();
+        int stay = s.enteredDay() == null || today == null ? 0 : today - s.enteredDay();
+        boolean close = CLOSE.matcher(feeling).find();
+        if (COLD.matcher(feeling).find()) return (s.owner() == null ? "The host" : s.owner()) + " won't have him use the place.";
+        if (stay > (close ? 30 : 3)) return (s.owner() == null ? "The host" : s.owner()) + " has had enough of a guest: it is time to leave.";
+        return null;
+    }
+
+    /** Going in as a guest where the story has him at someone's home: their place, at a tier by their realm. */
+    static CultState visit(CultState c, List<StoryCast.Card> cards, Integer today) {
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where at = c.at();
+        if (at == null || at.host() == null) return null;
+        StoryCast.Card host = at.hostCardId() == null ? Cultivation.cardNamed(cards, at.host()) : cardOf(cards, at.hostCardId());
+        Sheet hs = host == null ? null : Cultivation.sheetOf(c.peopleOrEmpty(), host.id);
+        int realm = hs == null ? 0 : hs.realmNow();
+        int tier = realm <= 0 ? 0 : Math.min(4, realm);
+        String hostName = host == null ? at.host() : StoryCast.display(host);
+        String name = at.place() != null && !at.place().isBlank() ? at.place() : hostName + "'s home";
+        // The host's feeling rides in kind, so the guest rules read it without the card
+        String feeling = host == null || host.feeling == null ? "" : host.feeling;
+        Space v = new Space(name, feeling, hostName, host == null ? null : host.id, "guest", tier, Map.of(), 0, List.of(),
+                host == null || host.id == null ? List.of() : List.of(host.id), List.of(), true, List.of(), today);
+        return c.withVisiting(v);
+    }
+
+    /** Asks a resident to move out of a place he owns or rents. */
+    private static Done dismissed(CultState c, Space s, String who, int day, int minute) {
+        if (!mayBuild(s)) return refused(c, day, minute, "Only the owner says who lives here.");
+        Long id = null;
+        try {
+            id = who == null ? null : Long.valueOf(who.trim());
+        } catch (NumberFormatException e) {
+            // a name, not an id
+        }
+        List<Long> residents = new ArrayList<>(s.residentsOrEmpty());
+        if (id == null || !residents.remove(id)) return refused(c, day, minute, "They don't live here.");
+        Space after = new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), residents, s.guests(), s.inside(), s.visit(), s.enteredDay());
+        List<String> lines = new ArrayList<>(List.of("Asked a resident to move out"));
+        List<String> visit = new ArrayList<>(after.visitOrEmpty());
+        visit.add("He asked someone living here to move out (card " + id + ")");
+        after = new Space(after.name(), after.kind(), after.owner(), after.ownerCardId(), after.holding(), after.tier(), after.facilities(),
+                after.rooms(), after.residentRoles(), after.residents(), after.guests(), after.inside(), tail(visit, VISIT_KEPT), after.enteredDay());
+        return new Done(put(c, after), day, minute, lines, null);
+    }
+
+    /**
+     * An invitation the story made, by the rules of his place: a guest may always come; someone may live there only where
+     * he owns or rents it and a room is free, or where the owner agreed. Returns the place after it and a line, or why not.
+     */
+    static Object[] invited(Space s, StoryCast.Card who, String as, boolean ownerAgreed) {
+        if (s == null || who == null || who.id == null) return new Object[]{s, null};
+        boolean resident = as != null && as.toLowerCase(Locale.ROOT).startsWith("resid");
+        if (!resident) {
+            if (s.guestsOrEmpty().contains(who.id) || s.residentsOrEmpty().contains(who.id)) return new Object[]{s, null};
+            List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
+            guests.add(who.id);
+            return new Object[]{new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                    s.residentRoles(), s.residents(), guests, s.inside(), s.visit(), s.enteredDay()), StoryCast.display(who) + " is his guest at " + s.name()};
+        }
+        if (s.residentsOrEmpty().contains(who.id)) return new Object[]{s, null};
+        if ("dweller".equals(s.holding()) && !ownerAgreed) {
+            return new Object[]{s, "refused: " + StoryCast.display(who) + " can't live at " + s.name() + " without "
+                    + (s.owner() == null ? "the owner" : s.owner()) + " agreeing"};
+        }
+        if ("guest".equals(s.holding())) return new Object[]{s, "refused: it isn't his place to offer"};
+        int used = s.residentsOrEmpty().size();
+        int rooms = s.rooms() == null ? 1 : s.rooms();
+        if (!"dweller".equals(s.holding()) && used >= rooms) {
+            return new Object[]{s, "refused: " + s.name() + " has no free room (" + used + "/" + rooms + ")"};
+        }
+        List<Long> residents = new ArrayList<>(s.residentsOrEmpty());
+        residents.add(who.id);
+        List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
+        guests.remove(who.id);
+        return new Object[]{new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), residents, guests, s.inside(), s.visit(), s.enteredDay()), StoryCast.display(who) + " moved in at " + s.name()};
+    }
+
+    /** The rules of his place, for the narrator before a reply. */
+    static String rulesLine(CultState c) {
+        Space s = c.space();
+        if (s == null) return null;
+        int used = s.residentsOrEmpty().size();
+        String who = switch (s.holding() == null ? "owner" : s.holding()) {
+            case "dweller" -> "he lives there in " + (s.owner() == null ? "someone else's" : s.owner() + "'s") + " home: he may have guests, "
+                    + "but nobody can move in unless " + (s.owner() == null ? "the owner" : s.owner()) + " agrees";
+            case "tenant" -> "he rents it: guests, and people may move in while a room is free (" + used + "/" + (s.rooms() == null ? 1 : s.rooms()) + " used)";
+            default -> "it is his own: guests, and people may move in while a room is free (" + used + "/" + (s.rooms() == null ? 1 : s.rooms()) + " used)";
+        };
+        String visiting = c.visiting() != null && c.visiting().insideNow() ? " He is a guest at " + c.visiting().name()
+                + " now; it isn't his to offer." : "";
+        return "His home: " + s.name() + " (" + who + ")." + visiting + " Anyone asked to live there answers by how they feel about him.";
     }
 
     private static Space withFacilities(Space s, Map<String, Integer> f) {
@@ -468,13 +583,22 @@ final class CultivationSpace {
     // ----- Going in and out -----
 
     static CultState entered(CultState c, Integer today) {
+        return entered(c, today, List.of());
+    }
+
+    /** Home, with the people who came with him as guests. */
+    static CultState entered(CultState c, Integer today, List<Long> with) {
         Space s = c.space();
         if (s == null) return c;
-        return c.withSpace(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
-                s.residentRoles(), s.residents(), s.guests(), true, List.of(), today));
+        List<Long> guests = new ArrayList<>(s.guestsOrEmpty());
+        for (Long id : with) if (id != null && !guests.contains(id) && !s.residentsOrEmpty().contains(id)) guests.add(id);
+        return c.withVisiting(null).withSpace(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
+                s.residentRoles(), s.residents(), guests, true, List.of(), today));
     }
 
     static CultState left(CultState c) {
+        // Out of a friend's place: the visit ends
+        if (c.visiting() != null && c.visiting().insideNow()) return c.withVisiting(null);
         Space s = c.space();
         if (s == null) return c;
         return c.withSpace(new Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), s.tier(), s.facilities(), s.rooms(),
@@ -483,7 +607,7 @@ final class CultivationSpace {
 
     /** /leave: what the narrator is told of his time inside and how he comes out. */
     static String leaveNote(CultState c, String hero, String with, Integer today, List<StoryCast.Card> cards) {
-        Space s = c.space();
+        Space s = c.here() != null ? c.here() : c.space();
         StringBuilder n = new StringBuilder("Don't replay his time inside: it is done and counted. " + hero + " comes out of " + s.name());
         n.append(with == null || with.isBlank() ? ", alone" : ", with " + with).append(". ");
         List<String> visit = s.visitOrEmpty();
@@ -495,6 +619,8 @@ final class CultivationSpace {
         } else {
             n.append("Open as he steps out. ");
         }
+        String overstay = guestRefusal(s, today);
+        if (overstay != null) n.append(overstay).append(" ");
         n.append("Then stop where he would act next.");
         return n.toString();
     }
@@ -509,7 +635,7 @@ final class CultivationSpace {
     // ----- The screen -----
 
     static SpaceView view(CultState c, List<StoryCast.Card> cards, Integer today, Chapters chapters, String warning) {
-        Space s = c.space();
+        Space s = c.here() != null ? c.here() : c.space();
         if (s == null) return null;
         Space k = withCards(s, cards);
         Sheet h = c.hero();
@@ -533,12 +659,15 @@ final class CultivationSpace {
             StoryCast.Card g = cardOf(cards, id);
             if (g != null) people.add(new SpacePerson(g.id, StoryCast.display(g), g.role, "guest", null));
         }
-        List<String> can = actions(age);
+        List<String> can = new ArrayList<>(actions(age));
+        if ("guest".equals(k.holding())) can.remove("build");
         List<String> blocked = new ArrayList<>();
         if (h.woundNow() > 45) blocked.add("Too badly hurt to meditate, study or practise: rest first");
+        String guestNo = guestRefusal(k, today);
+        if (guestNo != null) blocked.add(guestNo);
         if (age < 3) blocked.add("A baby's body: only meditating and resting (practice from 3, study and crafts from 6)");
         else if (age < 6) blocked.add("A child's body: study and crafts come at 6");
-        return new SpaceView(k.name(), k.kind(), ownerText(k, cards), k.holding(), tier(k), round(cultivationFactor(k), 2), craftBonus(k),
+        return new SpaceView(k.name(), "guest".equals(k.holding()) ? "a guest's stay" : k.kind(), ownerText(k, cards), k.holding(), tier(k), round(cultivationFactor(k), 2), craftBonus(k),
                 healingFactor(k), k.facilitiesOrEmpty(), k.rooms() == null ? 1 : k.rooms(), k.insideNow(), people, can, blocked,
                 upcoming(chapters, today), k.visitOrEmpty(), warning, recipeViews(h, k, age), buildViews(h, k), craftLevels(h));
     }

@@ -553,6 +553,24 @@ to be designed after the 9-realm game has been played.
   - the opening's mention of his starting money isn't counted.
 - **Left:** the herb garden's yield.
 
+**Step 4, guests, residents, ownership and guest mode** (`POST /story/space/visit`):
+- **The memory step now also reports:**
+  - `invited`: each invitation, as guest or resident, whether they accepted, and whether the owner agreed;
+  - `at`: where the reply leaves him, and whose home it is.
+- **Who may move in:**
+  - a guest may always come;
+  - a resident needs a place he owns or rents with a free room, or the owner's yes in someone else's home;
+  - a move-in the rules refuse goes to the narrator as news, so the story sets it right;
+  - residents' cards say "lives at …".
+- **The narrator is told the rules of his place** in every note.
+- **`/home with A, B`** brings them in as guests. **Ask to move out** works only where he owns or rents the place.
+- **Guest mode:** when the story has him at someone's home, he can go in as a guest.
+  - The place's tier follows the host's realm.
+  - Actions are allowed while the host is willing: refused if their feeling is cold, and limited to 3 days, or a month for someone close.
+  - He can't build there or offer anyone a place.
+  - `/leave` ends the visit.
+- **Guard from the local test:** the copy and opening checks had rebuilt the report and dropped `at` and `invited`.
+
 ## 20. Build phases (playtest after each)
 
 1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.

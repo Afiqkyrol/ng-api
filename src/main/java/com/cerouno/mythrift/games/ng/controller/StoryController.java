@@ -236,6 +236,12 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.spaceAct(GameController.bodyOf(request)));
     }
 
+    /** Cultivation Life: go in as a guest at the home the story has him at. */
+    @PostMapping("/space/visit")
+    public ResponseEntity<?> visit(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest> request) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.visit(GameController.bodyOf(request)));
+    }
+
     /** Cultivation Life: buy or sell at the market; answers with the panel as it now is. */
     @PostMapping("/shop")
     public ResponseEntity<?> shop(@RequestBody RequestDto<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ShopRequest> request) {

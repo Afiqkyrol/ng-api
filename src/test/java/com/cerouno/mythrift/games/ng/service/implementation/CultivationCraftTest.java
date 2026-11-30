@@ -33,7 +33,7 @@ class CultivationCraftTest {
     }
 
     private static CultState state(Sheet h, Space s) {
-        return new CultState(h, List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s);
+        return new CultState(h, List.of(), 8 * 60, null, DAY_10, List.of(), List.of(), null, s, null, null);
     }
 
     @Test
@@ -136,7 +136,7 @@ class CultivationCraftTest {
         assertEquals("pill:healing", Cultivation.kindOf("pill", "Wound Mending Pill"));
         Sheet h = hero(List.of(), new Money(0, 0, 0, 79, 0, 0, 0), Map.of());
         CultState c = new CultState(h, List.of(), 480, null, DAY_10, List.of(), List.of("Lin Feng bought Spirit Grass at the market for 2 gold, 50 silver."),
-                null, place("owner", Map.of()));
+                null, place("owner", Map.of()), null, null);
         var u = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate(null, null, null, null, null, null,
                 List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Thing("Spirit Grass", "material", null, 4, null)), null, null,
                 new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins(null, null, null, -1L, null, null, null), null, null);
@@ -145,7 +145,7 @@ class CultivationCraftTest {
         assertEquals(79, a.state().hero().moneyOrZero().low(), "the market already took it");
         assertTrue(a.state().hero().itemsOrEmpty().isEmpty(), "the grass was already given");
         // The opening tells of what he starts with; the start sheet already has it
-        CultState start = new CultState(h, List.of(), 480, null, DAY_10, List.of(), List.of(), null, place("owner", Map.of()));
+        CultState start = new CultState(h, List.of(), 480, null, DAY_10, List.of(), List.of(), null, place("owner", Map.of()), null, null);
         var opening = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate(null, null, null, null, null, null, null, null, null,
                 new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins(null, null, null, 79L, null, null, null), null, null);
         assertEquals(79, Cultivation.apply(1L, start, opening, DAY_10, DAY_10, List.of(), new Cultivation.Rolls(1, 0, 0, 0),

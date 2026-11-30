@@ -19,9 +19,24 @@ public final class CultivationDtos {
      * (someone who died of old age).
      */
     public record CultState(Sheet hero, List<Sheet> people, Integer minute, Integer startAgeDays, Integer grownDay,
-                            List<String> log, List<String> news, OpenFight fight, Space space) {
+                            List<String> log, List<String> news, OpenFight fight, Space space, Space visiting, Where at) {
         public CultState withSpace(Space s) {
-            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s);
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, s, visiting, at);
+        }
+
+        /** Someone else's place he is visiting as a guest, or none. */
+        public CultState withVisiting(Space v) {
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, v, at);
+        }
+
+        public CultState withAt(Where w) {
+            return new CultState(hero, people, minute, startAgeDays, grownDay, log, news, fight, space, visiting, w);
+        }
+
+        /** The place he is in now: a friend's he is visiting, else his own when he is inside it. */
+        public Space here() {
+            if (visiting != null && visiting.insideNow()) return visiting;
+            return space != null && space.insideNow() ? space : null;
         }
 
         public List<String> newsOrEmpty() {
@@ -80,6 +95,13 @@ public final class CultivationDtos {
             Integer v = facilitiesOrEmpty().get(name);
             return v == null ? 0 : v;
         }
+    }
+
+    /**
+     * Where the story has him now, by the memory step: the place, and whose home it is when it is someone's (hostCardId once
+     * the card is known), so he can go in as a guest.
+     */
+    public record Where(String place, String host, Long hostCardId, Integer day) {
     }
 
     /** One action in his space: meditate, rest, study or practise, for hours (or until the next stage, or until healed). */
@@ -228,7 +250,19 @@ public final class CultivationDtos {
      */
     public record CultUpdate(String clock, Double cultivated, List<Hours> practice, List<Hours> study, Fight fight,
                              List<Learned> learned, List<Thing> gained, List<Thing> used, List<Thing> lost, Coins money,
-                             List<Thing> equipped, List<PersonSeen> people) {
+                             List<Thing> equipped, List<PersonSeen> people, List<Invite> invited, Where at) {
+        public CultUpdate(String clock, Double cultivated, List<Hours> practice, List<Hours> study, Fight fight,
+                          List<Learned> learned, List<Thing> gained, List<Thing> used, List<Thing> lost, Coins money,
+                          List<Thing> equipped, List<PersonSeen> people) {
+            this(clock, cultivated, practice, study, fight, learned, gained, used, lost, money, equipped, people, null, null);
+        }
+    }
+
+    /**
+     * An invitation the exchange made: as guest (to visit his place) or resident (to live there); accepted: they said yes;
+     * ownerAgreed: the place's owner agreed to it, where he isn't the owner.
+     */
+    public record Invite(String name, String as, Boolean accepted, Boolean ownerAgreed) {
     }
 
     public record Hours(String art, Double hours, String type, String element, String grade) {
@@ -257,7 +291,7 @@ public final class CultivationDtos {
 
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
     public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
-                           MarketView market) {
+                           MarketView market, String canVisit) {
     }
 
     public record HeroView(String name, String realm, double progress, long bp, double wound, String woundLevel, String age,

@@ -567,7 +567,7 @@ public class StoryServiceImpl implements StoryService {
             Ledger l = x.ledgerOrEmpty();
             CultState c = l.cultivation();
             if (c == null) throw bad("This story has no market.");
-            if (c.space() != null && c.space().insideNow()) throw bad("He is in his space: the market is out in the world.");
+            if (c.here() != null) throw bad("He is inside: the market is out in the world.");
             Integer today = dayNumber(l.today());
             int month = today == null ? 0 : (today - 1) / 30;
             // What he already bought this month, from the log, so the stock runs out
@@ -590,12 +590,41 @@ public class StoryServiceImpl implements StoryService {
             List<String> news = new ArrayList<>(c.newsOrEmpty());
             news.add(story.getAvatarName() + " " + d.line().substring(0, 1).toLowerCase(Locale.ROOT) + d.line().substring(1) + ".");
             CultState next = new CultState(d.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(),
-                    logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space());
+                    logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
+    }
+
+    /** Cultivation Life: goes in as a guest where the story has him at someone's home (step 4). */
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult visit(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest request) {
+        if (request == null || request.storyId() == null) throw bad("Which story is this for?");
+        DtStory story = load(request.storyId());
+        if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
+        awaitMemory(story.getId());
+        String[] why = {null};
+        tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null || c.here() != null) {
+                why[0] = "He is already inside somewhere.";
+                return;
+            }
+            CultState in = CultivationSpace.visit(Cultivation.withPeople(c, cardsOf(s.getId()), dayNumber(l.today())), cardsOf(s.getId()), dayNumber(l.today()));
+            if (in == null) {
+                why[0] = "He isn't at anyone's home.";
+                return;
+            }
+            log.info("Story {}: went in as a guest at {}", s.getId(), in.visiting().name());
+            s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                    x.arc(), x.arcSeq(), l.withCultivation(in))));
+            stories.save(s);
+        }));
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(), why[0]);
     }
 
     @Override
@@ -2984,7 +3013,7 @@ public class StoryServiceImpl implements StoryService {
     private Plan plan(DtStory story, String input) {
         if (!input.startsWith("/")) {
             CultState cult = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().cultivation();
-            if (cult != null && cult.space() != null && cult.space().insideNow()) {
+            if (cult != null && cult.here() != null) {
                 throw bad("He is in his space: leave it first (/leave), or act there.");
             }
             return new Plan(STORY, null, null);
@@ -2995,7 +3024,7 @@ public class StoryServiceImpl implements StoryService {
         // Cultivation Life: while he is in his space the story waits; /leave brings him out, /home takes him back
         CultState cultNow = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().cultivation();
         if (cultNow != null && cultNow.space() != null) {
-            boolean inside = cultNow.space().insideNow();
+            boolean inside = cultNow.here() != null;
             if (command.equals("leave")) {
                 if (!inside) throw bad("He isn't in his space.");
                 Integer today = dayNumber(extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().today());
@@ -3390,6 +3419,17 @@ public class StoryServiceImpl implements StoryService {
             pair[1] = messages.save(narratorMessage(story, playerSeq + 1, OOC, written.text(), kept));
         });
         return new StoryTurn(List.of(toMessage(pair[0]), toMessage(pair[1])), kept);
+    }
+
+    /** "/home with Xiao Hu, Lin Yue": the cards of the people who come along. */
+    static List<Long> withWhom(String input, List<StoryCast.Card> cards) {
+        String arg = input == null ? "" : input.replaceFirst("(?i)^/home\\s*", "").replaceFirst("(?i)^with\\s+", "");
+        List<Long> out = new ArrayList<>();
+        for (String name : arg.split("\\s*(,|\\band\\b)\\s*")) {
+            StoryCast.Card c = name.isBlank() ? null : Cultivation.cardNamed(cards, name.trim());
+            if (c != null && c.id != null && !out.contains(c.id)) out.add(c.id);
+        }
+        return out;
     }
 
     /** /breakthrough: the realm gate and any tribulation, rolled by the code; the next reply narrates what it says. */
@@ -5008,12 +5048,13 @@ public class StoryServiceImpl implements StoryService {
             }
             // Cultivation Life: time, cultivation, the fight with its rolls, things, money and people, all counted by the code
             if (ledger.cultivation() != null) {
+                log.info("Story {}: cultivation report: {}", storyId, update.cultivation() == null ? "none" : cut(GameDefs.write(update.cultivation()), 600));
                 Integer dayAfter = dayNumber(later(listedOn, knownBefore));
                 Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), update.cultivation(), dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), input, newest);
                 CultState moved = applied.state();
                 if ("leave".equals(commandOf(input))) moved = CultivationSpace.left(moved);
-                else if ("home".equals(commandOf(input))) moved = CultivationSpace.entered(moved, dayAfter);
+                else if ("home".equals(commandOf(input))) moved = CultivationSpace.entered(moved, dayAfter, withWhom(input, cards));
                 ledger = ledger.withCultivation(moved);
                 if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());
                 card = Cultivation.statusOf(card, moved, dayAfter);
@@ -6451,8 +6492,12 @@ public class StoryServiceImpl implements StoryService {
                     "top", Map.of("type", "integer")), List.of()),
             "equipped", Map.of("type", "array", "items", THING),
             "people", Map.of("type", "array", "items", obj(ordered("name", TEXT, "realm", TEXT, "root", TEXT,
-                    "arts", Map.of("type", "array", "items", TEXT), "weapon", TEXT), List.of("name", "realm")))),
-            List.of("clock", "cultivated", "practice", "study", "fight", "learned", "gained", "used", "lost", "money", "equipped", "people"));
+                    "arts", Map.of("type", "array", "items", TEXT), "weapon", TEXT), List.of("name", "realm"))),
+            "invited", Map.of("type", "array", "items", obj(ordered("name", TEXT, "as", TEXT, "accepted", Map.of("type", "boolean"),
+                    "ownerAgreed", Map.of("type", "boolean")), List.of("name", "as", "accepted"))),
+            "at", obj(ordered("place", TEXT, "host", TEXT), List.of("place", "host"))),
+            List.of("clock", "cultivated", "practice", "study", "fight", "learned", "gained", "used", "lost", "money", "equipped", "people",
+                    "invited", "at"));
     private static final Map<String, Object> MEMORY_SCHEMA_CULT = adding(MEMORY_SCHEMA_AI, "cultivation", CULT_PROPERTY);
     private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA_CULT = adding(MEMORY_WITH_SUGGESTIONS_SCHEMA_AI, "cultivation", CULT_PROPERTY);
     private static final int CULT_TOKENS = 800;

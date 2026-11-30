@@ -98,7 +98,7 @@ final class Cultivation {
                 0, null, arts, gearOf(s.get("weapon"), "weapon"), gearOf(s.get("armour"), "armour"), accessoriesOf(s.get("accessories")),
                 items, 0.0, List.of(), money, Map.of(), 0, null, false, null);
         int minute = clockMinutes(str(s.get("clock")));
-        return new CultState(hero, List.of(), minute < 0 ? 8 * 60 : minute, (int) Math.round(ageYears * 360), null, List.of(), List.of(), null, spaceOf(s.get("space")));
+        return new CultState(hero, List.of(), minute < 0 ? 8 * 60 : minute, (int) Math.round(ageYears * 360), null, List.of(), List.of(), null, spaceOf(s.get("space")), null, null);
     }
 
     private static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space spaceOf(Object o) {
@@ -186,7 +186,7 @@ final class Cultivation {
                 changed = true;
             }
         }
-        return changed ? new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space()) : c;
+        return changed ? new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at()) : c;
     }
 
     static Sheet typical(StoryCast.Card card, int realm, int stage, Integer today) {
@@ -214,7 +214,7 @@ final class Cultivation {
     static CultState growPeople(long storyId, CultState c, List<StoryCast.Card> cards, Integer today) {
         if (today == null) return c;
         int from = c.grownDay() == null ? today : c.grownDay();
-        if (today <= from) return c.grownDay() == null ? new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), today, c.log(), c.news(), c.fight(), c.space()) : c;
+        if (today <= from) return c.grownDay() == null ? new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), today, c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at()) : c;
         int days = today - from;
         List<Sheet> people = new ArrayList<>();
         List<String> news = new ArrayList<>(c.newsOrEmpty());
@@ -248,7 +248,7 @@ final class Cultivation {
             if (s != p && s.realmNow() != p.realmNow()) log.info("Story {}: {} grew to {}", storyId, s.name(), CultivationRules.realmName(s.realmNow(), s.stageNow()));
             people.add(s);
         }
-        return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), today, tail(logs, LOG_KEPT), tail(news, NEWS_KEPT), c.fight(), c.space());
+        return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), today, tail(logs, LOG_KEPT), tail(news, NEWS_KEPT), c.fight(), c.space(), c.visiting(), c.at());
     }
 
     /** Cards follow their sheets: a person who grew shows the new realm, one who died of old age is dead. */
@@ -359,6 +359,8 @@ final class Cultivation {
         if (!c.newsOrEmpty().isEmpty()) {
             n.append(" News to bring in where it fits, once: ").append(String.join(" ", c.newsOrEmpty()));
         }
+        String rules = CultivationSpace.rulesLine(c);
+        if (rules != null) n.append(" ").append(rules);
         if (buying(input)) n.append(" ").append(pricesLine());
         return n.toString();
     }
@@ -528,7 +530,7 @@ final class Cultivation {
                 .filter(t -> t == null || t.name() == null || market.stream().noneMatch(n -> n.toLowerCase(Locale.ROOT)
                         .contains(t.name().trim().toLowerCase(Locale.ROOT)))).toList();
         return new CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), u.fight(), u.learned(), gained, u.used(), u.lost(),
-                null, u.equipped(), u.people());
+                null, u.equipped(), u.people(), u.invited(), u.at());
     }
 
     private static final Pattern ASKS_TO_GET =Pattern.compile("(?i)\\b(buy|bought|take|took|pick|gather|collect|loot|search|receive|"
@@ -586,7 +588,7 @@ final class Cultivation {
             money = null;
         }
         return new CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), u.fight(), u.learned(), keep.apply(u.gained()),
-                keep.apply(u.used()), keep.apply(u.lost()), money, keep.apply(u.equipped()), u.people());
+                keep.apply(u.used()), keep.apply(u.lost()), money, keep.apply(u.equipped()), u.people(), u.invited(), u.at());
     }
 
     static Applied apply(long storyId, CultState c0, CultUpdate u, Integer dayBefore, Integer dayAfter, List<StoryCast.Card> cards, Rolls rolls,
@@ -596,7 +598,7 @@ final class Cultivation {
         // The opening tells of what the start sheet already gave him (the 30 Nov test: his 80 stones were counted again)
         if (u != null && input != null && input.startsWith("(The story begins")) {
             if (u.money() != null || u.gained() != null && !u.gained().isEmpty()) log.info("Story {}: the opening's money and things not counted: the start sheet has them", storyId);
-            u = new CultUpdate(u.clock(), 0.0, null, null, null, u.learned(), null, null, null, null, null, u.people());
+            u = new CultUpdate(u.clock(), 0.0, null, null, null, u.learned(), null, null, null, null, null, u.people(), u.invited(), u.at());
         }
         CultState c = dated(withPeople(c0, cards, dayAfter), dayAfter);
         List<String> lines = new ArrayList<>();
@@ -696,15 +698,47 @@ final class Cultivation {
         }
         // What the story showed of people
         if (u.people() != null) for (PersonSeen p : u.people()) seen(people, p, cards, dayAfter);
+        // Where he is now, so he can go in as a guest at someone's home; and invitations, by the rules of his place
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where at = c.at();
+        if (u.at() != null) {
+            String host = u.at().host() == null || u.at().host().isBlank() ? null : u.at().host().trim();
+            StoryCast.Card hc = host == null ? null : cardNamed(cards, host);
+            at = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where(u.at().place(), hc == null ? host : StoryCast.display(hc),
+                    hc == null ? null : hc.id, dayAfter);
+            log.info("Story {}: at {} (host {}, card {})", storyId, u.at().place(), host, hc == null ? null : hc.id);
+        }
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space home = c.space();
+        List<String> refusals = new ArrayList<>();
+        if (u.invited() != null && home != null) {
+            for (com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Invite inv : u.invited()) {
+                if (inv == null || !Boolean.TRUE.equals(inv.accepted())) continue;
+                StoryCast.Card who = cardNamed(cards, inv.name());
+                Object[] r = CultivationSpace.invited(home, who, inv.as(), Boolean.TRUE.equals(inv.ownerAgreed()));
+                home = (com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space) r[0];
+                String line = (String) r[1];
+                if (line == null) continue;
+                if (line.startsWith("refused: ")) {
+                    refusals.add(line.substring(9));
+                    lines.add("Can't move in: " + line.substring(9));
+                } else {
+                    lines.add(line);
+                    if (line.contains(" moved in at ") && who != null) who.whereabouts = "lives at " + home.name();
+                }
+            }
+        }
 
         List<String> logs = new ArrayList<>(c.logOrEmpty());
         String stamp = dayAfter == null ? "" : StoryServiceImpl.dateOfDay(dayAfter) + " " + clockText(minuteAfter) + " ";
         for (String l : lines) logs.add(stamp + l);
         // News shown to the narrator once is gone after this exchange
-        CultState next = new CultState(h, people, minuteAfter, c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), List.of(), stillOpen, c.space());
+        // A move-in the rules don't allow goes to the narrator as news, so the story sets it right
+        List<String> carry = refusals.stream().map(r -> "As things stand, " + r + ": it can't happen yet.").toList();
+        CultState next = new CultState(h, people, minuteAfter, c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), carry, stillOpen, home,
+                c.visiting(), at);
         next = growPeople(storyId, next, cards, dayAfter);
         next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(), next.log(),
-                next.newsOrEmpty().stream().filter(x -> !c.newsOrEmpty().contains(x)).toList(), next.fight(), next.space());
+                next.newsOrEmpty().stream().filter(x -> !c.newsOrEmpty().contains(x) || carry.contains(x)).toList(), next.fight(), next.space(),
+                next.visiting(), next.at());
         if (!lines.isEmpty()) log.info("Story {}: cultivation: {}", storyId, lines);
         return new Applied(next, lines);
     }
@@ -1062,7 +1096,7 @@ final class Cultivation {
         String stamp = today == null ? "" : StoryServiceImpl.dateOfDay(today) + " " + clockText(c.minuteNow()) + " ";
         for (String l : lines) logs.add(stamp + l);
         log.info("Story {}: /breakthrough: {}", storyId, lines);
-        return new Gate(new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), c.news(), c.fight(), c.space()), t.toString(), true);
+        return new Gate(new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), tail(logs, LOG_KEPT), c.news(), c.fight(), c.space(), c.visiting(), c.at()), t.toString(), true);
     }
 
     // ----- The panel -----
@@ -1106,7 +1140,9 @@ final class Cultivation {
         }
         return new CultView((date == null ? "" : date + " · ") + clockText(c.minuteNow()), hv, people, c.logOrEmpty(),
                 c.space() == null ? null : CultivationSpace.view(c, cards, today, chapters, null),
-                c.space() != null && c.space().insideNow() ? null : CultivationCraft.market(storyId, h, today));
+                c.here() != null ? null : CultivationCraft.market(storyId, h, today),
+                c.here() == null && c.at() != null && c.at().host() != null && today != null && c.at().day() != null && today - c.at().day() <= 1
+                        ? (c.at().place() != null && !c.at().place().isBlank() ? c.at().place() : c.at().host() + "'s home") : null);
     }
 
     /**
@@ -1316,7 +1352,7 @@ final class Cultivation {
     // ----- Copies with one thing changed -----
 
     static CultState withHero(CultState c, Sheet h) {
-        return new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space());
+        return new CultState(h, c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(), c.visiting(), c.at());
     }
 
     static Sheet withRealm(Sheet s, int realm, int stage, double progress) {

@@ -100,6 +100,9 @@ public interface StoryService {
     /** Cultivation Life: one action in his personal space, counted by the code (docs/games/cultivation/01-design.md §9). */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult spaceAct(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActRequest request);
 
+    /** Cultivation Life: go in as a guest where the story has him at someone's home. */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult visit(com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryIdRequest request);
+
     /** Cultivation Life: buy or sell at the market while he is out in the world. */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult shop(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ShopRequest request);
 

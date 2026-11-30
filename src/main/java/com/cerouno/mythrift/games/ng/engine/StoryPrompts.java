@@ -896,7 +896,11 @@ public final class StoryPrompts {
             with kind (pill, healing pill, breakthrough pill, fight pill, talisman, material, manual, recipe, gear, other), grade \
             and count; a pill he swallowed or a talisman he burned is used. money: coins and spirit stones gained (positive) or \
             paid (negative), each in its own coin, as the story gave them. equipped: gear he put on, with slot (weapon, armour, \
-            accessory). people: someone whose realm, root, arts or weapon the story showed or changed, as it showed them.""";
+            accessory). people: someone whose realm, root, arts or weapon the story showed or changed, as it showed them. invited: \
+            each invitation the player's character made in this exchange, as guest (to visit his place) or resident (to live \
+            there), whether they accepted, and whether the owner of his home agreed where he isn't its owner. at: where the \
+            reply leaves him (place), and host: whose home it is when he is at someone's home, by the name on their card; empty \
+            when he is out in the open or in a public place.""";
 
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """
