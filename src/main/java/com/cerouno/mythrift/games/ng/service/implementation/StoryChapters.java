@@ -2,6 +2,7 @@ package com.cerouno.mythrift.games.ng.service.implementation;
 
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Act;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterArc;
+import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterReward;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterUpdate;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Chapters;
 import com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.Opening;
@@ -80,6 +81,10 @@ final class StoryChapters {
 
     /** A chapter from the writer's reply for the opening taken, or null when it gave too little to use. */
     static ChapterArc written(Opening o, String title, String truth, List<Act> acts, int number, int seq) {
+        return written(o, title, truth, acts, number, seq, null);
+    }
+
+    static ChapterArc written(Opening o, String title, String truth, List<Act> acts, int number, int seq, ChapterReward reward) {
         if (acts == null) return null;
         List<Act> kept = acts.stream().filter(a -> a != null && !blank(a.about()))
                 .map(a -> new Act(cut(nonNull(a.name()).trim(), 60), cut(a.about().trim(), 600), cut(nonNull(a.reveal()).trim(), 400),
@@ -87,16 +92,29 @@ final class StoryChapters {
                 .limit(5).toList();
         if (kept.size() < 4) return null;
         return new ChapterArc(blank(title) ? o.title() : cut(title.trim(), 100), o.hook(), o.date(), o.ifIgnored(),
-                blank(truth) ? null : cut(truth.trim(), 800), kept, 1, 0, number, seq, seq, false);
+                blank(truth) ? null : cut(truth.trim(), 800), kept, 1, 0, number, seq, seq, false, rewardOf(reward));
     }
+
+    /** The writer's reward, kept only when it names one of the kinds the code can give. */
+    static ChapterReward rewardOf(ChapterReward r) {
+        if (r == null || blank(r.kind()) || blank(r.name())) return null;
+        String k = r.kind().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!REWARD_KINDS.contains(k)) return null;
+        return new ChapterReward(k, cut(r.name().trim(), 80), blank(r.where()) ? null : cut(r.where().trim(), 200));
+    }
+
+    static final List<String> REWARD_KINDS = List.of("qi", "manual", "pill", "recipe", "gear", "stones", "blessing");
 
     static Chapters started(Chapters c, ChapterArc arc) {
         log.info("Chapter {} started: \"{}\"", arc.number(), arc.title());
         return new Chapters(c.openings(), arc, c.news(), c.past(), arc.number(), c.madeSeq());
     }
 
-    /** The chapters after an exchange, and the opening the player took in it (to be written into a chapter), if any. */
-    record After(Chapters chapters, Opening taken) {
+    /** The chapters after an exchange, the opening the player took in it, and a chapter it saw through (for its reward). */
+    record After(Chapters chapters, Opening taken, ChapterArc finished) {
+        After(Chapters chapters, Opening taken) {
+            this(chapters, taken, null);
+        }
     }
 
     /**
@@ -122,6 +140,7 @@ final class StoryChapters {
             openings.add(told == o.toldNow() ? o : new Opening(o.title(), o.hook(), o.date(), o.ifIgnored(), true, o.madeSeq()));
         }
         ChapterArc arc = c.active();
+        ChapterArc finished = null;
         boolean worked = u != null && Boolean.TRUE.equals(u.worked());
         if (arc != null) {
             if (u != null && Boolean.TRUE.equals(u.dropped())) {
@@ -167,11 +186,12 @@ final class StoryChapters {
                 if (arc != null && act > arc.size()) {
                     log.info("Story {}: chapter {} \"{}\" closed", storyId, arc.number(), arc.title());
                     past.add("Chapter " + arc.number() + ": " + arc.title());
+                    finished = arc;
                     arc = null;
                     number++;
                 } else if (arc != null) {
                     arc = new ChapterArc(arc.title(), arc.hook(), arc.date(), arc.ifIgnored(), arc.truth(), arc.acts(), act, done,
-                            arc.number(), arc.startedSeq(), lastSeq, dayCame);
+                            arc.number(), arc.startedSeq(), lastSeq, dayCame, arc.reward());
                 }
             }
         }
@@ -187,7 +207,7 @@ final class StoryChapters {
         }
         while (past.size() > PAST_KEPT) past.remove(0);
         while (news.size() > 3) news.remove(0);
-        return new After(new Chapters(openings, arc, news, past, number, c.madeSeq()), taken);
+        return new After(new Chapters(openings, arc, news, past, number, c.madeSeq()), taken, finished);
     }
 
     // ----- The narrator's note -----
@@ -239,6 +259,11 @@ final class StoryChapters {
             if (today < day) n.append(" It takes place on ").append(arc.date()).append(": that date holds, and days pass only as his messages say.");
             else if (today <= day + GRACE_DAYS) n.append(" Its day has come (").append(arc.date()).append("): it takes place whether he is "
                     + "ready or not; he may go, or let it pass.");
+        }
+        if (arc.actNow() == arc.size() && arc.reward() != null) {
+            n.append(" Hidden in this chapter, for its aftermath, since he saw it through: ").append(arc.reward().name())
+                    .append(arc.reward().where() == null ? "" : " (" + arc.reward().where() + ")")
+                    .append(". Bring it to him in this act as the story's own reward; say nothing of its numbers, the game gives its worth.");
         }
         if (arc.actNow() == arc.size()) {
             n.append(" When this reply settles the aftermath, end it with a last line on its own: — End of Chapter ")

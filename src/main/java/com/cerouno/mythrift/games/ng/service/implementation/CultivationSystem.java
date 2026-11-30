@@ -5,8 +5,10 @@ import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Boon;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Condition;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Item;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Milestone;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Mod;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Money;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Sheet;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Simulation;
 import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SystemState;
@@ -371,6 +373,68 @@ final class CultivationSystem {
             }
         }
         return null;
+    }
+
+    /**
+     * A chapter seen through gives its hidden reward (the player, 1 Dec): the writer chose what fits the situation, the code
+     * sets its worth by his realm. qi: half a stage; manual: a manual one grade above his norm; pill: two cultivation pills
+     * (healing when it says so) at his norm; recipe: a recipe of his band he doesn't hold; gear: a weapon a grade above his
+     * norm; stones: ten days of his realm's stones in low-grade; blessing: a lasting +5% to cultivation speed.
+     */
+    static Taken chapterReward(CultState c, com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterReward r, String chapter) {
+        Sheet h = c.hero();
+        int norm = CultivationRules.normStep(Math.max(0, h.realmNow()), Math.max(1, h.stageNow()));
+        String name = r.name();
+        String head = "📜 Chapter reward (" + chapter + "): ";
+        switch (r.kind()) {
+            case "manual" -> {
+                String n = name.toLowerCase(Locale.ROOT).contains("manual") || name.toLowerCase(Locale.ROOT).contains("scripture") ? name : name + " Manual";
+                return new Taken(c.withHero(Cultivation.withItems(h, plus(h, new Item(n, "manual", Math.min(15, norm + 1), null, 1)))),
+                        head + n + " (" + CultivationRules.gradeName(Math.min(15, norm + 1)) + " manual)");
+            }
+            case "pill" -> {
+                String k = name.toLowerCase(Locale.ROOT).matches(".*(heal|mend|recover|restor).*") ? "pill:healing" : "pill:cultivation";
+                return new Taken(c.withHero(Cultivation.withItems(h, plus(h, new Item(name, k, norm, null, 2)))),
+                        head + "2 × " + name + " (" + CultivationRules.gradeName(norm) + " " + k + ")");
+            }
+            case "recipe" -> {
+                java.util.Set<String> held = new java.util.HashSet<>();
+                for (Item i : h.itemsOrEmpty()) if (i.name() != null) held.add(i.name().toLowerCase(Locale.ROOT));
+                CultivationCraft.Recipe pick = CultivationCraft.RECIPES.stream()
+                        .filter(x -> !x.kind().startsWith("facility") && !x.kind().equals("pill:breakthrough"))
+                        .filter(x -> !held.contains(("Recipe: " + x.name()).toLowerCase(Locale.ROOT)))
+                        .min(java.util.Comparator.comparingInt(x -> Math.abs(x.step() - norm))).orElse(null);
+                if (pick == null) break;
+                String n = "Recipe: " + pick.name();
+                return new Taken(c.withHero(Cultivation.withItems(h, plus(h, new Item(n, "recipe", pick.step(), null, 1)))),
+                        head + n + " (" + name + ")");
+            }
+            case "gear" -> {
+                return new Taken(c.withHero(Cultivation.withItems(h, plus(h, new Item(name, "gear:weapon", Math.min(15, norm + 1), null, 1)))),
+                        head + name + " (" + CultivationRules.gradeName(Math.min(15, norm + 1)) + " weapon)");
+            }
+            case "stones" -> {
+                long low = 10 * Math.max(1, CultivationRules.stonesPerDay(Math.max(1, h.realmNow())));
+                Money m = CultivationRules.add(h.moneyOrZero(), 0, 0, 0, low, 0, 0, 0);
+                return new Taken(c.withHero(Cultivation.withMoney(h, m)), head + name + ": " + low + " low-grade stones");
+            }
+            case "blessing" -> {
+                Boon b = new Boon("temper", name, "+5% cultivation speed", null, null, null, "speed", 0.05, null);
+                if (refusal(c, b) == null) return new Taken(take(c, b, null).state(), head + name + " (a lasting blessing: +5% cultivation speed)");
+            }
+            default -> {
+            }
+        }
+        // qi, and what couldn't be given otherwise: half a stage
+        Boon insight = new Boon("insight", name, "", null, null, null, null, 50.0, null);
+        Taken t = take(c, insight, null);
+        return new Taken(t.state(), head + name + ": " + t.line().replaceFirst("^\\[Ding!\\] [^:]*: ", "Qi, now "));
+    }
+
+    private static List<Item> plus(Sheet h, Item i) {
+        List<Item> out = new ArrayList<>(h.itemsOrEmpty());
+        out.add(i);
+        return out;
     }
 
     /** Applies one reward to him. System things are gifts: past the realm gate and his root. */

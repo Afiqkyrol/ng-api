@@ -48,6 +48,30 @@ class StoryChaptersTest {
     private static final int DAY_10 = StoryServiceImpl.dayNumber("Day 10, Month 3, Year 1");
 
     @Test
+    void aChapterSeenThroughGivesItsHiddenReward() {
+        // The player, 1 Dec: every chapter holds a reward fitting its situation, kept through its acts, given at its end
+        var reward = new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterReward("Manual", "Wind-Splitting Sword Manual",
+                "the elder hands it over at the banquet");
+        ChapterArc arc = StoryChapters.written(HERBS, "The Tournament", "The elder rigged it.", acts(), 1, 10, reward);
+        assertEquals("manual", arc.reward().kind());
+        assertNull(StoryChapters.written(HERBS, "T", "t", acts(), 1, 10,
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterReward("castle", "A castle", "")).reward(), "only kinds the code gives");
+        Chapters c = with(arc);
+        int seq = 12;
+        ChapterArc finished = null;
+        while (c.active() != null && seq < 200) {
+            assertEquals("Wind-Splitting Sword Manual", c.active().reward().name(), "kept through every act");
+            StoryChapters.After a = StoryChapters.after(1L, c, worked(true), null, seq += 2);
+            if (a.finished() != null) finished = a.finished();
+            c = a.chapters();
+        }
+        assertNotNull(finished, "seen through");
+        // Given up: no reward
+        StoryChapters.After quit = StoryChapters.after(1L, with(arc), new ChapterUpdate(List.of(), null, false, false, true), null, 12);
+        assertNull(quit.finished());
+    }
+
+    @Test
     void calmTurnsNeverMoveAChapter() {
         Chapters c = with(arc(TOURNEY));
         for (int seq = 12; seq < 60; seq += 2) c = StoryChapters.after(1L, c, ELSEWHERE, DAY_10, seq).chapters();

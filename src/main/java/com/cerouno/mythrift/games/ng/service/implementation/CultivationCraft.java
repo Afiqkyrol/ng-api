@@ -266,6 +266,14 @@ final class CultivationCraft {
                 recipes++;
             }
         }
+        // A formation's recipe, rarely and dearly (the 1 Dec QA: they could only come from the story)
+        if (rnd.nextInt(6) == 0) {
+            List<Recipe> formations = RECIPES.stream().filter(r -> r.kind().startsWith("facility") && r.step() <= hi + 2).toList();
+            if (!formations.isEmpty()) {
+                Recipe f = formations.get(rnd.nextInt(formations.size()));
+                out.add(new Offer("Recipe: " + f.name(), "recipe", f.step(), round(CultivationRules.price(f.step(), "recipe") * 2), 1));
+            }
+        }
         // A key pill for the gate ahead, rarely and dearly
         if (realm >= 1 && realm < CultivationRules.TOP_REALM && rnd.nextInt(4) == 0) {
             Recipe key = recipe(CultivationRules.keyPill(realm + 1));

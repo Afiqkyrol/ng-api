@@ -477,8 +477,21 @@ public final class StoryDtos {
      * (1-based). worked: exchanges spent on it in this act. lastSeq: the last exchange spent on it. dayCame: whether its
      * date has come.
      */
+    /**
+     * A chapter's hidden reward (the player, 1 Dec): what it holds for him if he sees it through, chosen by the writer to fit
+     * its situation (kind: qi, manual, pill, recipe, gear, stones or blessing; name; where it comes to him), its worth set by
+     * the code. Never shown; the narrator hears of it only in the last act.
+     */
+    public record ChapterReward(String kind, String name, String where) {
+    }
+
     public record ChapterArc(String title, String hook, String date, String ifIgnored, String truth, List<Act> acts, Integer act,
-                             Integer worked, Integer number, Integer startedSeq, Integer lastSeq, Boolean dayCame) {
+                             Integer worked, Integer number, Integer startedSeq, Integer lastSeq, Boolean dayCame, ChapterReward reward) {
+        public ChapterArc(String title, String hook, String date, String ifIgnored, String truth, List<Act> acts, Integer act,
+                          Integer worked, Integer number, Integer startedSeq, Integer lastSeq, Boolean dayCame) {
+            this(title, hook, date, ifIgnored, truth, acts, act, worked, number, startedSeq, lastSeq, dayCame, null);
+        }
+
         public int actNow() {
             return act == null || act < 1 ? 1 : act;
         }

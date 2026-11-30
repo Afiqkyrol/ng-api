@@ -51,6 +51,22 @@ class CultivationSystemTest {
     }
 
     @Test
+    void aChapterRewardIsGivenAtHisRealmsWorth() {
+        // The player, 1 Dec: the writer picks what fits, the code sets its worth
+        CultState c = state(hero(1, 5, "average", List.of()));
+        java.util.function.Function<String, CultivationSystem.Taken> give = k -> CultivationSystem.chapterReward(c,
+                new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterReward(k, "Jade Spring Gift", "at the spring"), "The Spring");
+        assertTrue(give.apply("qi").state().hero().progressNow() > 0 || give.apply("qi").state().hero().stageNow() > 5);
+        assertEquals("manual", give.apply("manual").state().hero().itemsOrEmpty().get(0).kind());
+        assertEquals(2, give.apply("pill").state().hero().itemsOrEmpty().get(0).countNow());
+        assertTrue(give.apply("recipe").state().hero().itemsOrEmpty().get(0).name().startsWith("Recipe: "));
+        assertEquals("gear:weapon", give.apply("gear").state().hero().itemsOrEmpty().get(0).kind());
+        assertEquals(10 * 100_000L, CultivationRules.copperValue(give.apply("stones").state().hero().moneyOrZero()), "ten days of QC stones");
+        assertTrue(give.apply("blessing").line().contains("+5% cultivation speed"));
+        assertTrue(give.apply("qi").line().startsWith("📜 Chapter reward (The Spring): "));
+    }
+
+    @Test
     void aRealPlanTurnsOnlyCloseEvenFights() {
         // The player, 1 Dec: an Even fight has two outcomes, plain and with a real plan (+15% to win); other bands don't move
         double p = CultivationRules.evenWinChance(1.0);

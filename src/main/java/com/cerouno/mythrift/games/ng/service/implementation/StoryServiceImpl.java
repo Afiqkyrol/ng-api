@@ -5893,6 +5893,7 @@ public class StoryServiceImpl implements StoryService {
                         cultivates ? MEMORY_SCHEMA_CULT : story.isAiOnly() ? MEMORY_SCHEMA_AI : MEMORY_SCHEMA, KEEPER_TOKENS + (cultivates ? CULT_TOKENS : 0));
         if (update == null) return List.of();
         Opening[] taken = {null};
+        com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterArc[] finishedChapter = {null};
         // Cultivation Life: milestones this turn brought, named once it is saved (phase 4)
         @SuppressWarnings("unchecked")
         List<String>[] namesDue = new List[]{List.of()};
@@ -6125,6 +6126,7 @@ public class StoryServiceImpl implements StoryService {
                         dayNumber(later(listedOn, knownBefore)), seq);
                 ledger = ledger.withChapters(moved.chapters());
                 taken[0] = moved.taken();
+                finishedChapter[0] = moved.finished();
             }
             // Cultivation Life: time, cultivation, the fight with its rolls, things, money and people, all counted by the code
             if (ledger.cultivation() != null) {
@@ -6135,6 +6137,12 @@ public class StoryServiceImpl implements StoryService {
                 Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), update.cultivation(), dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), ambushed && input != null ? "ambush: " + input : input, newest);
                 CultState moved = applied.state();
+                // A chapter he saw through gives its hidden reward (the player, 1 Dec)
+                if (finishedChapter[0] != null && finishedChapter[0].reward() != null) {
+                    CultivationSystem.Taken got = CultivationSystem.chapterReward(moved, finishedChapter[0].reward(), finishedChapter[0].title());
+                    moved = CultivationSpace.noted(got.state(), List.of(got.line()), dayAfter);
+                    log.info("Story {}: {}", storyId, got.line());
+                }
                 if ("leave".equals(commandOf(input))) {
                     ledger = ledger.withStanding(CultivationProperty.synced(moved, ledger.standingOrEmpty()));
                     moved = CultivationSpace.left(moved);
@@ -6265,7 +6273,7 @@ public class StoryServiceImpl implements StoryService {
     record OpeningsReply(List<Opening> openings) {
     }
 
-    record ChapterReply(String title, String truth, List<Act> acts) {
+    record ChapterReply(String title, String truth, List<Act> acts, com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterReward reward) {
     }
 
     private static final Map<String, Object> OPENINGS_SCHEMA = obj(ordered(
@@ -6277,8 +6285,23 @@ public class StoryServiceImpl implements StoryService {
             "title", Map.of("type", "string"), "truth", Map.of("type", "string"),
             "acts", Map.of("type", "array", "items", obj(ordered(
                     "name", Map.of("type", "string"), "about", Map.of("type", "string"), "reveal", Map.of("type", "string"),
-                    "endsWhen", Map.of("type", "string")), List.of("name", "about", "reveal", "endsWhen")))),
+                    "endsWhen", Map.of("type", "string")), List.of("name", "about", "reveal", "endsWhen"))),
+            "reward", obj(ordered("kind", Map.of("type", "string"), "name", Map.of("type", "string"), "where", Map.of("type", "string")),
+                    List.of("kind", "name", "where"))),
             List.of("title", "truth", "acts"));
+
+    /** Cultivation Life: the chapter's hidden reward, as the writer chooses it (the player, 1 Dec). */
+    private static final String CHAPTER_REWARD_BRIEF = """
+
+
+            # The hidden reward
+            This story's game keeps real numbers. Give reward: what this chapter holds for him if he sees it through, the kind \
+            that fits its situation best: qi (a burst of cultivation: a spirit spring, a dying master's transfer), manual (a \
+            technique or method: an old master's ruin, a sect library), pill (a medicine: an alchemist's hall, a grateful \
+            healer), recipe (a craft's knowledge: a forge, an alchemist), gear (a weapon: a smith, a fallen champion), stones \
+            (wealth: a reward, a treasury, a bounty) or blessing (a lasting gift to his body: a sacred pool, a spirit beast's \
+            bond). name: what it is, in the world's words. where: one line of how it comes to him in the aftermath. It stays \
+            hidden until act 5; the game sets its worth.""";
 
     /**
      * After the memory step of an AI-only story: the chapter for an opening he took, written once, and new openings when
@@ -6293,9 +6316,11 @@ public class StoryServiceImpl implements StoryService {
             if (taken != null && c.active() == null) {
                 ChapterReply r = gemini.json(story.getAiModel(), "story-chapter", StoryPrompts.CHAPTER_WRITER,
                         chapterBrief(story, c) + "\n\n# The opening he took\n" + taken.title() + ": " + taken.hook()
-                                + (blank(taken.date()) ? "" : "\nIt happens on " + taken.date()),
+                                + (blank(taken.date()) ? "" : "\nIt happens on " + taken.date())
+                                + (extrasOf(story).ledgerOrEmpty().cultivation() == null ? "" : CHAPTER_REWARD_BRIEF),
                         CHAPTER_SCHEMA, ChapterReply.class, CHAPTER_TOKENS);
-                arc = r == null ? null : StoryChapters.written(taken, r.title(), r.truth(), r.acts(), c.number(), seq);
+                arc = r == null ? null : StoryChapters.written(taken, r.title(), r.truth(), r.acts(), c.number(), seq,
+                        extrasOf(story).ledgerOrEmpty().cultivation() == null ? null : r.reward());
                 if (arc == null) log.warn("Story {}: the chapter for \"{}\" couldn't be written", storyId, taken.title());
                 else log.info("Story {}: chapter {} \"{}\" written: {} acts, truth: {}", storyId, arc.number(), arc.title(), arc.size(), arc.truth());
             }
