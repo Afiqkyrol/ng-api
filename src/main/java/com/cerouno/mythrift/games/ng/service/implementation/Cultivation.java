@@ -481,7 +481,10 @@ final class Cultivation {
             }
             parts.add(s);
         }
-        if (parts.isEmpty()) return null;
+        // No one known: whoever the story brings against him, by their realm (the 1 Dec QA: a tournament run in one reply
+        // against an opponent made up on the spot, won over a rolled loss)
+        if (parts.isEmpty()) parts.add("against anyone the story brings against him now (a new opponent too), by their realm: "
+                + strangers(h, heroFightBp, rolls) + "; give a new opponent a realm and keep to its row");
         return "THE FIGHT IN THIS REPLY, fixed by the game whatever he says or wants: " + String.join(" | ", parts)
                 + ". If they fight now, write exactly this outcome: who wins, and how badly each is hurt. When he loses, he loses "
                 + "(he may yield or flee), however hard he tries.";

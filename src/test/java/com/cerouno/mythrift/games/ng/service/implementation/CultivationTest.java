@@ -248,7 +248,9 @@ class CultivationTest {
         assertTrue(line.contains("against Wang Hu"), line);
         assertTrue(line.contains("however hard he tries"));
         assertEquals(null, Cultivation.fightLine(1L, c, List.of(wang), DAY_10, "I bow to Wang Hu and leave", 9), "no fight, no line");
-        assertEquals(null, Cultivation.fightLine(1L, c, List.of(), DAY_10, "I strike the air", 9), "no one to fight");
+        // No one known: the results by realm, for whoever the story brings (a tournament's made-up opponent)
+        assertTrue(Cultivation.fightLine(1L, c, List.of(), DAY_10, "I fight my way through every round", 9)
+                .contains("against anyone the story brings against him now"));
     }
 
     @Test
