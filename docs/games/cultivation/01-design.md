@@ -1,0 +1,472 @@
+# Cultivation Life: design
+
+Decided with the player 2026-11-29 to 30, through several interview rounds. Nothing is built yet. Items marked **⚑** are my
+own fills or re-alignments that the player hasn't confirmed yet (listed again in §17).
+
+## 1. Why
+
+The old Xianxia game had numbers but no story: the player gave up on life 5 because it was not fun
+(`xianxia-first-life-boring`). OOC v2 has story but its numbers drift: the AI gets sums wrong and invents prices.
+Cultivation Life gives each side the job it does best: **code owns every number, the AI owns the story.**
+
+## 2. Structure: a mode, with stories inside it
+
+- **The mode (engine)** is built once:
+  - stats in the database, for the hero and for NPCs;
+  - battle prowess, injuries, cultivation, crafting, the economy;
+  - the **personal space** screen (the main screen) with its actions, log, guests and residents;
+  - **chat**;
+  - **explore**, which is the novel narration we already have (narrator, memory step, people cards, chapters, pictures).
+- **Stories are presets**, data inside the mode. Each preset sets:
+  - the starting point;
+  - the new-game pickers;
+  - the System kind (or none);
+  - fixed hero or avatar;
+  - the starting space.
+- A new xianxia story with a different start is just a new preset; only a new System kind needs code.
+- The homepage gets a new **Cultivation Life** section that lists its stories. A game opens on the personal space screen.
+- The old Xianxia game stays as it is.
+
+## 3. Stats (DB)
+
+The hero and every carded NPC have a stat sheet. All of it is snapshotted per message (like `Ledger`), so **rewind and
+branch undo everything**, space actions included. A retry rolls again.
+
+| Group | Fields |
+|---|---|
+| Cultivation | realm, stage, progress % in the stage, root, physique, method (grade step), path (righteous / demonic), heart-demon marks |
+| Age | age, lifespan by realm |
+| Arts | name, type (attack / defence / movement / support), element, grade step, mastery (Initial / Medium / Full plus % toward the next), study hours toward Initial |
+| Equipment | weapon, armour, accessory ×2 (a storage ring uses an accessory slot) |
+| Items | inventory with counts, grade and quality: pills, materials, talismans, recipes, manuals. At home storage is unlimited; carried items need a storage ring (capacity by grade) |
+| Injuries | wound 0–100, plus lasting injuries (a cracked meridian, a damaged dantian, a lost limb), each needing a named cure |
+| Money | copper, silver, gold, spirit stones (low / mid / high / top) |
+| Crafts | Alchemy, Forging, Talismans, Formations, Beast Taming: Lv 1–9 each, plus XP |
+| Standing | sect, rank, contribution points; fame per region (0–100) |
+| Pill toxicity | the number of cultivation pills taken in the current stage |
+
+**Money:** 100 copper = 1 silver; 100 silver = 1 gold; 10 gold = 1 low spirit stone; 100 low = 1 mid; 100 mid = 1 high;
+100 high = 1 top. Mortals use coins, cultivators use stones.
+
+**NPC sheets:** the memory step reports what the story showed (realm and stage, root, arts and gear seen). Code fills in the
+rest, fitting their realm and wealth (a method, arts and gear grades), so BP can always be computed. Code also **grows carded
+NPCs as time passes**: each cultivates 8 h a day at their own rates and ages, and dies of old age at their lifespan. The
+panel warns when someone close is within 5 years of it.
+
+**Sensing:** he sees the exact realm of anyone at or below his own. Anyone higher, or hiding, shows as "unfathomable". He sees
+only an **estimated** BP for others (from their realm alone), unless a sensing art or the System reveals their full sheet.
+
+## 4. Grades
+
+There are 4 grades × 4 steps, so 16 steps from Mortal-low to Immortal-peak. Each realm has a **norm**, the grade its
+ordinary cultivators use. **⚑ Re-aligned to the 16 steps**: earlier answers had Earth needing Foundation, Heaven needing
+Golden Core and Immortal needing Nascent Soul. Here Earth still needs Foundation, but Heaven and Immortal now come later, so
+the steps spread over all 9 realms.
+
+| Realm | Norm (steps) | Needed for full effect |
+|---|---|---|
+| Qi Condensation | Mortal low → peak (layers 1–2 low, 3–4 mid, 5–7 high, 8–9 peak) | — |
+| Foundation Establishment | Earth low–mid | Foundation |
+| Golden Core | Earth high–peak | Golden Core |
+| Nascent Soul | Heaven low–mid | Nascent Soul |
+| Spirit Severing | Heaven high–peak | Spirit Severing |
+| Void Refining | Immortal low | Void Refining |
+| Body Integration | Immortal mid | Body Integration |
+| Mahayana | Immortal high | Mahayana |
+| Tribulation Transcendence | Immortal peak | Tribulation Transcendence |
+
+- **Below the realm it needs,** gear gives half its bonus, and an art can be learned but stops at Medium.
+- The immortal realms (later design) will add grades above Immortal.
+
+## 5. Battle prowess (BP)
+
+**Base BP comes from realm and stage, ×10 per realm:**
+- Qi Condensation, layer k: 100 + 12.5 × (k − 1), so layer 1 is 100 and layer 9 is 200.
+- From Foundation on, the four stages early / mid / late / peak are ×1.0 / ×1.3 / ×1.6 / ×2.0 of the realm's base:
+  - Foundation base 1,000, Golden Core 10,000, Nascent Soul 100,000 … Tribulation Transcendence 10¹⁰.
+- **Mortals:** a baby has 1, a child 5, an adult 10–20, a trained mortal warrior 30–60.
+
+**The formula:**
+```
+BP = Base × Method × (1 + bestAttack + ½·secondAttack + weapon + armour + accessories + physique) × woundFactor × fightBuffs
+```
+
+**Each term:**
+- **Method:** Mortal ×1.0, Earth ×1.1, Heaven ×1.25, Immortal ×1.5 (+0.02 per step within a grade).
+- **Attack art value at Full** (Initial is ⅓ of it, Medium ⅔):
+
+  | Grade | low | mid | high | peak |
+  |---|---|---|---|---|
+  | Mortal | +8% | +12% | +16% | +20% |
+  | Earth | +25% | +30% | +35% | +40% |
+  | Heaven | +50% | +60% | +70% | +80% |
+  | Immortal | +100% | +115% | +130% | +150% |
+
+- **What counts:**
+  - Only the **best attack art** counts in full, the **2nd best** counts at half, and the rest add nothing.
+  - **Movement, defence and support arts add 0 BP.** They give effects instead (below).
+- **Gear:**
+  - **Weapon:** the same values as the attack art table at its grade step.
+  - **Armour:** ⅓ of that table, plus wound reduction (§6).
+  - **Accessories:** effects first (cultivation %, Qi recovery, concealment, storage), with at most +10% BP from both together.
+- **Physique:** a combat physique adds a flat 10–30% (§11).
+- **Arts by type:**
+  - **Movement arts:** when his movement art is a higher grade step than the enemy's, he can always flee or catch them. When it's lower, fleeing is a roll.
+  - **Defence arts:** wound reduction by grade (Mortal 10%, Earth 20%, Heaven 30%, Immortal 40% at Full). Together with armour this caps at 70%.
+  - **Support arts:** effects only (healing, sensing, hiding).
+
+**Check:** a genius at QC6 (175 base) with a Heaven-low method (×1.25), a Heaven-low attack art at Full (+50%) and an Earth-mid
+weapon below its realm (+15%) has 175 × 1.25 × 1.65 ≈ 361. He beats an ordinary QC9 (about 200 × 1.0 × 1.2 = 240) and
+can only run from Foundation-early (≈1,200).
+
+## 6. Fights and injuries
+
+**The ratio** r = his side's BP ÷ the other side's (ratios scale the same in every realm, so differences are never used):
+
+| r | Band | Result (code rolls inside the band) | His wound | Length |
+|---|---|---|---|---|
+| ≥ 2.0 | Crushing | wins | 0 | 1 reply |
+| 1.3–2.0 | Superior | wins | 0–10 | 1 reply |
+| 0.77–1.3 | Even | winner by a roll weighted by r | 10–40 (both sides) | 2–3 replies; his tactics and trump cards can shift the roll before it settles |
+| 0.5–0.77 | Outclassed | loses unless a trump card turns it | 30–60 | each reply offers a chance to flee |
+| < 0.5 | Hopeless | can only flee or fall | 60–100 (100 = death; a lasting injury is possible) | as above |
+
+**Rules:**
+- **Wound reduction:** armour and defence arts lower the wound he takes, capped at 70%.
+- **Groups:** a side's BP = the strongest + 50% of the 2nd + 25% of each other member. Wounds are split by who fought whom.
+- **Beasts:** ranks 1–9 match the nine realms, with the same BP rules. Tamed beasts fight beside him and live in his space.
+- **Trump cards** multiply r for one fight:
+  - a talisman ×1.2 / ×1.3 / ×1.4 / ×1.5 by grade;
+  - a fight pill +20 / 30 / 50 / 80% BP, then −20% BP for 3 days.
+- **When code rolls:** whenever someone hostile is in the scene, code pre-rolls **before the narrator writes**. The narrator gets the band and the outcome only, never raw numbers. It uses them only if a fight actually happens.
+- **After the fight:**
+  - Kill, spare or capture is **his** choice in the story.
+  - Loot comes from the loser's sheet, by code (stones, items, gear).
+  - Kills have consequences through the story (their sect, their kin).
+- Using arts in real fights grows their mastery (§7).
+
+**Wound levels:**
+
+| Wound | Level | BP | Limits |
+|---|---|---|---|
+| 0 | Healthy | — | — |
+| 1–20 | Light | −10% | — |
+| 21–45 | Moderate | −25% | cultivation speed ×0.5 |
+| 46–70 | Heavy | −50% | can't cultivate or craft; can rest |
+| 71–99 | Crippled | −80% | bedridden; needs pills or a healer |
+| 100 | Dead | | game over, rewind offered |
+
+**Healing per hour:**
+- Realm base per day ÷ 24: mortal 0.5, QC 1, Foundation 1.5, Core 2, Nascent 3, then +1 per realm.
+- Resting in a space multiplies it by the space's healing factor (§9). A healing art adds +10/20/30/40% by grade.
+- **Healing pills** remove 10 / 20 / 40 / 80 points by grade. Below his realm's norm they work at half.
+- **Lasting injuries** don't heal on their own; each needs its named cure (a pill, a treasure, a healer).
+- Example: a wound of 40 at QC heals at 0.042/h, so about 40 days outside, or 27 days resting at home.
+
+## 7. Cultivation, arts and breakthroughs
+
+**Progress per hour,** for an average root with a Mortal method at a tier-0 space. The rates are calibrated so an
+average cultivator meditating 8 h a day matches the classic slow pace:
+
+| Realm | Per stage | Average time for the whole realm | Lifespan |
+|---|---|---|---|
+| Qi Condensation | 0.0231%/h (1.5 yr per layer at 8 h/day) | ~13 yr | 120 |
+| Foundation | 0.00694%/h (5 yr per stage) | ~20 yr | 200 |
+| Golden Core | 0.00278%/h (12.5 yr per stage) | ~50 yr | 500 |
+| Nascent Soul | 30 yr per stage | ~120 yr | 1,000 |
+| Spirit Severing | 75 yr per stage | ~300 yr | 2,000 |
+| Void Refining | 175 yr per stage | ~700 yr | 4,000 |
+| Body Integration | 400 yr per stage | ~1,600 yr | 8,000 |
+| Mahayana | 875 yr per stage | ~3,500 yr | 16,000 |
+| Tribulation Transcendence | 2,000 yr per stage | ~8,000 yr | 32,000 |
+
+A mortal's lifespan is 80. Walking the average path, a patient cultivator stays within every lifespan.
+
+**Speed multipliers:**
+- **Root:** Trash ×0.5, Average ×1, Genius ×2, Heaven variant ×3.
+- **Method:** Mortal ×1, Earth ×1.5, Heaven ×2, Immortal ×3.
+- **Space and helpers:** the space tier and a meditation chamber (§9); cultivating with someone close +10%; dual cultivation +30% (adults only, with a Dao companion).
+- **Demonic method:** ×2.
+- **Wound:** ×0.5 when Moderate.
+
+**Hours per day:** up to 12 for ages 0–5, 16 until Foundation, and 24 from Foundation on. Longer requests are split into
+days, with sleep in between. *Example:* Lin Feng with a Heaven root (×3), an Earth method (×1.5) at tier 2 (×1.5) meditating
+16 h a day finishes a QC layer in 4,320 ÷ 6.75 = 640 h, which is 40 days.
+
+**Arts:**
+- **Learning to Initial** takes study hours by grade: Mortal 20 h, Earth 80, Heaven 300, Immortal 1,000 (+25% per step within a grade). System rewards arrive already at Initial.
+- **Mastery:**
+  - Initial → Medium takes practice hours: Mortal 40, Earth 160, Heaven 600, Immortal 2,000.
+  - Medium → Full takes twice that, and the last 10% needs a real fight or an insight.
+  - Each real fight that uses the art counts as 10 practice hours (20 in an Even fight). A teacher practising with him gives +25%.
+- **Element arts** need the matching root to go past Medium. Variant arts (thunder, ice…) need that variant.
+- **Grade gate:** see §4. There's no cap on how many arts he knows.
+- **Cultivation method:** one at a time, with no grade cap. Its grade sets speed and BP. Switching method keeps the realm.
+
+**Inside a realm,** stages break through on their own at 100%, with no risk.
+
+**Realm gates** (entering a new major realm):
+- Chance = 30% + 30% for the gate's key pill (Foundation Pill, Core Condensing Pill, Nascent Soul Pill …)
+  + 10% Genius / 20% variant root + 10% for insight or a rich place − 10% per heart-demon mark. Capped at 95%.
+- **Fail:** wound 30, progress back to 70%, and 3 months before the next try.
+
+**Heavenly tribulation** comes on entering Golden Core and every realm after. ⚑ Its power equals **the new realm's early base
+BP** (e.g. 10,000 for Golden Core), compared with his BP **as if he had already broken through**:
+
+| r | Result |
+|---|---|
+| ≥ 1.2 | He survives. |
+| 0.8–1.2 | A survival roll, 50% + (r − 1) × 200%. A fail means wound 60–90 and the breakthrough is lost. |
+| < 0.8 | A fail can kill him. |
+
+This replaces the "80% of the new base" draft, which made Golden Core nearly impossible for anyone ordinary.
+
+**Pills** (by grade step):
+- **Cultivation:** +5 / 10 / 20 / 40% of the stage at his norm grade; a grade below his norm gives ¼. Each extra pill in the same stage halves the next (resets at the next stage).
+- **Healing:** see §6.
+- **Breakthrough:** see the realm gates above.
+- **Fight:** see the trump cards in §6.
+
+## 8. Time
+
+- **A clock** is always shown: "Day 14, Month 3, Year 8 · 07:40". The year has 12 months of 30 days.
+- **Every rate is per hour,** shown with an estimate (e.g. "+0.023%/h ≈ 69 days to the next layer").
+- **Explore** moves the clock by what the reply covers (the memory step reports minutes or hours). Short travel happens in the novel ("I travel 3 days").
+- **Chat** moves the clock 2–5 minutes per message.
+- **No time skips.** Long stretches happen only through space actions ("meditate 2 years").
+- **After a long stay inside** (7 days or more), exiting gives a "while you were inside" passage: his growth, family and people, world news, and any milestones earned.
+- **Dated events** (dated chapters, auctions, root tests) **warn first** when an action would pass them.
+
+## 9. The personal space (main screen)
+
+**The space is a whole place, never just a room,** and he has one at a time. Each space has an **owner**:
+
+| He is | Example | Guests | Residents | Actions |
+|---|---|---|---|---|
+| Dweller | the family house (owner: Father); a master's cave | ✅ | only if the **owner agrees** | ✅ |
+| Tenant | a rented courtyard; a sect dorm (owner: the sect) | ✅ | ✅ up to its rooms (a dorm allows none) | ✅ |
+| Owner | his own abode, a bought house | ✅ | ✅ up to its rooms | ✅ |
+| Guest | a friend's cave | ❌ | ❌ | if the host allows (by feeling), with that place's tier bonus |
+
+**Ways to get one:**
+- buy or rent it (code prices by tier and place; rent is paid monthly);
+- a sect assigns it by rank (outer dorm, inner courtyard, core abode, elder's peak);
+- find or claim it (an abandoned cave, an ownerless abode in a hidden realm, a cleared beast lair);
+- receive it as a gift or inheritance.
+
+Moving out turns the old home into a place he can visit as a guest.
+
+**The starting home depends on background:**
+- farmer: a mortal hut, tier 0, coins;
+- side branch: a small courtyard, tier 0–1, a few low stones;
+- clan heir: a rich courtyard, tier 1–2, with facilities;
+- sect-born: a parent's sect residence, tier 1–2.
+
+**Tiers** come from the place's spirit vein. A Qi Gathering Formation can raise a tier by at most +1.
+
+| Tier | Example | Cultivation | Crafting | Healing |
+|---|---|---|---|---|
+| 0 | mortal home, shelter | ×1.0 | +0% | ×1.5 |
+| 1 | courtyard, outer dorm | ×1.2 | +5% | ×1.6 |
+| 2 | small-vein cave abode | ×1.5 | +10% | ×1.8 |
+| 3 | rich-vein abode | ×2.0 | +15% | ×2.0 |
+| 4 | blessed land | ×3.0 | +25% | ×2.5 |
+
+**Facilities** (levels 1–3):
+- **Alchemy room / forge:** +5 / 10 / 15%. Crafting without one is allowed at −20%.
+- **Herb garden / spirit field:** grows herbs up to the space's tier each month.
+- **Training ground:** art practice +10 / 20 / 30%.
+- **Meditation chamber:** cultivation +10 / 20 / 30%.
+- **Beast pen:** room for tamed beasts.
+- **Defensive formation:** BP that defends the space.
+- **Concealment formation:** raid chance ×0.5.
+
+**Actions** are all code, take no AI call and move the clock: meditate (for N hours, or until a breakthrough), study or
+practise an art, refine pills, forge, draw talismans, set formations, tame and train beasts, rest, tend the herbs.
+
+**Age gates:**
+- 0–2: meditate, rest, chat (babbling until about 1).
+- 3–5: also practise simple arts.
+- 6 and up: also all crafts with a manual or a teacher (−10% until age 10).
+
+**Log:** every action writes a line, e.g. "D14 05:40–07:40 Meditated 2 h: QC3 61.95% → 62.00%". The log since he entered is
+passed to the narrator on exit.
+
+**Guests and residents:**
+- **Guests** come in with him or visit, and leave when he exits (with him if chosen, otherwise home). Any action over 4 hours sends them home politely, and the log notes it.
+- **Residents** live there and follow a simple routine by the clock (cultivate, work, cook, sleep). Their card shows what they're doing ("cooking in the kitchen").
+- **Doing things together** gives a bonus (§7).
+- **Moving in** is a card field, `residentAt`. He can ask in chat or with [Ask to move in]; they answer in character by feeling and relationship (one AI call).
+
+**Inviting from the novel:**
+1. Before the narrator writes, code tells it the ownership rules (e.g. "his space is Father's house; he can't offer anyone a place to live there without Father").
+2. The memory step reports `invited: X as guest/resident`, plus `ownerAgreed`.
+3. Code applies it.
+
+**Enter and exit:**
+- **[🏠 Go home]** in explore. If he's elsewhere, an explore turn plays the journey first; only a **Pocket World** (a rare treasure space) opens anywhere.
+- At someone's home, **[Enter X's place]** opens it in guest mode.
+- **[🚪 Exit]** with chosen people, or alone. The novel opens with "Lin Feng leaves the <place> with …".
+- **"Companion" is only a relationship word** (Dao companion, sworn brother…), with no party mechanic. After exiting, the story decides where each person goes.
+
+**Raids** are an exception to the OOC v2 rule "no danger unless sought", for this mode only:
+- **Chance per day** ⚑ = 0.2% × (regional fame ÷ 50) × (1 + log₁₀(stored value ÷ 1,000 low stones)).
+- **Lowered by:**
+  - concealment ×0.5;
+  - a sect's grounds ×0.2;
+  - **0%** when the defence BP is at least 1.5 × the region's typical thief BP. Defence BP is formations, plus residents and beasts added up with the group falloff.
+- **While he's inside:** an alarm interrupts the action, and he fights (a code fight beside his residents) or flees.
+- **While he's away:** formations and residents defend by BP, and he comes home to the result.
+- **Losses:** 10–30% of the stored stones and items, never equipped gear. Facilities can be damaged. The space and its residents are never lost; residents who fight can be wounded.
+- A child's family home has fame ≈ 0, so the chance is ≈ 0.
+
+## 10. Chat
+
+- **WhatsApp style:** 1-to-1, or a group with everyone in the space.
+- **`*Asterisks*`** mark actions, for him and for them.
+- **Mentions:**
+  - `@Name` makes that person answer; several `@`s answer in the order named; `@all` makes everyone answer.
+  - With no mention, whoever the moment fits answers (1, at most 2).
+  - NPCs can `@` each other or him.
+- **Pictures:** a [🖼] button on each message makes a picture (the existing picture system), and pictures have a clip button. Nothing is made automatically.
+- **Models:**
+  - Each message he sends is **one AI call** on the story's own model, however many people answer.
+  - On exit, **one memory-step call** saves what happened in the chat (feelings, promises, facts) to the cards.
+
+## 11. The System (story #1: Milestones + Life Simulator)
+
+- **Shown as** cold panel text ("[Ding! …]"). It's totally hidden: nobody can sense it, ever.
+- **Only events trigger it.** Nothing builds up over time, so seclusion can't pile rewards up.
+- **Milestones:**
+  - **What counts:** every stage breakthrough (each QC layer, each later stage), and the first entry into each hidden realm and each new region.
+  - **The reward:** a choice of **1 of 3**, drawn from arts and manuals, talent and body (root purity, comprehension, physique awakening) and knowledge and insight (craft level, mastery, insight).
+  - ⚑ **Strength:** 2 steps above the norm of his current stage (about one realm ahead), and System-given things ignore the realm gate.
+- **Life Simulator:**
+  - **When:** at birth and on entering each major realm.
+  - **What it writes:** 10–15 "Age N:" lines up to his simulated death, then a choice of 1 of 3 (one step better than a milestone).
+  - **Hints, not fate:** the people, places and dangers in it are real in the world, but its events happen only if things go that way.
+  - **Where it's kept:** the panel stores it as "Possible future (simulated)", and the narrator is told none of it has happened.
+- **Physiques (fixed list):**
+
+  | Physique | Effect |
+  |---|---|
+  | Sword Body | +20% BP with swords; sword arts master 50% faster |
+  | Pure Yang Body | fire arts and fire speed +30%; immune to cold |
+  | Hundred Poison Body | immune to poison; pill toxicity halved |
+  | Vajra Body | wound taken −20%; armour value ×1.5 |
+  | Spirit Eye | senses realms 1 realm higher; sees concealment |
+  | Myriad Beast Affinity | Beast Taming +2 levels; tamed beasts +20% BP |
+  | Heavenly Dao Body | comprehension ×2 (study and mastery hours halved) |
+  | Wind Spirit Body | movement arts count as 1 grade step higher; speed |
+
+  ⚑ The list is my draft. A physique comes from the root test, from awakening later, or from the System or the Random pick.
+- **Demonic path:**
+  - a demonic method cultivates ×2;
+  - **devouring:** a kill gives progress equal to 5% of the stage × (foe BP ÷ his BP), capped at 20%;
+  - each stage gained on demonic use adds a heart-demon mark (−10% at gates);
+  - righteous people who find out turn hostile.
+
+## 12. Economy
+
+**Prices** come from a code table ⚑:
+- **Base by grade step:** a Mortal-low pill costs 1 low stone, ×2.2 per step, so an Immortal-peak pill costs ≈ 138,000 low stones.
+- **Other goods:** manuals ×10 of a pill at the same step, gear ×5, materials ×0.3.
+- **Places** vary prices ±20%. Haggling moves them a little, by relationship and skill.
+- **Shops buy at 60%.**
+- **The narrator always gets the real prices.**
+
+**Shops:**
+- **Stock:** code rolls each shop's list from items fitting the place's tier, refreshed monthly and shown in a shop panel.
+- **Buying and selling:** handled by code.
+
+**Income:**
+- **Selling:** crafts and loot.
+- **Sect stipend per month** ⚑: outer 5 low stones, inner 20, core 100, elder 500.
+- **Jobs and requests:** through the story and chapters, with rewards set by code by grade.
+- **Family allowance as a child:** coins for a farmer's son, stones for a clan heir.
+
+**Sects:**
+- **Rank and contribution** are stats.
+- **Contribution** is earned through sect jobs and spent at the sect's Exchange at 80% of shop prices (1 point is worth 1 low stone).
+- **Promotion by realm** ⚑: inner at QC7, core at Foundation, elder at Golden Core.
+
+**Auctions** are story events (chapters and openings). The lots and the rival bids are rolled by code, and the narrator writes
+the drama.
+
+**Fame** is kept per region (0–100), raised by deeds (tournament wins, kills, famous crafts). It opens doors (invitations,
+discounts) and raises the raid chance.
+
+## 13. Crafting
+
+- **Recipes** come from a fixed code list for each grade step (pills, gear, talismans, formations), each with materials and hours. They're learned from recipe books, teachers or the System.
+- **Craft level needed:** Mortal recipes Lv 1–2, Earth 3–4, Heaven 5–6, Immortal 7–9.
+- **Success** ⚑ = 50% + 8% × (craft level − the recipe's level) + facility (+5/10/15, or −20 with none) + the space's crafting bonus, kept between 5% and 95%.
+- **Fail:** the materials are lost, and he still gains XP.
+- **Quality on success:** Low 40% / Mid 35% / High 20% / Perfect 5%, moving 5% toward High for each level above the recipe's. Better quality means more pills or stronger gear.
+- **Hours** ⚑: Mortal 4, Earth 24, Heaven 72, Immortal 240.
+- **Materials:** bought, gathered in explore (the memory step adds them), or grown in the herb garden.
+
+## 14. Explore (the novel)
+
+- **The novel UI as today,** plus a **stats strip** (BP, realm, wound, money, [🏠 Go home]) and an **item bar** under the input. Tapping a pill or talisman uses it in the next message, and code applies the effect.
+- **Before each reply,** code adds notes for the narrator:
+  - the fight band and outcome when someone hostile is in the scene;
+  - real prices;
+  - the space's ownership rules;
+  - who is sensed as what realm;
+  - his wound limits;
+  - the chapter note (as now).
+- **The memory step** (the same single call as now) also reports:
+  - the minutes passed;
+  - arts used in a fight;
+  - fights and their outcome (killed, spared or captured);
+  - items gained, used and lost;
+  - money spent and earned;
+  - places entered (for the milestones);
+  - invitations;
+  - new NPCs' realm and gear;
+  - deeds that build fame.
+  
+  Code applies all of it.
+- **Chapters** (09-chosen-chapters.md) and **danger only when sought** still hold in explore. Raids are the one exception.
+
+## 15. AI calls and cost
+
+| What | Calls |
+|---|---|
+| An explore turn | 2, as now (narrator plus memory step) |
+| Space actions | 0 |
+| A chat message | 1 |
+| Leaving after a chat | 1 |
+| A milestone's 3 options | 1 |
+| A Life Simulation | 1 (about 9 per game) |
+| Asking someone to move in (outside chat) | 1 |
+
+## 16. Story #1: Reborn as a Baby
+
+- **The hero** is fixed: **Lin Feng**, male, who on Earth was a young office worker and keeps all his adult memories.
+- **The opening** is the moment of birth: he wakes in a newborn body, hears his new family, and the System's first Simulation runs.
+- **The pickers** ⚑ need a second picker on the new-game screen, which means code; today a story has one picker.
+  - **Background:** mortal farmer's son / minor clan side branch / great clan heir / sect-born child.
+  - **Root:** Trash (five-element mixed) / Average (three elements) / Genius Metal, Wood, Water, Fire or Earth / Thunder / Ice / Wind / Space / Time / Darkness / Light / Random (which may also roll a physique).
+- **His family:** both parents alive and loving. Everything else is generated to fit the background.
+- **His baby body** can't speak words or walk before about age 1. He can cultivate freely from birth, a secret to hide.
+- **The world** is generated each game, in layered regions: home tops out at Golden Core, neighbours reach Nascent Soul, the central continent goes higher, and the immortal realms lie beyond. It has spiritual roots and physiques (tested at age 6), real death, slow earned romance (adults only), a demonic path, and all five crafts.
+- **The narration** is third person, novel style.
+
+## 17. Open, and ⚑ to confirm
+
+1. **Grade alignment** (§4): Heaven now needs Nascent Soul and Immortal needs Void Refining, instead of Golden Core and Nascent Soul.
+2. **Tribulation power** is the new realm's early base, against his BP as if he'd broken through (§7).
+3. **Milestone strength:** 2 steps above the norm, ignoring the realm gate (§11).
+4. **The physique list** (§11).
+5. **Numbers to confirm:** the price table, stipends, promotion realms, craft success and hours, and the raid formula (§9, §12, §13).
+6. **The immortal realms** after Tribulation Transcendence: grades above Immortal and new space tiers, designed later.
+
+## 18. Build phases (playtest after each)
+
+1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.
+2. **Personal space:** the screen, actions, tiers, facilities, the log, guests and residents, enter and exit, shops, crafting.
+3. **Chat:** 1-to-1 and group, @mentions, asterisks, pictures, moving in.
+4. **The System and story #1:** milestones, the Life Simulator, physiques, the second picker, the preset itself.
+5. **Raids, auctions, sects, fame, the demonic path.**
