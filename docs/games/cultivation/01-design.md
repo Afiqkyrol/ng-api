@@ -645,6 +645,14 @@ logged as unhandled. The commonest ones get rules next.
 
 **Invitations** are permission, not promises (the player): an invited person is welcome, and comes by on a chance of their own (by closeness and their own life), maybe never.
 
+**New arts and weapons** (the player, 2026-11-30): where they come from decides who makes them.
+- **From the story, the AI names and describes them, and code sets their numbers.** Grade comes from the rules above, power from the grade tables, and an art starts at Initial. Each story art has an **element** from a fixed list. An element art goes past Medium only with a root that carries it:
+  - the five elements need a mixed root or a single root of that element;
+  - a variant needs that variant root;
+  - yin, yang and no element suit anyone, and the Chaos Body takes every element.
+- **A special art, weapon or treasure may carry a signature:** at most two blocks, held by grade. BP, speed or healing are capped at ±5 / 10 / 15 / 25% for Mortal / Earth / Heaven / Immortal. Hiding his realm needs Earth grade or above; sensing a realm higher needs Heaven or above. A signature counts while he knows the art, or carries or wears the thing, and shows as "✦" on the panel.
+- **From the market and crafting, code makes them** from the fixed recipe list and manual names.
+
 ## 21. Build phases (playtest after each)
 
 1. **Stats:** hero and NPC sheets, BP, fight bands, injuries, items, equipment, money, clock, NPC growth. Working inside the normal novel first.

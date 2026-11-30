@@ -197,7 +197,12 @@ public final class CultivationDtos {
      */
     public record Effect(String type, String source, String from, String what, String kind, String grade, Integer count,
                          String direction, Double amount, Coins coins, List<Mod> mods, Integer days, String cure, String reason,
-                         String holding, Integer tier) {
+                         String holding, Integer tier, String element) {
+        public Effect(String type, String source, String from, String what, String kind, String grade, Integer count,
+                      String direction, Double amount, Coins coins, List<Mod> mods, Integer days, String cure, String reason,
+                      String holding, Integer tier) {
+            this(type, source, from, what, kind, grade, count, direction, amount, coins, mods, days, cure, reason, holding, tier, null);
+        }
     }
 
     /**

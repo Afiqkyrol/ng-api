@@ -346,12 +346,12 @@ final class Cultivation {
         String limits = limits(h);
         n.append(limits.isEmpty() ? "." : "; " + limits + ".");
         if (!h.artsOrEmpty().isEmpty()) {
-            n.append(" Arts: ").append(String.join("; ", h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow())).toList())).append(".");
+            n.append(" Arts: ").append(String.join("; ", h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList())).append(".");
         }
         String gear = gearLine(h);
         if (!gear.isEmpty()) n.append(" Gear: ").append(gear).append(".");
         n.append(" Money: ").append(CultivationRules.moneyText(h.moneyOrZero())).append(".");
-        if (!h.itemsOrEmpty().isEmpty()) n.append(" Carried: ").append(String.join("; ", h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList())).append(".");
+        if (!h.itemsOrEmpty().isEmpty()) n.append(" Carried: ").append(String.join("; ", h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList())).append(".");
         // The people here, as he senses them, each with the fight already rolled
         List<String> faced = new ArrayList<>();
         for (StoryCast.Card card : here) {
@@ -501,7 +501,7 @@ final class Cultivation {
                 .append(CultivationRules.realmName(h.realmNow(), h.stageNow())).append("; time before this exchange ")
                 .append(clockText(c.minuteNow()));
         if (!h.artsOrEmpty().isEmpty()) b.append("\nArts: ").append(String.join("; ", h.artsOrEmpty().stream().map(Art::name).toList()));
-        if (!h.itemsOrEmpty().isEmpty()) b.append("\nCarried: ").append(String.join("; ", h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList()));
+        if (!h.itemsOrEmpty().isEmpty()) b.append("\nCarried: ").append(String.join("; ", h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList()));
         b.append("\nMoney: ").append(CultivationRules.moneyText(h.moneyOrZero()));
         // What the code already counted from the exchanges before (the 30 Nov test: a purchase reported again a turn later)
         List<String> counted = c.logOrEmpty().subList(Math.max(0, c.logOrEmpty().size() - 6), c.logOrEmpty().size());
@@ -992,7 +992,7 @@ final class Cultivation {
                 continue;
             }
             int m = a.masteryNow();
-            int top = CultivationRules.masteryCap(a, h.realmNow());
+            int top = CultivationRules.masteryCap(a, h);
             if (m >= 3 || m >= top) continue;
             double need = CultivationRules.masteryHours(a.stepNow(), m, h.physique());
             double pct = (a.toNext() == null ? 0 : a.toNext()) + hrs / need * 100;
@@ -1252,10 +1252,10 @@ final class Cultivation {
         double age = ageYears(h, today, c);
         double rate = CultivationRules.progressPerHour(h, 1);
         double toNext = h.realmNow() >= 1 && CultivationRules.atGate(h) ? 0 : rate <= 0 ? -1 : (100 - h.progressNow()) / rate;
-        List<String> arts = h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow())).toList();
+        List<String> arts = h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList();
         List<String> gear = new ArrayList<>();
-        if (h.weapon() != null) gear.add("Weapon: " + h.weapon().name() + " (" + CultivationRules.gradeName(h.weapon().stepNow()) + ")");
-        if (h.armour() != null) gear.add("Armour: " + h.armour().name() + " (" + CultivationRules.gradeName(h.armour().stepNow()) + ")");
+        if (h.weapon() != null) gear.add("Weapon: " + h.weapon().name() + " (" + CultivationRules.gradeName(h.weapon().stepNow()) + ")" + sig(c, h.weapon().name()));
+        if (h.armour() != null) gear.add("Armour: " + h.armour().name() + " (" + CultivationRules.gradeName(h.armour().stepNow()) + ")" + sig(c, h.armour().name()));
         for (Gear g : h.accessoriesOrEmpty()) gear.add("Accessory: " + g.name() + " (" + CultivationRules.gradeName(g.stepNow()) + (g.effect() == null ? "" : ", " + g.effect()) + ")");
         String gate = CultivationRules.atGate(h) ? "At the gate to " + CultivationRules.REALMS[h.realmNow() + 1] + ": "
                 + CultivationRules.gateChance(h, h.itemsOrEmpty().stream().anyMatch(i -> "pill:breakthrough".equals(i.kind())
@@ -1266,7 +1266,7 @@ final class Cultivation {
                 CultivationRules.lifespan(h.realmNow()), rootName(h.root()), h.physique(),
                 h.method() == null ? "none" : h.method() + " (" + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")",
                 Math.round(rate * 100000) / 100000.0, Math.round(toNext), Math.round(CultivationRules.healPerHour(h, 1) * 1000) / 1000.0,
-                arts, gear, h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList(), CultivationRules.moneyText(h.moneyOrZero()),
+                arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
                 h.lasting() == null ? List.of() : h.lasting(), limits(h).isEmpty() ? List.of() : List.of(limits(h).split("; ")), gate);
         List<PersonView> people = new ArrayList<>();
         for (Sheet p : c.peopleOrEmpty()) {
@@ -1307,12 +1307,12 @@ final class Cultivation {
         List<String> injuries = new ArrayList<>();
         if (h.woundNow() > 0) injuries.add("Wound " + round1(h.woundNow()) + " (" + CultivationRules.woundLevel(h.woundNow()) + ")");
         if (h.lasting() != null) injuries.addAll(h.lasting());
-        List<String> items = new ArrayList<>(h.itemsOrEmpty().stream().map(Cultivation::itemLine).toList());
+        List<String> items = new ArrayList<>(h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList());
         String gear = gearLine(h);
         if (!gear.isEmpty()) items.add(0, "Wearing: " + gear);
         List<String> arts = new ArrayList<>();
         if (h.method() != null) arts.add(h.method() + " (cultivation method, " + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")");
-        arts.addAll(h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow())).toList());
+        arts.addAll(h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList());
         String power = "Battle prowess " + Math.round(CultivationRules.bp(h, ageYears(h, today, c))) + "; " + round1(h.progressNow())
                 + "% of the stage; " + rootName(h.root()) + (h.physique() == null ? "" : "; " + h.physique());
         return new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields(CultivationRules.moneyText(h.moneyOrZero()), items,
@@ -1321,11 +1321,25 @@ final class Cultivation {
 
     // ----- Lines -----
 
+    /** An art's or a thing's signature, " ✦ +10% battle prowess", or nothing. */
+    static String sig(CultState c, String name) {
+        var mods = name == null ? null : c.fxOrEmpty().itemModsOrEmpty().get(name);
+        return mods == null || mods.isEmpty() ? "" : " ✦ " + CultivationEffects.modsText(mods);
+    }
+
     static String artLine(Art a, int realm) {
+        return artLine(a, realm, null);
+    }
+
+    /** With his sheet: an element his root doesn't carry holds the art at Medium, and it says so. */
+    static String artLine(Art a, int realm, Sheet h) {
         String m = CultivationRules.masteryName(a.masteryNow());
+        boolean wrongElement = h != null && !Boolean.TRUE.equals(a.gift()) && !CultivationRules.elementFits(a.element(), h.root(), h.physique());
         String cap = a.masteryNow() > 0 && CultivationRules.masteryCap(a, realm) < 3 ? ", held at Medium until "
-                + CultivationRules.REALMS[CultivationRules.requiredRealm(a.stepNow())] : "";
-        return a.name() + " (" + (a.type() == null ? "attack" : a.type()) + ", " + CultivationRules.gradeName(a.stepNow()) + ", " + m
+                + CultivationRules.REALMS[CultivationRules.requiredRealm(a.stepNow())]
+                : a.masteryNow() > 0 && wrongElement ? ", held at Medium: his root doesn't carry " + a.element() : "";
+        String el = a.element() == null || a.element().isBlank() || a.element().equalsIgnoreCase("none") ? "" : a.element() + " ";
+        return a.name() + " (" + el + (a.type() == null ? "attack" : a.type()) + ", " + CultivationRules.gradeName(a.stepNow()) + ", " + m
                 + (a.masteryNow() > 0 && a.masteryNow() < 3 && a.toNext() != null && a.toNext() > 0 ? " " + round1(a.toNext()) + "%" : "")
                 + (a.masteryNow() == 0 && a.studied() != null ? " " + round1(a.studied()) + " h" : "") + cap + ")";
     }

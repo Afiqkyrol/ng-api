@@ -912,7 +912,10 @@ public final class StoryPrompts {
             kind: outer, inner, core or elder) or left; relation: amount = closeness; lifespan: years added; fact: anything \
             else that matters and fits none of these), source (gift, reward, found, loot, teaching, treasure, trade, barter, \
             debt, given, stolen, lost, injury, cure, event), from (who, by the name on their card, or the place), what, grade, \
-            count, direction (gain or lose), and reason. Put a thing in gained/used/lost or an effect, never both; a purchase \
+            count, direction (gain or lose), and reason. For an art, give its element (none, metal, wood, water, fire, earth, thunder, ice, wind, space, time, darkness, light, \
+            yin, yang). A special art, weapon, armour or treasure may carry its signature as mods (at most two: what makes \
+            it more than its grade, like bp 0.1 for a sword that splits into nine, conceal for a pendant that hides his realm). \
+            Put a thing in gained/used/lost or an effect, never both; a purchase \
             at a stall stays in gained and money.""";
 
     /** Writes the openings an AI-only story's world offers (2026-11-29). */

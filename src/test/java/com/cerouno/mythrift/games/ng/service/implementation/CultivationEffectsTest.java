@@ -266,6 +266,39 @@ class CultivationEffectsTest {
         assertEquals(0, b.state().hero().woundNow(), "danger comes only when he seeks it");
     }
 
+    /** The player, 2026-11-30: story arts get an element and special arts or weapons a signature, both held by the code. */
+    @Test
+    void storyArtsHaveAnElementAndSpecialOnesASignatureHeldToTheirGrade() {
+        assertTrue(CultivationRules.elementFits("fire", "average", null), "a mixed root holds the basic elements");
+        assertFalse(CultivationRules.elementFits("thunder", "average", null), "never a variant");
+        assertTrue(CultivationRules.elementFits("thunder", "variant:thunder", null));
+        assertFalse(CultivationRules.elementFits("water", "genius:fire", null), "a single root holds its own element only");
+        assertTrue(CultivationRules.elementFits("ice", "trash", "Chaos Body"), "the Chaos Body takes every element");
+        assertTrue(CultivationRules.elementFits("yin", "genius:fire", null));
+        // A thunder art on an average root stops at Medium
+        Sheet h = hero(1, 3, 16);
+        var thunder = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Art("Thunder Palm", "attack", "thunder", 1, 3, 0.0, 0.0, false);
+        assertEquals(2, CultivationRules.masteryCap(thunder, h));
+        assertEquals(CultivationRules.fullValue(1) * 2 / 3, CultivationRules.artValue(thunder, 1, null, "average"), 1e-9);
+        // Taught in the story with an element and a signature beyond its grade
+        StoryCast.Card elder = card(7, "Elder Mo", "an elder", "warm");
+        Sheet mo = npc(7, "Elder Mo", 2, Money.ZERO, DAY_10 - 200 * 360);
+        Effect sword = new Effect("art", "teaching", "Elder Mo", "Nine Splitting Swords", "attack", "Earth-low", null, "gain", null, null,
+                List.of(new Mod("bp", 0.5), new Mod("conceal", 1.0), new Mod("sense", 1.0)), null, null, null, null, null, "metal");
+        CultState c = CultivationEffects.apply(1L, state(h, List.of(mo), null), List.of(sword), List.of(elder), DAY_10, "she teaches me").state();
+        var art = c.hero().artsOrEmpty().get(0);
+        assertEquals("metal", art.element());
+        assertEquals(0.10, CultivationEffects.mod(c, "bp", DAY_10), 1e-9, "Earth grade: at most +10%");
+        assertEquals(1.0, CultivationEffects.mod(c, "conceal", DAY_10), 1e-9, "hiding his realm from Earth grade");
+        assertEquals(0, CultivationEffects.mod(c, "sense", DAY_10), 1e-9, "sensing higher only from Heaven grade (and two blocks at most)");
+        assertTrue(Cultivation.view(1L, c, DAY_10, "Day 10", List.of(elder), Chapters.EMPTY).hero().arts().get(0).contains("✦ +10% battle prowess"));
+        // A weapon's signature counts while he wears it
+        Effect blade = new Effect("item", "found", "an ancient tomb", "Frost Moon Blade", "gear:weapon", "Earth-mid", 1, "gain", null, null,
+                List.of(new Mod("bp", 0.08)), null, null, null, null, null, null);
+        CultState w = CultivationEffects.apply(1L, state(hero(1, 3, 16), List.of(), null), List.of(blade), List.of(), DAY_10, "I search the tomb").state();
+        assertEquals(0.05, CultivationEffects.mod(w, "bp", DAY_10), 1e-9, "carried; the find was held to Mortal-peak (his grade +2 in a tomb), so its signature to +5%");
+    }
+
     @Test
     void theStipendComesMonthly() {
         Effect join = new Effect("sect", "event", "the gate", "Azure Cloud Sect", "outer", null, null, "gain", null, null, null, null, null, null, null, null);

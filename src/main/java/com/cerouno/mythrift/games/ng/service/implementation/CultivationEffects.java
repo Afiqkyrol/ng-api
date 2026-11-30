@@ -240,7 +240,7 @@ final class CultivationEffects {
         if (e.mods() != null && !e.mods().isEmpty() || e.cure() != null) {
             Fx fx = out.fxOrEmpty();
             Map<String, List<Mod>> mods = new LinkedHashMap<>(fx.itemModsOrEmpty());
-            if (e.mods() != null && !e.mods().isEmpty()) mods.put(name, clampMods(e.mods(), false));
+            if (e.mods() != null && !e.mods().isEmpty()) mods.put(name, signature(e.mods(), step));
             Map<String, String> cures = new LinkedHashMap<>(fx.itemCuresOrEmpty());
             if (e.cure() != null && !e.cure().isBlank()) cures.put(name, e.cure().trim());
             out = out.withFx(new Fx(fx.closeness(), fx.welcome(), fx.facts(), fx.conditions(), mods, cures, fx.sect(), fx.rank(), fx.stipendDay(),
@@ -403,9 +403,22 @@ final class CultivationEffects {
             return c.withHero(withMethod(h, name, step));
         }
         List<Art> arts = new ArrayList<>(h.artsOrEmpty());
-        arts.add(new Art(name, type, null, step, 1, 0.0, 0.0, false));
-        lines.add("Learned " + name + " (" + type + ", " + CultivationRules.gradeName(step) + ", Initial" + (teacher == null ? "" : ", taught by " + StoryCast.display(teacher)) + ")");
-        return c.withHero(Cultivation.withArts(h, arts));
+        String element = e.element() != null && CultivationRules.ELEMENTS.contains(e.element().toLowerCase(Locale.ROOT).trim())
+                ? e.element().toLowerCase(Locale.ROOT).trim() : null;
+        arts.add(new Art(name, type, element, step, 1, 0.0, 0.0, false));
+        CultState out0 = c.withHero(Cultivation.withArts(h, arts));
+        if (e.mods() != null && !e.mods().isEmpty()) {
+            // The art's signature (a step that leaves an afterimage, a sword that splits): its own blocks, by its grade
+            Fx fx = out0.fxOrEmpty();
+            Map<String, List<Mod>> mods = new LinkedHashMap<>(fx.itemModsOrEmpty());
+            mods.put(name, signature(e.mods(), step));
+            out0 = out0.withFx(new Fx(fx.closeness(), fx.welcome(), fx.facts(), fx.conditions(), mods, fx.itemCures(), fx.sect(), fx.rank(),
+                    fx.stipendDay(), fx.ended(), fx.undo(), fx.actions()));
+        }
+        lines.add("Learned " + name + " (" + (element == null ? "" : element + " ") + type + ", " + CultivationRules.gradeName(step)
+                + ", Initial" + (teacher == null ? "" : ", taught by " + StoryCast.display(teacher)) + ")"
+                + (e.mods() == null || e.mods().isEmpty() ? "" : " ✦ " + modsText(signature(e.mods(), step))));
+        return out0;
     }
 
     private static Sheet withMethod(Sheet s, String method, int step) {
@@ -432,6 +445,54 @@ final class CultivationEffects {
         }
         return c.withFx(new Fx(fx.closeness(), fx.welcome(), fx.facts(), List.copyOf(list), fx.itemMods(), fx.itemCures(), fx.sect(), fx.rank(),
                 fx.stipendDay(), fx.ended(), fx.undo(), fx.actions()));
+    }
+
+    /**
+     * A signature for a special art or thing: at most two blocks, each held to its grade. BP, speed and healing up to
+     * +5% Mortal, +10% Earth, +15% Heaven, +25% Immortal (a cursed thing may cut as much); hiding his realm from Earth
+     * grade, sensing realms higher from Heaven grade.
+     */
+    static List<Mod> signature(List<Mod> mods, int step) {
+        int g = Math.max(0, Math.min(15, step)) / 4;
+        double[] top = {0.05, 0.10, 0.15, 0.25};
+        List<Mod> out = new ArrayList<>();
+        if (mods == null) return out;
+        for (Mod m : mods) {
+            if (m == null || m.stat() == null || out.size() >= 2) continue;
+            String stat = m.stat().toLowerCase(Locale.ROOT).trim();
+            double v = m.value() == null ? 0 : m.value();
+            if (Math.abs(v) > 1.5) v = v / 100;
+            switch (stat) {
+                case "bp", "speed", "heal" -> out.add(new Mod(stat, Math.max(-top[g], Math.min(top[g], v))));
+                case "conceal" -> { if (g >= 1) out.add(new Mod(stat, 1.0)); }
+                case "sense" -> { if (g >= 2) out.add(new Mod(stat, 1.0)); }
+                case "block:cultivate", "block:craft", "block:fight" -> out.add(new Mod(stat, 1.0));
+                default -> {
+                }
+            }
+        }
+        return out;
+    }
+
+    /** "+10% BP, hides his realm": a signature as the panel and the narrator read it. */
+    static String modsText(List<Mod> mods) {
+        List<String> out = new ArrayList<>();
+        if (mods != null) for (Mod m : mods) {
+            double v = m.value() == null ? 0 : m.value();
+            switch (m.stat()) {
+                case "bp" -> out.add((v >= 0 ? "+" : "") + Math.round(v * 100) + "% battle prowess");
+                case "speed" -> out.add((v >= 0 ? "+" : "") + Math.round(v * 100) + "% cultivation speed");
+                case "heal" -> out.add((v >= 0 ? "+" : "") + Math.round(v * 100) + "% healing");
+                case "conceal" -> out.add("hides his realm");
+                case "sense" -> out.add("senses a realm higher");
+                case "block:cultivate" -> out.add("stops cultivation");
+                case "block:craft" -> out.add("stops crafting");
+                case "block:fight" -> out.add("stops fighting");
+                default -> {
+                }
+            }
+        }
+        return String.join(", ", out);
     }
 
     /** Blocks kept in their bounds: a harm cuts at most half, a blessing adds at most a fifth. */
@@ -621,8 +682,15 @@ final class CultivationEffects {
             if (k.untilDay() != null && today != null && today > k.untilDay()) continue;
             if (k.mods() != null) for (Mod m : k.mods()) if (stat.equals(m.stat()) && m.value() != null) sum += m.value();
         }
-        for (Item i : c.hero().itemsOrEmpty()) {
-            List<Mod> mods = fx.itemModsOrEmpty().get(i.name());
+        java.util.Set<String> held = new java.util.LinkedHashSet<>();
+        for (Item i : c.hero().itemsOrEmpty()) held.add(i.name());
+        Sheet h = c.hero();
+        if (h.weapon() != null) held.add(h.weapon().name());
+        if (h.armour() != null) held.add(h.armour().name());
+        for (var g : h.accessoriesOrEmpty()) held.add(g.name());
+        for (var a : h.artsOrEmpty()) if (a.masteryNow() >= 1) held.add(a.name());
+        for (String name : held) {
+            List<Mod> mods = fx.itemModsOrEmpty().get(name);
             if (mods != null) for (Mod m : mods) if (stat.equals(m.stat()) && m.value() != null) sum += m.value();
         }
         return sum;

@@ -188,8 +188,41 @@ final class CultivationRules {
         return Boolean.TRUE.equals(a.gift()) || realm >= requiredRealm(a.stepNow()) ? 3 : 2;
     }
 
+    /** The elements an art may have (the memory step picks one for an art the story gives). */
+    static final List<String> ELEMENTS = List.of("none", "metal", "wood", "water", "fire", "earth", "thunder", "ice", "wind",
+            "space", "time", "darkness", "light", "yin", "yang");
+
+    /**
+     * Whether his root carries an art's element (§7): the five elements live in mixed and single roots of that element; a
+     * variant art needs that variant root; yin, yang and no element suit anyone; the Chaos Body takes every element.
+     */
+    static boolean elementFits(String element, String root, String physique) {
+        if (element == null || element.isBlank()) return true;
+        String el = element.toLowerCase(Locale.ROOT).trim();
+        if (el.equals("none") || el.equals("yin") || el.equals("yang")) return true;
+        if (physique != null && physique.toLowerCase(Locale.ROOT).contains("chaos")) return true;
+        String r = root == null ? "average" : root.toLowerCase(Locale.ROOT);
+        boolean basic = List.of("metal", "wood", "water", "fire", "earth").contains(el);
+        if (r.startsWith("genius:")) return r.substring(7).equals(el);
+        if (r.startsWith("variant:")) return r.substring(8).equals(el);
+        // A mixed root (average three, trash five elements) holds the basic elements, never a variant
+        return basic;
+    }
+
+    /** The mastery an art can reach for him: the realm gate, and past Medium only with a root that carries its element. */
+    static int masteryCap(Art a, Sheet s) {
+        int cap = masteryCap(a, s.realmNow());
+        if (!Boolean.TRUE.equals(a.gift()) && !elementFits(a.element(), s.root(), s.physique())) cap = Math.min(cap, 2);
+        return cap;
+    }
+
     static double artValue(Art a, int realm, String physique) {
+        return artValue(a, realm, physique, null);
+    }
+
+    static double artValue(Art a, int realm, String physique, String root) {
         int m = Math.min(a.masteryNow(), masteryCap(a, realm));
+        if (root != null && !Boolean.TRUE.equals(a.gift()) && !elementFits(a.element(), root, physique)) m = Math.min(m, 2);
         if (m <= 0) return 0;
         double v = fullValue(a.stepNow()) * m / 3.0;
         // Nine Yin, Nine Yang and Pure Yang bodies: their element's arts +30%
@@ -240,7 +273,7 @@ final class CultivationRules {
         int realm = s.realmNow();
         double base = realm <= 0 ? mortalBp(ageYears) : baseBp(realm, s.stageNow());
         List<Double> attacks = s.artsOrEmpty().stream().filter(a -> isAttack(a.type()))
-                .map(a -> artValue(a, realm, s.physique())).sorted(Comparator.reverseOrder()).toList();
+                .map(a -> artValue(a, realm, s.physique(), s.root() == null ? "average" : s.root())).sorted(Comparator.reverseOrder()).toList();
         double bonus = (attacks.isEmpty() ? 0 : attacks.get(0)) + (attacks.size() > 1 ? attacks.get(1) / 2 : 0)
                 + gearValue(s.weapon(), realm, 1.0)
                 + gearValue(s.armour(), realm, physiqueIs(s, "vajra") ? 0.5 : 1.0 / 3)
@@ -338,7 +371,7 @@ final class CultivationRules {
         for (Art a : s.artsOrEmpty()) {
             if (a.type() == null || !a.type().toLowerCase(Locale.ROOT).startsWith("defen")) continue;
             double[] d = {0.10, 0.20, 0.30, 0.40};
-            best = Math.max(best, d[a.stepNow() / 4] * Math.min(a.masteryNow(), masteryCap(a, s.realmNow())) / 3.0);
+            best = Math.max(best, d[a.stepNow() / 4] * Math.min(a.masteryNow(), masteryCap(a, s)) / 3.0);
         }
         r += best;
         if (physiqueIs(s, "vajra")) r += 0.2;
