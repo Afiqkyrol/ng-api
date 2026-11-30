@@ -1,7 +1,6 @@
 # Cultivation Life: design
 
-Decided with the player 2026-11-29 to 30, through several interview rounds. Nothing is built yet. Items marked **⚑** are my
-own fills or re-alignments that the player hasn't confirmed yet (listed again in §17).
+Decided with the player 2026-11-29 to 30, through several interview rounds. Nothing is built yet. Every number was confirmed by the player on 2026-11-30, to be tuned after playtest.
 
 ## 1. Why
 
@@ -59,7 +58,7 @@ only an **estimated** BP for others (from their realm alone), unless a sensing a
 ## 4. Grades
 
 There are 4 grades × 4 steps, so 16 steps from Mortal-low to Immortal-peak. Each realm has a **norm**, the grade its
-ordinary cultivators use. **⚑ Re-aligned to the 16 steps**: earlier answers had Earth needing Foundation, Heaven needing
+ordinary cultivators use. **Spread over all 9 realms** (confirmed 2026-11-30): earlier answers had Earth needing Foundation, Heaven needing
 Golden Core and Immortal needing Nascent Soul. Here Earth still needs Foundation, but Heaven and Immortal now come later, so
 the steps spread over all 9 realms.
 
@@ -210,7 +209,7 @@ days, with sleep in between. *Example:* Lin Feng with a Heaven root (×3), an Ea
   + 10% Genius / 20% variant root + 10% for insight or a rich place − 10% per heart-demon mark. Capped at 95%.
 - **Fail:** wound 30, progress back to 70%, and 3 months before the next try.
 
-**Heavenly tribulation** comes on entering Golden Core and every realm after. ⚑ Its power equals **the new realm's early base
+**Heavenly tribulation** comes on entering Golden Core and every realm after. Its power equals **the new realm's early base
 BP** (e.g. 10,000 for Golden Core), compared with his BP **as if he had already broken through**:
 
 | r | Result |
@@ -334,7 +333,7 @@ step, with no AI call to detect anything.
 - **On exit,** whatever he skipped (visitors who left, unread news) goes to the narrator too ("Xiao Hu had come by twice while you were in seclusion…").
 
 **Raids** are an exception to the OOC v2 rule "no danger unless sought", for this mode only:
-- **Chance per day** ⚑ = 0.2% × (regional fame ÷ 50) × (1 + log₁₀(stored value ÷ 1,000 low stones)).
+- **Chance per day** = 0.2% × (regional fame ÷ 50) × (1 + log₁₀(stored value ÷ 1,000 low stones)).
 - **Lowered by:**
   - concealment ×0.5;
   - a sect's grounds ×0.2;
@@ -369,7 +368,7 @@ step, with no AI call to detect anything.
 - **Milestones:**
   - **What counts:** every stage breakthrough (each QC layer, each later stage), and the first entry into each hidden realm and each new region.
   - **The reward:** a choice of **1 of 3**, drawn from arts and manuals, talent and body (root purity, comprehension, physique awakening) and knowledge and insight (craft level, mastery, insight).
-  - ⚑ **Strength:** 2 steps above the norm of his current stage (about one realm ahead), and System-given things ignore the realm gate.
+  - **Strength:** 2 steps above the norm of his current stage (about one realm ahead), and System-given things ignore the realm gate.
 - **Life Simulator:**
   - **When:** at birth and on entering each major realm.
   - **What it writes:** 10–15 "Age N:" lines up to his simulated death, then a choice of 1 of 3 (one step better than a milestone).
@@ -387,8 +386,14 @@ step, with no AI call to detect anything.
   | Myriad Beast Affinity | Beast Taming +2 levels; tamed beasts +20% BP |
   | Heavenly Dao Body | comprehension ×2 (study and mastery hours halved) |
   | Wind Spirit Body | movement arts count as 1 grade step higher; speed |
+  | Nine Yin Body (women) / Nine Yang Body (men) | yin arts (ice, water) or yang arts (fire, light) +30%; dual cultivation between a Nine Yin and a Nine Yang body ×2 for both |
+  | Thunder Body | tribulation lightning counts ×0.7 against him; thunder arts +30% |
+  | Chaos Body | ultra rare: every element art can go past Medium whatever the root; cultivation ×1.3 |
+  | Immortal Bone | healing ×2; lasting injuries slowly heal on their own |
+  | Undying Body | once per realm he survives a death blow at wound 99 |
+  | Star Body | cultivation ×2 at night under open sky; Formations +1 level |
 
-  ⚑ The list is my draft. A physique comes from the root test, from awakening later, or from the System or the Random pick.
+  A physique comes from the root test, from awakening later, or from the System or the Random pick.
 - **Demonic path:**
   - a demonic method cultivates ×2;
   - **devouring:** a kill gives progress equal to 5% of the stage × (foe BP ÷ his BP), capped at 20%;
@@ -397,7 +402,7 @@ step, with no AI call to detect anything.
 
 ## 12. Economy
 
-**Prices** come from a code table ⚑:
+**Prices** come from a code table:
 - **Base by grade step:** a Mortal-low pill costs 1 low stone, ×2.2 per step, so an Immortal-peak pill costs ≈ 138,000 low stones.
 - **Other goods:** manuals ×10 of a pill at the same step, gear ×5, materials ×0.3.
 - **Places** vary prices ±20%. Haggling moves them a little, by relationship and skill.
@@ -410,14 +415,14 @@ step, with no AI call to detect anything.
 
 **Income:**
 - **Selling:** crafts and loot.
-- **Sect stipend per month** ⚑: outer 5 low stones, inner 20, core 100, elder 500.
+- **Sect stipend per month**: outer 5 low stones, inner 20, core 100, elder 500.
 - **Jobs and requests:** through the story and chapters, with rewards set by code by grade.
 - **Family allowance as a child:** coins for a farmer's son, stones for a clan heir.
 
 **Sects:**
 - **Rank and contribution** are stats.
 - **Contribution** is earned through sect jobs and spent at the sect's Exchange at 80% of shop prices (1 point is worth 1 low stone).
-- **Promotion by realm** ⚑: inner at QC7, core at Foundation, elder at Golden Core.
+- **Promotion by realm**: inner at QC7, core at Foundation, elder at Golden Core.
 
 **Auctions** are story events (chapters and openings). The lots and the rival bids are rolled by code, and the narrator writes
 the drama.
@@ -429,10 +434,10 @@ discounts) and raises the raid chance.
 
 - **Recipes** come from a fixed code list for each grade step (pills, gear, talismans, formations), each with materials and hours. They're learned from recipe books, teachers or the System.
 - **Craft level needed:** Mortal recipes Lv 1–2, Earth 3–4, Heaven 5–6, Immortal 7–9.
-- **Success** ⚑ = 50% + 8% × (craft level − the recipe's level) + facility (+5/10/15, or −20 with none) + the space's crafting bonus, kept between 5% and 95%.
+- **Success** = 50% + 8% × (craft level − the recipe's level) + facility (+5/10/15, or −20 with none) + the space's crafting bonus, kept between 5% and 95%.
 - **Fail:** the materials are lost, and he still gains XP.
 - **Quality on success:** Low 40% / Mid 35% / High 20% / Perfect 5%, moving 5% toward High for each level above the recipe's. Better quality means more pills or stronger gear.
-- **Hours** ⚑: Mortal 4, Earth 24, Heaven 72, Immortal 240.
+- **Hours**: Mortal 4, Earth 24, Heaven 72, Immortal 240.
 - **Materials:** bought, gathered in explore (the memory step adds them), or grown in the herb garden.
 
 ## 14. Explore (the novel)
@@ -475,7 +480,7 @@ discounts) and raises the raid chance.
 
 - **The hero** is fixed: **Lin Feng**, male, who on Earth was a young office worker and keeps all his adult memories.
 - **The opening** is the moment of birth: he wakes in a newborn body, hears his new family, and the System's first Simulation runs.
-- **The pickers** ⚑ need a second picker on the new-game screen, which means code; today a story has one picker.
+- **The pickers** need a second picker on the new-game screen, which means code; today a story has one picker.
   - **Background:** mortal farmer's son / minor clan side branch / great clan heir / sect-born child.
   - **Root:** Trash (five-element mixed) / Average (three elements) / Genius Metal, Wood, Water, Fire or Earth / Thunder / Ice / Wind / Space / Time / Darkness / Light / Random (which may also roll a physique).
 - **His family:** both parents alive and loving. Everything else is generated to fit the background.
@@ -483,14 +488,17 @@ discounts) and raises the raid chance.
 - **The world** is generated each game, in layered regions: home tops out at Golden Core, neighbours reach Nascent Soul, the central continent goes higher, and the immortal realms lie beyond. It has spiritual roots and physiques (tested at age 6), real death, slow earned romance (adults only), a demonic path, and all five crafts.
 - **The narration** is third person, novel style.
 
-## 17. Open, and ⚑ to confirm
+## 17. Confirmed, and still open
 
-1. **Grade alignment** (§4): Heaven now needs Nascent Soul and Immortal needs Void Refining, instead of Golden Core and Nascent Soul.
-2. **Tribulation power** is the new realm's early base, against his BP as if he'd broken through (§7).
-3. **Milestone strength:** 2 steps above the norm, ignoring the realm gate (§11).
-4. **The physique list** (§11).
-5. **Numbers to confirm:** the price table, stipends, promotion realms, craft success and hours, and the raid formula (§9, §12, §13).
-6. **The immortal realms** after Tribulation Transcendence: grades above Immortal and new space tiers, designed later.
+**Confirmed by the player on 2026-11-30:**
+- the grades spread over all 9 realms (§4);
+- tribulation power at the new realm's early base, against his BP as if he'd broken through (§7);
+- milestone rewards 2 steps above the norm, ignoring the realm gate (§11);
+- the physique list, with six added (§11);
+- the price table, stipends, promotion realms, craft success and hours, and the raid formula, all as drafted and to be tuned after playtest (§9, §12, §13).
+
+**Still open:** the **immortal realms** after Tribulation Transcendence (grades above Immortal, new space tiers, ascension),
+to be designed after the 9-realm game has been played.
 
 ## 18. Build phases (playtest after each)
 
