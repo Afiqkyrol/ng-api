@@ -1016,7 +1016,11 @@ public final class StoryPrompts {
             - The world's tone and words, no modern slang.
             invited: only when his message asks someone to move in (resident) or stay as a guest, their answer in \
             character: accepted true or false; ownerAgreed true only when the owner of the home is in this talk and says \
-            yes. Leave it empty otherwise.""";
+            yes. Leave it empty otherwise.
+            going: only when he asks people to come along with him: one entry for each person asked, yes or no as they \
+            decide in character, with any condition they set. Leave it empty otherwise.
+            When the input says he has just come home, there is no message from him: write only what the people who would \
+            notice say or do on seeing him, or nothing (no replies) when nobody would remark.""";
 
     /** Writes the openings an AI-only story's world offers (2026-11-29). */
     public static final String OPENINGS_WRITER = """

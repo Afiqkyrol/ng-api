@@ -1305,12 +1305,13 @@ final class Cultivation {
                     sensed ? "~" + Math.round(CultivationRules.typicalBp(p.realmNow(), Math.max(1, p.stageNow()))) : "?",
                     p.woundNow() > 0 ? CultivationRules.woundLevel(p.woundNow()) : null, Boolean.TRUE.equals(p.dead())));
         }
+        boolean home = CultivationSpace.atHome(c, today);
         return new CultView((date == null ? "" : date + " · ") + clockText(c.minuteNow()), hv, people, c.logOrEmpty(),
                 c.space() == null ? null : CultivationSpace.view(c, cards, today, chapters, null),
                 c.here() != null ? null : CultivationCraft.market(storyId, h, today),
-                c.here() == null && c.at() != null && c.at().host() != null && today != null && c.at().day() != null && today - c.at().day() <= 1
+                !home && c.here() == null && c.at() != null && c.at().host() != null && today != null && c.at().day() != null && today - c.at().day() <= 1
                         ? (c.at().place() != null && !c.at().place().isBlank() ? c.at().place() : c.at().host() + "'s home") : null,
-                effectsView(c, today));
+                effectsView(c, today)).withCanEnter(home ? c.space().name() : null);
     }
 
     static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.EffectsView effectsView(CultState c, Integer today) {

@@ -165,6 +165,16 @@ final class CultivationChat {
     /** The chat call's input: the place and time, him, the people in the thread, what was said, and his message. */
     static String input(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in, List<StoryCast.Card> cards,
                         String key, List<DtStoryChat> history, String text, List<SpacePerson> called, String lately) {
+        return input(c, hero, place, time, ageYears, in, cards, key, history, text, called, lately, null, List.of());
+    }
+
+    /**
+     * arrival: he has just come home and these are the reasons someone may remark (text is null then); asking: the people
+     * his message asks to come along with him, each to answer yes or no.
+     */
+    static String input(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in, List<StoryCast.Card> cards,
+                        String key, List<DtStoryChat> history, String text, List<SpacePerson> called, String lately,
+                        List<String> arrival, List<SpacePerson> asking) {
         StringBuilder b = new StringBuilder();
         b.append("# Where and when\n").append(place).append(", ").append(time).append(".");
         if (key.startsWith("s:")) b.append(" He speaks by sound transmission to someone far away: only they hear him.");
@@ -191,7 +201,23 @@ final class CultivationChat {
                 b.append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
             }
         }
+        if (arrival != null) {
+            b.append("\n# He has just come home\n").append(hero).append(" steps in")
+                    .append(c.space() != null && !c.space().guestsOrEmpty().isEmpty() ? " with guests" : "").append(". What they may notice: ")
+                    .append(String.join("; ", arrival)).append(".\n\n# Who answers\n")
+                    .append("Only those who would remark on it, as they would (a welcome, a worried question, a complaint about the hour, ")
+                    .append("a glance and nothing more); from what they know, never what they couldn't. Nobody at all is fine: then no replies.");
+            return b.toString();
+        }
         b.append("\n# His message now\n").append(hero).append(": ").append(text).append("\n\n# Who answers\n");
+        if (!asking.isEmpty()) {
+            b.append("He is asking ").append(String.join(", ", asking.stream().map(SpacePerson::name).toList()))
+                    .append(" to come along with him. Each of them answers, and in going says yes or no as they would decide in ")
+                    .append("character: what they are doing now, how they feel about him, their duties, health and fears, where he is ")
+                    .append("going and the hour. A yes may come with a condition (\"back before dark\"). A parent of a small child may ")
+                    .append("insist on going, or not let him go at all.");
+            return b.toString();
+        }
         if (!called.isEmpty()) {
             b.append("He called on ").append(String.join(", ", called.stream().map(SpacePerson::name).toList()))
                     .append(": they answer, in that order. One other may add a line only if it truly fits.");

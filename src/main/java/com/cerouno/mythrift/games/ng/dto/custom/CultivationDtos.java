@@ -265,9 +265,13 @@ public final class CultivationDtos {
     }
 
     /** The panel after an action, the lines it added to the log, and a warning (a dated event it would pass, or why it can't be done). */
-    public record SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning, String interrupt) {
+    public record SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning, String interrupt, List<Going> going) {
         public SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning) {
-            this(panel, lines, warning, null);
+            this(panel, lines, warning, null, null);
+        }
+
+        public SpaceActResult(StoryDtos.StoryPanel panel, List<String> lines, String warning, String interrupt) {
+            this(panel, lines, warning, interrupt, null);
         }
     }
 
@@ -437,22 +441,31 @@ public final class CultivationDtos {
     // ----- What the panel shows -----
 
     /** The Stats tab: the hero with his rates, and the people he knows as he senses them. */
+    /** canEnter: his home's name when the story left him at its door (he goes in by a click, not by the reply). */
     public record CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
-                           MarketView market, String canVisit, EffectsView effects, ChatView chat) {
+                           MarketView market, String canVisit, EffectsView effects, ChatView chat, String canEnter) {
         public CultView(String clock, HeroView hero, List<PersonView> people, List<String> log, SpaceView space,
                         MarketView market, String canVisit, EffectsView effects) {
-            this(clock, hero, people, log, space, market, canVisit, effects, null);
+            this(clock, hero, people, log, space, market, canVisit, effects, null, null);
         }
 
         public CultView withChat(ChatView c) {
-            return new CultView(clock, hero, people, log, space, market, canVisit, effects, c);
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, c, canEnter);
+        }
+
+        public CultView withCanEnter(String home) {
+            return new CultView(clock, hero, people, log, space, market, canVisit, effects, chat, home);
         }
     }
 
     // ----- Chat in his space (phase 3, §10) -----
 
     /** A message in a thread ("group", "p:<card ids>"); with: card ids for a new private talk (someone far needs a transmission talisman). */
-    public record ChatRequest(Long storyId, String thread, String text, List<Long> with) {
+    public record ChatRequest(Long storyId, String thread, String text, List<Long> with, List<Long> ask) {
+    }
+
+    /** Asked to come along: their answer, and any condition ("back before dark"). */
+    public record Going(String name, Boolean yes, String condition) {
     }
 
     public record ChatLine(String from, boolean mine, String text, String time) {
@@ -470,7 +483,7 @@ public final class CultivationDtos {
     }
 
     /** What the chat call returns: each answer, and any move-in he asked for. */
-    public record ChatReply(List<ChatAnswer> replies, List<Invite> invited) {
+    public record ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going) {
     }
 
     public record ChatAnswer(String name, String text) {

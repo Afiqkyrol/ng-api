@@ -868,6 +868,34 @@ final class CultivationSpace {
                 s.residentRoles(), s.residents(), guests, true, List.of(), today));
     }
 
+    /**
+     * The story left him at his home's door, lately (the player's wish, 30 Nov: /home narrates the way back, and he goes in
+     * by a click when he has read it). His home: the host is its owner or someone living there, or the place is its name.
+     */
+    static boolean atHome(CultState c, Integer today) {
+        Space s = c.space();
+        var at = c.at();
+        if (s == null || s.insideNow() || at == null || c.visiting() != null && c.visiting().insideNow()) return false;
+        if (today != null && at.day() != null && today - at.day() > 1) return false;
+        if (at.hostCardId() != null && (at.hostCardId().equals(s.ownerCardId()) || s.residentsOrEmpty().contains(at.hostCardId()))) return true;
+        String place = norm(at.place()), name = norm(s.name());
+        if (!place.isEmpty() && !name.isEmpty() && (place.contains(name) || name.contains(place))) return true;
+        // His own place: no host, or he is it
+        return at.host() == null && !place.isEmpty() && "owner".equals(s.holding()) && place.equals(name);
+    }
+
+    private static String norm(String t) {
+        return t == null ? "" : t.toLowerCase(Locale.ROOT).replaceAll("\\b(the|a|an|his|of)\\b", " ").replaceAll("[^\\p{L}\\p{N} ]", " ")
+                .replaceAll("\\s+", " ").trim();
+    }
+
+    /** At his home's door, now. */
+    static CultState atDoor(CultState c, Integer today) {
+        Space s = c.space();
+        if (s == null) return c;
+        return c.withAt(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where(s.name(), s.owner(), s.ownerCardId(), today));
+    }
+
     static CultState left(CultState c) {
         // Out of a friend's place: the visit ends
         if (c.visiting() != null && c.visiting().insideNow()) return c.withVisiting(null);
@@ -918,10 +946,11 @@ final class CultivationSpace {
     static String homeNote(CultState c, String hero, Integer today) {
         Space s = c.space();
         double age = Cultivation.ageYears(c.hero(), today, c);
+        // The player's wish (30 Nov): the reply ends at the door; he goes in by a click when he has read it
         return hero + " goes home to " + s.name() + (age < 3 ? ", carried by whoever has him (he can't walk there himself)" : "")
                 + ". If he isn't there already, play the way back (time passes as the journey "
-                + "takes, the world goes on around him); end the reply as " + (age < 3 ? "he is brought inside" : "he steps inside")
-                + ", before he does anything there.";
+                + "takes, the world goes on around him); end the reply as he reaches its door, before he goes in: "
+                + "don't play the people inside or his welcome, they come after. If something on the way stops him, play that instead.";
     }
 
     /** "His family: Lin Haoran is his father; Wei Ruo is his mother (keep to this)." for the narrator, or null. */
