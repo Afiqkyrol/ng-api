@@ -640,7 +640,8 @@ public class StoryServiceImpl implements StoryService {
                 why[0] = m.refused();
                 return;
             }
-            lines.add(m.line());
+            // In one of his places, not his home: say where (the 1 Dec QA: "Put away at home" in a cave that wasn't home)
+            lines.add(inPlace && c.visiting() != null ? m.line().replace(" at home: ", " at " + c.visiting().name() + ": ").replace(" from home: ", " from " + c.visiting().name() + ": ") : m.line());
             s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
                     x.arc(), x.arcSeq(), l.withCultivation(final_(c.withHero(m.hero()))).withStanding(CultivationProperty.storeBack(c, l.standingOrEmpty(), m.standing())))));
             stories.save(s);
