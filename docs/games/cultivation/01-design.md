@@ -754,3 +754,28 @@ A side-branch father of 35 goes from QC2 to QC3 in ten years (it was QC9 before)
 **UI:** `SpaceChat.tsx` in the space screen has thread tabs, bubbles with *actions* in italics, @ chips, a 🔒 private-talk picker (📡 far away with a talisman), and Enter to send.
 
 **Not yet:** pictures from chat lines. The picture system draws from narrator replies, so chat pictures need their own menu.
+
+### Coming home and leaving with people (30 Nov, the player's wish)
+
+**Coming home:**
+- `/home` narrates the way back and **stops at the door** (`homeNote`).
+- The memory step's `at` decides whether he's there (`CultivationSpace.atHome`): the host is the owner or a resident, or the place is the home's name. The day must be within one day.
+- When the reply reported no place, he's put at the door (`atDoor`). When it reported somewhere else (something happened on the way), there's no door and the novel goes on.
+
+**The door in the UI:**
+- After a `/home` that ends at the door, the composer is replaced by **🏠 Enter <home>** and a "Not yet" link. "Not yet" brings the input back for that `/home`.
+- While he's at the door, the header 🏠 enters instead of sending `/home`.
+- A scene that only passes through his home shows no gate; the header icon is enough.
+
+**Going in** uses `POST /story/space/visit`:
+- His home comes first (`entered`, with the guests from the last `/home with …`). Otherwise it's someone else's home as a guest.
+
+**The welcome:**
+- One chat call, only when there's a reason and someone awake to notice: a wound, guests, 4 or more story turns away, or the hour (after 22:00 or before 05:00).
+- Replies land in the 👥 thread, and an empty reply is fine. A failure never blocks going in.
+
+**Leaving with people:**
+- **Leave with…** prefills "*turns to X* Will you come with me?" in the chat, editable. `ChatRequest.ask` holds the ids.
+- Each person answers in character, and `going` gives yes or no plus any condition. A missing answer counts as no.
+- **All yes:** `/leave` with them. **Some no:** those people are unticked and a note says who refused. He can talk them round, or leave with whoever agreed.
+- A condition stays in the chat transcript, which the `/leave` narrator and the memory step both read.
