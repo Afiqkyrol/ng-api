@@ -694,6 +694,7 @@ public class StoryServiceImpl implements StoryService {
             news.add(story.getAvatarName() + " " + d.line().substring(0, 1).toLowerCase(Locale.ROOT) + d.line().substring(1) + ".");
             CultState next = new CultState(d.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(),
                     logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx());
+            next = CultivationEffects.pruned(next);
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(next))));
             stories.save(s);

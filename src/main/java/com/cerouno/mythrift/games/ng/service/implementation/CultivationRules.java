@@ -198,7 +198,7 @@ final class CultivationRules {
      */
     static boolean elementFits(String element, String root, String physique) {
         if (element == null || element.isBlank()) return true;
-        String el = element.toLowerCase(Locale.ROOT).trim();
+        String el = elementOf(element, null);
         if (el.equals("none") || el.equals("yin") || el.equals("yang")) return true;
         if (physique != null && physique.toLowerCase(Locale.ROOT).contains("chaos")) return true;
         String r = root == null ? "average" : root.toLowerCase(Locale.ROOT);
@@ -207,6 +207,42 @@ final class CultivationRules {
         if (r.startsWith("variant:")) return r.substring(8).equals(el);
         // A mixed root (average three, trash five elements) holds the basic elements, never a variant
         return basic;
+    }
+
+    /** The words a story uses for each element; a variant comes before the basic elements so "lightning" isn't "light". */
+    private static final java.util.LinkedHashMap<String, java.util.regex.Pattern> ELEMENT_WORDS = new java.util.LinkedHashMap<>();
+    static {
+        String[][] words = {
+                {"thunder", "thunder|lightning|thunderbolt"},
+                {"ice", "ice|frost|frozen|snow|glacier|glacial|cold"},
+                {"wind", "wind|gale|storm|breeze|tempest|cyclone"},
+                {"space", "space|spatial|void"},
+                {"time", "time|temporal|chrono"},
+                {"darkness", "darkness|dark|shadow|shade|night|abyss"},
+                {"light", "light|radiant|radiance|holy|dawn"},
+                {"yin", "yin"},
+                {"yang", "yang"},
+                {"fire", "fire|flame|flames|blaze|blazing|burning|inferno|scorching|ember"},
+                {"water", "water|wave|waves|tide|river|rain|ocean|sea"},
+                {"earth", "earth|stone|mountain|rock|soil"},
+                {"wood", "wood|vine|leaf|forest|tree|plant|verdant"},
+                {"metal", "metal|steel|iron|bronze|golden metal"},
+        };
+        for (String[] w : words) ELEMENT_WORDS.put(w[0], java.util.regex.Pattern.compile("(?i)\\b(" + w[1] + ")\\b"));
+    }
+
+    /**
+     * An art's element from what the memory step wrote, or from its name: "lightning" is thunder, "Shadow Claw" darkness.
+     * Nothing that names an element is "none" (the 30 Nov QA: an unknown word was saved as no element and skipped the root rule).
+     */
+    static String elementOf(String element, String name) {
+        for (String text : new String[]{element, name}) {
+            if (text == null || text.isBlank()) continue;
+            String t = text.toLowerCase(Locale.ROOT).trim();
+            if (ELEMENTS.contains(t)) return t;
+            for (var w : ELEMENT_WORDS.entrySet()) if (w.getValue().matcher(t).find()) return w.getKey();
+        }
+        return "none";
     }
 
     /** The mastery an art can reach for him: the realm gate, and past Medium only with a root that carries its element. */

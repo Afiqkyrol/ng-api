@@ -914,7 +914,8 @@ public final class StoryPrompts {
             debt, given, stolen, lost, injury, cure, event), from (who, by the name on their card, or the place), what, grade, \
             count, direction (gain or lose), and reason. For an art, give its element (none, metal, wood, water, fire, earth, thunder, ice, wind, space, time, darkness, light, \
             yin, yang). A special art, weapon, armour or treasure may carry its signature as mods (at most two: what makes \
-            it more than its grade, like bp 0.1 for a sword that splits into nine, conceal for a pendant that hides his realm). \
+            it more than its grade, like bp 0.1 for a sword that splits into nine, conceal for a pendant that hides his realm; each stat once; an art never stops anything: a curse that stops him is a \
+            condition, or a thing he can drop). \
             Put a thing in gained/used/lost or an effect, never both; a purchase \
             at a stall stays in gained and money.""";
 

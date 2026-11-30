@@ -838,7 +838,7 @@ final class Cultivation {
                     news2, next.fight(), next.space(), next.visiting(), next.at(), next.settings(), next.inbox(), next.fx());
         }
         if (!lines.isEmpty()) log.info("Story {}: cultivation: {}", storyId, lines);
-        return new Applied(next, lines);
+        return new Applied(CultivationEffects.pruned(next), lines);
     }
 
     /** Closeness the memory step judged for people in the exchange, and who is now welcome to come by. */

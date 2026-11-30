@@ -184,7 +184,7 @@ final class CultivationEffects {
                 if (to != null) c = givenTo(c, to, had, n);
             }
             lines.add((source.equals("stolen") ? "Stolen: " : source.equals("given") ? "Gave away: " : "Lost: ") + (n > 1 ? n + " × " : "") + had.name());
-            return c.withHero(Cultivation.withItems(h, items));
+            return pruned(c.withHero(Cultivation.withItems(h, items)));
         }
         // A cap by the source
         StoryCast.Card giver = Cultivation.cardNamed(cards, e.from());
@@ -207,6 +207,7 @@ final class CultivationEffects {
                 count = 3;
             }
         }
+        boolean imitation = false;
         double v = value(kind, step, count);
         if (v > cap && cap < Double.MAX_VALUE) {
             int fits = (int) Math.floor(cap / Math.max(1e-9, value(kind, step, 1)));
@@ -220,6 +221,7 @@ final class CultivationEffects {
                 kind = "other";
                 count = 1;
                 name = name + " (an imitation)";
+                imitation = true;
             } else {
                 if (fits < count) reconcile.add((giver == null ? "The giver" : StoryCast.display(giver)) + " gave fewer than it seemed: " + fits + " " + name + ".");
                 else reconcile.add("The " + name + " " + (giver == null ? "" : StoryCast.display(giver) + " gave ") + "is a lesser grade than it seemed: " + CultivationRules.gradeName(step) + ".");
@@ -228,6 +230,17 @@ final class CultivationEffects {
         }
         // The giver loses it
         if (giver != null && (source.equals("gift") || source.equals("reward") || source.equals("barter"))) c = paidBy(c, giver, value(kind, step, count));
+        boolean special = !imitation && (e.mods() != null && !e.mods().isEmpty() || e.cure() != null);
+        if (special && heldNames(c, true).contains(name)) {
+            // The 30 Nov QA: a second special Iron Sword took the first one's signature; the new one is its own thing
+            String[] marks = {" (II)", " (III)", " (IV)", " (V)", " (VI)"};
+            for (String m : marks) {
+                if (!heldNames(c, true).contains(name0 + m)) {
+                    name = name0 + m;
+                    break;
+                }
+            }
+        }
         List<Item> items = new ArrayList<>(c.hero().itemsOrEmpty());
         Item had = Cultivation.itemNamed(items, name);
         if (had != null && had.name().equalsIgnoreCase(name) && !kind.startsWith("gear")) {
@@ -237,7 +250,7 @@ final class CultivationEffects {
         }
         CultState out = c.withHero(Cultivation.withItems(c.hero(), items));
         // A special thing's blocks, while he holds it, and what it cures
-        if (e.mods() != null && !e.mods().isEmpty() || e.cure() != null) {
+        if (special) {
             Fx fx = out.fxOrEmpty();
             Map<String, List<Mod>> mods = new LinkedHashMap<>(fx.itemModsOrEmpty());
             if (e.mods() != null && !e.mods().isEmpty()) mods.put(name, signature(e.mods(), step));
@@ -403,21 +416,20 @@ final class CultivationEffects {
             return c.withHero(withMethod(h, name, step));
         }
         List<Art> arts = new ArrayList<>(h.artsOrEmpty());
-        String element = e.element() != null && CultivationRules.ELEMENTS.contains(e.element().toLowerCase(Locale.ROOT).trim())
-                ? e.element().toLowerCase(Locale.ROOT).trim() : null;
+        String element = CultivationRules.elementOf(e.element(), name);
         arts.add(new Art(name, type, element, step, 1, 0.0, 0.0, false));
         CultState out0 = c.withHero(Cultivation.withArts(h, arts));
         if (e.mods() != null && !e.mods().isEmpty()) {
             // The art's signature (a step that leaves an afterimage, a sword that splits): its own blocks, by its grade
             Fx fx = out0.fxOrEmpty();
             Map<String, List<Mod>> mods = new LinkedHashMap<>(fx.itemModsOrEmpty());
-            mods.put(name, signature(e.mods(), step));
+            mods.put(name, signature(e.mods(), step, true));
             out0 = out0.withFx(new Fx(fx.closeness(), fx.welcome(), fx.facts(), fx.conditions(), mods, fx.itemCures(), fx.sect(), fx.rank(),
                     fx.stipendDay(), fx.ended(), fx.undo(), fx.actions()));
         }
-        lines.add("Learned " + name + " (" + (element == null ? "" : element + " ") + type + ", " + CultivationRules.gradeName(step)
+        lines.add("Learned " + name + " (" + (element.equals("none") ? "" : element + " ") + type + ", " + CultivationRules.gradeName(step)
                 + ", Initial" + (teacher == null ? "" : ", taught by " + StoryCast.display(teacher)) + ")"
-                + (e.mods() == null || e.mods().isEmpty() ? "" : " ✦ " + modsText(signature(e.mods(), step))));
+                + (e.mods() == null || e.mods().isEmpty() ? "" : " ✦ " + modsText(signature(e.mods(), step, true))));
         return out0;
     }
 
@@ -453,25 +465,64 @@ final class CultivationEffects {
      * grade, sensing realms higher from Heaven grade.
      */
     static List<Mod> signature(List<Mod> mods, int step) {
+        return signature(mods, step, false);
+    }
+
+    /**
+     * The 30 Nov QA: the same stat twice ("+10% BP, +10% BP") is one part, held to the grade; an art can't stop anything,
+     * since he can never put an art down (a curse that stops him is a condition with a cure, or a thing he can drop).
+     */
+    static List<Mod> signature(List<Mod> mods, int step, boolean art) {
         int g = Math.max(0, Math.min(15, step)) / 4;
         double[] top = {0.05, 0.10, 0.15, 0.25};
-        List<Mod> out = new ArrayList<>();
-        if (mods == null) return out;
-        for (Mod m : mods) {
-            if (m == null || m.stat() == null || out.size() >= 2) continue;
+        Map<String, Double> parts = new LinkedHashMap<>();
+        if (mods != null) for (Mod m : mods) {
+            if (m == null || m.stat() == null) continue;
             String stat = m.stat().toLowerCase(Locale.ROOT).trim();
             double v = m.value() == null ? 0 : m.value();
             if (Math.abs(v) > 1.5) v = v / 100;
-            switch (stat) {
-                case "bp", "speed", "heal" -> out.add(new Mod(stat, Math.max(-top[g], Math.min(top[g], v))));
-                case "conceal" -> { if (g >= 1) out.add(new Mod(stat, 1.0)); }
-                case "sense" -> { if (g >= 2) out.add(new Mod(stat, 1.0)); }
-                case "block:cultivate", "block:craft", "block:fight" -> out.add(new Mod(stat, 1.0));
-                default -> {
-                }
-            }
+            boolean numeric = List.of("bp", "speed", "heal").contains(stat);
+            boolean allowed = switch (stat) {
+                case "bp", "speed", "heal" -> true;
+                case "conceal" -> g >= 1;
+                case "sense" -> g >= 2;
+                case "block:cultivate", "block:craft", "block:fight" -> !art;
+                default -> false;
+            };
+            if (!allowed || !parts.containsKey(stat) && parts.size() >= 2) continue;
+            parts.merge(stat, numeric ? v : 1.0, numeric ? Double::sum : (x, y) -> 1.0);
+        }
+        List<Mod> out = new ArrayList<>();
+        for (var p : parts.entrySet()) {
+            boolean numeric = List.of("bp", "speed", "heal").contains(p.getKey());
+            out.add(new Mod(p.getKey(), numeric ? Math.max(-top[g], Math.min(top[g], p.getValue())) : 1.0));
         }
         return out;
+    }
+
+    /** Signatures no longer on anything he holds go (the 30 Nov QA: a plain sword bought later took the lost one's). */
+    static CultState pruned(CultState c) {
+        Fx fx = c.fxOrEmpty();
+        if (fx.itemModsOrEmpty().isEmpty() && fx.itemCuresOrEmpty().isEmpty()) return c;
+        java.util.Set<String> held = heldNames(c, true);
+        Map<String, List<Mod>> mods = new LinkedHashMap<>(fx.itemModsOrEmpty());
+        Map<String, String> cures = new LinkedHashMap<>(fx.itemCuresOrEmpty());
+        boolean changed = mods.keySet().removeIf(k -> !held.contains(k)) | cures.keySet().removeIf(k -> !held.contains(k));
+        if (!changed) return c;
+        return c.withFx(new Fx(fx.closeness(), fx.welcome(), fx.facts(), fx.conditions(), mods, cures, fx.sect(), fx.rank(), fx.stipendDay(),
+                fx.ended(), fx.undo(), fx.actions()));
+    }
+
+    /** The names of what he carries, wears and (with allArts, also studies) knows. */
+    private static java.util.Set<String> heldNames(CultState c, boolean allArts) {
+        java.util.Set<String> held = new java.util.LinkedHashSet<>();
+        Sheet h = c.hero();
+        for (Item i : h.itemsOrEmpty()) held.add(i.name());
+        if (h.weapon() != null) held.add(h.weapon().name());
+        if (h.armour() != null) held.add(h.armour().name());
+        for (var g : h.accessoriesOrEmpty()) held.add(g.name());
+        for (var a : h.artsOrEmpty()) if (allArts || a.masteryNow() >= 1) held.add(a.name());
+        return held;
     }
 
     /** "+10% BP, hides his realm": a signature as the panel and the narrator read it. */
@@ -682,18 +733,27 @@ final class CultivationEffects {
             if (k.untilDay() != null && today != null && today > k.untilDay()) continue;
             if (k.mods() != null) for (Mod m : k.mods()) if (stat.equals(m.stat()) && m.value() != null) sum += m.value();
         }
-        java.util.Set<String> held = new java.util.LinkedHashSet<>();
-        for (Item i : c.hero().itemsOrEmpty()) held.add(i.name());
+        // The 30 Nov QA: eight special arts gave +120% BP. His two best arts count (he fights with two), every thing he
+        // carries or wears counts, and the whole signature part is held to ±50%
         Sheet h = c.hero();
-        if (h.weapon() != null) held.add(h.weapon().name());
-        if (h.armour() != null) held.add(h.armour().name());
-        for (var g : h.accessoriesOrEmpty()) held.add(g.name());
-        for (var a : h.artsOrEmpty()) if (a.masteryNow() >= 1) held.add(a.name());
-        for (String name : held) {
+        java.util.Set<String> arts = new java.util.HashSet<>();
+        for (var a : h.artsOrEmpty()) arts.add(a.name());
+        double things = 0;
+        List<Double> fromArts = new ArrayList<>();
+        for (String name : heldNames(c, false)) {
             List<Mod> mods = fx.itemModsOrEmpty().get(name);
-            if (mods != null) for (Mod m : mods) if (stat.equals(m.stat()) && m.value() != null) sum += m.value();
+            if (mods == null) continue;
+            for (Mod m : mods) {
+                if (!stat.equals(m.stat()) || m.value() == null) continue;
+                if (arts.contains(name)) fromArts.add(m.value());
+                else things += m.value();
+            }
         }
-        return sum;
+        fromArts.sort(java.util.Comparator.reverseOrder());
+        double sig = things;
+        for (int i = 0; i < fromArts.size(); i++) if (i < 2 || fromArts.get(i) < 0) sig += fromArts.get(i);
+        if (List.of("bp", "speed", "heal").contains(stat)) sig = Math.max(-0.5, Math.min(0.5, sig));
+        return sum + sig;
     }
 
     static boolean blocked(CultState c, String what, Integer today) {

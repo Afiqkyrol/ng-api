@@ -651,6 +651,17 @@ logged as unhandled. The commonest ones get rules next.
   - a variant needs that variant root;
   - yin, yang and no element suit anyone, and the Chaos Body takes every element.
 - **A special art, weapon or treasure may carry a signature:** at most two blocks, held by grade. BP, speed or healing are capped at ±5 / 10 / 15 / 25% for Mortal / Earth / Heaven / Immortal. Hiding his realm needs Earth grade or above; sensing a realm higher needs Heaven or above. A signature counts while he knows the art, or carries or wears the thing, and shows as "✦" on the panel.
+- **Signature rules from the 30 Nov QA:**
+  - Each stat counts once: two "+10% BP" parts are one, held to the grade.
+  - An art never stops anything. Only a thing he can drop, or a condition with a cure, can.
+  - Per stat, only his **two best art signatures** count, plus everything he carries or wears, and the whole signature part is held to **±50%**.
+  - An imitation (a gift trimmed to nothing) has no signature.
+  - A signature leaves with the last thing of its name, so a plain thing bought later doesn't inherit it.
+  - A second special thing with a name he already holds is saved as "Name (II)".
+- **Elements are read from words:**
+  - Synonyms map to the element: lightning→thunder, frost/snow→ice, shadow/dark→darkness, flame/blaze→fire, gale/storm→wind, and so on.
+  - When the report gives no element, the art's name is read ("Frost Palm" is ice). A name that names no element is "none".
+  - Arts saved before this keep fitting every root.
 - **From the market and crafting, code makes them** from the fixed recipe list and manual names.
 
 ## 21. Build phases (playtest after each)
