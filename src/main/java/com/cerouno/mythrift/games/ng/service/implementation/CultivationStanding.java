@@ -34,10 +34,18 @@ final class CultivationStanding {
 
     /** The memory step's land: the first is home; "here" follows him. */
     static Standing at(Standing s, String region) {
+        return at(s, region, false);
+    }
+
+    /**
+     * atHome: the story has him at his home, so this region is its land (the 1 Dec QA: the first region told was "Lin Clan",
+     * a clan, and the fame he won at Mount Heng, where his home stands, never counted at home).
+     */
+    static Standing at(Standing s, String region, boolean atHome) {
         Standing st = s == null ? Standing.EMPTY : s;
         String key = CultivationSystem.regionKey(region);
         if (key.length() < 3) return st;
-        String home = st.home() == null ? key : st.home();
+        String home = st.home() == null || atHome ? key : st.home();
         return new Standing(st.fame(), home, key, st.contribution(), st.auction(), st.fameDay(), st.events(), st.store(), st.properties());
     }
 

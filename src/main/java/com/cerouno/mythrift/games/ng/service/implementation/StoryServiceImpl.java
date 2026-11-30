@@ -6124,7 +6124,14 @@ public class StoryServiceImpl implements StoryService {
                 // Phase 5: fame, contribution, an auction, the demonic path's marks, promotion, and raids at home while he is away
                 com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st = ledger.standingOrEmpty();
                 var at5 = update.cultivation() == null ? null : update.cultivation().at();
-                if (at5 != null) st = CultivationStanding.at(st, at5.region());
+                if (at5 != null) {
+                    String placeAt = at5.place() == null ? "" : at5.place().toLowerCase(Locale.ROOT);
+                    String homeName = moved.space() == null || moved.space().name() == null ? "" : moved.space().name().toLowerCase(Locale.ROOT)
+                            .replaceFirst("^the ", "");
+                    boolean atHome = moved.space() != null && (Boolean.TRUE.equals(moved.space().inside())
+                            || !homeName.isEmpty() && !placeAt.isEmpty() && (placeAt.contains(homeName) || homeName.contains(placeAt)));
+                    st = CultivationStanding.at(st, at5.region(), atHome);
+                }
                 List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx5 = update.cultivation() == null || update.cultivation().effects() == null ? List.of() : update.cultivation().effects();
                 List<String> said5 = new ArrayList<>();
                 st = CultivationStanding.faded(st, dayAfter);
