@@ -398,7 +398,13 @@ final class CultivationSpace {
                 double effective = a.equals("practise") ? want * practiceFactor(s) : want;
                 String name = art != null ? art.name() : manual.name();
                 h = Cultivation.practiseIn(h, name, effective, a.equals("study"), artLines);
-                lines.add((a.equals("study") ? "Studied " : "Practised ") + name + " " + spanText(want, wallHours(want, busyCap)));
+                // Where the art stands now (the 1 Dec QA: "Practised … 40 h" said nothing of how far he got)
+                Art now = Cultivation.artNamed(h.artsOrEmpty(), name);
+                String stands = now == null ? "" : now.masteryNow() == 0
+                        ? (now.studied() == null ? "" : " → " + Cultivation.round1(now.studied()) + " h studied")
+                        : " → " + CultivationRules.masteryName(now.masteryNow())
+                        + (now.masteryNow() < 3 && now.toNext() != null && now.toNext() > 0 ? " " + Cultivation.round1(now.toNext()) + "%" : "");
+                lines.add((a.equals("study") ? "Studied " : "Practised ") + name + " " + spanText(want, wallHours(want, busyCap)) + stands);
                 for (String l : artLines) if (!l.startsWith("Studied ")) lines.add(l);
             }
             default -> {

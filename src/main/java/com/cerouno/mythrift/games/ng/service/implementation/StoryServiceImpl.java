@@ -1288,6 +1288,8 @@ public class StoryServiceImpl implements StoryService {
         String first = lines == null || lines.isEmpty() ? "an action" : lines.get(0).replace("\t", " ").replace("\n", " ").trim();
         int colon = first.indexOf(':');
         if (colon > 0 && colon < 40) first = first.substring(0, colon);
+        // "Practised X 40 h over 2 days → Initial 66.7%": the action and its hours are enough
+        first = first.replaceFirst(" over \\d[\\d,]* days?.*$", "").replaceFirst(" → .*$", "");
         return first.length() > 40 ? first.substring(0, 39) + "…" : first;
     }
 

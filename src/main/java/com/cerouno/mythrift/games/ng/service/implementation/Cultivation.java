@@ -1578,7 +1578,7 @@ final class Cultivation {
         return m.find() ? Integer.parseInt(m.group(1)) : null;
     }
 
-    private static double round1(double v) {
+    static double round1(double v) {
         return Math.round(v * 10) / 10.0;
     }
 
