@@ -1284,6 +1284,17 @@ public class StoryServiceImpl implements StoryService {
      * or a roll that is final (a raid). The 30 Nov QA: undo after putting a thing away gave it back while the store kept it.
      */
     /** What an action did, in a few words, for the Undo button: its first line, as the log shows it. */
+    /**
+     * Cultivation Life: his age beside his role, so the keeper rewrites a role he has outgrown (the 1 Dec QA: "Infant heir" at
+     * six, since years pass in his space with no story turn to notice them).
+     */
+    private static String roleAge(Ledger l) {
+        CultState c = l.cultivation();
+        if (c == null || c.hero() == null) return "";
+        double age = Cultivation.ageYears(c.hero(), dayNumber(l.today()), c);
+        return " (written earlier; he is " + Cultivation.ageText(age) + " now)";
+    }
+
     private static String undoLabel(List<String> lines) {
         String first = lines == null || lines.isEmpty() ? "an action" : lines.get(0).replace("\t", " ").replace("\n", " ").trim();
         int colon = first.indexOf(':');
@@ -5803,6 +5814,7 @@ public class StoryServiceImpl implements StoryService {
         String user = memoryBlock(storyId, Reader.KEEPER) + "\n\n# The player's character\n" + story.getAvatarName() + who
                 + (today == null ? "" : "\n\n# Today\n" + today)
                 + "\n\n# Their role now\n" + (blank(extrasOf(story).ledgerOrEmpty().role()) ? "none recorded yet" : extrasOf(story).ledgerOrEmpty().role())
+                + roleAge(extrasOf(story).ledgerOrEmpty())
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
                 + (dealsForKeeper(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Deals in force\n" + dealsForKeeper(extrasOf(story).ledgerOrEmpty()))
                 + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))

@@ -527,8 +527,9 @@ public final class StoryPrompts {
             in it without their names ("thin boy", "drunk", "old herbalist"); never words every disciple uses ("outer", \
             "disciple", "sect"). kind: one word. importance: 1 small talk or \
             a minor purchase, 2 useful, 3 matters to someone, 4 changes a relationship or the plot, 5 life-changing.
-            role: the player's character's place in the world, when the newest exchange changed it or # Their role now says \
-            none recorded yet; otherwise empty. One line: the position and the group or land, the superior if any, the \
+            role: the player's character's place in the world, when the newest exchange changed it, # Their role now says \
+            none recorded yet, or it names an age they have outgrown (an infant or toddler role at six, a child's at sixteen); \
+            otherwise empty. One line: the position and the group or land, the superior if any, the \
             duties, and the pay and when it comes ("Outer disciple of the Azure Mist Sect, Seventh Dormitory; under Steward Qiu; \
             4 hours of sect work a day; no pay, contribution points for work", "Rogue cultivator; no sect, no master, no pay", \
             "Royal Guardian of the Kingdom of Liang, under Commander Shen; guards the palace's east gate; 20 silver a month, \
