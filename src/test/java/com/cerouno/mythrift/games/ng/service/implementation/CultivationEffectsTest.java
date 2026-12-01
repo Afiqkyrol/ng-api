@@ -150,6 +150,16 @@ class CultivationEffectsTest {
     }
 
     @Test
+    void theSystemsStatusShowsTheRealRoot() {
+        // The 1 Dec QA: the opening's System panel made up "Pentad-Elemental Mixed Root (Cripple Grade)" for a time variant root
+        CultState c = Cultivation.start(Map.of("start", Map.of("realm", 0, "stage", 0, "ageYears", 16, "root", "variant:time")), null, "Lin Feng");
+        String s = Cultivation.systemStatus(c, null, "Lin Feng");
+        assertTrue(s.contains("Name: Lin Feng; Age: 16; Cultivation base: Mortal; Spiritual root: time variant root (heaven grade)"), s);
+        CultState hidden = Cultivation.start(Map.of("start", Map.of("realm", 0, "ageYears", 16, "root", "variant:time", "rootHidden", true)), null, "Lin Feng");
+        assertTrue(Cultivation.systemStatus(hidden, null, "Lin Feng").contains("Spiritual root: untested"));
+    }
+
+    @Test
     void anUntestedRootStaysUnknownUntilATestShowsIt() {
         // The orphan story (1 Dec): the player picks the root; he doesn't know it until a test in the story shows it
         CultState c = Cultivation.start(Map.of("start", Map.of("realm", 0, "stage", 0, "ageYears", 16, "root", "genius:fire", "rootHidden", true)), null, "Lin Feng");

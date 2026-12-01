@@ -511,6 +511,21 @@ final class Cultivation {
                 .findFirst().orElse(null);
     }
 
+    /**
+     * What the System's status panel shows, exactly (the 1 Dec QA: the opening's panel said "Pentad-Elemental Mixed Root
+     * (Cripple Grade)" for a time variant root, since the narrator was never told).
+     */
+    static String systemStatus(CultState c, Integer today, String hero) {
+        if (c == null || c.hero() == null) return null;
+        Sheet h = c.hero();
+        double age = ageYears(h, today, c);
+        return "If the System shows his status, it shows exactly this, in its own terse style and nothing else invented: Name: " + hero
+                + "; Age: " + ageText(age) + "; Cultivation base: " + CultivationRules.realmName(h.realmNow(), h.stageNow())
+                + (h.realmNow() >= 1 || h.progressNow() > 0 ? " (" + round1(h.progressNow()) + "%)" : "")
+                + "; Spiritual root: " + (rootHidden(c) ? "untested" : rootName(h.root()))
+                + (h.physique() == null ? "" : "; Physique: " + h.physique()) + ".";
+    }
+
     /** The settings key of an untested root (the orphan story): he doesn't know it until a test shows it. */
     static final String ROOT_HIDDEN = "rootHidden";
 

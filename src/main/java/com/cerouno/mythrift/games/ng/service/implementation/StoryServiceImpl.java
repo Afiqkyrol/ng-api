@@ -2667,6 +2667,7 @@ public class StoryServiceImpl implements StoryService {
             if (family != null) notes.add(family);
             String system = CultivationSystem.noteLine(x.ledgerOrEmpty().system());
             if (system != null) notes.add(system);
+            if (x.ledgerOrEmpty().system() != null) notes.add(Cultivation.systemStatus(known, today, story.getAvatarName()));
             String standing = CultivationStanding.noteLine(x.ledgerOrEmpty().standingOrEmpty(), known.hero());
             if (standing != null) notes.add(standing);
         }
@@ -5250,6 +5251,13 @@ public class StoryServiceImpl implements StoryService {
             log.info("Story {}: world generated, {} chars, {} chars of secrets", saved.getId(), w.world().length(),
                     w.secrets() == null ? 0 : w.secrets().length());
             String brief = blank(preset.prologue()) ? "" : " " + preset.prologue().trim();
+            // Cultivation Life: the opening gets the game's numbers as every reply does (the 1 Dec QA: with none, the System's
+            // panel in the opening made up a "Cripple Grade" root for a time variant one)
+            Ledger led0 = extrasOf(saved).ledgerOrEmpty();
+            if (led0.cultivation() != null) {
+                brief += "\n\n" + Cultivation.note(saved.getId(), led0.cultivation(), List.of(), null, saved.getAvatarName(), "(The story begins.)", 1);
+                if (led0.system() != null) brief += "\n\n" + Cultivation.systemStatus(led0.cultivation(), null, saved.getAvatarName());
+            }
             // An opening sets the whole scene, so it gets twice a reply's room; one the cap still cuts is marked, so the page
             // offers Continue generating as for any reply (story 49, 2026-11-24: cut mid-sentence with no way on)
             GeminiClient.Streamed opening = gemini.stream(saved.getAiModel(), "story", system(saved, null),
