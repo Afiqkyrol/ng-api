@@ -90,6 +90,9 @@ class WorldReadersTest {
         assertThat(ChangeLines.money("ten silver")).isNull();
         assertThat(ChangeLines.money("Qi Gathering Pill")).isNull();
         assertThat(ChangeLines.counted("Jade Pendant").thing()).isEqualTo("Jade Pendant");
+        // story 76: the tier after a place's name isn't its name
+        assertThat(ChangeLines.counted("Spirit-Gathering Cave (Third Peak), tier 3").thing())
+                .isEqualTo(ChangeLines.counted("Spirit-Gathering Cave (Third Peak)").thing());
         assertThat(ChangeLines.counted("3 x Spirit Grass").count()).isEqualTo(3);
         assertThat(ChangeLines.counted("Spirit Grass x3").count()).isEqualTo(3);
     }

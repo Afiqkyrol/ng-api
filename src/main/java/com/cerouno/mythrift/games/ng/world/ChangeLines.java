@@ -278,7 +278,8 @@ public final class ChangeLines {
         Long m = money(s);
         if (m != null) return new Counted(null, null, m);
         // a note in brackets after a name is the writer's, not the thing's ("Black Lotus Cave (dweller, tier 3)")
-        String t = s.trim().replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
+        // and so is a tier written after it ("Spirit-Gathering Cave (Third Peak), tier 3": story 76 kept the cave twice)
+        String t = s.trim().replaceAll("(?i)[\\s,;:\\-–—]*\\btier\\s*\\d\\s*$", "").replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
         Matcher a = COUNT_FIRST.matcher(t);
         if (a.matches()) return new Counted(singular(a.group(2).trim()), Integer.parseInt(a.group(1)), null);
         Matcher b = COUNT_LAST.matcher(t);
