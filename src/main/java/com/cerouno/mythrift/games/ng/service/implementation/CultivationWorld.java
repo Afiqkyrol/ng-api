@@ -142,6 +142,10 @@ final class CultivationWorld {
                 + owedWhat(w, o) + ("overdue".equals(o.state()) ? " (overdue; " + w.called(o.to()) + " minds)" : o.due() == null ? "" : " (due Day " + o.due() + ")"))
                 .toList();
         if (!owed.isEmpty()) parts.add("Owed: " + String.join("; ", owed) + ".");
+        // phase 6, R7: the dead never come back unless an event brings them back
+        List<String> dead = w.things().stream().filter(t -> World.PERSON.equals(t.kind()) && t.dead() && t.name() != null)
+                .map(World.Thing::called).toList();
+        if (!dead.isEmpty()) parts.add("Dead (they never appear, speak or act; others may remember or mourn them): " + String.join(", ", tail(dead, 15)) + ".");
         if (present != null) {
             for (StoryCast.Card c : present) {
                 if (c == null || c.id == null) continue;
@@ -149,8 +153,10 @@ final class CultivationWorld {
                 if (t == null) continue;
                 List<String> knows = w.knowledgeOf(t.id());
                 String who = StoryCast.display(c);
-                List<String> fixed = t.traits().entrySet().stream().filter(e -> !e.getKey().equals("life"))
-                        .map(e -> e.getKey() + " " + e.getValue().value()).toList();
+                List<String> fixed = new ArrayList<>(t.traits().entrySet().stream().filter(e -> !e.getKey().equals("life"))
+                        .map(e -> e.getKey() + " " + e.getValue().value()).toList());
+                // phase 6: the looks on their card (a face LoRA's own, where they have one) are as fixed as any trait (R8)
+                if (c.looks != null && !c.looks.isBlank()) fixed.add(0, "looks: " + c.looks.trim());
                 if (!fixed.isEmpty()) parts.add(who + "'s fixed traits (unchanged unless the story gives a cause): " + String.join(", ", fixed) + ".");
                 parts.add(knows.isEmpty()
                         ? who + " knows nothing of what he has done beyond what is in front of them now."

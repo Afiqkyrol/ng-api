@@ -32,6 +32,30 @@ class StoryLoraPoolTest {
         assertEquals("jane doe \\(zenless zone zero\\)", pool.named("Jane Doe").trigger(), "parentheses stay escaped");
     }
 
+    /** Phase 6 (the player, 2 Dec): the purple-haired woman takes a purple-haired face, or none. */
+    @Test
+    void herFaceKeepsTheHairAndEyesTheStoryGaveHer() {
+        StoryLoraPool real = new StoryLoraPool();
+        Random r = new Random(3);
+        for (int i = 0; i < 30; i++) {
+            Entry purple = StoryLoraPool.pick(real.entries(), false, false, false, List.of(), r, "long violet hair, violet eyes, slender");
+            assertNotNull(purple);
+            assertTrue(StoryLoraPool.colours(purple.looks(), "hair").contains("purple"), purple.name());
+            assertTrue(StoryLoraPool.colours(purple.looks(), "eyes").contains("purple"), purple.name() + " keeps her eyes too, where one can");
+        }
+        // hair said, eyes nowhere in the pool with it: the hair still wins
+        Entry silver = StoryLoraPool.pick(real.entries(), false, null, false, List.of(), r, "silver hair, green eyes");
+        assertNotNull(silver);
+        assertTrue(StoryLoraPool.colours(silver.looks(), "hair").contains("white"));
+        // no free face with her hair: none, and she keeps her own looks
+        List<String> allAqua = real.entries().stream().filter(x -> StoryLoraPool.colours(x.looks(), "hair").contains("aqua")).map(Entry::name).toList();
+        assertNull(StoryLoraPool.pick(real.entries(), false, null, true, allAqua, r, "teal hair"));
+        // nothing said: any face, as before
+        assertNotNull(StoryLoraPool.pick(real.entries(), false, null, false, List.of(), r, "a calm smile"));
+        assertEquals(Set.of("blonde"), StoryLoraPool.colours("golden hair, blue eyes", "hair"));
+        assertEquals(Set.of("blue"), StoryLoraPool.colours("golden hair, blue eyes", "eyes"));
+    }
+
     @Test
     void theBeautyTakesABeautyAndOthersTakeTheRest() {
         Random r = new Random(1);

@@ -820,7 +820,11 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         boolean nonHumanOk = story.getPreset() != null && presetStore.extras(story.getPreset()).loraNonHuman();
         // Her age band picks the LoRA's band: thirties or twenties (the player, 2026-11-27)
         boolean thirties = StoryLoraPool.inThirties(card == null ? null : card.age);
-        return faces.pick(card != null && Boolean.TRUE.equals(card.beauty), thirties, nonHumanOk, used);
+        // Her face keeps to the looks the story already gave her (phase 6, the player, 2 Dec): no face with her hair, none
+        String said = String.join(", ", java.util.stream.Stream.of(made.getBody(), card == null ? null : card.looks).filter(Objects::nonNull).toList());
+        StoryLoraPool.Entry face = faces.pick(card != null && Boolean.TRUE.equals(card.beauty), thirties, nonHumanOk, used, said);
+        if (face == null) log.info("Story {}: no free face keeps the looks the story gave {} ({}): she keeps her own", story.getId(), made.getName(), said);
+        return face;
     }
 
     /** Her card's looks follow her LoRA, so the narrator describes the face the pictures show. */

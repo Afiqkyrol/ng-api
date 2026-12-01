@@ -283,6 +283,20 @@ class CultivationWorldTest {
         assertThat(CultivationWorld.note(w, List.of(mu))).contains("killed two disciples");
     }
 
+    /** Phase 6: looks are fixed for the narrator, and the dead are named as dead (the Yan Yue visit). */
+    @Test
+    void theNarratorKeepsLooksAndTheDead() {
+        World w = World.start("Lin Feng");
+        StoryCast.Card mu = card(7, "Mu Rong", null, "fugitive");
+        mu.looks = "long purple hair, violet eyes";
+        StoryCast.Card yan = card(9, "Yan Yue", null, "his late friend");
+        yan.status = StoryCast.DEAD;
+        w = CultivationWorld.syncCards(w, List.of(mu, yan));
+        assertThat(CultivationWorld.note(w, List.of(mu)))
+                .contains("Mu Rong's fixed traits (unchanged unless the story gives a cause): looks: long purple hair, violet eyes")
+                .contains("Dead (they never appear, speak or act; others may remember or mourn them): Yan Yue.");
+    }
+
     /** Phase 7: what he tries is settled by the rules before the narrator writes. */
     @Test
     void whatHeTriesIsSettledBeforeTheReply() {

@@ -82,6 +82,71 @@ public class StoryLoraPool {
      * and only when her band has none free does she take one from the other. thirties null: any band.
      */
     static Entry pick(List<Entry> pool, boolean beauty, Boolean thirties, boolean nonHumanOk, Collection<String> used, Random random) {
+        return pick(pool, beauty, thirties, nonHumanOk, used, random, null);
+    }
+
+    /** The same, keeping to the looks the story already gave her (her hair and eyes); null when no free face has her hair. */
+    public Entry pick(boolean beauty, boolean thirties, boolean nonHumanOk, Collection<String> used, String said) {
+        return pick(entries, beauty, thirties, nonHumanOk, used, random, said);
+    }
+
+    private static final List<List<String>> COLOURS = List.of(
+            List.of("black", "raven", "ebony", "jet"),
+            List.of("brown", "chestnut", "brunette", "hazel"),
+            List.of("blonde", "blond", "golden", "gold", "yellow", "flaxen"),
+            List.of("white", "silver", "snow"),
+            List.of("grey", "gray", "ash"),
+            List.of("red", "crimson", "scarlet", "auburn", "ginger", "copper"),
+            List.of("pink", "rose"),
+            List.of("purple", "violet", "lavender", "lilac", "amethyst"),
+            List.of("blue", "azure", "sapphire", "navy"),
+            List.of("green", "jade", "emerald"),
+            List.of("aqua", "teal", "cyan", "turquoise"),
+            List.of("orange", "amber"));
+
+    /** The colours said for a part ("hair", "eyes"): each by its first name in COLOURS ("violet eyes" is purple). */
+    static Set<String> colours(String text, String part) {
+        Set<String> out = new HashSet<>();
+        if (text == null || text.isBlank()) return out;
+        String t = text.toLowerCase(Locale.ROOT);
+        for (List<String> group : COLOURS) {
+            for (String word : group) {
+                if (Pattern.compile("\\b" + word + "(?:[- ](?:streaked|tipped|tinted|colou?red))?[- ]" + part + "\\b").matcher(t).find()) {
+                    out.add(group.get(0));
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Phase 6 (the player, 2 Dec): her face is the LoRA's, and its looks are her fixed looks from then on; the looks the
+     * story already gave her come first, so a woman written with purple hair takes a purple-haired face, never a blonde
+     * one. Her hair, when said, must match; her eyes, when said, are preferred. No free face with her hair: none, and she
+     * keeps the looks the story gave her.
+     */
+    static Entry pick(List<Entry> pool, boolean beauty, Boolean thirties, boolean nonHumanOk, Collection<String> used, Random random, String said) {
+        Set<String> hair = colours(said, "hair"), eyes = colours(said, "eyes");
+        if (!hair.isEmpty()) pool = pool.stream().filter(e -> colours(e.looks(), "hair").stream().anyMatch(hair::contains)).toList();
+        if (!eyes.isEmpty()) {
+            List<Entry> both = pool.stream().filter(e -> colours(e.looks(), "eyes").stream().anyMatch(eyes::contains)).toList();
+            if (!both.isEmpty() && pickFrom(both, beauty, thirties, nonHumanOk, used) != null) pool = both;
+        }
+        return choose(pool, beauty, thirties, nonHumanOk, used, random);
+    }
+
+    private static List<Entry> pickFrom(List<Entry> pool, boolean beauty, Boolean thirties, boolean nonHumanOk, Collection<String> used) {
+        List<Entry> l = candidates(pool, beauty, thirties, nonHumanOk, used);
+        return l.isEmpty() ? null : l;
+    }
+
+    private static Entry choose(List<Entry> pool, boolean beauty, Boolean thirties, boolean nonHumanOk, Collection<String> used, Random random) {
+        List<Entry> from = candidates(pool, beauty, thirties, nonHumanOk, used);
+        return from.isEmpty() ? null : from.get(random.nextInt(from.size()));
+    }
+
+    private static List<Entry> candidates(List<Entry> pool, boolean beauty, Boolean thirties, boolean nonHumanOk, Collection<String> used) {
         Set<String> taken = new HashSet<>();
         for (String u : used == null ? List.<String>of() : used) if (u != null) taken.add(u.trim().toLowerCase(Locale.ROOT));
         List<Entry> free = new ArrayList<>();
@@ -97,8 +162,7 @@ public class StoryLoraPool {
         List<Entry> band = thirties == null ? free : free.stream().filter(e -> thirties(e) == thirties).toList();
         List<Entry> within = band.isEmpty() ? free : band;
         List<Entry> preferred = within.stream().filter(e -> e.beauty() == beauty).toList();
-        List<Entry> from = preferred.isEmpty() ? within : preferred;
-        return from.isEmpty() ? null : from.get(random.nextInt(from.size()));
+        return preferred.isEmpty() ? within : preferred;
     }
 
     private static final Pattern YEARS = Pattern.compile("(\\d{2,3})");
