@@ -646,6 +646,8 @@ final class CultivationSpace {
      * invitation is permission, not a promise). By closeness: +3 2%, +2 1.5%, +1 0.7%, else 0.3% if welcome; never if hostile.
      */
     static double visitChance(CultState c, StoryCast.Card card, boolean welcome) {
+        // someone he took from by force keeps away from him (the player, 2 Dec)
+        if (card.extorted != null && card.extorted > 0) return 0;
         int k = CultivationEffects.closeness(c, card);
         if (k < 0) return 0;
         if (k >= 3) return VISIT_CHANCE;

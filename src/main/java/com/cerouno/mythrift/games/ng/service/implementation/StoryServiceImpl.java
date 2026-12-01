@@ -1013,6 +1013,9 @@ public class StoryServiceImpl implements StoryService {
             String fightLine = Cultivation.fightLine(story.getId(), known, present, today, text, rollSeq);
             if (fightLine != null) user += "\n\n# " + fightLine;
         }
+        // what the people in the talk have, so nobody hands over more than they do (the player, 2 Dec)
+        String meansHere = CultivationWealth.meansLine(known, cards.stream().filter(k -> k.id != null && in.stream().anyMatch(p -> k.id.equals(p.cardId()))).toList());
+        if (meansHere != null) user += "\n\n# " + meansHere;
         // v2 phase 8, chat on the blocks: what he holds and how, his groups, and what each person here knows (R1, R5), and
         // what his message tries settled by the rules first (phase 7), as the story's narrator has them
         if (l0.world() != null) {
@@ -1261,7 +1264,7 @@ public class StoryServiceImpl implements StoryService {
                     "from", Map.of("type", "string"), "what", Map.of("type", "string"), "count", Map.of("type", "integer"),
                     "coins", obj(ordered("copper", Map.of("type", "integer"), "silver", Map.of("type", "integer"), "gold", Map.of("type", "integer"),
                             "low", Map.of("type", "integer"), "mid", Map.of("type", "integer"), "high", Map.of("type", "integer"),
-                            "top", Map.of("type", "integer")), List.of())), List.of("type", "direction"))),
+                            "top", Map.of("type", "integer")), List.of()), "forced", Map.of("type", "boolean")), List.of("type", "direction"))),
             "leaving", Map.of("type", "array", "items", Map.of("type", "string")),
             "fight", obj(ordered("happened", Map.of("type", "boolean"), "against", Map.of("type", "array", "items", Map.of("type", "string")),
                     "realmOfUnnamed", Map.of("type", "string"), "result", Map.of("type", "string"), "fate", Map.of("type", "string"),
@@ -1652,6 +1655,40 @@ public class StoryServiceImpl implements StoryService {
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(), why[0]);
     }
 
+    private static final int JUDGE_TOKENS = 800;
+    private static final int JUDGE_AT_ONCE = 15;
+
+    /**
+     * Cultivation Life (the player, 2 Dec): the place in the world of everyone not yet judged or whose role changed, from
+     * their role and the world, for their wealth; "unsure" where the role doesn't tell. One small call, only when someone
+     * needs it; a failure leaves them at the middle of their range.
+     */
+    private Map<Long, String> judgeTiers(DtStory story) {
+        try {
+            Ledger l = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty();
+            if (l.cultivation() == null) return Map.of();
+            List<StoryCast.Card> cards = cardsOf(story.getId());
+            Integer today = dayNumber(l.today());
+            CultState known = Cultivation.withPeople(l.cultivation(), cards, today);
+            List<StoryCast.Card> due = cards.stream()
+                    .filter(k -> k.id != null && !StoryCast.DEAD.equals(k.status) && Cultivation.sheetOf(known.peopleOrEmpty(), k.id) != null)
+                    .filter(k -> k.wealthTier == null || k.tierRole != null && k.role != null && !k.role.equals(k.tierRole))
+                    .limit(JUDGE_AT_ONCE).toList();
+            if (due.isEmpty()) return Map.of();
+            CultivationWealth.Judged j = gemini.json(story.getAiModel(), "story-wealth", CultivationWealth.JUDGE_SYSTEM,
+                    CultivationWealth.judgeInput(cut(premiseOf(story), 2500), due, known.peopleOrEmpty()), CultivationWealth.judgeSchema(),
+                    CultivationWealth.Judged.class, JUDGE_TOKENS);
+            Map<Long, String> out = new LinkedHashMap<>();
+            if (j != null && j.people() != null) for (var p : j.people()) if (p != null && p.id() != null && p.tier() != null) out.put(p.id(), p.tier());
+            for (var k : due) out.putIfAbsent(k.id, "unsure");
+            log.info("Story {}: places in the world: {}", story.getId(), out);
+            return out;
+        } catch (RuntimeException e) {
+            log.warn("Story {}: places in the world not judged, the middle for now: {}", story.getId(), e.getMessage());
+            return Map.of();
+        }
+    }
+
     /** B: what the people still here asked of him and he hasn't answered, with their cards. */
     private List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAsk> waitingHere(Long storyId) {
         try {
@@ -1764,6 +1801,8 @@ public class StoryServiceImpl implements StoryService {
             String user = CultivationChat.occasion(known, story.getAvatarName(), known.here().name(),
                     (l.today() == null ? "" : l.today() + ", ") + Cultivation.clockText(m), age, in, cards, CultivationChat.GROUP, stay,
                     lastReply == null ? null : tailOf(lastReply.getContent(), 1200), what, who);
+            String means = CultivationWealth.meansLine(known, cards.stream().filter(k -> k.id != null && cardIds.contains(k.id)).toList());
+            if (means != null) user += "\n\n# " + means;
             if (l.world() != null) {
                 String note = CultivationWorld.note(CultivationWorld.syncCards(l.world(), cards),
                         cards.stream().filter(k -> k.id != null && cardIds.contains(k.id)).toList());
@@ -3056,6 +3095,9 @@ public class StoryServiceImpl implements StoryService {
                     input, nextSeq(all) + 1);
             log.info("Story {}: cultivation note: {}", story.getId(), cut(c, 400));
             notes.add(c);
+            // what the people here have, so nobody gives or pays more than they do (the player, 2 Dec)
+            String means = CultivationWealth.meansLine(known, StoryCast.present(cards, lastReply, input));
+            if (means != null) notes.add(means);
             // The fight, on its own, last before the length: where the narrator keeps to it (1 Dec QA)
             fightLine = Cultivation.fightLine(story.getId(), known, StoryCast.present(cards, lastReply, input), today, input, nextSeq(all) + 1);
             if (fightLine != null) log.info("Story {}: {}", story.getId(), fightLine);
@@ -6377,6 +6419,8 @@ public class StoryServiceImpl implements StoryService {
         if (update == null) return List.of();
         // v2: the two reads compared, and what only one names (or his role names) asked of the reply (build plan, steps 5-6)
         List<com.cerouno.mythrift.games.ng.world.Change> v2Changes = v2 ? v2Read(story, update, scene, input, seq) : null;
+        // Cultivation Life: each person's place in the world, for their wealth (the player, 2 Dec)
+        Map<Long, String> judgedTiers = cultivates ? judgeTiers(story) : Map.of();
         Opening[] taken = {null};
         com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterArc[] finishedChapter = {null};
         // Cultivation Life: milestones this turn brought, named once it is saved (phase 4)
@@ -6841,8 +6885,11 @@ public class StoryServiceImpl implements StoryService {
                                 moved.fight(), moved.space(), moved.visiting(), moved.at(), moved.settings(), moved.inbox(), moved.fx(), moved.boost());
                     }
                 }
+                // what each person has: made where missing, grown by the days since (the player, 2 Dec)
+                boolean[] wealthChanged = {false};
+                moved = CultivationWealth.settle(storyId, Cultivation.withPeople(moved, cards, dayAfter), cards, dayAfter, judgedTiers, wealthChanged);
                 ledger = ledger.withCultivation(moved);
-                if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());
+                if (Cultivation.syncCards(applied.state(), cards) || wealthChanged[0]) saveCards(current, cards, List.of());
                 card = Cultivation.statusOf(card, moved, dayAfter);
             }
             current.setExtras(GameDefs.write(new StoryExtras(card, finished ? null : x.contract(),

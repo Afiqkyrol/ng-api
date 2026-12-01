@@ -393,7 +393,9 @@ final class CultivationChat {
             if (dir.equals("lose") && !gives) continue;
             if (type.equals("money") && h.coins() == null) continue;
             if (type.equals("item") && (h.what() == null || h.what().isBlank())) continue;
-            out.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect(type, dir.equals("gain") ? "gift" : "trade", h.from(),
+            // taken by threat, force or theft: at most what they carry (the player, 2 Dec)
+            String source = dir.equals("gain") ? (Boolean.TRUE.equals(h.forced()) ? "loot" : "gift") : "trade";
+            out.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect(type, source, h.from(),
                     h.what(), null, null, h.count() == null ? 1 : Math.max(1, h.count()), dir, null, h.coins(), null, null, null, "chat", null, null));
         }
         return out;

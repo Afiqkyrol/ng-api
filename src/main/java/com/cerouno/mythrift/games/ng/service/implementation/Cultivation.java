@@ -1509,9 +1509,11 @@ final class Cultivation {
         List<PersonView> people = new ArrayList<>();
         for (Sheet p : c.peopleOrEmpty()) {
             boolean sensed = senses(h, p);
+            StoryCast.Card pc = cards == null || p.cardId() == null ? null : cards.stream().filter(k -> p.cardId().equals(k.id)).findFirst().orElse(null);
+            String wealth = pc == null || pc.wealthTier == null ? null : CultivationWealth.word(CultivationWealth.total(p, pc));
             people.add(new PersonView(p.cardId(), p.name(), sensed ? CultivationRules.realmName(p.realmNow(), p.stageNow()) : "unfathomable",
                     sensed ? "~" + Math.round(CultivationRules.typicalBp(p.realmNow(), Math.max(1, p.stageNow()))) : "?",
-                    p.woundNow() > 0 ? CultivationRules.woundLevel(p.woundNow()) : null, Boolean.TRUE.equals(p.dead())));
+                    p.woundNow() > 0 ? CultivationRules.woundLevel(p.woundNow()) : null, Boolean.TRUE.equals(p.dead()), wealth));
         }
         // His home with its people's cards bound, so a host shown by a label ("his father", a name not heard yet) is still its
         // owner (the 1 Dec QA: a new game's farmhouse was offered as a guest's visit, with no Enter)

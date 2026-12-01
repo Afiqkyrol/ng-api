@@ -91,7 +91,8 @@ final class CultivationEffects {
     static double giftCap(CultState c, StoryCast.Card giver, Sheet hero) {
         if (giver == null) return CultivationRules.price(CultivationRules.normStep(hero.realmNow(), hero.stageNow()), "pill");
         Sheet s = Cultivation.sheetOf(c.peopleOrEmpty(), giver.id);
-        double w = s == null ? 5 : Math.max(1, wealth(s));
+        // all they have: what they carry and what they keep at home (the player, 2 Dec)
+        double w = s == null ? 5 : Math.max(0.0005, wealth(s) + CultivationRules.copperValue(CultivationWealth.home(giver)) / 100_000.0);
         return w * giftShare(closeness(c, giver), Boolean.TRUE.equals(giver.family));
     }
 
@@ -304,9 +305,11 @@ final class CultivationEffects {
     private static CultState paidBy(CultState c, StoryCast.Card giver, double lowStones) {
         Sheet s = Cultivation.sheetOf(c.peopleOrEmpty(), giver.id);
         if (s == null) return c;
-        Money left = CultivationCraft.pay(s.moneyOrZero(), Math.min(lowStones, CultivationRules.copperValue(s.moneyOrZero()) / 100_000.0));
+        // a gift comes from what they carry, then from home (the player, 2 Dec)
+        Money[] after = CultivationWealth.takeFrom(s, giver, Math.round(lowStones * 100_000), true);
+        giver.home = after[1];
         List<Sheet> people = new ArrayList<>(c.peopleOrEmpty());
-        people.set(people.indexOf(s), Cultivation.withMoney(s, left == null ? Money.ZERO : left));
+        people.set(people.indexOf(s), Cultivation.withMoney(s, after[0]));
         return new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(),
                 c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
     }
@@ -350,20 +353,105 @@ final class CultivationEffects {
             return c.withHero(Cultivation.withMoney(h, left));
         }
         StoryCast.Card giver = Cultivation.cardNamed(cards, e.from());
+        // Taken from someone by threat, force or theft (the player, 2 Dec): at most what they carry, whatever they feel
+        boolean taken = giver != null && (source.equals("loot") || source.equals("stolen"));
+        Sheet giverSheet = giver == null ? null : Cultivation.sheetOf(c.peopleOrEmpty(), giver.id);
         double cap = switch (source) {
-            case "found", "loot", "trade" -> Double.MAX_VALUE;
+            case "found", "trade" -> Double.MAX_VALUE;
+            case "loot" -> taken ? carried(giverSheet) : Double.MAX_VALUE;
             case "reward" -> 5 * CultivationRules.price(CultivationRules.normStep(h.realmNow(), h.stageNow()), "pill");
+            case "stolen" -> taken ? carried(giverSheet) : giftCap(c, giver, h);
             default -> giftCap(c, giver, h);
         };
         if (source.equals("found")) cap = 3 * CultivationRules.price(CultivationRules.normStep(h.realmNow(), h.stageNow()), "pill");
-        if (v > cap) {
-            reconcile.add("The money " + (giver == null ? "" : "from " + StoryCast.display(giver) + " ") + "came to less than it seemed: "
-                    + CultivationCraft.priceText(cap) + ".");
-            v = cap;
+        Money got = delta;
+        // of each kind, no more than they have of it: stones from someone with none never come (the player, 2 Dec)
+        if (giverSheet != null && giver.wealthTier != null) {
+            Money has = taken ? giverSheet.moneyOrZero() : CultivationWealth.plus(giverSheet.moneyOrZero(), CultivationWealth.home(giver));
+            Money limited = limitKinds(delta, has);
+            if (!limited.equals(delta)) {
+                got = limited;
+                double lv = CultivationRules.copperValue(limited) / 100_000.0;
+                cap = Math.min(cap, lv);
+                if (lv < v) {
+                    if (lv <= 0) {
+                        reconcile.add("The money from " + StoryCast.display(giver) + " never came to him: they didn't have " + (taken ? "it on them." : "it."));
+                        return c;
+                    }
+                    reconcile.add("The money from " + StoryCast.display(giver) + " came to less than it seemed: " + CultivationRules.moneyText(limited)
+                            + ", all they had" + (taken ? " on them." : " of it."));
+                    v = lv;
+                }
+            }
         }
-        if (giver != null && !source.equals("loot")) c = paidBy(c, giver, v);
-        lines.add("Got " + CultivationCraft.priceText(v) + " (" + source + (giver == null ? "" : ", from " + StoryCast.display(giver)) + ")");
-        return c.withHero(Cultivation.withMoney(c.hero(), CultivationCraft.receive(c.hero().moneyOrZero(), v)));
+        if (v > cap) {
+            // cut in its own money: fewer stones, fewer coins, never stones turned into silver (story 79, 2 Dec)
+            got = shrunk(got, cap / v);
+            double gotV = CultivationRules.copperValue(got) / 100_000.0;
+            String who = giver == null ? "" : StoryCast.display(giver) + " ";
+            reconcile.add(gotV <= 0
+                    ? "The money " + (giver == null ? "" : "from " + who) + "never came to him: " + (taken ? who + "didn't have it on them." : "they wouldn't part with that much.")
+                    : "The money " + (giver == null ? "" : "from " + who) + "came to less than it seemed: " + CultivationRules.moneyText(got)
+                    + (taken ? ", all they had on them." : "."));
+            v = gotV;
+        }
+        if (v <= 0) return c;
+        if (giver != null && taken) {
+            c = takenFrom(c, giver, v, cards);
+        } else if (giver != null) {
+            c = paidBy(c, giver, v);
+        }
+        lines.add((taken ? "Took " : "Got ") + CultivationRules.moneyText(got) + " (" + source + (giver == null ? "" : ", from " + StoryCast.display(giver)) + ")");
+        return c.withHero(Cultivation.withMoney(c.hero(), CultivationWealth.plus(c.hero().moneyOrZero(), got)));
+    }
+
+    /** What was handed, kept to what they have: stones to their stones, coins to their coins (by worth within each kind). */
+    static Money limitKinds(Money asked, Money has) {
+        long stones = Math.min(CultivationWealth.stones(asked), CultivationWealth.stones(has));
+        long coins = Math.min(CultivationWealth.coinCopper(asked), CultivationWealth.coinCopper(has));
+        Money s = CultivationWealth.stones(asked) == stones ? new Money(0, 0, 0, asked.low(), asked.mid(), asked.high(), asked.top())
+                : CultivationWealth.stonesOnly(stones);
+        Money k = CultivationWealth.coinCopper(asked) == coins ? new Money(asked.copper(), asked.silver(), asked.gold(), 0, 0, 0, 0)
+                : CultivationWealth.coinsOnly(coins);
+        return CultivationWealth.plus(s, k);
+    }
+
+    /** What someone carries, in low-grade stones' worth. */
+    static double carried(Sheet s) {
+        return s == null ? 0 : CultivationRules.copperValue(s.moneyOrZero()) / 100_000.0;
+    }
+
+    /** The same coins and stones, each count cut to a share, rounded down. */
+    static Money shrunk(Money m, double share) {
+        double f = Math.max(0, Math.min(1, share));
+        Money out = new Money((long) Math.floor(m.copper() * f), (long) Math.floor(m.silver() * f), (long) Math.floor(m.gold() * f),
+                (long) Math.floor(m.low() * f), (long) Math.floor(m.mid() * f), (long) Math.floor(m.high() * f), (long) Math.floor(m.top() * f));
+        // a single coin kind under one: what they could give is in smaller coins of the same kind (gold → silver, never stones → coins)
+        if (CultivationRules.copperValue(out) == 0 && CultivationWealth.stones(m) == 0) {
+            out = CultivationWealth.coinsOnly((long) Math.floor(CultivationRules.copperValue(m) * f));
+        }
+        return out;
+    }
+
+    /**
+     * He took it from them: out of what they carry, never their home; they think less of him, and it stays on their card
+     * (each time counts: someone robbed again and again keeps away from him).
+     */
+    private static CultState takenFrom(CultState c, StoryCast.Card from, double lowStones, List<StoryCast.Card> cards) {
+        Sheet s = Cultivation.sheetOf(c.peopleOrEmpty(), from.id);
+        if (s != null) {
+            Money[] after = CultivationWealth.takeFrom(s, from, Math.round(lowStones * 100_000), false);
+            List<Sheet> people = new ArrayList<>(c.peopleOrEmpty());
+            people.set(people.indexOf(s), Cultivation.withMoney(s, after[0]));
+            c = new CultState(c.hero(), people, c.minute(), c.startAgeDays(), c.grownDay(), c.log(), c.news(), c.fight(), c.space(),
+                    c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
+        }
+        from.extorted = (from.extorted == null ? 0 : from.extorted) + 1;
+        Fx fx = c.fxOrEmpty();
+        Map<Long, Integer> close = new LinkedHashMap<>(fx.closenessOrEmpty());
+        close.put(from.id, Math.max(-3, closeness(c, from) - 1));
+        return c.withFx(new Fx(close, fx.welcome(), fx.facts(), fx.conditions(), fx.itemMods(), fx.itemCures(), fx.sect(),
+                fx.rank(), fx.stipendDay(), fx.ended(), fx.undo(), fx.actions()));
     }
 
     private static long abs(Long v) {

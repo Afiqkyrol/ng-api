@@ -792,7 +792,10 @@ public final class CultivationDtos {
     }
 
     /** One hand-over in a chat: type money or item; direction gain (to him) or lose (from him); from: the other person. */
-    public record Handed(String type, String direction, String from, String what, Integer count, Coins coins) {
+    public record Handed(String type, String direction, String from, String what, Integer count, Coins coins, Boolean forced) {
+        public Handed(String type, String direction, String from, String what, Integer count, Coins coins) {
+            this(type, direction, from, what, count, coins, null);
+        }
     }
 
     public record ChatAnswer(String name, String text) {
@@ -814,6 +817,10 @@ public final class CultivationDtos {
     }
 
     /** realm and bp as he senses them: the exact realm at or below his own, else "unfathomable". */
-    public record PersonView(Long cardId, String name, String realm, String bp, String wound, boolean dead) {
+    /** wealth: how he'd judge what they have, a word (destitute … very rich), never the numbers (the player, 2 Dec). */
+    public record PersonView(Long cardId, String name, String realm, String bp, String wound, boolean dead, String wealth) {
+        public PersonView(Long cardId, String name, String realm, String bp, String wound, boolean dead) {
+            this(cardId, name, realm, bp, wound, dead, null);
+        }
     }
 }

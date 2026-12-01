@@ -151,6 +151,18 @@ final class StoryCast {
         public Boolean beauty;
         /** The player's character's own family: drawn from their own tags, never a character LoRA (2026-11-26). */
         public Boolean family;
+        /**
+         * Cultivation Life wealth (the player, 2 Dec): their position tier (mortal: destitute … great; cultivator: lowly …
+         * master), where in its range they sit (0–1), the share they carry, what they keep at home, the day it was last
+         * grown, the role it was judged from (judged again when the role changes), and how often he took from them by force.
+         */
+        public String wealthTier;
+        public Double wealthPct;
+        public Double carryShare;
+        public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Money home;
+        public Integer wealthDay;
+        public String tierRole;
+        public Integer extorted;
         /** What changed in who they are, each with its cause, newest last (2026-11-27). */
         public List<Change> changes = new ArrayList<>();
         /** When their off-screen beat was written, so an old one lapses. */
