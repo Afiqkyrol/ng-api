@@ -136,6 +136,76 @@ public class StoryLoraPool {
         return choose(pool, beauty, thirties, nonHumanOk, used, random);
     }
 
+    /** A face kept free for the next new woman, and how the narrator is to see it. */
+    public record Reserved(Entry face, String kind) {
+    }
+
+    /**
+     * LoRA first (the player, 2 Dec): the faces the narrator may give a new woman, one in her twenties, one in her thirties
+     * and one great beauty, never one used or a look-alike of one. The same story gets the same ones until one is used
+     * (the pool in a fixed order by the story), so the offer holds from turn to turn.
+     */
+    public List<Reserved> reserve(long storyId, boolean nonHumanOk, Collection<String> used) {
+        return reserve(entries, storyId, nonHumanOk, used);
+    }
+
+    static List<Reserved> reserve(List<Entry> pool, long storyId, boolean nonHumanOk, Collection<String> used) {
+        List<Entry> order = new ArrayList<>(pool);
+        java.util.Collections.shuffle(order, new Random(storyId));
+        List<String> taken = new ArrayList<>(used == null ? List.of() : used);
+        List<Reserved> out = new ArrayList<>();
+        Object[][] kinds = {{false, false, "in her twenties"}, {false, true, "in her thirties"}, {true, null, "a great beauty"}};
+        for (Object[] k : kinds) {
+            List<Entry> c = candidates(order, (Boolean) k[0], (Boolean) k[1], nonHumanOk, taken);
+            if (c.isEmpty()) continue;
+            Entry e = c.get(0);
+            // a kind with none of its own left offers nothing rather than another kind's face twice
+            if ((Boolean) k[0] && !e.beauty() || k[1] != null && thirties(e) != (Boolean) k[1]) continue;
+            out.add(new Reserved(e, (String) k[2]));
+            taken.add(e.name());
+        }
+        return out;
+    }
+
+    private static final Pattern NOT_FOR_PROSE = Pattern.compile("(?i)^(young woman|mature female|.*breasts|closed eyes)$");
+
+    /** A face's looks in plain words for the narrator: the LoRA's look tags, without its age tag or body sizes. */
+    static String plain(Entry e) {
+        List<String> out = new ArrayList<>();
+        for (String t : e.looks().split(",")) {
+            String s = t.trim();
+            if (!s.isEmpty() && !NOT_FOR_PROSE.matcher(s).matches()) out.add(s);
+        }
+        return String.join(", ", out);
+    }
+
+    /**
+     * The reserved face a new woman's description used, or null: her hair must be its hair when said, and it must share
+     * at least three of its look tags or its hair and eyes, so a description that ignored the offer takes none of them.
+     */
+    static Entry matchReserved(List<Entry> offered, String said) {
+        if (offered == null || offered.isEmpty() || said == null || said.isBlank()) return null;
+        String s = said.toLowerCase(Locale.ROOT);
+        Set<String> hair = colours(said, "hair"), eyes = colours(said, "eyes");
+        Entry best = null;
+        int bestScore = 0;
+        for (Entry e : offered) {
+            Set<String> eh = colours(e.looks(), "hair"), ee = colours(e.looks(), "eyes");
+            boolean hairOk = !hair.isEmpty() && eh.stream().anyMatch(hair::contains);
+            if (!hair.isEmpty() && !hairOk) continue;
+            boolean eyesOk = !eyes.isEmpty() && ee.stream().anyMatch(eyes::contains);
+            int tags = 0;
+            for (String t : plain(e).split(",")) if (!t.isBlank() && s.contains(t.trim().toLowerCase(Locale.ROOT))) tags++;
+            int score = tags + (hairOk ? 2 : 0) + (eyesOk ? 2 : 0);
+            if (!(tags >= 3 || hairOk && eyesOk)) continue;
+            if (score > bestScore) {
+                best = e;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
     private static List<Entry> pickFrom(List<Entry> pool, boolean beauty, Boolean thirties, boolean nonHumanOk, Collection<String> used) {
         List<Entry> l = candidates(pool, beauty, thirties, nonHumanOk, used);
         return l.isEmpty() ? null : l;

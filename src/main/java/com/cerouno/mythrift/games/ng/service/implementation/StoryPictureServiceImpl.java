@@ -521,6 +521,8 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         if (found == null || found.people() == null || found.people().isEmpty()) return;
         tx.executeWithoutResult(status -> {
             List<DtStoryLook> current = new ArrayList<>(looks.findByStoryIdOrderByIdAsc(storyId));
+            // the faces the narrator was offered for new women this reply (LoRA first, the player, 2 Dec)
+            List<StoryLoraPool.Entry> offered = new ArrayList<>(offeredFaces(story, current).stream().map(StoryLoraPool.Reserved::face).toList());
             for (SeenLook s : found.people()) {
                 if (s == null || blank(s.name()) || isPlayer(s.name(), player)) continue;
                 StoryCast.Card card = cardNamed(cards, s.name());
@@ -556,8 +558,9 @@ public class StoryPictureServiceImpl implements StoryPictureService {
                 made.setIntimate(adult ? blankToNull(tags(nonBlank(s.intimate()))) : null);
                 made.setOutfit(blankToNull(outfit));
                 made.setFirstOutfit(blankToNull(outfit));
-                StoryLoraPool.Entry face = faceFor(story, card, made, current);
+                StoryLoraPool.Entry face = faceFor(story, card, made, current, offered);
                 if (face != null) {
+                    offered.removeIf(o -> o.name().equals(face.name()));
                     // Her permanent look is the LoRA's own, so the tags never fight it; her card says the same for the story
                     made.setLoraName(face.name());
                     made.setBody(bodyOnly(face.looks()));
@@ -811,7 +814,30 @@ public class StoryPictureServiceImpl implements StoryPictureService {
      * A character LoRA for a new woman in a game that gives them out, or null. Never one another person in the story has,
      * nor a look-alike of one; the story's exceptionally beautiful woman takes one of the player's beauties.
      */
-    private StoryLoraPool.Entry faceFor(DtStory story, StoryCast.Card card, DtStoryLook made, List<DtStoryLook> current) {
+    /** The faces kept free for the next new women of this story (none where the story gives no faces). */
+    private List<StoryLoraPool.Reserved> offeredFaces(DtStory story, List<DtStoryLook> current) {
+        if (!story.isLoraFaces()) return List.of();
+        List<String> used = current.stream().map(DtStoryLook::getLoraName).filter(Objects::nonNull).toList();
+        boolean nonHumanOk = story.getPreset() != null && presetStore.extras(story.getPreset()).loraNonHuman();
+        return faces.reserve(story.getId(), nonHumanOk, used);
+    }
+
+    @Override
+    public String newFacesNote(Long storyId) {
+        DtStory story = storyId == null ? null : stories.findById(storyId).orElse(null);
+        if (story == null || !story.isLoraFaces()) return null;
+        List<StoryLoraPool.Reserved> offered = offeredFaces(story, looks.findByStoryIdOrderByIdAsc(storyId));
+        if (offered.isEmpty()) return null;
+        List<String> lines = new ArrayList<>();
+        char letter = 'A';
+        for (StoryLoraPool.Reserved r : offered) lines.add((letter++) + " (" + r.kind() + "): " + StoryLoraPool.plain(r.face()));
+        return "NEW WOMEN'S LOOKS: if a grown woman the story hasn't shown before appears in this reply (not his own family), "
+                + "give her one of these looks, as written, each to one woman only; her age and beauty follow the one you give: "
+                + String.join("; ", lines) + ". Anyone else is described as you see fit.";
+    }
+
+    private StoryLoraPool.Entry faceFor(DtStory story, StoryCast.Card card, DtStoryLook made, List<DtStoryLook> current,
+                                        List<StoryLoraPool.Entry> offered) {
         if (!story.isLoraFaces() || made.getLoraName() != null) return null;
         // The hero's own family keep their own faces (the player, 2026-11-26)
         if (card != null && Boolean.TRUE.equals(card.family)) return null;
@@ -822,6 +848,12 @@ public class StoryPictureServiceImpl implements StoryPictureService {
         boolean thirties = StoryLoraPool.inThirties(card == null ? null : card.age);
         // Her face keeps to the looks the story already gave her (phase 6, the player, 2 Dec): no face with her hair, none
         String said = String.join(", ", java.util.stream.Stream.of(made.getBody(), card == null ? null : card.looks).filter(Objects::nonNull).toList());
+        // LoRA first: the face the narrator was offered and gave her
+        StoryLoraPool.Entry given = StoryLoraPool.matchReserved(offered.stream().filter(o -> !used.contains(o.name())).toList(), said);
+        if (given != null) {
+            log.info("Story {}: {} was written with the offered face of {}", story.getId(), made.getName(), given.name());
+            return given;
+        }
         StoryLoraPool.Entry face = faces.pick(card != null && Boolean.TRUE.equals(card.beauty), thirties, nonHumanOk, used, said);
         if (face == null) log.info("Story {}: no free face keeps the looks the story gave {} ({}): she keeps her own", story.getId(), made.getName(), said);
         return face;

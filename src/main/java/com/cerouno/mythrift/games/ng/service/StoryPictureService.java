@@ -40,4 +40,10 @@ public interface StoryPictureService {
      * never change once set; the player's character is never recorded (they are never drawn).
      */
     void recordLooks(Long storyId, String scene);
+
+    /**
+     * LoRA first (the player, 2 Dec): the narrator's line offering the looks of the faces kept free for new women, or null
+     * where the story gives no faces. The looks step then gives a new woman the face her description used.
+     */
+    String newFacesNote(Long storyId);
 }

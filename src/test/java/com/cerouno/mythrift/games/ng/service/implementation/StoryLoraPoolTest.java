@@ -32,6 +32,36 @@ class StoryLoraPoolTest {
         assertEquals("jane doe \\(zenless zone zero\\)", pool.named("Jane Doe").trigger(), "parentheses stay escaped");
     }
 
+    /** LoRA first (the player, 2 Dec): three faces kept free, the same until one is used, and a new woman takes the one she was written with. */
+    @Test
+    void theNarratorIsOfferedFacesAndTheNewWomanTakesTheOneSheWasWrittenWith() {
+        StoryLoraPool real = new StoryLoraPool();
+        var offer = real.reserve(76L, false, List.of());
+        assertEquals(3, offer.size());
+        assertFalse(offer.get(0).face().beauty());
+        assertFalse(StoryLoraPool.thirties(offer.get(0).face()));
+        assertTrue(StoryLoraPool.thirties(offer.get(1).face()));
+        assertTrue(offer.get(2).face().beauty());
+        assertEquals(3, offer.stream().map(r -> r.face().name()).distinct().count());
+        assertEquals(offer, real.reserve(76L, false, List.of()), "the same offer from turn to turn");
+        // one used: the other two stay offered
+        var after = real.reserve(76L, false, List.of(offer.get(0).face().name()));
+        assertNotEquals(offer.get(0).face().name(), after.get(0).face().name());
+        assertEquals(offer.get(1).face().name(), after.get(1).face().name());
+        assertEquals(offer.get(2).face().name(), after.get(2).face().name());
+        assertTrue(real.reserve(76L, false, List.of()).stream().noneMatch(r -> r.face().nonHuman()));
+        // the narrator's words: no age tag, no body sizes
+        Entry evelyn = real.named("Evelyn Chevalier");
+        assertEquals("purple eyes, mole under eye, blonde hair, long hair, sidelocks, asymmetrical bangs, braided bun", StoryLoraPool.plain(evelyn));
+        // a description written from the offer takes that face; one that ignored it takes none
+        List<Entry> offered = List.of(evelyn, real.named("Psylocke"), real.named("Mavuika"));
+        assertEquals(evelyn, StoryLoraPool.matchReserved(offered,
+                "a young woman, long blonde hair in a braided bun, sidelocks, purple eyes, a small mole under one eye"));
+        assertEquals(real.named("Psylocke"), StoryLoraPool.matchReserved(offered, "purple hair in a high ponytail, purple eyes"));
+        assertNull(StoryLoraPool.matchReserved(offered, "short black hair, brown eyes, freckles"));
+        assertNull(StoryLoraPool.matchReserved(offered, "blonde hair"), "her hair alone is not enough to say she was written from it");
+    }
+
     /** Phase 6 (the player, 2 Dec): the purple-haired woman takes a purple-haired face, or none. */
     @Test
     void herFaceKeepsTheHairAndEyesTheStoryGaveHer() {

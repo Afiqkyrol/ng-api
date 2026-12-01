@@ -4104,6 +4104,13 @@ public class StoryServiceImpl implements StoryService {
             if (directive == null && actsOnItsOwn(input)) directive = story.isAiOnly() ? OWN_TIME_AI_ONLY : OWN_TIME;
             String counts = turnNotes(story, all, input);
             if (counts != null) directive = (directive == null ? "" : directive + " ") + counts;
+            // LoRA first (the player, 2 Dec): a new woman is written with the looks of a face kept free for her
+            try {
+                String newFaces = lookKeeper.newFacesNote(story.getId());
+                if (newFaces != null) directive = (directive == null ? "" : directive + " ") + newFaces;
+            } catch (RuntimeException e) {
+                log.warn("Story {}: no faces offered this reply: {}", story.getId(), e.getMessage());
+            }
             PovPerson pov = povPersonOf(story.getId(), povBefore(all, playerSeq, input, story.getAvatarName()));
             if (pov != null) directive = (directive == null ? "" : directive + " ") + povNote(pov.name(), story.getAvatarName(), pov.card());
             String said = playerLine(story.getAvatarName(), pov == null ? null : pov.name(), input) + (directive == null ? "" : "\n(" + directive + ")");
