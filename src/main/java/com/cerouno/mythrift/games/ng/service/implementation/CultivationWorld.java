@@ -149,6 +149,9 @@ final class CultivationWorld {
                 if (t == null) continue;
                 List<String> knows = w.knowledgeOf(t.id());
                 String who = StoryCast.display(c);
+                List<String> fixed = t.traits().entrySet().stream().filter(e -> !e.getKey().equals("life"))
+                        .map(e -> e.getKey() + " " + e.getValue().value()).toList();
+                if (!fixed.isEmpty()) parts.add(who + "'s fixed traits (unchanged unless the story gives a cause): " + String.join(", ", fixed) + ".");
                 parts.add(knows.isEmpty()
                         ? who + " knows nothing of what he has done beyond what is in front of them now."
                         : who + " knows only this (nothing else he did or that happened to him): " + String.join("; ", tail(knows, 12)) + ".");
