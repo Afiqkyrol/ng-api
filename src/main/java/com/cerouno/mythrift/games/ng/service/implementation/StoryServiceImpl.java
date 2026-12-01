@@ -6155,7 +6155,8 @@ public class StoryServiceImpl implements StoryService {
                     // read it. When the reply took him somewhere else (something happened on the way), he isn't at the door
                     boolean reported = update.cultivation() != null && update.cultivation().at() != null
                             && update.cultivation().at().place() != null && !update.cultivation().at().place().isBlank();
-                    if (!reported || CultivationSpace.atHome(moved, dayAfter)) moved = CultivationSpace.atDoor(moved, dayAfter);
+                    CultState bound = moved.space() == null ? moved : moved.withSpace(CultivationSpace.withCards(moved.space(), cards));
+                    if (!reported || CultivationSpace.atHome(bound, dayAfter)) moved = CultivationSpace.atDoor(moved, dayAfter);
                     else log.info("Story {}: /home ended away from home ({}): no door", storyId, update.cultivation().at().place());
                 }
                 if (ledger.system() != null) {

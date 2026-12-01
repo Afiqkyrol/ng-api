@@ -237,6 +237,23 @@ class CultivationTest {
     }
 
     @Test
+    void aHostShownByHisLabelIsStillTheOwnerOfHome() {
+        // The 1 Dec QA: a new game's opening put him at "Lin Family Hut", host card 8566 shown as "his father" (a name not
+        // heard yet); his home "the Lin farmhouse", owner "Lin De (father, mortal stone-cutter)", with no card: no Enter, and
+        // a guest's visit offered to his own home
+        StoryCast.Card father = card(8566, "Lin De", "mortal", "30");
+        father.label = "his father";
+        father.nameKnown = false;
+        var farm = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("the Lin farmhouse", "farmhouse", "Lin De (father, mortal stone-cutter)", null, "dweller", 0, Map.of(), 3,
+                List.of(), List.of(), List.of(), false, List.of(), null);
+        CultState c = state(sheet(0, 0, "average", 0, List.of(), null)).withSpace(farm)
+                .withAt(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where("Lin Family Hut", "his father", 8566L, DAY_10));
+        var v = Cultivation.view(1L, c, DAY_10, null, List.of(father), null);
+        assertEquals("the Lin farmhouse", v.canEnter());
+        assertNull(v.canVisit(), "never a guest's visit to his own home");
+    }
+
+    @Test
     void theFightOfThisReplyIsSaidOnItsOwn() {
         // The 1 Dec QA: the result one clause in a long note, the narrator wrote the win the player asked for, twice
         StoryCast.Card wang = card(7, "Wang Hu", "Qi Condensation 3rd layer", "19");

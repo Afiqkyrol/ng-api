@@ -1458,7 +1458,10 @@ final class Cultivation {
                     sensed ? "~" + Math.round(CultivationRules.typicalBp(p.realmNow(), Math.max(1, p.stageNow()))) : "?",
                     p.woundNow() > 0 ? CultivationRules.woundLevel(p.woundNow()) : null, Boolean.TRUE.equals(p.dead())));
         }
-        boolean home = CultivationSpace.atHome(c, today);
+        // His home with its people's cards bound, so a host shown by a label ("his father", a name not heard yet) is still its
+        // owner (the 1 Dec QA: a new game's farmhouse was offered as a guest's visit, with no Enter)
+        boolean home = CultivationSpace.atHome(c.space() == null || cards == null || cards.isEmpty() ? c
+                : c.withSpace(CultivationSpace.withCards(c.space(), cards)), today);
         return new CultView((date == null ? "" : date + " · ") + clockText(c.minuteNow()), hv, people, c.logOrEmpty(),
                 c.space() == null ? null : CultivationSpace.view(c, cards, today, chapters, null),
                 c.here() != null ? null : CultivationCraft.market(storyId, h, today),

@@ -128,6 +128,8 @@ final class CultivationSpace {
             StoryCast.Card c = byRole(cards, s.owner());
             if (c == null) c = familyMember(cards, s.owner());
             if (c == null) c = Cultivation.cardNamed(cards, s.owner());
+            // "Lin De (father, mortal stone-cutter)": the name before its description (the 1 Dec QA)
+            if (c == null) c = Cultivation.cardNamed(cards, s.owner().replaceFirst("\\s*[(,].*$", "").trim());
             if (c != null && c.id != null) {
                 ownerId = c.id;
                 changed = true;
