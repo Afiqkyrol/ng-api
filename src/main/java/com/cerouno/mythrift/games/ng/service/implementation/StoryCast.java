@@ -916,7 +916,7 @@ final class StoryCast {
             if (!blank(u.seen())) c.seen = u.seen().trim();
             if (!blank(u.whereabouts())) c.whereabouts = u.whereabouts().trim();
             if (Boolean.TRUE.equals(u.died())) c.status = DEAD;
-            if (u.learned() != null) for (StoryCastKnow k : u.learned()) if (k != null) learn(c, new Know(k.fact(), k.how()));
+            if (u.learned() != null) for (StoryCastKnow k : u.learned()) if (k != null) learnNew(storyId == null ? 0 : storyId, c, new Know(k.fact(), k.how()));
             if (u.bonds() != null) for (StoryCastBond b : u.bonds()) if (b != null) bond(c, new Bond(b.with(), b.bond(), b.why()));
             if (u.arts() != null) for (String a : u.arts()) addArt(c, a);
             if (c.lastSeq == null || c.lastSeq != seq) c.scenes = c.sceneCount() + 1;
@@ -997,6 +997,26 @@ final class StoryCast {
         return "Away from the scene, " + String.join("; ", beats) + ". Bring one in only where it fits on its own (a message "
                 + "arriving, a call, them turning up, something they mention), never into an intimate, tense or private moment, "
                 + "and never more than one a reply; otherwise leave it for later.";
+    }
+
+    /** A "how" that is a guess, not seeing, hearing or being told (the 1 Dec QA: "She saw the aftermath and guessed the count"). */
+    private static final java.util.regex.Pattern GUESSED = java.util.regex.Pattern.compile(
+            "\\b(guess(ed|es|ing)?|assum(ed|es|ing)|inferr?(ed|s|ing)?|presum(ed|es|ing)|deduc(ed|es|ing)|suspect(ed|s|ing)?|figured|must have|probably|likely)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Something new the story says a person learned: never one they only guessed. */
+    static boolean witnessed(Know k) {
+        return k != null && (k.how == null || !GUESSED.matcher(k.how).find());
+    }
+
+    /** A new fact from the story for a person: kept only when seen, heard or told, never a guess. */
+    static void learnNew(long storyId, Card c, Know k) {
+        if (k == null || blank(k.fact)) return;
+        if (!witnessed(k)) {
+            log.info("Story {}: {} not told \"{}\": only guessed ({})", storyId, display(c), k.fact, k.how);
+            return;
+        }
+        learn(c, k);
     }
 
     static void learn(Card c, Know k) {
@@ -1087,6 +1107,10 @@ final class StoryCast {
                 Card to = byId(cards, k.to());
                 if (to == null) to = find(cards, k.to());
                 if (to == null) continue;
+                if (!witnessed(new Know(k.fact(), k.how()))) {
+                    log.info("Story {}: {} not told \"{}\": only guessed ({})", storyId, display(to), k.fact(), k.how());
+                    continue;
+                }
                 learn(to, new Know(k.fact(), k.how()));
                 log.info("Story {}: {} now knows \"{}\" ({})", storyId, display(to), k.fact(), k.how());
             }

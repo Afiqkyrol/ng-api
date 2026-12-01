@@ -236,7 +236,10 @@ public final class StoryPrompts {
             full with its realm ("3rd layer of Qi Condensation", "early Foundation Establishment"), never "3rd layer" alone.
             When the people in the scene are given as cards, the cards are true: each person has the level, looks and \
             manner their card gives, knows only what their card says they know and what anyone could see, and calls a \
-            person by a name only once it has been heard. Two cards are always two different people, never sharing looks, \
+            person by a name only once it has been heard. Someone who wasn't there for an event knows nothing of it until \
+            someone tells them on the page: from what is in front of them (a wound, blood, his state) they may only guess, \
+            and say it as a guess or a question ("Did they do that to you?"), never with numbers, names or details they \
+            couldn't have seen. Two cards are always two different people, never sharing looks, \
             hall or knowledge. Someone who isn't here arrives only for a believable reason.
             Romance grows gradually from what happens between characters, never at first sight. This is an adult story: \
             desire, attraction and intimate scenes between adults are written openly and sensually when the story gets \
@@ -375,6 +378,8 @@ public final class StoryPrompts {
             few words. whereabouts: where they are or went, if shown. died: true if they died. learned: each new thing \
             they learned about the player's character in this exchange that the story showed them learning (told, \
             saw, overheard), with how ("he told her at the cistern, Day 25"); never something they weren't there for. \
+            What a person says is not what they learned: a line where someone speaks of what they couldn't know is the \
+            story's mistake, so leave it out and never make up a "how" (a guess, the aftermath) to fit it. \
             bonds: a tie between them and another person on the list that the story showed or changed (with, bond, why; \
             why empty when natural). arts: any fighting art, weapon skill or spell the story showed them using, with its rank \
             and mastery when said ("Mortal high whip art, Major"); leave it out when none was shown. life: only what the \
@@ -1021,7 +1026,8 @@ public final class StoryPrompts {
             - Write only the others, never the player's character: not his words, thoughts or actions.
             - Only the people listed in this talk may answer, by the name given. Nobody else is there to speak.
             - Keep to what each person knows: what they saw, were told or would have heard. A private talk is heard only \
-            by those in it; someone far away hears only the transmission.
+            by those in it; someone far away hears only the transmission. What they weren't there for they know only once \
+            told; until then they may guess from what they see, as a guess or a question, never with numbers, names or details.
             - Keep to the true numbers and facts given (realms, ages, who is family): never invent a realm. Chat is the \
             story told as a chat: anything the story allows may happen, a fight and a death too, but danger comes only when his \
             own message seeks it (attacks, threatens, provokes): nobody starts a fight on their own. When his message fights, \
