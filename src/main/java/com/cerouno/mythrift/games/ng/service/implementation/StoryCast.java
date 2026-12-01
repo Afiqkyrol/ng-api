@@ -181,7 +181,14 @@ final class StoryCast {
     public record SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
                              String personality, String voice, String want, List<Bond> bonds, List<String> arts,
                              com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife life, Boolean knownToHero,
-                             Boolean beauty, Boolean family) {
+                             Boolean beauty, Boolean family, Boolean dead) {
+        public SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
+                          String personality, String voice, String want, List<Bond> bonds, List<String> arts,
+                          com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife life, Boolean knownToHero,
+                          Boolean beauty, Boolean family) {
+            this(name, role, level, monthsPerLayer, pace, looks, personality, voice, want, bonds, arts, life, knownToHero, beauty, family, null);
+        }
+
         public SeedPerson(String name, String role, String level, Integer monthsPerLayer, String pace, String looks,
                           String personality, String voice, String want, List<Bond> bonds, List<String> arts,
                           com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.PersonLife life, Boolean knownToHero) {
@@ -314,10 +321,23 @@ final class StoryCast {
         if (p.bonds() != null) for (Bond b : p.bonds()) if (b != null && !blank(b.with) && !blank(b.bond)) c.bonds.add(b);
         if (p.arts() != null) for (String a : p.arts()) addArt(c, a);
         applyLife(c, p.life(), true);
-        c.status = "alive";
+        // Dead before the story began (the 1 Dec QA: "Late mother", age "deceased", yet made alive, and she came visiting)
+        c.status = Boolean.TRUE.equals(p.dead()) || seemsDead(c.role, c.age) ? DEAD : "alive";
         c.scenes = 0;
         c.reviewed = true;
         return c;
+    }
+
+    private static final Pattern DEAD_AGE = Pattern.compile("(?i)^\\s*(deceased|dead|died\\b.*|passed away.*|long dead.*)\\s*$");
+    private static final Pattern DEAD_ROLE = Pattern.compile("(?i)^\\s*(the\\s+)?(late|deceased)\\b(?!\\s*(-|golden|foundation|nascent|qi|spirit|void|body|"
+            + "mahayana|tribulation|stage|middle|peak|early|realm|layer))");
+
+    /**
+     * Said to be dead in the card's own words: an age of "deceased" or "died …", or a role that starts "Late …" or
+     * "Deceased …" (but "late Golden Core elder" is a stage, not a death). The safety net under the cast reader's dead.
+     */
+    static boolean seemsDead(String role, String age) {
+        return age != null && DEAD_AGE.matcher(age).matches() || role != null && DEAD_ROLE.matcher(role).find();
     }
 
     /** "Woman with the silver hairpin (Unknown)" or "Han Ba (Gate Disciple)": the person part and the role part. */

@@ -139,9 +139,12 @@ final class CultivationSpace {
         // The dead no longer live there
         List<Long> living = residents.stream().filter(id -> cards.stream().noneMatch(c -> id.equals(c.id) && StoryCast.DEAD.equals(c.status))).toList();
         if (living.size() != residents.size()) changed = true;
+        // ...nor stay as guests (the 1 Dec QA: his late mother, made alive by mistake, came in as a guest)
+        List<Long> guests = s.guestsOrEmpty().stream().filter(id -> cards.stream().noneMatch(c -> id.equals(c.id) && StoryCast.DEAD.equals(c.status))).toList();
+        if (guests.size() != s.guestsOrEmpty().size()) changed = true;
         if (!changed) return s;
         return new Space(s.name(), s.kind(), s.owner(), ownerId, s.holding(), s.tier(), s.facilities(), s.rooms(), s.residentRoles(),
-                living, s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed(), s.aliases());
+                living, guests, s.inside(), s.visit(), s.enteredDay(), s.claimed(), s.aliases());
     }
 
     /**

@@ -204,6 +204,14 @@ final class Cultivation {
             if (card.id == null) continue;
             int[] rs = CultivationRules.parseRealm(card.level);
             Sheet had = sheetOf(people, card.id);
+            // A dead card's sheet is dead too: no aging, no news of their death, no fight (the 1 Dec QA)
+            if (StoryCast.DEAD.equals(card.status)) {
+                if (had != null && !Boolean.TRUE.equals(had.dead())) {
+                    people.set(people.indexOf(had), withDead(had));
+                    changed = true;
+                }
+                continue;
+            }
             if (had == null) {
                 if (rs == null) continue;
                 people.add(typical(card, rs[0], rs[1], today, ageYears(c.hero(), today, c)));
