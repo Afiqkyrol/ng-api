@@ -2821,12 +2821,36 @@ public class StoryServiceImpl implements StoryService {
                     log.info("Story {}: v2 note: {}", story.getId(), cut(w, 400));
                     notes.add(w);
                 }
+                // v2 phase 7: what he tries (paying, giving, selling, going into a place) settled by the rules before the reply
+                String settled = settledFirst(story, input, known, CultivationWorld.syncCards(x.ledgerOrEmpty().world(), cards), today);
+                if (settled != null) notes.add(settled);
             }
         }
         if (fightLine != null) notes.add(fightLine);
         notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
                 povBefore(all, Integer.MAX_VALUE, input, story.getAvatarName()) != null));
         return notes.isEmpty() ? null : String.join(" ", notes);
+    }
+
+    private static final int INTENT_TOKENS = 600;
+
+    /**
+     * Cultivation Life v2, phase 7: a small read of what his message tries (only when it names paying, giving, selling,
+     * buying, lending or going into a place), settled by the rules for the narrator; null when there is nothing to settle
+     * or the read fails (the reply goes on as before).
+     */
+    private String settledFirst(DtStory story, String input, CultState c, com.cerouno.mythrift.games.ng.world.World w, Integer today) {
+        if (!CultivationIntent.worthReading(input)) return null;
+        try {
+            CultivationIntent.Intents in = gemini.json(story.getAiModel(), "story-intent", CultivationIntent.SYSTEM,
+                    CultivationIntent.userText(story.getAvatarName(), input, c, w), CultivationIntent.schema(), CultivationIntent.Intents.class, INTENT_TOKENS);
+            List<String> lines = CultivationIntent.settle(in, c, w, today == null ? 0 : today);
+            log.info("Story {}: v2 intent: {} -> {}", story.getId(), in == null ? null : in.intents(), lines);
+            return CultivationIntent.note(lines);
+        } catch (RuntimeException e) {
+            log.warn("Story {}: v2 intent read failed, the reply goes on without it: {}", story.getId(), e.getMessage());
+            return null;
+        }
     }
 
     /**

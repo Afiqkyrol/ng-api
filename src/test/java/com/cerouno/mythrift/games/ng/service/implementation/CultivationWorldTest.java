@@ -283,6 +283,42 @@ class CultivationWorldTest {
         assertThat(CultivationWorld.note(w, List.of(mu))).contains("killed two disciples");
     }
 
+    /** Phase 7: what he tries is settled by the rules before the narrator writes. */
+    @Test
+    void whatHeTriesIsSettledBeforeTheReply() {
+        CultState c = state(50, List.of(new Item("Standard-issue sect blade", "gear:weapon", 1, null, 1), new Item("Qi Gathering Pill", "pill:cultivation", 1, null, 2)));
+        World w = sectCave(c, "core disciple");
+        w = WorldRules.apply(w, Change.of("lend").from("Iron Sword Sect").to("Lin Feng").thing("Standard-issue sect blade").build(),
+                WorldRules.Ctx.at(DAY, 610, "memory")).world();
+        assertThat(CultivationIntent.worthReading("I pay Bao Hu 15 copper")).isTrue();
+        assertThat(CultivationIntent.worthReading("I sit and think")).isFalse();
+        assertThat(CultivationIntent.worthReading("/home")).isFalse();
+        var tried = new CultivationIntent.Intents(List.of(
+                new CultivationIntent.Intent("pay", null, null, "2 silver", "Bao Hu"),
+                new CultivationIntent.Intent("pay", null, null, "15 copper", "Bao Hu"),
+                new CultivationIntent.Intent("sell", "the sect blade", null, null, "the smith"),
+                new CultivationIntent.Intent("sell", "Spirit-Gathering Cave", null, null, null),
+                new CultivationIntent.Intent("give", "Qi Gathering Pill", 5, null, "Xiao Li"),
+                new CultivationIntent.Intent("give", "a wild flower", null, null, "Xiao Li"),
+                new CultivationIntent.Intent("sell", "jade pendant", null, null, null)));
+        List<String> lines = CultivationIntent.settle(tried, c, w, DAY);
+        assertThat(lines).hasSize(6);
+        assertThat(lines.get(0)).startsWith("He can't pay 2 silver to Bao Hu: he has only 50 copper");
+        assertThat(lines.get(1)).startsWith("He has the 15 copper to pay to Bao Hu");
+        assertThat(lines.get(2)).startsWith("He can't sell Standard-issue sect blade: it is Iron Sword Sect's");
+        assertThat(lines.get(3)).startsWith("He can't sell Spirit-Gathering Cave: it is Iron Sword Sect's");
+        assertThat(lines.get(4)).isEqualTo("He has only 2 × Qi Gathering Pill, not 5.");
+        assertThat(lines.get(5)).startsWith("He has no jade pendant");
+        assertThat(CultivationIntent.note(lines)).startsWith("SETTLED BEFORE THIS REPLY");
+        // a room rented to a day past is no longer his to use; while the rent runs, it is
+        World inn = WorldRules.apply(w, Change.of("lend").from("Innkeeper Wu").to("Lin Feng").thing("upstairs room at the Red Lantern Inn")
+                .thingKind("place").untilDay(DAY + 2).build(), WorldRules.Ctx.at(DAY, 620, "memory")).world();
+        var goIn = new CultivationIntent.Intents(List.of(new CultivationIntent.Intent("use", "upstairs room at the Red Lantern Inn", null, null, null)));
+        assertThat(CultivationIntent.settle(goIn, c, inn, DAY + 1)).isEmpty();
+        assertThat(CultivationIntent.settle(goIn, c, inn, DAY + 3)).singleElement()
+                .satisfies(l -> assertThat(l).startsWith("His use of upstairs room at the Red Lantern Inn has ended"));
+    }
+
     /** Phase 5, the Mu Rong turn: she wasn't at the ambush, so the question asks whether she spoke of it; a yes is news, never knowledge. */
     @Test
     void someoneHereIsAskedAboutWhatTheyCouldntKnow() {
