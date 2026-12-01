@@ -841,6 +841,22 @@ final class StoryCast {
         applyPeople(storyId, cards, people, seq, false);
     }
 
+    /** Words that address someone without naming them ("Lady", "Young Master", "my Senior Brother"). */
+    private static final Set<String> ADDRESS_WORDS = Set.of("lady", "miss", "missy", "madam", "madame", "ma'am", "maam", "sir",
+            "master", "mistress", "mister", "young", "senior", "junior", "elder", "brother", "sister", "uncle", "auntie", "aunt",
+            "granny", "grandma", "grandpa", "grandmother", "grandfather", "benefactor", "fairy", "boss", "lad", "lass", "girl",
+            "boy", "little", "big", "old", "man", "woman", "kid", "hero", "immortal", "patriarch", "matriarch", "sect", "leader",
+            "disciple", "lord", "princess", "prince", "my", "the", "dear", "honored", "honoured", "esteemed", "respected", "noble");
+
+    /** A "name" that is only a way of addressing someone: every word a title word. "Brother Chen" is a name. */
+    static boolean titleOnly(String name) {
+        if (blank(name)) return false;
+        String[] words = name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z' ]", " ").trim().split("\\s+");
+        if (words.length == 0 || words[0].isEmpty()) return false;
+        for (String w : words) if (!ADDRESS_WORDS.contains(w)) return false;
+        return true;
+    }
+
     /**
      * noDirector: an AI-only story, where nobody else moves anyone's level, so the level the story shows is taken for
      * every card (the player, 2026-11-26: Lu Qingyin reached the 5th layer in story 58 and her card stayed at the 4th).
@@ -855,7 +871,7 @@ final class StoryCast {
             if (c == null) {
                 if (blank(u.label()) && blank(u.name())) continue;
                 c = new Card();
-                boolean heard = Boolean.TRUE.equals(u.nameHeard()) && !blank(u.name());
+                boolean heard = Boolean.TRUE.equals(u.nameHeard()) && !blank(u.name()) && !titleOnly(u.name());
                 c.name = heard ? clean(u.name()) : null;
                 c.label = blank(u.label()) ? clean(u.name()) : clean(u.label());
                 c.nameKnown = heard;
@@ -871,9 +887,15 @@ final class StoryCast {
                 cards.add(c);
                 log.info("Story {}: new person \"{}\" for the director to place", storyId, display(c));
             }
-            if (Boolean.TRUE.equals(u.nameHeard())) {
-                if (blank(c.name) && !blank(u.name())) c.name = clean(u.name());
-                if (!blank(c.name)) c.nameKnown = true;
+            // A name heard: never a bare title ("Lady"), and a real one replaces a title the card took before (the 1 Dec QA:
+            // her card stayed "Lady" after she said "I am called Mu Rong"); a card's real name stays
+            if (Boolean.TRUE.equals(u.nameHeard()) && !blank(u.name()) && !titleOnly(u.name())) {
+                if (blank(c.name)) c.name = clean(u.name());
+                else if (titleOnly(c.name) && !clean(u.name()).equalsIgnoreCase(c.name)) {
+                    log.info("Story {}: \"{}\" was a title, not a name: the card is now {}", storyId, c.name, clean(u.name()));
+                    c.name = clean(u.name());
+                }
+                c.nameKnown = true;
             }
             if (blank(c.looks) && !blank(u.looks())) c.looks = clean(u.looks());
             // An AI-only story's memory step gives a newcomer's nature and what they want, as the director did elsewhere;

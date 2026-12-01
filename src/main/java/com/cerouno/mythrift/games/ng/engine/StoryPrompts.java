@@ -367,7 +367,9 @@ public final class StoryPrompts {
             nobody gets two cards; "new" only for someone with no card at all. A stranger who only looks like a listed \
             person is not that person unless the story says so: give them "new". label: what the player's character calls \
             them until they hear the name ("Woman with the silver hairpin"). name and nameHeard: nameHeard true only when \
-            their name is said aloud or shown to the player's character in this exchange, with the name as said. For a \
+            their name is said aloud or shown to the player's character in this exchange, with the name as said. A way of \
+            addressing someone ("Lady", "Young Master", "Senior Brother") is not their name. One entry is one person: a \
+            group ("the villagers") is not a person, so give the one who speaks or acts their own entry. For a \
             new person: role and looks as the story shows them, and level only if the story states it. mood: their mood \
             now in a few words. callsPlayer: what they call the player's character, if they did. theory: what they now \
             seem to think the player's character is, if it changed. feeling: one sentence on who they are to the player's \
