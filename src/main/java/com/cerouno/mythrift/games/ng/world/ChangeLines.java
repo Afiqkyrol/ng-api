@@ -270,7 +270,8 @@ public final class ChangeLines {
         if (s == null || s.isBlank()) return new Counted(null, null, null);
         Long m = money(s);
         if (m != null) return new Counted(null, null, m);
-        String t = s.trim();
+        // a note in brackets after a name is the writer's, not the thing's ("Black Lotus Cave (dweller, tier 3)")
+        String t = s.trim().replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
         Matcher a = COUNT_FIRST.matcher(t);
         if (a.matches()) return new Counted(singular(a.group(2).trim()), Integer.parseInt(a.group(1)), null);
         Matcher b = COUNT_LAST.matcher(t);

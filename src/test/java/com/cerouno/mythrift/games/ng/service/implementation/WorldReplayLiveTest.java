@@ -96,6 +96,8 @@ class WorldReplayLiveTest {
                         r.append("- [").append(d.by()).append("] ").append(d.ask()).append(" → ").append(yes.contains(d.change()) ? "YES" : "no").append('\n');
                     }
                     apply.addAll(yes);
+                    r.append("\n## Answers\n");
+                    if (a != null && a.answers() != null) a.answers().forEach(x -> r.append("- ").append(x).append('\n'));
                 }
                 WorldRules.Batch b = WorldRules.applyAll(w, apply, WorldRules.Ctx.at(1, 600, "memory"));
                 r.append("\n## Applied\n");

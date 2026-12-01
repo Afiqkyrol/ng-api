@@ -1,0 +1,378 @@
+package com.cerouno.mythrift.games.ng.service.implementation;
+
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultState;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Item;
+import com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Thing;
+import com.cerouno.mythrift.games.ng.world.Change;
+import com.cerouno.mythrift.games.ng.world.Money;
+import com.cerouno.mythrift.games.ng.world.World;
+import com.cerouno.mythrift.games.ng.world.WorldRules;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
+
+/**
+ * Cultivation Life v2's bridge between the building blocks ({@link World}) and the game's numbers ({@link CultState}): the
+ * world seeded for a new story and kept in step with the cast cards; the brief the narrator and the memory step read; and
+ * what the rules applied, turned into today's effects (things, money, a home, a sect) so the sheet, the caps, the space
+ * screen and the stipend keep working as they are (build plan: "Reused or replaced").
+ */
+final class CultivationWorld {
+
+    private CultivationWorld() {
+    }
+
+    private static final Pattern SECT_LIKE = Pattern.compile("(?i)\\b(sect|pavilion|palace|valley|academy|temple|gate|peak|hall|school|mountain|monastery)\\b");
+
+    // ----- Seeding and syncing -----
+
+    /** A v2 story's world at its start: the hero (his root set by the game), his home and his sect as the start sheet has them. */
+    static World seed(CultState c, String heroName) {
+        World w = World.start(heroName);
+        WorldRules.Ctx code = WorldRules.Ctx.at(0, 0, "code");
+        List<Change> start = new ArrayList<>();
+        if (c != null && c.hero() != null && c.hero().root() != null && !c.hero().root().isBlank()) {
+            start.add(Change.of("trait").who(World.HERO).trait("root", c.hero().root()).build());
+        }
+        if (c != null && c.fxOrEmpty().sect() != null) {
+            start.add(Change.of("join").who(World.HERO).group(c.fxOrEmpty().sect()).rank(c.fxOrEmpty().rank()).build());
+        }
+        if (c != null && c.space() != null && c.space().name() != null) {
+            var s = c.space();
+            String holding = s.holding() == null ? "owner" : s.holding().toLowerCase(Locale.ROOT);
+            if (holding.equals("owner") || s.owner() == null) {
+                start.add(Change.of("give").from(World.NOBODY).to(World.HERO).thing(s.name()).thingKind(World.PLACE).build());
+            } else {
+                Change.Builder b = Change.of("lend").from(s.owner()).to(World.HERO).thing(s.name()).thingKind(World.PLACE);
+                if (holding.equals("dweller") && c.fxOrEmpty().sect() != null && s.owner().equalsIgnoreCase(c.fxOrEmpty().sect())) {
+                    b.group(s.owner()).whileMember(s.owner());
+                } else {
+                    b.whileAllowed();
+                }
+                start.add(b.build());
+            }
+        }
+        return WorldRules.applyAll(w, start, code).world().marked();
+    }
+
+    /**
+     * The cast cards into the world: each card is one person, its name when heard (a title only as a label, R6), its label,
+     * dead when the card says so. Cards stay the cast's record; the world follows them.
+     */
+    static World syncCards(World w, List<StoryCast.Card> cards) {
+        if (w == null || cards == null || cards.isEmpty()) return w;
+        World out = w;
+        List<World.Thing> things = new ArrayList<>(out.things());
+        boolean changed = false;
+        for (StoryCast.Card card : cards) {
+            if (card == null || card.id == null) continue;
+            String name = card.known() && !StoryCast.titleOnly(card.name) ? card.name.trim() : null;
+            String label = card.label == null || card.label.isBlank() ? null : card.label.trim();
+            if (name == null && label == null) continue;
+            int at = -1;
+            for (int i = 0; i < things.size(); i++) if (Objects.equals(things.get(i).cardId(), card.id)) at = i;
+            if (at < 0) {
+                World.Thing byName = null;
+                for (World.Thing t : things) {
+                    if (t.cardId() != null || !World.PERSON.equals(t.kind())) continue;
+                    if (name != null && t.name() != null && World.key(t.name()).equals(World.key(name))
+                            || label != null && t.labels().stream().anyMatch(l -> World.key(l).equals(World.key(label)))) {
+                        byName = t;
+                        break;
+                    }
+                }
+                if (byName != null) at = things.indexOf(byName);
+            }
+            World.Thing t = at >= 0 ? things.get(at)
+                    : new World.Thing("c" + card.id, World.PERSON, null, List.of(), List.of(), Map.of(), List.of(), null, card.id, null);
+            World.Thing next = t.withCard(card.id);
+            if (name != null && !name.equals(t.name())) {
+                List<World.Alias> aliases = new ArrayList<>(t.aliases());
+                if (t.name() != null) aliases.add(new World.Alias(t.name(), false));
+                next = new World.Thing(next.id(), next.kind(), name, aliases, next.labels(), next.traits(), next.notes(), next.at(), card.id, next.value());
+            }
+            if (label != null && next.labels().stream().noneMatch(l -> World.key(l).equals(World.key(label)))
+                    && (next.name() == null || !World.key(next.name()).equals(World.key(label)))) {
+                List<String> labels = new ArrayList<>(next.labels());
+                labels.add(label);
+                next = new World.Thing(next.id(), next.kind(), next.name(), next.aliases(), labels, next.traits(), next.notes(), next.at(), card.id, next.value());
+            }
+            if (card.dead() && !next.dead()) {
+                Map<String, World.Trait> traits = new LinkedHashMap<>(next.traits());
+                traits.put("life", new World.Trait("dead", "the cast's record", null));
+                next = new World.Thing(next.id(), next.kind(), next.name(), next.aliases(), next.labels(), traits, next.notes(), next.at(), card.id, next.value());
+            }
+            if (at < 0) {
+                things.add(next);
+                changed = true;
+            } else if (!next.equals(t)) {
+                things.set(at, next);
+                changed = true;
+            }
+        }
+        if (!changed) return out;
+        return new World(things, out.holdings(), out.members(), out.events(), out.knows(), out.owed(), out.seq(), out.mark());
+    }
+
+    // ----- What the readers are told -----
+
+    /**
+     * For the narrator, beside the message: what he holds and how, the groups he belongs to, what is owed, and for each
+     * person in the scene what they know of him and what has happened, so no one says what they never saw or heard (R5).
+     */
+    static String note(World w, List<StoryCast.Card> present) {
+        if (w == null) return null;
+        List<String> parts = new ArrayList<>();
+        List<String> holds = holdingsSaid(w, World.HERO);
+        if (!holds.isEmpty()) parts.add("What he holds, and how (only an owner may sell or give a thing away): " + String.join("; ", holds) + ".");
+        List<String> groups = w.memberships(World.HERO).stream()
+                .map(m -> w.called(m.group()) + (m.rank() == null ? "" : " (" + m.rank() + ")")).toList();
+        parts.add(groups.isEmpty() ? "He belongs to no sect, clan or group." : "He belongs to: " + String.join("; ", groups) + ".");
+        List<String> owed = w.owed().stream().filter(World.Owed::open).map(o -> w.called(o.from()) + " owes " + w.called(o.to()) + " "
+                + owedWhat(w, o) + ("overdue".equals(o.state()) ? " (overdue; " + w.called(o.to()) + " minds)" : o.due() == null ? "" : " (due Day " + o.due() + ")"))
+                .toList();
+        if (!owed.isEmpty()) parts.add("Owed: " + String.join("; ", owed) + ".");
+        if (present != null) {
+            for (StoryCast.Card c : present) {
+                if (c == null || c.id == null) continue;
+                World.Thing t = w.things().stream().filter(x -> c.id.equals(x.cardId())).findFirst().orElse(null);
+                if (t == null) continue;
+                List<String> knows = w.knowledgeOf(t.id());
+                String who = StoryCast.display(c);
+                parts.add(knows.isEmpty()
+                        ? who + " knows nothing of what he has done beyond what is in front of them now."
+                        : who + " knows only this (nothing else he did or that happened to him): " + String.join("; ", tail(knows, 12)) + ".");
+            }
+        }
+        return parts.isEmpty() ? null : "THE WORLD AS IT STANDS (the game's record; keep to it): " + String.join(" ", parts)
+                + " Anyone who wasn't there for something and wasn't told of it knows nothing of it; they may only guess from what is in front of them, as a guess or a question.";
+    }
+
+    /** For the memory step: who is who (names and the labels the story used), and what he holds. */
+    static String forKeeper(World w) {
+        if (w == null) return "";
+        StringBuilder sb = new StringBuilder("\n\n# The world's record (v2)");
+        List<String> people = new ArrayList<>();
+        for (World.Thing t : w.things()) {
+            if (!World.PERSON.equals(t.kind()) || World.HERO.equals(t.id())) continue;
+            List<String> ways = new ArrayList<>();
+            if (t.name() != null) ways.add(t.name());
+            ways.addAll(t.labels());
+            t.aliases().forEach(a -> ways.add(a.name() + (a.claimedNow() ? " (a false name)" : "")));
+            if (!ways.isEmpty()) people.add(String.join(" / ", ways) + (t.dead() ? " (dead)" : ""));
+        }
+        if (!people.isEmpty()) sb.append("\nPeople, with every way they are called: ").append(String.join("; ", tail(people, 40))).append('.');
+        List<String> holds = holdingsSaid(w, World.HERO);
+        sb.append("\nHe holds: ").append(holds.isEmpty() ? "nothing recorded" : String.join("; ", holds)).append('.');
+        List<String> groups = w.memberships(World.HERO).stream().map(m -> w.called(m.group()) + (m.rank() == null ? "" : " (" + m.rank() + ")")).toList();
+        sb.append("\nHe belongs to: ").append(groups.isEmpty() ? "no group" : String.join("; ", groups)).append('.');
+        return sb.toString();
+    }
+
+    /** Who is who, for the yes-or-no questions: every way each person in the world is called. */
+    static List<String> whoIsWho(World w, List<StoryCast.Card> cards) {
+        List<String> out = new ArrayList<>();
+        if (w == null) return out;
+        for (World.Thing t : w.things()) {
+            if (!World.PERSON.equals(t.kind())) continue;
+            List<String> ways = new ArrayList<>();
+            if (t.name() != null) ways.add(t.name());
+            ways.addAll(t.labels());
+            t.aliases().forEach(a -> ways.add(a.name()));
+            if (World.HERO.equals(t.id())) ways.add("he, the player's character");
+            StoryCast.Card card = t.cardId() == null || cards == null ? null : cards.stream().filter(c -> t.cardId().equals(c.id)).findFirst().orElse(null);
+            if (card != null && card.looks != null && !card.looks.isBlank()) ways.add("looks: " + card.looks.trim());
+            if (ways.size() > 1 || card != null) out.add(String.join(", ", ways));
+        }
+        return out;
+    }
+
+    static List<String> holdingsSaid(World w, String who) {
+        List<String> out = new ArrayList<>();
+        for (World.Holding h : w.holdingsOf(who)) {
+            String what = w.called(h.thing()) + (h.count() != null && h.countNow() > 1 ? " × " + h.countNow() : "");
+            switch (h.how()) {
+                case World.OWNS -> out.add(what + " (his own)");
+                case World.MANAGES -> out.add(what + " (he manages it for " + w.called(h.from()) + ")");
+                case World.USES -> out.add(what + " (" + w.called(h.from()) + "'s, lent to him" + untilSaid(w, h.until()) + "; not his to sell)");
+                case World.CARRIES -> out.add(what + (h.stolenNow() ? " (taken from " + w.called(h.from()) + ", who keeps a claim)" : " (carried for " + w.called(h.from()) + ")"));
+                default -> {
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String untilSaid(World w, World.Until u) {
+        if (u == null) return "";
+        if (u.member() != null) return " while he is of " + w.called(u.member());
+        if (u.day() != null) return " until Day " + u.day();
+        if (Boolean.TRUE.equals(u.returned())) return " until he gives it back";
+        if (Boolean.TRUE.equals(u.allowed())) return " while allowed";
+        return "";
+    }
+
+    private static String owedWhat(World w, World.Owed o) {
+        if (o.thing() != null) return (o.count() != null && o.count() > 1 ? o.count() + " × " : "") + w.called(o.thing());
+        if (o.copper() != null) return Money.say(o.copper());
+        return "a promise" + (o.when() == null ? "" : " (" + o.when() + ")");
+    }
+
+    private static <T> List<T> tail(List<T> l, int n) {
+        return l.size() <= n ? l : l.subList(l.size() - n, l.size());
+    }
+
+    // ----- What the rules applied, as today's effects -----
+
+    /** The effects and used things the applied changes make for the hero's sheet and home. */
+    record Bridged(List<Effect> effects, List<Thing> used) {
+    }
+
+    static Bridged bridge(WorldRules.Batch b, World before) {
+        List<Effect> effects = new ArrayList<>();
+        List<Thing> used = new ArrayList<>();
+        World w = b.world();
+        // who the hero paid, and who he gave things to, in this batch: a thing back from them is a trade, not a gift
+        List<String> paidTo = new ArrayList<>(), gaveTo = new ArrayList<>();
+        for (int i = 0; i < b.steps().size(); i++) {
+            WorldRules.Step s = b.steps().get(i);
+            if (!s.applied()) continue;
+            for (World.Move m : s.heroMoves()) {
+                if (m.copper() != null && m.copper() < 0) paidTo.add(m.to());
+                if (m.thing() != null && m.count() != null && m.count() < 0) gaveTo.add(m.to());
+            }
+        }
+        for (int i = 0; i < b.steps().size(); i++) {
+            WorldRules.Step s = b.steps().get(i);
+            Change c = b.changes().get(i);
+            if (!s.applied()) continue;
+            String op = c.op() == null ? "" : c.op().toLowerCase(Locale.ROOT);
+            boolean steal = op.equals("steal");
+            for (World.Move m : s.heroMoves()) {
+                String other = World.HERO.equals(m.to()) ? m.from() : m.to();
+                String otherName = World.NOBODY.equals(other) ? null : w.called(other);
+                if (m.thing() == null) {
+                    long v = m.copper() == null ? 0 : m.copper();
+                    if (v == 0) continue;
+                    String source = v > 0
+                            ? (steal ? "loot" : World.NOBODY.equals(other) ? "found" : gaveTo.contains(other) ? "trade" : "gift")
+                            : (steal ? "stolen" : gaveTo.contains(other) || World.NOBODY.equals(other) ? "trade" : "given");
+                    effects.add(new Effect("money", source, otherName, "money", null, null, null, v > 0 ? "gain" : "lose", null,
+                            new Coins(Math.abs(v), null, null, null, null, null, null), null, null, null, null, null, null, null));
+                    continue;
+                }
+                String name = w.called(m.thing());
+                int n = m.count() == null ? 1 : m.count();
+                if (n > 0) {
+                    String source = steal ? "loot" : World.NOBODY.equals(other) ? "found" : paidTo.contains(other) ? "trade" : "gift";
+                    effects.add(new Effect("item", source, otherName, name, c.sort(), c.grade(), n, "gain", null, null, null, null, null, null,
+                            null, null, null));
+                } else if (World.NOBODY.equals(m.to()) && !steal) {
+                    used.add(new Thing(name, c.sort(), c.grade(), -n, null));
+                } else {
+                    effects.add(new Effect("item", steal ? "stolen" : paidTo.contains(other) || gaveTo.contains(other) ? "given" : "given",
+                            otherName, name, c.sort(), c.grade(), -n, "lose", null, null, null, null, null, null, null, null, null));
+                }
+            }
+            // places: his home, and memberships: his sect, as today's effects read them
+            switch (op) {
+                case "give" -> {
+                    String place = w.find(c.thing()).filter(t -> World.PLACE.equals(t.kind())).map(World.Thing::id).orElse(null);
+                    if (place == null) break;
+                    if (World.HERO.equals(partyIn(w, c.to())) && w.owns(World.HERO, place)) {
+                        String from = partyIn(w, c.from());
+                        effects.add(new Effect("home", World.NOBODY.equals(from) ? "found" : paidTo.contains(from) ? "trade" : "gift",
+                                World.NOBODY.equals(from) ? null : w.called(from), w.called(place), null, null, null, "gain", null, null,
+                                null, null, null, null, "owner", null, null));
+                    } else if (World.HERO.equals(partyIn(w, c.from())) && before.owns(World.HERO, place) && !"share".equalsIgnoreCase(c.how())) {
+                        effects.add(new Effect("home", "given", w.called(partyIn(w, c.to())), w.called(place), null, null, null, "lose", null,
+                                null, null, null, null, null, null, null, null));
+                    }
+                }
+                case "lend" -> {
+                    if (!World.HERO.equals(partyIn(w, c.to()))) break;
+                    World.Thing place = w.find(c.thing()).orElse(null);
+                    if (place == null || !World.PLACE.equals(place.kind())) break;
+                    World.Holding use = w.holding(World.HERO, place.id(), World.USES).orElse(null);
+                    if (use == null) break;
+                    String owner = w.called(use.from());
+                    String holding = use.until() != null && use.until().day() != null ? "tenant" : "dweller";
+                    effects.add(new Effect("home", "gift", owner, place.called(), null, null, null, "gain", null, null, null, null, null, null,
+                            holding, null, null));
+                }
+                case "join", "rise" -> {
+                    if (!World.HERO.equals(partyIn(w, c.who()))) break;
+                    String group = w.find(c.group()).map(World.Thing::called).orElse(c.group());
+                    if (group == null || !SECT_LIKE.matcher(group).find()) break;
+                    effects.add(new Effect("sect", "event", null, group, rankOf(c.rank()), null, null, "gain", null, null, null, null, null, null,
+                            null, null, null));
+                }
+                case "leave" -> {
+                    if (!World.HERO.equals(partyIn(w, c.who()))) break;
+                    String group = before.find(c.group()).map(World.Thing::called).orElse(c.group());
+                    if (group == null || !SECT_LIKE.matcher(group).find()) break;
+                    effects.add(new Effect("sect", "event", null, group, null, null, null, "lose", null, null, null, null, null, null,
+                            null, null, null));
+                }
+                default -> {
+                }
+            }
+        }
+        return new Bridged(effects, used);
+    }
+
+    /** A rank as the sect effect counts it: outer, inner, core or elder. */
+    static String rankOf(String rank) {
+        if (rank == null) return "outer";
+        String r = rank.toLowerCase(Locale.ROOT);
+        if (r.contains("elder") || r.contains("master")) return "elder";
+        if (r.contains("core") || r.contains("true") || r.contains("direct") || r.contains("personal")) return "core";
+        if (r.contains("inner") || r.contains("elite")) return "inner";
+        return "outer";
+    }
+
+    private static String partyIn(World w, String said) {
+        if (said == null) return null;
+        String k = World.key(said);
+        if (java.util.Set.of("hero", "he", "him", "player", "you").contains(k)) return World.HERO;
+        if (java.util.Set.of("world", "nobody", "found", "ground").contains(k)) return World.NOBODY;
+        World.Thing hero = w.hero();
+        if (hero.name() != null && World.key(hero.name()).equals(k)) return World.HERO;
+        return w.find(said).map(World.Thing::id).orElse(k);
+    }
+
+    /** The cultivation report with the bridged effects and used things added (its own things and money left out in v2). */
+    static CultUpdate withBridged(CultUpdate u, Bridged b) {
+        if (b == null || b.effects().isEmpty() && b.used().isEmpty()) return u;
+        if (u == null) u = new CultUpdate(null, null, null, null, null, null, null, null, null, null, null, null);
+        List<Effect> effects = new ArrayList<>(b.effects());
+        if (u.effects() != null) effects.addAll(u.effects());
+        List<Thing> used = new ArrayList<>(b.used());
+        if (u.used() != null) used.addAll(u.used());
+        return new CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), u.fight(), u.learned(), null, used, null, null,
+                u.equipped(), u.people(), u.invited(), u.at(), effects);
+    }
+
+    /** What the hero has, for the rules' checks: his money in copper and his things by name. */
+    static Long heroCopper(CultState c) {
+        return c == null || c.hero() == null ? null : CultivationRules.copperValue(c.hero().moneyOrZero());
+    }
+
+    static Map<String, Integer> heroItems(CultState c) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        if (c == null || c.hero() == null) return out;
+        for (Item i : c.hero().itemsOrEmpty()) if (i != null && i.name() != null) out.merge(i.name(), i.countNow(), Integer::sum);
+        if (c.hero().weapon() != null && c.hero().weapon().name() != null) out.merge(c.hero().weapon().name(), 1, Integer::sum);
+        if (c.hero().armour() != null && c.hero().armour().name() != null) out.merge(c.hero().armour().name(), 1, Integer::sum);
+        for (var g : c.hero().accessoriesOrEmpty()) if (g != null && g.name() != null) out.merge(g.name(), 1, Integer::sum);
+        return out;
+    }
+}

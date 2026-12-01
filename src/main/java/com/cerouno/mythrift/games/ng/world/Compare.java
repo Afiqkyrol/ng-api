@@ -52,7 +52,7 @@ public final class Compare {
     /** The narrator's change, with what it left out filled from the memory step's. */
     static Change merged(Change n, Change m) {
         return new Change(n.op(), n.kind() != null ? n.kind() : m.kind(), or(n.who(), m.who()), or(n.from(), m.from()), or(n.to(), m.to()),
-                or(n.thing(), m.thing()), n.thingKind() != null ? n.thingKind() : m.thingKind(), n.count() != null ? n.count() : m.count(),
+                or(n.thing(), m.thing()), n.thingKind() != null ? n.thingKind() : m.thingKind(), m.count() != null ? m.count() : n.count(),
                 n.copper() != null ? n.copper() : m.copper(), n.value() != null ? n.value() : m.value(), or(n.group(), m.group()),
                 or(n.rank(), m.rank()), or(n.name(), m.name()), n.claimed() != null ? n.claimed() : m.claimed(), or(n.trait(), m.trait()),
                 or(n.val(), m.val()), or(n.cause(), m.cause()), or(n.whileMember(), m.whileMember()),
@@ -85,8 +85,8 @@ public final class Compare {
                     yield Objects.equals(a.copper(), b.copper()) && party(w, a.to()).equals(party(w, b.to()))
                             && (party(w, a.from()).equals(party(w, b.from())) || hero(w, a.to()));
                 }
-                yield party(w, a.to()).equals(party(w, b.to())) && thing(a.thing(), b.thing())
-                        && Objects.equals(a.count() == null ? 1 : a.count(), b.count() == null ? 1 : b.count());
+                // the same gift whatever count each wrote: the memory step's count is kept (it reads the page; the lines are quick)
+                yield party(w, a.to()).equals(party(w, b.to())) && sameGift(a.thing(), b.thing());
             }
             case "use" -> party(w, a.from()).equals(party(w, b.from())) && thing(a.thing(), b.thing());
             case "lend", "return" -> (party(w, a.to()).equals(party(w, b.to())) || party(w, a.from()).equals(party(w, b.from())))
@@ -133,7 +133,7 @@ public final class Compare {
 
     static String key(String s) {
         if (s == null) return "";
-        String k = World.key(s).replaceAll("[^\\p{L}\\p{N} ]", "").replaceAll("\\s+", " ").trim();
+        String k = World.key(s.replaceAll("\\([^)]*\\)", " ")).replaceAll("[^\\p{L}\\p{N} ]", " ").replaceAll("\\s+", " ").trim();
         if (k.endsWith("s") && k.length() > 3) k = k.substring(0, k.length() - 1);
         return k;
     }
@@ -143,6 +143,18 @@ public final class Compare {
         String x = key(a), y = key(b);
         if (x.isEmpty() || y.isEmpty()) return x.equals(y);
         return x.equals(y) || x.contains(y) || y.contains(x);
+    }
+
+    /**
+     * The same thing as two readers named it: by name as {@link #thing}, or the same head noun ("Midnight-blue core
+     * robes", "Azure Mist Sect white robes"); only for a gift between the same two people in one turn.
+     */
+    static boolean sameGift(String a, String b) {
+        if (thing(a, b)) return true;
+        String x = key(a), y = key(b);
+        if (x.isEmpty() || y.isEmpty()) return false;
+        String hx = x.substring(x.lastIndexOf(' ') + 1), hy = y.substring(y.lastIndexOf(' ') + 1);
+        return hx.length() > 2 && hx.equals(hy);
     }
 
     // ----- The questions -----
@@ -180,21 +192,24 @@ public final class Compare {
 
     /** The yes-or-no call's instructions. */
     public static final String ASK_SYSTEM = """
-            You check a story's bookkeeping. Read the passage, then answer each numbered question with yes or no: yes only \
-            when the passage itself shows it happening (said or done on the page), no when it is only planned, feared, \
-            offered and not taken, imagined, or not in the passage at all. A sect's or family's place assigned to someone \
-            is lent, not given. A title such as "Lady" or "Young Master" is not a name.""";
+            You check a story's bookkeeping. Read the passage, then answer every numbered question, in order: n (its             number), quote (the words of the passage that show it happening, copied exactly; empty when there are none) and             yes. yes needs a quote. An act shown taking effect counts even when not said in so many words: things handed             over and taken are given; a cave or room an elder or a sect brings someone to as theirs to live or cultivate in             is lent to them; a name entered in a sect's registry, or robes or a token of rank received, is joining. No when             it is only planned, feared, offered and not taken, imagined, only remembered from before this passage, or not             in the passage at all. A title such as "Lady" or "Young Master" is not a name. The people may be called             differently in the passage and in the questions: the who-is-who list says who is who.""";
 
-    /** The answers' form: one boolean per question, in order. */
+    /** The answers' form: for each question its number, the words that show it, and yes or no. */
     public static Map<String, Object> answerSchema() {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("n", Map.of("type", "integer"));
+        item.put("quote", Map.of("type", "string"));
+        item.put("yes", Map.of("type", "boolean"));
         Map<String, Object> props = new LinkedHashMap<>();
-        props.put("answers", Map.of("type", "array", "items", Map.of("type", "object",
-                "properties", Map.of("n", Map.of("type", "integer"), "yes", Map.of("type", "boolean")),
-                "required", List.of("n", "yes"))));
+        props.put("answers", Map.of("type", "array", "items", Map.of("type", "object", "properties", item,
+                "required", List.of("n", "quote", "yes"), "propertyOrdering", List.of("n", "quote", "yes"))));
         return Map.of("type", "object", "properties", props, "required", List.of("answers"));
     }
 
-    public record Answer(Integer n, Boolean yes) {
+    public record Answer(Integer n, String quote, Boolean yes) {
+        public Answer(Integer n, Boolean yes) {
+            this(n, "(given)", yes);
+        }
     }
 
     public record Answers(List<Answer> answers) {
@@ -225,9 +240,13 @@ public final class Compare {
     public static List<Change> confirmed(List<Doubt> doubts, Answers answers) {
         List<Change> out = new ArrayList<>();
         if (answers == null || answers.answers() == null) return out;
+        // numbered from 0 by mistake: read as 1, 2, ...
+        boolean fromZero = answers.answers().stream().anyMatch(a -> a != null && a.n() != null && a.n() == 0);
         for (Answer a : answers.answers()) {
             if (a == null || a.n() == null || !Boolean.TRUE.equals(a.yes())) continue;
-            int i = a.n() - 1;
+            // a yes with nothing on the page to show for it is a no
+            if (a.quote() == null || a.quote().isBlank()) continue;
+            int i = fromZero ? a.n() : a.n() - 1;
             if (i >= 0 && i < doubts.size()) out.add(doubts.get(i).change());
         }
         return out;

@@ -25,7 +25,7 @@ import java.util.Set;
  * </ul>
  */
 public record World(List<Thing> things, List<Holding> holdings, List<Member> members, List<Event> events, List<Know> knows,
-                    List<Owed> owed, Integer seq) {
+                    List<Owed> owed, Integer seq, Integer mark) {
 
     public static final String HERO = "hero";
     /** The world itself as a party: what is found, looted, used up or lost comes from or goes to it. */
@@ -47,12 +47,12 @@ public record World(List<Thing> things, List<Holding> holdings, List<Member> mem
     public static final String RUMOURED = "rumoured";
     public static final String IMAGINED = "imagined";
 
-    public static final World EMPTY = new World(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0);
+    public static final World EMPTY = new World(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0, 0);
 
     /** A new world with the hero in it, by name (and the cast card, when he has one). */
     public static World start(String heroName) {
         Thing hero = new Thing(HERO, PERSON, heroName, List.of(), List.of(), Map.of(), List.of(), null, null, null);
-        return new World(List.of(hero), List.of(), List.of(), List.of(), List.of(), List.of(), 0);
+        return new World(List.of(hero), List.of(), List.of(), List.of(), List.of(), List.of(), 0, 0);
     }
 
     public World {
@@ -63,6 +63,7 @@ public record World(List<Thing> things, List<Holding> holdings, List<Member> mem
         knows = knows == null ? List.of() : List.copyOf(knows);
         owed = owed == null ? List.of() : List.copyOf(owed);
         seq = seq == null ? 0 : seq;
+        mark = mark == null ? 0 : mark;
     }
 
     // ----- The blocks -----
@@ -389,7 +390,12 @@ public record World(List<Thing> things, List<Holding> holdings, List<Member> mem
         return knows.stream().anyMatch(k -> k.person().equals(person) && k.fact() != null && key(k.fact()).equals(f));
     }
 
+    /** The end of a story turn: what was recorded up to now may be reported again by the next turn's reads (R3). */
+    public World marked() {
+        return new World(things, holdings, members, events, knows, owed, seq, seq);
+    }
+
     World with(List<Thing> t, List<Holding> h, List<Member> m, List<Event> e, List<Know> k, List<Owed> o, int s) {
-        return new World(t, h, m, e, k, o, s);
+        return new World(t, h, m, e, k, o, s, mark);
     }
 }

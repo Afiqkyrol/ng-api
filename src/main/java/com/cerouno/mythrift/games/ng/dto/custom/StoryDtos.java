@@ -18,8 +18,14 @@ public final class StoryDtos {
      * preset picks a ready-made story (its creator prompt and fixed opening). Without one, premise is the creator prompt and the
      * narrator writes the opening. worldNotes is the player's User Note.
      */
+    /** v2: a Cultivation Life story on the building blocks (Cultivation Life v2, build plan of 1 Dec); null or false: today's mode. */
     public record CreateStoryRequest(String preset, String name, String sex, String profile, String power, String premise,
-                                     String writingStyle, String replyLength, String worldNotes, Integer choice, String root) {
+                                     String writingStyle, String replyLength, String worldNotes, Integer choice, String root, Boolean v2) {
+        public CreateStoryRequest(String preset, String name, String sex, String profile, String power, String premise,
+                                  String writingStyle, String replyLength, String worldNotes, Integer choice, String root) {
+            this(preset, name, sex, profile, power, premise, writingStyle, replyLength, worldNotes, choice, root, null);
+        }
+
         public CreateStoryRequest(String preset, String name, String sex, String profile, String power, String premise,
                                   String writingStyle, String replyLength, String worldNotes, Integer choice) {
             this(preset, name, sex, profile, power, premise, writingStyle, replyLength, worldNotes, choice, null);
@@ -36,9 +42,13 @@ public final class StoryDtos {
      * on the new game screen, for a story that offers choices (Her Only Disciple's five skills).
      */
     /** root: the root picked at New Play, for a Cultivation Life story that offers the pick (phase 4). */
-    public record NewPlayRequest(String preset, Integer choice, String root) {
+    public record NewPlayRequest(String preset, Integer choice, String root, Boolean v2) {
         public NewPlayRequest(String preset) {
-            this(preset, null, null);
+            this(preset, null, null, null);
+        }
+
+        public NewPlayRequest(String preset, Integer choice, String root) {
+            this(preset, choice, root, null);
         }
 
         public NewPlayRequest(String preset, Integer choice) {

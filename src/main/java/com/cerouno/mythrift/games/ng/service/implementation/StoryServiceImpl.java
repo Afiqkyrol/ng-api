@@ -215,6 +215,10 @@ public class StoryServiceImpl implements StoryService {
     @PersistenceContext
     private EntityManager em;
     private final Set<Long> busy = ConcurrentHashMap.newKeySet();
+    /** Cultivation Life v2: the narrator's change lines of a reply, by "storyId:seq", until its memory step reads them. */
+    private final Map<String, com.cerouno.mythrift.games.ng.world.ChangeLines.Split> narratorLines = new ConcurrentHashMap<>();
+    /** Room for the change lines after a v2 reply. */
+    private static final int V2_LINE_TOKENS = 600;
     /** The memory keeper's work for each story, finished before that story's memory is read again. */
     private final Map<Long, CompletableFuture<Void>> keeping = new ConcurrentHashMap<>();
     /** The suggestions the memory keeper is writing for each story's newest reply, when it writes them (keeperSuggestions). */
@@ -290,12 +294,12 @@ public class StoryServiceImpl implements StoryService {
         StoryPresetStore.Hero hero = presetStore.find(request.preset()).map(p -> presetStore.extras(p.key()).hero()).orElse(null);
         if (hero != null) {
             return create(new CreateStoryRequest(request.preset(), hero.name(), blank(hero.sex()) ? null : hero.sex(), null, null,
-                    null, null, null, null, request.choice(), request.root()));
+                    null, null, null, null, request.choice(), request.root(), request.v2()));
         }
         DtStoryAvatar avatar = avatars.findFirstByCurrentTrue()
                 .orElseThrow(() -> bad("Create an avatar first, so the story knows who you are."));
         return create(new CreateStoryRequest(request.preset(), avatar.getName(), null, avatar.getDetails(), null, null,
-                null, null, null, request.choice(), request.root()));
+                null, null, null, request.choice(), request.root(), request.v2()));
     }
 
     @Override
@@ -415,6 +419,11 @@ public class StoryServiceImpl implements StoryService {
             Ledger led = x0.ledgerOrEmpty().withCultivation(start);
             // The System wakes at his birth and its first Simulation waits to run (§16)
             if (extras.system()) led = led.withSystem(CultivationSystem.born(null, null));
+            // Cultivation Life v2: the story's changes go through the building blocks (the build plan of 1 Dec)
+            if (Boolean.TRUE.equals(request.v2())) {
+                led = led.withWorld(CultivationWorld.seed(start, name));
+                log.info("Story {}: Cultivation Life v2 (building blocks)", saved.getId());
+            }
             log.info("Story {}: root {}{}", saved.getId(), start.hero().root(), start.hero().physique() == null ? "" : ", " + start.hero().physique());
             saved.setExtras(GameDefs.write(new StoryExtras(x0.status(), x0.contract(), x0.contractsDone(), x0.board(), x0.boardSeq(),
                     x0.hiddenArc(), x0.arc(), x0.arcSeq(), led)));
@@ -4009,23 +4018,35 @@ public class StoryServiceImpl implements StoryService {
             if (pov != null) directive = (directive == null ? "" : directive + " ") + povNote(pov.name(), story.getAvatarName(), pov.card());
             String said = playerLine(story.getAvatarName(), pov == null ? null : pov.name(), input) + (directive == null ? "" : "\n(" + directive + ")");
             conversation.add(new Turn("user", said));
-            written = gemini.stream(story.getAiModel(), "story", system(story, null, worldFor(story, input, all)), merge(conversation),
-                    StoryPrompts.replyTokens(story.getReplyLength()), onDelta);
+            // Cultivation Life v2: the narrator lists what the world did after the story; the reader never sees it
+            boolean v2 = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty().world() != null;
+            written = gemini.stream(story.getAiModel(), "story", system(story, null, worldFor(story, input, all))
+                            + (v2 ? com.cerouno.mythrift.games.ng.world.ChangeLines.INSTRUCTION : ""), merge(conversation),
+                    StoryPrompts.replyTokens(story.getReplyLength()) + (v2 ? V2_LINE_TOKENS : 0),
+                    v2 ? com.cerouno.mythrift.games.ng.world.ChangeLines.hiding(onDelta) : onDelta);
+            if (v2) {
+                com.cerouno.mythrift.games.ng.world.ChangeLines.Split split = com.cerouno.mythrift.games.ng.world.ChangeLines.split(written.text());
+                log.info("Story {}: v2 narrator lines ({}): {}", story.getId(), split.marked() ? "written" : "none written", split.raw());
+                narratorLines.put(story.getId() + ":" + (playerSeq + 1), split);
+                written = new GeminiClient.Streamed(split.visible(), written.cutOff(), written.model());
+            }
             // A cut-away (/meanwhile, /daydream, /reputation) isn't the player's own scene, so their last suggestions still
             // apply. Otherwise suggestFor writes new ones once the reply has been shown, so the player can type straight away.
             suggested = isCutaway(input) ? latestSuggestions(all) : List.of();
         }
 
         DtStoryMessage[] saved = new DtStoryMessage[2];
+        GeminiClient.Streamed reply0 = written;
         tx.executeWithoutResult(status -> {
+            GeminiClient.Streamed written1 = reply0;
             DtStoryMessage player = existingPlayer != null ? existingPlayer : newMessage(story, playerSeq, PLAYER, plan.kind(), input);
             player.setStateBefore(snapshot);
             saved[0] = messages.save(player);
             // An AI-only reply the cap cut ends at its last whole paragraph, so the player has a place to act; Continue
             // still brings the rest (Her Only Disciple, 2026-11-24: replies cut mid-sentence again and again)
-            String text = story.isAiOnly() && written.cutOff() && STORY.equals(plan.kind()) ? toLastParagraph(written.text()) : written.text();
+            String text = story.isAiOnly() && written1.cutOff() && STORY.equals(plan.kind()) ? toLastParagraph(written1.text()) : written1.text();
             DtStoryMessage reply = narratorMessage(story, playerSeq + 1, plan.kind(), text, suggested);
-            reply.setCutOff(written.cutOff());
+            reply.setCutOff(written1.cutOff());
             saved[1] = messages.save(reply);
         });
         // /reputation and /daydream don't move the story, so the memory stays as it is.

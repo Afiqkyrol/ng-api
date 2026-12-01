@@ -70,7 +70,8 @@ public final class WorldRules {
         }
 
         public static Ctx at(int day, int minute, String source) {
-            return new Ctx(day, minute, source, day * 1440 + minute, null, null, List.of(), new HashSet<>());
+            // R3: a report matches what was recorded on the same story day (the narrator re-listed the day's gifts a turn later)
+            return new Ctx(day, minute, source, day * 1440, null, null, List.of(), new HashSet<>());
         }
 
         public Ctx since(int fromDay, int fromMinute) {
@@ -98,7 +99,7 @@ public final class WorldRules {
     }
 
     /** Several changes, in order. */
-    public record Batch(World world, List<Step> steps) {
+    public record Batch(World world, List<Step> steps, List<Change> changes) {
         public List<String> lines() {
             return steps.stream().filter(s -> s.line() != null && (s.applied() || NOTHING.equals(s.status()))).map(Step::line).toList();
         }
@@ -130,7 +131,7 @@ public final class WorldRules {
                 if (m.thing() != null && items != null) items.merge(w.called(m.thing()), m.count() == null ? 0 : m.count(), Integer::sum);
             }
         }
-        return new Batch(w, steps);
+        return new Batch(w, steps, List.copyOf(changes));
     }
 
     public static Step apply(World world, Change c, Ctx ctx) {
@@ -267,6 +268,20 @@ public final class WorldRules {
         return !capital || allAddress;
     }
 
+    private static final java.util.regex.Pattern GROUP_WORDS = java.util.regex.Pattern.compile(
+            "(?i)\\b(sect|clan|family|guild|order|brotherhood|sisterhood|alliance|society|league|gang|household)$");
+    private static final java.util.regex.Pattern PLACE_WORDS = java.util.regex.Pattern.compile(
+            "(?i)\\b(cave|cavern|grotto|hut|house|home|room|courtyard|abode|inn|shop|estate|garden|chamber|residence|cottage|manor|villa|shack|cabin|dwelling|quarters|tower)$");
+
+    /** What a new name likely is: "Azure Mist Sect" a group, "Black Lotus Cave" a place, whatever the change took it for. */
+    static String kindGuess(String name, String asked) {
+        if (name == null) return asked;
+        String n = name.trim();
+        if (GROUP_WORDS.matcher(n).find()) return GROUP;
+        if (PLACE_WORDS.matcher(n).find()) return PLACE;
+        return asked;
+    }
+
     // ----- The working copy -----
 
     private static final class Refused extends RuntimeException {
@@ -302,7 +317,7 @@ public final class WorldRules {
         }
 
         World build() {
-            return new World(things, holdings, members, events, knows, owed, seq);
+            return new World(things, holdings, members, events, knows, owed, seq, world.mark());
         }
 
         /** The view of the world as it stands mid-change, for lookups. */
@@ -355,7 +370,7 @@ public final class WorldRules {
             String id = next("t");
             String s = said.trim();
             boolean label = labelOnly(s);
-            things.add(new Thing(id, kindIfNew == null ? PERSON : kindIfNew, label ? null : s, List.of(), label ? List.of(s) : List.of(),
+            things.add(new Thing(id, kindGuess(s, kindIfNew == null ? PERSON : kindIfNew), label ? null : s, List.of(), label ? List.of(s) : List.of(),
                     Map.of(), List.of(), null, null, null));
             now();
             return id;
@@ -409,7 +424,9 @@ public final class WorldRules {
         /** An event already recorded that this report repeats (R3): same verb and parties, same thing and amount, since matchFrom. */
         Optional<Event> sameAs(String verb, List<Move> moves) {
             for (Event e : events) {
-                if (!verb.equals(e.verb()) || e.at() < ctx.matchFrom() || ctx.consumed().contains(e.id())) continue;
+                if (!verb.equals(e.verb()) || ctx.consumed().contains(e.id())) continue;
+                // recorded since the last story turn ended (a chat, the market, the code settling this turn), or since matchFrom
+                if (e.at() < ctx.matchFrom() && number(e.id()) <= world.mark()) continue;
                 if (number(e.id()) > firstNew) continue;
                 if (sameMoves(e.moves(), moves)) return Optional.of(e);
             }
