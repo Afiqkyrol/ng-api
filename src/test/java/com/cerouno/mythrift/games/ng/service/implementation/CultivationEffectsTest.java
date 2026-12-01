@@ -167,12 +167,19 @@ class CultivationEffectsTest {
         assertFalse(Cultivation.rootHidden(r.state()));
         assertEquals("genius:fire", r.state().hero().root());
         assertTrue(r.lines().contains("Spiritual root tested: single fire root (genius)"), r.lines().toString());
-        // The System offers no root reward while it is untested
-        for (int i = 0; i < 60; i++) {
+        // The System still rewards his root while it is untested (the player, 1 Dec), but never names it
+        boolean offered = false;
+        for (int i = 0; i < 200; i++) {
             for (var b : CultivationSystem.rewards(i, hero(1, 1, 16), 1, 1, i % 5, 0, java.util.Set.of(CultivationSystem.ROOT_HIDDEN))) {
-                assertFalse("root".equals(b.kind()), b.toString());
+                if (!"root".equals(b.kind())) continue;
+                offered = true;
+                assertFalse(b.detail().contains("root (") || b.detail().contains("elements"), b.detail());
+                var t = CultivationSystem.take(c, b, DAY_10);
+                assertTrue(t.line().endsWith("its name still unknown to him"), t.line());
+                assertTrue(Cultivation.rootHidden(t.state()), "still untested");
             }
         }
+        assertTrue(offered, "a root reward comes up");
     }
 
     @Test

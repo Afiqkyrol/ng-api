@@ -196,14 +196,13 @@ final class CultivationSystem {
         return rewards(storyId, h, realm, stage, seedIndex, above, java.util.Set.of());
     }
 
-    /** In the "has" set: his root is untested, so rewards neither name it nor lean on its element. */
+    /**
+     * In the "has" set: his root is untested. The System knows it and still rewards it (the player, 1 Dec: untested only
+     * means he doesn't know its name), but its words never name it.
+     */
     static final String ROOT_HIDDEN = "#rootHidden";
 
-    static List<Boon> rewards(long storyId, Sheet h0, int realm, int stage, int seedIndex, int above, java.util.Set<String> has) {
-        Sheet h = has != null && has.contains(ROOT_HIDDEN) ? new Sheet(h0.cardId(), h0.name(), h0.realm(), h0.stage(), h0.progress(), "untested",
-                h0.physique(), h0.method(), h0.methodStep(), h0.path(), h0.heartMarks(), h0.bornDay(), h0.arts(), h0.weapon(), h0.armour(),
-                h0.accessories(), h0.items(), h0.wound(), h0.lasting(), h0.money(), h0.crafts(), h0.pillsThisStage(), h0.gateFrom(), h0.dead(),
-                h0.undyingUsedAt()) : h0;
+    static List<Boon> rewards(long storyId, Sheet h, int realm, int stage, int seedIndex, int above, java.util.Set<String> has) {
         Random r = CultivationRules.seeded(storyId * 7_919L + seedIndex * 104_729L + above);
         int step = Math.min(15, CultivationRules.normStep(realm, Math.max(1, stage)) + above);
         List<Boon> out = new ArrayList<>();
@@ -233,8 +232,12 @@ final class CultivationSystem {
         String root = h.root() == null ? "average" : h.root().toLowerCase(Locale.ROOT);
         int pick = r.nextInt(3);
         // Root purity: one step, never past a single-element root
-        if (pick == 0 && (root.equals("trash") || root.equals("average")) && !has.contains(ROOT_HIDDEN)) {
+        if (pick == 0 && (root.equals("trash") || root.equals("average"))) {
             String to = root.equals("trash") ? "average" : "genius:" + basic(r, h);
+            if (has != null && has.contains(ROOT_HIDDEN)) {
+                return new Boon("root", "Root Purification", "His spiritual root is refined one step purer: he will feel it in every breath "
+                        + "of Qi, though he doesn't know its name yet.", null, null, null, null, null, to);
+            }
             return new Boon("root", "Root Purification", "His spiritual root is refined: " + Cultivation.rootName(h.root()) + " → "
                     + Cultivation.rootName(to) + ".", null, null, null, null, null, to);
         }
@@ -467,7 +470,9 @@ final class CultivationSystem {
                 Sheet s = new Sheet(h.cardId(), h.name(), h.realm(), h.stage(), h.progress(), b.target(), h.physique(), h.method(), h.methodStep(),
                         h.path(), h.heartMarks(), h.bornDay(), h.arts(), h.weapon(), h.armour(), h.accessories(), h.items(), h.wound(), h.lasting(),
                         h.money(), h.crafts(), h.pillsThisStage(), h.gateFrom(), h.dead(), h.undyingUsedAt());
-                return new Taken(c.withHero(s), line + ": " + Cultivation.rootName(b.target()));
+                // Untested: refined, still unnamed until a test in the story shows it
+                return new Taken(c.withHero(s), line + (Cultivation.rootHidden(c) ? ": his root is purer, its name still unknown to him"
+                        : ": " + Cultivation.rootName(b.target())));
             }
             case "physique" -> {
                 if (h.physique() != null) return new Taken(c, line + ": his body already has its nature; it faded");
