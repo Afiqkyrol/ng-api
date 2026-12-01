@@ -940,6 +940,42 @@ public final class StoryPrompts {
             at a stall stays in gained and money.""";
 
     /**
+     * Cultivation Life v2's numbers report (build plan, phase 2): KEEPER_CULTIVATION without things, money, homes and sects,
+     * which the changes list reports in the blocks' words (com.cerouno.mythrift.games.ng.world.ChangeForm).
+     */
+    public static final String KEEPER_CULTIVATION_V2 = """
+
+            cultivation: what the newest exchange did to his numbers, for the code to count; report only changes in this \
+            exchange, never totals, and leave out what didn't happen (empty lists, 0). Things, money, homes, sects, names and \
+            who knows what go in changes, never here. clock: the time of day the reply ends at, "HH:MM" (the time before is \
+            listed above; a reply that covers hours moves it on). cultivated: hours the player's character spent cultivating \
+            or meditating in this exchange itself, 0 when he did anything else. practice: hours practising an art he knows \
+            (art as listed above). study: hours studying a manual or art he hasn't learned yet (with its type: attack, \
+            defence, movement or support; its element; its grade as the story says it). fight: happened only when blows were \
+            really exchanged; against: each opponent he fights at the same time, by the name on their card or, for strangers, \
+            a short description each (bouts one after another are not one fight: only the last bout's opponent); \
+            realmOfUnnamed: the strangers' realm only as the story showed it, else empty; result: won, lost, fled, stopped, or \
+            ongoing when the fight carries on into the next reply; a fight already settled in an earlier exchange is never \
+            reported again; fate: killed, spared, captured, fled or none; artsUsed: his arts he used in it. learned: an art \
+            he gained whole from a teacher or the System, with type and grade (a manual he was only given is not learned: it \
+            is a give in changes). equipped: gear he put on, with slot (weapon, armour, accessory). people: someone whose \
+            realm, root, arts or weapon the story showed or changed, as it showed them, with closeness: how they feel toward \
+            him, -3 (hostile) to +3 (family, master, Dao companion). invited: each invitation he made, as guest (to visit his \
+            place) or resident (to live there), whether they accepted, and whether the owner of his home agreed where he isn't \
+            its owner. at: where the reply leaves him (place), and host: whose home it is when he is at someone's home, by the \
+            name on their card; region: the wide land he is in, by the name the story gives it, the same as before until the \
+            story truly takes him into another land; hidden: true only inside a hidden or secret realm. effects: every other \
+            change to him, one entry each: type (progress: cultivation given by Qi, a fruit or an epiphany, amount in % of a \
+            stage; realm: stages gained or lost; root; tested: his root was tested and shown; physique; art: taught or lost, \
+            kind attack, defence, movement, support or method; condition: a poison, curse, seal, exhaustion or blessing, with \
+            mods (bp, speed, heal as fractions like -0.2, block:cultivate, block:craft, block:fight, conceal, sense), days, \
+            and its cure; relation: amount = closeness; lifespan: years added; fame: a deed people will talk about (kind: \
+            tournament, kill, craft, feat, sect honour or scandal); contribution: points his sect paid for work; auction: he is \
+            at an auction house's sale (what: its name); path: demonic or righteous), source, from, what, grade, count, \
+            direction (gain or lose), and reason. For an art, give its element (none, metal, wood, water, fire, earth, \
+            thunder, ice, wind, space, time, darkness, light, yin, yang).""";
+
+    /**
      * The same report as KEEPER_CULTIVATION, written as steps with forks (the player's idea, 2026-11-30): one decision at a
      * time, in order, so none is skipped. On trial against KEEPER_CULTIVATION (CultivationKeeperLiveTest).
      */

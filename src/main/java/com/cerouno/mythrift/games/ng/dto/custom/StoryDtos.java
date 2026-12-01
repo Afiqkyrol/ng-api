@@ -778,7 +778,8 @@ public final class StoryDtos {
                                List<DealUpdate> deals, List<String> plotKnown, String role, List<DealEnd> dealsEnded,
                                List<String> unexplained, List<Integer> explained, List<DealEvent> dealEvents,
                                List<ArchiveRecord> records, List<WorldEntry> world, List<AwayBeat> away,
-                               ChapterUpdate chapter, CultivationDtos.CultUpdate cultivation) {
+                               ChapterUpdate chapter, CultivationDtos.CultUpdate cultivation,
+                               List<com.cerouno.mythrift.games.ng.world.ChangeForm.Item> changes) {
     }
 
     /**

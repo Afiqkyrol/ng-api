@@ -34,7 +34,7 @@ public record Change(String op, String kind, String who, String from, String to,
                      Long copper, Long value, String group, String rank, String name, Boolean claimed, String trait,
                      String val, String cause, String whileMember, Integer untilDay, Boolean untilReturned, Boolean whileAllowed,
                      List<String> present, String about, Integer due, String when, String why, String how, Double hours,
-                     List<String> agreed, String place, String what) {
+                     List<String> agreed, String place, String what, String grade, String sort) {
 
     public Change {
         present = present == null ? List.of() : List.copyOf(present);
@@ -67,7 +67,7 @@ public record Change(String op, String kind, String who, String from, String to,
     public static final class Builder {
         private final String op;
         private String kind, who, from, to, thing, thingKind, group, rank, name, trait, val, cause, whileMember, about, when, why, how,
-                place, what;
+                place, what, grade, sort;
         private Integer count, untilDay, due;
         private Long copper, value;
         private Boolean claimed, untilReturned, whileAllowed;
@@ -108,11 +108,13 @@ public record Change(String op, String kind, String who, String from, String to,
         public Builder agreed(String... v) { agreed = List.of(v); return this; }
         public Builder place(String v) { place = v; return this; }
         public Builder what(String v) { what = v; return this; }
+        public Builder grade(String v) { grade = v; return this; }
+        public Builder sort(String v) { sort = v; return this; }
 
         public Change build() {
             return new Change(op, kind, who, from, to, thing, thingKind, count, copper, value, group, rank, name, claimed, trait, val,
                     cause, whileMember, untilDay, untilReturned, whileAllowed, present, about, due, when, why, how, hours, agreed,
-                    place, what);
+                    place, what, grade, sort);
         }
     }
 }

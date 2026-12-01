@@ -7866,6 +7866,33 @@ public class StoryServiceImpl implements StoryService {
     private static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA_CULT = adding(MEMORY_WITH_SUGGESTIONS_SCHEMA_AI, "cultivation", CULT_PROPERTY);
     private static final int CULT_TOKENS = 800;
 
+    /**
+     * Cultivation Life v2 (build plan, phase 2): the numbers report without things, money, homes and sects, and the changes
+     * list in the blocks' words beside it.
+     */
+    static final Map<String, Object> CULT_PROPERTY_V2 = cultV2();
+    static final Map<String, Object> MEMORY_SCHEMA_V2 = adding(adding(MEMORY_SCHEMA_AI, "cultivation", CULT_PROPERTY_V2),
+            "changes", com.cerouno.mythrift.games.ng.world.ChangeForm.listSchema());
+    static final Map<String, Object> MEMORY_WITH_SUGGESTIONS_SCHEMA_V2 = adding(adding(MEMORY_WITH_SUGGESTIONS_SCHEMA_AI, "cultivation",
+            CULT_PROPERTY_V2), "changes", com.cerouno.mythrift.games.ng.world.ChangeForm.listSchema());
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> cultV2() {
+        List<String> V2_DROPPED = List.of("gained", "used", "lost", "money");
+        List<String> V2_EFFECTS_DROPPED = List.of("item", "money", "home", "sect", "fact");
+        Map<String, Object> props = new LinkedHashMap<>((Map<String, Object>) CULT_PROPERTY.get("properties"));
+        V2_DROPPED.forEach(props::remove);
+        Map<String, Object> effects = (Map<String, Object>) props.get("effects");
+        Map<String, Object> item = (Map<String, Object>) effects.get("items");
+        Map<String, Object> itemProps = new LinkedHashMap<>((Map<String, Object>) item.get("properties"));
+        List<String> types = CultivationEffects.TYPES.stream().filter(t -> !V2_EFFECTS_DROPPED.contains(t)).toList();
+        itemProps.put("type", Map.of("type", "string", "enum", types));
+        props.put("effects", Map.of("type", "array", "items", obj(itemProps, (List<String>) item.get("required"))));
+        List<String> required = new ArrayList<>((List<String>) CULT_PROPERTY.get("required"));
+        required.removeAll(V2_DROPPED);
+        return obj(props, required);
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> adding(Map<String, Object> schema, String field, Map<String, Object> property) {
         Map<String, Object> props = new LinkedHashMap<>((Map<String, Object>) schema.get("properties"));
