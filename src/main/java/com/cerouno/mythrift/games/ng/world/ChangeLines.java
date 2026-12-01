@@ -23,9 +23,9 @@ public final class ChangeLines {
     public static final String INSTRUCTION = """
 
 
-            AFTER THE STORY, for the game only (the reader never sees it): a new line with ===CHANGES===, then one line for \
-            each lasting change this reply itself made to the world, in these forms only, names as the story gives them \
-            (write "none" when nothing changed):
+            ALWAYS END WITH THIS, for the game only (the reader never sees it): after the story, a new line with \
+            ===CHANGES===, then one line for each lasting change this reply itself made to the world, in these forms only, \
+            names as the story gives them; the single word none when nothing lasting changed. Never leave it out.
             give: <giver> -> <receiver> | <count> <thing>          (a gift, a reward, a sale's goods; he found something: world -> him)
             pay: <payer> -> <receiver> | <amount>                 (coins or spirit stones, as "15 copper", "2 silver", "3 low-grade spirit stones")
             use: <who> | <count> <thing>                          (swallowed, burned, used up)
@@ -34,28 +34,28 @@ public final class ChangeLines {
             return: <user> -> <owner> | <thing>
             join: <who> | <group> | <rank>                        (a sect, clan, family, guild; also a rank risen to)
             leave: <who> | <group> | left or expelled
-            name: <how the story called them before> = <the name they said>     (add "(false)" for a name that isn't their own)
+            name: <how the story called them before, e.g. the purple-haired woman> = <the name they said>   (whenever a name is said or learned for the first time; add "(false)" for a name that isn't their own)
             trait: <who> | <hair, eyes, face, build, scar, root …> | <what it is now> | <what changed it, if it changed>
             dies: <who> | <how>
-            tells: <teller> -> <listener> | <what they now know>
+            tells: <teller> -> <listener> | <what they now know>        (news, a secret, his deeds, a lie: what matters later; never small talk, never a name)
             promise: <who owes> -> <to whom> | <what> | <when or on what condition>
             moves: <who> | <place>
-            note: <who or what> | <anything else that lasts>
+            note: <who or what> | <a lasting fact no other line fits>   (never a passing moment: being treated, resting, talking)
             Only what this reply showed happen, never what was only planned, feared or imagined; a rumour or a claim keeps \
             its kind: add "(rumour)" or "(claim)" at the end of its line. A sect's cave or room assigned to him is lent, not \
-            given. Titles ("Lady", "Young Master") are never names.""";
+            given. Titles ("Lady", "Young Master") are never names. One change per line.""";
 
     /** A reply and its change lines, apart. */
-    public record Split(String visible, List<Change> changes, List<String> raw) {
+    public record Split(String visible, List<Change> changes, List<String> raw, boolean marked) {
     }
 
     private static final Pattern MARKER = Pattern.compile("(?m)^\\s*=+\\s*CHANGES\\s*=+\\s*$");
 
     /** The reply without its change lines, and the lines read as changes (unreadable ones kept raw only). */
     public static Split split(String reply) {
-        if (reply == null) return new Split("", List.of(), List.of());
+        if (reply == null) return new Split("", List.of(), List.of(), false);
         Matcher m = MARKER.matcher(reply);
-        if (!m.find()) return new Split(reply, List.of(), List.of());
+        if (!m.find()) return new Split(reply, List.of(), List.of(), false);
         String visible = reply.substring(0, m.start()).stripTrailing();
         List<String> raw = new ArrayList<>();
         List<Change> changes = new ArrayList<>();
@@ -66,7 +66,7 @@ public final class ChangeLines {
             Change c = parse(l);
             if (c != null) changes.add(c);
         }
-        return new Split(visible, changes, raw);
+        return new Split(visible, changes, raw, true);
     }
 
     /**

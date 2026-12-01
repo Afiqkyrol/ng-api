@@ -71,7 +71,7 @@ class WorldReplayLiveTest {
                 long t0 = System.nanoTime();
                 String written = gemini.text(model, "story", s.get("system").asText() + ChangeLines.INSTRUCTION, conversation, 8192);
                 ChangeLines.Split split = ChangeLines.split(written);
-                r.append("\n## Reply\n").append(split.visible()).append("\n\n## Narrator lines\n");
+                r.append("\n## Reply\n").append(split.visible()).append("\n\n## Narrator lines (block written: " + split.marked() + ")\n");
                 split.raw().forEach(l -> r.append("- ").append(l).append('\n'));
                 int cut = memUser.lastIndexOf("\n\nNarrator:\n");
                 String user = (cut < 0 ? memUser : memUser.substring(0, cut + "\n\nNarrator:\n".length())) + split.visible();
@@ -88,7 +88,7 @@ class WorldReplayLiveTest {
                 cmp.both().forEach(c -> r.append("- ").append(c.op()).append(": ").append(Compare.ask(w, c)).append('\n'));
                 List<com.cerouno.mythrift.games.ng.world.Change> apply = new ArrayList<>(cmp.both());
                 if (!cmp.doubts().isEmpty()) {
-                    Compare.Answers a = gemini.json(model, "story-ask", Compare.ASK_SYSTEM, Compare.askText(split.visible(), cmp.doubts()),
+                    Compare.Answers a = gemini.json(model, "story-ask", Compare.ASK_SYSTEM, Compare.askText(split.visible(), cmp.doubts(), whoIsWho(mu)),
                             Compare.answerSchema(), Compare.Answers.class, 1024);
                     r.append("\n## Doubts\n");
                     List<com.cerouno.mythrift.games.ng.world.Change> yes = Compare.confirmed(cmp.doubts(), a);
@@ -108,6 +108,20 @@ class WorldReplayLiveTest {
                 System.out.println("v2 replayed " + base + " #" + run);
             }
         }
+    }
+
+    private static List<String> whoIsWho(MemoryUpdate mu) {
+        List<String> out = new ArrayList<>();
+        if (mu.people() == null) return out;
+        for (var p : mu.people()) {
+            if (p == null) continue;
+            List<String> ways = new ArrayList<>();
+            if (p.label() != null) ways.add(p.label());
+            if (p.name() != null && !p.name().equals(p.label())) ways.add(p.name());
+            if (p.looks() != null) ways.add("looks: " + p.looks());
+            if (!ways.isEmpty()) out.add(String.join(", ", ways));
+        }
+        return out;
     }
 
     private static String heroOf(String memUser) {

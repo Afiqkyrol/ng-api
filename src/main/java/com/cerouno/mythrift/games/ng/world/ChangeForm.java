@@ -45,14 +45,17 @@ public final class ChangeForm {
             return: from gives back to its owner something lent to him.
             join: who joins or rises in group (a sect, clan, family, guild, brotherhood) as rank. leave: who leaves group \
             (rank: left or expelled).
-            name: who (as the story called them before) said their name; falseName true when it isn't their own. A title or \
-            a way of addressing someone ("Lady", "Young Master", "Senior Brother") is never a name.
+            name: whenever someone's name is said or learned for the first time: who = how the story called them before \
+            (the label on their card, "the purple-haired woman"), name = the name; falseName true when it isn't their own. \
+            A title or a way of addressing someone ("Lady", "Young Master", "Senior Brother") is never a name.
             trait: who's trait (hair, eyes, face, build, scar, root, voice) is value; cause: what changed it, when it changed.
             dies: who died; cause.
-            tells: who tells to something (about) they now know; a listener knows only what was said to them or what they saw.
+            tells: who tells to something (about) they now know and that matters later (news, a secret, his deeds, a lie), \
+            never small talk and never a name; a listener knows only what was said to them or what they saw.
             promise: from owes to something (thing, amount or about), when: its condition or day.
             moves: who is now at place (someone other than the player's character; his own place is in cultivation.at).
-            note: anything else that lasts, about who.
+            note: a lasting fact about who that no other op fits; never a passing moment (being treated, resting, talking).
+            One change per entry, never two in one.
             For a thing given, used, stolen or lent, also sort (pill:cultivation, pill:healing, pill:breakthrough, pill:fight, \
             talisman, material, manual, recipe, gear:weapon, gear:armour, gear:accessory, treasure, token, food, other, or \
             place for a cave, house or room) and grade as the story says it.

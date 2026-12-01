@@ -202,7 +202,21 @@ public final class Compare {
 
     /** The question call's text: the passage and the numbered questions. */
     public static String askText(String passage, List<Doubt> doubts) {
-        StringBuilder sb = new StringBuilder("# Passage\n").append(passage == null ? "" : passage.trim()).append("\n\n# Questions\n");
+        return askText(passage, doubts, List.of());
+    }
+
+    /**
+     * whoIsWho: the people a question may name, each with the other ways they are called ("Lady: the purple-haired woman,
+     * Mu Rong"), since the passage may say "the woman" where the question says "Lady".
+     */
+    public static String askText(String passage, List<Doubt> doubts, List<String> whoIsWho) {
+        StringBuilder sb = new StringBuilder();
+        if (whoIsWho != null && !whoIsWho.isEmpty()) {
+            sb.append("# Who is who (one person may be called several ways)\n");
+            whoIsWho.forEach(x -> sb.append("- ").append(x).append('\n'));
+            sb.append('\n');
+        }
+        sb.append("# Passage\n").append(passage == null ? "" : passage.trim()).append("\n\n# Questions\n");
         for (int i = 0; i < doubts.size(); i++) sb.append(i + 1).append(". ").append(doubts.get(i).ask()).append('\n');
         return sb.toString();
     }
