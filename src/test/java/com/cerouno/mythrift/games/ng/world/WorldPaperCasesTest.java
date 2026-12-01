@@ -183,6 +183,27 @@ class WorldPaperCasesTest {
         assertThat(WorldCheck.roleQuestions(w, "Rogue cultivator, hunted by the Blood Moon Sect")).isEmpty();
     }
 
+    /** Phase 8: the check also catches a rise the record missed, and leaving the sect. */
+    @Test
+    void theCheckCatchesARiseAndALeaving() {
+        World w = ok(start(), Change.of("join").who("Lin Feng").group("Azure Mist Sect").rank("outer disciple").build());
+        // the same tier in other words: nothing to ask
+        assertThat(WorldCheck.roleQuestions(w, "Outer disciple of the Azure Mist Sect")).isEmpty();
+        List<WorldCheck.Question> rise = WorldCheck.roleQuestions(w, "Inner disciple of the Azure Mist Sect, under Elder Han");
+        assertThat(rise).singleElement().satisfies(q -> {
+            assertThat(q.ifYes().op()).isEqualTo("rise");
+            assertThat(q.ask()).contains("now Inner disciple").contains("the record has outer disciple");
+        });
+        World risen = ok(w, rise.get(0).ifYes());
+        assertThat(risen.memberships(World.HERO)).singleElement().satisfies(m -> assertThat(m.rank()).isEqualTo("Inner disciple"));
+        List<WorldCheck.Question> left = WorldCheck.roleQuestions(risen, "Rogue cultivator, expelled from the Azure Mist Sect");
+        assertThat(left).singleElement().satisfies(q -> {
+            assertThat(q.ifYes().op()).isEqualTo("leave");
+            assertThat(q.ifYes().how()).isEqualTo("expelled");
+        });
+        assertThat(ok(risen, left.get(0).ifYes()).memberships(World.HERO)).isEmpty();
+    }
+
     @Test
     void bug11_receivingAManualIsNotLearningIt() {
         World w = start();

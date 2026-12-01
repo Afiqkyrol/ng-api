@@ -44,14 +44,47 @@ public final class WorldCheck {
             String clause = before.substring(Math.max(0, Math.max(before.lastIndexOf(';'), Math.max(before.lastIndexOf(','), before.lastIndexOf('.'))) + 1));
             String rank = clause.replaceFirst("(?i)\\s+(?:of|in|at)\\s+(?:the\\s+)?$", "").trim();
             if (rank.isEmpty() || rank.split("\\s+").length > 5) rank = r.group(1).trim();
-            boolean member = w.memberships(World.HERO).stream()
-                    .anyMatch(x -> w.thing(x.group()).map(t -> t.name() != null && World.key(t.name()).equals(key)).orElse(false));
-            if (member) continue;
+            World.Member member = w.memberships(World.HERO).stream()
+                    .filter(x -> w.thing(x.group()).map(t -> t.name() != null && World.key(t.name()).equals(key)).orElse(false))
+                    .findFirst().orElse(null);
             String hero = w.hero().called();
+            if (member != null) {
+                // a rank the role gives that the record doesn't (an outer disciple made inner, a disciple made elder): phase 8
+                String now = tier(member.rank()), said = tier(rank);
+                if (said != null && !said.equals(now)) {
+                    out.add(new Question("Does his role show " + hero + "'s standing in the " + group + " is now " + rank
+                            + " (the record has " + (member.rank() == null ? "no rank" : member.rank()) + ")?",
+                            Change.of("rise").who(World.HERO).group(group).rank(rank).build()));
+                }
+                continue;
+            }
             out.add(new Question("Does his role place " + hero + " in the " + group + " in any standing at all, as " + rank
                     + "? (A candidate awaiting induction, a probationary, registered or outer disciple: each counts as belonging, in that rank.)",
                     Change.of("join").who(World.HERO).group(group).rank(rank).build()));
         }
+        // a group the record has him in that the role says he left or was thrown out of (phase 8)
+        for (World.Member mine : w.memberships(World.HERO)) {
+            String group = w.called(mine.group());
+            if (group == null || group.isBlank()) continue;
+            Pattern left = Pattern.compile("(?i)\\b(former(ly)?|ex-|left|quit|expelled|cast out|thrown out|banished|renounced|no longer)\\b[^;.]{0,40}"
+                    + Pattern.quote(group.replaceFirst("(?i)^the\\s+", "")));
+            if (!left.matcher(role).find()) continue;
+            out.add(new Question("Does his role show " + w.hero().called() + " is no longer of the " + group + " (left it or was expelled)?",
+                    Change.of("leave").who(World.HERO).group(group).how(role.toLowerCase().contains("expel") || role.toLowerCase().contains("cast out")
+                            || role.toLowerCase().contains("banish") ? "expelled" : "left").build()));
+        }
         return out;
+    }
+
+    /** A rank's tier, to tell a real change from wording: outer, inner, core, elder, master; null when none is said. */
+    static String tier(String rank) {
+        if (rank == null) return null;
+        String r = rank.toLowerCase();
+        if (r.matches(".*\\b(sect master|sect leader|patriarch|matriarch|head)\\b.*")) return "master";
+        if (r.matches(".*\\b(elder|deacon|protector|steward)\\b.*")) return "elder";
+        if (r.matches(".*\\b(core|true|direct|personal|elite|legacy)\\b.*")) return "core";
+        if (r.matches(".*\\binner\\b.*")) return "inner";
+        if (r.matches(".*\\b(outer|registered|probationary|servant|handyman)\\b.*")) return "outer";
+        return null;
     }
 }

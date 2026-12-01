@@ -1002,6 +1002,16 @@ public class StoryServiceImpl implements StoryService {
             String fightLine = Cultivation.fightLine(story.getId(), known, present, today, text, rollSeq);
             if (fightLine != null) user += "\n\n# " + fightLine;
         }
+        // v2 phase 8, chat on the blocks: what he holds and how, his groups, and what each person here knows (R1, R5), and
+        // what his message tries settled by the rules first (phase 7), as the story's narrator has them
+        if (l0.world() != null) {
+            var w = CultivationWorld.syncCards(l0.world(), cards);
+            List<StoryCast.Card> talking = cards.stream().filter(k -> k.id != null && in.stream().anyMatch(p -> k.id.equals(p.cardId()))).toList();
+            String note = CultivationWorld.note(w, talking);
+            if (note != null) user += "\n\n# " + note;
+            String settled = settledFirst(story, text, known, w, today);
+            if (settled != null) user += "\n\n# " + settled;
+        }
         String system = StoryPrompts.SPACE_CHAT + "\n\n# The world\n" + cut(premiseOf(story), 2500);
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatReply reply;
         usageTracker.start();
