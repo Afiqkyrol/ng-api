@@ -204,6 +204,17 @@ class WorldPaperCasesTest {
         assertThat(ok(risen, left.get(0).ifYes()).memberships(World.HERO)).isEmpty();
     }
 
+    /** Story 78 (2 Dec): a note on "The world" stopped the whole turn; now it is refused and the rest go on. */
+    @Test
+    void aChangeTheRulesCantReadIsLeftOutAndTheRestApply() {
+        World w = start();
+        var batch = WorldRules.applyAll(w, List.of(
+                Change.of("note").who("The world").what("Gossip spreads about a merchant's daughter").build(),
+                Change.of("move").who("Lin Feng").place("Twin Fang pass").build()), WorldRules.Ctx.at(10, 600, "memory"));
+        assertThat(batch.refused()).singleElement().satisfies(s -> assertThat(s.why()).contains("a note on no one"));
+        assertThat(batch.lines()).anySatisfy(l -> assertThat(l).contains("Twin Fang pass"));
+    }
+
     @Test
     void bug11_receivingAManualIsNotLearningIt() {
         World w = start();

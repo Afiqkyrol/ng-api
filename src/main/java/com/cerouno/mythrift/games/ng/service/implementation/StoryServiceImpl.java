@@ -6237,7 +6237,7 @@ public class StoryServiceImpl implements StoryService {
                 rollUp(storyId);
                 planArc(storyId, seq);
             } catch (RuntimeException e) {
-                log.warn("Story {}: memory not updated: {}", storyId, e.getMessage());
+                log.warn("Story {}: memory not updated: {}", storyId, e.getMessage(), e);
             } finally {
                 usageTracker.finish(null, null);
                 if (suggested != null) suggested.complete(written);
@@ -6627,17 +6627,25 @@ public class StoryServiceImpl implements StoryService {
                 com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate report = leaveStay.isEmpty() ? update.cultivation()
                         : CultivationChat.notCountedTwice(storyId, update.cultivation(), leaveStay);
                 if (ledger.world() != null && v2Changes != null) {
-                    com.cerouno.mythrift.games.ng.world.World w0 = com.cerouno.mythrift.games.ng.world.WorldRules.tidyPlaces(
-                            CultivationWorld.syncCards(ledger.world(), cards));
-                    List<String> scenePeople = StoryCast.present(cards, seq, input).stream().map(StoryCast::display).toList();
-                    var ctx = com.cerouno.mythrift.games.ng.world.WorldRules.Ctx.at(dayAfter == null ? 0 : dayAfter,
-                                    ledger.cultivation().minuteNow(), "memory")
-                            .withHero(CultivationWorld.heroCopper(ledger.cultivation()), CultivationWorld.heroItems(ledger.cultivation()))
-                            .withScene(scenePeople);
-                    v2Batch = com.cerouno.mythrift.games.ng.world.WorldRules.applyAll(w0, v2Changes, ctx);
-                    report = CultivationWorld.withBridged(report, CultivationWorld.bridge(v2Batch, w0));
-                    log.info("Story {}: v2 applied: {}", storyId, v2Batch.lines());
-                    for (var r : v2Batch.refused()) log.info("Story {}: v2 refused: {}", storyId, r.why());
+                    // v2 never costs the turn: if it fails, this turn goes by today's reading alone (story 78, 2 Dec: a v2
+                    // failure lost his /leave, so he stayed in the house)
+                    try {
+                        com.cerouno.mythrift.games.ng.world.World w0 = com.cerouno.mythrift.games.ng.world.WorldRules.tidyPlaces(
+                                CultivationWorld.syncCards(ledger.world(), cards));
+                        List<String> scenePeople = StoryCast.present(cards, seq, input).stream().map(StoryCast::display).toList();
+                        var ctx = com.cerouno.mythrift.games.ng.world.WorldRules.Ctx.at(dayAfter == null ? 0 : dayAfter,
+                                        ledger.cultivation().minuteNow(), "memory")
+                                .withHero(CultivationWorld.heroCopper(ledger.cultivation()), CultivationWorld.heroItems(ledger.cultivation()))
+                                .withScene(scenePeople);
+                        var v2b = com.cerouno.mythrift.games.ng.world.WorldRules.applyAll(w0, v2Changes, ctx);
+                        report = CultivationWorld.withBridged(report, CultivationWorld.bridge(v2b, w0));
+                        v2Batch = v2b;
+                        log.info("Story {}: v2 applied: {}", storyId, v2Batch.lines());
+                        for (var r : v2Batch.refused()) log.info("Story {}: v2 refused: {}", storyId, r.why());
+                    } catch (RuntimeException e) {
+                        log.error("Story {}: v2 failed this turn, today's reading alone applies", storyId, e);
+                        v2Batch = null;
+                    }
                 }
                 Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), report, dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), ambushed && input != null ? "ambush: " + input : input, newest);

@@ -115,6 +115,8 @@ public final class WorldRules {
         }
     }
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(WorldRules.class);
+
     public static Batch applyAll(World world, List<Change> changes, Ctx ctx) {
         int before = world.seq();
         List<Step> steps = new ArrayList<>();
@@ -175,6 +177,11 @@ public final class WorldRules {
             };
         } catch (Refused r) {
             return new Work(world, ctx, firstNew).refuse(c, r.getMessage());
+        } catch (RuntimeException e) {
+            // one change the rules can't read never stops the turn: it is refused, the rest go on (story 78, 2 Dec: a note on
+            // "The world" stopped the memory step, so his /leave never took him out of the house)
+            log.warn("A change the rules couldn't apply, left out: {} ({})", c, e.toString());
+            return new Work(world, ctx, firstNew).refuse(c, "it couldn't be read: " + e.getClass().getSimpleName());
         }
     }
 
@@ -1123,7 +1130,9 @@ public final class WorldRules {
             String who = party(c.who(), c.thingKind() == null ? PERSON : c.thingKind());
             String text = c.what() == null ? c.about() : c.what();
             if (text == null || text.isBlank()) throw new Refused("an empty note");
-            Thing t = now().thing(who).orElseThrow();
+            // a note on the world itself, or on no one, belongs to no thing: nothing to keep it on
+            Thing t = who == null ? null : now().thing(who).orElse(null);
+            if (t == null) throw new Refused("a note on no one in particular");
             if (t.notes().stream().anyMatch(n -> World.key(n).equals(World.key(text)))) return new Step(world, SAME, null, List.of(), "already noted", null);
             List<String> notes = new ArrayList<>(t.notes());
             notes.add(text.trim());
