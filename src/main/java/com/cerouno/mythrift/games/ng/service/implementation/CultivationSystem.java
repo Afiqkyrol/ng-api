@@ -196,7 +196,14 @@ final class CultivationSystem {
         return rewards(storyId, h, realm, stage, seedIndex, above, java.util.Set.of());
     }
 
-    static List<Boon> rewards(long storyId, Sheet h, int realm, int stage, int seedIndex, int above, java.util.Set<String> has) {
+    /** In the "has" set: his root is untested, so rewards neither name it nor lean on its element. */
+    static final String ROOT_HIDDEN = "#rootHidden";
+
+    static List<Boon> rewards(long storyId, Sheet h0, int realm, int stage, int seedIndex, int above, java.util.Set<String> has) {
+        Sheet h = has != null && has.contains(ROOT_HIDDEN) ? new Sheet(h0.cardId(), h0.name(), h0.realm(), h0.stage(), h0.progress(), "untested",
+                h0.physique(), h0.method(), h0.methodStep(), h0.path(), h0.heartMarks(), h0.bornDay(), h0.arts(), h0.weapon(), h0.armour(),
+                h0.accessories(), h0.items(), h0.wound(), h0.lasting(), h0.money(), h0.crafts(), h0.pillsThisStage(), h0.gateFrom(), h0.dead(),
+                h0.undyingUsedAt()) : h0;
         Random r = CultivationRules.seeded(storyId * 7_919L + seedIndex * 104_729L + above);
         int step = Math.min(15, CultivationRules.normStep(realm, Math.max(1, stage)) + above);
         List<Boon> out = new ArrayList<>();
@@ -226,7 +233,7 @@ final class CultivationSystem {
         String root = h.root() == null ? "average" : h.root().toLowerCase(Locale.ROOT);
         int pick = r.nextInt(3);
         // Root purity: one step, never past a single-element root
-        if (pick == 0 && (root.equals("trash") || root.equals("average"))) {
+        if (pick == 0 && (root.equals("trash") || root.equals("average")) && !has.contains(ROOT_HIDDEN)) {
             String to = root.equals("trash") ? "average" : "genius:" + basic(r, h);
             return new Boon("root", "Root Purification", "His spiritual root is refined: " + Cultivation.rootName(h.root()) + " → "
                     + Cultivation.rootName(to) + ".", null, null, null, null, null, to);

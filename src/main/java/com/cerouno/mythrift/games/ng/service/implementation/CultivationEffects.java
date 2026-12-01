@@ -36,7 +36,7 @@ final class CultivationEffects {
     private CultivationEffects() {
     }
 
-    static final List<String> TYPES = List.of("progress", "realm", "root", "physique", "art", "item", "money", "condition", "home",
+    static final List<String> TYPES = List.of("progress", "realm", "root", "tested", "physique", "art", "item", "money", "condition", "home",
             "sect", "relation", "lifespan", "fame", "contribution", "auction", "path", "fact");
     static final List<String> SOURCES = List.of("gift", "reward", "found", "loot", "teaching", "treasure", "trade", "barter", "debt",
             "given", "stolen", "lost", "injury", "cure", "event");
@@ -133,7 +133,9 @@ final class CultivationEffects {
                     case "realm" -> realm(c, e, lines, reconcile);
                     case "art" -> art(c, e, source, cards, lines, reconcile);
                     case "condition" -> condition(c, e, source, today, lines);
-                    case "root" -> root(c, e, source, lines, reconcile, today);
+                    // An untested root: a test in the story shows it, never changes it (the orphan story, 1 Dec)
+                    case "root", "tested" -> Cultivation.rootHidden(c) ? shown(c, lines)
+                            : e.type().equalsIgnoreCase("tested") ? c : root(c, e, source, lines, reconcile, today);
                     case "physique" -> physique(c, e, source, lines, reconcile, today);
                     case "lifespan" -> lifespan(c, e, lines, reconcile, today);
                     case "relation" -> relation(c, e, cards, lines);
@@ -618,6 +620,11 @@ final class CultivationEffects {
             }
         }
         return out;
+    }
+
+    private static CultState shown(CultState c, List<String> lines) {
+        lines.add("Spiritual root tested: " + Cultivation.rootName(c.hero().root()));
+        return Cultivation.rootShown(c);
     }
 
     private static CultState root(CultState c, Effect e, String source, List<String> lines, List<String> reconcile, Integer today) {

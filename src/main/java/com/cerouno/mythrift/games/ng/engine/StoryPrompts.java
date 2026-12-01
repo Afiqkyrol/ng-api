@@ -908,7 +908,7 @@ public final class StoryPrompts {
             realm, a sealed small world or an inheritance ground. In people, closeness: how they feel toward him, -3 (hostile) to \
             +3 (family, master, Dao companion), as this exchange shows it. effects: every other change this exchange made, one \
             entry each, so the code can count it: type (progress: cultivation given by Qi, a fruit or an epiphany, amount in % \
-            of a stage; realm: stages gained or lost, amount in stages; root; physique; art: taught or lost, kind attack, \
+            of a stage; realm: stages gained or lost, amount in stages; root; tested: his spiritual root was tested and shown (a testing stone, a sect's trial); physique; art: taught or lost, kind attack, \
             defence, movement, support or method; item: a thing, kind from pill:cultivation, pill:healing, pill:breakthrough, \
             pill:fight, talisman, material, manual, recipe, gear:weapon, gear:armour, gear:accessory, treasure, token, food, \
             other; money: coins; condition: a poison, curse, seal, exhaustion or blessing, with mods (bp, speed, heal as \
@@ -983,7 +983,7 @@ public final class StoryPrompts {
 
             Step 6. Other changes to him. Each one is one effect:
               6a. Qi, a fruit or an epiphany that moved his cultivation -> progress, amount in % of a stage. Stages gained \
-            or lost -> realm, amount in stages. A changed root -> root; a changed body -> physique; years added -> lifespan.
+            or lost -> realm, amount in stages. A changed root -> root; his root tested and shown -> tested; a changed body -> physique; years added -> lifespan.
               6b. A poison, curse, seal, exhaustion or blessing -> condition, with mods (bp, speed, heal as fractions like \
             -0.2; block:cultivate, block:craft, block:fight; conceal; sense), days, and its cure. Cured -> condition with \
             source cure.

@@ -1168,7 +1168,7 @@ public class StoryServiceImpl implements StoryService {
         double age = Cultivation.ageYears(h, today, c0);
         StringBuilder user = new StringBuilder("# The world\n").append(cut(premiseOf(story), 3500))
                 .append("\n\n# Him now\n").append(story.getAvatarName()).append(", age ").append(Cultivation.ageText(age)).append(": ")
-                .append(CultivationRules.realmName(h.realmNow(), h.stageNow())).append("; root: ").append(Cultivation.rootName(h.root()))
+                .append(CultivationRules.realmName(h.realmNow(), h.stageNow())).append("; root: ").append(Cultivation.rootHidden(c0) ? "untested (unknown: never name it)" : Cultivation.rootName(h.root()))
                 .append(h.physique() == null ? "" : "; body: " + CultivationRules.physiqueText(h.physique()))
                 .append(h.method() == null ? "; no cultivation method yet" : "; method: " + h.method())
                 .append("; lifespan of his realm: ").append(CultivationRules.lifespan(h.realmNow())).append(" years.");
@@ -1301,6 +1301,8 @@ public class StoryServiceImpl implements StoryService {
     private static java.util.Set<String> blessingsOn(CultState c) {
         java.util.Set<String> out = new java.util.HashSet<>();
         if (c != null) for (var k : c.fxOrEmpty().conditionsOrEmpty()) out.add(k.name());
+        // An untested root: the System's rewards neither name it nor lean on its element
+        if (Cultivation.rootHidden(c)) out.add(CultivationSystem.ROOT_HIDDEN);
         return out;
     }
 

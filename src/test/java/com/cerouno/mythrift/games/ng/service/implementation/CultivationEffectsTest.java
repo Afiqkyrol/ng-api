@@ -150,6 +150,32 @@ class CultivationEffectsTest {
     }
 
     @Test
+    void anUntestedRootStaysUnknownUntilATestShowsIt() {
+        // The orphan story (1 Dec): the player picks the root; he doesn't know it until a test in the story shows it
+        CultState c = Cultivation.start(Map.of("start", Map.of("realm", 0, "stage", 0, "ageYears", 16, "root", "genius:fire", "rootHidden", true)), null, "Lin Feng");
+        assertTrue(Cultivation.rootHidden(c));
+        String quiet = Cultivation.note(1L, c, List.of(), DAY_10, "Lin Feng", "I sweep the hut", 2);
+        assertFalse(quiet.contains("fire"), "never told while untested");
+        assertTrue(quiet.contains("Root: untested"));
+        assertTrue(Cultivation.note(1L, c, List.of(), DAY_10, "Lin Feng", "I put my hand on the testing stone", 3).contains("single fire root"),
+                "a test's turn: the narrator knows what it shows");
+        assertTrue(Cultivation.statusOf(null, c, DAY_10).power().contains("spiritual root untested"));
+        assertEquals("Root: untested (it counts all the same; a test will tell)", Cultivation.qiSteps(c, c.hero(), 16, DAY_10, 1, 8 * 60).get(0));
+        // A root effect while untested shows it, and never changes it
+        Effect said = new Effect("root", "event", null, "average root", null, null, null, "gain", null, null, null, null, null, null, null, null);
+        CultivationEffects.Result r = CultivationEffects.apply(1L, c, List.of(said), List.of(), DAY_10, "I put my hand on the testing stone");
+        assertFalse(Cultivation.rootHidden(r.state()));
+        assertEquals("genius:fire", r.state().hero().root());
+        assertTrue(r.lines().contains("Spiritual root tested: single fire root (genius)"), r.lines().toString());
+        // The System offers no root reward while it is untested
+        for (int i = 0; i < 60; i++) {
+            for (var b : CultivationSystem.rewards(i, hero(1, 1, 16), 1, 1, i % 5, 0, java.util.Set.of(CultivationSystem.ROOT_HIDDEN))) {
+                assertFalse("root".equals(b.kind()), b.toString());
+            }
+        }
+    }
+
+    @Test
     void aClaimedPlaceSellsOnlyForWhatHeBuilt() {
         // The 1 Dec QA: a cave he found for nothing listed at 900 stones
         Effect found = new Effect("home", "found", null, "the cliff cave", "cave abode", null, null, "gain", null, null, null, null,

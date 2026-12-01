@@ -111,7 +111,9 @@ final class Cultivation {
                 0, null, arts, gearOf(s.get("weapon"), "weapon"), gearOf(s.get("armour"), "armour"), accessoriesOf(s.get("accessories")),
                 items, 0.0, List.of(), money, Map.of(), 0, null, false, null);
         int minute = clockMinutes(str(s.get("clock")));
-        return new CultState(hero, List.of(), minute < 0 ? 8 * 60 : minute, (int) Math.round(ageYears * 360), null, List.of(), List.of(), null, spaceOf(s.get("space")), null, null, null, null, null);
+        // An untested root (the orphan story, 1 Dec): he doesn't know it until a test in the story shows it
+        Map<String, Boolean> settings = Boolean.TRUE.equals(s.get("rootHidden")) ? Map.of(ROOT_HIDDEN, true) : null;
+        return new CultState(hero, List.of(), minute < 0 ? 8 * 60 : minute, (int) Math.round(ageYears * 360), null, List.of(), List.of(), null, spaceOf(s.get("space")), null, null, settings, null, null);
     }
 
     private static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space spaceOf(Object o) {
@@ -360,7 +362,10 @@ final class Cultivation {
         String body = body(age);
         if (body != null) n.append(" His body: ").append(body).append(".");
         // His talent, so the story can show it (the 30 Nov QA: a Star Body the story never mentioned)
-        n.append(" Root: ").append(rootName(h.root()));
+        if (!rootHidden(c)) n.append(" Root: ").append(rootName(h.root()));
+        else if (input != null && TESTING.matcher(input).find()) n.append(" Root: untested so far; if it is tested in this reply (a testing stone, a sect's trial), the test shows exactly: ")
+                .append(rootName(h.root()));
+        else n.append(" Root: untested: no one, he included, knows it; never name it or hint at it until a test in the story shows it");
         if (h.physique() != null) n.append("; special physique: ").append(CultivationRules.physiqueText(h.physique()));
         n.append(".");
         n.append(" Wound: ").append(round1(h.woundNow())).append(" (").append(CultivationRules.woundLevel(h.woundNow())).append(")");
@@ -505,6 +510,23 @@ final class Cultivation {
         return h.itemsOrEmpty().stream().filter(i -> i.name() != null && ("pill:breakthrough".equals(i.kind()) || same(i.name(), key)))
                 .findFirst().orElse(null);
     }
+
+    /** The settings key of an untested root (the orphan story): he doesn't know it until a test shows it. */
+    static final String ROOT_HIDDEN = "rootHidden";
+
+    static boolean rootHidden(CultState c) {
+        return c != null && c.settings() != null && Boolean.TRUE.equals(c.settings().get(ROOT_HIDDEN));
+    }
+
+    /** His root shown to him: the untested flag gone. */
+    static CultState rootShown(CultState c) {
+        if (!rootHidden(c)) return c;
+        Map<String, Boolean> set = new java.util.LinkedHashMap<>(c.settings());
+        set.remove(ROOT_HIDDEN);
+        return c.withSettings(Map.copyOf(set));
+    }
+
+    private static final Pattern TESTING = Pattern.compile("(?i)\\b(test|tested|testing|trial|aptitude|talent|measure|recruit|examin|root|stone tablet|crystal ball)");
 
     static String limits(Sheet h) {
         double w = h.woundNow();
@@ -1442,7 +1464,7 @@ final class Cultivation {
         HeroView hv = new HeroView(h.name(), CultivationRules.realmName(h.realmNow(), h.stageNow()), round1(h.progressNow()),
                 Math.round(CultivationRules.bp(h, age) * Math.max(0.1, 1 + CultivationEffects.mod(c, "bp", today))), round1(h.woundNow()),
                 CultivationRules.woundLevel(h.woundNow()), ageText(age),
-                CultivationRules.lifespan(h.realmNow()), rootName(h.root()), CultivationRules.physiqueText(h.physique()),
+                CultivationRules.lifespan(h.realmNow()), rootHidden(c) ? "untested" : rootName(h.root()), CultivationRules.physiqueText(h.physique()),
                 h.method() == null ? "none" : h.method() + " (" + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")",
                 Math.round(rate * 100000) / 100000.0, Math.round(toNext), Math.round(CultivationRules.healPerHour(h, 1) * 1000) / 1000.0,
                 arts, gear, h.itemsOrEmpty().stream().map(i -> itemLine(i) + sig(c, i.name())).toList(), CultivationRules.moneyText(h.moneyOrZero()),
@@ -1495,6 +1517,7 @@ final class Cultivation {
 
     static List<String> qiSteps(CultState c, Sheet h, double age, Integer today, double speedMod, int minute, double boostHere, String stone) {
         List<String> out = new ArrayList<>(CultivationRules.qiSteps(h, age, minute));
+        if (rootHidden(c)) out.replaceAll(s -> s.startsWith("Root: ") ? "Root: untested (it counts all the same; a test will tell)" : s);
         double named = 0;
         for (var k : c.fxOrEmpty().conditionsOrEmpty()) {
             if (k.untilDay() != null && today != null && today > k.untilDay()) continue;
@@ -1546,7 +1569,8 @@ final class Cultivation {
         if (h.method() != null) arts.add(h.method() + " (cultivation method, " + CultivationRules.gradeName(h.methodStep() == null ? 0 : h.methodStep()) + ")");
         arts.addAll(h.artsOrEmpty().stream().map(a -> artLine(a, h.realmNow(), h) + sig(c, a.name())).toList());
         String power = "Battle prowess " + Math.round(CultivationRules.bp(h, ageYears(h, today, c))) + "; " + round1(h.progressNow())
-                + "% of the stage; " + rootName(h.root()) + (h.physique() == null ? "" : "; " + CultivationRules.physiqueText(h.physique()));
+                + "% of the stage; " + (rootHidden(c) ? "spiritual root untested" : rootName(h.root()))
+                + (h.physique() == null ? "" : "; " + CultivationRules.physiqueText(h.physique()));
         return new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StatusFields(CultivationRules.moneyText(h.moneyOrZero()), items,
                 injuries, CultivationRules.realmName(h.realmNow(), h.stageNow()), power, arts, card == null ? null : card.places());
     }
