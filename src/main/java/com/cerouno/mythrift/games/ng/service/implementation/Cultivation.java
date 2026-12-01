@@ -957,7 +957,11 @@ final class Cultivation {
         if (u.at() != null) {
             String host = u.at().host() == null || u.at().host().isBlank() ? null : u.at().host().trim();
             StoryCast.Card hc = host == null ? null : cardNamed(cards, host);
-            at = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where(u.at().place(), hc == null ? host : StoryCast.display(hc),
+            if (host != null && !CultivationSpace.personHost(host, hc == null ? null : hc.id)) {
+                log.info("Story {}: host {} at {} is no one's home: no host", storyId, host, u.at().place());
+                host = null;
+            }
+            at =new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where(u.at().place(), hc == null ? host : StoryCast.display(hc),
                     hc == null ? null : hc.id, dayAfter);
             log.info("Story {}: at {} (host {}, card {})", storyId, u.at().place(), host, hc == null ? null : hc.id);
         }
@@ -1517,7 +1521,7 @@ final class Cultivation {
                 c.space() == null ? null : CultivationSpace.view(storyId, c, cards, today, chapters, null),
                 c.here() != null ? null : CultivationCraft.market(storyId, h, today),
                 // Never a guest at his own family's: a household host is home (the 1 Dec QA)
-                !home && c.here() == null && c.at() != null && c.at().host() != null && today != null && c.at().day() != null && today - c.at().day() <= 1
+                !home && c.here() == null && c.at() != null && CultivationSpace.personHost(c.at().host(), c.at().hostCardId()) && today != null && c.at().day() != null && today - c.at().day() <= 1
                         && !CultivationSpace.household(c.space(), cards, c.at().hostCardId())
                         ? (c.at().place() != null && !c.at().place().isBlank() ? c.at().place() : c.at().host() + "'s home") : null,
                 effectsView(c, today)).withCanEnter(home ? c.space().name() : null);

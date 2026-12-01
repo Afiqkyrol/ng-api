@@ -779,10 +779,24 @@ final class CultivationSpace {
         return null;
     }
 
+    // A host named as a group or a public place is no one's home (story 76, 1 Dec: "Trial Grounds", host "Iron Sword Sect",
+    // was offered as a guest's visit at tier 0)
+    private static final java.util.regex.Pattern NOT_A_PERSON = java.util.regex.Pattern.compile(
+            "(?i)(\\b(sect|clan|guild|academy|pavilion|palace|brotherhood|sisterhood|alliance|society|league|gang|order|army|"
+                    + "empire|kingdom|dynasty|temple|monastery|school|association|council|court)\\b"
+                    + "|\\b(hall|halls|grounds|ground|arena|square|plaza|market|peak|mountain|valley|city|town|village|gate|tower|"
+                    + "library|pavilions|realm|forest|wilds|ruins)\\s*$)");
+
+    /** A host that is a person: someone with a card, or a name that reads as no group or public place. */
+    static boolean personHost(String host, Long hostCardId) {
+        if (host == null || host.isBlank()) return false;
+        return hostCardId != null || !NOT_A_PERSON.matcher(host.trim()).find();
+    }
+
     /** Going in as a guest where the story has him at someone's home: their place, at a tier by their realm. */
     static CultState visit(CultState c, List<StoryCast.Card> cards, Integer today) {
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where at = c.at();
-        if (at == null || at.host() == null) return null;
+        if (at == null || !personHost(at.host(), at.hostCardId())) return null;
         StoryCast.Card host = at.hostCardId() == null ? Cultivation.cardNamed(cards, at.host()) : cardOf(cards, at.hostCardId());
         Sheet hs = host == null ? null : Cultivation.sheetOf(c.peopleOrEmpty(), host.id);
         int realm = hs == null ? 0 : hs.realmNow();

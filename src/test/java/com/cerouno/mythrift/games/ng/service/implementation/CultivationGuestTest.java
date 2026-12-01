@@ -102,6 +102,29 @@ class CultivationGuestTest {
         assertFalse(out.space().insideNow());
     }
 
+    /** Story 76 (1 Dec): "Trial Grounds", host "Iron Sword Sect", was offered as a guest's visit at tier 0. */
+    @Test
+    void aSectOrAPublicPlaceIsNoOnesHome() {
+        StoryCast.Card xiao = card(5, "Xiao Hu", "a loyal friend");
+        CultUpdate trial = new CultUpdate(null, null, null, null, null, null, null, null, null, null, null, null, null,
+                new Where("Trial Grounds", "Iron Sword Sect", null, null));
+        Cultivation.Applied a = Cultivation.apply(1L, state(home("owner", 2, List.of(), false), null, null), trial, DAY_10, DAY_10,
+                List.of(xiao), new Cultivation.Rolls(1, 0, 0, 0));
+        assertEquals("Trial Grounds", a.state().at().place(), "where he is stays");
+        assertNull(a.state().at().host());
+        assertNull(Cultivation.view(1L, a.state(), DAY_10, "Day 10", List.of(xiao), Chapters.EMPTY).canVisit());
+        assertNull(CultivationSpace.visit(a.state(), List.of(xiao), DAY_10));
+        // A save from before the fix, with the sect kept as host, isn't offered either
+        CultState old = state(home("owner", 2, List.of(), false), null, new Where("Trial Grounds", "Iron Sword Sect", null, DAY_10));
+        assertNull(Cultivation.view(1L, old, DAY_10, "Day 10", List.of(xiao), Chapters.EMPTY).canVisit());
+        assertNull(CultivationSpace.visit(old, List.of(xiao), DAY_10));
+        for (String h : List.of("the Azure Mist Sect", "Lin Clan", "Main Hall", "the market", "Third Peak"))
+            assertFalse(CultivationSpace.personHost(h, null), h);
+        for (String h : List.of("Xiao Hu", "Elder Han", "Old Madam Su", "his father"))
+            assertTrue(CultivationSpace.personHost(h, null), h);
+        assertTrue(CultivationSpace.personHost("Elder Mo of the Third Peak", 7L), "someone with a card is a person");
+    }
+
     /** The 30 Nov local test: the filters on a live exchange rebuilt the report and dropped where he is and the invitations. */
     @Test
     void whereHeIsAndInvitationsSurviveTheChecksOnALiveExchange() {
