@@ -1083,7 +1083,8 @@ public final class StoryPrompts {
             decide in character, with any condition they set. Leave it empty otherwise.
             handed: every hand-over in this exchange, exactly as the talk shows it: type money (coins: copper, silver, gold, \
             low, mid, high, top) or item (what, count); direction lose when he gives or pays, gain when someone gives him \
-            something; from: the other person. Empty when nothing changed hands.
+            something; from: the other person. Only what was taken: an offer refused, coins left lying or given back are \
+            not a hand-over. Empty when nothing changed hands.
             fight: only when blows were really exchanged in this exchange: happened true; against: each opponent by name; \
             result: won, lost, fled, stopped, or ongoing when it carries on into his next message; fate of the loser: spared, \
             captured or killed (killed only when the talk shows it). Leave it out otherwise.

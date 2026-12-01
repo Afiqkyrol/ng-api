@@ -341,6 +341,32 @@ final class CultivationWorld {
         return new Bridged(effects, used);
     }
 
+    /**
+     * The places the world has him own or use that his home and places don't list: each as the home effect today's code
+     * adopts (owned: owner; lent: dweller, or tenant until a day), so the space screen follows his holdings.
+     */
+    static List<Effect> missingPlaces(World w, CultState c, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st, int day) {
+        List<Effect> out = new ArrayList<>();
+        if (w == null || c == null) return out;
+        java.util.Set<String> have = new java.util.HashSet<>();
+        if (c.space() != null && c.space().name() != null) {
+            have.add(World.key(c.space().name()));
+            c.space().aliasesOrEmpty().forEach(a -> have.add(World.key(a)));
+        }
+        if (st != null) for (var p : st.propertiesOrEmpty()) if (p != null && p.space() != null && p.space().name() != null) have.add(World.key(p.space().name()));
+        for (World.Holding h : w.holdingsOf(World.HERO)) {
+            World.Thing t = w.thing(h.thing()).orElse(null);
+            if (t == null || !World.PLACE.equals(t.kind())) continue;
+            if (!(h.how().equals(World.OWNS) || h.how().equals(World.USES) && w.mayUse(World.HERO, t.id(), day))) continue;
+            if (have.contains(World.key(t.called())) || t.aliases().stream().anyMatch(a -> have.contains(World.key(a.name())))) continue;
+            boolean owned = h.how().equals(World.OWNS);
+            String holding = owned ? "owner" : h.until() != null && h.until().day() != null ? "tenant" : "dweller";
+            out.add(new Effect("home", owned ? "found" : "gift", owned ? null : w.called(h.from()), t.called(), null, null, null, "gain", null,
+                    null, null, null, null, null, holding, null, null));
+        }
+        return out;
+    }
+
     /** A rank as the sect effect counts it: outer, inner, core or elder. */
     static String rankOf(String rank) {
         if (rank == null) return "outer";
@@ -441,6 +467,10 @@ final class CultivationWorld {
      */
     static After after(long storyId, WorldRules.Batch b, Integer day, CultState c, List<StoryCast.Card> cards) {
         World w = b.world();
+        // a realm taken for a group before the rule refused it (story 75: "Foundation Establishment") is no group of his
+        World w0 = w;
+        List<World.Member> kept = w.members().stream().filter(m -> !WorldRules.realmName(w0.called(m.group()))).toList();
+        if (kept.size() != w.members().size()) w = new World(w.things(), w.holdings(), kept, w.events(), w.knows(), w.owed(), w.seq(), w.mark());
         List<String> news = new ArrayList<>(c.newsOrEmpty());
         for (WorldRules.Step s : b.refused()) {
             if (s.why() == null || !s.why().contains("(R")) continue;

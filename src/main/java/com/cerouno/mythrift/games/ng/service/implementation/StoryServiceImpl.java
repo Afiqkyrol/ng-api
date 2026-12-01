@@ -999,6 +999,10 @@ public class StoryServiceImpl implements StoryService {
         }
         List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAnswer> answers = CultivationChat.kept(reply == null ? null : reply.replies(), in, called);
         if (answers.isEmpty()) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "Nobody answered. Say it again.");
+        // v2: a hand-over counts only when the talk shows it taken (story 75: Zhao Hu refused the copper, and it was paid)
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed> handedOk = reply == null || reply.handed() == null ? List.of()
+                : extrasOf(story).ledgerOrEmpty().world() == null ? reply.handed()
+                : takenHandOvers(story, text, answers, reply.handed());
         int seq = all.isEmpty() ? 0 : all.get(all.size() - 1).getSeq();
         List<String> lines = new ArrayList<>();
         String threadKey = key;
@@ -1051,8 +1055,8 @@ public class StoryServiceImpl implements StoryService {
             long moneyBefore = CultivationRules.copperValue(next.hero().moneyOrZero());
             List<String> handedItems = new ArrayList<>();
             List<String> foughtWith = new ArrayList<>();
-            if (!far && reply != null && reply.handed() != null && !reply.handed().isEmpty()) {
-                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx = CultivationChat.handed(reply.handed(), text);
+            if (!far && reply != null && !handedOk.isEmpty()) {
+                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx = CultivationChat.handed(handedOk, text);
                 for (var e : fx) if ("item".equals(e.type()) && e.what() != null) handedItems.add(e.what());
                 if (!fx.isEmpty()) {
                     CultivationEffects.Result r = CultivationEffects.apply(story.getId(), next, fx, cards, newDay, text);
@@ -1132,8 +1136,8 @@ public class StoryServiceImpl implements StoryService {
             Ledger after = l.withCultivation(final_(next)).withToday(dateOfDay(newDay)).withStanding(CultivationProperty.synced(next, st6));
             // v2: what the talk handed over is the chat's own event in the world, so /leave's report of it is the same one (R3)
             if (l.world() != null && !far && reply != null) {
-                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> handedFx = reply.handed() == null || reply.handed().isEmpty()
-                        ? List.of() : CultivationChat.handed(reply.handed(), text);
+                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> handedFx = handedOk.isEmpty()
+                        ? List.of() : CultivationChat.handed(handedOk, text);
                 after = after.withWorld(CultivationWorld.recordChat(CultivationWorld.syncCards(l.world(), cards), handedFx, foughtWith, newDay, newMinute));
             }
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, newDay), x.contract(), x.contractsDone(),
@@ -6360,7 +6364,8 @@ public class StoryServiceImpl implements StoryService {
                             || !homeName.isEmpty() && !placeAt.isEmpty() && (placeAt.contains(homeName) || homeName.contains(placeAt)));
                     st = CultivationStanding.at(st, at5.region(), atHome);
                 }
-                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx5 = update.cultivation() == null || update.cultivation().effects() == null ? List.of() : update.cultivation().effects();
+                // v2: the bridged report carries the places and sect the rules applied (story 75: the sect's cave never became one of his places)
+                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx5 = report == null || report.effects() == null ? List.of() : report.effects();
                 List<String> said5 = new ArrayList<>();
                 st = CultivationStanding.faded(st, dayAfter);
                 // A place the story gave him while he has a home: another of his (the player, 30 Nov)
@@ -6368,6 +6373,13 @@ public class StoryServiceImpl implements StoryService {
                     for (com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect e : fx5) {
                         if (e == null || !"home".equalsIgnoreCase(e.type()) || "lose".equalsIgnoreCase(e.direction()) || e.what() == null) continue;
                         if (moved.space() != null && moved.space().name().equalsIgnoreCase(e.what().trim())) continue;
+                        st = CultivationProperty.adopted(st, CultivationEffects.placeOf(e, e.source(), cards, moved.fxOrEmpty().sect()), said5);
+                    }
+                }
+                // v2: his places follow what he holds: a place the world has him own or use that his space doesn't list yet
+                // becomes one of his (story 75's sect cave, lent but never enterable)
+                if (v2Batch != null && moved.space() != null) {
+                    for (var e : CultivationWorld.missingPlaces(v2Batch.world(), moved, st, dayAfter == null ? 0 : dayAfter)) {
                         st = CultivationProperty.adopted(st, CultivationEffects.placeOf(e, e.source(), cards, moved.fxOrEmpty().sect()), said5);
                     }
                 }
@@ -6468,6 +6480,52 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private static final int ASK_TOKENS = 2048;
+
+    /**
+     * v2 in space chat: each hand-over the chat's reader names is asked of the talk itself, and counts only when the talk
+     * shows it taken (story 75: Zhao Hu refused the 10 copper, "keep it, brother Feng", and the game paid it anyway). A
+     * failed call counts nothing: a hand-over the game can't confirm is better missed than paid twice.
+     */
+    private List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed> takenHandOvers(DtStory story, String said,
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAnswer> answers,
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed> handed) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed> list = handed.stream().filter(java.util.Objects::nonNull).toList();
+        if (list.isEmpty()) return list;
+        String hero = story.getAvatarName();
+        List<com.cerouno.mythrift.games.ng.world.Compare.Doubt> doubts = new ArrayList<>();
+        for (var h : list) {
+            String what = "money".equalsIgnoreCase(h.type()) && h.coins() != null
+                    ? com.cerouno.mythrift.games.ng.world.Money.say(com.cerouno.mythrift.games.ng.world.Money.of(h.coins().copper(), h.coins().silver(),
+                    h.coins().gold(), h.coins().low()))
+                    : (h.count() != null && h.count() > 1 ? h.count() + " × " : "") + h.what();
+            String other = blank(h.from()) ? "someone" : h.from();
+            boolean gives = "lose".equalsIgnoreCase(h.direction());
+            String ask = gives ? "Did " + hero + " hand " + other + " " + what + ", and did " + other + " take and keep it (not refuse it, leave it lying or give it back)?"
+                    : "Did " + other + " hand " + hero + " " + what + ", and did " + hero + " take it?";
+            doubts.add(new com.cerouno.mythrift.games.ng.world.Compare.Doubt(null, "chat", ask));
+        }
+        StringBuilder talk = new StringBuilder(hero + ": " + said);
+        for (var a : answers) talk.append("\n").append(a.name()).append(": ").append(a.text());
+        try {
+            var reply = gemini.json(story.getAiModel(), "story-ask", com.cerouno.mythrift.games.ng.world.Compare.ASK_SYSTEM,
+                    com.cerouno.mythrift.games.ng.world.Compare.askText(talk.toString(), doubts),
+                    com.cerouno.mythrift.games.ng.world.Compare.answerSchema(), com.cerouno.mythrift.games.ng.world.Compare.Answers.class, ASK_TOKENS);
+            boolean fromZero = reply != null && reply.answers() != null && reply.answers().stream().anyMatch(a -> a != null && a.n() != null && a.n() == 0);
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed> out = new ArrayList<>();
+            if (reply != null && reply.answers() != null) for (var a : reply.answers()) {
+                if (a == null || a.n() == null || !Boolean.TRUE.equals(a.yes()) || blank(a.quote())) continue;
+                int i = fromZero ? a.n() : a.n() - 1;
+                if (i >= 0 && i < list.size() && !out.contains(list.get(i))) out.add(list.get(i));
+            }
+            for (int i = 0; i < list.size(); i++) {
+                log.info("Story {}: v2 chat asked {} -> {}", story.getId(), doubts.get(i).ask(), out.contains(list.get(i)) ? "yes" : "no");
+            }
+            return out;
+        } catch (RuntimeException e) {
+            log.warn("Story {}: v2 chat hand-overs not checked, none counted: {}", story.getId(), e.getMessage());
+            return List.of();
+        }
+    }
 
     /**
      * Cultivation Life v2's two reads of a turn (build plan, steps 4-6): the narrator's change lines and the memory step's

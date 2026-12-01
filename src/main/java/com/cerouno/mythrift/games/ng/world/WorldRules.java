@@ -273,6 +273,15 @@ public final class WorldRules {
     private static final java.util.regex.Pattern PLACE_WORDS = java.util.regex.Pattern.compile(
             "(?i)\\b(cave|cavern|grotto|hut|house|home|room|courtyard|abode|inn|shop|estate|garden|chamber|residence|cottage|manor|villa|shack|cabin|dwelling|quarters|tower)$");
 
+    private static final java.util.regex.Pattern REALMS = java.util.regex.Pattern.compile(
+            "(?i)^\\s*(the\\s+)?(mortal|qi condensation|qi refining|foundation establishment|core formation|golden core|nascent soul|"
+                    + "spirit severing|soul formation|void refinement|body integration|mahayana|tribulation transcendence|immortal)\\b");
+
+    /** A realm's name ("Foundation Establishment"), never a group's. */
+    public static boolean realmName(String name) {
+        return name != null && REALMS.matcher(name).find();
+    }
+
     /** What a new name likely is: "Azure Mist Sect" a group, "Black Lotus Cave" a place, whatever the change took it for. */
     static String kindGuess(String name, String asked) {
         if (name == null) return asked;
@@ -738,6 +747,8 @@ public final class WorldRules {
         Step join(Change c) {
             if (CLAIMED.equals(c.kindNow()) || RUMOURED.equals(c.kindNow())) return believed(c);
             String who = party(c.who(), PERSON);
+            // a realm is a level, not a group one joins (story 75: "Foundation Establishment" became a group of his)
+            if (c.group() != null && REALMS.matcher(c.group()).find()) throw new Refused(c.group() + " is a realm, not a group");
             String group = party(c.group(), GROUP);
             if (who == null || group == null) throw new Refused("no one, or no group");
             if (!GROUP.equals(kindOf(group))) throw new Refused(world.called(group) + " is not a group");
