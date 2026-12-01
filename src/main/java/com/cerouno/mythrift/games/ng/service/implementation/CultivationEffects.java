@@ -727,7 +727,7 @@ final class CultivationEffects {
         if (name == null || name.isEmpty()) return c;
         // A home already: the new place is another of his (the caller keeps it; the player, 30 Nov)
         if (c.space() != null) return c;
-        Space s = placeOf(e, source, cards);
+        Space s = placeOf(e, source, cards, c.fxOrEmpty().sect());
         lines.add("New home: " + name + " (" + s.holding() + ", tier " + s.tierNow() + ")");
         return c.withSpace(s);
     }
@@ -740,8 +740,23 @@ final class CultivationEffects {
 
     /** The place a "home" effect gives: held as owner, tenant or dweller, of a tier, with a room or two. */
     static Space placeOf(Effect e, String source, List<StoryCast.Card> cards) {
+        return placeOf(e, source, cards, null);
+    }
+
+    /**
+     * mySect: his sect, if any. A place a sect gives him (a disciple's cave, a room in its halls) stays the sect's: he
+     * lives there as a dweller, can't sell it, and loses it when he leaves the sect (the player, 1 Dec: Elder Han gave him
+     * the Black Lotus Cave).
+     */
+    static Space placeOf(Effect e, String source, List<StoryCast.Card> cards, String mySect) {
         String name = nameOf(e);
         String src = source == null ? "event" : source;
+        String sect = sectGiving(e.from(), mySect, cards);
+        if (sect != null) {
+            int tier = e.tier() == null ? 0 : Math.max(0, Math.min(4, e.tier()));
+            return new Space(name, e.kind(), sect, null, "dweller", tier, Map.of(), 0, List.of(), List.of(), List.of(),
+                    false, List.of(), null, null);
+        }
         StoryCast.Card owner = Cultivation.cardNamed(cards, e.from());
         // A place he found and claimed, won, bought or was given is his; so is one with no one to rent it from (the player,
         // 30 Nov: a homeless orphan who settles in an abandoned cave was a tenant of nobody). A tenant needs a landlord.
@@ -753,6 +768,24 @@ final class CultivationEffects {
         return new Space(name, e.kind(), holding.equals("owner") ? null : owner == null ? e.from() : StoryCast.display(owner),
                 owner == null || holding.equals("owner") ? null : owner.id, holding, tier, Map.of(), rooms, List.of(), List.of(), List.of(),
                 false, List.of(), null, CLAIMED_SOURCES.contains(src) && !landlord ? Boolean.TRUE : null);
+    }
+
+    /**
+     * The sect that gives a place, or null: from names his sect or one of its people (a card whose role names his sect,
+     * such as Elder Han of the Azure Mist Sect), or, with no sect of his on record, names a sect itself.
+     */
+    static String sectGiving(String from, String mySect, List<StoryCast.Card> cards) {
+        if (from == null || from.isBlank()) return null;
+        String f = from.trim();
+        String lf = f.toLowerCase(Locale.ROOT);
+        StoryCast.Card giver = Cultivation.cardNamed(cards, f);
+        if (mySect != null && !mySect.isBlank()) {
+            String ls = mySect.trim().toLowerCase(Locale.ROOT);
+            if (lf.contains(ls) || ls.contains(lf)) return mySect.trim();
+            if (giver != null && giver.role != null && giver.role.toLowerCase(Locale.ROOT).contains(ls)) return mySect.trim();
+        }
+        if (giver == null && lf.matches(".*\\bsect\\b.*")) return f;
+        return null;
     }
 
     // His sect: joining, rank, leaving

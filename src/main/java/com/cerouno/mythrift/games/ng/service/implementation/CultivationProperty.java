@@ -41,6 +41,22 @@ final class CultivationProperty {
                 s.residents(), List.of(), false, List.of(), null, s.claimed(), s.aliases());
     }
 
+    /** A place his sect lent him: he dwells there and the sect holds it. */
+    static boolean sectsPlace(Space s, String sect) {
+        return s != null && sect != null && "dweller".equals(s.holding()) && s.owner() != null && s.owner().trim().equalsIgnoreCase(sect.trim());
+    }
+
+    /** He left the sect: the places it lent him go back to it, with what was built or stored there. */
+    static Standing sectPlacesGone(Standing st, String sect, List<String> lines) {
+        if (st == null) return st;
+        List<Property> keep = new ArrayList<>();
+        for (Property p : st.propertiesOrEmpty()) {
+            if (sectsPlace(p.space(), sect)) lines.add("Back to " + sect + ": " + p.space().name());
+            else keep.add(p);
+        }
+        return keep.size() == st.propertiesOrEmpty().size() ? st : withProperties(st, keep);
+    }
+
     /** A place the story gave him while he already has a home: kept as another of his places. */
     static Standing adopted(Standing st, Space s, List<String> lines) {
         if (s == null) return st;

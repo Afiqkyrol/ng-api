@@ -923,7 +923,8 @@ public final class StoryPrompts {
             fractions like -0.2, block:cultivate, block:craft, block:fight, conceal, sense), days, and its cure; home: a new \
             home, with holding (owner, tenant, dweller) and tier 0-4, or lose when it is lost (an empty place he finds and \
             settles in, an abandoned cave or ruin, is his: holding owner, source found; tenant only when he rents from someone, \
-            named in from); sect: joined (what: the sect, \
+            named in from; a place his sect assigns him to live or cultivate in, a disciple's cave or room, is a home too: \
+            holding dweller, from the sect's name); sect: joined (what: the sect, \
             kind: outer, inner, core or elder) or left; relation: amount = closeness; lifespan: years added; fame: a deed \
             people will talk about (kind: tournament, kill, craft, feat, sect honour or scandal); contribution: work done for \
             his sect (amount: the points the sect paid); auction: he is at an auction house's sale (what: its name); path: \

@@ -6305,8 +6305,19 @@ public class StoryServiceImpl implements StoryService {
                     for (com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect e : fx5) {
                         if (e == null || !"home".equalsIgnoreCase(e.type()) || "lose".equalsIgnoreCase(e.direction()) || e.what() == null) continue;
                         if (moved.space() != null && moved.space().name().equalsIgnoreCase(e.what().trim())) continue;
-                        st = CultivationProperty.adopted(st, CultivationEffects.placeOf(e, e.source(), cards), said5);
+                        st = CultivationProperty.adopted(st, CultivationEffects.placeOf(e, e.source(), cards, moved.fxOrEmpty().sect()), said5);
                     }
+                }
+                // He left his sect: what the sect lent him goes back to it (the player, 1 Dec)
+                String sectBefore = ledger.cultivation().fxOrEmpty().sect();
+                String sectNow = moved.fxOrEmpty().sect();
+                if (sectBefore != null && (sectNow == null || !sectNow.equalsIgnoreCase(sectBefore))) {
+                    st = CultivationProperty.sectPlacesGone(st, sectBefore, said5);
+                    if (CultivationProperty.sectsPlace(moved.space(), sectBefore)) {
+                        said5.add("Back to " + sectBefore + ": " + moved.space().name());
+                        moved = moved.withSpace(null);
+                    }
+                    if (CultivationProperty.sectsPlace(moved.visiting(), sectBefore)) moved = moved.withVisiting(null);
                 }
                 // His home lost: his next place becomes home
                 if (moved.space() == null && !st.propertiesOrEmpty().isEmpty()) {
