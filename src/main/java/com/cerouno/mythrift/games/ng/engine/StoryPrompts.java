@@ -1093,6 +1093,18 @@ public final class StoryPrompts {
             fame: only for a deed people will talk about, its kind: kill, feat or scandal. Empty otherwise.
             leaving: the names of visitors who leave now: told to go, done with what they came for, or going on their own. \
             A visitor told to go leaves, unless they say in character a real reason to stay. Never the people who live there.
+            people: what this exchange changed in each person in the talk, as a story's memory would keep it (chat is the \
+            story): feeling, how they feel about him now, in one sentence with why ("warmer since he shared his meal", "stung \
+            that he ignored her request"), whenever it moved at all; mood now; learned: anything they now know that they \
+            didn't (what he told or showed them, what they saw him do); bondWith, bond, bondWhy: a bond formed or changed with \
+            him or someone else (friend, rival, sweetheart, sworn brother, enemy) and why; want: what they want now, when it \
+            changed; nature and natureWhy: only when something big in this talk changed who they are, with that event; died: \
+            true only when the talk shows them dead. Flirting, a fight, a gift, an insult, a kindness, a secret: each moves \
+            these as it would in a novel. Leave out anyone nothing changed for.
+            asks: anything someone in the talk asks or demands of him in this exchange that waits on his answer (rent, a tax, \
+            a favour, a question put to him, an offer to accept or refuse), with who and what, in a few words. Empty otherwise.
+            answered: the names of those whose earlier ask (listed under # Waiting for his answer) his message has now \
+            answered, whether he paid, agreed, refused or bargained it to an end. Empty otherwise.
             When the input says he has just come home, there is no message from him: write only what the people who would \
             notice say or do on seeing him, or nothing (no replies) when nobody would remark.""";
 

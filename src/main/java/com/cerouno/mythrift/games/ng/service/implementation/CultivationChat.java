@@ -182,6 +182,31 @@ final class CultivationChat {
     static String input(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in, List<StoryCast.Card> cards,
                         String key, List<DtStoryChat> history, String text, List<SpacePerson> called, String lately,
                         List<String> arrival, List<SpacePerson> asking, String moveTo) {
+        StringBuilder b = head(c, hero, place, time, ageYears, in, cards, key, history, lately);
+        if (arrival != null) {
+            b.append("\n# He has just come home\n").append(hero).append(" steps in")
+                    .append(c.space() != null && !c.space().guestsOrEmpty().isEmpty() ? " with guests" : "").append(". What they may notice: ")
+                    .append(String.join("; ", arrival)).append(".\n\n# Who answers\n")
+                    .append("Only those who would remark on it, as they would (a welcome, a worried question, a complaint about the hour, ")
+                    .append("a glance and nothing more); from what they know, never what they couldn't. Nobody at all is fine: then no replies.");
+            return b.toString();
+        }
+        return message(b, hero, text, called, asking, moveTo);
+    }
+
+    /**
+     * Something happens with no message from him (B, the player, 2 Dec): a guest he just let in, or someone whose ask he
+     * turns away from. what: what happens now; who: who answers and how.
+     */
+    static String occasion(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in, List<StoryCast.Card> cards,
+                           String key, List<DtStoryChat> history, String lately, String what, String who) {
+        StringBuilder b = head(c, hero, place, time, ageYears, in, cards, key, history, lately);
+        b.append("\n# What happens now (no message from him)\n").append(what).append("\n\n# Who answers\n").append(who);
+        return b.toString();
+    }
+
+    private static StringBuilder head(CultState c, String hero, String place, String time, double ageYears, List<SpacePerson> in,
+                                      List<StoryCast.Card> cards, String key, List<DtStoryChat> history, String lately) {
         StringBuilder b = new StringBuilder();
         b.append("# Where and when\n").append(place).append(", ").append(time).append(".");
         if (key.startsWith("s:")) b.append(" He speaks by sound transmission to someone far away: only they hear him.");
@@ -209,14 +234,16 @@ final class CultivationChat {
                 b.append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
             }
         }
-        if (arrival != null) {
-            b.append("\n# He has just come home\n").append(hero).append(" steps in")
-                    .append(c.space() != null && !c.space().guestsOrEmpty().isEmpty() ? " with guests" : "").append(". What they may notice: ")
-                    .append(String.join("; ", arrival)).append(".\n\n# Who answers\n")
-                    .append("Only those who would remark on it, as they would (a welcome, a worried question, a complaint about the hour, ")
-                    .append("a glance and nothing more); from what they know, never what they couldn't. Nobody at all is fine: then no replies.");
-            return b.toString();
+        // B: what people here asked of him and he hasn't answered yet
+        var open = openAsks(history).stream().filter(a -> personNamed(in, a.name()) != null).toList();
+        if (!open.isEmpty()) {
+            b.append("\n# Waiting for his answer\n");
+            for (var a : open) b.append("- ").append(a.name()).append(": ").append(a.what()).append("\n");
         }
+        return b;
+    }
+
+    private static String message(StringBuilder b, String hero, String text, List<SpacePerson> called, List<SpacePerson> asking, String moveTo) {
         b.append("\n# His message now\n").append(hero).append(": ").append(text).append("\n\n# Who answers\n");
         if (!asking.isEmpty() && moveTo != null) {
             b.append("He is asking ").append(String.join(", ", asking.stream().map(SpacePerson::name).toList()))
@@ -263,7 +290,7 @@ final class CultivationChat {
             String title = kind.equals("group") ? "Everyone here" : kind.equals("far") ? "📡 " + names : "🔒 " + names;
             List<ChatLine> lines = new ArrayList<>();
             for (DtStoryChat r : e.getValue()) {
-                if (COUNTED.equals(r.getSpeaker())) continue;
+                if (recordRow(r)) continue;
                 lines.add(new ChatLine(r.getId(), r.getSpeaker(), r.getCardId() == null && !GAME.equals(r.getSpeaker()), r.getContent(),
                         r.getMinute() == null ? null : Cultivation.clockText(r.getMinute()), r.getCardId(),
                         r.getId() == null ? null : pictures.get(r.getId()), r.getId() == null ? null : clips.get(r.getId())));
@@ -296,7 +323,7 @@ final class CultivationChat {
         Map<Integer, List<DtStoryChat>> byStay = new java.util.TreeMap<>(java.util.Comparator.reverseOrder());
         Set<String> places = new LinkedHashSet<>();
         for (DtStoryChat r : kept) {
-            if (r.getKeptSeq() == null || COUNTED.equals(r.getSpeaker())) continue;
+            if (r.getKeptSeq() == null || recordRow(r)) continue;
             String at = r.getPlace() == null || r.getPlace().isBlank() ? EARLIER : r.getPlace();
             places.add(at);
             if (place != null && !place.equalsIgnoreCase(at)) continue;
@@ -395,8 +422,63 @@ final class CultivationChat {
     static final String GAME = "⚙";
     static final String COUNTED = "⚙counted";
 
+    /** Records of asks (B, the player, 2 Dec): someone asked something of him; he answered it; he ignored it. */
+    static final String ASK = "⚙ask";
+    static final String ANSWERED = "⚙answered";
+    static final String IGNORED = "⚙ignored";
+
     static boolean gameRow(DtStoryChat r) {
-        return GAME.equals(r.getSpeaker()) || COUNTED.equals(r.getSpeaker());
+        return r.getSpeaker() != null && r.getSpeaker().startsWith(GAME);
+    }
+
+    /** A record only the game reads (counts, asks): never shown, never part of the talk. */
+    static boolean recordRow(DtStoryChat r) {
+        return gameRow(r) && !GAME.equals(r.getSpeaker());
+    }
+
+    /**
+     * What is still waiting on his answer in this stay, oldest first: each ask not yet answered or ignored, by the one who
+     * asked (a later ask by the same person replaces the earlier).
+     */
+    static List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAsk> openAsks(List<DtStoryChat> stay) {
+        Map<String, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAsk> open = new LinkedHashMap<>();
+        for (DtStoryChat r : stay) {
+            if (r.getSpeaker() == null || r.getContent() == null) continue;
+            String[] p = r.getContent().split("\\|", 2);
+            String who = p[0].trim();
+            String key = who.toLowerCase(Locale.ROOT);
+            switch (r.getSpeaker()) {
+                case ASK -> {
+                    open.remove(key);
+                    open.put(key, new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAsk(who, p.length > 1 ? p[1].trim() : ""));
+                }
+                case ANSWERED, IGNORED -> open.remove(key);
+                default -> {
+                }
+            }
+        }
+        return new ArrayList<>(open.values());
+    }
+
+    /** The chat's updates of people, as the memory step's: only for people in the talk, by their card. */
+    static List<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastPerson> castUpdates(
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatPersonNow> people, List<SpacePerson> in) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastPerson> out = new ArrayList<>();
+        if (people == null) return out;
+        for (var u : people) {
+            if (u == null || u.name() == null) continue;
+            SpacePerson p = personNamed(in, u.name());
+            if (p == null || p.cardId() == null) continue;
+            List<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastKnow> learned = u.learned() == null ? null : u.learned().stream()
+                    .filter(f -> f != null && !f.isBlank()).map(f -> new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastKnow(f.trim(), "saw or was told in his home")).toList();
+            List<com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastBond> bonds = u.bond() == null || u.bond().isBlank() ? null
+                    : List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastBond(u.bondWith() == null || u.bondWith().isBlank() ? "him" : u.bondWith().trim(),
+                    u.bond().trim(), u.bondWhy()));
+            out.add(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastPerson(String.valueOf(p.cardId()), null, null, null, null, null, null,
+                    u.mood(), null, null, u.feeling(), null, null, Boolean.TRUE.equals(u.died()) ? true : null, learned, bonds, null, null, null,
+                    u.want(), u.nature(), u.natureWhy()));
+        }
+        return out;
     }
 
     /** What a chat exchange counted: money in copper's worth (paid negative), things handed over, opponents fought. */
@@ -518,6 +600,11 @@ final class CultivationChat {
                 b.append("  ").append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
             }
         }
+        // B: what he left unanswered, so the memory step keeps it on their cards
+        List<String> ignored = new ArrayList<>();
+        for (DtStoryChat r : stay) if (IGNORED.equals(r.getSpeaker()) && r.getContent() != null) ignored.add(r.getContent().replace("|", " asked: "));
+        for (var a : openAsks(stay)) ignored.add(a.name() + " asked: " + a.what() + " (still unanswered as he left)");
+        if (!ignored.isEmpty()) b.append("\nHe left these unanswered: ").append(String.join("; ", ignored)).append(".\n");
         return b.toString().trim();
     }
 }

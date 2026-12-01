@@ -847,9 +847,20 @@ public class StoryServiceImpl implements StoryService {
         DtStory story = load(request.storyId());
         if (busy.contains(story.getId())) throw new BusinessException(HttpStatus.CONFLICT, "Wait for the narrator to finish first.");
         awaitMemory(story.getId());
+        // B (the player, 2 Dec): turning to something else while someone here waits on his answer is ignoring them: asked
+        // first, then they react and it counts
+        var waiting = waitingHere(story.getId());
+        List<String> ignoredLines = new ArrayList<>();
+        if (!waiting.isEmpty()) {
+            if (!Boolean.TRUE.equals(request.confirm())) {
+                return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(),
+                        "⚠ " + waitingWarning(waiting) + " Go ahead anyway and leave it unanswered?");
+            }
+            ignoredLines.addAll(ignored(story.getId(), waiting, "settles in to " + (request.action() == null ? "something else" : request.action())));
+        }
         String[] warning = {null};
         String[] interrupt = {null};
-        List<String> lines = new ArrayList<>();
+        List<String> lines = new ArrayList<>(ignoredLines);
         @SuppressWarnings("unchecked")
         List<String>[] toNameLater = new List[]{List.of()};
         tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> {
@@ -1121,6 +1132,8 @@ public class StoryServiceImpl implements StoryService {
                     lines.addAll(r.lines());
                 }
             }
+            // B: the cards follow the talk as it goes, and what is asked of him waits on his answer (the player, 2 Dec)
+            talkUpdates(s, cards, in, reply, threadKey, day, minute, seq, lines);
             List<String> logs = new ArrayList<>(next.logOrEmpty());
             for (String ln : lines) logs.add(dateOfDay(newDay) + " " + Cultivation.clockText(newMinute) + " " + ln);
             if (!lines.isEmpty()) next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(),
@@ -1179,6 +1192,42 @@ public class StoryServiceImpl implements StoryService {
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, null, null, going.isEmpty() ? null : going);
     }
 
+    /**
+     * B (the player, 2 Dec): what a talk changed in the people in it reaches their cards as it is said (how they feel about
+     * him, mood, what they learned, bonds, wants, manner, death), by the memory step's own card code; what someone asks of
+     * him is kept as waiting on his answer, and an answer settles it. lines: what he sees of it.
+     */
+    private void talkUpdates(DtStory s, List<StoryCast.Card> cards, List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson> in,
+                             com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatReply reply, String thread, int day, int minute, int seq,
+                             List<String> lines) {
+        if (reply == null) return;
+        var people = CultivationChat.castUpdates(reply.people(), in);
+        if (!people.isEmpty()) {
+            StoryCast.applyPeople(s.getId(), cards, people, seq, true);
+            saveCards(s, cards, List.of());
+            log.info("Story {}: chat updated {} card(s): {}", s.getId(), people.size(),
+                    reply.people().stream().filter(java.util.Objects::nonNull).map(p -> p.name() + (p.feeling() == null ? "" : " (" + p.feeling() + ")")).toList());
+        }
+        var open = CultivationChat.openAsks(chats.findByStoryIdAndKeptSeqIsNullOrderByIdAsc(s.getId()));
+        if (reply.answered() != null) {
+            for (String name : reply.answered()) {
+                if (name == null) continue;
+                var a = open.stream().filter(o -> o.name().equalsIgnoreCase(name.trim())).findFirst().orElse(null);
+                if (a == null) continue;
+                chats.save(chatLine(s, thread, CultivationChat.ANSWERED, null, a.name() + "|" + a.what(), day, minute, seq));
+            }
+        }
+        if (reply.asks() != null) {
+            for (var a : reply.asks()) {
+                if (a == null || a.name() == null || a.what() == null || a.what().isBlank()) continue;
+                var p = CultivationChat.personNamed(in, a.name());
+                if (p == null) continue;
+                chats.save(chatLine(s, thread, CultivationChat.ASK, p.cardId(), p.name() + "|" + a.what().trim(), day, minute, seq));
+                lines.add("⏳ " + p.name() + " is waiting for his answer: " + a.what().trim());
+            }
+        }
+    }
+
     private DtStoryChat chatLine(DtStory s, String thread, String speaker, Long cardId, String text, int day, int minute, int seq) {
         DtStoryChat r = new DtStoryChat();
         r.setStory(s);
@@ -1200,7 +1249,7 @@ public class StoryServiceImpl implements StoryService {
         return text.length() <= max ? text : "…" + text.substring(text.length() - max);
     }
 
-    private static final int CHAT_TOKENS = 1500;
+    private static final int CHAT_TOKENS = 2500;
     private static final Map<String, Object> CHAT_SCHEMA = obj(ordered(
             "replies", Map.of("type", "array", "items", obj(ordered("name", Map.of("type", "string"), "text", Map.of("type", "string")),
                     List.of("name", "text"))),
@@ -1219,7 +1268,12 @@ public class StoryServiceImpl implements StoryService {
                     "artsUsed", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("happened")),
             "feelings", Map.of("type", "array", "items", obj(ordered("name", Map.of("type", "string"), "closeness", Map.of("type", "integer")),
                     List.of("name", "closeness"))),
-            "fame", Map.of("type", "string")),
+            "fame", Map.of("type", "string"),
+            "people", Map.of("type", "array", "items", obj(ordered("name", Map.of("type", "string"), "feeling", Map.of("type", "string"), "mood", Map.of("type", "string"),
+                    "learned", Map.of("type", "array", "items", Map.of("type", "string")), "bondWith", Map.of("type", "string"), "bond", Map.of("type", "string"), "bondWhy", Map.of("type", "string"), "want", Map.of("type", "string"),
+                    "nature", Map.of("type", "string"), "natureWhy", Map.of("type", "string"), "died", Map.of("type", "boolean")), List.of("name"))),
+            "asks", Map.of("type", "array", "items", obj(ordered("name", Map.of("type", "string"), "what", Map.of("type", "string")), List.of("name", "what"))),
+            "answered", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("replies", "invited", "going"));
 
     // ----- Cultivation Life: the System (phase 4) -----
@@ -1577,7 +1631,199 @@ public class StoryServiceImpl implements StoryService {
                     x.arc(), x.arcSeq(), l.withCultivation(final_(next)))));
             stories.save(s);
         }));
+        if (why[0] == null) {
+            if (Boolean.TRUE.equals(request.letIn())) {
+                // B: a guest let in says at once why they came (the player, 2 Dec)
+                occasionTalk(story.getId(), List.of(request.cardId()),
+                        "He has just opened his door and let them in. They step inside and, after a greeting as they would give it, say why they came: "
+                                + "from who they are, what they want, how they feel about him, anything owed or open between them, and what is going on in their own "
+                                + "life (missing him, a request, news, a warning, collecting what is owed, a duty their role gives them, or simply a visit).",
+                        "The one he let in speaks first: a greeting and their business, 1 to 3 sentences. If they ask or demand something of him, list it in asks.");
+            } else {
+                // turned away at the door: they know it, as anyone would
+                List<StoryCast.Card> cards = cardsOf(story.getId());
+                StoryCast.applyPeople(story.getId(), cards, List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastPerson(
+                        String.valueOf(request.cardId()), null, null, null, null, null, null, null, null, null, null, null, null, null,
+                        List.of(new com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.StoryCastKnow("he turned them away at his door without letting them in", "was there")),
+                        null, null, null)), lastSeq(story.getId()), true);
+                tx.executeWithoutResult(st -> stories.findById(story.getId()).ifPresent(s -> saveCards(s, cards, List.of())));
+            }
+        }
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), List.of(), why[0]);
+    }
+
+    /** B: what the people still here asked of him and he hasn't answered, with their cards. */
+    private List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAsk> waitingHere(Long storyId) {
+        try {
+            DtStory story = load(storyId);
+            Ledger l = extrasOf(story).ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null || c.here() == null) return List.of();
+            List<StoryCast.Card> cards = cardsOf(storyId);
+            Integer today = dayNumber(l.today());
+            CultState known = Cultivation.withPeople(Cultivation.dated(c, today), cards, today);
+            if (known.space() != null) known = known.withSpace(CultivationSpace.withCards(known.space(), cards));
+            var v = CultivationSpace.view(storyId, known, cards, today, l.chaptersOrEmpty(), null);
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson> here = v == null ? List.of() : v.people();
+            return CultivationChat.openAsks(chats.findByStoryIdAndKeptSeqIsNullOrderByIdAsc(storyId)).stream()
+                    .filter(a -> CultivationChat.personNamed(here, a.name()) != null).toList();
+        } catch (RuntimeException e) {
+            log.warn("Story {}: couldn't read what waits on his answer: {}", storyId, e.getMessage());
+            return List.of();
+        }
+    }
+
+    static String waitingWarning(List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAsk> waiting) {
+        return String.join(" ", waiting.stream().map(a -> a.name() + " is waiting for his answer: " + a.what() + ".").toList());
+    }
+
+    /**
+     * B: he turned to something else with their asks unanswered: they react in the talk as they would (and may leave), it
+     * is kept as ignored, they think one step less of him, and the narrator hears of it. returns what he sees.
+     */
+    private List<String> ignored(Long storyId, List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAsk> waiting, String instead) {
+        List<StoryCast.Card> cards = cardsOf(storyId);
+        List<Long> ids = new ArrayList<>();
+        Map<String, Integer> before = new java.util.HashMap<>();
+        CultState was = extrasOf(load(storyId)).ledgerOrEmpty().cultivation();
+        for (var a : waiting) {
+            StoryCast.Card k = StoryCast.find(cards, a.name());
+            if (k != null && k.id != null) ids.add(k.id);
+            if (k != null && was != null) before.put(a.name(), CultivationEffects.closeness(was, k));
+        }
+        List<String> lines = new ArrayList<>(occasionTalk(storyId, ids,
+                "Without answering what they asked of him (" + String.join("; ", waiting.stream().map(a -> a.name() + ": " + a.what()).toList())
+                        + "), he turns away and " + instead + ".",
+                "Each one left unanswered reacts as they would, in one line (hurt, angry, patient, a parting word, a warning they will be back, a "
+                        + "note left behind); they may leave, in leaving. In people, how they feel about him now. Nobody attacks him for it."));
+        int seq = lastSeq(storyId);
+        tx.executeWithoutResult(st -> stories.findById(storyId).ifPresent(s -> {
+            StoryExtras x = extrasOf(s);
+            Ledger l = x.ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null) return;
+            Integer today = dayNumber(l.today());
+            int day = today == null ? 0 : today;
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> cooler = new ArrayList<>();
+            List<String> news = new ArrayList<>(c.newsOrEmpty());
+            for (var a : waiting) {
+                chats.save(chatLine(s, CultivationChat.GROUP, CultivationChat.IGNORED, null, a.name() + "|" + a.what(), day, c.minuteNow(), seq));
+                StoryCast.Card k = StoryCast.find(cards, a.name());
+                // one step cooler, unless their reaction already took them lower
+                if (k != null && before.containsKey(a.name()) && CultivationEffects.closeness(c, k) >= before.get(a.name())) {
+                    int now = before.get(a.name());
+                    cooler.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect("relation", "event", a.name(), null, null, null, null, "gain",
+                            (double) Math.max(-3, now - 1), null, null, null, null, "chat", null, null));
+                }
+                news.add(a.name() + " asked him: " + a.what() + "; he left it unanswered and turned away. They remember it.");
+                lines.add("Left unanswered: " + a.name() + " (" + a.what() + ")");
+            }
+            CultState next = new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), news, c.fight(), c.space(),
+                    c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
+            if (!cooler.isEmpty()) next = CultivationEffects.apply(storyId, next, cooler, cards, day, null).state();
+            s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                    x.arc(), x.arcSeq(), l.withCultivation(final_(next)))));
+            stories.save(s);
+        }));
+        log.info("Story {}: left unanswered: {}", storyId, waiting);
+        return lines;
+    }
+
+    private int lastSeq(Long storyId) {
+        List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
+        return all.isEmpty() ? 0 : all.get(all.size() - 1).getSeq();
+    }
+
+    /**
+     * B (the player, 2 Dec): something happens in his space with no message from him, and the people in it answer as the
+     * chat would (a guest just let in, someone whose ask he turns away from): their words go into the talk, and their cards,
+     * asks, feelings and leaving follow by the chat's own rules. Never in the way: a failure leaves things as they were.
+     * returns what he sees of it.
+     */
+    private List<String> occasionTalk(Long storyId, List<Long> cardIds, String what, String who) {
+        List<String> lines = new ArrayList<>();
+        try {
+            DtStory story = load(storyId);
+            Ledger l = extrasOf(story).ledgerOrEmpty();
+            CultState c = l.cultivation();
+            if (c == null || c.here() == null) return lines;
+            List<StoryCast.Card> cards = cardsOf(storyId);
+            Integer today = dayNumber(l.today());
+            CultState known = Cultivation.withPeople(Cultivation.dated(c, today), cards, today);
+            if (known.space() != null) known = known.withSpace(CultivationSpace.withCards(known.space(), cards));
+            var v = CultivationSpace.view(storyId, known, cards, today, l.chaptersOrEmpty(), null);
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson> in = v == null ? List.of() : v.people().stream()
+                    .filter(p -> p.cardId() != null && cardIds.contains(p.cardId())).toList();
+            if (in.isEmpty()) return lines;
+            double age = Cultivation.ageYears(known.hero(), today, known);
+            List<DtStoryMessage> all = messages.findByStoryIdOrderBySeqAsc(storyId);
+            DtStoryMessage lastReply = null;
+            for (int i = all.size() - 1; i >= 0 && lastReply == null; i--) if (NARRATOR.equals(all.get(i).getRole())) lastReply = all.get(i);
+            List<DtStoryChat> stay = chats.findByStoryIdAndKeptSeqIsNullOrderByIdAsc(storyId);
+            int m = known.minuteNow();
+            String user = CultivationChat.occasion(known, story.getAvatarName(), known.here().name(),
+                    (l.today() == null ? "" : l.today() + ", ") + Cultivation.clockText(m), age, in, cards, CultivationChat.GROUP, stay,
+                    lastReply == null ? null : tailOf(lastReply.getContent(), 1200), what, who);
+            if (l.world() != null) {
+                String note = CultivationWorld.note(CultivationWorld.syncCards(l.world(), cards),
+                        cards.stream().filter(k -> k.id != null && cardIds.contains(k.id)).toList());
+                if (note != null) user += "\n\n# " + note;
+            }
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatReply reply;
+            usageTracker.start();
+            try {
+                reply = gemini.json(story.getAiModel(), "story-chat", StoryPrompts.SPACE_CHAT + "\n\n# The world\n" + cut(premiseOf(story), 2500),
+                        user, CHAT_SCHEMA, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatReply.class, CHAT_TOKENS);
+            } finally {
+                usageTracker.finish(null, null);
+            }
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAnswer> said = CultivationChat.kept(reply == null ? null : reply.replies(), in, List.of());
+            int seq = all.isEmpty() ? 0 : all.get(all.size() - 1).getSeq();
+            int day = today == null ? 0 : today;
+            tx.executeWithoutResult(st -> stories.findById(storyId).ifPresent(s -> {
+                for (var a : said) {
+                    var p = CultivationChat.personNamed(in, a.name());
+                    chats.save(chatLine(s, CultivationChat.GROUP, a.name(), p == null ? null : p.cardId(), a.text(), day, m, seq));
+                }
+                talkUpdates(s, cards, in, reply, CultivationChat.GROUP, day, m, seq, lines);
+                // how close they are now, and whether they go, by the chat's own rules
+                StoryExtras x = extrasOf(s);
+                Ledger lx = x.ledgerOrEmpty();
+                CultState next = lx.cultivation();
+                if (next != null && reply != null && reply.feelings() != null && !reply.feelings().isEmpty()) {
+                    List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> rel = new ArrayList<>();
+                    for (var f : reply.feelings()) {
+                        if (f == null || f.name() == null || f.closeness() == null || CultivationChat.personNamed(in, f.name()) == null) continue;
+                        rel.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect("relation", "event", f.name(), null, null, null, null, "gain",
+                                f.closeness().doubleValue(), null, null, null, null, "chat", null, null));
+                    }
+                    if (!rel.isEmpty()) {
+                        CultivationEffects.Result r = CultivationEffects.apply(storyId, next, rel, cards, day, null);
+                        next = r.state();
+                        lines.addAll(r.lines());
+                    }
+                }
+                if (next != null && reply != null && reply.leaving() != null && !reply.leaving().isEmpty()) {
+                    boolean atHome = next.space() != null && (next.visiting() == null || !next.visiting().insideNow());
+                    var where = atHome ? next.space() : next.visiting();
+                    if (where != null) {
+                        var gone = CultivationChat.withoutLeaving(where, in, reply.leaving(), lines);
+                        if (gone != where) next = atHome ? next.withSpace(gone) : next.withVisiting(gone);
+                    }
+                }
+                for (String ln : lines) chats.save(chatLine(s, CultivationChat.GROUP, CultivationChat.GAME, null, ln, day, m, seq));
+                if (next != null && next != lx.cultivation()) {
+                    s.setExtras(GameDefs.write(new StoryExtras(x.status(), x.contract(), x.contractsDone(), x.board(), x.boardSeq(), x.hiddenArc(),
+                            x.arc(), x.arcSeq(), lx.withCultivation(final_(next)))));
+                    stories.save(s);
+                }
+            }));
+            log.info("Story {}: {} spoke unprompted{}", storyId, said.stream().map(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAnswer::name).toList(),
+                    lines.isEmpty() ? "" : " " + lines);
+        } catch (RuntimeException e) {
+            log.warn("Story {}: the unprompted talk failed, things stay as they were: {}", storyId, e.getMessage());
+        }
+        return lines;
     }
 
     /** Cultivation Life: which events pause what he does in his space. */

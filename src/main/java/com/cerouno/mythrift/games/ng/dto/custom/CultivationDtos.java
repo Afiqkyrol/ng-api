@@ -758,14 +758,33 @@ public final class CultivationDtos {
      * purse); leaving: guests who go now (the guest told to go stayed, with no way to leave).
      */
     public record ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going, List<Handed> handed, List<String> leaving,
-                            Fight fight, List<ChatFeeling> feelings, String fame) {
+                            Fight fight, List<ChatFeeling> feelings, String fame, List<ChatPersonNow> people, List<ChatAsk> asks,
+                            List<String> answered) {
         public ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going) {
-            this(replies, invited, going, null, null, null, null, null);
+            this(replies, invited, going, null, null, null, null, null, null, null, null);
         }
 
         public ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going, List<Handed> handed, List<String> leaving) {
-            this(replies, invited, going, handed, leaving, null, null, null);
+            this(replies, invited, going, handed, leaving, null, null, null, null, null, null);
         }
+
+        public ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going, List<Handed> handed, List<String> leaving,
+                         Fight fight, List<ChatFeeling> feelings, String fame) {
+            this(replies, invited, going, handed, leaving, fight, feelings, fame, null, null, null);
+        }
+    }
+
+    /**
+     * B, chat updates the cards as it goes (the player, 2 Dec): what this exchange changed in one person, in the memory
+     * step's words: how they feel about him now (a sentence), their mood, what they learned, a bond formed or changed,
+     * what they want now, their manner changed by something big (with the event), and whether they died.
+     */
+    public record ChatPersonNow(String name, String feeling, String mood, List<String> learned, String bondWith, String bond,
+                                String bondWhy, String want, String nature, String natureWhy, Boolean died) {
+    }
+
+    /** Something a person in the talk asks or demands of him that waits on his answer (rent, a favour, a question). */
+    public record ChatAsk(String name, String what) {
     }
 
     /** A person whose feeling for him changed in the talk: their closeness now, -3 to 3 (the player, 1 Dec: chat is the story). */
