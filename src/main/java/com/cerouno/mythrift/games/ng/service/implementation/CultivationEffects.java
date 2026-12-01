@@ -932,11 +932,11 @@ final class CultivationEffects {
         Space next;
         if (heir == null) {
             next = new Space(s.name(), s.kind(), null, null, "owner", s.tier(), s.facilities(), Math.max(1, s.rooms() == null ? 1 : s.rooms()),
-                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed());
+                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed(), s.aliases());
             lines.add("With " + ownerName + " gone, " + s.name() + " is his now");
         } else {
             next = new Space(s.name(), s.kind(), StoryCast.display(heir), heir.id, "dweller", s.tier(), s.facilities(), s.rooms(),
-                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed());
+                    s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed(), s.aliases());
             lines.add("With " + ownerName + " gone, " + s.name() + " passes to " + StoryCast.display(heir));
         }
         return c.withSpace(next);

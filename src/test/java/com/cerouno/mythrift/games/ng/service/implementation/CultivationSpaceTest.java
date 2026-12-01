@@ -80,6 +80,33 @@ class CultivationSpaceTest {
     }
 
     @Test
+    void homeLearnsTheNamesTheStoryCallsIt() {
+        // The player, 1 Dec: a name known only by its people is kept, so the name alone is enough next time
+        StoryCast.Card father = new StoryCast.Card();
+        father.id = 8566L;
+        father.name = "Lin De";
+        father.label = "his father";
+        father.family = true;
+        Space farm = new Space("the Lin farmhouse", "farmhouse", "Lin De (father, mortal stone-cutter)", null, "dweller", 0, Map.of(), 3,
+                List.of(), List.of(), List.of(), false, List.of(), null);
+        CultState c = state(hero(0, 0, 1, 0, List.of(), List.of()), farm)
+                .withAt(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where("Lin Family Hut", "his father", 8566L, DAY_10));
+        CultState learned = CultivationSpace.learnedName(c, List.of(father), DAY_10);
+        assertEquals(List.of("Lin Family Hut"), learned.space().aliasesOrEmpty());
+        // Next time: the name alone, with no host and no cards
+        var nameOnly = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where("Lin Family Hut", null, null, DAY_10);
+        assertTrue(CultivationSpace.atHome(learned.withAt(nameOnly), DAY_10));
+        assertTrue(CultivationSpace.namedAs(CultivationSpace.left(learned).space(), "Lin Family Hut"), "kept when he goes out");
+        // Learned once, never twice; and a stranger's place isn't learned
+        assertEquals(1, CultivationSpace.learnedName(learned, List.of(father), DAY_10).space().aliasesOrEmpty().size());
+        CultState away = c.withAt(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where("Chen Bo's mill", "Chen Bo", 9L, DAY_10));
+        assertTrue(CultivationSpace.learnedName(away, List.of(father), DAY_10).space().aliasesOrEmpty().isEmpty());
+        // Never a guest of his household
+        assertTrue(CultivationSpace.household(farm, List.of(father), 8566L));
+        assertFalse(CultivationSpace.household(farm, List.of(father), 9L));
+    }
+
+    @Test
     void homeByAnotherWordIsStillHome() {
         // The 1 Dec QA: /home reported "Lin family farmhouse" with host Lin Hu; his home is "the Lin farmhouse", owner
         // "Lin Hu (father, …)" with no card: no door, and a guest's visit offered to his own home

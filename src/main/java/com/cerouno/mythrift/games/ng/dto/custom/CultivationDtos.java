@@ -141,12 +141,35 @@ public final class CultivationDtos {
     /** claimed: a place he found and took, with no deed (the 1 Dec QA): it sells only for what he built there. */
     public record Space(String name, String kind, String owner, Long ownerCardId, String holding, Integer tier,
                         Map<String, Integer> facilities, Integer rooms, List<String> residentRoles, List<Long> residents,
-                        List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay, Boolean claimed) {
+                        List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay, Boolean claimed,
+                        List<String> aliases) {
         public Space(String name, String kind, String owner, Long ownerCardId, String holding, Integer tier,
                      Map<String, Integer> facilities, Integer rooms, List<String> residentRoles, List<Long> residents,
                      List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay) {
             this(name, kind, owner, ownerCardId, holding, tier, facilities, rooms, residentRoles, residents, guests, inside, visit,
-                    enteredDay, null);
+                    enteredDay, null, null);
+        }
+
+        public Space(String name, String kind, String owner, Long ownerCardId, String holding, Integer tier,
+                     Map<String, Integer> facilities, Integer rooms, List<String> residentRoles, List<Long> residents,
+                     List<Long> guests, Boolean inside, List<String> visit, Integer enteredDay, Boolean claimed) {
+            this(name, kind, owner, ownerCardId, holding, tier, facilities, rooms, residentRoles, residents, guests, inside, visit,
+                    enteredDay, claimed, null);
+        }
+
+        /** Other names the story has called this place by (the 1 Dec QA: "Lin Family Hut" for "the Lin farmhouse"). */
+        public List<String> aliasesOrEmpty() {
+            return aliases == null ? List.of() : aliases;
+        }
+
+        public Space withAlias(String alias) {
+            if (alias == null || alias.isBlank() || alias.equalsIgnoreCase(name)) return this;
+            List<String> all = new java.util.ArrayList<>(aliasesOrEmpty());
+            if (all.stream().anyMatch(x -> x.equalsIgnoreCase(alias.trim()))) return this;
+            all.add(alias.trim());
+            while (all.size() > 6) all.remove(0);
+            return new Space(name, kind, owner, ownerCardId, holding, tier, facilities, rooms, residentRoles, residents, guests, inside,
+                    visit, enteredDay, claimed, List.copyOf(all));
         }
 
         public int tierNow() {

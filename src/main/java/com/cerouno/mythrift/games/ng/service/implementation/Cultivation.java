@@ -1465,7 +1465,9 @@ final class Cultivation {
         return new CultView((date == null ? "" : date + " · ") + clockText(c.minuteNow()), hv, people, c.logOrEmpty(),
                 c.space() == null ? null : CultivationSpace.view(c, cards, today, chapters, null),
                 c.here() != null ? null : CultivationCraft.market(storyId, h, today),
+                // Never a guest at his own family's: a household host is home (the 1 Dec QA)
                 !home && c.here() == null && c.at() != null && c.at().host() != null && today != null && c.at().day() != null && today - c.at().day() <= 1
+                        && !CultivationSpace.household(c.space(), cards, c.at().hostCardId())
                         ? (c.at().place() != null && !c.at().place().isBlank() ? c.at().place() : c.at().host() + "'s home") : null,
                 effectsView(c, today)).withCanEnter(home ? c.space().name() : null);
     }

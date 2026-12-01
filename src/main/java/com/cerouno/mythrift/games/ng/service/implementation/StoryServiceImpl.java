@@ -1332,6 +1332,18 @@ public class StoryServiceImpl implements StoryService {
      * Cultivation Life: his age beside his role, so the keeper rewrites a role he has outgrown (the 1 Dec QA: "Infant heir" at
      * six, since years pass in his space with no story turn to notice them).
      */
+    /**
+     * Cultivation Life: his home and places by their exact names, for the memory step's "at" (the player, 1 Dec: "Lin
+     * Family Hut" for "the Lin farmhouse" left him with no door).
+     */
+    private static String homeNames(Ledger l) {
+        CultState c = l.cultivation();
+        if (c == null || c.space() == null) return "";
+        StringBuilder b = new StringBuilder("\n\n# His home and places\nHis home is \"").append(c.space().name()).append("\"");
+        for (var p : l.standingOrEmpty().propertiesOrEmpty()) b.append("; his place \"").append(p.space().name()).append("\"");
+        return b.append(". Whenever he is at one of them, at.place is that exact name, not another word for it.").toString();
+    }
+
     private static String roleAge(Ledger l) {
         CultState c = l.cultivation();
         if (c == null || c.hero() == null) return "";
@@ -5870,6 +5882,7 @@ public class StoryServiceImpl implements StoryService {
                 + (today == null ? "" : "\n\n# Today\n" + today)
                 + "\n\n# Their role now\n" + (blank(extrasOf(story).ledgerOrEmpty().role()) ? "none recorded yet" : extrasOf(story).ledgerOrEmpty().role())
                 + roleAge(extrasOf(story).ledgerOrEmpty())
+                + homeNames(extrasOf(story).ledgerOrEmpty())
                 + (event == null ? "" : "\n\n# Current plot event\n" + event)
                 + (dealsForKeeper(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Deals in force\n" + dealsForKeeper(extrasOf(story).ledgerOrEmpty()))
                 + (looseList(extrasOf(story).ledgerOrEmpty()) == null ? "" : "\n\n# Unexplained so far\n" + looseList(extrasOf(story).ledgerOrEmpty()))
@@ -6140,6 +6153,10 @@ public class StoryServiceImpl implements StoryService {
                 Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), update.cultivation(), dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), ambushed && input != null ? "ambush: " + input : input, newest);
                 CultState moved = applied.state();
+                // His home under another name, known by its people: keep the name (the player, 1 Dec)
+                CultState named = CultivationSpace.learnedName(moved, cards, dayAfter);
+                if (named != moved) log.info("Story {}: his home is also \"{}\"", storyId, named.at().place());
+                moved = named;
                 // A chapter he saw through gives its hidden reward (the player, 1 Dec)
                 if (finishedChapter[0] != null && finishedChapter[0].reward() != null) {
                     CultivationSystem.Taken got = CultivationSystem.chapterReward(moved, finishedChapter[0].reward(), finishedChapter[0].title());
