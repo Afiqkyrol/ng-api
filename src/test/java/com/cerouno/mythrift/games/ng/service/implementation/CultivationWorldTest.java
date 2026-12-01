@@ -123,6 +123,100 @@ class CultivationWorldTest {
         assertThat(after.hero().itemsOrEmpty()).singleElement().satisfies(i -> assertThat(i.countNow()).isEqualTo(2));
     }
 
+    // ----- The sweep: his places follow what he holds -----
+
+    private static World sectCave(CultState c, String rank) {
+        World w = CultivationWorld.seed(c, "Lin Feng");
+        return WorldRules.applyAll(w, List.of(
+                Change.of("join").who("Lin Feng").group("Iron Sword Sect").rank(rank).build(),
+                Change.of("lend").from("Iron Sword Sect").to("Lin Feng").thing("Spirit-Gathering Cave").thingKind("place").build()),
+                WorldRules.Ctx.at(DAY, 600, "memory")).world();
+    }
+
+    private static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space hut() {
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("his father's hunting hut", "hut", null, null, "owner", 0,
+                Map.of(), 2, List.of(), List.of(), List.of(), false, List.of(), null);
+    }
+
+    @Test
+    void aSectCaveHeUsesIsAddedToHisPlacesAtHisRanksTier() {
+        CultState c = state(0, List.of()).withSpace(hut());
+        World w = sectCave(c, "Core Disciple");
+        var sync = CultivationWorld.places(w, c, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing.EMPTY, DAY);
+        assertThat(sync.add()).singleElement().satisfies(e -> {
+            assertThat(e.what()).isEqualTo("Spirit-Gathering Cave");
+            assertThat(e.holding()).isEqualTo("dweller");
+            assertThat(e.tier()).isEqualTo(3);
+            assertThat(e.from()).isEqualTo("Iron Sword Sect");
+        });
+        assertThat(sync.gone()).isEmpty();
+        assertThat(CultivationWorld.places(sectCave(c, "outer disciple"), c, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing.EMPTY, DAY)
+                .add().get(0).tier()).isEqualTo(1);
+    }
+
+    @Test
+    void aTierTheStorySetsWinsAndAShownPlaceIsRetiered() {
+        CultState c = state(0, List.of()).withSpace(hut());
+        List<Change> lines = ChangeLines.split("""
+                Story.
+                ===CHANGES===
+                lend: Iron Sword Sect -> Lin Feng | Spirit-Gathering Cave (dweller, tier 4) | the Iron Sword Sect's, while he is a member
+                """).changes();
+        assertThat(lines).hasSize(2);
+        World w = sectCave(c, "core disciple");
+        w = WorldRules.applyAll(w, lines.subList(1, 2), WorldRules.Ctx.at(DAY, 610, "memory")).world();
+        assertThat(CultivationWorld.tierFor(w, w.find("Spirit-Gathering Cave").orElseThrow().id())).isEqualTo(4);
+        // already shown at tier 0: the sync sets it to 4
+        var shown = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("Spirit-Gathering Cave", "cave", "Iron Sword Sect", null,
+                "dweller", 0, Map.of(), 0, List.of(), List.of(), List.of(), false, List.of(), null);
+        var st = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(null, null, null, null, null, null, null, null,
+                List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property(shown, List.of())));
+        var sync = CultivationWorld.places(w, c, st, DAY);
+        assertThat(sync.add()).isEmpty();
+        assertThat(sync.tiers()).containsEntry("Spirit-Gathering Cave", 4);
+        // the memory step's form carries a tier too
+        var form = com.cerouno.mythrift.games.ng.world.ChangeForm.toChanges(List.of(new com.cerouno.mythrift.games.ng.world.ChangeForm.Item("lend", null, null,
+                "Iron Sword Sect", "Lin Feng", "Spirit-Gathering Cave", null, null, "Iron Sword Sect", null, null, null, null, null, null,
+                "while a member", null, null, null, null, null, "place", 2)));
+        assertThat(form).hasSize(2);
+        assertThat(form.get(1).val()).isEqualTo("2");
+    }
+
+    @Test
+    void aPlaceHeNoLongerHoldsLeavesHisPlaces() {
+        CultState c = state(0, List.of()).withSpace(hut());
+        World w = CultivationWorld.seed(c, "Lin Feng");
+        w = WorldRules.apply(w, Change.of("lend").from("Innkeeper Wu").to("Lin Feng").thing("upstairs room at the Red Lantern Inn")
+                .thingKind("place").untilDay(DAY + 2).build(), WorldRules.Ctx.at(DAY, 600, "memory")).world();
+        var room = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("upstairs room at the Red Lantern Inn", "room", "Innkeeper Wu", null,
+                "tenant", 1, Map.of(), 1, List.of(), List.of(), List.of(), false, List.of(), null);
+        var st = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(null, null, null, null, null, null, null, null,
+                List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property(room, List.of())));
+        assertThat(CultivationWorld.places(w, c, st, DAY + 1).gone()).isEmpty();
+        World later = WorldRules.tick(w, DAY + 3).world();
+        assertThat(CultivationWorld.places(later, c, st, DAY + 3).gone()).containsExactly("upstairs room at the Red Lantern Inn");
+        // a place the world never heard of is left alone
+        var unknown = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("old shrine", "shrine", null, null, "owner", 0, Map.of(), 0,
+                List.of(), List.of(), List.of(), false, List.of(), null);
+        var st2 = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(null, null, null, null, null, null, null, null,
+                List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property(unknown, List.of())));
+        assertThat(CultivationWorld.places(later, c, st2, DAY + 3).gone()).isEmpty();
+    }
+
+    @Test
+    void sellingOrLeavingAPlaceGoesByTheRules() {
+        CultState c = state(0, List.of()).withSpace(hut());
+        World w = sectCave(c, "core disciple");
+        var sell = CultivationWorld.part(w, "Spirit-Gathering Cave", true, DAY, 600);
+        assertThat(sell.refused()).contains("lent to Lin Feng");
+        var leave = CultivationWorld.part(w, "Spirit-Gathering Cave", false, DAY, 600);
+        assertThat(leave.refused()).isNull();
+        assertThat(leave.world().holding(World.HERO, leave.world().find("Spirit-Gathering Cave").orElseThrow().id(), World.USES)).isEmpty();
+        var sellHut = CultivationWorld.part(w, "his father's hunting hut", true, DAY, 600);
+        assertThat(sellHut.refused()).isNull();
+        assertThat(CultivationWorld.part(w, "some place nobody knows", true, DAY, 600).refused()).isNull();
+    }
+
     @Test
     void cardsBecomeThePeopleOfTheWorldAndATitleStaysALabel() {
         World w = World.start("Lin Feng");

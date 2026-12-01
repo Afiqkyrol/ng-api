@@ -296,7 +296,7 @@ final class CultivationWorld {
                         String from = partyIn(w, c.from());
                         effects.add(new Effect("home", World.NOBODY.equals(from) ? "found" : paidTo.contains(from) ? "trade" : "gift",
                                 World.NOBODY.equals(from) ? null : w.called(from), w.called(place), null, null, null, "gain", null, null,
-                                null, null, null, null, "owner", null, null));
+                                null, null, null, null, "owner", tierFor(w, place), null));
                     } else if (World.HERO.equals(partyIn(w, c.from())) && before.owns(World.HERO, place) && !"share".equalsIgnoreCase(c.how())) {
                         effects.add(new Effect("home", "given", w.called(partyIn(w, c.to())), w.called(place), null, null, null, "lose", null,
                                 null, null, null, null, null, null, null, null));
@@ -318,7 +318,7 @@ final class CultivationWorld {
                     String owner = w.called(use.from());
                     String holding = use.until() != null && use.until().day() != null ? "tenant" : "dweller";
                     effects.add(new Effect("home", "gift", owner, place.called(), null, null, null, "gain", null, null, null, null, null, null,
-                            holding, null, null));
+                            holding, tierFor(w, place.id()), null));
                 }
                 case "join", "rise" -> {
                     if (!World.HERO.equals(partyIn(w, c.who()))) break;
@@ -341,30 +341,111 @@ final class CultivationWorld {
         return new Bridged(effects, used);
     }
 
-    /**
-     * The places the world has him own or use that his home and places don't list: each as the home effect today's code
-     * adopts (owned: owner; lent: dweller, or tenant until a day), so the space screen follows his holdings.
-     */
-    static List<Effect> missingPlaces(World w, CultState c, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st, int day) {
-        List<Effect> out = new ArrayList<>();
-        if (w == null || c == null) return out;
-        java.util.Set<String> have = new java.util.HashSet<>();
-        if (c.space() != null && c.space().name() != null) {
-            have.add(World.key(c.space().name()));
-            c.space().aliasesOrEmpty().forEach(a -> have.add(World.key(a)));
+    /** A place's tier: as the story set it, else a sect's place by his rank in it (outer 1, inner 2, core 3, elder 4), else none. */
+    static Integer tierFor(World w, String placeId) {
+        World.Thing t = w.thing(placeId).orElse(null);
+        if (t == null) return null;
+        String set = t.trait("tier");
+        if (set != null) {
+            try {
+                return Math.max(0, Math.min(4, Integer.parseInt(set.trim())));
+            } catch (NumberFormatException e) {
+                // not a number: as if unset
+            }
         }
-        if (st != null) for (var p : st.propertiesOrEmpty()) if (p != null && p.space() != null && p.space().name() != null) have.add(World.key(p.space().name()));
+        for (String owner : w.owners(placeId)) {
+            if (!World.GROUP.equals(w.thing(owner).map(World.Thing::kind).orElse(null))) continue;
+            var m = w.membership(World.HERO, owner).orElse(null);
+            if (m == null) continue;
+            return switch (rankOf(m.rank())) {
+                case "elder" -> 4;
+                case "core" -> 3;
+                case "inner" -> 2;
+                default -> 1;
+            };
+        }
+        return null;
+    }
+
+    /**
+     * His places as the world has them (build plan: the space screen reads holdings): add, places he owns or uses that his
+     * home and places don't list, as the home effects today's code adopts; gone, places the world knows that he no longer
+     * holds (given away, a use ended); tiers, places whose tier the world knows and his space shows otherwise. A place the
+     * world never heard of is left as it is.
+     */
+    record Places(List<Effect> add, List<String> gone, Map<String, Integer> tiers) {
+    }
+
+    static Places places(World w, CultState c, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st, int day) {
+        List<Effect> add = new ArrayList<>();
+        List<String> gone = new ArrayList<>();
+        Map<String, Integer> tiers = new LinkedHashMap<>();
+        if (w == null || c == null) return new Places(add, gone, tiers);
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space> listed = new ArrayList<>();
+        if (c.space() != null && c.space().name() != null) listed.add(c.space());
+        if (st != null) for (var p : st.propertiesOrEmpty()) if (p != null && p.space() != null && p.space().name() != null) listed.add(p.space());
+        java.util.Set<String> held = new java.util.HashSet<>();
         for (World.Holding h : w.holdingsOf(World.HERO)) {
             World.Thing t = w.thing(h.thing()).orElse(null);
             if (t == null || !World.PLACE.equals(t.kind())) continue;
-            if (!(h.how().equals(World.OWNS) || h.how().equals(World.USES) && w.mayUse(World.HERO, t.id(), day))) continue;
-            if (have.contains(World.key(t.called())) || t.aliases().stream().anyMatch(a -> have.contains(World.key(a.name())))) continue;
             boolean owned = h.how().equals(World.OWNS);
-            String holding = owned ? "owner" : h.until() != null && h.until().day() != null ? "tenant" : "dweller";
-            out.add(new Effect("home", owned ? "found" : "gift", owned ? null : w.called(h.from()), t.called(), null, null, null, "gain", null,
-                    null, null, null, null, null, holding, null, null));
+            if (!owned && !(h.how().equals(World.USES) && w.mayUse(World.HERO, t.id(), day))) continue;
+            held.add(t.id());
+            Integer tier = tierFor(w, t.id());
+            var shown = listed.stream().filter(sp -> sameName(w, t, sp)).findFirst().orElse(null);
+            if (shown == null) {
+                String holding = owned ? "owner" : h.until() != null && h.until().day() != null ? "tenant" : "dweller";
+                add.add(new Effect("home", owned ? "found" : "gift", owned ? null : w.called(h.from()), t.called(), null, null, null, "gain", null,
+                        null, null, null, null, null, holding, tier, null));
+            } else if (tier != null && shown.tierNow() != tier) {
+                tiers.put(shown.name(), tier);
+            }
         }
-        return out;
+        for (var sp : listed) {
+            World.Thing t = w.things().stream().filter(x -> World.PLACE.equals(x.kind()) && sameName(w, x, sp)).findFirst().orElse(null);
+            if (t != null && !held.contains(t.id()) && !w.holdingsOn(t.id()).isEmpty()) gone.add(sp.name());
+        }
+        return new Places(add, gone, tiers);
+    }
+
+    private static boolean sameName(World w, World.Thing t, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space sp) {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        names.add(World.key(sp.name()));
+        sp.aliasesOrEmpty().forEach(a -> names.add(World.key(a)));
+        if (names.contains(World.key(t.called()))) return true;
+        for (World.Alias a : t.aliases()) if (names.contains(World.key(a.name()))) return true;
+        return false;
+    }
+
+    /** What selling or leaving a place did in the world: the world after, or why the rules refuse it. */
+    record Parted(World world, String refused) {
+    }
+
+    /**
+     * Selling or leaving one of his places from the space screen, by the rules (R1, R2): only what he owns can be sold
+     * (with every co-owner agreeing); leaving a place lent to him gives it back to its owner, leaving his own gives it up.
+     * A place the world never heard of is left to today's code (world unchanged, nothing refused).
+     */
+    static Parted part(World w, String name, boolean sell, int day, int minute) {
+        if (w == null || name == null) return new Parted(w, null);
+        World.Thing t = w.find(name).filter(x -> World.PLACE.equals(x.kind())).orElse(null);
+        if (t == null) return new Parted(w, null);
+        boolean uses = w.holding(World.HERO, t.id(), World.USES).isPresent();
+        Change c;
+        if (sell) c = Change.of("give").from(World.HERO).to("a buyer").thing(t.called()).thingKind(World.PLACE).build();
+        else if (uses) c = Change.of("return").from(World.HERO).to(w.called(w.holding(World.HERO, t.id(), World.USES).get().from())).thing(t.called()).build();
+        else c = Change.of("give").from(World.HERO).to(World.NOBODY).thing(t.called()).thingKind(World.PLACE).build();
+        WorldRules.Step s = WorldRules.apply(w, c, WorldRules.Ctx.at(day, minute, "code"));
+        if (WorldRules.REFUSED.equals(s.status())) {
+            return new Parted(w, s.why() == null ? "The rules don't allow it." : s.why().replaceAll("\\s*\\(R\\d+(, R\\d+)*\\)", "") + ".");
+        }
+        return new Parted(s.world(), null);
+    }
+
+    /** A place with another tier, as the world has it. */
+    static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space withTier(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space s, int tier) {
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), tier,
+                s.facilities(), s.rooms(), s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(), s.enteredDay(), s.claimed(), s.aliases());
     }
 
     /** A rank as the sect effect counts it: outer, inner, core or elder. */

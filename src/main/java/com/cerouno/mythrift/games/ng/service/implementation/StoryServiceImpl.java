@@ -716,6 +716,17 @@ public class StoryServiceImpl implements StoryService {
                 return;
             }
             String action = request.action() == null ? "" : request.action().toLowerCase(Locale.ROOT);
+            // v2: selling or leaving a place goes by the rules first (only an owner sells; a lent place goes back to its owner)
+            com.cerouno.mythrift.games.ng.world.World worldAfter = l.world();
+            if (l.world() != null && (action.equals("sell") || action.equals("leave"))) {
+                var parted = CultivationWorld.part(l.world(), request.name(), action.equals("sell"),
+                        dayNumber(l.today()) == null ? 0 : dayNumber(l.today()), c.minuteNow());
+                if (parted.refused() != null) {
+                    why[0] = parted.refused();
+                    return;
+                }
+                worldAfter = parted.world();
+            }
             CultivationProperty.Changed ch = switch (action) {
                 case "home" -> CultivationProperty.madeHome(c, l.standingOrEmpty(), request.name());
                 case "sell" -> CultivationProperty.sold(c, l.standingOrEmpty(), request.name(), true);
@@ -734,7 +745,7 @@ public class StoryServiceImpl implements StoryService {
                     next.space(), next.visiting(), next.at(), next.settings(), next.inbox(), next.fx(), next.boost());
             log.info("Story {}: places: {}", s.getId(), ch.line());
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, dayNumber(l.today())), x.contract(), x.contractsDone(),
-                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(next)).withStanding(ch.standing()))));
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), (worldAfter == null ? l : l.withWorld(worldAfter)).withCultivation(final_(next)).withStanding(ch.standing()))));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);
@@ -6378,9 +6389,46 @@ public class StoryServiceImpl implements StoryService {
                 }
                 // v2: his places follow what he holds: a place the world has him own or use that his space doesn't list yet
                 // becomes one of his (story 75's sect cave, lent but never enterable)
-                if (v2Batch != null && moved.space() != null) {
-                    for (var e : CultivationWorld.missingPlaces(v2Batch.world(), moved, st, dayAfter == null ? 0 : dayAfter)) {
-                        st = CultivationProperty.adopted(st, CultivationEffects.placeOf(e, e.source(), cards, moved.fxOrEmpty().sect()), said5);
+                if (v2Batch != null) {
+                    var sync = CultivationWorld.places(v2Batch.world(), moved, st, dayAfter == null ? 0 : dayAfter);
+                    for (var e : sync.add()) {
+                        var place = CultivationEffects.placeOf(e, e.source(), cards, moved.fxOrEmpty().sect());
+                        if (e.tier() != null) place = CultivationWorld.withTier(place, e.tier());
+                        if (moved.space() == null) {
+                            moved = moved.withSpace(place);
+                            said5.add("New home: " + place.name());
+                        } else {
+                            st = CultivationProperty.adopted(st, place, said5);
+                        }
+                    }
+                    // a place he no longer holds (given away, a use that ended) leaves his places; his home goes last, below
+                    for (String name : sync.gone()) {
+                        if (moved.space() != null && moved.space().name().equalsIgnoreCase(name)) {
+                            said5.add("No longer his: " + name);
+                            moved = moved.withSpace(null);
+                            continue;
+                        }
+                        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property> keep = new ArrayList<>();
+                        for (var p : st.propertiesOrEmpty()) {
+                            if (p.space() != null && name.equalsIgnoreCase(p.space().name())) said5.add("No longer his: " + name);
+                            else keep.add(p);
+                        }
+                        st = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(st.fame(), st.home(), st.here(), st.contribution(),
+                                st.auction(), st.fameDay(), st.events(), st.store(), List.copyOf(keep));
+                    }
+                    for (var t : sync.tiers().entrySet()) {
+                        if (moved.space() != null && moved.space().name().equalsIgnoreCase(t.getKey())) {
+                            moved = moved.withSpace(CultivationWorld.withTier(moved.space(), t.getValue()));
+                        }
+                        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property> props = new ArrayList<>();
+                        for (var p : st.propertiesOrEmpty()) {
+                            props.add(p.space() != null && t.getKey().equalsIgnoreCase(p.space().name())
+                                    ? new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property(CultivationWorld.withTier(p.space(), t.getValue()), p.store())
+                                    : p);
+                        }
+                        st = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(st.fame(), st.home(), st.here(), st.contribution(),
+                                st.auction(), st.fameDay(), st.events(), st.store(), List.copyOf(props));
+                        said5.add(t.getKey() + " is tier " + t.getValue());
                     }
                 }
                 // He left his sect: what the sect lent him goes back to it (the player, 1 Dec)
@@ -6543,7 +6591,12 @@ public class StoryServiceImpl implements StoryService {
         List<com.cerouno.mythrift.games.ng.world.Change> mem = com.cerouno.mythrift.games.ng.world.ChangeForm.toChanges(update.changes());
         var cmp = com.cerouno.mythrift.games.ng.world.Compare.compare(w0, narr, mem);
         List<com.cerouno.mythrift.games.ng.world.Change> out = new ArrayList<>(cmp.both());
-        List<com.cerouno.mythrift.games.ng.world.Compare.Doubt> doubts = new ArrayList<>(cmp.doubts());
+        List<com.cerouno.mythrift.games.ng.world.Compare.Doubt> doubts = new ArrayList<>();
+        for (var d : cmp.doubts()) {
+            // a place's tier is a judgment, not a fact the passage states: taken from either read without a question
+            if ("trait".equals(d.change().op()) && "tier".equalsIgnoreCase(d.change().trait())) out.add(d.change());
+            else doubts.add(d);
+        }
         var tried = com.cerouno.mythrift.games.ng.world.WorldRules.applyAll(w0, cmp.both(),
                 com.cerouno.mythrift.games.ng.world.WorldRules.Ctx.at(0, 0, "check")).world();
         String role = !blank(update.role()) ? update.role().trim() : l.role();

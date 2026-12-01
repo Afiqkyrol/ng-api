@@ -30,7 +30,7 @@ public final class ChangeLines {
             pay: <payer> -> <receiver> | <amount>                 (coins or spirit stones, as "15 copper", "2 silver", "3 low-grade spirit stones")
             use: <who> | <count> <thing>                          (swallowed, burned, used up)
             steal: <thief> <- <victim> | <count> <thing or amount>
-            lend: <lender> -> <user> | <thing> | <whose it is and until when: "the Azure Mist Sect's, while he is a member", "until returned", "until Day 40", "while she allows">
+            lend: <lender> -> <user> | <thing> | <whose it is and until when: "the Azure Mist Sect's, while he is a member", "until returned", "until Day 40", "while she allows">; for a place add "tier N" (0 bare shelter … 3 a core disciple's fine cave … 4 a spirit vein's heart)
             return: <user> -> <owner> | <thing>
             join: <who> | <group> | <rank>                        (a sect, clan, family, guild; also a rank risen to)
             leave: <who> | <group> | left or expelled
@@ -49,6 +49,7 @@ public final class ChangeLines {
     public record Split(String visible, List<Change> changes, List<String> raw, boolean marked) {
     }
 
+    private static final Pattern TIER = Pattern.compile("(?i)\\btier\\s*(\\d)");
     private static final Pattern MARKER = Pattern.compile("(?m)^\\s*=+\\s*CHANGES\\s*=+\\s*$");
 
     /** The reply without its change lines, and the lines read as changes (unreadable ones kept raw only). */
@@ -65,6 +66,12 @@ public final class ChangeLines {
             raw.add(l);
             Change c = parse(l);
             if (c != null) changes.add(c);
+            // "Black Lotus Cave (dweller, tier 3)": the place's tier, as its trait
+            java.util.regex.Matcher tier = TIER.matcher(l);
+            if (c != null && c.thing() != null && tier.find() && ("lend".equals(c.op()) || "give".equals(c.op()))) {
+                Change t = ChangeForm.tierOf(c.thing(), Integer.parseInt(tier.group(1)));
+                if (t != null) changes.add(t);
+            }
         }
         return new Split(visible, changes, raw, true);
     }

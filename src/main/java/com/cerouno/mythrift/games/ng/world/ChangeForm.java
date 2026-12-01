@@ -25,7 +25,14 @@ public final class ChangeForm {
     /** One change as the memory step reports it: plain words, read into a {@link Change} by {@link #toChange}. */
     public record Item(String op, String kind, String who, String from, String to, String thing, Integer count, String amount,
                        String group, String rank, String name, Boolean falseName, String trait, String value, String cause,
-                       String until, String about, String when, String place, String note, String grade, String sort) {
+                       String until, String about, String when, String place, String note, String grade, String sort,
+                       Integer tier) {
+        public Item(String op, String kind, String who, String from, String to, String thing, Integer count, String amount,
+                    String group, String rank, String name, Boolean falseName, String trait, String value, String cause,
+                    String until, String about, String when, String place, String note, String grade, String sort) {
+            this(op, kind, who, from, to, thing, count, amount, group, rank, name, falseName, trait, value, cause, until, about, when,
+                    place, note, grade, sort, null);
+        }
     }
 
     /** Added to the memory step's instructions in a v2 story. */
@@ -58,7 +65,7 @@ public final class ChangeForm {
             One change per entry, never two in one.
             For a thing given, used, stolen or lent, also sort (pill:cultivation, pill:healing, pill:breakthrough, pill:fight, \
             talisman, material, manual, recipe, gear:weapon, gear:armour, gear:accessory, treasure, token, food, other, or \
-            place for a cave, house or room) and grade as the story says it.
+            place for a cave, house or room) and grade as the story says it. For a place given or lent, also tier: how good             a place it is to cultivate in, 0 a bare hut or shelter, 1 a plain room or cave, 2 a good one with some spirit Qi, 3 a             fine cave or courtyard on rich Qi (a core disciple's), 4 a place on a spirit vein's heart (an elder's or better).
             kind: happened, or rumoured when it is only talk, claimed when someone says it and it may be false, imagined for a \
             dream or illusion, promised for what is only promised. Leave out what didn't change; an empty list when nothing did.""";
 
@@ -76,6 +83,7 @@ public final class ChangeForm {
         props.put("falseName", Map.of("type", "boolean"));
         for (String f : List.of("trait", "value", "cause", "until", "about", "when", "place", "note", "grade")) props.put(f, TEXT);
         props.put("sort", Map.of("type", "string", "enum", SORTS));
+        props.put("tier", Map.of("type", "integer"));
         return Map.of("type", "object", "properties", props, "required", List.of("op"), "propertyOrdering", new ArrayList<>(props.keySet()));
     }
 
@@ -90,8 +98,19 @@ public final class ChangeForm {
         for (Item i : items) {
             Change c = toChange(i);
             if (c != null) out.add(c);
+            // a place's quality, as the story shows it (0 a bare shelter … 4 a spirit vein's heart): a trait of the place
+            Change t = tierOf(i.thing(), i.tier());
+            if (c != null && t != null) out.add(t);
         }
         return out;
+    }
+
+    /** A place's tier as its trait (0–4), set by the story; null when there is none. */
+    public static Change tierOf(String place, Integer tier) {
+        if (place == null || place.isBlank() || tier == null) return null;
+        int t = Math.max(0, Math.min(4, tier));
+        String name = ChangeLines.counted(place).thing();
+        return Change.of("trait").who(name == null ? place : name).thingKind(World.PLACE).trait("tier", String.valueOf(t)).cause("the story").build();
     }
 
     public static Change toChange(Item i) {
