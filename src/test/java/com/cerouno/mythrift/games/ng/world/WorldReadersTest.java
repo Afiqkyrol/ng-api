@@ -123,6 +123,24 @@ class WorldReadersTest {
     }
 
     @Test
+    void theCheckReadsTheWholeRankFromTheRoleTheReplayWrote() {
+        World w = World.start("Lin Feng");
+        var qs = WorldCheck.roleQuestions(w, "Core Legacy Candidate of the Azure Mist Sect; under Elder Han; residing at Black Lotus Cave; awaiting formal induction.");
+        assertThat(qs).singleElement().satisfies(q -> {
+            assertThat(q.ifYes().rank()).isEqualTo("Core Legacy Candidate");
+            assertThat(q.ifYes().group()).isEqualTo("Azure Mist Sect");
+        });
+    }
+
+    @Test
+    void aMemoryGiftWithNoReceiverIsHis() {
+        Change c = ChangeForm.toChange(new ChangeForm.Item("give", null, null, "Elder Han", null, "Azure Mist Heart Sutra", 1, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, "manual"));
+        assertThat(c.to()).isEqualTo(World.HERO);
+        assertThat(c.sort()).isEqualTo("manual");
+    }
+
+    @Test
     void namesTheWorldKnowsMatchAcrossReads() {
         World w = WorldRules.apply(World.start("Lin Feng"), Change.of("name").who("Lady").name("Mu Rong").build(),
                 WorldRules.Ctx.at(1, 0, "memory")).world();

@@ -592,6 +592,8 @@ public final class WorldRules {
 
         static Integer countIn(Map<String, Integer> items, String name) {
             for (Map.Entry<String, Integer> e : items.entrySet()) if (World.key(e.getKey()).equals(World.key(name))) return e.getValue();
+            // the same thing written a little differently ("Qi Gathering Pills", "Qi-Gathering Pill (low)")
+            for (Map.Entry<String, Integer> e : items.entrySet()) if (Compare.thing(e.getKey(), name)) return e.getValue();
             return null;
         }
 

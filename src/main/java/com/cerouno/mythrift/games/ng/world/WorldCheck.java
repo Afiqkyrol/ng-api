@@ -40,7 +40,10 @@ public final class WorldCheck {
             if (before.matches("(?is).*\\b(not|never|left|expelled|former(ly)?|ex-|rejected|enemy|enemies|rival|against|hunted by|wanted by|fled)\\b[^;.,]{0,40}$")) continue;
             Matcher r = RANK.matcher(before);
             if (!r.find()) continue;
-            String rank = r.group(1).trim();
+            // the whole phrase of his place in it ("Core Legacy Candidate of the …"), from the start of its clause
+            String clause = before.substring(Math.max(0, Math.max(before.lastIndexOf(';'), Math.max(before.lastIndexOf(','), before.lastIndexOf('.'))) + 1));
+            String rank = clause.replaceFirst("(?i)\\s+(?:of|in|at)\\s+(?:the\\s+)?$", "").trim();
+            if (rank.isEmpty() || rank.split("\\s+").length > 5) rank = r.group(1).trim();
             boolean member = w.memberships(World.HERO).stream()
                     .anyMatch(x -> w.thing(x.group()).map(t -> t.name() != null && World.key(t.name()).equals(key)).orElse(false));
             if (member) continue;

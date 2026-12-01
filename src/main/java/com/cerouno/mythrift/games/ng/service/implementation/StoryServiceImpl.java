@@ -2766,6 +2766,15 @@ public class StoryServiceImpl implements StoryService {
             if (x.ledgerOrEmpty().system() != null) notes.add(Cultivation.systemStatus(known, today, story.getAvatarName()));
             String standing = CultivationStanding.noteLine(x.ledgerOrEmpty().standingOrEmpty(), known.hero());
             if (standing != null) notes.add(standing);
+            // v2: what he holds and how, his groups, and what each person here knows, from the blocks (R5)
+            if (x.ledgerOrEmpty().world() != null) {
+                String w = CultivationWorld.note(CultivationWorld.syncCards(x.ledgerOrEmpty().world(), cards),
+                        StoryCast.present(cards, lastReply, input));
+                if (w != null) {
+                    log.info("Story {}: v2 note: {}", story.getId(), cut(w, 400));
+                    notes.add(w);
+                }
+            }
         }
         if (fightLine != null) notes.add(fightLine);
         notes.add(lengthNote(story.getAvatarName(), story.getReplyLength(),
@@ -6010,10 +6019,15 @@ public class StoryServiceImpl implements StoryService {
                 + (story.isAiOnly() ? StoryChapters.forKeeper(extrasOf(story).ledgerOrEmpty().chaptersOrEmpty()) : "")
                 + (extrasOf(story).ledgerOrEmpty().cultivation() == null ? ""
                         : Cultivation.forKeeper(extrasOf(story).ledgerOrEmpty().cultivation(), story.getAvatarName()))
+                + (extrasOf(story).ledgerOrEmpty().world() == null ? ""
+                        : CultivationWorld.forKeeper(CultivationWorld.syncCards(extrasOf(story).ledgerOrEmpty().world(), cardsOf(storyId))))
                 + earlier + chatForKeeper(storyId, input) + "\n\n# Newest exchange\n" + newest;
         boolean cultivates = extrasOf(story).ledgerOrEmpty().cultivation() != null;
+        // Cultivation Life v2: the numbers alone, and the changes in the blocks' words beside them (the build plan of 1 Dec)
+        boolean v2 = cultivates && extrasOf(story).ledgerOrEmpty().world() != null;
         String aiOnlyRules = story.isAiOnly() ? StoryPrompts.KEEPER_AI_ONLY + StoryPrompts.KEEPER_CHAPTERS
-                + (cultivates ? StoryPrompts.KEEPER_CULTIVATION : "") : "";
+                + (v2 ? StoryPrompts.KEEPER_CULTIVATION_V2 + com.cerouno.mythrift.games.ng.world.ChangeForm.INSTRUCTION
+                : cultivates ? StoryPrompts.KEEPER_CULTIVATION : "") : "";
         String keeperPrompt = StoryPrompts.memoryKeeper(story.isAiOnly()) + (hasCards ? StoryPrompts.keeperPeople(story.isAiOnly()) : "") + aiOnlyRules;
         // An AI-only story's own memory rules for the suggestions path too: KEEPER_WITH_SUGGESTIONS carries the System
         // stories' examples (Qi Points, missions) that Her Only Disciple must never see
@@ -6022,11 +6036,13 @@ public class StoryServiceImpl implements StoryService {
                 : StoryPrompts.KEEPER_WITH_SUGGESTIONS + aiOnlyRules;
         MemoryUpdate update = withSuggestions
                 ? keeperTwice(story, "story-keeper", suggestPrompt, user,
-                        cultivates ? MEMORY_WITH_SUGGESTIONS_SCHEMA_CULT : story.isAiOnly() ? MEMORY_WITH_SUGGESTIONS_SCHEMA_AI : MEMORY_WITH_SUGGESTIONS_SCHEMA,
+                        v2 ? MEMORY_WITH_SUGGESTIONS_SCHEMA_V2 : cultivates ? MEMORY_WITH_SUGGESTIONS_SCHEMA_CULT : story.isAiOnly() ? MEMORY_WITH_SUGGESTIONS_SCHEMA_AI : MEMORY_WITH_SUGGESTIONS_SCHEMA,
                         KEEPER_TOKENS + SUGGEST_TOKENS + (cultivates ? CULT_TOKENS : 0))
                 : keeperTwice(story, "story-memory", keeperPrompt, user,
-                        cultivates ? MEMORY_SCHEMA_CULT : story.isAiOnly() ? MEMORY_SCHEMA_AI : MEMORY_SCHEMA, KEEPER_TOKENS + (cultivates ? CULT_TOKENS : 0));
+                        v2 ? MEMORY_SCHEMA_V2 : cultivates ? MEMORY_SCHEMA_CULT : story.isAiOnly() ? MEMORY_SCHEMA_AI : MEMORY_SCHEMA, KEEPER_TOKENS + (cultivates ? CULT_TOKENS : 0));
         if (update == null) return List.of();
+        // v2: the two reads compared, and what only one names (or his role names) asked of the reply (build plan, steps 5-6)
+        List<com.cerouno.mythrift.games.ng.world.Change> v2Changes = v2 ? v2Read(story, update, scene, input, seq) : null;
         Opening[] taken = {null};
         com.cerouno.mythrift.games.ng.dto.custom.StoryDtos.ChapterArc[] finishedChapter = {null};
         // Cultivation Life: milestones this turn brought, named once it is saved (phase 4)
@@ -6271,8 +6287,24 @@ public class StoryServiceImpl implements StoryService {
                 Integer dayAfter = dayNumber(later(listedOn, knownBefore));
                 // An ambush waiting (the road, phase 5) is danger he didn't seek: its fight counts all the same
                 boolean ambushed = CultivationStanding.ambushing(ledger.standingOrEmpty());
-                Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(),
-                        leaveStay.isEmpty() ? update.cultivation() : CultivationChat.notCountedTwice(storyId, update.cultivation(), leaveStay), dayNumber(knownBefore),
+                // v2: the agreed changes through the eleven rules; what they did to him reaches the sheet as today's effects
+                com.cerouno.mythrift.games.ng.world.WorldRules.Batch v2Batch = null;
+                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate report = update.cultivation();
+                if (ledger.world() != null && v2Changes != null) {
+                    com.cerouno.mythrift.games.ng.world.World w0 = CultivationWorld.syncCards(ledger.world(), cards);
+                    List<String> scenePeople = StoryCast.present(cards, seq, input).stream().map(StoryCast::display).toList();
+                    var ctx = com.cerouno.mythrift.games.ng.world.WorldRules.Ctx.at(dayAfter == null ? 0 : dayAfter,
+                                    ledger.cultivation().minuteNow(), "memory")
+                            .withHero(CultivationWorld.heroCopper(ledger.cultivation()), CultivationWorld.heroItems(ledger.cultivation()))
+                            .withScene(scenePeople);
+                    v2Batch = com.cerouno.mythrift.games.ng.world.WorldRules.applyAll(w0, v2Changes, ctx);
+                    report = CultivationWorld.withBridged(report, CultivationWorld.bridge(v2Batch, w0));
+                    log.info("Story {}: v2 applied: {}", storyId, v2Batch.lines());
+                    for (var r : v2Batch.refused()) log.info("Story {}: v2 refused: {}", storyId, r.why());
+                } else if (!leaveStay.isEmpty()) {
+                    report = CultivationChat.notCountedTwice(storyId, report, leaveStay);
+                }
+                Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), report, dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), ambushed && input != null ? "ambush: " + input : input, newest);
                 CultState moved = applied.state();
                 // His home under another name, known by its people: keep the name (the player, 1 Dec)
@@ -6406,6 +6438,12 @@ public class StoryServiceImpl implements StoryService {
                             moved.fight(), moved.space(), moved.visiting(), moved.at(), moved.settings(), moved.inbox(), moved.fx(), moved.boost());
                 }
                 ledger = ledger.withStanding(st);
+                // v2: the days run (uses ending, debts overdue), what the rules refused goes to the narrator, the turn is marked
+                if (v2Batch != null) {
+                    CultivationWorld.After after = CultivationWorld.after(storyId, v2Batch, dayAfter, moved, cards);
+                    moved = after.state();
+                    ledger = ledger.withWorld(after.world());
+                }
                 ledger = ledger.withCultivation(moved);
                 if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());
                 card = Cultivation.statusOf(card, moved, dayAfter);
@@ -6417,6 +6455,53 @@ public class StoryServiceImpl implements StoryService {
         if (story.isAiOnly()) writeChapters(storyId, seq, taken[0]);
         if (!namesDue[0].isEmpty()) nameMilestones(storyId, namesDue[0]);
         return suggested;
+    }
+
+    private static final int ASK_TOKENS = 2048;
+
+    /**
+     * Cultivation Life v2's two reads of a turn (build plan, steps 4-6): the narrator's change lines and the memory step's
+     * changes compared; what both name is kept, and what only one names, or a group his role names that the world doesn't
+     * have him in (R11), is asked of the reply in one yes-or-no call. The opening tells only of what the start sheet
+     * holds, so it changes nothing. Joins come first, so a sect's place is lent to a member, and leaving comes last.
+     */
+    private List<com.cerouno.mythrift.games.ng.world.Change> v2Read(DtStory story, MemoryUpdate update, String scene, String input, int seq) {
+        var lines = narratorLines.remove(story.getId() + ":" + seq);
+        if (input != null && input.startsWith("(The story begins")) return List.of();
+        Ledger l = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty();
+        List<StoryCast.Card> cards = cardsOf(story.getId());
+        com.cerouno.mythrift.games.ng.world.World w0 = CultivationWorld.syncCards(l.world(), cards);
+        List<com.cerouno.mythrift.games.ng.world.Change> narr = lines == null ? List.of() : lines.changes();
+        List<com.cerouno.mythrift.games.ng.world.Change> mem = com.cerouno.mythrift.games.ng.world.ChangeForm.toChanges(update.changes());
+        var cmp = com.cerouno.mythrift.games.ng.world.Compare.compare(w0, narr, mem);
+        List<com.cerouno.mythrift.games.ng.world.Change> out = new ArrayList<>(cmp.both());
+        List<com.cerouno.mythrift.games.ng.world.Compare.Doubt> doubts = new ArrayList<>(cmp.doubts());
+        var tried = com.cerouno.mythrift.games.ng.world.WorldRules.applyAll(w0, cmp.both(),
+                com.cerouno.mythrift.games.ng.world.WorldRules.Ctx.at(0, 0, "check")).world();
+        String role = !blank(update.role()) ? update.role().trim() : l.role();
+        for (var q : com.cerouno.mythrift.games.ng.world.WorldCheck.roleQuestions(tried, role)) {
+            doubts.add(new com.cerouno.mythrift.games.ng.world.Compare.Doubt(q.ifYes(), "check", "His role in the story is \"" + role + "\". " + q.ask()));
+        }
+        log.info("Story {}: v2 read: narrator {} ({}), memory {}, both {}, asking {}", story.getId(), narr.size(),
+                lines == null ? "none" : lines.marked() ? "written" : "not written", mem.size(), cmp.both().size(), doubts.size());
+        if (!doubts.isEmpty()) {
+            try {
+                var answers = gemini.json(story.getAiModel(), "story-ask", com.cerouno.mythrift.games.ng.world.Compare.ASK_SYSTEM,
+                        com.cerouno.mythrift.games.ng.world.Compare.askText(scene, doubts, CultivationWorld.whoIsWho(w0, cards)),
+                        com.cerouno.mythrift.games.ng.world.Compare.answerSchema(), com.cerouno.mythrift.games.ng.world.Compare.Answers.class, ASK_TOKENS);
+                var yes = com.cerouno.mythrift.games.ng.world.Compare.confirmed(doubts, answers);
+                for (var d : doubts) log.info("Story {}: v2 asked [{}] {} -> {}", story.getId(), d.by(), d.ask(), yes.contains(d.change()) ? "yes" : "no");
+                out.addAll(yes);
+            } catch (RuntimeException e) {
+                log.warn("Story {}: v2 questions failed, only what both reads named is applied: {}", story.getId(), e.getMessage());
+            }
+        }
+        out.sort(java.util.Comparator.comparingInt(c -> switch (c.op() == null ? "" : c.op()) {
+            case "join", "rise" -> 0;
+            case "leave" -> 2;
+            default -> 1;
+        }));
+        return out;
     }
 
     // ----- Chapters the player chooses (docs/games/story/09-chosen-chapters.md) -----

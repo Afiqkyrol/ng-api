@@ -27,6 +27,8 @@ import java.util.regex.Pattern;
  */
 final class CultivationWorld {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CultivationWorld.class);
+
     private CultivationWorld() {
     }
 
@@ -359,6 +361,44 @@ final class CultivationWorld {
         if (u.used() != null) used.addAll(u.used());
         return new CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), u.fight(), u.learned(), null, used, null, null,
                 u.equipped(), u.people(), u.invited(), u.at(), effects);
+    }
+
+    /** The world after a turn, and his state with the news the turn left for the narrator. */
+    record After(World world, CultState state) {
+    }
+
+    /**
+     * After a v2 turn's changes: what the rules refused goes to the narrator as news (so the story keeps to how things
+     * stand); the days run (uses past their day end, debts go overdue once and the lender minds: closeness down one, the
+     * user's rule); the turn is marked, so the next turn's reads may match what was recorded since (R3).
+     */
+    static After after(long storyId, WorldRules.Batch b, Integer day, CultState c, List<StoryCast.Card> cards) {
+        World w = b.world();
+        List<String> news = new ArrayList<>(c.newsOrEmpty());
+        for (WorldRules.Step s : b.refused()) {
+            if (s.why() == null || !s.why().contains("(R")) continue;
+            news.add("The story wrote something that can't be so, and it didn't happen: " + s.why().replaceAll("\\s*\\(R\\d+(, R\\d+)*\\)", "")
+                    + ". Keep to how things stand.");
+        }
+        var fx = c.fxOrEmpty();
+        Map<Long, Integer> close = new LinkedHashMap<>(fx.closenessOrEmpty());
+        if (day != null) {
+            WorldRules.Tick t = WorldRules.tick(w, day);
+            w = t.world();
+            for (String line : t.lines()) news.add(line);
+            for (World.Owed o : t.overdue()) {
+                Long card = w.thing(o.to()).map(World.Thing::cardId).orElse(null);
+                if (card != null) close.merge(card, -1, (a, x) -> Math.max(-3, a + x));
+            }
+            if (!t.lines().isEmpty()) log.info("Story {}: v2 days: {}", storyId, t.lines());
+        }
+        CultState out = new CultState(c.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(), c.log(), news, c.fight(), c.space(),
+                c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
+        if (!close.equals(fx.closenessOrEmpty())) {
+            out = out.withFx(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fx(close, fx.welcome(), fx.facts(), fx.conditions(),
+                    fx.itemMods(), fx.itemCures(), fx.sect(), fx.rank(), fx.stipendDay(), fx.ended(), fx.undo(), fx.actions()));
+        }
+        return new After(w.marked(), out);
     }
 
     /** What the hero has, for the rules' checks: his money in copper and his things by name. */

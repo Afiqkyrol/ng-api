@@ -87,6 +87,13 @@ class WorldReplayLiveTest {
                 r.append("\n## Both\n");
                 cmp.both().forEach(c -> r.append("- ").append(c.op()).append(": ").append(Compare.ask(w, c)).append('\n'));
                 List<com.cerouno.mythrift.games.ng.world.Change> apply = new ArrayList<>(cmp.both());
+                // R11, as production asks it: a group his role names that the world doesn't have him in
+                World tried = WorldRules.applyAll(w, cmp.both(), WorldRules.Ctx.at(0, 0, "check")).world();
+                List<Compare.Doubt> doubts = new ArrayList<>(cmp.doubts());
+                for (var q : com.cerouno.mythrift.games.ng.world.WorldCheck.roleQuestions(tried, mu.role())) {
+                    doubts.add(new Compare.Doubt(q.ifYes(), "check", "His role in the story is \"" + mu.role() + "\". " + q.ask()));
+                }
+                cmp = new Compare.Result(cmp.both(), doubts);
                 if (!cmp.doubts().isEmpty()) {
                     Compare.Answers a = gemini.json(model, "story-ask", Compare.ASK_SYSTEM, Compare.askText(split.visible(), cmp.doubts(), whoIsWho(mu)),
                             Compare.answerSchema(), Compare.Answers.class, 1024);

@@ -103,7 +103,8 @@ public final class ChangeForm {
             case "give" -> {
                 Long copper = ChangeLines.money(i.amount());
                 if (copper == null && i.thing() != null) copper = ChangeLines.money(i.thing());
-                b = Change.of("give").from(i.from()).to(i.to());
+                // a gift with no receiver named is to him (the memory step leaves it out)
+                b = Change.of("give").from(i.from() != null ? i.from() : World.NOBODY).to(i.to() != null ? i.to() : i.who() != null && i.from() != null ? i.who() : World.HERO);
                 if (copper != null) b.copper(copper);
                 else thing(b, i);
             }
@@ -144,7 +145,7 @@ public final class ChangeForm {
             case "dies" -> b = Change.of("die").who(i.who()).cause(i.cause());
             case "tells" -> b = Change.of("tell").who(i.who() != null ? i.who() : i.from()).to(i.to()).about(i.about() != null ? i.about() : i.note());
             case "promise" -> {
-                b = Change.of("promise").from(i.from()).to(i.to()).when(i.when());
+                b = Change.of("promise").from(i.from() != null ? i.from() : i.who()).to(i.to() != null ? i.to() : World.HERO).when(i.when());
                 Long copper = ChangeLines.money(i.amount());
                 if (copper != null) b.copper(copper);
                 else if (i.thing() != null) thing(b, i);
