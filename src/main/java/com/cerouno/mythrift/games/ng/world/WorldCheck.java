@@ -48,7 +48,8 @@ public final class WorldCheck {
                     .anyMatch(x -> w.thing(x.group()).map(t -> t.name() != null && World.key(t.name()).equals(key)).orElse(false));
             if (member) continue;
             String hero = w.hero().called();
-            out.add(new Question("Is " + hero + " now a member of the " + group + " (as " + rank + ")?",
+            out.add(new Question("Does his role place " + hero + " in the " + group + " in any standing at all, as " + rank
+                    + "? (A candidate awaiting induction, a probationary, registered or outer disciple: each counts as belonging, in that rank.)",
                     Change.of("join").who(World.HERO).group(group).rank(rank).build()));
         }
         return out;

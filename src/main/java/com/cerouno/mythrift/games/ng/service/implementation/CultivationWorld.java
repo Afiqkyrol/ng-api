@@ -302,7 +302,14 @@ final class CultivationWorld {
                 case "lend" -> {
                     if (!World.HERO.equals(partyIn(w, c.to()))) break;
                     World.Thing place = w.find(c.thing()).orElse(null);
-                    if (place == null || !World.PLACE.equals(place.kind())) break;
+                    if (place == null) break;
+                    if (!World.PLACE.equals(place.kind())) {
+                        // a thing lent to him (sect robes, a borrowed sword) is in his hands, though not his to sell (R1)
+                        World.Holding lent = w.holding(World.HERO, place.id(), World.USES).orElse(null);
+                        effects.add(new Effect("item", "gift", lent == null ? null : w.called(lent.from()), place.called(), c.sort(), c.grade(),
+                                1, "gain", null, null, null, null, null, null, null, null, null));
+                        break;
+                    }
                     World.Holding use = w.holding(World.HERO, place.id(), World.USES).orElse(null);
                     if (use == null) break;
                     String owner = w.called(use.from());
@@ -361,6 +368,39 @@ final class CultivationWorld {
         if (u.used() != null) used.addAll(u.used());
         return new CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), u.fight(), u.learned(), null, used, null, null,
                 u.equipped(), u.people(), u.invited(), u.at(), effects);
+    }
+
+    /**
+     * What a space chat handed over, recorded in the world as the chat's own events (the chat's code already moved them on
+     * his sheet), so the memory step's report of the stay on /leave is the same event and never counted again (R3).
+     */
+    static World recordChat(World w, List<Effect> handed, List<String> foughtWith, int day, int minute) {
+        if (w == null) return null;
+        List<Change> changes = new ArrayList<>();
+        for (Effect e : handed == null ? List.<Effect>of() : handed) {
+            if (e == null || e.type() == null) continue;
+            boolean gain = !"lose".equalsIgnoreCase(e.direction());
+            String other = e.from() == null || e.from().isBlank() ? World.NOBODY : e.from();
+            String from = gain ? other : World.HERO, to = gain ? World.HERO : other;
+            if ("money".equalsIgnoreCase(e.type()) && e.coins() != null) {
+                var k = e.coins();
+                long copper = Math.abs(Money.of(k.copper(), k.silver(), k.gold(), k.low()) + (k.mid() == null ? 0 : k.mid()) * Money.LOW_STONE * 100
+                        + (k.high() == null ? 0 : k.high()) * Money.LOW_STONE * 10_000);
+                if (copper > 0) changes.add(Change.of("give").from(from).to(to).copper(copper).build());
+            } else if ("item".equalsIgnoreCase(e.type()) && e.what() != null) {
+                changes.add(Change.of("give").from(from).to(to).thing(e.what()).count(e.count()).sort(e.kind()).grade(e.grade()).build());
+            }
+        }
+        for (String foe : foughtWith == null ? List.<String>of() : foughtWith) {
+            changes.add(Change.of("happen").what(w.hero().called() + " fought " + foe).present(World.HERO, foe).build());
+        }
+        if (changes.isEmpty()) return w;
+        // his sheet already holds these: the rules record them, nothing more (no hero checks: the chat counted them)
+        Map<String, Integer> had = new LinkedHashMap<>();
+        for (Change c : changes) if (World.HERO.equals(c.from()) && c.thing() != null) had.merge(c.thing(), c.countNow(), Integer::sum);
+        WorldRules.Batch b = WorldRules.applyAll(w, changes, WorldRules.Ctx.at(day, minute, "chat").withHero(null, had));
+        if (!b.refused().isEmpty()) log.info("v2 chat: not recorded: {}", b.refused().stream().map(WorldRules.Step::why).toList());
+        return b.world();
     }
 
     /** The world after a turn, and his state with the news the turn left for the narrator. */

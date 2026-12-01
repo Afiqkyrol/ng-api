@@ -1130,6 +1130,12 @@ public class StoryServiceImpl implements StoryService {
                     List.copyOf(handedItems), List.copyOf(foughtWith));
             if (!counted.isEmpty()) chats.save(chatLine(s, threadKey, CultivationChat.COUNTED, null, GameDefs.write(counted), day, minute, seq));
             Ledger after = l.withCultivation(final_(next)).withToday(dateOfDay(newDay)).withStanding(CultivationProperty.synced(next, st6));
+            // v2: what the talk handed over is the chat's own event in the world, so /leave's report of it is the same one (R3)
+            if (l.world() != null && !far && reply != null) {
+                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> handedFx = reply.handed() == null || reply.handed().isEmpty()
+                        ? List.of() : CultivationChat.handed(reply.handed(), text);
+                after = after.withWorld(CultivationWorld.recordChat(CultivationWorld.syncCards(l.world(), cards), handedFx, foughtWith, newDay, newMinute));
+            }
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, newDay), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
             stories.save(s);
@@ -6289,7 +6295,9 @@ public class StoryServiceImpl implements StoryService {
                 boolean ambushed = CultivationStanding.ambushing(ledger.standingOrEmpty());
                 // v2: the agreed changes through the eleven rules; what they did to him reaches the sheet as today's effects
                 com.cerouno.mythrift.games.ng.world.WorldRules.Batch v2Batch = null;
-                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate report = update.cultivation();
+                // his /leave: a fight the stay's chat already counted isn't fought again (v2: money and things match in the world)
+                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate report = leaveStay.isEmpty() ? update.cultivation()
+                        : CultivationChat.notCountedTwice(storyId, update.cultivation(), leaveStay);
                 if (ledger.world() != null && v2Changes != null) {
                     com.cerouno.mythrift.games.ng.world.World w0 = CultivationWorld.syncCards(ledger.world(), cards);
                     List<String> scenePeople = StoryCast.present(cards, seq, input).stream().map(StoryCast::display).toList();
@@ -6301,8 +6309,6 @@ public class StoryServiceImpl implements StoryService {
                     report = CultivationWorld.withBridged(report, CultivationWorld.bridge(v2Batch, w0));
                     log.info("Story {}: v2 applied: {}", storyId, v2Batch.lines());
                     for (var r : v2Batch.refused()) log.info("Story {}: v2 refused: {}", storyId, r.why());
-                } else if (!leaveStay.isEmpty()) {
-                    report = CultivationChat.notCountedTwice(storyId, report, leaveStay);
                 }
                 Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), report, dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), ambushed && input != null ? "ambush: " + input : input, newest);
