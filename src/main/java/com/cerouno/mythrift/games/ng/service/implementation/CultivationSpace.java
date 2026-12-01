@@ -376,6 +376,8 @@ final class CultivationSpace {
             double wall = wallHours(want, busyCap);
             int lastDay = day + (int) ((minute + Math.round(wall * 60)) / Cultivation.DAY_MINUTES);
             stop = firstInterrupt(storyId, c, cards, s, day, lastDay, quiet, raid);
+            // His household's trips that began in these days, quietly in the inbox (the player, 1 Dec)
+            quiet.addAll(tripsBegun(storyId, withCards(s, cards), cards, day, stop == null ? lastDay : stop.day(), age));
             if (stop != null) {
                 double wallTo = Math.max(0, (stop.day() - day) * 24.0 + 8 - minute / 60.0);
                 wallToStop = wallTo;
@@ -1136,6 +1138,10 @@ final class CultivationSpace {
     // ----- The screen -----
 
     static SpaceView view(CultState c, List<StoryCast.Card> cards, Integer today, Chapters chapters, String warning) {
+        return view(0L, c, cards, today, chapters, warning);
+    }
+
+    static SpaceView view(long storyId, CultState c, List<StoryCast.Card> cards, Integer today, Chapters chapters, String warning) {
         Space s = c.here() != null ? c.here() : c.space();
         if (s == null) return null;
         Space k = withCards(s, cards);
@@ -1144,17 +1150,24 @@ final class CultivationSpace {
         Map<Long, String> kin = familyRoles(k, cards);
         List<SpacePerson> people = new ArrayList<>();
         java.util.Set<Long> seen = new java.util.HashSet<>();
+        // Those of the household who are out are listed apart: not here to talk to, take along or defend (the player, 1 Dec)
+        List<SpacePerson> away = new ArrayList<>();
         if (k.ownerCardId() != null && k.residentsOrEmpty().contains(k.ownerCardId())) {
             StoryCast.Card o = cardOf(cards, k.ownerCardId());
             if (o != null) {
-                people.add(new SpacePerson(o.id, StoryCast.display(o), kinRole(kin, o), "owner", doing(c.minuteNow())));
+                Away a = away(storyId, o, today, c.minuteNow(), age);
+                if (a == null) people.add(new SpacePerson(o.id, StoryCast.display(o), kinRole(kin, o), "owner", doing(c.minuteNow())));
+                else away.add(new SpacePerson(o.id, StoryCast.display(o), kinRole(kin, o), "owner", a.why() + ", " + a.back()));
                 seen.add(o.id);
             }
         }
         for (Long id : k.residentsOrEmpty()) {
             if (!seen.add(id)) continue;
             StoryCast.Card r = cardOf(cards, id);
-            if (r != null) people.add(new SpacePerson(r.id, StoryCast.display(r), kinRole(kin, r), "resident", doing(c.minuteNow())));
+            if (r == null) continue;
+            Away a = away(storyId, r, today, c.minuteNow(), age);
+            if (a == null) people.add(new SpacePerson(r.id, StoryCast.display(r), kinRole(kin, r), "resident", doing(c.minuteNow())));
+            else away.add(new SpacePerson(r.id, StoryCast.display(r), kinRole(kin, r), "resident", a.why() + ", " + a.back()));
         }
         for (Long id : k.guestsOrEmpty()) {
             if (!seen.add(id)) continue;
@@ -1173,7 +1186,7 @@ final class CultivationSpace {
                 healingFactor(k), k.facilitiesOrEmpty(), k.rooms() == null ? 1 : k.rooms(), k.insideNow(), people, can, blocked,
                 upcoming(chapters, today), k.visitOrEmpty(), warning, recipeViews(h, k, age), buildViews(h, k), craftLevels(h),
                 tail(c.inboxOrEmpty(), 15), Map.of("visitors", c.interrupts("visitors"), "deaths", c.interrupts("deaths")),
-                c.inboxOrEmpty().stream().filter(i -> i.openNow() && ("door".equals(i.kind()) || "raid".equals(i.kind()))).reduce((x, y) -> y).orElse(null), age < 3);
+                c.inboxOrEmpty().stream().filter(i -> i.openNow() && ("door".equals(i.kind()) || "raid".equals(i.kind()))).reduce((x, y) -> y).orElse(null), age < 3, away);
     }
 
     private static Map<String, String> craftLevels(Sheet h) {
@@ -1194,6 +1207,119 @@ final class CultivationSpace {
     private static StoryCast.Card cardOf(List<StoryCast.Card> cards, Long id) {
         for (StoryCast.Card c : cards) if (id != null && id.equals(c.id)) return c;
         return null;
+    }
+
+    // ----- Residents' routines (the player, 1 Dec: does the family never leave the house?) -----
+
+    /**
+     * A resident's routine from their role: out working (fields, hunting, quarries), at home working (crafts), sect (home
+     * every few days), trading (out by day, often on the road), or home (children, elders, anyone else).
+     */
+    static String routine(StoryCast.Card r) {
+        if (r == null) return "home";
+        Integer age = null;
+        if (r.age != null) {
+            var m = java.util.regex.Pattern.compile("(\\d+)").matcher(r.age);
+            if (m.find()) age = Integer.parseInt(m.group(1));
+        }
+        if (age != null && age < 12) return "home";
+        String role = r.role == null ? "" : r.role.toLowerCase(Locale.ROOT);
+        if (role.matches(".*\\b(disciple|guard|soldier|patrol|constable|sect)\\b.*")) return "sect";
+        if (role.matches(".*\\b(merchant|trader|peddler|caravan)\\b.*")) return "trading";
+        if (role.matches(".*\\b(weaver|potter|smith|blacksmith|tailor|cook|scribe|carpenter|healer|herbalist|alchemist|seamstress|embroider\\w*)\\b.*")) return "workshop";
+        if (role.matches(".*\\b(farmer|hunter|fisher\\w*|woodcutter|herder|shepherd|quarry|miner|labou?rer|worker|porter|boatman|stonemason|mason|salt)\\b.*")) return "field";
+        return "home";
+    }
+
+    /** Away now: why, and when back. */
+    record Away(String why, String back) {
+    }
+
+    /** A trip under way on this day: its first day and its length, or null. Seeded: a rewind sees the same trips. */
+    static int[] trip(long storyId, long cardId, int day, String routine) {
+        double perDay = switch (routine) {
+            case "trading" -> 0.03;
+            case "field", "workshop" -> 0.005;
+            case "home" -> 0.003;
+            default -> 0;
+        };
+        if (perDay <= 0) return null;
+        for (int d = day - 6; d <= day; d++) {
+            java.util.Random r = CultivationRules.seeded(storyId * 31L + cardId * 1009L + d * 7L);
+            if (r.nextDouble() >= perDay) continue;
+            int len = 2 + r.nextInt(5);
+            if (d + len > day) return new int[]{d, len};
+        }
+        return null;
+    }
+
+    /** Where a resident is at this hour: null at home, else why and when back. Children and the bedridden stay home. */
+    static Away away(long storyId, StoryCast.Card r, Integer today, int minute) {
+        return away(storyId, r, today, minute, 99);
+    }
+
+    /** heroAge: while he is under six his mother stays home with him (no work hours, no trips). */
+    static Away away(long storyId, StoryCast.Card r, Integer today, int minute, double heroAge) {
+        if (r == null || r.id == null || today == null) return null;
+        if (caresForHim(r, heroAge)) return null;
+        String routine = routine(r);
+        int[] t = trip(storyId, r.id, today, routine);
+        if (t != null) {
+            String why = routine.equals("trading") ? "trading in the nearest town" : routine.equals("field") ? "at the town market" : "visiting relatives";
+            return new Away(why, "back " + StoryServiceImpl.dateOfDay(t[0] + t[1]));
+        }
+        int h = Math.floorMod(minute, Cultivation.DAY_MINUTES) / 60;
+        return switch (routine) {
+            case "field" -> h >= 6 && h < 18 ? new Away("out at work", "back about 18:00") : null;
+            case "trading" -> h >= 8 && h < 18 ? new Away("out trading", "back about 18:00") : null;
+            case "sect" -> CultivationRules.seeded(storyId * 37L + r.id * 13L + today).nextInt(5) == 0 ? null
+                    : new Away("at the sect", "home every few days");
+            default -> null;
+        };
+    }
+
+    /** His mother, while he is a small child: she keeps to the home (a sect-born baby's parents are both disciples). */
+    static boolean caresForHim(StoryCast.Card r, double heroAge) {
+        return heroAge < 6 && r.role != null && r.role.toLowerCase(Locale.ROOT).matches(".*\\b(his )?mother\\b.*");
+    }
+
+    /** Trips that began between two days, as quiet inbox lines (the player, 1 Dec). */
+    static List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> tripsBegun(long storyId, Space home, List<StoryCast.Card> cards,
+                                                                                                    int fromDay, int toDay) {
+        return tripsBegun(storyId, home, cards, fromDay, toDay, 99);
+    }
+
+    static List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> tripsBegun(long storyId, Space home, List<StoryCast.Card> cards,
+                                                                                                    int fromDay, int toDay, double heroAge) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> out = new ArrayList<>();
+        if (home == null || cards == null) return out;
+        for (Long id : home.residentsOrEmpty()) {
+            StoryCast.Card r = cardOf(cards, id);
+            if (r == null || StoryCast.DEAD.equals(r.status) || caresForHim(r, heroAge)) continue;
+            String routine = routine(r);
+            for (int d = fromDay + 1; d <= Math.min(toDay, fromDay + 365); d++) {
+                int[] t = trip(storyId, id, d, routine);
+                if (t == null || t[0] != d) continue;
+                Away a = away(storyId, r, d, 12 * 60);
+                out.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem(d, "trip", StoryCast.display(r) + " left, "
+                        + (a == null ? "away" : a.why()) + " (" + (a == null ? "" : a.back()) + ")", id, false));
+            }
+        }
+        return out;
+    }
+
+    /** The narrator's line of who of his household is away now, or null. */
+    static String awayLine(long storyId, CultState c, List<StoryCast.Card> cards, Integer today) {
+        Space s = c.here() != null ? c.here() : c.space();
+        if (s == null || cards == null) return null;
+        Space k = withCards(s, cards);
+        List<String> out = new ArrayList<>();
+        for (Long id : k.residentsOrEmpty()) {
+            StoryCast.Card r = cardOf(cards, id);
+            Away a = away(storyId, r, today, c.minuteNow(), Cultivation.ageYears(c.hero(), today, c));
+            if (r != null && a != null) out.add(StoryCast.display(r) + " (" + a.why() + ", " + a.back() + ")");
+        }
+        return out.isEmpty() ? null : "Away from " + k.name() + " now, not there in person: " + String.join("; ", out) + ".";
     }
 
     /** A household's day by the clock, as a line on their card. */

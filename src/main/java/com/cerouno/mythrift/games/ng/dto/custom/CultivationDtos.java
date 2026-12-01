@@ -319,7 +319,7 @@ public final class CultivationDtos {
                             List<SpacePerson> people, List<String> actions, List<String> blocked, List<String> upcoming,
                             List<String> visit, String warning, List<RecipeView> recipes, List<BuildView> builds,
                             Map<String, String> crafts, List<InboxItem> inbox, Map<String, Boolean> settings, InboxItem door,
-                            boolean carried) {
+                            boolean carried, List<SpacePerson> away) {
     }
 
     /** A recipe he holds, as the craft screen shows it: what it takes, his chance and whether he can make it now. */

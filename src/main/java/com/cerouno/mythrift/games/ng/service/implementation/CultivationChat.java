@@ -282,7 +282,6 @@ final class CultivationChat {
         return new ChatView(threads, far, speech(ageYears));
     }
 
-    /** A line as a scene to picture: where and when, the few lines before it in its talk, and the line itself. */
     private static final java.util.regex.Pattern GIVES = java.util.regex.Pattern.compile(
             "(?i)\\b(give|gives|giving|gave|pay|pays|paying|paid|hand|hands|handed|offer|offers|take it|take this|here|toss|tosses|put|puts|sell|sells|buy|buys)\\b");
 
@@ -330,6 +329,7 @@ final class CultivationChat {
                 where.inside(), where.visit(), where.enteredDay(), where.claimed(), where.aliases());
     }
 
+    /** A line as a scene to picture: where and when, the few lines before it in its talk, and the line itself. */
     static String scene(DtStoryChat line, List<DtStoryChat> stay, String place) {
         return scene(line, stay, place, null, 30);
     }

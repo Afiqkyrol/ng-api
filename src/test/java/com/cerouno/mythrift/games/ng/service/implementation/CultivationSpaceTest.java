@@ -262,7 +262,10 @@ class CultivationSpaceTest {
         assertEquals(1L, k.ownerCardId());
         assertTrue(k.residentsOrEmpty().containsAll(List.of(1L, 2L)));
         SpaceView v = CultivationSpace.view(state(hero(0, 0, 0.1, 0, List.of(), List.of()), k), List.of(father, mother), DAY_10, Chapters.EMPTY, null);
-        assertEquals("owner", v.people().get(0).relation());
+        // Here or away (the 1 Dec routines: a clan guard is on duty most days), he is the owner
+        var household = new java.util.ArrayList<>(v.people());
+        household.addAll(v.away());
+        assertEquals("owner", household.stream().filter(p -> p.cardId() != null && p.cardId() == 1L).findFirst().orElseThrow().relation());
         assertTrue(v.owner().startsWith("Lin Tao"));
         assertFalse(v.blocked().isEmpty(), "a baby's limits are shown");
     }

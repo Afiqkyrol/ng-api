@@ -549,23 +549,26 @@ public class StoryServiceImpl implements StoryService {
 
     // ----- Cultivation Life phase 5: raids, auctions -----
 
-    /** The people living in his home, by their sheets' BP. */
-    private static List<Double> residentsBp(CultState c) {
+    /** The people living in his home and at home now, by their sheets' BP (the player, 1 Dec: the away don't defend it). */
+    private List<Double> residentsBp(Long storyId, CultState c, Integer today) {
         List<Double> out = new ArrayList<>();
         if (c.space() == null) return out;
+        List<StoryCast.Card> cards = storyId == null ? List.of() : cardsOf(storyId);
         for (Long id : c.space().residentsOrEmpty()) {
+            StoryCast.Card card = cards.stream().filter(k -> id.equals(k.id)).findFirst().orElse(null);
+            if (card != null && CultivationSpace.away(storyId, card, today, c.minuteNow(), Cultivation.ageYears(c.hero(), today, c)) != null) continue;
             var p = Cultivation.sheetOf(c.peopleOrEmpty(), id);
             if (p != null && !Boolean.TRUE.equals(p.dead())) out.add(CultivationRules.bp(p, Cultivation.ageYears(p, null, null)));
         }
         return out;
     }
 
-    private static double defenceFor(CultState c) {
-        return CultivationStanding.defence(c.space(), residentsBp(c), c.hero());
+    private double defenceFor(Long storyId, CultState c, Integer today) {
+        return CultivationStanding.defence(c.space(), residentsBp(storyId, c, today), c.hero());
     }
 
     /** The day's raid chance at his home: its land's fame, what is there to take, its defence, a sect's grounds. */
-    private static double raidChanceFor(CultState c, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st, boolean inside) {
+    private double raidChanceFor(Long storyId, CultState c, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st, boolean inside, Integer today) {
         if (c == null || c.space() == null) return 0;
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing s = st == null ? com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing.EMPTY : st;
         String sect = c.fxOrEmpty().sect();
@@ -574,7 +577,7 @@ public class StoryServiceImpl implements StoryService {
         // The stones set out at home draw thieves like anything else of worth there (the player, 1 Dec)
         double worth = CultivationStanding.stored(c.hero(), s, inside) + CultivationStanding.stonesWorth(c, c.space().name());
         return CultivationStanding.raidChance(worth, c.hero(), c.space(), s.fameAt(s.home()), grounds,
-                defenceFor(c));
+                defenceFor(storyId, c, today));
     }
 
     /** Raiders at the gate while he is inside: he fights beside his people, or flees. */
@@ -599,7 +602,7 @@ public class StoryServiceImpl implements StoryService {
             double heroBp = CultivationRules.bp(known.hero(), Cultivation.ageYears(known.hero(), today, known))
                     * Math.max(0.1, 1 + CultivationEffects.mod(known, "bp", today));
             boolean fight = Boolean.TRUE.equals(request.fight());
-            CultivationStanding.Raid r = CultivationStanding.raided(known, l.standingOrEmpty(), heroBp, defenceFor(known), fight ? "fight" : "flee",
+            CultivationStanding.Raid r = CultivationStanding.raided(known, l.standingOrEmpty(), heroBp, defenceFor(s.getId(), known, today), fight ? "fight" : "flee",
                     new java.util.Random());
             CultState next = r.state();
             List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.InboxItem> inbox = new ArrayList<>();
@@ -848,7 +851,7 @@ public class StoryServiceImpl implements StoryService {
             } else {
                 done = CultivationSpace.act(s.getId(), known, request.action(), request.hours(),
                         Boolean.TRUE.equals(request.until()), request.art(), Boolean.TRUE.equals(request.confirm()), today, l.chaptersOrEmpty(), cards,
-                        CultivationProperty.inOne(known, l.standingOrEmpty()) != null ? 0 : raidChanceFor(known, l.standingOrEmpty(), true));
+                        CultivationProperty.inOne(known, l.standingOrEmpty()) != null ? 0 : raidChanceFor(s.getId(), known, l.standingOrEmpty(), true, today));
             }
             warning[0] = done.warning();
             interrupt[0] = done.interrupt();
@@ -921,7 +924,7 @@ public class StoryServiceImpl implements StoryService {
         Integer today = dayNumber(l0.today());
         CultState known = Cultivation.withPeople(Cultivation.dated(c0, today), cards, today);
         if (known.space() != null) known = known.withSpace(CultivationSpace.withCards(known.space(), cards));
-        var spaceView = CultivationSpace.view(known, cards, today, l0.chaptersOrEmpty(), null);
+        var spaceView = CultivationSpace.view(story.getId(), known, cards, today, l0.chaptersOrEmpty(), null);
         List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson> here = spaceView == null ? List.of() : spaceView.people();
         List<DtStoryChat> stay = chats.findByStoryIdAndKeptSeqIsNullOrderByIdAsc(story.getId());
         // Which thread: a new private talk, or the one named
@@ -1705,7 +1708,7 @@ public class StoryServiceImpl implements StoryService {
             Integer today = dayNumber(l.today());
             CultState known = Cultivation.withPeople(Cultivation.dated(c, today), cards, today);
             known = known.withSpace(CultivationSpace.withCards(known.space(), cards));
-            var v = CultivationSpace.view(known, cards, today, l.chaptersOrEmpty(), null);
+            var v = CultivationSpace.view(storyId, known, cards, today, l.chaptersOrEmpty(), null);
             List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpacePerson> awake = v == null ? List.of() : v.people().stream()
                     .filter(p -> p.cardId() != null && (p.doing() == null || !p.doing().contains("asleep"))).toList();
             List<String> reasons = new ArrayList<>();
@@ -2735,6 +2738,8 @@ public class StoryServiceImpl implements StoryService {
             if (fightLine != null) log.info("Story {}: {}", story.getId(), fightLine);
             // Who his parents are, as the space matched them, so the story and the screen agree (30 Nov playtest)
             String family = CultivationSpace.familyLine(known, cards);
+            String awayNow = CultivationSpace.awayLine(story.getId(), known, cards, today);
+            if (awayNow != null) notes.add(awayNow);
             if (family != null) notes.add(family);
             String system = CultivationSystem.noteLine(x.ledgerOrEmpty().system());
             if (system != null) notes.add(system);
@@ -6334,10 +6339,10 @@ public class StoryServiceImpl implements StoryService {
                 if (ov.line() != null) said5.add(ov.line());
                 if (moved.here() == null && !ambushed) st = CultivationStanding.ambushes(storyId, st, moved.hero(), dayBefore5, dayAfter, said5);
                 if (moved.here() == null && moved.space() != null && dayAfter != null && dayBefore5 != null && dayAfter > dayBefore5) {
-                    double chance = raidChanceFor(moved, st, false);
+                    double chance = raidChanceFor(storyId, moved, st, false, dayAfter);
                     for (int d = dayBefore5 + 1; chance > 0 && d <= Math.min(dayAfter, dayBefore5 + 3650); d++) {
                         if (CultivationRules.seeded(storyId * 13L + d * 31L + 777).nextDouble() >= chance) continue;
-                        CultivationStanding.Raid r = CultivationStanding.raided(moved, st, 0, defenceFor(moved), "away", CultivationRules.seeded(storyId * 17L + d));
+                        CultivationStanding.Raid r = CultivationStanding.raided(moved, st, 0, defenceFor(storyId, moved, d), "away", CultivationRules.seeded(storyId * 17L + d));
                         moved = r.state();
                         st = r.standing();
                         said5.addAll(r.lines());
