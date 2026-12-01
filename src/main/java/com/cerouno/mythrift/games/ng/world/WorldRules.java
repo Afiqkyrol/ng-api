@@ -428,7 +428,7 @@ public final class WorldRules {
                 // recorded since the last story turn ended (a chat, the market, the code settling this turn), or since matchFrom
                 if (e.at() < ctx.matchFrom() && number(e.id()) <= world.mark()) continue;
                 if (number(e.id()) > firstNew) continue;
-                if (sameMoves(e.moves(), moves)) return Optional.of(e);
+                if (sameMoves(e.moves(), moves, t -> PLACE.equals(kindOf(t)))) return Optional.of(e);
             }
             return Optional.empty();
         }
@@ -441,11 +441,16 @@ public final class WorldRules {
             }
         }
 
-        static boolean sameMoves(List<Move> a, List<Move> b) {
+        static boolean sameMoves(List<Move> a, List<Move> b, java.util.function.Predicate<String> strict) {
             if (a.size() != b.size()) return false;
             for (int i = 0; i < a.size(); i++) {
                 Move x = a.get(i), y = b.get(i);
-                if (!Objects.equals(x.from(), y.from()) || !Objects.equals(x.to(), y.to()) || !Objects.equals(x.thing(), y.thing())) return false;
+                // his side of it is what counts: the other party is named differently by each reader ("the market", "the
+                // herb seller"), but the same thing or sum to or from him on the same day is the same event
+                boolean toHim = HERO.equals(x.to()) && HERO.equals(y.to()), fromHim = HERO.equals(x.from()) && HERO.equals(y.from());
+                boolean exact = Objects.equals(x.from(), y.from()) && Objects.equals(x.to(), y.to());
+                boolean parties = exact || (toHim || fromHim) && (x.thing() == null || !strict.test(x.thing()));
+                if (!parties || !Objects.equals(x.thing(), y.thing())) return false;
                 if (!Objects.equals(x.copper(), y.copper())) return false;
                 if (x.thing() != null && !Objects.equals(x.count() == null ? 1 : x.count(), y.count() == null ? 1 : y.count())) return false;
             }

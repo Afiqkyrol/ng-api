@@ -1633,8 +1633,12 @@ public class StoryServiceImpl implements StoryService {
             CultState next = new CultState(d.hero(), c.people(), c.minute(), c.startAgeDays(), c.grownDay(),
                     logs.size() > 40 ? logs.subList(logs.size() - 40, logs.size()) : logs, news, c.fight(), c.space(), c.visiting(), c.at(), c.settings(), c.inbox(), c.fx(), c.boost());
             next = CultivationEffects.pruned(next);
+            Ledger traded = l.withCultivation(final_(next));
+            // v2: the market's trade is its own event in the world, so the story's later report of it is the same one (R3)
+            if (l.world() != null) traded = traded.withWorld(CultivationWorld.recordTrade(l.world(), c.hero(), d.hero(), "the market",
+                    today == null ? 0 : today, c.minuteNow()));
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, today), x.contract(), x.contractsDone(),
-                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), l.withCultivation(final_(next)))));
+                    x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), traded)));
             stories.save(s);
         }));
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, why[0]);

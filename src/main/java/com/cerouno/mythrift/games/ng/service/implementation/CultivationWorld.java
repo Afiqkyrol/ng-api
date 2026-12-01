@@ -406,6 +406,30 @@ final class CultivationWorld {
         return b.world();
     }
 
+    /**
+     * A trade the code settled outside the story (the market): what changed on his sheet, recorded as the market's events,
+     * so the memory step's later report of it is the same event (R3).
+     */
+    static World recordTrade(World w, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Sheet before,
+                             com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Sheet after, String party, int day, int minute) {
+        if (w == null || before == null || after == null) return w;
+        List<Effect> fx = new ArrayList<>();
+        long delta = CultivationRules.copperValue(after.moneyOrZero()) - CultivationRules.copperValue(before.moneyOrZero());
+        if (delta != 0) fx.add(new Effect("money", "trade", party, "money", null, null, null, delta > 0 ? "gain" : "lose", null,
+                new Coins(Math.abs(delta), null, null, null, null, null, null), null, null, null, null, null, null, null));
+        Map<String, Integer> was = new LinkedHashMap<>(), now = new LinkedHashMap<>();
+        for (Item i : before.itemsOrEmpty()) if (i != null && i.name() != null) was.merge(i.name(), i.countNow(), Integer::sum);
+        for (Item i : after.itemsOrEmpty()) if (i != null && i.name() != null) now.merge(i.name(), i.countNow(), Integer::sum);
+        java.util.Set<String> names = new java.util.LinkedHashSet<>(was.keySet());
+        names.addAll(now.keySet());
+        for (String n : names) {
+            int d = now.getOrDefault(n, 0) - was.getOrDefault(n, 0);
+            if (d != 0) fx.add(new Effect("item", "trade", party, n, null, null, Math.abs(d), d > 0 ? "gain" : "lose", null, null, null, null,
+                    null, null, null, null, null));
+        }
+        return recordChat(w, fx, List.of(), day, minute);
+    }
+
     /** The world after a turn, and his state with the news the turn left for the narrator. */
     record After(World world, CultState state) {
     }

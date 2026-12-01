@@ -111,6 +111,19 @@ class CultivationWorldTest {
     }
 
     @Test
+    void aMarketPurchaseReportedLaterCountsOnce() {
+        CultState before = state(500, List.of());
+        CultState bought = state(380, List.of(new Item("Spirit Grass", "material", 1, null, 2)));
+        World w = CultivationWorld.recordTrade(CultivationWorld.seed(before, "Lin Feng"), before.hero(), bought.hero(), "the market", DAY, 600);
+        // the story tells of it, and the memory step reports it under the seller's name
+        CultState after = applied(bought, w, List.of(
+                Change.of("give").from("an old herb seller").to("Lin Feng").thing("Spirit Grass").count(2).build(),
+                Change.pay("Lin Feng", "an old herb seller", 120)), List.of());
+        assertThat(after.hero().moneyOrZero().copper() + after.hero().moneyOrZero().silver() * 100).isEqualTo(380);
+        assertThat(after.hero().itemsOrEmpty()).singleElement().satisfies(i -> assertThat(i.countNow()).isEqualTo(2));
+    }
+
+    @Test
     void cardsBecomeThePeopleOfTheWorldAndATitleStaysALabel() {
         World w = World.start("Lin Feng");
         StoryCast.Card lady = card(7, "Lady", "the purple-haired woman", "fugitive");
