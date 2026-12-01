@@ -274,6 +274,11 @@ public record World(List<Thing> things, List<Holding> holdings, List<Member> mem
         for (Thing t : things) for (Alias a : t.aliases()) if (key(a.name()).equals(key)) return Optional.of(t);
         List<Thing> labelled = things.stream().filter(t -> t.labels().stream().anyMatch(l -> key(l).equals(key))).toList();
         if (labelled.size() == 1) return Optional.of(labelled.get(0));
+        // A name said without the note in brackets after it: "Spirit-Gathering Cave" is "Spirit-Gathering Cave (Third Peak)"
+        // when only one thing is called so (the change lines drop the brackets)
+        List<Thing> bracketed = things.stream().filter(t -> t.name() != null && t.name().matches(".*\\([^)]*\\)\\s*$")
+                && key(t.name().replaceAll("\\s*\\([^)]*\\)\\s*$", "")).equals(key)).toList();
+        if (bracketed.size() == 1) return Optional.of(bracketed.get(0));
         if (!key.contains(" ")) {
             List<Thing> mine = memberships(HERO).stream().map(m -> thing(m.group()).orElse(null))
                     .filter(g -> g != null && g.name() != null && key(g.name()).endsWith(" " + key)).toList();

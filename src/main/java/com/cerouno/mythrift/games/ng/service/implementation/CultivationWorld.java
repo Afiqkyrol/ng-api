@@ -442,6 +442,44 @@ final class CultivationWorld {
         return new Parted(s.world(), null);
     }
 
+    private static final java.util.regex.Pattern TIER_TAIL = java.util.regex.Pattern.compile("(?i)[\\s,;:\\-–—]*\\btier\\s*\\d\\s*$");
+
+    /**
+     * His places with a copy kept under a name with its tier after it ("Spirit-Gathering Cave (Third Peak), tier 3", story 76)
+     * dropped when his home or another place has the bare name; with none, the copy just loses the tier from its name.
+     */
+    static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing tidyPlaces(
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing st,
+            com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space home, List<String> said) {
+        if (st == null || st.propertiesOrEmpty().isEmpty()) return st;
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property> keep = new ArrayList<>();
+        boolean changed = false;
+        for (var p : st.propertiesOrEmpty()) {
+            String name = p == null || p.space() == null ? null : p.space().name();
+            if (name == null || !TIER_TAIL.matcher(name).find()) {
+                keep.add(p);
+                continue;
+            }
+            String bare = TIER_TAIL.matcher(name).replaceAll("").trim();
+            boolean twin = home != null && World.key(home.name()).equals(World.key(bare))
+                    || st.propertiesOrEmpty().stream().anyMatch(q -> q != p && q != null && q.space() != null
+                    && World.key(q.space().name()).equals(World.key(bare)));
+            changed = true;
+            if (twin) {
+                if (said != null) said.add("Kept once: " + bare);
+                continue;
+            }
+            var s = p.space();
+            keep.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property(
+                    new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space(bare, s.kind(), s.owner(), s.ownerCardId(), s.holding(),
+                            s.tier(), s.facilities(), s.rooms(), s.residentRoles(), s.residents(), s.guests(), s.inside(), s.visit(),
+                            s.enteredDay(), s.claimed(), s.aliases()), p.store()));
+        }
+        if (!changed) return st;
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(st.fame(), st.home(), st.here(), st.contribution(),
+                st.auction(), st.fameDay(), st.events(), st.store(), List.copyOf(keep));
+    }
+
     /** A place with another tier, as the world has it. */
     static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space withTier(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space s, int tier) {
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space(s.name(), s.kind(), s.owner(), s.ownerCardId(), s.holding(), tier,

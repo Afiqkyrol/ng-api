@@ -219,7 +219,7 @@ public final class ChangeLines {
 
     private static Change lend(String[] parts) {
         String[] ab = arrow(parts[0]);
-        Change.Builder b = Change.of("lend").from(ab[0]).to(ab[1]).thing(at(parts, 1));
+        Change.Builder b = Change.of("lend").from(ab[0]).to(ab[1]).thing(placeName(at(parts, 1)));
         String terms = at(parts, 2);
         if (terms != null) {
             String t = terms.toLowerCase(Locale.ROOT);
@@ -264,6 +264,24 @@ public final class ChangeLines {
         else if (t.thing() != null && t.count() != null) b.thing(t.thing()).count(t.count());
         else b.what(at(parts, 1));
         return b.build();
+    }
+
+    private static final Pattern WRITERS_NOTE = Pattern.compile("(?i)\\s*\\(([^)]*\\b(tier|dweller|owner|tenant|guest|lent|rented|borrowed)\\b[^)]*)\\)\\s*$");
+
+    /**
+     * A lent place's name without what the writer added after it: a tier ("…, tier 3", story 76 kept the cave twice) or a
+     * note in brackets on how it is held ("(dweller, tier 3)"); a name's own brackets stay ("Spirit-Gathering Cave (Third Peak)").
+     */
+    static String placeName(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        String before;
+        do {
+            before = t;
+            t = t.replaceAll("(?i)[\\s,;:\\-–—]*\\btier\\s*\\d\\s*$", "").trim();
+            t = WRITERS_NOTE.matcher(t).replaceAll("").trim();
+        } while (!t.equals(before));
+        return t.isEmpty() ? s.trim() : t;
     }
 
     /** A thing with its count, or money. */

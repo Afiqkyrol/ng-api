@@ -277,6 +277,33 @@ public final class WorldRules {
             "(?i)^\\s*(the\\s+)?(mortal|qi condensation|qi refining|foundation establishment|core formation|golden core|nascent soul|"
                     + "spirit severing|soul formation|void refinement|body integration|mahayana|tribulation transcendence|immortal)\\b");
 
+    private static final java.util.regex.Pattern TIER_TAIL = java.util.regex.Pattern.compile("(?i)[\\s,;:\\-–—]*\\btier\\s*\\d\\s*$");
+
+    /**
+     * A place kept twice under a name with its tier written after it ("Spirit-Gathering Cave (Third Peak), tier 3", story 76)
+     * is folded into the place of the bare name: its holdings go, and it does; with no such place, it just loses the tier.
+     */
+    public static World tidyPlaces(World w) {
+        if (w == null) return null;
+        List<World.Thing> things = new ArrayList<>(w.things());
+        List<World.Holding> holdings = new ArrayList<>(w.holdings());
+        boolean changed = false;
+        for (World.Thing t : w.things()) {
+            if (!World.PLACE.equals(t.kind()) || t.name() == null || !TIER_TAIL.matcher(t.name()).find()) continue;
+            String bare = TIER_TAIL.matcher(t.name()).replaceAll("").trim();
+            World.Thing other = w.things().stream().filter(x -> x != t && World.PLACE.equals(x.kind()) && x.name() != null
+                    && World.key(x.name()).equals(World.key(bare))).findFirst().orElse(null);
+            changed = true;
+            if (other == null) {
+                things.set(things.indexOf(t), t.withName(bare));
+            } else {
+                things.remove(t);
+                holdings.removeIf(h -> t.id().equals(h.thing()));
+            }
+        }
+        return changed ? new World(things, holdings, w.members(), w.events(), w.knows(), w.owed(), w.seq(), w.mark()) : w;
+    }
+
     /** A realm's name ("Foundation Establishment"), never a group's. */
     public static boolean realmName(String name) {
         return name != null && REALMS.matcher(name).find();

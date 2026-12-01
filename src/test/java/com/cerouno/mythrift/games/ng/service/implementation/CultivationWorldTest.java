@@ -182,6 +182,43 @@ class CultivationWorldTest {
         assertThat(form.get(1).val()).isEqualTo("2");
     }
 
+    /** Story 76: the narrator wrote "Spirit-Gathering Cave (Third Peak), tier 3" and the cave was kept twice. */
+    @Test
+    void aCaveKeptTwiceUnderItsTierIsKeptOnce() {
+        CultState c = state(0, List.of()).withSpace(hut());
+        World w = CultivationWorld.seed(c, "Lin Feng");
+        var ctx = WorldRules.Ctx.at(DAY, 600, "memory");
+        w = WorldRules.apply(w, Change.of("lend").from("Iron Sword Sect").to("Lin Feng").thing("Spirit-Gathering Cave (Third Peak)")
+                .thingKind("place").build(), ctx).world();
+        // the old save's copy, as the parser made it before the fix
+        w = WorldRules.apply(w, Change.of("lend").from("Iron Sword Sect").to("Lin Feng").thing("Spirit-Gathering Cave (Third Peak), tier 3")
+                .thingKind("place").build(), ctx).world();
+        assertThat(w.things().stream().filter(t -> World.PLACE.equals(t.kind()) && t.called().startsWith("Spirit"))).hasSize(2);
+        World tidy = WorldRules.tidyPlaces(w);
+        assertThat(tidy.things().stream().filter(t -> World.PLACE.equals(t.kind()) && t.called().startsWith("Spirit")))
+                .singleElement().satisfies(t -> assertThat(t.name()).isEqualTo("Spirit-Gathering Cave (Third Peak)"));
+        assertThat(tidy.holdingsOf(World.HERO).stream().filter(h -> World.USES.equals(h.how()))).hasSize(1);
+        // and a new line now finds the cave by its name with or without its brackets and tier
+        assertThat(ChangeLines.split("""
+                Story.
+                ===CHANGES===
+                lend: Iron Sword Sect -> Lin Feng | Spirit-Gathering Cave (Third Peak), tier 3 | the Iron Sword Sect's, while he is a member
+                """).changes().stream().map(Change::thing).map(n -> tidy.find(n).map(World.Thing::name).orElse(null)))
+                .contains("Spirit-Gathering Cave (Third Peak)");
+        // his places: the copy goes, the cave stays
+        var cave = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("Spirit-Gathering Cave (Third Peak)", "cave", "Iron Sword Sect", null,
+                "dweller", 3, Map.of(), 0, List.of(), List.of(), List.of(), false, List.of(), null);
+        var copy = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("Spirit-Gathering Cave (Third Peak), tier 3", "cave", "Iron Sword Sect", null,
+                "dweller", 3, Map.of(), 0, List.of(), List.of(), List.of(), false, List.of(), null);
+        var st = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Standing(null, null, null, null, null, null, null, null,
+                List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property(cave, List.of()),
+                        new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Property(copy, List.of())));
+        var said = new java.util.ArrayList<String>();
+        assertThat(CultivationWorld.tidyPlaces(st, c.space(), said).propertiesOrEmpty()).singleElement()
+                .satisfies(p -> assertThat(p.space().name()).isEqualTo("Spirit-Gathering Cave (Third Peak)"));
+        assertThat(said).containsExactly("Kept once: Spirit-Gathering Cave (Third Peak)");
+    }
+
     @Test
     void aPlaceHeNoLongerHoldsLeavesHisPlaces() {
         CultState c = state(0, List.of()).withSpace(hut());

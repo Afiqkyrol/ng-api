@@ -6338,7 +6338,8 @@ public class StoryServiceImpl implements StoryService {
                 com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate report = leaveStay.isEmpty() ? update.cultivation()
                         : CultivationChat.notCountedTwice(storyId, update.cultivation(), leaveStay);
                 if (ledger.world() != null && v2Changes != null) {
-                    com.cerouno.mythrift.games.ng.world.World w0 = CultivationWorld.syncCards(ledger.world(), cards);
+                    com.cerouno.mythrift.games.ng.world.World w0 = com.cerouno.mythrift.games.ng.world.WorldRules.tidyPlaces(
+                            CultivationWorld.syncCards(ledger.world(), cards));
                     List<String> scenePeople = StoryCast.present(cards, seq, input).stream().map(StoryCast::display).toList();
                     var ctx = com.cerouno.mythrift.games.ng.world.WorldRules.Ctx.at(dayAfter == null ? 0 : dayAfter,
                                     ledger.cultivation().minuteNow(), "memory")
@@ -6410,6 +6411,7 @@ public class StoryServiceImpl implements StoryService {
                 // v2: his places follow what he holds: a place the world has him own or use that his space doesn't list yet
                 // becomes one of his (story 75's sect cave, lent but never enterable)
                 if (v2Batch != null) {
+                    st = CultivationWorld.tidyPlaces(st, moved.space(), said5);
                     var sync = CultivationWorld.places(v2Batch.world(), moved, st, dayAfter == null ? 0 : dayAfter);
                     for (var e : sync.add()) {
                         var place = CultivationEffects.placeOf(e, e.source(), cards, moved.fxOrEmpty().sect());
