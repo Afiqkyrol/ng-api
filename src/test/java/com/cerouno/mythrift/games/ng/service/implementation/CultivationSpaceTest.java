@@ -80,6 +80,21 @@ class CultivationSpaceTest {
     }
 
     @Test
+    void homeByAnotherWordIsStillHome() {
+        // The 1 Dec QA: /home reported "Lin family farmhouse" with host Lin Hu; his home is "the Lin farmhouse", owner
+        // "Lin Hu (father, …)" with no card: no door, and a guest's visit offered to his own home
+        Space farm = new Space("the Lin farmhouse", "farmhouse", "Lin Hu (father, stonemason-farmer)", null, "dweller", 0, Map.of(), 3,
+                List.of(), List.of(), List.of(), false, List.of(), null);
+        CultState c = state(hero(0, 0, 1, 0, List.of(), List.of()), farm);
+        var at = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where("Lin family farmhouse", "Lin Hu", 8559L, DAY_10);
+        assertTrue(CultivationSpace.atHome(c.withAt(at), DAY_10), "the owner by name");
+        var nameOnly = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where("Lin family farmhouse", null, null, DAY_10);
+        assertTrue(CultivationSpace.atHome(c.withAt(nameOnly), DAY_10), "the same words");
+        var elsewhere = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Where("Chen family farmhouse", "Chen Bo", 9L, DAY_10);
+        assertFalse(CultivationSpace.atHome(c.withAt(elsewhere), DAY_10), "a neighbour's farmhouse isn't his");
+    }
+
+    @Test
     void spiritStonesSetOutBoostMeditationThereOnly() {
         // The player, 1 Dec: bought by the day, kept as hours in that place, used only while he meditates there
         Sheet h = Cultivation.withMoney(hero(1, 1, 20, 0, List.of(), List.of()), CultivationRules.add(Money.ZERO, 0, 0, 0, 10, 1, 0, 0));

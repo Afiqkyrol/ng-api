@@ -409,6 +409,9 @@ public class StoryServiceImpl implements StoryService {
             String picked = pickedRoot(extras, request.root());
             if (picked != null) over.put("root", picked);
             CultState start = Cultivation.start(extras.cultivation(), over.isEmpty() ? null : over, name);
+            // He starts at his door, not inside: the opening is read in the story first, then "Enter" takes him in (the
+            // 1 Dec QA: the space screen came up while the opening was only in the story view)
+            if (start.space() != null && start.space().insideNow()) start = CultivationSpace.atDoor(CultivationSpace.left(start), null);
             Ledger led = x0.ledgerOrEmpty().withCultivation(start);
             // The System wakes at his birth and its first Simulation waits to run (§16)
             if (extras.system()) led = led.withSystem(CultivationSystem.born(null, null));

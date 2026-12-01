@@ -988,10 +988,23 @@ final class CultivationSpace {
         if (s == null || s.insideNow() || at == null || c.visiting() != null && c.visiting().insideNow()) return false;
         if (today != null && at.day() != null && today - at.day() > 1) return false;
         if (at.hostCardId() != null && (at.hostCardId().equals(s.ownerCardId()) || s.residentsOrEmpty().contains(at.hostCardId()))) return true;
+        // The owner by name, when his home keeps no card for him (the 1 Dec QA: host Lin Hu, owner "Lin Hu (father, …)")
+        String host = norm(at.host()), owner = norm(s.owner());
+        if (host.length() >= 3 && !owner.isEmpty() && (owner.equals(host) || owner.startsWith(host + " "))) return true;
         String place = norm(at.place()), name = norm(s.name());
         if (!place.isEmpty() && !name.isEmpty() && (place.contains(name) || name.contains(place))) return true;
+        // Word by word: "Lin family farmhouse" is "the Lin farmhouse" (the 1 Dec QA: /home stopped short of the door)
+        if (sameWords(place, name)) return true;
         // His own place: no host, or he is it
         return at.host() == null && !place.isEmpty() && "owner".equals(s.holding()) && place.equals(name);
+    }
+
+    /** Every word of the shorter name (two words at least) is in the longer one. */
+    static boolean sameWords(String a, String b) {
+        if (a.isEmpty() || b.isEmpty()) return false;
+        List<String> x = List.of(a.split(" ")), y = List.of(b.split(" "));
+        List<String> shorter = x.size() <= y.size() ? x : y, longer = x.size() <= y.size() ? y : x;
+        return shorter.size() >= 2 && longer.containsAll(shorter);
     }
 
     private static String norm(String t) {
