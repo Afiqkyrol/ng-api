@@ -26,6 +26,26 @@ public final class Compare {
     public record Doubt(Change change, String by, String ask) {
     }
 
+    /** What to do with a change only one read named: take it, drop it, or ask. */
+    public enum Settle { TAKE, DROP, ASK }
+
+    /**
+     * Questions only for what moves the game (the player, 2 Dec: story 75 asked 69 questions in 14 turns, most about notes
+     * and who stands where). A note or where someone stands changes no number: taken from either read. A telling is taken
+     * as the narrator, who wrote the scene, declared it; the memory step's alone is dropped. A place's tier is a judgment:
+     * taken. Things, money, places, groups, names, promises, deaths and traits are asked.
+     */
+    public static Settle settle(Doubt d) {
+        Change c = d.change();
+        String op = c.op() == null ? "" : c.op();
+        return switch (op) {
+            case "note", "move", "happen" -> Settle.TAKE;
+            case "tell" -> "narrator".equals(d.by()) ? Settle.TAKE : Settle.DROP;
+            case "trait" -> "tier".equalsIgnoreCase(c.trait()) ? Settle.TAKE : Settle.ASK;
+            default -> Settle.ASK;
+        };
+    }
+
     public static Result compare(World w, List<Change> narrator, List<Change> memory) {
         List<Change> both = new ArrayList<>();
         List<Doubt> doubts = new ArrayList<>();

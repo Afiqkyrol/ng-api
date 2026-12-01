@@ -89,6 +89,13 @@ class WorldReadersTest {
         assertThat(ChangeLines.money("3 low-grade spirit stones")).isEqualTo(300_000L);
         assertThat(ChangeLines.money("ten silver")).isNull();
         assertThat(ChangeLines.money("Qi Gathering Pill")).isNull();
+        // questions only for what moves the game (2 Dec)
+        assertThat(Compare.settle(new Compare.Doubt(Change.of("note").who("Elder Mo").what("wary of him").build(), "memory", ""))).isEqualTo(Compare.Settle.TAKE);
+        assertThat(Compare.settle(new Compare.Doubt(Change.of("move").who("Elder Mo").place("Sect Pavilion").build(), "memory", ""))).isEqualTo(Compare.Settle.TAKE);
+        assertThat(Compare.settle(new Compare.Doubt(Change.of("tell").who("Elder Mo").to("Lin Feng").about("the trial").build(), "narrator", ""))).isEqualTo(Compare.Settle.TAKE);
+        assertThat(Compare.settle(new Compare.Doubt(Change.of("tell").who("Elder Mo").to("Lin Feng").about("the trial").build(), "memory", ""))).isEqualTo(Compare.Settle.DROP);
+        assertThat(Compare.settle(new Compare.Doubt(Change.of("give").from("Elder Mo").to("Lin Feng").copper(100L).build(), "memory", ""))).isEqualTo(Compare.Settle.ASK);
+        assertThat(Compare.settle(new Compare.Doubt(Change.of("join").who("Lin Feng").group("Iron Sword Sect").build(), "narrator", ""))).isEqualTo(Compare.Settle.ASK);
         assertThat(ChangeLines.counted("Jade Pendant").thing()).isEqualTo("Jade Pendant");
         // story 76: the tier after a place's name isn't its name
         assertThat(ChangeLines.counted("Spirit-Gathering Cave (Third Peak), tier 3").thing())

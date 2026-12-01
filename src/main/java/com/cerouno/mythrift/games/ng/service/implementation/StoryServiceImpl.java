@@ -6614,11 +6614,18 @@ public class StoryServiceImpl implements StoryService {
         var cmp = com.cerouno.mythrift.games.ng.world.Compare.compare(w0, narr, mem);
         List<com.cerouno.mythrift.games.ng.world.Change> out = new ArrayList<>(cmp.both());
         List<com.cerouno.mythrift.games.ng.world.Compare.Doubt> doubts = new ArrayList<>();
+        int taken = 0, dropped = 0;
         for (var d : cmp.doubts()) {
-            // a place's tier is a judgment, not a fact the passage states: taken from either read without a question
-            if ("trait".equals(d.change().op()) && "tier".equalsIgnoreCase(d.change().trait())) out.add(d.change());
-            else doubts.add(d);
+            switch (com.cerouno.mythrift.games.ng.world.Compare.settle(d)) {
+                case TAKE -> {
+                    out.add(d.change());
+                    taken++;
+                }
+                case DROP -> dropped++;
+                default -> doubts.add(d);
+            }
         }
+        if (taken + dropped > 0) log.info("Story {}: v2 settled without asking: {} taken, {} dropped", story.getId(), taken, dropped);
         var tried = com.cerouno.mythrift.games.ng.world.WorldRules.applyAll(w0, cmp.both(),
                 com.cerouno.mythrift.games.ng.world.WorldRules.Ctx.at(0, 0, "check")).world();
         String role = !blank(update.role()) ? update.role().trim() : l.role();
