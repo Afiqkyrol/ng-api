@@ -749,10 +749,19 @@ public final class CultivationDtos {
      * handed: money and things that changed hands in this exchange (the 1 Dec QA: 15 copper paid in chat never left his
      * purse); leaving: guests who go now (the guest told to go stayed, with no way to leave).
      */
-    public record ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going, List<Handed> handed, List<String> leaving) {
+    public record ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going, List<Handed> handed, List<String> leaving,
+                            Fight fight, List<ChatFeeling> feelings, String fame) {
         public ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going) {
-            this(replies, invited, going, null, null);
+            this(replies, invited, going, null, null, null, null, null);
         }
+
+        public ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going, List<Handed> handed, List<String> leaving) {
+            this(replies, invited, going, handed, leaving, null, null, null);
+        }
+    }
+
+    /** A person whose feeling for him changed in the talk: their closeness now, -3 to 3 (the player, 1 Dec: chat is the story). */
+    public record ChatFeeling(String name, Integer closeness) {
     }
 
     /** One hand-over in a chat: type money or item; direction gain (to him) or lose (from him); from: the other person. */

@@ -331,6 +331,12 @@ final class Cultivation {
         return r;
     }
 
+    /** The rolls of a chat exchange (the player, 1 Dec: chat is the story in chat form): an open fight keeps its own. */
+    static Rolls chatRolls(long storyId, CultState c, int seq) {
+        return c.fight() != null ? keep(storyId, new Rolls(seq, num(c.fight().win()), num(c.fight().wound()), num(c.fight().flee())))
+                : rollFor(storyId, seq);
+    }
+
     private static Rolls keep(long storyId, Rolls r) {
         ROLLS.put(storyId, r);
         return r;

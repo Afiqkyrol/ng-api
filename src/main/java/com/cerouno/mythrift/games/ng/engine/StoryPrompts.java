@@ -1022,8 +1022,11 @@ public final class StoryPrompts {
             - Only the people listed in this talk may answer, by the name given. Nobody else is there to speak.
             - Keep to what each person knows: what they saw, were told or would have heard. A private talk is heard only \
             by those in it; someone far away hears only the transmission.
-            - Keep to the true numbers and facts given (realms, ages, who is family): never invent a realm, never start a \
-            fight. Nothing big happens in chat: big events belong to the story. Money and small things change hands only as \
+            - Keep to the true numbers and facts given (realms, ages, who is family): never invent a realm. Chat is the \
+            story told as a chat: anything the story allows may happen, a fight and a death too, but danger comes only when his \
+            own message seeks it (attacks, threatens, provokes): nobody starts a fight on their own. When his message fights, \
+            write it exactly as the # THE FIGHT IN THIS REPLY line gives it: who wins, how badly each is hurt (an Even fight \
+            may run over two or three messages; then result ongoing). Money and small things change hands only as \
             the talk shows it: he pays or gives (in his own message), or someone gives him something they truly would.
             - A baby or a small child is answered as one, however he phrases it.
             - Someone asleep or away answers only when he calls on them, and then as someone just woken or interrupted.
@@ -1036,6 +1039,12 @@ public final class StoryPrompts {
             handed: every hand-over in this exchange, exactly as the talk shows it: type money (coins: copper, silver, gold, \
             low, mid, high, top) or item (what, count); direction lose when he gives or pays, gain when someone gives him \
             something; from: the other person. Empty when nothing changed hands.
+            fight: only when blows were really exchanged in this exchange: happened true; against: each opponent by name; \
+            result: won, lost, fled, stopped, or ongoing when it carries on into his next message; fate of the loser: spared, \
+            captured or killed (killed only when the talk shows it). Leave it out otherwise.
+            feelings: anyone in the talk whose feeling for him truly changed in this exchange, with their closeness now from -3 \
+            (hates him) to 3 (devoted); witnesses of a killing among them. Empty otherwise.
+            fame: only for a deed people will talk about, its kind: kill, feat or scandal. Empty otherwise.
             leaving: the names of visitors who leave now: told to go, done with what they came for, or going on their own. \
             A visitor told to go leaves, unless they say in character a real reason to stay. Never the people who live there.
             When the input says he has just come home, there is no message from him: write only what the people who would \

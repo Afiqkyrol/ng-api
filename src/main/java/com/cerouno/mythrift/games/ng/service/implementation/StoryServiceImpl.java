@@ -968,6 +968,15 @@ public class StoryServiceImpl implements StoryService {
         String time = (l0.today() == null ? "" : l0.today() + ", ") + Cultivation.clockText(known.minuteNow());
         String moveTo = request.moveTo() == null || request.moveTo().isBlank() || asking.isEmpty() ? null : request.moveTo().trim();
         String user = CultivationChat.input(known, story.getAvatarName(), place, time, age, in, cards, key, stay, text, called, lately, null, asking, moveTo);
+        // Chat is the story in chat form (the player, 1 Dec): a fight his message starts is rolled and settled as in the story
+        boolean farTalk = key.startsWith("s:");
+        int rollSeq = -(1_000_000 + stay.size());
+        if (!farTalk) {
+            Cultivation.chatRolls(story.getId(), known, rollSeq);
+            List<StoryCast.Card> present = cards.stream().filter(k -> k.id != null && in.stream().anyMatch(p -> k.id.equals(p.cardId()))).toList();
+            String fightLine = Cultivation.fightLine(story.getId(), known, present, today, text, rollSeq);
+            if (fightLine != null) user += "\n\n# " + fightLine;
+        }
         String system = StoryPrompts.SPACE_CHAT + "\n\n# The world\n" + cut(premiseOf(story), 2500);
         com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatReply reply;
         usageTracker.start();
@@ -1045,6 +1054,29 @@ public class StoryServiceImpl implements StoryService {
                     if (gone != where) next = atHome ? next.withSpace(gone) : next.withVisiting(gone);
                 }
             }
+            // A fight in the talk: settled by the story's own fight code, with the rolls the talk was given (the player, 1 Dec)
+            if (!far && reply != null && reply.fight() != null && Boolean.TRUE.equals(reply.fight().happened())) {
+                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate fu = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate(null, null, null, null, reply.fight(), null, null, null, null, null, null, null);
+                String said = answers.stream().map(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatAnswer::text).collect(java.util.stream.Collectors.joining(" "));
+                Cultivation.Applied fought = Cultivation.apply(story.getId(), next, fu, newDay, newDay, cards, Cultivation.rolled(story.getId(), rollSeq), text, said);
+                next = fought.state();
+                lines.addAll(fought.lines());
+                if (Cultivation.syncCards(next, cards)) saveCards(s, cards, List.of());
+            }
+            // Feelings the talk changed, as the story's relation effects
+            if (!far && reply != null && reply.feelings() != null && !reply.feelings().isEmpty()) {
+                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> rel = new ArrayList<>();
+                for (var f : reply.feelings()) {
+                    if (f == null || f.name() == null || f.closeness() == null || CultivationChat.personNamed(in, f.name()) == null) continue;
+                    rel.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect("relation", "event", f.name(), null, null, null, null, "gain", f.closeness().doubleValue(), null, null,
+                            null, null, "chat", null, null));
+                }
+                if (!rel.isEmpty()) {
+                    CultivationEffects.Result r = CultivationEffects.apply(story.getId(), next, rel, cards, newDay, text);
+                    next = r.state();
+                    lines.addAll(r.lines());
+                }
+            }
             List<String> logs = new ArrayList<>(next.logOrEmpty());
             for (String ln : lines) logs.add(dateOfDay(newDay) + " " + Cultivation.clockText(newMinute) + " " + ln);
             if (!lines.isEmpty()) next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(),
@@ -1067,6 +1099,13 @@ public class StoryServiceImpl implements StoryService {
                         lines.add(mv.line());
                     }
                 }
+            }
+            // A deed people will talk about, as the story's fame
+            if (!far && reply != null && reply.fame() != null && !reply.fame().isBlank()) {
+                List<String> famed = new ArrayList<>();
+                st6 = CultivationStanding.famed(st6, List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect("fame", "event", null, reply.fame(), reply.fame(), null, null, "gain",
+                        null, null, null, null, null, "chat", null, null)), famed, newDay);
+                lines.addAll(famed);
             }
             Ledger after = l.withCultivation(final_(next)).withToday(dateOfDay(newDay)).withStanding(CultivationProperty.synced(next, st6));
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, newDay), x.contract(), x.contractsDone(),
@@ -1116,7 +1155,13 @@ public class StoryServiceImpl implements StoryService {
                     "coins", obj(ordered("copper", Map.of("type", "integer"), "silver", Map.of("type", "integer"), "gold", Map.of("type", "integer"),
                             "low", Map.of("type", "integer"), "mid", Map.of("type", "integer"), "high", Map.of("type", "integer"),
                             "top", Map.of("type", "integer")), List.of())), List.of("type", "direction"))),
-            "leaving", Map.of("type", "array", "items", Map.of("type", "string"))),
+            "leaving", Map.of("type", "array", "items", Map.of("type", "string")),
+            "fight", obj(ordered("happened", Map.of("type", "boolean"), "against", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "realmOfUnnamed", Map.of("type", "string"), "result", Map.of("type", "string"), "fate", Map.of("type", "string"),
+                    "artsUsed", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("happened")),
+            "feelings", Map.of("type", "array", "items", obj(ordered("name", Map.of("type", "string"), "closeness", Map.of("type", "integer")),
+                    List.of("name", "closeness"))),
+            "fame", Map.of("type", "string")),
             List.of("replies", "invited", "going"));
 
     // ----- Cultivation Life: the System (phase 4) -----
@@ -5896,7 +5941,7 @@ public class StoryServiceImpl implements StoryService {
         if (said == null) return "";
         return "\n\n# Talk inside his space this stay, before the newest exchange (record it like a scene: feelings, promises, "
                 + "what each person learned; each person knows only what was said in front of them; money and things handed over "
-                + "in it are already counted by the game: never report them again)\n" + said;
+                + "in it, and fights fought in it, are already counted by the game: never report them again)\n" + said;
     }
 
     /** Updates the memory from the newest exchange. Returns the suggestions it wrote (withSuggestions), else an empty list. */

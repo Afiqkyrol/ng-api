@@ -52,6 +52,38 @@ class CultivationChatTest {
     }
 
     @Test
+    void aFightInChatIsSettledByTheStorysFightCode() {
+        // The player, 1 Dec: chat is the story in chat form, fights and deaths too, by the same rules
+        StoryCast.Card bao = card(9, "Bao Hu");
+        bao.level = "mortal";
+        bao.status = "alive";
+        Sheet h = new Sheet(null, "Lin Feng", 1, 5, 0.0, "average", null, null, null, "righteous", 0, 0, List.of(), null, null,
+                List.of(), List.of(), 0.0, List.of(), Money.ZERO, Map.of(), 0, null, false, null);
+        var hut = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("his hut", "hut", null, null, "owner", 0, Map.of(), 1,
+                List.of(), List.of(), List.of(9L), true, List.of(), null);
+        CultState c = Cultivation.withPeople(new CultState(h, List.of(), 480, 16 * 360, 100, List.of(), List.of(), null, hut, null, null, null,
+                null, null), List.of(bao), 100);
+        var kill = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fight(true, List.of("Bao Hu"), null, "won", "killed", List.of());
+        var u = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate(null, null, null, null, kill, null, null, null, null, null, null, null);
+        Cultivation.Applied a = Cultivation.apply(1L, c, u, 100, 100, List.of(bao), new Cultivation.Rolls(-1_000_007, 0.0, 0.5, 0.5),
+                "I strike Bao Hu down", "Bao Hu falls.");
+        assertTrue(a.lines().stream().anyMatch(l -> l.startsWith("Fight (")), a.lines().toString());
+        assertTrue(Cultivation.sheetOf(a.state().peopleOrEmpty(), 9L).dead(), "killed");
+        assertTrue(Cultivation.syncCards(a.state(), List.of(bao)));
+        assertEquals(StoryCast.DEAD, bao.status);
+        assertTrue(CultivationSpace.withCards(a.state().space(), List.of(bao)).guestsOrEmpty().isEmpty(), "the dead leave his hut");
+        // A fight his message didn't seek counts for nothing
+        bao.status = "alive";
+        Cultivation.Applied calm = Cultivation.apply(1L, c, u, 100, 100, List.of(bao), new Cultivation.Rolls(-1_000_007, 0.0, 0.5, 0.5),
+                "Good morning, Bao Hu", "Bao Hu falls.");
+        assertTrue(calm.lines().stream().noneMatch(l -> l.startsWith("Fight (")), calm.lines().toString());
+        // An open fight keeps its rolls across messages
+        var open = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.OpenFight(List.of("Bao Hu"), null, 0.11, 0.22, 0.33, 1, 0.0);
+        CultState going = new CultState(h, List.of(), 480, 16 * 360, 100, List.of(), List.of(), open, hut, null, null, null, null, null);
+        assertEquals(0.11, Cultivation.chatRolls(1L, going, -1_000_009).win(), 1e-9);
+    }
+
+    @Test
     void aVisitorToldToGoLeavesButResidentsStay() {
         var bao = new SpacePerson(9L, "Bao Hu", "a village tax collector", "guest", null);
         var hut = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("his hut", "hut", null, null, "owner", 0, Map.of(), 1,
