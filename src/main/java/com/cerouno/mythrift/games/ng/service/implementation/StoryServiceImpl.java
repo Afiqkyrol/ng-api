@@ -1039,8 +1039,12 @@ public class StoryServiceImpl implements StoryService {
             }
             // Money and things handed over in the talk, by the story's own rules; never in a far talk (the 1 Dec QA)
             boolean far = threadKey.startsWith("s:");
+            long moneyBefore = CultivationRules.copperValue(next.hero().moneyOrZero());
+            List<String> handedItems = new ArrayList<>();
+            List<String> foughtWith = new ArrayList<>();
             if (!far && reply != null && reply.handed() != null && !reply.handed().isEmpty()) {
                 List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx = CultivationChat.handed(reply.handed(), text);
+                for (var e : fx) if ("item".equals(e.type()) && e.what() != null) handedItems.add(e.what());
                 if (!fx.isEmpty()) {
                     CultivationEffects.Result r = CultivationEffects.apply(story.getId(), next, fx, cards, newDay, text);
                     next = r.state();
@@ -1064,6 +1068,7 @@ public class StoryServiceImpl implements StoryService {
                 Cultivation.Applied fought = Cultivation.apply(story.getId(), next, fu, newDay, newDay, cards, Cultivation.rolled(story.getId(), rollSeq), text, said);
                 next = fought.state();
                 lines.addAll(fought.lines());
+                if (reply.fight().against() != null) foughtWith.addAll(reply.fight().against());
                 if (Cultivation.syncCards(next, cards)) saveCards(s, cards, List.of());
             }
             // Feelings the talk changed, as the story's relation effects
@@ -1110,6 +1115,11 @@ public class StoryServiceImpl implements StoryService {
                         null, null, null, null, null, "chat", null, null)), famed, newDay);
                 lines.addAll(famed);
             }
+            // What the game counted, kept with the talk: lines he sees, and a record so his /leave can't count it again (1 Dec QA)
+            for (String ln : lines) chats.save(chatLine(s, threadKey, CultivationChat.GAME, null, ln, day, minute, seq));
+            CultivationChat.Counted counted = new CultivationChat.Counted(CultivationRules.copperValue(next.hero().moneyOrZero()) - moneyBefore,
+                    List.copyOf(handedItems), List.copyOf(foughtWith));
+            if (!counted.isEmpty()) chats.save(chatLine(s, threadKey, CultivationChat.COUNTED, null, GameDefs.write(counted), day, minute, seq));
             Ledger after = l.withCultivation(final_(next)).withToday(dateOfDay(newDay)).withStanding(CultivationProperty.synced(next, st6));
             s.setExtras(GameDefs.write(new StoryExtras(Cultivation.statusOf(x.status(), next, newDay), x.contract(), x.contractsDone(),
                     x.board(), x.boardSeq(), x.hiddenArc(), x.arc(), x.arcSeq(), after)));
@@ -1390,6 +1400,7 @@ public class StoryServiceImpl implements StoryService {
         if (storyId == null || chatId == null) throw bad("Which line is this for?");
         DtStory story = load(storyId);
         DtStoryChat line = chats.findById(chatId).filter(r -> r.getStory().getId().equals(story.getId())).orElseThrow(() -> bad("That line is gone."));
+        if (CultivationChat.gameRow(line)) throw bad("That is the game's note, not something said.");
         CultState c = extrasOf(story).ledgerOrEmpty().cultivation();
         String place = c == null || c.here() == null ? null : c.here().name();
         List<DtStoryChat> stay = chats.findByStoryIdOrderByIdAsc(storyId);
@@ -6002,6 +6013,8 @@ public class StoryServiceImpl implements StoryService {
         List<String>[] namesDue = new List[]{List.of()};
         List<String> suggested = update.suggestions() == null ? List.of()
                 : update.suggestions().stream().filter(x -> !blank(x)).map(String::trim).limit(3).toList();
+        // His /leave: what the stay's chat already counted, read before the talk is kept (the 1 Dec QA)
+        List<DtStoryChat> leaveStay = "leave".equals(commandOf(input)) ? chats.findByStoryIdAndKeptSeqIsNullOrderByIdAsc(storyId) : List.of();
         tx.executeWithoutResult(status -> {
             // Cultivation Life: his /leave saved what was said inside; a rewind of this turn unsaves it
             if ("leave".equals(commandOf(input))) chats.keepAll(storyId, seq);
@@ -6237,7 +6250,8 @@ public class StoryServiceImpl implements StoryService {
                 Integer dayAfter = dayNumber(later(listedOn, knownBefore));
                 // An ambush waiting (the road, phase 5) is danger he didn't seek: its fight counts all the same
                 boolean ambushed = CultivationStanding.ambushing(ledger.standingOrEmpty());
-                Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(), update.cultivation(), dayNumber(knownBefore),
+                Cultivation.Applied applied = Cultivation.apply(storyId, ledger.cultivation(),
+                        leaveStay.isEmpty() ? update.cultivation() : CultivationChat.notCountedTwice(storyId, update.cultivation(), leaveStay), dayNumber(knownBefore),
                         dayAfter, cards, Cultivation.rolled(storyId, seq), ambushed && input != null ? "ambush: " + input : input, newest);
                 CultState moved = applied.state();
                 // His home under another name, known by its people: keep the name (the player, 1 Dec)

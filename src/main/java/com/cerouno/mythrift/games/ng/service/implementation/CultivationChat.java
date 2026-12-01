@@ -205,6 +205,7 @@ final class CultivationChat {
         if (!mine.isEmpty()) {
             b.append("\n# What was said in this talk so far\n");
             for (DtStoryChat r : mine.subList(Math.max(0, mine.size() - HISTORY), mine.size())) {
+                if (gameRow(r)) continue;
                 b.append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
             }
         }
@@ -262,7 +263,8 @@ final class CultivationChat {
             String title = kind.equals("group") ? "Everyone here" : kind.equals("far") ? "📡 " + names : "🔒 " + names;
             List<ChatLine> lines = new ArrayList<>();
             for (DtStoryChat r : e.getValue()) {
-                lines.add(new ChatLine(r.getId(), r.getSpeaker(), r.getCardId() == null, r.getContent(),
+                if (COUNTED.equals(r.getSpeaker())) continue;
+                lines.add(new ChatLine(r.getId(), r.getSpeaker(), r.getCardId() == null && !GAME.equals(r.getSpeaker()), r.getContent(),
                         r.getMinute() == null ? null : Cultivation.clockText(r.getMinute()), r.getCardId(),
                         r.getId() == null ? null : pictures.get(r.getId()), r.getId() == null ? null : clips.get(r.getId())));
             }
@@ -329,6 +331,78 @@ final class CultivationChat {
                 where.inside(), where.visit(), where.enteredDay(), where.claimed(), where.aliases());
     }
 
+    /** A chat's game rows (the 1 Dec QA): "⚙" lines the player sees of what the game counted, "⚙counted" its record. */
+    static final String GAME = "⚙";
+    static final String COUNTED = "⚙counted";
+
+    static boolean gameRow(DtStoryChat r) {
+        return GAME.equals(r.getSpeaker()) || COUNTED.equals(r.getSpeaker());
+    }
+
+    /** What a chat exchange counted: money in copper's worth (paid negative), things handed over, opponents fought. */
+    record Counted(long copper, List<String> items, List<String> foes) {
+        boolean isEmpty() {
+            return copper == 0 && items.isEmpty() && foes.isEmpty();
+        }
+    }
+
+    static long coinsValue(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins k) {
+        if (k == null) return 0;
+        long low = 100_000L;
+        return n(k.copper()) + n(k.silver()) * 100 + n(k.gold()) * 10_000 + n(k.low()) * low + n(k.mid()) * low * 100
+                + n(k.high()) * low * 10_000 + n(k.top()) * low * 1_000_000;
+    }
+
+    private static long n(Long v) {
+        return v == null ? 0 : v;
+    }
+
+    /**
+     * His /leave report with what the stay's chat already counted taken out (the 1 Dec QA: 15 copper paid in chat was paid
+     * again when the memory step read the transcript): money equal to one hand-over or to all of them, things of the same
+     * name, a fight with the same opponent. Anything new in the departure itself still counts.
+     */
+    static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate notCountedTwice(long storyId, com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate u, List<DtStoryChat> stay) {
+        if (u == null || stay == null) return u;
+        List<Counted> counted = new ArrayList<>();
+        for (DtStoryChat r : stay) {
+            if (!COUNTED.equals(r.getSpeaker())) continue;
+            try {
+                Counted k = com.cerouno.mythrift.games.ng.engine.GameDefs.read(r.getContent(), Counted.class);
+                if (k != null) counted.add(k);
+            } catch (RuntimeException ignored) {
+                // an unreadable record counts nothing
+            }
+        }
+        if (counted.isEmpty()) return u;
+        long total = counted.stream().mapToLong(Counted::copper).sum();
+        java.util.Set<String> items = new java.util.HashSet<>(), foes = new java.util.HashSet<>();
+        for (Counted k : counted) {
+            k.items().forEach(i -> items.add(i.toLowerCase(java.util.Locale.ROOT)));
+            k.foes().forEach(f -> foes.add(f.toLowerCase(java.util.Locale.ROOT)));
+        }
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins money = u.money();
+        long said = coinsValue(money);
+        boolean moneyTwice = said != 0 && (said == total || counted.stream().anyMatch(k -> k.copper() == said));
+        if (moneyTwice) {
+            org.slf4j.LoggerFactory.getLogger(CultivationChat.class).info("Story {}: /leave money {} not counted: the chat counted it", storyId, said);
+            money = null;
+        }
+        boolean dropMoneyThings = moneyTwice;
+        java.util.function.Predicate<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Thing> twice = t -> t != null && (dropMoneyThings && "money".equalsIgnoreCase(t.kind())
+                || t.name() != null && items.contains(t.name().toLowerCase(java.util.Locale.ROOT)));
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Thing> gained = u.gained() == null ? null : u.gained().stream().filter(twice.negate()).toList();
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Thing> lost = u.lost() == null ? null : u.lost().stream().filter(twice.negate()).toList();
+        com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Fight fight = u.fight();
+        if (fight != null && Boolean.TRUE.equals(fight.happened()) && fight.against() != null
+                && fight.against().stream().anyMatch(a -> a != null && foes.contains(a.toLowerCase(java.util.Locale.ROOT)))) {
+            org.slf4j.LoggerFactory.getLogger(CultivationChat.class).info("Story {}: /leave fight with {} not counted: the chat fought it", storyId, fight.against());
+            fight = null;
+        }
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.CultUpdate(u.clock(), u.cultivated(), u.practice(), u.study(), fight, u.learned(), gained, u.used(), lost, money,
+                u.equipped(), u.people(), u.invited(), u.at(), u.effects());
+    }
+
     /** A line as a scene to picture: where and when, the few lines before it in its talk, and the line itself. */
     static String scene(DtStoryChat line, List<DtStoryChat> stay, String place) {
         return scene(line, stay, place, null, 30);
@@ -340,7 +414,7 @@ final class CultivationChat {
      * line's gestures kept, the feeling on the face; a child hero sees them from a child's height.
      */
     static String scene(DtStoryChat line, List<DtStoryChat> stay, String place, String hero, double heroAge) {
-        List<DtStoryChat> talk = stay.stream().filter(r -> r.getThread().equals(line.getThread()) && r.getId() <= line.getId()).toList();
+        List<DtStoryChat> talk = stay.stream().filter(r -> !gameRow(r) && r.getThread().equals(line.getThread()) && r.getId() <= line.getId()).toList();
         String him = hero == null || hero.isBlank() ? "the player's character" : hero;
         StringBuilder b = new StringBuilder("In ").append(place == null ? "his home" : place)
                 .append(line.getMinute() == null ? "" : ", " + Cultivation.clockText(line.getMinute()))
@@ -380,6 +454,7 @@ final class CultivationChat {
             b.append(who).append(":\n");
             List<DtStoryChat> lines = e.getValue();
             for (DtStoryChat r : lines.subList(Math.max(0, lines.size() - maxLines), lines.size())) {
+                if (gameRow(r)) continue;
                 b.append("  ").append(r.getSpeaker()).append(": ").append(r.getContent()).append("\n");
             }
         }
