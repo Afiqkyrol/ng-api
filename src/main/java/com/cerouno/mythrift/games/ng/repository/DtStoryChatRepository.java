@@ -17,6 +17,13 @@ public interface DtStoryChatRepository extends JpaRepository<DtStoryChat, Long> 
     /** What is said this stay: not saved to memory yet. */
     List<DtStoryChat> findByStoryIdAndKeptSeqIsNullOrderByIdAsc(Long storyId);
 
+    /** Every talk of stays that ended (his /leave saved them), oldest first: the history of his places. */
+    List<DtStoryChat> findByStoryIdAndKeptSeqIsNotNullOrderByIdAsc(Long storyId);
+
+    /** The ids of lines said from a turn on, so a rewind takes their pictures and clips with them. */
+    @Query("select c.id from DtStoryChat c where c.story.id = :storyId and c.seq >= :seq")
+    List<Long> idsFrom(@Param("storyId") Long storyId, @Param("seq") Integer seq);
+
     void deleteByStoryId(Long storyId);
 
     /** A rewind: what was said after the turn goes. */

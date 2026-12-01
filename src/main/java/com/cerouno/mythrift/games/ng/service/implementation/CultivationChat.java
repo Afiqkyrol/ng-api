@@ -284,6 +284,66 @@ final class CultivationChat {
         return new ChatView(threads, far, speech(ageYears));
     }
 
+    /** The place old lines were said in before places were kept. */
+    static final String EARLIER = "Earlier talks";
+
+    /**
+     * Every past stay's talks (the player, 2 Dec: each place keeps its talks forever, pictures and clips too): grouped by
+     * the turn that saved them, newest first; place: only that place's (null for all). Game notes and counts stay out.
+     */
+    static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatHistory history(List<DtStoryChat> kept, List<StoryCast.Card> cards,
+            String hero, String place, Map<Long, Long> pictures, Map<Long, Long> clips) {
+        Map<Integer, List<DtStoryChat>> byStay = new java.util.TreeMap<>(java.util.Comparator.reverseOrder());
+        Set<String> places = new LinkedHashSet<>();
+        for (DtStoryChat r : kept) {
+            if (r.getKeptSeq() == null || COUNTED.equals(r.getSpeaker())) continue;
+            String at = r.getPlace() == null || r.getPlace().isBlank() ? EARLIER : r.getPlace();
+            places.add(at);
+            if (place != null && !place.equalsIgnoreCase(at)) continue;
+            byStay.computeIfAbsent(r.getKeptSeq(), k -> new ArrayList<>()).add(r);
+        }
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatStay> stays = new ArrayList<>();
+        for (var e : byStay.entrySet()) {
+            List<DtStoryChat> rows = e.getValue();
+            Map<String, List<DtStoryChat>> byThread = new LinkedHashMap<>();
+            for (DtStoryChat r : rows) byThread.computeIfAbsent(r.getThread(), k -> new ArrayList<>()).add(r);
+            List<ChatThreadView> threads = new ArrayList<>();
+            for (var t : byThread.entrySet()) {
+                String key = t.getKey();
+                String kind = key.equals(GROUP) ? "group" : key.startsWith("s:") ? "far" : "private";
+                List<String> names = new ArrayList<>();
+                List<Long> ids = new ArrayList<>();
+                if (kind.equals("group")) {
+                    for (DtStoryChat r : t.getValue()) {
+                        if (r.getCardId() != null && !ids.contains(r.getCardId())) {
+                            ids.add(r.getCardId());
+                            names.add(r.getSpeaker());
+                        }
+                    }
+                } else {
+                    for (Long id : idsOf(key)) {
+                        ids.add(id);
+                        names.add(cards.stream().filter(k -> id.equals(k.id)).findFirst().map(StoryCast::display).orElse("someone"));
+                    }
+                }
+                String title = kind.equals("group") ? "Everyone there" : (kind.equals("far") ? "📡 " : "🔒 ") + String.join(", ", names);
+                List<ChatLine> lines = new ArrayList<>();
+                for (DtStoryChat r : t.getValue()) {
+                    lines.add(new ChatLine(r.getId(), r.getSpeaker(), r.getCardId() == null && !GAME.equals(r.getSpeaker()), r.getContent(),
+                            r.getMinute() == null ? null : Cultivation.clockText(r.getMinute()), r.getCardId(),
+                            pictures.get(r.getId()), clips.get(r.getId())));
+                }
+                threads.add(new ChatThreadView(key, title, kind, names, ids, lines));
+            }
+            DtStoryChat first = rows.get(0), last = rows.get(rows.size() - 1);
+            String when = first.getDay() == null ? "" : StoryServiceImpl.dateOfDay(first.getDay())
+                    + (last.getDay() != null && !last.getDay().equals(first.getDay()) ? " – " + StoryServiceImpl.dateOfDay(last.getDay()) : "");
+            stays.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatStay(e.getKey(),
+                    first.getPlace() == null || first.getPlace().isBlank() ? EARLIER : first.getPlace(), when, threads));
+        }
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatHistory(List.copyOf(places), stays);
+    }
+
     private static final java.util.regex.Pattern GIVES = java.util.regex.Pattern.compile(
             "(?i)\\b(give|gives|giving|gave|pay|pays|paying|paid|hand|hands|handed|offer|offers|take it|take this|here|toss|tosses|put|puts|sell|sells|buy|buys)\\b");
 

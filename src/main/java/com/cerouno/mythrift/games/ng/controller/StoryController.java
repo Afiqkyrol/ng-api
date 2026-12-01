@@ -417,6 +417,12 @@ public class StoryController {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.chatStatus(storyId, chatId));
     }
 
+    /** Cultivation Life: every past stay's talks, for one place (or all), kept for good with their pictures and clips. */
+    @GetMapping("/chat/history")
+    public ResponseEntity<?> chatHistory(@RequestParam Long storyId, @RequestParam(required = false) String place) {
+        return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyService.chatHistory(storyId, place));
+    }
+
     @PostMapping("/animate")
     public ResponseEntity<?> animate(@RequestBody RequestDto<AnimateRequest> request) {
         return ResponseBuilder.success(AppConstants.SUCCESS_MSG, storyVideos.animate(GameController.bodyOf(request)));

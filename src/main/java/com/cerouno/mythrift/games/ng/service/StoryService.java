@@ -103,6 +103,9 @@ public interface StoryService {
     /** Cultivation Life chat: a line as a scene to picture or animate. */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatScene chatScene(Long storyId, Long chatId);
 
+    /** Cultivation Life: the talks of every past stay, for one place or all (place null). */
+    com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatHistory chatHistory(Long storyId, String place);
+
     /** Cultivation Life: makes a place his home, sells one, or leaves one. */
     com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult property(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.PropertyRequest request);
 

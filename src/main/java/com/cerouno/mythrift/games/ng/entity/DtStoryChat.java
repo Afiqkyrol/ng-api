@@ -49,6 +49,18 @@ public class DtStoryChat {
     @Column(name = "kept_seq")
     private Integer keptSeq;
 
+    /** The place it was said in (his home, a cave, a friend's house), so each place keeps its talks; null for old lines. */
+    @Column(name = "place", length = 200)
+    private String place;
+
+    public String getPlace() {
+        return place;
+    }
+
+    public void setPlace(String place) {
+        this.place = place;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", updatable = false, referencedColumnName = "id")
     private DtUser createdBy;
@@ -78,6 +90,10 @@ public class DtStoryChat {
 
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public DtStory getStory() {

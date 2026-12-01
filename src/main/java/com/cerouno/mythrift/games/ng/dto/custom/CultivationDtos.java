@@ -744,6 +744,14 @@ public final class CultivationDtos {
     public record ChatPerson(Long cardId, String name) {
     }
 
+    /** One stay's talks, read again later: the turn that saved it, where, when, and its threads (lines, pictures, clips). */
+    public record ChatStay(Integer keptSeq, String place, String when, List<ChatThreadView> threads) {
+    }
+
+    /** Every place's past talks (the player, 2 Dec: kept forever), newest stay first, and the places that have any. */
+    public record ChatHistory(List<String> places, List<ChatStay> stays) {
+    }
+
     /** What the chat call returns: each answer, and any move-in he asked for. */
     /**
      * handed: money and things that changed hands in this exchange (the 1 Dec QA: 15 copper paid in chat never left his

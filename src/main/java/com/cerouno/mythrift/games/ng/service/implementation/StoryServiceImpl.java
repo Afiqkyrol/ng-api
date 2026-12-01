@@ -1167,9 +1167,12 @@ public class StoryServiceImpl implements StoryService {
         return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.SpaceActResult(panelOf(load(story.getId())), lines, null, null, going.isEmpty() ? null : going);
     }
 
-    private static DtStoryChat chatLine(DtStory s, String thread, String speaker, Long cardId, String text, int day, int minute, int seq) {
+    private DtStoryChat chatLine(DtStory s, String thread, String speaker, Long cardId, String text, int day, int minute, int seq) {
         DtStoryChat r = new DtStoryChat();
         r.setStory(s);
+        // the place it is said in, so each place keeps its talks for good (the player, 2 Dec)
+        CultState here = extrasOf(s).ledgerOrEmpty().cultivation();
+        if (here != null && here.here() != null && here.here().name() != null) r.setPlace(cut(here.here().name(), 200));
         r.setThread(thread);
         r.setSpeaker(cut(speaker, 150));
         r.setCardId(cardId);
@@ -1423,6 +1426,18 @@ public class StoryServiceImpl implements StoryService {
     private static final Map<String, Object> SIM_SCHEMA = obj(ordered(
             "lines", Map.of("type", "array", "items", Map.of("type", "string")),
             "names", Map.of("type", "array", "items", Map.of("type", "string"))), List.of("lines", "names"));
+
+    /** Cultivation Life: every past stay's talks, kept for good, with their pictures and clips (the player, 2 Dec). */
+    @Override
+    public com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.ChatHistory chatHistory(Long storyId, String place) {
+        if (storyId == null) throw bad("Which story is this for?");
+        DtStory story = load(storyId);
+        Map<Long, Long> pictures = new java.util.HashMap<>(), clips = new java.util.HashMap<>();
+        for (Object[] r : images.latestByChat(storyId)) pictures.put((Long) r[0], (Long) r[1]);
+        for (Object[] r : videos.latestByChat(storyId)) clips.put((Long) r[0], (Long) r[1]);
+        return CultivationChat.history(chats.findByStoryIdAndKeptSeqIsNotNullOrderByIdAsc(storyId), cardsOf(storyId), story.getAvatarName(),
+                blank(place) ? null : place.trim(), pictures, clips);
+    }
 
     /** A chat line as a scene to picture or animate (the player, 30 Nov): the line, the talk before it, where he is. */
     @Override
@@ -2391,6 +2406,11 @@ public class StoryServiceImpl implements StoryService {
                 archive.unretractFrom(storyId, player.getSeq());
                 codex.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq());
                 // Cultivation Life chat: what was said after the turn goes; what its /leave saved is unsaved again
+                // their pictures and clips go with them, so nothing is left behind (the player chose, 2 Dec)
+                for (Long chatId : chats.idsFrom(storyId, player.getSeq() + 1)) {
+                    images.deleteByChatId(chatId);
+                    videos.deleteByChatId(chatId);
+                }
                 chats.deleteByStoryIdAndSeqGreaterThanEqual(storyId, player.getSeq() + 1);
                 chats.unkeepFrom(storyId, player.getSeq());
                 if (player.getStateBefore() != null) restore(story, GameDefs.read(player.getStateBefore(), MemorySnapshot.class));
