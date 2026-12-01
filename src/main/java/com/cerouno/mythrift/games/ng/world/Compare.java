@@ -46,6 +46,34 @@ public final class Compare {
         };
     }
 
+    /**
+     * Phase 5: for the people in the scene (by card), a question on each of the latest things he did that they neither saw
+     * nor were told of, at most max in all: does the passage show them knowing it? A yes is a leak (R5), never knowledge.
+     */
+    public static List<Doubt> leakDoubts(World w, List<Long> presentCards, int max) {
+        List<Doubt> out = new ArrayList<>();
+        if (w == null || presentCards == null) return out;
+        for (Long card : presentCards) {
+            World.Thing t = w.things().stream().filter(x -> card.equals(x.cardId()) && World.PERSON.equals(x.kind())).findFirst().orElse(null);
+            if (t == null || t.dead()) continue;
+            for (World.Event e : w.unknownTo(t.id(), 2)) {
+                if (out.size() >= max) return out;
+                String who = t.called();
+                Change c = Change.of("note").who(who).what("spoke of what they couldn't know: " + e.what()).build();
+                out.add(new Doubt(c, "leak", "Does " + who + " say or show in this passage that they know this: \"" + e.what()
+                        + "\"? Only their own words or acts, as something they know; a guess, a question, a rumour they say they heard, or what is in front of them now is a no."));
+            }
+        }
+        return out;
+    }
+
+    /** What the narrator hears of a leak, the turn after: they don't know it, so it's at most a guess they made. */
+    public static String leakNews(Doubt d) {
+        String what = d.change().what() == null ? "" : d.change().what().replaceFirst("^spoke of what they couldn't know: ", "");
+        return d.change().who() + " spoke as if they knew that " + what + ", though they weren't there and no one told them: they don't know it."
+                + " Treat it as a guess they made at most, and don't let them act on it as fact.";
+    }
+
     public static Result compare(World w, List<Change> narrator, List<Change> memory) {
         List<Change> both = new ArrayList<>();
         List<Doubt> doubts = new ArrayList<>();

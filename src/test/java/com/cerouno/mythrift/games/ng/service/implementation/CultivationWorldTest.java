@@ -283,6 +283,31 @@ class CultivationWorldTest {
         assertThat(CultivationWorld.note(w, List.of(mu))).contains("killed two disciples");
     }
 
+    /** Phase 5, the Mu Rong turn: she wasn't at the ambush, so the question asks whether she spoke of it; a yes is news, never knowledge. */
+    @Test
+    void someoneHereIsAskedAboutWhatTheyCouldntKnow() {
+        World w = World.start("Lin Feng");
+        StoryCast.Card mu = card(7, "Mu Rong", "the purple-haired woman", "fugitive");
+        StoryCast.Card chen = card(8, "Brother Chen", null, "disciple");
+        w = CultivationWorld.syncCards(w, List.of(mu, chen));
+        WorldRules.Step ambush = WorldRules.apply(w, Change.of("happen").what("Lin Feng killed two disciples in the ambush").present("Lin Feng", "Brother Chen").build(),
+                WorldRules.Ctx.at(DAY, 600, "memory"));
+        w = ambush.world();
+        var doubts = com.cerouno.mythrift.games.ng.world.Compare.leakDoubts(w, List.of(7L, 8L), 3);
+        assertThat(doubts).singleElement().satisfies(d -> {
+            assertThat(d.by()).isEqualTo("leak");
+            assertThat(d.ask()).startsWith("Does Mu Rong say or show").contains("killed two disciples");
+            assertThat(com.cerouno.mythrift.games.ng.world.Compare.leakNews(d)).startsWith("Mu Rong spoke as if they knew that Lin Feng killed two disciples")
+                    .contains("they don't know it");
+        });
+        // told of it, she may speak of it
+        w = WorldRules.apply(w, Change.of("tell").who("Lin Feng").to("Mu Rong").about(ambush.event()).build(), WorldRules.Ctx.at(DAY, 610, "memory")).world();
+        assertThat(com.cerouno.mythrift.games.ng.world.Compare.leakDoubts(w, List.of(7L, 8L), 3)).isEmpty();
+        // names and moves aren't asked about
+        w = WorldRules.apply(w, Change.of("move").who("Lin Feng").place("North Creek").build(), WorldRules.Ctx.at(DAY, 620, "memory")).world();
+        assertThat(w.unknownTo(w.find("Mu Rong").orElseThrow().id(), 5)).isEmpty();
+    }
+
     @Test
     void anOverdueDebtCoolsTheLender() {
         CultState c = state(0, List.of());

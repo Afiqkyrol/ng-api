@@ -217,6 +217,8 @@ public class StoryServiceImpl implements StoryService {
     private final Set<Long> busy = ConcurrentHashMap.newKeySet();
     /** Cultivation Life v2: the narrator's change lines of a reply, by "storyId:seq", until its memory step reads them. */
     private final Map<String, com.cerouno.mythrift.games.ng.world.ChangeLines.Split> narratorLines = new ConcurrentHashMap<>();
+    /** Cultivation Life v2: what someone in the scene spoke of without knowing it, by story, for the narrator's next turn. */
+    private final Map<Long, List<String>> v2Leaks = new ConcurrentHashMap<>();
     /** Room for the change lines after a v2 reply. */
     private static final int V2_LINE_TOKENS = 600;
     /** The memory keeper's work for each story, finished before that story's memory is read again. */
@@ -6535,6 +6537,14 @@ public class StoryServiceImpl implements StoryService {
                     CultivationWorld.After after = CultivationWorld.after(storyId, v2Batch, dayAfter, moved, cards);
                     moved = after.state();
                     ledger = ledger.withWorld(after.world());
+                    // phase 5: what someone spoke of without knowing it, so the next reply doesn't build on it
+                    List<String> leaked = v2Leaks.remove(storyId);
+                    if (leaked != null && !leaked.isEmpty()) {
+                        List<String> news = new ArrayList<>(moved.newsOrEmpty());
+                        news.addAll(leaked);
+                        moved = new CultState(moved.hero(), moved.people(), moved.minute(), moved.startAgeDays(), moved.grownDay(), moved.log(), news,
+                                moved.fight(), moved.space(), moved.visiting(), moved.at(), moved.settings(), moved.inbox(), moved.fx(), moved.boost());
+                    }
                 }
                 ledger = ledger.withCultivation(moved);
                 if (Cultivation.syncCards(applied.state(), cards)) saveCards(current, cards, List.of());
@@ -6550,6 +6560,8 @@ public class StoryServiceImpl implements StoryService {
     }
 
     private static final int ASK_TOKENS = 2048;
+    /** Phase 5: at most this many knowledge questions a turn. */
+    private static final int LEAK_QUESTIONS = 3;
 
     /**
      * v2 in space chat: each hand-over the chat's reader names is asked of the talk itself, and counts only when the talk
@@ -6605,6 +6617,7 @@ public class StoryServiceImpl implements StoryService {
      */
     private List<com.cerouno.mythrift.games.ng.world.Change> v2Read(DtStory story, MemoryUpdate update, String scene, String input, int seq) {
         var lines = narratorLines.remove(story.getId() + ":" + seq);
+        v2Leaks.remove(story.getId());
         if (input != null && input.startsWith("(The story begins")) return List.of();
         Ledger l = extrasOf(stories.findById(story.getId()).orElse(story)).ledgerOrEmpty();
         List<StoryCast.Card> cards = cardsOf(story.getId());
@@ -6632,8 +6645,12 @@ public class StoryServiceImpl implements StoryService {
         for (var q : com.cerouno.mythrift.games.ng.world.WorldCheck.roleQuestions(tried, role)) {
             doubts.add(new com.cerouno.mythrift.games.ng.world.Compare.Doubt(q.ifYes(), "check", "His role in the story is \"" + role + "\". " + q.ask()));
         }
-        log.info("Story {}: v2 read: narrator {} ({}), memory {}, both {}, asking {}", story.getId(), narr.size(),
-                lines == null ? "none" : lines.marked() ? "written" : "not written", mem.size(), cmp.both().size(), doubts.size());
+        // Phase 5: someone here speaking of what he did where they weren't, and weren't told (R5; the Mu Rong turn)
+        var leaks = com.cerouno.mythrift.games.ng.world.Compare.leakDoubts(w0, StoryCast.present(cards, seq, input).stream()
+                .map(c -> c.id).filter(java.util.Objects::nonNull).toList(), LEAK_QUESTIONS);
+        doubts.addAll(leaks);
+        log.info("Story {}: v2 read: narrator {} ({}), memory {}, both {}, asking {} ({} on knowledge)", story.getId(), narr.size(),
+                lines == null ? "none" : lines.marked() ? "written" : "not written", mem.size(), cmp.both().size(), doubts.size(), leaks.size());
         if (!doubts.isEmpty()) {
             try {
                 var answers = gemini.json(story.getAiModel(), "story-ask", com.cerouno.mythrift.games.ng.world.Compare.ASK_SYSTEM,
@@ -6641,6 +6658,16 @@ public class StoryServiceImpl implements StoryService {
                         com.cerouno.mythrift.games.ng.world.Compare.answerSchema(), com.cerouno.mythrift.games.ng.world.Compare.Answers.class, ASK_TOKENS);
                 var yes = com.cerouno.mythrift.games.ng.world.Compare.confirmed(doubts, answers);
                 for (var d : doubts) log.info("Story {}: v2 asked [{}] {} -> {}", story.getId(), d.by(), d.ask(), yes.contains(d.change()) ? "yes" : "no");
+                List<String> leaked = new ArrayList<>();
+                for (var d : leaks) {
+                    if (!yes.contains(d.change())) continue;
+                    yes.remove(d.change());
+                    leaked.add(com.cerouno.mythrift.games.ng.world.Compare.leakNews(d));
+                }
+                if (!leaked.isEmpty()) {
+                    log.warn("Story {}: v2 leak: {}", story.getId(), leaked);
+                    v2Leaks.put(story.getId(), leaked);
+                }
                 out.addAll(yes);
             } catch (RuntimeException e) {
                 log.warn("Story {}: v2 questions failed, only what both reads named is applied: {}", story.getId(), e.getMessage());

@@ -381,6 +381,26 @@ public record World(List<Thing> things, List<Holding> holdings, List<Member> mem
         return new ArrayList<>(out);
     }
 
+    private static final Set<String> NOTABLE = Set.of("give", "steal", "lend", "join", "rise", "leave", "die", "happen", "fight", "break", "learn");
+
+    /**
+     * What a person could give away by knowing (R5, the build plan's phase 5): the latest things that happened to the hero
+     * (he was there) that this person neither saw nor was told of, newest first. Only what matters: gifts, thefts, places
+     * lent, joining or leaving, deaths, fights, things broken, arts learned; not names, moves or tellings.
+     */
+    public List<Event> unknownTo(String person, int limit) {
+        List<Event> out = new ArrayList<>();
+        if (person == null || HERO.equals(person)) return out;
+        for (int i = events.size() - 1; i >= 0 && out.size() < limit; i--) {
+            Event e = events.get(i);
+            if (!HAPPENED.equals(e.kind()) || e.what() == null || e.what().isBlank()) continue;
+            if (!NOTABLE.contains(e.verb()) || !e.present().contains(HERO)) continue;
+            if (knowsOf(person, e.id())) continue;
+            out.add(e);
+        }
+        return out;
+    }
+
     /** Does this person know of the event: present for it, or told of it. */
     public boolean knowsOf(String person, String eventId) {
         Event e = event(eventId).orElse(null);
