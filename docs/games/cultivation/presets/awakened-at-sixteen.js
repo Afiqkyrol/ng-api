@@ -1,6 +1,6 @@
 // The content JSON of "Awakened at Sixteen", Cultivation Life's story #2 (the player, 2026-12-01): as Reborn as a Baby, but
 // a sixteen-year-old orphan living alone in a hut wakes to his past life on Earth. Four huts to start in, the root picked at
-// New Play but untested (he learns it when the story tests it), the System on. Kept here as the source of the
+// New Play, the System on: it wakes with his memories and shows him his status, root included (the player, 1 Dec). Kept here as the source of the
 // dt_story_preset row. Run: node awakened-at-sixteen.js > out.json, then store it as the preset's content.
 const seed = `STORY STYLE
 
@@ -22,7 +22,11 @@ THE HERO
 
 The hero is Lin Feng, a sixteen-year-old orphan of this world. In a past life he was a young office worker in a modern city on Earth who died of overwork at his desk. Those memories lay asleep in him until now: they wake when he comes out of a fever, and from then on he is one person with two lives, his sixteen years here (every face, every hunger, every slight, as his own) and his whole adult mind from Earth.
 
-He is a mortal: no one ever taught him to cultivate, and his spiritual root has never been tested. Neither he nor anyone else knows his talent until a test in the story shows it (a testing stone, a sect's trial). He is thin from years of too little food, stronger than he looks from hard work, and poor: what he owns fits in his hut.
+He is a mortal: no one ever taught him to cultivate, and no one ever tested his spiritual root; the people around him think him talentless. He is thin from years of too little food, stronger than he looks from hard work, and poor: what he owns fits in his hut.
+
+THE SYSTEM
+
+With his memories, a System wakes in him: a cold voice and a translucent panel only he can see and hear. It shows his status (name, age, cultivation base, spiritual root) and, at milestones of his cultivation, offers him rewards; it never explains itself. The game keeps everything it shows: say only what the game's numbers give, in the panel's terse style.
 
 HIS PAST
 
@@ -80,9 +84,9 @@ const generate = `Build this game's starting framework, new and different from a
 - THE REGION: the nearest town or city, the sects and clans of the region with a line each (the strongest are Golden Core), when and how a sect next takes disciples, the wilds, and what the region is known for.
 - THE WORLD NOW: the state of the region, in a few lines: what people talk about, what is changing.
 - THE MAIN THREAT: one great threat far from his home, new each game, known only by distant rumour, growing only as the story gives it reason, never reaching him unless he goes looking for it.
-In secrets: one hidden truth about his parents' lives or deaths (the signs that could show it), the truth behind the main threat, and one other hidden truth of the region, each with the small signs that could show it. Never his spiritual root: no one knows it until a test in the story shows it. No events, dates or timeline.`;
+In secrets: one hidden truth about his parents' lives or deaths (the signs that could show it), the truth behind the main threat, and one other hidden truth of the region, each with the small signs that could show it. No events, dates or timeline.`;
 
-const prologue = "Open at dawn as he wakes from three days of fever, alone in his hut, written to draw the reader in: the weak light and cold, the thirst, then his past life on Earth flooding back (the office, the city, dying at his desk) and fusing with his sixteen years here until both are his own; him taking stock of the hut, his body, his hunger and what he owns. End when he has his bearings and the first sound of the day outside reaches him, leaving the next moment to the player.";
+const prologue = "Open at dawn as he wakes from three days of fever, alone in his hut, written to draw the reader in: the weak light and cold, the thirst, then his past life on Earth flooding back (the office, the city, dying at his desk) and fusing with his sixteen years here until both are his own; him taking stock of the hut, his body, his hunger and what he owns. Then the System wakes: a cold voice, and a translucent panel showing his status exactly as the game gives it (name, age, cultivation base, spiritual root). End on his reaction to what it shows, as the first sound of the day outside reaches him, leaving the next moment to the player.";
 
 const content = {
   title: "Awakened at Sixteen",
@@ -106,7 +110,7 @@ const content = {
   pictureLoras: [{ air: "urn:air:sdxl:lora:civitai:1754907@1986072", weight: 0.7, trigger: "hanfu, chinese clothes, wide sleeves",
     sex: "female", otherTrigger: "chinese clothes, male clothes" }],
   choices: huts,
-  // Cultivation Life: a sixteen-year-old mortal; the root picked at New Play but untested until the story tests it (1 Dec)
-  cultivation: { start: { realm: 0, stage: 0, ageYears: 16, root: "pick", rootHidden: true, clock: "05:50", money: {} }, system: true }
+  // Cultivation Life: a sixteen-year-old mortal; the root picked at New Play, shown to him by the System at once (1 Dec)
+  cultivation: { start: { realm: 0, stage: 0, ageYears: 16, root: "pick", clock: "05:50", money: {} }, system: true }
 };
 process.stdout.write(JSON.stringify(content));
