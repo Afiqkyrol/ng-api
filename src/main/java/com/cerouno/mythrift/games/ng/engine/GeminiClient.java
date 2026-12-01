@@ -127,7 +127,40 @@ public class GeminiClient {
         GenerateContentConfig config = base(preferred, system, maxOutputTokens).build();
         String out = call(preferred, role, conversation, config, false).text();
         if (out == null || out.isBlank()) throw unavailable("The narrator returned nothing. Try again.");
+        capture(role, normalModel(preferred), system, conversation, null, out);
         return out.trim();
+    }
+
+    /**
+     * The exact input and output of a story call, kept as a file for replays (the model comparison, 1 Dec: past turns'
+     * inputs weren't kept, so no turn could be replayed on another model). On only when the folder exists; the oldest go
+     * past MAX_CAPTURES. Never fails a call.
+     */
+    private static final java.nio.file.Path CAPTURES = java.nio.file.Path.of(System.getProperty("ai.captures", "/opt/mythrift-api/captures"));
+    private static final int MAX_CAPTURES = 4000;
+    private static final java.time.format.DateTimeFormatter STAMP = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
+
+    private void capture(String role, String model, String system, List<Turn> conversation, Map<String, Object> schema, String output) {
+        if (role == null || !role.startsWith("story") || !java.nio.file.Files.isDirectory(CAPTURES)) return;
+        try {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("role", role);
+            c.put("model", model);
+            c.put("thread", Thread.currentThread().getName());
+            c.put("at", java.time.Instant.now().toString());
+            c.put("system", system);
+            c.put("conversation", conversation);
+            if (schema != null) c.put("schema", schema);
+            c.put("output", output);
+            String name = java.time.LocalDateTime.now().format(STAMP) + "-" + role + ".json";
+            java.nio.file.Files.writeString(CAPTURES.resolve(name), GameDefs.write(c));
+            try (var files = java.nio.file.Files.list(CAPTURES)) {
+                List<java.nio.file.Path> all = files.sorted().toList();
+                for (int i = 0; i < all.size() - MAX_CAPTURES; i++) java.nio.file.Files.deleteIfExists(all.get(i));
+            }
+        } catch (Exception e) {
+            log.debug("Capture of {} not kept: {}", role, e.getMessage());
+        }
     }
 
     /** Handed to onDelta when a reply is restarted after an interruption: the words shown so far should be cleared. */
@@ -226,6 +259,7 @@ public class GeminiClient {
         log.info("Gemini {} stream ({}): first words after {} ms, finished after {} ms", role, route, firstPieceMs, totalMs);
         if (usage != null) record(role, route.model(), usage, totalMs);
         if (text.toString().isBlank()) throw unavailable("The narrator returned nothing. Try again.");
+        capture(role, route.model(), system, conversation, null, text.toString());
         return new Streamed(text.toString().trim(), cutOff, route.model());
     }
 
@@ -238,6 +272,7 @@ public class GeminiClient {
                 .build();
         // A JSON helper (tags, records, suggestions) reads the same on either model, so a busy one is swapped at once
         String out = call(preferred, role, List.of(new Turn("user", user)), config, true).text();
+        capture(role, normalModel(preferred), system, List.of(new Turn("user", user)), schema, out);
         try {
             return GameDefs.read(out, type);
         } catch (RuntimeException e) {
