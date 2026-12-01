@@ -283,6 +283,53 @@ final class CultivationChat {
     }
 
     /** A line as a scene to picture: where and when, the few lines before it in its talk, and the line itself. */
+    private static final java.util.regex.Pattern GIVES = java.util.regex.Pattern.compile(
+            "(?i)\\b(give|gives|giving|gave|pay|pays|paying|paid|hand|hands|handed|offer|offers|take it|take this|here|toss|tosses|put|puts|sell|sells|buy|buys)\\b");
+
+    /**
+     * What changed hands in a chat exchange, as the story's effects, for the story's own money and item rules (the 1 Dec QA).
+     * What leaves him counts only when his own message gives or pays it: someone's words can't take his money (a robbery is
+     * the story's fight). Only money and things; nothing in a far talk (the caller).
+     */
+    static List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> handed(
+            List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed> handed, String text) {
+        List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> out = new ArrayList<>();
+        if (handed == null) return out;
+        boolean gives = text != null && GIVES.matcher(text).find();
+        for (var h : handed) {
+            if (h == null || h.type() == null || h.direction() == null) continue;
+            String type = h.type().trim().toLowerCase(java.util.Locale.ROOT);
+            String dir = h.direction().trim().toLowerCase(java.util.Locale.ROOT);
+            if (!type.equals("money") && !type.equals("item")) continue;
+            if (!dir.equals("gain") && !dir.equals("lose")) continue;
+            if (dir.equals("lose") && !gives) continue;
+            if (type.equals("money") && h.coins() == null) continue;
+            if (type.equals("item") && (h.what() == null || h.what().isBlank())) continue;
+            out.add(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect(type, dir.equals("gain") ? "gift" : "trade", h.from(),
+                    h.what(), null, null, h.count() == null ? 1 : Math.max(1, h.count()), dir, null, h.coins(), null, null, null, "chat", null, null));
+        }
+        return out;
+    }
+
+    /**
+     * His place with the guests who leave now gone from it (the 1 Dec QA: a visitor told to go stayed): only its guests, never
+     * the people who live there. The same place when nobody left.
+     */
+    static com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space withoutLeaving(com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space where,
+            List<SpacePerson> in, List<String> leaving, List<String> lines) {
+        if (where == null || leaving == null || leaving.isEmpty()) return where;
+        List<Long> guests = new ArrayList<>(where.guestsOrEmpty());
+        for (String name : leaving) {
+            SpacePerson p = personNamed(in, name);
+            if (p == null || p.cardId() == null || !guests.remove(p.cardId())) continue;
+            lines.add(p.name() + " left");
+        }
+        if (guests.size() == where.guestsOrEmpty().size()) return where;
+        return new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space(where.name(), where.kind(), where.owner(), where.ownerCardId(),
+                where.holding(), where.tier(), where.facilities(), where.rooms(), where.residentRoles(), where.residents(), List.copyOf(guests),
+                where.inside(), where.visit(), where.enteredDay(), where.claimed(), where.aliases());
+    }
+
     static String scene(DtStoryChat line, List<DtStoryChat> stay, String place) {
         return scene(line, stay, place, null, 30);
     }

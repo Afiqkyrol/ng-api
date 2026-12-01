@@ -1022,8 +1022,9 @@ public final class StoryPrompts {
             - Only the people listed in this talk may answer, by the name given. Nobody else is there to speak.
             - Keep to what each person knows: what they saw, were told or would have heard. A private talk is heard only \
             by those in it; someone far away hears only the transmission.
-            - Keep to the true numbers and facts given (realms, ages, who is family): never invent a realm, a gift or a \
-            payment, never hand him things, never start a fight. Nothing big happens in chat: big events belong to the story.
+            - Keep to the true numbers and facts given (realms, ages, who is family): never invent a realm, never start a \
+            fight. Nothing big happens in chat: big events belong to the story. Money and small things change hands only as \
+            the talk shows it: he pays or gives (in his own message), or someone gives him something they truly would.
             - A baby or a small child is answered as one, however he phrases it.
             - Someone asleep or away answers only when he calls on them, and then as someone just woken or interrupted.
             - The world's tone and words, no modern slang.
@@ -1032,6 +1033,11 @@ public final class StoryPrompts {
             yes. Leave it empty otherwise.
             going: only when he asks people to come along with him: one entry for each person asked, yes or no as they \
             decide in character, with any condition they set. Leave it empty otherwise.
+            handed: every hand-over in this exchange, exactly as the talk shows it: type money (coins: copper, silver, gold, \
+            low, mid, high, top) or item (what, count); direction lose when he gives or pays, gain when someone gives him \
+            something; from: the other person. Empty when nothing changed hands.
+            leaving: the names of visitors who leave now: told to go, done with what they came for, or going on their own. \
+            A visitor told to go leaves, unless they say in character a real reason to stay. Never the people who live there.
             When the input says he has just come home, there is no message from him: write only what the people who would \
             notice say or do on seeing him, or nothing (no replies) when nobody would remark.""";
 

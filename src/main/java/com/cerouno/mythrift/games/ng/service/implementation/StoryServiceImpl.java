@@ -1025,6 +1025,26 @@ public class StoryServiceImpl implements StoryService {
                     if (r[1] != null) lines.add(String.valueOf(r[1]));
                 }
             }
+            // Money and things handed over in the talk, by the story's own rules; never in a far talk (the 1 Dec QA)
+            boolean far = threadKey.startsWith("s:");
+            if (!far && reply != null && reply.handed() != null && !reply.handed().isEmpty()) {
+                List<com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Effect> fx = CultivationChat.handed(reply.handed(), text);
+                if (!fx.isEmpty()) {
+                    CultivationEffects.Result r = CultivationEffects.apply(story.getId(), next, fx, cards, newDay, text);
+                    next = r.state();
+                    lines.addAll(r.lines());
+                    lines.addAll(r.reconcile());
+                }
+            }
+            // Guests who go now: only visitors of his own home or place, never its residents, nor his host's people
+            if (!far && reply != null && reply.leaving() != null && !reply.leaving().isEmpty()) {
+                boolean inPlace = CultivationProperty.inOne(next, l.standingOrEmpty()) != null;
+                com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space where = atHome ? next.space() : inPlace ? next.visiting() : null;
+                if (where != null) {
+                    var gone = CultivationChat.withoutLeaving(where, in, reply.leaving(), lines);
+                    if (gone != where) next = atHome ? next.withSpace(gone) : next.withVisiting(gone);
+                }
+            }
             List<String> logs = new ArrayList<>(next.logOrEmpty());
             for (String ln : lines) logs.add(dateOfDay(newDay) + " " + Cultivation.clockText(newMinute) + " " + ln);
             if (!lines.isEmpty()) next = new CultState(next.hero(), next.people(), next.minute(), next.startAgeDays(), next.grownDay(),
@@ -1090,7 +1110,13 @@ public class StoryServiceImpl implements StoryService {
             "invited", Map.of("type", "array", "items", obj(ordered("name", Map.of("type", "string"), "as", Map.of("type", "string"),
                     "accepted", Map.of("type", "boolean"), "ownerAgreed", Map.of("type", "boolean")), List.of("name", "as", "accepted"))),
             "going", Map.of("type", "array", "items", obj(ordered("name", Map.of("type", "string"), "yes", Map.of("type", "boolean"),
-                    "condition", Map.of("type", "string")), List.of("name", "yes")))),
+                    "condition", Map.of("type", "string")), List.of("name", "yes"))),
+            "handed", Map.of("type", "array", "items", obj(ordered("type", Map.of("type", "string"), "direction", Map.of("type", "string"),
+                    "from", Map.of("type", "string"), "what", Map.of("type", "string"), "count", Map.of("type", "integer"),
+                    "coins", obj(ordered("copper", Map.of("type", "integer"), "silver", Map.of("type", "integer"), "gold", Map.of("type", "integer"),
+                            "low", Map.of("type", "integer"), "mid", Map.of("type", "integer"), "high", Map.of("type", "integer"),
+                            "top", Map.of("type", "integer")), List.of())), List.of("type", "direction"))),
+            "leaving", Map.of("type", "array", "items", Map.of("type", "string"))),
             List.of("replies", "invited", "going"));
 
     // ----- Cultivation Life: the System (phase 4) -----
@@ -5869,7 +5895,8 @@ public class StoryServiceImpl implements StoryService {
         String said = CultivationChat.transcript(chats.findByStoryIdAndKeptSeqIsNullOrderByIdAsc(storyId), cardsOf(storyId), 40);
         if (said == null) return "";
         return "\n\n# Talk inside his space this stay, before the newest exchange (record it like a scene: feelings, promises, "
-                + "what each person learned; each person knows only what was said in front of them)\n" + said;
+                + "what each person learned; each person knows only what was said in front of them; money and things handed over "
+                + "in it are already counted by the game: never report them again)\n" + said;
     }
 
     /** Updates the memory from the newest exchange. Returns the suggestions it wrote (withSuggestions), else an empty list. */

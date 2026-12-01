@@ -745,7 +745,18 @@ public final class CultivationDtos {
     }
 
     /** What the chat call returns: each answer, and any move-in he asked for. */
-    public record ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going) {
+    /**
+     * handed: money and things that changed hands in this exchange (the 1 Dec QA: 15 copper paid in chat never left his
+     * purse); leaving: guests who go now (the guest told to go stayed, with no way to leave).
+     */
+    public record ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going, List<Handed> handed, List<String> leaving) {
+        public ChatReply(List<ChatAnswer> replies, List<Invite> invited, List<Going> going) {
+            this(replies, invited, going, null, null);
+        }
+    }
+
+    /** One hand-over in a chat: type money or item; direction gain (to him) or lose (from him); from: the other person. */
+    public record Handed(String type, String direction, String from, String what, Integer count, Coins coins) {
     }
 
     public record ChatAnswer(String name, String text) {

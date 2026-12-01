@@ -26,6 +26,44 @@ class CultivationChatTest {
     private static final SpacePerson MIAN = new SpacePerson(3L, "Lin Mian", "Elder of the household", "resident", "at work");
     private static final List<SpacePerson> HERE = List.of(HAORAN, RUO, MIAN);
 
+    @Test
+    void moneyHandedOverInChatCountsByTheStorysRules() {
+        // The 1 Dec QA: "Here 15 copper, take it" in chat, and his 40 copper stayed 40
+        var coins15 = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins(15L, null, null, null, null, null, null);
+        var paid = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed("money", "lose", "Bao Hu", null, null, coins15);
+        var fx = CultivationChat.handed(List.of(paid), "Here 15 copper, take it");
+        assertEquals(1, fx.size());
+        Sheet h = Cultivation.withMoney(new Sheet(null, "Lin Feng", 1, 1, 0.0, "average", null, null, null, "righteous", 0, 0, List.of(), null,
+                null, List.of(), List.of(), 0.0, List.of(), Money.ZERO, Map.of(), 0, null, false, null), new Money(40, 0, 0, 0, 0, 0, 0));
+        CultState c = new CultState(h, List.of(), 480, 16 * 360, 100, List.of(), List.of(), null, null, null, null, null, null, null);
+        CultivationEffects.Result r = CultivationEffects.apply(1L, c, fx, List.of(), 100, "Here 15 copper, take it");
+        assertEquals(25, r.state().hero().moneyOrZero().copper(), r.lines().toString());
+        // His words must give it: a visitor saying he takes it changes nothing
+        assertTrue(CultivationChat.handed(List.of(paid), "What do you want?").isEmpty());
+        // More than he has: what he has
+        var coins50 = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Coins(50L, null, null, null, null, null, null);
+        CultivationEffects.Result all = CultivationEffects.apply(1L, c, CultivationChat.handed(List.of(
+                new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed("money", "lose", "Bao Hu", null, null, coins50)), "I pay you 50"),
+                List.of(), 100, "I pay you 50");
+        assertEquals(0, CultivationRules.copperValue(all.state().hero().moneyOrZero()));
+        // Only money and things
+        assertTrue(CultivationChat.handed(List.of(new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Handed("realm", "gain", "Bao Hu",
+                "Foundation", null, null)), "give me a realm").isEmpty());
+    }
+
+    @Test
+    void aVisitorToldToGoLeavesButResidentsStay() {
+        var bao = new SpacePerson(9L, "Bao Hu", "a village tax collector", "guest", null);
+        var hut = new com.cerouno.mythrift.games.ng.dto.custom.CultivationDtos.Space("his hut", "hut", null, null, "owner", 0, Map.of(), 1,
+                List.of(), List.of(2L), List.of(9L), true, List.of(), null);
+        List<String> lines = new java.util.ArrayList<>();
+        var after = CultivationChat.withoutLeaving(hut, List.of(bao, RUO), List.of("Bao Hu", "Wei Ruo"), lines);
+        assertTrue(after.guestsOrEmpty().isEmpty());
+        assertEquals(List.of(2L), after.residentsOrEmpty(), "a resident isn't sent away by chat");
+        assertEquals(List.of("Bao Hu left"), lines);
+        assertTrue(CultivationChat.withoutLeaving(hut, List.of(bao), List.of(), lines) == hut, "nobody left: the same place");
+    }
+
     private static StoryCast.Card card(long id, String name) {
         StoryCast.Card c = new StoryCast.Card();
         c.id = id;
